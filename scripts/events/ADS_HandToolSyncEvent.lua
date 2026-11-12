@@ -81,6 +81,10 @@ function ADS_HandToolSyncEvent:run(connection)
                 tool:setAirBlowerActiveServer(false, connection)
             elseif self.state == "use" then
                 tool:setAirBlowerTargetServer(self.targetVehicle, connection)
+            elseif self.state == "airConnect" or self.state == "airDisconnect"
+                or self.state == "airDisconnectStore" then
+                -- Vehicle air gun: the server checks access, reach and the machine's air.
+                tool:handleAirSupplyRequestServer(self.state, self.targetVehicle, connection)
             end
         elseif spec.toolKind == "greaseGun" then
             -- The server owns connection delay and dose timing; clients
@@ -103,6 +107,11 @@ function ADS_HandToolSyncEvent:run(connection)
     if spec.toolKind == "airBlower" and (self.state == "airMotorStart" or self.state == "airMotorStop") then
         spec.airMotorRemoteActive = self.state == "airMotorStart"
         tool:raiseActive()
+    elseif spec.toolKind == "airBlower" and (self.state == "airSupplyConnected"
+        or self.state == "airSupplyDisconnected" or self.state == "airSupplyLost") then
+        tool:applyAirSupplyState(self.state, self.targetVehicle)
+    elseif spec.toolKind == "airBlower" and string.sub(self.state, 1, 17) == "airSupplyRefused:" then
+        tool:showAirSupplyRefusal(string.sub(self.state, 18))
     elseif spec.toolKind == "greaseGun" and (self.state == "greaseAttach" or self.state == "greaseDetach") then
         tool:applyGreaseUseState(self.state == "greaseAttach", self.targetVehicle)
     elseif spec.toolKind == "greaseGun" and (self.state == "reloadAccepted" or self.state == "reloadRejected") then

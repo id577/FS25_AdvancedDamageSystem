@@ -198,7 +198,8 @@ local function takeGreaseGun(case, spec, slot, player, connection)
     return true
 end
 
-function M.requestServer(case, player, action, connection)
+--- releasedItem: the bare-hand item the requesting client let go of (store only).
+function M.requestServer(case, player, action, connection, releasedItem)
     if not canUse(case, player) or not case.isServer then return false end
     local spec = case[SPEC]
     if action == M.ACTION.TOGGLE then
@@ -209,7 +210,7 @@ function M.requestServer(case, player, action, connection)
     end
     if not spec.open or spec.progress < 1 then return false end
     if action == M.ACTION.STORE then
-        return ADS_VehicleToolBox.requestServer(case, player, ADS_VehicleToolBox.ACTION_STORE, connection)
+        return ADS_VehicleToolBox.requestServer(case, player, ADS_VehicleToolBox.ACTION_STORE, connection, releasedItem)
     elseif action >= 1 and action <= M.getSlotCount() then
         if M.hasLegacyGun(case, action) then
             return takeGreaseGun(case, spec, action - LEGACY_GUN_SLOT_OFFSET, player, connection)
@@ -227,7 +228,8 @@ function M.request(case, action)
     if g_server ~= nil then
         return M.requestServer(case, g_localPlayer, action)
     end
-    ADS_ToolCaseEvent.sendRequest(case, action)
+    local releasedItem = action == M.ACTION.STORE and ADS_VehicleToolBox.releaseHandsForStore(g_localPlayer) or nil
+    ADS_ToolCaseEvent.sendRequest(case, action, releasedItem)
     return true
 end
 
@@ -281,8 +283,14 @@ function M.getReturnChoice(case, player)
     local item = ADS_VehicleToolBox.getHeldItem(player)
     if ADS_VehicleToolBox.getItemKind(item) == nil or item:getOwnerFarmId() ~= case:getOwnerFarmId()
         or ADS_VehicleToolBox.getFirstEmptySlot(case) == nil then return nil end
+    -- Same short button text as the vehicle tool box: the slot it goes to, not the item's name.
+    local items, count = ADS_VehicleToolBox.getSlots(case)
+    local used = 0
+    for slot = 1, count do
+        if items[slot] ~= nil or M.hasLegacyGun(case, slot) then used = used + 1 end
+    end
     return M.ACTION.STORE,
-        string.format(g_i18n:getText("ads_tool_case_return"), ADS_VehicleToolBox.getItemLabel(item)), item
+        string.format(g_i18n:getText("ads_tool_case_return"), math.min(used + 1, count), count), item
 end
 
 function M.hasTakenItem(case, player, slot)

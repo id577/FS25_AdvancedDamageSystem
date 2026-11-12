@@ -747,6 +747,8 @@ end
 -- staff uses the storage (default) or buys new parts and materials; without
 -- one the switch is locked on the storage.
 -- Removed parts are kept by default; a hired storekeeper can sell them.
+-- Guest service (own building of the farm only) opens the workshop to other
+-- farms; it is shown but locked outside multiplayer.
 -- Locked options explain their requirement in a small raised label.
 
 function W:buildSettingsSection(record)
@@ -778,6 +780,21 @@ function W:buildSettingsSection(record)
     if not O.isManagementEnabled() or O.isContractorStaffEnabled() then
         table.remove(settings, 1)
     end
+    local site, point = self.workshopSite, self.workshopSitePoint
+    local siteKey = site ~= nil and ADS_Workshop.getSiteKey(site) or nil
+    if siteKey ~= nil and site.getOwnerFarmId ~= nil and site:getOwnerFarmId() == farmId
+        and ADS_Workshop.getSiteType(site, point) == AdvancedDamageSystem.WORKSHOP.OWN then
+        local dynamicInfo = g_currentMission ~= nil and g_currentMission.missionDynamicInfo or nil
+        local multiplayer = dynamicInfo ~= nil and dynamicInfo.isMultiplayer == true
+        local enabled = ADS_Workshop.isGuestWorkshopOpen(site, point)
+        settings[#settings + 1] = {key = "guestService",
+            label = text("ads_own_setting_guest_service", "Allow other farms"),
+            texts = {text("ads_own_setting_off", "Off"), text("ads_own_setting_on", "On")},
+            state = enabled and 2 or 1,
+            disabled = not multiplayer or not ADS_WorkshopState.canManageFarm(farmId),
+            disabledReason = not multiplayer
+                and text("ads_own_setting_multiplayer_only", "multiplayer only") or nil}
+    end
     local stateText = {}
     for _, setting in ipairs(settings) do
         stateText[#stateText + 1] = tostring(setting.state) .. tostring(setting.disabled)
@@ -785,23 +802,12 @@ function W:buildSettingsSection(record)
     end
     -- The summary starts at the viewport's top; the settings block draws
     -- its own title, so this section needs no separate list header.
-    -- Two settings use the shorter block, without an empty third row.
-    local rows = {{template = #settings < 3 and "settingsBlockCompactTemplate" or "settingsBlockTemplate",
+    -- The block height follows the number of settings (two, three or four).
+    local template = #settings < 3 and "settingsBlockCompactTemplate"
+        or #settings > 3 and "settingsBlockWideTemplate" or "settingsBlockTemplate"
+    local rows = {{template = template,
         name = text("ads_own_section_settings", "Workshop settings"),
         amount = table.concat(stateText, ","), settings = settings}}
-    local site, point = self.workshopSite, self.workshopSitePoint
-    local siteKey = site ~= nil and ADS_Workshop.getSiteKey(site) or nil
-    if siteKey ~= nil and site.getOwnerFarmId ~= nil and site:getOwnerFarmId() == farmId
-        and ADS_Workshop.getSiteType(site, point) == AdvancedDamageSystem.WORKSHOP.OWN then
-        local enabled = ADS_Workshop.isGuestWorkshopOpen(site, point)
-        rows[#rows + 1] = {template = "settingsBlockCompactTemplate",
-            name = text("ads_own_section_guest_service", "Guest service"),
-            amount = siteKey .. tostring(enabled),
-            settings = {{key = "guestService", label = text("ads_own_setting_guest_service", "Allow other farms"),
-                texts = {text("ads_own_setting_off", "Off"), text("ads_own_setting_on", "On")},
-                state = enabled and 2 or 1, disabled = not ADS_WorkshopState.canManageFarm(farmId)}}
-        }
-    end
     table.insert(rows, 1, {template = "infoBlockTemplate"})
     return {
         title = "",
@@ -873,9 +879,10 @@ local function populateStorageRow(self, cell, row)
         cell:getAttribute("storageMessage"):setText(row.name or "")
         return
     end
-    if row.template == "settingsBlockTemplate" or row.template == "settingsBlockCompactTemplate" then
+    if row.template == "settingsBlockTemplate" or row.template == "settingsBlockCompactTemplate"
+        or row.template == "settingsBlockWideTemplate" then
         cell:getAttribute("settingsTitle"):setText(row.name or "")
-        for index = 1, 3 do
+        for index = 1, 4 do
             local setting = (row.settings or {})[index]
             local label = cell:getAttribute("settingLabel" .. index)
             if label ~= nil then

@@ -379,6 +379,8 @@ for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "star
 end
 M.register({id = "vehicle.radiatorFan", xmlKey = "radiatorFan", scope = "vehicle", useVehicleVolumeFactor = false})
 M.register({id = "vehicle.radiatorFanPreparation", xmlKey = "radiatorFanPreparation", scope = "vehicle", useVehicleVolumeFactor = false})
+-- The machine's own compressor while the shop blow gun is connected (ADS_HandTools, vehicle air gun).
+M.register({id = "vehicle.serviceAir.compressor", xmlKey = "serviceAirCompressor", scope = "vehicle", useVehicleVolumeFactor = false})
 for _, entry in ipairs({
     {id = "tool.airBlower", xmlKey = "airBlowerTool", linkNode = 0, toolKind = "airBlower"},
     {id = "tool.airBlower.airResistance", xmlKey = "airBlowerAirResistanceTool", linkNode = 0, toolKind = "airBlower"},
@@ -386,6 +388,9 @@ for _, entry in ipairs({
     {id = "tool.greaseGun.connect", xmlKey = "greaseGunConnectTool", linkNode = 1, toolKind = "greaseGun"},
     {id = "tool.greaseGun.disconnect", xmlKey = "greaseGunDisconnectTool", linkNode = 1, toolKind = "greaseGun"},
     {id = "tool.greaseGun.reload", xmlKey = "greaseGunReloadTool", linkNode = 1, toolKind = "greaseGun"},
+    -- Coupler clicks of the blow gun at a machine's air outlet.
+    {id = "tool.airGun.connect", xmlKey = "greaseGunConnectTool", linkNode = 1, toolKind = "airBlower"},
+    {id = "tool.airGun.disconnect", xmlKey = "greaseGunDisconnectTool", linkNode = 1, toolKind = "airBlower"},
     {id = "tool.jumperCables.connect", xmlKey = "jumperCablesConnectTool", toolKind = "jumperCables"},
     {id = "tool.jumperCables.disconnect", xmlKey = "jumperCablesDisconnectTool", toolKind = "jumperCables"},
     {id = "tool.jumperCables.sparks", xmlKey = "jumperCablesSparksTool", toolKind = "jumperCables"},
@@ -400,6 +405,8 @@ for _, entry in ipairs({
     {id = "tool.tractorJack.release", xmlKey = "tractorJackRelease", toolKind = "tractorJack"},
     -- Rolling loops of the push carts (ADS_PushCart): toolKind = the id named in the cart XML.
     {id = "tool.pushCart.oilDispenser", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDispenser"},
+    -- One-shot drum handling on the dispenser trolley (ADS_OilDispenser), loaded with its rolling loop.
+    {id = "tool.oilDispenser.barrel", xmlKey = "oilDispenserBarrel", toolKind = "tool.pushCart.oilDispenser"},
     {id = "tool.pushCart.airCompressor", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.airCompressor.motor", xmlKey = "airCompressorMotorTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.pushCart.oilDrainCart", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDrainCart"},
@@ -436,3 +443,7 @@ M.register({id = "ui.radial.result", xmlKey = "radialMenuResult2D", scope = "glo
 M.register({id = "ui.radial.denied", xmlKey = "radialMenuDenied2D", scope = "global2D", is2D = true})
 -- A tool taken out of the tool case or the vehicle tool box through its wheel.
 M.register({id = "ui.radial.equip", xmlKey = "radialMenuEquip2D", scope = "global2D", is2D = true})
+-- The impact wrench zone inspection: a component revealed, and the last one of the zone.
+M.register({id = "ui.radial.scanStep", xmlKey = "radialMenuScanStep2D", scope = "global2D", is2D = true})
+M.register({id = "ui.radial.scanDone", xmlKey = "radialMenuScanDone2D", scope = "global2D", is2D = true})
+M.register({id = "ui.radial.scanError", xmlKey = "radialMenuScanError2D", scope = "global2D", is2D = true})

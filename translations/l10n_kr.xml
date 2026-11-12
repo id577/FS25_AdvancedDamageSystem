@@ -248,7 +248,13 @@
         <text name="ads_service_partners_title" text="정비 협력 농장"/>
         <text name="ads_service_partners_grant" text="정비 허용"/>
         <text name="ads_service_partners_revoke" text="권한 철회"/>
-        <text name="ads_own_section_guest_service" text="방문 정비"/>
+        <text name="ads_service_partners_farm" text="농장"/>
+        <text name="ads_service_partners_status" text="권한"/>
+        <text name="ads_service_partners_status_granted" text="허용됨"/>
+        <text name="ads_service_partners_status_none" text="허용 안 됨"/>
+        <text name="ads_service_partners_count" text="파트너: %d"/>
+        <text name="ads_service_partners_hint" text="파트너는 자신의 공구와 부품으로 당신의 차량을 직접 정비합니다. 권한은 한 방향으로만 적용되며 언제든지 취소할 수 있습니다."/>
+        <text name="ads_service_partners_manager_only" text="파트너는 농장 관리자만 변경할 수 있습니다."/>
         <text name="ads_own_setting_guest_service" text="다른 농장 정비 허용"/>
         <text name="ads_own_guest_action" text="방문 정비소 열기"/>
         <text name="ads_own_guest_no_vehicle" text="내 농장의 차량을 정비소 구역으로 가져오세요."/>
@@ -1219,6 +1225,7 @@
         <text name="ads_own_setting_overtime" text="초과 근무"/>
         <text name="ads_own_setting_not_implemented" text="아직 구현되지 않음"/>
         <text name="ads_own_setting_requires_storekeeper" text="창고 직원 필요"/>
+        <text name="ads_own_setting_multiplayer_only" text="멀티플레이 전용"/>
         <text name="ads_own_setting_off" text="끔"/>
         <text name="ads_own_setting_on" text="켬"/>
         <text name="ads_own_setting_parts_source" text="부품 및 재료"/>
@@ -1359,6 +1366,16 @@
         <text name="ads_inspection_dialog_title" text="운행 전 육안 점검"/>
         <text name="ads_inspection_automatic" text="자동 운행 전 점검"/>
         <text name="ads_inspection_manual" text="수동 운행 전 점검"/>
+        <text name="ads_inspection_point_unchanged" text="이미 점검함, 변경 사항 없음"/>
+        <text name="ads_inspection_zone_engine" text="엔진"/>
+        <text name="ads_inspection_zone_engineFront" text="냉각 및 발전기"/>
+        <text name="ads_inspection_zone_transmission" text="변속기"/>
+        <text name="ads_inspection_zone_rearAxle" text="후차축 및 히치"/>
+        <text name="ads_inspection_zone_frontAxle" text="전차축 및 조향"/>
+        <text name="ads_inspection_zone_workEquipment" text="작업 장비"/>
+        <text name="ads_inspection_zone_tracks" text="궤도 주행 장치"/>
+        <text name="ads_inspection_zone_harvest" text="수확 장치"/>
+        <text name="ads_inspection_zone_progress" text="점검됨: %d / %d"/>
         <text name="ads_service_points_dismantle_parts" text="에어 필터 및 배터리 분리"/>
         <text name="ads_inspection_section_fluids" text="작동 유체"/>
         <text name="ads_inspection_section_cooling_air" text="냉각 및 흡기 시스템"/>
@@ -1848,6 +1865,16 @@
         <text name="ads_oil_drain_cart_hold" text="%s (길게 누르기)" />
         <text name="ads_air_compressor_name" text="공기 압축기"/>
         <text name="ads_air_gun_name" text="에어건"/>
+        <text name="ads_air_gun_item_function" text="차량의 자체 압축 공기에 연결하며, 엔진이 작동할 때 공기가 나옵니다"/>
+        <text name="ads_air_supply_point" text="공기 배출구"/>
+        <text name="ads_air_gun_connect" text="에어건 연결"/>
+        <text name="ads_air_gun_disconnect" text="연결 해제"/>
+        <text name="ads_air_gun_disconnect_store" text="연결 해제 후 공구함에 넣기"/>
+        <text name="ads_air_gun_take" text="에어건 꺼내기"/>
+        <text name="ads_air_gun_not_in_toolbox" text="이 차량의 공구함에 에어건이 없습니다"/>
+        <text name="ads_air_gun_not_connected" text="에어건을 차량의 공기 배출구에 연결하세요"/>
+        <text name="ads_air_gun_engine_off" text="%s의 엔진을 시동하세요: 공기는 차량의 압축기에서 나옵니다"/>
+        <text name="ads_air_gun_hose_off" text="공기 호스가 빠졌습니다: %s에서 너무 멉니다"/>
         <text name="ads_air_blower_function" text="라디에이터, 공기 흡입구 및 분리한 에어 필터를 청소하는 데 사용"/>
         <text name="ads_jumper_cables_name" text="점프 케이블"/>
         <text name="ads_jumper_cables_function" text="차량 배터리를 연결하여 방전된 엔진의 시동을 거는 데 사용됩니다"/>
@@ -1872,7 +1899,7 @@
         <text name="ads_tool_case_close" text="공구함 닫기"/>
         <text name="ads_tool_case_ratchet" text="라쳇 렌치"/>
         <text name="ads_tool_case_filter_pliers" text="필터 플라이어"/>
-        <text name="ads_tool_case_return" text="%s 반납"/>
+        <text name="ads_tool_case_return" text="공구함에 넣기 (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="그리스 건 %d"/>
         <text name="ads_tool_case_empty_slot" text="빈 슬롯 %d"/>
         <text name="ads_tool_case_store_gun" text="그리스 건 %d 보관"/>
@@ -2387,6 +2414,7 @@
         <text name="ads_ws_error_additionalWorkNoPaint" text="이 차량에는 처리하거나 재도장할 도장면이 없습니다."/>
         <text name="ads_ws_error_additionalWorkNotDrivable" text="운전석이 있는 차량에만 장착됩니다."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="'%s' 모드가 필요합니다."/>
+        <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="이미 장착됨: 이 차량은 출고 시부터 압축 공기가 있습니다."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="이 섹션에서는 하나의 작업만 주문에 추가할 수 있습니다."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2523,6 +2551,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="도로 수송과 견인을 위한 설정.&#10;20 km/h 초과 시 실효 기어비 -8%&#10;최고 속도 +8% (최대 +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="역회전 냉각 팬"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="냉각 팬 구동부를 새 역회전 팬으로 교체합니다.&#10;엔진이 켜진 상태에서 캐빈 안에서 R을 길게 눌러 라디에이터와 공기 흡입구의 먼지를 불어냅니다."/>
+        <text name="ads_ws_additional_service_air_kit_name" text="정비용 공기 키트"/>
+        <text name="ads_ws_additional_service_air_kit_description" text="공기 탱크와 퀵 커플링이 있는 차량 자체 압축 공기입니다.&#10;에어건(별매)을 연결하여 현장에서 라디에이터와 공기 흡입구를 불어 청소하세요."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="도난 방지 시스템"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="기본 설정"/>
@@ -2647,7 +2677,7 @@
         <text name="ads_vehicle_toolbox" text="공구함"/>
         <text name="ads_vehicle_toolbox_title" text="공구함: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="꺼내기: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="차량에 넣기: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="차량에 넣기 (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="빈 칸 %d / %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s / %s"/>
         <text name="ads_vehicle_toolbox_full" text="차량 공구함이 가득 찼습니다"/>

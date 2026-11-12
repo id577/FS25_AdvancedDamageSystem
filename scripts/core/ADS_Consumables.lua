@@ -6057,7 +6057,23 @@ end
 --                    FIELD INSPECTION
 -- ==========================================================
 
-function M.startFieldVisualInspectionProcess(self)
+-- Automatic inspection duration. A still valid cache of a completed automatic inspection
+-- gives the short repeat. Otherwise every manual point already revealed (manualShare,
+-- 0..1, ADS_ServicePointHud.getManualRevealedShare) removes its share of the time above
+-- that short repeat, so all points revealed by hand also take only the short repeat.
+function M.getFieldInspectionDuration(vehicle, manualShare)
+    local full = math.max(tonumber(ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION) or 0, 0)
+    local short = math.min(math.max(tonumber(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_DURATION) or 0, 0), full)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if isPreShiftInspectionCacheUsable(vehicle, spec ~= nil and spec.fieldInspection or nil) then
+        return short
+    end
+    if not isPreShiftInspectionCacheEnabled() then return full end
+    local share = math.max(0, math.min(tonumber(manualShare) or 0, 1))
+    return short + (full - short) * (1 - share)
+end
+
+function M.startFieldVisualInspectionProcess(self, manualShare)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or self:getIsADSExcluded() then
         return false
@@ -6083,13 +6099,7 @@ function M.startFieldVisualInspectionProcess(self)
         return false
     end
 
-    local duration = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
-    if isPreShiftInspectionCacheUsable(self, inspection) then
-        duration = math.max(
-            tonumber(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_DURATION) or 0,
-            0
-        )
-    end
+    local duration = M.getFieldInspectionDuration(self, manualShare)
 
     inspection.isActive = true
     inspection.elapsedTime = 0

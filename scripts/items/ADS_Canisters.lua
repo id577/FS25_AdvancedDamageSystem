@@ -270,6 +270,13 @@ local TOOL_ITEMS = {
         handTool = "objects/jumperCables/jumperCablesHand.xml",
         icon = "images/icons/service/jumperCables.dds"
     },
+    ["objects/airGun/airGunItem.xml"] = {
+        handTool = "objects/airGun/vehicleAirBlowerHand.xml",
+        icon = "images/icons/service/radial/airBlower.dds",
+        -- Housing color from the item's baseColor (tinted in ADS_HandTools), copied to the proxy.
+        materialIndex = 1,
+        paintNodes = { "gunVisual" }
+    },
     ["objects/greaseGun/greaseGunItem.xml"] = {
         handTool = "objects/greaseGun/greaseGunHand.xml",
         materialSlotName = "adsGreaseGun_mat",
@@ -472,6 +479,14 @@ end
 --- Physical tool items used from a firm grip (grease gun, case tools).
 function M.isToolItem(vehicle)
     return getToolItemDefinition(vehicle) ~= nil
+end
+
+local AIR_GUN_ITEM_FILENAME = string.lower(MOD_DIRECTORY .. "objects/airGun/airGunItem.xml"):gsub("\\", "/")
+
+--- The shop blow gun for a machine's own compressed air (objects/airGun/airGunItem.xml).
+function M.isAirGunItem(vehicle)
+    return vehicle ~= nil and not vehicle.isDeleted and vehicle.configFileName ~= nil
+        and string.lower(vehicle.configFileName):gsub("\\", "/") == AIR_GUN_ITEM_FILENAME
 end
 
 --- Standalone icon for the physical tool in the storage menus.

@@ -54,6 +54,8 @@ local M = ADS_VehicleCatalog
 --   parent files, as real machines can have different regional brake options.
 --   Without a declaration, a native airDoubleRed target on a motorized machine
 --   is used as evidence. Compressor sounds alone do not establish a supply outlet.
+--   Machines without it can receive the workshop's service air kit (SERVICE_AIR_KIT);
+--   ADS_VehicleProfile.hasServiceAir covers both for the shop blow gun.
 --   capabilities = {requiresBlowOut = bool, hydraulicsEnabled = bool,
 --       workProcessEnabled = bool, ptoSharpAngleWearEnabled = bool,
 --       workUnitLubricationEnabled = bool, frontAxleSteeringLubricationEnabled = bool,

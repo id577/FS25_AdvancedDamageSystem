@@ -36,6 +36,11 @@ function M.getPointKeys(tool)
     return installPointKeys[key]
 end
 
+-- The pliers remove filters; the HUD shows removed filters to them as empty slots.
+function M.isRemovalTool(tool)
+    return isPliers(tool)
+end
+
 function M.getActionLabel(tool)
     return isPliers(tool) and "ads_field_filter_remove" or "ads_field_filter_install"
 end

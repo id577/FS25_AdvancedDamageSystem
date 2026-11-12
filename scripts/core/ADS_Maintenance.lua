@@ -260,6 +260,17 @@ function M.getComponentRecommendation(statusId)
     return nil
 end
 
+--- The source of the latest inspection that looked at a component: a zone
+--- inspection of its zone or a full inspection, whichever came later. Nil
+--- when no inspection covered it. Its freshness is resolved with the report.
+function M.getConfirmedComponentCoverage(report, componentId)
+    local coverage = report ~= nil and report.coverage or nil
+    if coverage == nil then
+        return nil
+    end
+    return coverage.components[componentId] or coverage.full
+end
+
 --- Resolves the workshop view of one component from the confirmed report: the
 --- knowledge level that revealed its data, the confirmed condition and the
 --- confirmed accumulated load. The workshop dialog and the repair gate share
@@ -285,12 +296,18 @@ function M.getConfirmedComponentStatus(report, componentId)
     local stressRatio = ADS_Components.getComponentStressRatio(fields)
     -- A confirmed fault resolves to the fault status on its own, so only the
     -- measurement knowledge decides the level. A workshop measurement carries
-    -- no inspection level and falls back to the latest inspection.
+    -- no inspection level and falls back to the latest inspection that
+    -- covered the component (a zone inspection covers only its scope).
     local knowledgeLevel = record ~= nil and record.lastSource ~= nil
         and (tonumber(record.lastSource.level) or 0) or 0
     if knowledgeLevel <= 0 then
-        knowledgeLevel = tonumber(report.latestInspection ~= nil
-            and report.latestInspection.level or 0) or 0
+        local covering = M.getConfirmedComponentCoverage(report, componentId)
+        if covering ~= nil then
+            knowledgeLevel = tonumber(covering.level) or 0
+        else
+            knowledgeLevel = tonumber(report.latestInspection ~= nil
+                and report.latestInspection.level or 0) or 0
+        end
     end
     local statusId, trigger = M.getComponentStatusId(
         knowledgeLevel,
@@ -3540,25 +3557,37 @@ local function getInspectedComponentFields(fields, inspectionLevel)
     return measured
 end
 
+-- Version 3 adds the scope of a zone inspection (FIELD ZONE INSPECTION): the
+-- components it covered. Snapshots without a scope keep version 2, so a full
+-- inspection reads the same in older saves and versions.
 local function serializeInspectionSnapshot(snapshot)
     if snapshot == nil then
         return ""
     end
-    return table.concat({
-        "2",
+    local fields = {
+        snapshot.scope ~= nil and "3" or "2",
         tostring(snapshot.level or 0),
         ADS_Utils.encodeOptionalFloat(snapshot.condition),
         ADS_Utils.encodeOptionalFloat(snapshot.service),
         ADS_Utils.encodeDelimitedString(
             ADS_Utils.serializeBreakdowns(snapshot.breakdowns or {})
         ),
-        ADS_Utils.encodeDelimitedString(
+        snapshot.consumables ~= nil and ADS_Utils.encodeDelimitedString(
             ADS_Utils.serializeConsumablesSnapshot(snapshot.consumables)
-        ),
+        ) or "",
         ADS_Utils.encodeDelimitedString(
             ADS_Utils.serializeComponentSnapshot(snapshot.components)
         )
-    }, "|")
+    }
+    if snapshot.scope ~= nil then
+        local ids = {}
+        for componentId in pairs(snapshot.scope) do
+            ids[#ids + 1] = componentId
+        end
+        table.sort(ids)
+        fields[8] = ADS_Utils.encodeDelimitedString(table.concat(ids, ","))
+    end
+    return table.concat(fields, "|")
 end
 
 local function deserializeInspectionSnapshot(serialized)
@@ -3570,16 +3599,24 @@ local function deserializeInspectionSnapshot(serialized)
         fields[#fields + 1] = field
     end
     local version = tonumber(fields[1])
-    if (version ~= 1 and version ~= 2)
+    if (version ~= 1 and version ~= 2 and version ~= 3)
         or (version == 1 and #fields ~= 6)
-        or (version == 2 and #fields ~= 7) then
+        or (version == 2 and #fields ~= 7)
+        or (version == 3 and #fields ~= 8) then
         return nil
     end
     local level = math.floor(tonumber(fields[2]) or 0)
-    local serviceField = version == 2 and fields[4] or nil
-    local breakdownField = version == 2 and fields[5] or fields[4]
-    local consumablesField = version == 2 and fields[6] or fields[5]
-    local componentsField = version == 2 and fields[7] or fields[6]
+    local serviceField = version >= 2 and fields[4] or nil
+    local breakdownField = version >= 2 and fields[5] or fields[4]
+    local consumablesField = version >= 2 and fields[6] or fields[5]
+    local componentsField = version >= 2 and fields[7] or fields[6]
+    local scope = nil
+    if version == 3 then
+        scope = {}
+        for componentId in string.gmatch(ADS_Utils.decodeDelimitedString(fields[8]), "[^,]+") do
+            scope[componentId] = true
+        end
+    end
     local consumables = ADS_Utils.deserializeConsumablesSnapshot(
         ADS_Utils.decodeDelimitedString(consumablesField)
     )
@@ -3608,7 +3645,8 @@ local function deserializeInspectionSnapshot(serialized)
             ADS_Utils.decodeDelimitedString(breakdownField)
         ) or {},
         consumables = consumables,
-        components = components
+        components = components,
+        scope = scope
     }
 end
 
@@ -3698,13 +3736,22 @@ local function finishWorkOrderLifecycle(vehicle, status)
     end
 end
 
-local function createInspectionResult(vehicle, inspectionLevel)
+-- scope (optional, componentId -> true): a zone inspection
+-- (FIELD ZONE INSPECTION) examines only these components. It reports their
+-- faults and readings with the same depth rules and leaves out everything a
+-- zone cannot see: other faults, the consumables (the pre-shift inspection
+-- owns them) and the vehicle-wide condition and service values.
+local function createInspectionResult(vehicle, inspectionLevel, scope)
     local detectedBreakdowns = {}
     for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
         local definition = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
         local isDiagnosable = definition ~= nil
             and definition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
         local detected = breakdown.isVisible == true or isDiagnosable
+        if scope ~= nil and (type(breakdown) ~= "table" or breakdown.componentId == nil
+            or scope[breakdown.componentId] ~= true) then
+            detected = false
+        end
         if detected then
             vehicle:setBreakdownVisible(breakdownId, true)
             detectedBreakdowns[breakdownId] = ADS_Utils.deepCopy(breakdown)
@@ -3730,14 +3777,21 @@ local function createInspectionResult(vehicle, inspectionLevel)
     local snapshot = {
         level = inspectionLevel,
         breakdowns = detectedBreakdowns,
-        consumables = inspectedConsumables
+        consumables = scope == nil and inspectedConsumables or nil,
+        scope = scope ~= nil and ADS_Utils.shallowCopy(scope) or nil
     }
     if inspectionLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
-        snapshot.condition = vehicle:getConditionLevel()
-        snapshot.service = getServiceStateValue(vehicle)
+        if scope == nil then
+            snapshot.condition = vehicle:getConditionLevel()
+            snapshot.service = getServiceStateValue(vehicle)
+        end
         snapshot.components = ADS_Components.createComponentSnapshot(vehicle)
         for componentId, fields in pairs(snapshot.components or {}) do
-            snapshot.components[componentId] = getInspectedComponentFields(fields, inspectionLevel)
+            if scope ~= nil and scope[componentId] ~= true then
+                snapshot.components[componentId] = nil
+            else
+                snapshot.components[componentId] = getInspectedComponentFields(fields, inspectionLevel)
+            end
         end
     end
     return snapshot
@@ -5281,6 +5335,10 @@ local function buildConfirmedData(vehicle, logEntries)
     local conditionSource = nil
     local service = nil
     local serviceSource = nil
+    -- The latest inspection that looked at each component: a full inspection
+    -- covers all of them, a zone inspection only its scope.
+    local coverage = {}
+    local fullCoverage = nil
 
     for _, entry in ipairs(logEntries or spec.maintenanceLog or {}) do
         if isConfirmedLogEntry(entry) then
@@ -5302,19 +5360,40 @@ local function buildConfirmedData(vehicle, logEntries)
                     local snapshotLevel = tonumber(snapshot.level) or source.level
                     source.level = source.level > 0
                         and math.min(source.level, snapshotLevel) or snapshotLevel
-                    report.hasInspection = true
-                    report.latestInspection = {
-                        entry = entry,
-                        snapshot = snapshot,
-                        source = source,
-                        level = source.level,
-                        date = entry.date,
-                        operatingHours = source.operatingHours,
-                        inspectionType = entry.optionOne
-                    }
-                    -- A completed inspection is a full fault sweep: it
-                    -- confirms which known faults still exist.
-                    breakdowns = {}
+                    local scope = snapshot.scope
+                    -- A zone inspection is the latest inspection of the
+                    -- vehicle only in the report of its own log record.
+                    if scope == nil or logEntries ~= nil then
+                        report.hasInspection = true
+                        report.latestInspection = {
+                            entry = entry,
+                            snapshot = snapshot,
+                            source = source,
+                            level = source.level,
+                            date = entry.date,
+                            operatingHours = source.operatingHours,
+                            inspectionType = entry.optionOne
+                        }
+                    end
+                    if scope == nil then
+                        -- A completed inspection is a full fault sweep: it
+                        -- confirms which known faults still exist.
+                        breakdowns = {}
+                        coverage = {}
+                        fullCoverage = source
+                    else
+                        -- A zone inspection sweeps the faults of its scope.
+                        for breakdownId, record in pairs(breakdowns) do
+                            local componentId = record.breakdown ~= nil
+                                and record.breakdown.componentId or nil
+                            if componentId ~= nil and scope[componentId] == true then
+                                breakdowns[breakdownId] = nil
+                            end
+                        end
+                        for componentId in pairs(scope) do
+                            coverage[componentId] = source
+                        end
+                    end
                     for breakdownId, breakdown in pairs(snapshot.breakdowns or {}) do
                         breakdowns[breakdownId] = {
                             breakdown = ADS_Utils.deepCopy(breakdown),
@@ -5430,6 +5509,13 @@ local function buildConfirmedData(vehicle, logEntries)
         end
         report.items.components[componentId] = record
         report.legacyComponents[componentId] = record.fields
+    end
+    report.coverage = {components = coverage, full = fullCoverage}
+    for _, source in pairs(coverage) do
+        source.freshness = source.freshness or resolveFreshness(source)
+    end
+    if fullCoverage ~= nil then
+        fullCoverage.freshness = fullCoverage.freshness or resolveFreshness(fullCoverage)
     end
 
     if report.hasInspection
@@ -5845,6 +5931,309 @@ function M.getInspectionSnapshotFromLogEntry(vehicle, entry)
         return nil
     end
     return deserializeInspectionSnapshot(entry.inspectionSnapshot)
+end
+
+-- ==========================================================
+--                  FIELD ZONE INSPECTION
+-- ==========================================================
+-- The impact wrench inspects a vehicle zone by zone (ADS_ServicePointHud). A
+-- zone groups components that sit together on the machine
+-- (ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.INSPECTION_ZONES): every component
+-- belongs to the zone of its assembly unless a zone names it explicitly.
+-- A zone scan is the self-service inspection of the chosen depth limited to
+-- the zone, so nothing about it is a separate rule:
+--   - the self-service inspection quote decides whether the depth is
+--     available at this place (the field kit stops below the complete one);
+--   - createInspectionResult with a scope decides what the depth reveals;
+--   - the result is an inspection log record, read by buildConfirmedData
+--     within its scope like any other inspection.
+-- Consumables stay with the pre-shift inspection and are not part of a zone.
+-- All zones at one depth take the time of one inspection of that depth; a
+-- zone takes the share of its components' diagnostic difficulty, at least
+-- MIN_SCAN_MS. Its components are revealed in order, so an interrupted scan
+-- keeps the ones it finished. Consecutive zone scans at one depth while the
+-- vehicle stands (no operating hours in between, the same day) extend one
+-- log record instead of filling the log with one record per zone.
+
+local zoneIndex = nil
+
+local function getZoneConfig()
+    local playerConfig = ADS_Config.MAINTENANCE.PLAYER_WORKSHOP or {}
+    return playerConfig.INSPECTION_ZONES or {}
+end
+
+-- Built on first use: ADS_Components is loaded after this module. A build
+-- without the component registry is not kept.
+local function getZoneIndex()
+    if zoneIndex ~= nil then
+        return zoneIndex
+    end
+    local index = {list = {}, byId = {}, componentZone = {}}
+    local byAssembly = {}
+    for _, definition in ipairs(getZoneConfig().LIST or {}) do
+        local zone = {id = definition.id, order = #index.list + 1, definition = definition}
+        index.list[#index.list + 1] = zone
+        index.byId[zone.id] = zone
+        for _, assemblyId in ipairs(definition.assemblies or {}) do
+            byAssembly[assemblyId] = zone.id
+        end
+        for _, componentId in ipairs(definition.components or {}) do
+            index.componentZone[componentId] = zone.id
+        end
+    end
+    local registry = ADS_Components ~= nil and ADS_Components.ORDERED_COMPONENTS or nil
+    for _, component in ipairs(registry or {}) do
+        if index.componentZone[component.id] == nil then
+            index.componentZone[component.id] = byAssembly[component.assemblyId]
+        end
+    end
+    if registry ~= nil and #registry > 0 then
+        zoneIndex = index
+    end
+    return index
+end
+
+--- The zone a component belongs to, or nil for a component no zone covers.
+function M.getInspectionZoneId(componentId)
+    return getZoneIndex().componentZone[componentId]
+end
+
+--- The zone definitions in their configured order.
+function M.getInspectionZoneDefinitions()
+    return getZoneIndex().list
+end
+
+local function getComponentDiagnosticWeight(definition)
+    local workshop = definition ~= nil and definition.workshop or nil
+    local weight = tonumber(workshop ~= nil and workshop.diagnosticDifficulty or nil)
+        or tonumber(getZoneConfig().DEFAULT_DIAGNOSTIC_DIFFICULTY) or 0.5
+    return math.max(weight, 0.01)
+end
+
+--- The zones of a vehicle with its components (registry order), each with
+--- its diagnostic weight. Zones without a component of the vehicle are left
+--- out. Cheap enough for periodic callers; it is not cached because the
+--- presence of components follows the vehicle state.
+function M.getInspectionZones(vehicle)
+    local result = {}
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or ADS_Components == nil then
+        return result
+    end
+    local index = getZoneIndex()
+    local byId = {}
+    for _, component in ipairs(ADS_Components.ORDERED_COMPONENTS or {}) do
+        local zoneId = index.componentZone[component.id]
+        if zoneId ~= nil and ADS_Components.hasComponent(vehicle, component.id) then
+            local zone = byId[zoneId]
+            if zone == nil then
+                local base = index.byId[zoneId]
+                zone = {id = zoneId, order = base.order, definition = base.definition,
+                    components = {}, weight = 0}
+                byId[zoneId] = zone
+                result[#result + 1] = zone
+            end
+            zone.components[#zone.components + 1] = component
+            zone.weight = zone.weight + getComponentDiagnosticWeight(component)
+        end
+    end
+    table.sort(result, function(a, b) return a.order < b.order end)
+    return result
+end
+
+function M.getInspectionZone(vehicle, zoneId)
+    for _, zone in ipairs(M.getInspectionZones(vehicle)) do
+        if zone.id == zoneId then
+            return zone
+        end
+    end
+    return nil
+end
+
+--- The self-service inspection quote of a depth at this vehicle: allowed,
+--- reason (ADS_Workshop.formatReason) and duration of the whole inspection.
+function M.getInspectionZoneQuote(vehicle, inspectionLevel)
+    return M.quoteProcedure(vehicle, {
+        type = M.PROCEDURE_TYPES.INSPECTION,
+        inspectionLevel = inspectionLevel
+    }, AdvancedDamageSystem.WORKSHOP.PLAYER)
+end
+
+--- Why a zone scan of this depth cannot run now: an l10n key, or the refused
+--- quote (its reason through ADS_Workshop.formatReason). Nil when it can.
+--- The vehicle conditions are those of the pre-shift inspection points.
+function M.getInspectionZoneBlock(vehicle, inspectionLevel)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return "ads_service_point_unavailable"
+    end
+    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+        return "ads_field_inspection_engine_must_be_stopped"
+    end
+    if vehicle.getCurrentStatus ~= nil
+        and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
+        return "ads_ws_work_status_active"
+    end
+    local quote = M.getInspectionZoneQuote(vehicle, inspectionLevel)
+    if not quote.allowed then
+        return nil, quote
+    end
+    return nil
+end
+
+--- The scan plan of a zone: duration (real ms) and, per component in reveal
+--- order, the time its reading is finished. quote: the inspection quote of
+--- this depth (M.getInspectionZoneQuote), taken when the caller has it.
+function M.getInspectionZoneScan(vehicle, zoneId, inspectionLevel, quote)
+    local zones = M.getInspectionZones(vehicle)
+    local zone, totalWeight = nil, 0
+    for _, candidate in ipairs(zones) do
+        totalWeight = totalWeight + candidate.weight
+        if candidate.id == zoneId then
+            zone = candidate
+        end
+    end
+    if zone == nil or totalWeight <= 0 then
+        return nil
+    end
+    quote = quote or M.getInspectionZoneQuote(vehicle, inspectionLevel)
+    local ctx = ADS_Workshop.resolveContext(AdvancedDamageSystem.WORKSHOP.PLAYER, vehicle)
+    local secondsPerHour = ADS_Workshop.getRealSecondsPerWorkHour(ctx)
+    if secondsPerHour <= 0 and ADS_PlayerWorkshop ~= nil then
+        secondsPerHour = ADS_PlayerWorkshop.getSecondsPerNormHour()
+    end
+    local inspectionMs = math.max(tonumber(quote ~= nil and quote.duration or 0) or 0, 0)
+        * math.max(secondsPerHour, 0) / 3600
+    local duration = math.max(inspectionMs * zone.weight / totalWeight,
+        tonumber(getZoneConfig().MIN_SCAN_MS) or 1000)
+    local steps, elapsedWeight = {}, 0
+    for _, component in ipairs(zone.components) do
+        elapsedWeight = elapsedWeight + getComponentDiagnosticWeight(component)
+        steps[#steps + 1] = {componentId = component.id,
+            finishMs = duration * elapsedWeight / zone.weight}
+    end
+    return {zone = zone, duration = duration, steps = steps}
+end
+
+-- The log record a zone scan extends: the last record, if it is a zone
+-- inspection of this depth on the same day with no operating hours since.
+local function getOpenZoneInspectionEntry(vehicle, inspectionLevel)
+    local log = vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
+    local entry = log[#log]
+    if entry == nil or entry.isCompleted == false
+        or entry.procedureType ~= M.PROCEDURE_TYPES.INSPECTION
+        or math.floor(tonumber(entry.inspectionLevel) or 0) ~= inspectionLevel
+        or entry.conditionData == nil then
+        return nil
+    end
+    local snapshot = deserializeInspectionSnapshot(entry.inspectionSnapshot)
+    if snapshot == nil or snapshot.scope == nil then
+        return nil
+    end
+    local hours = tonumber(entry.conditionData.operatingHours) or -1
+    if math.abs(hours - getServiceCounterOperatingHours(vehicle)) > 0.0001 then
+        return nil
+    end
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    local date = entry.date or {}
+    if environment == nil or date.day ~= (environment.currentDayInPeriod or 1)
+        or date.month ~= environment.currentPeriod or date.year ~= environment.currentYear then
+        return nil
+    end
+    return entry, snapshot
+end
+
+-- Merges a newer zone result into an older one of the same depth: the newer
+-- scope replaces the faults and readings of its components.
+local function mergeZoneSnapshot(previous, result)
+    local merged = {
+        level = result.level,
+        breakdowns = {},
+        components = previous.components,
+        scope = ADS_Utils.shallowCopy(previous.scope)
+    }
+    for breakdownId, breakdown in pairs(previous.breakdowns or {}) do
+        if type(breakdown) ~= "table" or result.scope[breakdown.componentId] ~= true then
+            merged.breakdowns[breakdownId] = breakdown
+        end
+    end
+    for breakdownId, breakdown in pairs(result.breakdowns or {}) do
+        merged.breakdowns[breakdownId] = breakdown
+    end
+    if result.components ~= nil then
+        merged.components = merged.components or {}
+        for componentId, fields in pairs(result.components) do
+            merged.components[componentId] = fields
+        end
+    end
+    for componentId in pairs(result.scope) do
+        merged.scope[componentId] = true
+    end
+    return merged
+end
+
+--- Server: records the scan of a zone. count: how many of its components
+--- (in reveal order) were finished; nil for all of them. Returns the log
+--- record, or nil when the scan cannot run.
+function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
+    if vehicle == nil or not vehicle.isServer or getInspectionType(inspectionLevel) == nil then
+        return nil
+    end
+    local zone = M.getInspectionZone(vehicle, zoneId)
+    if zone == nil then
+        return nil
+    end
+    local blockKey, blockQuote = M.getInspectionZoneBlock(vehicle, inspectionLevel)
+    if blockKey ~= nil or blockQuote ~= nil then
+        return nil
+    end
+    count = math.min(math.floor(tonumber(count) or #zone.components), #zone.components)
+    if count <= 0 then
+        return nil
+    end
+    local scope = {}
+    for i = 1, count do
+        scope[zone.components[i].id] = true
+    end
+    local result = createInspectionResult(vehicle, inspectionLevel, scope)
+    local entry, previous = getOpenZoneInspectionEntry(vehicle, inspectionLevel)
+    if entry ~= nil then
+        local merged = mergeZoneSnapshot(previous, result)
+        entry.inspectionSnapshot = serializeInspectionSnapshot(merged)
+        entry.conditionData.activeBreakdowns = merged.breakdowns
+        if ADS_LogEntrySyncEvent ~= nil then
+            ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
+        end
+        return entry
+    end
+    entry = M.addEntryToMaintenanceLog(
+        vehicle,
+        AdvancedDamageSystem.STATUS.INSPECTION,
+        getInspectionType(inspectionLevel),
+        "NONE",
+        false,
+        0,
+        true,
+        {
+            procedureType = M.PROCEDURE_TYPES.INSPECTION,
+            inspectionLevel = inspectionLevel,
+            inspectionSnapshot = serializeInspectionSnapshot(result)
+        }
+    )
+    if entry == nil then
+        return nil
+    end
+    entry.location = AdvancedDamageSystem.WORKSHOP.PLAYER
+    entry.conditionData.activeBreakdowns = result.breakdowns
+    entry.isVisible = true
+    if ADS_LogEntrySyncEvent ~= nil then
+        ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
+    end
+    return entry
+end
+
+--- Whether a log record is a zone inspection (its snapshot has a scope).
+function M.isZoneInspectionEntry(entry)
+    local snapshot = entry ~= nil and deserializeInspectionSnapshot(entry.inspectionSnapshot) or nil
+    return snapshot ~= nil and snapshot.scope ~= nil
 end
 
 -- The quote adjustment lines of a procedure are copied on write, so a later

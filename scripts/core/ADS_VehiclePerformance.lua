@@ -29,6 +29,7 @@ local modDirectory = g_currentModDirectory or ""
 -- smoke presets above their own wear smoke; the renderer blends all sources.
 -- Passive boom leakage suppresses actuator-activity signals while native
 -- setters keep the actual pose and its existing network flags consistent.
+-- SERVICE_AIR_KIT marks a workshop-fitted compressed-air outlet for the shop blow gun.
 -- ANTI_THEFT_SYSTEM is a persistent installation mark for The Contractor;
 -- ADS adds no theft behavior and retains the mark when that mod is disabled.
 -- Light effects require the native Lights state and mask API; motorized
@@ -2737,6 +2738,34 @@ M.ConditionRegistry = {
         }
     },
 
+    -- Compressed-air outlet fitted by the workshop upgrade: an installation mark that lets
+    -- the shop blow gun connect (ADS_VehicleProfile.hasServiceAir); no passive effects.
+    -- A machine with onboard air from the factory gets the reason instead of the work.
+    SERVICE_AIR_KIT = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {},
+        indicators = {},
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                local reason = getMotorWorkUnavailableReason(vehicle)
+                if reason ~= nil then
+                    return false, reason
+                end
+                if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getHasAirCompressor(vehicle) == true then
+                    return false, "additionalWorkAirFactoryFitted"
+                end
+                return true
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                return spec ~= nil and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.SERVICE_AIR_KIT ~= nil
+            end
+        }
+    },
+
 -- ----------------------------------------------------------
 --                 SELECTABLE: ELECTRICAL
 -- ----------------------------------------------------------
@@ -5217,7 +5246,7 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     "VALVES_UNDERVOLTAGE", "STARTER_UNDERVOLTAGE",
     -- Append only: registry ids are part of the network protocol.
     "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP", "ANTI_THEFT_SYSTEM",
-    "LOW_SEPARATE_HYDRAULIC_LUBRICATION"
+    "LOW_SEPARATE_HYDRAULIC_LUBRICATION", "SERVICE_AIR_KIT"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}

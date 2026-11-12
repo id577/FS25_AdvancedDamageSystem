@@ -1406,6 +1406,16 @@ function M.getHasAirCompressor(vehicle)
         estimated and "heuristic:airDoubleRed" or "default")
 end
 
+M.SERVICE_AIR_KIT_STATE_ID = "SERVICE_AIR_KIT"
+
+--- Compressed air the shop blow gun can connect to: factory onboard air
+--- (getHasAirCompressor) or the workshop's service air kit (SERVICE_AIR_KIT).
+function M.hasServiceAir(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then return false end
+    if vehicle.hasBreakdown ~= nil and vehicle:hasBreakdown(M.SERVICE_AIR_KIT_STATE_ID) == true then return true end
+    return M.getHasAirCompressor(vehicle) == true
+end
+
 -- ==========================================================
 --                    FLUID CAPACITY PROFILE
 -- ==========================================================

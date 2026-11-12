@@ -123,6 +123,7 @@ RenderText = {ALIGN_CENTER = 1, ALIGN_LEFT = 0}
 getTextWidth = function() return 0.1 end
 setTextAlignment, setTextColor, renderText = function() end, function() end, function() end
 setTextBold = function() end
+drawFilledRect = function() end -- pill buttons (Back, Put into the vehicle)
 dofile("gui/hud/ADS_ServicePointHud.lua")
 dofile("scripts/input/ADS_PlayerInput.lua")
 local input = {player = player}
@@ -262,7 +263,7 @@ tick()
 assert(menuSounds["ui.radial.open"] == opened, "an expanded inspection wheel does not replay open")
 assert(menuSounds["ui.radial.select"] == nil, "clicking the neutral hub has no selection sound")
 local wheelLabels = {"ads_inspection_automatic", "ads_inspection_manual", "ads_inspection_call_mobile_service",
-    "ads_service_interval_button", "ads_parts_button", "ads_spec_workshop_player", "ads_service_points_dismantle_parts"}
+    "ads_service_interval_button", "ads_parts_button", "ads_service_points_dismantle_parts"}
 local function aimAtChoice(index, count)
     local angle = (index - 1) * 2 * math.pi / count
     aimX, aimY = 0.5 + math.sin(angle) * 0.092 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.092
@@ -340,7 +341,13 @@ project = function(x, y, z)
 end
 local texts, bars = {}, {}
 renderText = function(_, _, _, text) texts[text] = true end
+-- The quiet Back button under the vehicle marker (its edge and the marker background) is not part
+-- of a point's plaque; only the plaque's shapes count as bars.
+local function isBackButtonColor(r, g, b)
+    return (r == 0.20 and g == 0.20 and b == 0.19) or (r == 0.016 and g == 0.015 and b == 0.011)
+end
 drawFilledRect = function(x, y, width, height, r, g, b, alpha)
+    if isBackButtonColor(r, g, b) then return end
     bars[#bars + 1] = {x = x, y = y, width = width, height = height, color = {r, g, b}, alpha = alpha}
 end
 hovered = menuSounds["ui.radial.hover"]
@@ -725,12 +732,16 @@ ADS_ServicePointHud.draw()
 local missingIcon = assert(findRendered("consumables/airFilter.dds"))
 assert(missingIcon.color[1] > missingIcon.color[2] and missingIcon.color[2] > missingIcon.color[3],
     "absent part keeps its cream icon")
-local missingOutline
+assert(missingIcon.color[4] < 0.5, "absent part fades its icon like an empty slot")
+local missingOutline, redOutline
 for _, item in ipairs(rendered) do
-    if item.path:find("servicePointMarker.dds", 1, true) and item.color[1] > 0.7
-        and item.color[2] < 0.1 and item.color[3] < 0.1 then missingOutline = item end
+    if item.path:find("servicePointMarker.dds", 1, true) then
+        local r, g, bl = item.color[1], item.color[2], item.color[3]
+        if r > 0.25 and math.abs(r - g) < 0.05 and math.abs(g - bl) < 0.05 then missingOutline = item end
+        if r > 0.7 and g < 0.1 and bl < 0.1 then redOutline = item end
+    end
 end
-assert(missingOutline, "absent part has a red outline")
+assert(missingOutline and not redOutline, "absent part has a grey outline; red is left to bad condition")
 ADS_ServicePointHud.startAction(player)
 assert(#removed == 1, "absent part cannot be removed twice")
 project = function(x) return x > 0 and 0.5 or 0.8, x > 0 and 0.5 or 0.8 end

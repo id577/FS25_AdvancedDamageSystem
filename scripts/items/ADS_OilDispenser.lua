@@ -6,6 +6,10 @@
 --                        "put drum on pallet" activatable on R),
 --                        the server actions, and pouring from
 --                        the gun into vehicles.
+--                        The same transfer is offered to the player pushing
+--                        the trolley (entered): ACTIVATE_OBJECT (R, as on
+--                        foot) with the native context hint at the bottom of
+--                        the screen, like attaching an implement.
 --  ADS_OilDispenser      vehicle specialization of the trolley: shows the
 --                        drum / hose / label while its 200 l fill unit holds
 --                        fluid. An empty drum simply disappears. The pump box
@@ -512,6 +516,95 @@ function M.activatable:run()
         ADS_OilDispenserEvent.sendBarrelTransfer(M.candidatePallet, M.candidateTrolley, isUnload)
     end
     M.scanTimer = 0
+end
+
+-- ==========================================================
+--                DRIVER MODE (player pushes the trolley)
+-- ==========================================================
+
+--- Nearest drum pallet within loading range of the trolley that allows a
+--- transfer in its current state, and the mode (MODE_LOAD / MODE_UNLOAD).
+function M.findDriverCandidate(trolley)
+    if not isValidVehicle(trolley) or trolley[M.DISPENSER_SPEC] == nil or not canAccess(trolley) then
+        return nil, nil
+    end
+    local tx, _, tz = getRootPosition(trolley)
+    if tx == nil then
+        return nil, nil
+    end
+    local bestPallet, bestMode, bestDistance = nil, nil, math.huge
+    for pallet in pairs(M.pallets) do
+        if isValidVehicle(pallet) and pallet[M.PALLET_SPEC] ~= nil and canAccess(pallet) then
+            local x, _, z = getRootPosition(pallet)
+            if x ~= nil then
+                local d = horizontalDistance(x, z, tx, tz)
+                if d <= M.LOAD_RANGE and d < bestDistance then
+                    local mode = M.getTransferMode(pallet, trolley)
+                    if mode ~= nil then
+                        bestPallet, bestMode, bestDistance = pallet, mode, d
+                    end
+                end
+            end
+        end
+    end
+    return bestPallet, bestMode
+end
+
+--- Litres the transfer would move: the next drum of the pallet, or the trolley's drum.
+function M.getDriverTransferLiters(pallet, trolley, mode)
+    if mode == M.MODE_UNLOAD then
+        local _, liters = M.getTrolleyFluid(trolley)
+        return liters
+    end
+    return getNextBarrelLiters(M.getPalletLiters(pallet))
+end
+
+function M.getDriverActionText(mode)
+    local key = ACTIVATE_TEXT_KEYS[mode]
+    return key ~= nil and g_i18n:getText(key) or nil
+end
+
+--- Native bottom-centre context hint (icon + key + text), as for attaching
+--- an implement. Must be set every frame while the action is available.
+function M.showDriverContext(pallet, trolley, mode, actionText)
+    local missionHud = g_currentMission ~= nil and g_currentMission.hud or nil
+    local display = missionHud ~= nil and missionHud.contextActionDisplay or nil
+    if display == nil or ContextActionDisplay == nil or HUD == nil or HUD.CONTEXT_PRIORITY == nil then
+        return
+    end
+    local text = pallet.getFullName ~= nil and pallet:getFullName() or ""
+    local liters = M.getDriverTransferLiters(pallet, trolley, mode)
+    if liters ~= nil and liters >= 1 then
+        local volume = g_i18n.formatVolume ~= nil and g_i18n:formatVolume(liters, 0)
+            or string.format("%d l", math.floor(liters + 0.5))
+        text = text ~= "" and (text .. " (" .. volume .. ")") or volume
+    end
+    local priority = HUD.CONTEXT_PRIORITY.MEDIUM or HUD.CONTEXT_PRIORITY.LOW
+    display:setContext(InputAction.ACTIVATE_OBJECT, ContextActionDisplay.CONTEXT_ICON.ATTACH, text, priority, actionText)
+end
+
+--- Client: the driver presses ACTIVATE_OBJECT. The pairing is checked again first, so
+--- a stale scan result never sends a request.
+function M.requestDriverTransfer(trolley, pallet, mode)
+    if not isValidVehicle(trolley) or not isValidVehicle(pallet) or mode == nil then
+        print("ADS: oil dispenser - drum transfer: no pallet paired with the trolley")
+        return false
+    end
+    local currentMode = M.getTransferMode(pallet, trolley)
+    if currentMode ~= mode then
+        print(string.format("ADS: oil dispenser - drum transfer: pairing changed (mode %s -> %s)",
+            tostring(mode), tostring(currentMode)))
+        return false
+    end
+    local isUnload = mode == M.MODE_UNLOAD
+    if g_server ~= nil then
+        local ok = M.transferBarrelServer(pallet, trolley, isUnload, nil)
+        print(string.format("ADS: oil dispenser - drum transfer from the handle (%s): %s",
+            isUnload and "unload" or "load", ok and "done" or "rejected by the server check"))
+    else
+        ADS_OilDispenserEvent.sendBarrelTransfer(pallet, trolley, isUnload)
+    end
+    return true
 end
 
 --- Cached G prompt: no fleet scan or dealer-zone lookup in player input.
@@ -1137,6 +1230,7 @@ function ADS_OilDispenser.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", ADS_OilDispenser)
     SpecializationUtil.registerEventListener(vehicleType, "onFillUnitFillLevelChanged", ADS_OilDispenser)
     SpecializationUtil.registerEventListener(vehicleType, "onUpdate", ADS_OilDispenser)
+    SpecializationUtil.registerEventListener(vehicleType, "onRegisterActionEvents", ADS_OilDispenser)
 end
 
 function ADS_OilDispenser:onLoad(savegame)
@@ -1154,10 +1248,121 @@ function ADS_OilDispenser:onLoad(savegame)
     spec.meterLiters = 0
     spec.meterTimer = 0
     spec.pumpOn = false
+    -- driver mode: drum transfer from the handle (ACTIVATE_OBJECT, R)
+    spec.vehicle = self
+    spec.actionEvents = {}
+    spec.barrelActionEventId = nil
+    spec.driverPallet = nil
+    spec.driverMode = nil
+    spec.driverScanTimer = 0
+    spec.driverLastRequest = nil
+    spec.driverKeyWasDown = true -- a held key never fires on the first frame
+    spec.barrelSoundReadyTime = nil
     ADS_OilDispenser.updateBarrel(self)
 end
 
+-- Drum handling sound: a fill change of at least this many litres that
+-- starts or ends at an empty trolley is a drum put on / taken off. The gun
+-- pours in small steps, so emptying the drum with it stays silent.
+local BARREL_SOUND_MIN_LITERS = 5
+-- Fill levels applied while loading or joining a game are not drum handling.
+local BARREL_SOUND_DELAY_MS = 3000
+
+-- Minimum time between two drum requests from the handle (event + direct key read).
+local DRIVER_REQUEST_GUARD_MS = 400
+
+--- Shared by the input event and the direct key read; never sends twice per press.
+local function requestDriverTransferOnce(self, spec, source)
+    local now = g_time or 0
+    if spec.driverLastRequest ~= nil and now - spec.driverLastRequest < DRIVER_REQUEST_GUARD_MS then
+        return
+    end
+    spec.driverLastRequest = now
+    print(string.format("ADS: oil dispenser - R from the handle via %s (input context %s)", source,
+        tostring(g_inputBinding ~= nil and g_inputBinding.getContextName ~= nil and g_inputBinding:getContextName() or nil)))
+    M.requestDriverTransfer(self, spec.driverPallet, spec.driverMode)
+    spec.driverScanTimer = 0
+end
+
+--- R while pushing the trolley. Same registration pattern as the other ADS
+--- vehicle actions (target = the vehicle).
+function ADS_OilDispenser:onRegisterActionEvents(isActiveForInput, isActiveForInputIgnoreSelection)
+    local spec = self[SPEC]
+    if not self.isClient or spec == nil or spec.actionEvents == nil then
+        return
+    end
+    self:clearActionEventsTable(spec.actionEvents)
+    spec.barrelActionEventId = nil
+    spec.driverPallet, spec.driverMode = nil, nil
+    spec.driverScanTimer = 0
+    if not isActiveForInputIgnoreSelection or InputAction.ACTIVATE_OBJECT == nil then
+        return
+    end
+    local _, actionEventId = self:addActionEvent(spec.actionEvents, InputAction.ACTIVATE_OBJECT, self,
+        ADS_OilDispenser.actionEventBarrelTransfer, false, true, false, true, nil)
+    if actionEventId ~= nil then
+        spec.barrelActionEventId = actionEventId
+        g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_VERY_HIGH)
+        g_inputBinding:setActionEventActive(actionEventId, false)
+        g_inputBinding:setActionEventTextVisibility(actionEventId, false)
+        print(string.format("ADS: oil dispenser - drum action (R) registered, input context %s",
+            tostring(g_inputBinding.getContextName ~= nil and g_inputBinding:getContextName() or nil)))
+    else
+        print("ADS: oil dispenser - could not register the drum action (R) for the trolley handle")
+    end
+end
+
+function ADS_OilDispenser.actionEventBarrelTransfer(self, actionName, inputValue, callbackState, isAnalog)
+    local spec = self ~= nil and self[SPEC] or nil
+    if spec == nil then
+        return
+    end
+    requestDriverTransferOnce(self, spec, "input event")
+end
+
+--- Client, while the local player pushes this trolley: pairs it with the
+--- nearest drum pallet and keeps the R prompt + context hint current.
+function ADS_OilDispenser.updateDriverAction(self, spec, dt)
+    local actionEventId = spec.barrelActionEventId
+    if actionEventId == nil then
+        return
+    end
+    if not (self.getIsEntered ~= nil and self:getIsEntered()) then
+        spec.driverPallet, spec.driverMode = nil, nil
+        return
+    end
+
+    spec.driverScanTimer = spec.driverScanTimer - dt
+    if spec.driverScanTimer <= 0 then
+        spec.driverScanTimer = M.UPDATE_INTERVAL
+        spec.driverPallet, spec.driverMode = M.findDriverCandidate(self)
+    end
+
+    local pallet, mode = spec.driverPallet, spec.driverMode
+    local actionText = isValidVehicle(pallet) and M.getDriverActionText(mode) or nil
+    local available = actionText ~= nil
+    g_inputBinding:setActionEventActive(actionEventId, available)
+    g_inputBinding:setActionEventTextVisibility(actionEventId, available)
+    if available then
+        g_inputBinding:setActionEventText(actionEventId, actionText)
+        M.showDriverContext(pallet, self, mode, actionText)
+    end
+
+    -- Fallback: while the trolley is pushed the vehicle input event for R is
+    -- not always delivered, so the key is also read directly (press edge only,
+    -- not while a menu is open). The shared guard prevents a double request.
+    local keyDown = Input ~= nil and Input.isKeyPressed ~= nil and Input.KEY_r ~= nil and Input.isKeyPressed(Input.KEY_r)
+    if available and keyDown and not spec.driverKeyWasDown
+        and not (g_gui ~= nil and g_gui.getIsGuiVisible ~= nil and g_gui:getIsGuiVisible()) then
+        requestDriverTransferOnce(self, spec, "direct key read")
+    end
+    spec.driverKeyWasDown = keyDown == true
+    -- keep scanning while the trolley is pushed, even when standing still
+    self:raiseActive()
+end
+
 function ADS_OilDispenser:onLoadFinished(savegame)
+    self[SPEC].barrelSoundReadyTime = (g_time or 0) + BARREL_SOUND_DELAY_MS
     ADS_OilDispenser.updateBarrel(self)
     if self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
         M.register(M.dispensers, self)
@@ -1174,14 +1379,35 @@ function ADS_OilDispenser:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDel
         ADS_OilDispenser.updateBarrel(self)
         if self.isClient and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
             M.wakeDispenserDisplay(self)
+            ADS_OilDispenser.playBarrelSound(self, spec, fillLevelDelta)
         end
+    end
+end
+
+--- Client, every machine nearby: the drum was put on or taken off. Runs on
+--- the synced fill change, so the server needs no extra event.
+function ADS_OilDispenser.playBarrelSound(self, spec, fillLevelDelta)
+    if ADS_Audio == nil or fillLevelDelta == nil or math.abs(fillLevelDelta) < BARREL_SOUND_MIN_LITERS
+        or spec.barrelSoundReadyTime == nil or (g_time or 0) < spec.barrelSoundReadyTime then
+        return
+    end
+    local liters = self:getFillUnitFillLevel(spec.fillUnitIndex) or 0
+    local before = liters - fillLevelDelta
+    if liters < EPSILON or before < EPSILON then
+        ADS_Audio.play(self, "tool.oilDispenser.barrel")
     end
 end
 
 --- Client: the pump box display, while woken by the gun or a fill change.
 function ADS_OilDispenser:onUpdate(dt)
     local spec = self[SPEC]
-    if spec == nil or spec.meter == nil or spec.meterTimer <= 0 then
+    if spec == nil then
+        return
+    end
+    if self.isClient then
+        ADS_OilDispenser.updateDriverAction(self, spec, dt)
+    end
+    if spec.meter == nil or spec.meterTimer <= 0 then
         return
     end
     spec.meterTimer = spec.meterTimer - dt

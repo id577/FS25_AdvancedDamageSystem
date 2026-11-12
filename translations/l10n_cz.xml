@@ -248,7 +248,13 @@
         <text name="ads_service_partners_title" text="Servisní partneři"/>
         <text name="ads_service_partners_grant" text="Povolit servis"/>
         <text name="ads_service_partners_revoke" text="Odebrat přístup"/>
-        <text name="ads_own_section_guest_service" text="Servis pro hosty"/>
+        <text name="ads_service_partners_farm" text="Farma"/>
+        <text name="ads_service_partners_status" text="Přístup"/>
+        <text name="ads_service_partners_status_granted" text="Povolen"/>
+        <text name="ads_service_partners_status_none" text="Nepovolen"/>
+        <text name="ads_service_partners_count" text="Partneři: %d"/>
+        <text name="ads_service_partners_hint" text="Partner udržuje vaše stroje ručně, vlastním nářadím a díly. Povolení platí jen jedním směrem a lze ho kdykoli odvolat."/>
+        <text name="ads_service_partners_manager_only" text="Partnery může měnit jen správce farmy."/>
         <text name="ads_own_setting_guest_service" text="Povolit servis jiným farmám"/>
         <text name="ads_own_guest_action" text="Otevřít dílnu pro hosty"/>
         <text name="ads_own_guest_no_vehicle" text="Přistavte vozidlo své farmy do prostoru dílny."/>
@@ -1219,6 +1225,7 @@
         <text name="ads_own_setting_overtime" text="Práce přesčas"/>
         <text name="ads_own_setting_not_implemented" text="zatím není implementováno"/>
         <text name="ads_own_setting_requires_storekeeper" text="vyžaduje skladníka"/>
+        <text name="ads_own_setting_multiplayer_only" text="jen v multiplayeru"/>
         <text name="ads_own_setting_off" text="Ne"/>
         <text name="ads_own_setting_on" text="Ano"/>
         <text name="ads_own_setting_parts_source" text="Díly a materiál"/>
@@ -1359,6 +1366,16 @@
         <text name="ads_inspection_dialog_title" text="Vizuální prohlídka před směnou"/>
         <text name="ads_inspection_automatic" text="Automatická prohlídka před směnou"/>
         <text name="ads_inspection_manual" text="Ruční prohlídka před směnou"/>
+        <text name="ads_inspection_point_unchanged" text="Již zkontrolováno, beze změny"/>
+        <text name="ads_inspection_zone_engine" text="Motor"/>
+        <text name="ads_inspection_zone_engineFront" text="Chlazení a alternátor"/>
+        <text name="ads_inspection_zone_transmission" text="Převodovka"/>
+        <text name="ads_inspection_zone_rearAxle" text="Zadní náprava a závěs"/>
+        <text name="ads_inspection_zone_frontAxle" text="Přední náprava a řízení"/>
+        <text name="ads_inspection_zone_workEquipment" text="Pracovní zařízení"/>
+        <text name="ads_inspection_zone_tracks" text="Pásový podvozek"/>
+        <text name="ads_inspection_zone_harvest" text="Sklízecí ústrojí"/>
+        <text name="ads_inspection_zone_progress" text="Zkontrolováno: %d z %d"/>
         <text name="ads_service_points_dismantle_parts" text="Demontáž vzduchového filtru a baterie"/>
         <text name="ads_inspection_section_fluids" text="Provozní kapaliny"/>
         <text name="ads_inspection_section_cooling_air" text="Chlazení a sání vzduchu"/>
@@ -1848,6 +1865,16 @@
         <text name="ads_oil_drain_cart_hold" text="%s (podržet)" />
         <text name="ads_air_compressor_name" text="Vzduchový kompresor"/>
         <text name="ads_air_gun_name" text="Ofukovací pistole"/>
+        <text name="ads_air_gun_item_function" text="Připojuje se k palubnímu stlačenému vzduchu stroje; vzduch jde při běžícím motoru"/>
+        <text name="ads_air_supply_point" text="Vývod vzduchu"/>
+        <text name="ads_air_gun_connect" text="Připojit ofukovací pistoli"/>
+        <text name="ads_air_gun_disconnect" text="Odpojit"/>
+        <text name="ads_air_gun_disconnect_store" text="Odpojit a uložit do bedny na nářadí"/>
+        <text name="ads_air_gun_take" text="Vzít ofukovací pistoli"/>
+        <text name="ads_air_gun_not_in_toolbox" text="V bedně na nářadí tohoto stroje není ofukovací pistole"/>
+        <text name="ads_air_gun_not_connected" text="Připojte ofukovací pistoli k vývodu vzduchu stroje"/>
+        <text name="ads_air_gun_engine_off" text="Nastartujte motor stroje %s: vzduch dodává jeho kompresor"/>
+        <text name="ads_air_gun_hose_off" text="Vzduchová hadice se odpojila: příliš daleko od %s"/>
         <text name="ads_air_blower_function" text="Slouží k čištění chladičů, přívodů vzduchu a vyjmutých vzduchových filtrů"/>
         <text name="ads_jumper_cables_name" text="Startovací kabely"/>
         <text name="ads_jumper_cables_function" text="Používají se k propojení baterií vozidel a nastartování vybitých motorů"/>
@@ -1872,7 +1899,7 @@
         <text name="ads_tool_case_close" text="Zavřít kufr"/>
         <text name="ads_tool_case_ratchet" text="Ráčna"/>
         <text name="ads_tool_case_filter_pliers" text="Kleště na filtry"/>
-        <text name="ads_tool_case_return" text="Vrátit: %s"/>
+        <text name="ads_tool_case_return" text="Uložit do kufru (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Mazací lis %d"/>
         <text name="ads_tool_case_empty_slot" text="Volné místo %d"/>
         <text name="ads_tool_case_store_gun" text="Uložit mazací lis %d"/>
@@ -2387,6 +2414,7 @@
         <text name="ads_ws_error_additionalWorkNoPaint" text="Tento stroj nemá lak, který by šlo ošetřit nebo přelakovat."/>
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Montuje se jen na stroje s místem řidiče."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="Vyžaduje mod „%s“."/>
+        <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Již namontováno: tento stroj má stlačený vzduch z výroby."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Z této sekce lze do objednávky přidat pouze jednu práci."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2523,6 +2551,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Nastavení pro silniční dopravu a tahání.&#10;Efektivní převod -8% nad 20 km/h&#10;Maximální rychlost +8% (max. +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Reverzní ventilátor"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Nahradí pohon chladicího ventilátoru novým reverzním.&#10;Podržte R v kabině při běžícím motoru a vyfoukejte prach z chladiče a přívodů vzduchu."/>
+        <text name="ads_ws_additional_service_air_kit_name" text="Servisní vzduchová sada"/>
+        <text name="ads_ws_additional_service_air_kit_description" text="Palubní stlačený vzduch se vzdušníkem a rychlospojkou.&#10;Připojte ofukovací pistoli (prodává se zvlášť) a vyfoukejte chladič a sání vzduchu přímo na místě."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Systém proti krádeži"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Sériové nastavení"/>
@@ -2647,7 +2677,7 @@
         <text name="ads_vehicle_toolbox" text="Bedna na nářadí"/>
         <text name="ads_vehicle_toolbox_title" text="Bedna na nářadí: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Vzít: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="Uložit do stroje: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="Uložit do stroje (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Prázdné místo %d z %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s z %s"/>
         <text name="ads_vehicle_toolbox_full" text="Bedna na nářadí stroje je plná"/>

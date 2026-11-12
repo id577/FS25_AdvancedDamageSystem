@@ -1,5 +1,6 @@
 -- Vehicle tool box (ADS_VehicleToolBox).
--- Client -> server: REQUEST (vehicle, action: 0 = put the held item in, n = take slot n).
+-- Client -> server: REQUEST (vehicle, action: 0 = put the held item in, n = take slot n;
+-- for a store, the bare-hand item the client has just let go of, if any).
 -- Server -> clients: STATE (slot item ids of one or more vehicles; broadcast on
 -- every change and sent to a joining client), PICKUP (owner takes the parts
 -- box placed in front of them into the bare hands), FEEDBACK (refusal text).
@@ -26,6 +27,9 @@ function M:writeStream(streamId, connection)
     if self.eventType == M.TYPE.REQUEST then
         NetworkUtil.writeNodeObject(streamId, self.vehicle)
         streamWriteUInt8(streamId, self.action)
+        if streamWriteBool(streamId, self.item ~= nil) then
+            NetworkUtil.writeNodeObject(streamId, self.item)
+        end
     elseif self.eventType == M.TYPE.STATE then
         streamWriteUInt16(streamId, #self.states)
         for _, state in ipairs(self.states) do
@@ -50,6 +54,9 @@ function M:readStream(streamId, connection)
     if self.eventType == M.TYPE.REQUEST then
         self.vehicle = NetworkUtil.readNodeObject(streamId)
         self.action = streamReadUInt8(streamId)
+        if streamReadBool(streamId) then
+            self.item = NetworkUtil.readNodeObject(streamId)
+        end
     elseif self.eventType == M.TYPE.STATE then
         self.states = {}
         local numStates = streamReadUInt16(streamId)
@@ -73,7 +80,7 @@ function M:run(connection)
     if self.eventType == M.TYPE.REQUEST then
         if not connection:getIsServer() and self.vehicle ~= nil and self.vehicle:getIsSynchronized() then
             local player = g_currentMission.connectionsToPlayer[connection]
-            ADS_VehicleToolBox.requestServer(self.vehicle, player, self.action, connection)
+            ADS_VehicleToolBox.requestServer(self.vehicle, player, self.action, connection, self.item)
         end
     elseif self.eventType == M.TYPE.STATE then
         for _, state in ipairs(self.states or {}) do
@@ -86,9 +93,9 @@ function M:run(connection)
     end
 end
 
-function M.sendRequest(vehicle, action)
+function M.sendRequest(vehicle, action, item)
     local event = new(M.TYPE.REQUEST)
-    event.vehicle, event.action = vehicle, action
+    event.vehicle, event.action, event.item = vehicle, action, item
     g_client:getServerConnection():sendEvent(event)
 end
 

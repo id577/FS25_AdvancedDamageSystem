@@ -704,6 +704,47 @@ local function getMetricBarColor(metric)
     return METRIC_BAR_COLORS[colorIndex]
 end
 
+--- The status of one component as the window shows it: the confirmed status
+--- (a defect revealed by the complete inspection, unless an active fault
+--- names the component), its presentation, text and description, the
+--- confirmed resource and whether it is exact, and the detail metrics
+--- (resource, efficiency, accumulated load) with the bar value and colour the
+--- window draws (displayValue, color; nil without data). The impact wrench
+--- zone inspection (ADS_ServicePointHud) reads the same view.
+function ADS_WorkshopDialog.getComponentStatusView(vehicle, report, componentId)
+    local statusId, trigger, resource, stressRatio =
+        ADS_Maintenance.getConfirmedComponentStatus(report, componentId)
+    if statusId ~= COMPONENT_STATUS.FAULT and ADS_Warranty ~= nil
+        and ADS_Warranty.isDefectRevealed(vehicle, componentId) then
+        statusId, trigger = COMPONENT_STATUS.DEFECT, nil
+    end
+    local presentation, text = getComponentStatusPresentation(statusId)
+    local items = report ~= nil and report.items or nil
+    local record = items ~= nil and items.components ~= nil and items.components[componentId] or nil
+    local metrics = createComponentMetrics(record, record ~= nil and record.fields or nil)
+    for _, metric in ipairs(metrics) do
+        if metric.noData ~= true and metric.barValue ~= nil then
+            local value = math.clamp(tonumber(metric.barValue) or 0, 0, 1)
+            if metric.barQuantized == true then
+                value = getRoundedMetricSegments(value) / 5
+            end
+            metric.displayValue, metric.color = value, getMetricBarColor(metric)
+        end
+    end
+    return {
+        statusId = statusId,
+        trigger = trigger,
+        presentation = presentation,
+        text = text,
+        color = presentation.color,
+        description = getComponentStatusDescription(statusId, trigger),
+        metrics = metrics,
+        resource = resource,
+        stressRatio = stressRatio,
+        exact = record ~= nil and ADS_Maintenance.isConfirmedFieldExact(record, "resource")
+    }
+end
+
 local function formatOrderActionName(subject, actionKey, actionFallback)
     return string.format(
         "%s - %s",
@@ -2939,20 +2980,14 @@ function ADS_WorkshopDialog:buildServiceData()
         local componentFaultRecord = confirmedFaultRecords[definition.id]
         local efficiency = state ~= nil
             and math.clamp(tonumber(state.efficiency) or 1, 0, 1) or nil
-        local statusId, statusTrigger, resource, stressRatio =
-            ADS_Maintenance.getConfirmedComponentStatus(
+        local statusView = ADS_WorkshopDialog.getComponentStatusView(
+            self.vehicle,
             inspectionReport,
             definition.id
         )
-        -- A defect revealed by the complete inspection is shown unless an
-        -- active fault already names the component.
-        if statusId ~= COMPONENT_STATUS.FAULT and ADS_Warranty ~= nil
-            and ADS_Warranty.isDefectRevealed(self.vehicle, definition.id) then
-            statusId = COMPONENT_STATUS.DEFECT
-            statusTrigger = nil
-        end
-        local statusPresentation, statusText =
-            getComponentStatusPresentation(statusId)
+        local statusId, statusTrigger = statusView.statusId, statusView.trigger
+        local resource, stressRatio = statusView.resource, statusView.stressRatio
+        local statusPresentation, statusText = statusView.presentation, statusView.text
         local eliminationUnconfirmed = hasFault
             and componentFaultRecord ~= nil
             and componentFaultRecord.freshness ~= nil

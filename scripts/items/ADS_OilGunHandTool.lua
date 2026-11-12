@@ -17,7 +17,9 @@ local M = ADS_OilGunHandTool
 -- short arc and falls down: the stream shared with the canisters
 -- (adsCanisterHandTool, POUR STREAM).
 -- While held, a client-only rubber hose follows the pump outlet and the
--- animated gun inlet through ADS_Cables. Returning the gun removes the hose.
+-- animated gun inlet through ADS_Cables. Carts with a stowed hose mesh show
+-- that mesh again when the gun is returned; the oil dispenser has none, so
+-- its hose keeps linking the pump to the docked gun (OIL_GUN_HOSE.SHOW_DOCKED).
 -- Automatic take-up keeps a shallow arc; the fitting nodes define its exits.
 -- The LCD on the gun counts the litres poured while the gun is held (the
 -- trolley's pump box display shows the drum's remaining litres, ADS_OilBarrels
@@ -90,30 +92,47 @@ end
 
 local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUpper)
     local spec = getSpec(handTool)
-    if trolley == nil and ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED ~= true then
+    local isCart = trolley ~= nil
+    if not isCart and ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED ~= true then
         deleteHose(handTool)
         return
     end
     if not handTool.isClient or spec.hoseEndNode == nil then
         return
     end
-    if not handTool:getIsHeld() then
-        deleteHose(handTool)
-        return
-    end
-    -- Remote idle guns also need an update until the replicated holder is
-    -- available. The cable system itself follows both ends every frame.
-    handTool:raiseActive()
-    if spec.hoseAttempted then
-        return
-    end
 
-    if trolley == nil then
+    if not isCart then
         trolley = ADS_OilBarrels.getGunTrolley(handTool)
         local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
         startNode = dispenser ~= nil and dispenser.hoseNode or nil
     end
+    local isHeld = handTool:getIsHeld()
+    -- Dispenser gun hanging in its boot: no stowed mesh, so the hose stays.
+    local isDocked = not isHeld and not isCart and trolley ~= nil
+        and ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.SHOW_DOCKED == true
+        and handTool:getCarryingPlayer() == nil
+    if not isHeld and not isDocked then
+        deleteHose(handTool)
+        spec.hoseDocked = nil
+        return
+    end
+    if spec.hoseDocked ~= isDocked then
+        -- held <-> docked: rebuild, the take-up length differs
+        deleteHose(handTool)
+        spec.hoseDocked = isDocked
+        spec.hoseAttempted = false
+    end
+    if isHeld then
+        -- Remote idle guns also need an update until the replicated holder is
+        -- available. The cable system itself follows both ends every frame.
+        handTool:raiseActive()
+    end
+    if spec.hoseAttempted then
+        return
+    end
     if startNode == nil or startNode == 0 or not entityExists(startNode) then
+        -- the holder / trolley may not be replicated yet: try again next frame
+        handTool:raiseActive()
         return
     end
     setHoseVisibility(stowedHose, false)
@@ -141,7 +160,7 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
             return getWorldTranslation(startNode)
         end,
         getEnd = function()
-            if handTool.isDeleted or not handTool:getIsHeld() or not entityExists(endNode) then
+            if handTool.isDeleted or not (handTool:getIsHeld() or spec.hoseDocked) or not entityExists(endNode) then
                 return nil
             end
             return getWorldTranslation(endNode)
@@ -408,8 +427,13 @@ function M:onLoad(xmlFile, baseDirectory)
         local node = I3DUtil.indexToObject(self.components, "hoseEnd", self.i3dMappings)
         if node ~= nil and node ~= 0 then
             spec.hoseEndNode = node
+            -- a gun spawned in its boot builds the docked hose on its first update
+            if self.raiseActive ~= nil then
+                self:raiseActive()
+            end
         end
     end
+    spec.hoseDocked = nil
 
     spec.dirtyFlag = self:getNextDirtyFlag()
 

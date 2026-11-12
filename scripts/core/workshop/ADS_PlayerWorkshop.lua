@@ -27,8 +27,9 @@ local M = ADS_PlayerWorkshop
 --     own workshop can settle their sale before a physical item is spawned;
 --   - tells the player where the work happens and who does it on the
 --     workshop type plate (badges).
--- What the player services is plain type data as well: only the boxed
--- filters (TYPES.PLAYER.consumables), no service packages, and the quality
+-- What the player services is plain type data as well: no consumables
+-- (TYPES.PLAYER.consumables is empty: fluids and filters are changed by hand
+-- at the vehicle's points), no service packages, and the quality
 -- comes from nearby boxes; missing parts keep a chosen purchasable tier
 -- in the wishlist and prefill PARTS (qualitySource = nearbyParts).
 -- The player opens the window with the impact wrench in the hands at a
@@ -1703,6 +1704,16 @@ function M.getStopReasonText(reason, vehicle)
     return text
 end
 
+--- Client: the vehicle the local player inspects with the impact wrench
+--- (ADS_ServicePointHud: a zone or a filter point), or nil. While set, the held
+--- wrench works as in a work session, with its pose and the work sounds of the
+--- vehicle, on this client only; no order, session or saved state is involved.
+M.localInspectionWork = nil
+
+function M.setLocalInspectionWork(vehicle)
+    M.localInspectionWork = vehicle
+end
+
 --- Client: whether the local player works on the vehicle (any vehicle when nil).
 function M.isLocalWorking(vehicle)
     local session = M.localSession
@@ -1910,6 +1921,9 @@ end
 -- Repair sounds belong to a running self-service order. The pre-shift
 -- inspection plays its own sample through ADS_Consumables.
 local function isBeingWorked(vehicle)
+    if M.localInspectionWork ~= nil and M.localInspectionWork == vehicle then
+        return true
+    end
     local order = M.getRunningSelfServiceOrder(vehicle)
     return order ~= nil and order.hold == nil
 end
@@ -2173,6 +2187,11 @@ updateImpactWrenchAnimation = function(dt)
     local order = vehicle ~= nil and M.getRunningSelfServiceOrder(vehicle) or nil
     local working = held and order ~= nil and order.hold == nil
         and not localStopRequested and not isGuiOpen()
+    -- A wrench inspection works the wrench the same way (M.setLocalInspectionWork).
+    local inspected = M.localInspectionWork
+    if not working and held and inspected ~= nil and not inspected.isDeleted and not isGuiOpen() then
+        vehicle, working = inspected, true
+    end
     if wrenchAnimation == nil then
         if not working then
             return

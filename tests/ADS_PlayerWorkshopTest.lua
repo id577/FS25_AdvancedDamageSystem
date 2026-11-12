@@ -57,7 +57,7 @@ equal(W.getSuppliesMultiplier(ctx), 0, "no shop supplies")
 equal(W.getPriceMultiplier(ctx, CATEGORIES.INSPECTION), 0, "own inspection is free")
 equal(W.getEquipmentLevel(ctx), 1, "field kit")
 equal(W.isOpen(ctx), true, "the player works around the clock")
-equal(W.isConsumableOffered(ctx, "oilFilter"), true, "boxed filters serviced")
+equal(W.isConsumableOffered(ctx, "oilFilter"), false, "filters changed by hand at the vehicle")
 equal(W.isConsumableOffered(ctx, "motorOil"), false, "oil changed with its own items, not here")
 equal(W.isConsumableOffered(ctx, "battery"), false, "battery changed by hand")
 equal(W.isConsumableOffered(W.getContext(DEALER, nil), "motorOil"), true, "other types service everything")
@@ -92,8 +92,8 @@ equal(W.checkProcedure(ctx, nil, {}, {category = CATEGORIES.COMPONENT_REPAIR, eq
     "field repair allowed")
 equal(select(2, W.checkProcedure(ctx, nil, {targetId = "motorOil"}, {category = CATEGORIES.FLUID})),
     "workshopConsumableNotOffered", "oil change refused")
-equal(W.checkProcedure(ctx, nil, {targetId = "fuelFilter"}, {category = CATEGORIES.CONSUMABLE}), true,
-    "filter change allowed")
+equal(select(2, W.checkProcedure(ctx, nil, {targetId = "fuelFilter"}, {category = CATEGORIES.CONSUMABLE})),
+    "workshopConsumableNotOffered", "filter change refused: done by hand at the vehicle")
 local dealer = W.getContext(DEALER, nil)
 equal(W.checkProcedure(dealer, nil, {}, {category = CATEGORIES.COMPONENT_REPLACEMENT, equipmentLevel = 2}), true,
     "other types unaffected")

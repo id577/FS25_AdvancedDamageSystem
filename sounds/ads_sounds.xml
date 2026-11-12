@@ -350,6 +350,14 @@
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </fluidDrain>
+    <!-- Machine's own compressor refilling its reservoir for the shop blow gun (muffled, under the body). -->
+    <serviceAirCompressor file="sounds/airCompressorMotor.ogg" linkNode="0" innerRadius="2.0" outerRadius="14.0">
+        <volume indoor="0.25" outdoor="0.35"/>
+        <pitch indoor="0.85" outdoor="0.85"/>
+        <lowpassGain indoor="0.6" outdoor="0.8"/>
+        <lowpassCutoffFrequency indoor="900" outdoor="1500"/>
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </serviceAirCompressor>
     <inspection file="sounds/inspection.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
         <volume indoor="1.2" outdoor="1.3" />
         <pitch indoor="1.0" outdoor="1.0" />
@@ -393,11 +401,15 @@
     <radialMenuResult2D file="sounds/radialMenu/radialMenuResult.ogg" volume="0.6" pitch="1.0" />
     <radialMenuDenied2D file="sounds/radialMenu/radialMenuDenied.ogg" volume="1.0" pitch="1.0" />
     <radialMenuEquip2D file="sounds/radialMenu/radialMenuEquip.ogg" volume="1.0" pitch="1.0" />
+    <radialMenuScanStep2D file="sounds/radialMenu/radialMenuScanStep.ogg" volume="1.0" pitch="1.0" />
+    <radialMenuScanDone2D file="sounds/radialMenu/radialMenuScanDone.ogg" volume="0.9" pitch="1.0" />
     <toolCaseOpen file="sounds/toolCaseOpen.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
     <toolCaseClose file="sounds/toolCaseClose.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
     <!-- Jacks (ADS_TractorJack, both models): a pump stroke and the pressure release when lowering. -->
     <tractorJackPump file="sounds/tractorJackPump.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
     <tractorJackRelease file="sounds/tractorJackRelease.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
+    <!-- Oil dispenser trolley (ADS_OilDispenser): a drum is put on / taken off the trolley. -->
+    <oilDispenserBarrel file="sounds/oilDispenserBarrel.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
     <!-- Self-service work (ADS_PlayerWorkshop): a quiet loop while the player works and short
          accents played at random by the script (repair1..repair25, variant, volume and pitch). -->
     <repairBackground file="sounds/repairProcess/repairBackground.ogg" linkNode="0" innerRadius="3.0" outerRadius="15.0" loops="0" >

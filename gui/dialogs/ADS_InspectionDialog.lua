@@ -401,7 +401,9 @@ end
 --- Condition of one in-world inspection point: conditionKey, color, barValue, barMode.
 --- Fluids keep the dipstick (barMode "dipstick", barValue = level). Every other point
 --- shows its wording only: barValue and barMode are nil.
-function ADS_InspectionDialog.getInspectionPointCondition(vehicle, key)
+--- opened: the impact wrench opened a field filter (ADS_ServicePointHud), so its
+--- contamination reads like the air filter's instead of "requires disassembly".
+function ADS_InspectionDialog.getInspectionPointCondition(vehicle, key, opened)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then return nil end
     if FLUID_CONDITION_KEYS[key] ~= nil then
@@ -412,6 +414,8 @@ function ADS_InspectionDialog.getInspectionPointCondition(vehicle, key)
     local conditionKey
     if key == "airFilter" or key == "battery" then
         conditionKey = ADS_Consumables.getVisualConditionKey(key, consumables[key] or {})
+    elseif opened and consumables[key] ~= nil then
+        conditionKey = ADS_Consumables.getVisualConditionKey("airFilter", consumables[key])
     elseif key == "radiator" then
         conditionKey = getCloggingCondition(spec.radiatorClogging)
     elseif key == "airIntake" then

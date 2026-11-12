@@ -854,6 +854,23 @@
                         <Text profile="adsOwnSettingsReason" name="settingReason3" position="4px 15px" visible="false"/>
                         <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
+                    <!-- Four settings (with guest service): one more row on top. -->
+                    <ListItem profile="adsOwnSettingsItemWide" name="settingsBlockWideTemplate">
+                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 158px"/>
+                        <Bitmap profile="adsOwnSettingsDivider" position="4px 152px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 115px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="4px 126px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="416px 114px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 78px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="4px 89px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="416px 77px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="4px 41px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason3" position="4px 52px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="416px 40px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel4" position="4px 4px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason4" position="4px 15px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption4" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
+                    </ListItem>
                     <!-- Two settings (overtime hidden): the same rows without the empty third one. -->
                     <ListItem profile="adsOwnSettingsItemCompact" name="settingsBlockCompactTemplate">
                         <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 84px"/>
@@ -1377,6 +1394,7 @@
         <Profile name="adsOwnManageList" extends="adsWsServiceList"/>
         <Profile name="adsOwnSettingsItem" extends="adsWsServiceListItem"><height value="147px"/></Profile>
         <Profile name="adsOwnSettingsItemCompact" extends="adsOwnSettingsItem"><height value="110px"/></Profile>
+        <Profile name="adsOwnSettingsItemWide" extends="adsOwnSettingsItem"><height value="184px"/></Profile>
         <Profile name="adsOwnSettingsTitle" extends="adsWsServiceSectionTitle"/>
         <Profile name="adsOwnSettingsDivider" extends="adsWsServiceSectionDivider"/>
         <Profile name="adsOwnSettingsLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>

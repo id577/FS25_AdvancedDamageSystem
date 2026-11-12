@@ -56,6 +56,8 @@
 -- Trucks and light vehicles place them in the root frame around their service bays.
 -- Other machines and forestry keep them on the drains' service frame (a rotating
 -- platform carries all of its points), bounded in that frame's own box.
+-- The blow gun's air outlet (getAirSupplyOffset) uses the red trailer supply coupling
+-- or, without one, the engine-side body side; it exists only on machines with service air.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
@@ -441,6 +443,9 @@ local function inferGeometry(vehicle, references)
                 end
             end
         end
+        -- Fillers use the same housing width as the drains and filters. Store it
+        -- after the conversion loop, which visits only groups of point offsets.
+        geometry.tractorBodyHalfWidth = halfWidth
         return geometry
     end
 end
@@ -493,11 +498,17 @@ local function buildFluidAccessPoints(vehicle, geometry, references, inspectionP
             local maxY = limits.bottomY + math.max(0, math.min(access.MAX_HEIGHT, limits.height - config.POINT_BODY_INSET)) - frameY
             local targetY = math.min(limits.bottomY + access.TARGET_HEIGHT - frameY, maxY)
             local y = math.min(maxY, math.max(seed[2], math.min(seed[2] + access.MAX_LIFT, targetY)))
+            local tractorHalfWidth = geometry and geometry.tractorBodyHalfWidth
             local centerX = frame == root and limits.centerX or 0
+            if tractorHalfWidth then
+                -- Match the axle-derived housing's centre in the point's own frame.
+                centerX = seed[1] - tractorHalfWidth * config.TRACTOR_GEOMETRY.DRAINS[key][2]
+            end
             local relativeX = seed[1] - centerX
             local defaultSide = (key == "motorOil" or key == "transmissionHydraulicOil") and 1 or -1
             local side = relativeX == 0 and defaultSide or (relativeX > 0 and 1 or -1)
             local halfWidth = (limits.maxX - limits.minX) * 0.5
+            if tractorHalfWidth then halfWidth = math.min(halfWidth, tractorHalfWidth) end
             local x = centerX + side * math.min(halfWidth, math.max(math.abs(relativeX),
                 math.min(halfWidth * access.BODY_HALF_WIDTH_RATIO, math.abs(relativeX) + access.MAX_SIDE_SHIFT)))
             local z = seed[3]
@@ -1795,6 +1806,68 @@ function M.isLubricationPointWithinReach(vehicle, key, px, py, pz, tolerance)
 end
 
 -- ==========================================================
+--                      AIR SUPPLY OUTLET
+-- ==========================================================
+-- Where the shop blow gun connects to a machine's own compressed air
+-- (ADS_VehicleProfile.hasServiceAir). The red trailer supply coupling is the real outlet:
+-- the rear-most native airDoubleRed hose target, on its own node so it follows an
+-- articulated frame. Without one (a factory compressor with no coupling, or the workshop
+-- kit), the outlet sits on the engine-side body side at the radiator point's length,
+-- AIR_SUPPLY_POINT_HEIGHT above the body bottom; a component-local radiator point is used
+-- as is. Built once per vehicle; applicability is checked on every call, so a kit fitted
+-- later shows the point at once.
+
+M.AIR_SUPPLY_KEY = "airSupply"
+local airSupplyCache = setmetatable({}, {__mode = "k"})
+
+local function findTrailerAirCoupling(vehicle)
+    local hoses = vehicle.spec_connectionHoses
+    local targets = hoses ~= nil and hoses.targetNodesByType ~= nil and hoses.targetNodesByType.airDoubleRed or nil
+    local best, bestZ
+    for _, target in ipairs(targets or {}) do
+        local node = target.node
+        if node ~= nil and node ~= 0 and entityExists(node) then
+            local _, _, z = localToLocal(node, vehicle.rootNode, 0, 0, 0)
+            if bestZ == nil or z < bestZ then best, bestZ = node, z end
+        end
+    end
+    return best
+end
+
+local function buildAirSupplyOffset(vehicle)
+    local coupling = findTrailerAirCoupling(vehicle)
+    if coupling ~= nil then
+        return {0, 0, 0, node = coupling, source = "airDoubleRed"}
+    end
+    local limits = getPointLimits(vehicle)
+    local radiator = M.getPointOffset(vehicle, "radiator")
+    if radiator ~= nil and radiator.node ~= nil and radiator.node ~= vehicle.rootNode then
+        return {radiator[1], radiator[2], radiator[3], node = radiator.node, source = "radiator"}
+    end
+    local z = radiator ~= nil and radiator[3] or limits.centerZ
+    local x = radiator ~= nil and radiator[1] or limits.centerX
+    -- The body side nearer the radiator point; +x is the machine's left side.
+    local sideX = x >= limits.centerX and limits.maxX or limits.minX
+    local y = math.min(limits.bottomY + (tonumber(ADS_Config.SERVICE_POINTS.AIR_SUPPLY_POINT_HEIGHT) or 1.2), limits.maxY)
+    return {sideX, y, math.max(limits.minZ, math.min(z, limits.maxZ)), source = "body"}
+end
+
+--- The air outlet point, or nil where the machine has no compressed air for the blow gun.
+function M.getAirSupplyOffset(vehicle)
+    if not isPointVehicleReady(vehicle) or ADS_VehicleProfile.hasServiceAir == nil
+        or not ADS_VehicleProfile.hasServiceAir(vehicle) then
+        return nil
+    end
+    local offset = airSupplyCache[vehicle]
+    if offset == nil then
+        offset = buildAirSupplyOffset(vehicle)
+        airSupplyCache[vehicle] = offset
+    end
+    return offset, offset
+end
+
+
+-- ==========================================================
 --                     BLOW-OUT ZONES
 -- ==========================================================
 -- Where the compressor's blow gun reaches the radiator and the air intake. A zone is a
@@ -1946,19 +2019,19 @@ local function getAnchorMarker(vehicle, key)
     return getFluidFallback(vehicle, key)
 end
 
-function M.getFindingOffset(vehicle, componentId)
-    if not isPointVehicleReady(vehicle) or componentId == nil then return nil end
-    local placed = findingCache[vehicle]
-    if placed == nil then
-        placed = {byId = {}, list = {}}
-        findingCache[vehicle] = placed
-    end
-    if placed.byId[componentId] ~= nil then return placed.byId[componentId] end
-
+-- Places a point beside the first anchor of the list ({point key, lift m, shift along m})
+-- the vehicle has, in the anchor's own frame, then moves it apart from the visible manual
+-- points and from the points placed before in the same cache (placed.list).
+local function placeBesideAnchor(vehicle, anchors, placed)
     local config = ADS_Config.SERVICE_POINTS
-    local anchors = config.FINDING_ANCHORS
-    local anchor = anchors[componentId] or anchors.DEFAULT
-    local base = getAnchorMarker(vehicle, anchor[1])
+    local anchor, base = anchors[1], nil
+    for _, candidate in ipairs(anchors) do
+        base = getAnchorMarker(vehicle, candidate[1])
+        if base ~= nil then
+            anchor = candidate
+            break
+        end
+    end
     local offset
     if base ~= nil then
         offset = {base[1], base[2], base[3], node = base.node}
@@ -1972,7 +2045,7 @@ function M.getFindingOffset(vehicle, componentId)
     if rootY + lift > limits.maxY then lift = -math.abs(lift) end
     offset[2], offset[3] = offset[2] + lift, offset[3] + (anchor[3] or 0)
 
-    -- Apart from the visible points and the findings placed before, by moving up or down.
+    -- Apart from the visible points and the points placed before, by moving up or down.
     local occupied = {}
     for _, key in ipairs(M.DRAIN_KEYS) do
         local marker = M.getInspectionFluidOffset(vehicle, key)
@@ -2001,23 +2074,89 @@ function M.getFindingOffset(vehicle, componentId)
         if found then break end
     end
     if not found then offset[1], offset[2] = baseX, baseY end
-    placed.byId[componentId] = offset
     placed.list[#placed.list + 1] = offset
     return offset
+end
+
+local findingAnchorLists = {}
+
+function M.getFindingOffset(vehicle, componentId)
+    if not isPointVehicleReady(vehicle) or componentId == nil then return nil end
+    local placed = findingCache[vehicle]
+    if placed == nil then
+        placed = {byId = {}, list = {}}
+        findingCache[vehicle] = placed
+    end
+    if placed.byId[componentId] ~= nil then return placed.byId[componentId] end
+
+    local anchors = ADS_Config.SERVICE_POINTS.FINDING_ANCHORS
+    local anchor = anchors[componentId] or anchors.DEFAULT
+    local list = findingAnchorLists[anchor]
+    if list == nil then
+        list = {anchor}
+        findingAnchorLists[anchor] = list
+    end
+    local offset = placeBesideAnchor(vehicle, list, placed)
+    placed.byId[componentId] = offset
+    return offset
+end
+
+-- ==========================================================
+--                 INSPECTION ZONE POINTS
+-- ==========================================================
+
+-- The impact wrench inspects by zones (ADS_Maintenance, FIELD ZONE INSPECTION).
+-- A zone point sits beside the first service point of its anchor list
+-- (PLAYER_WORKSHOP.INSPECTION_ZONES), with the engine oil point as the last
+-- resort, and apart from the manual points and the zones placed before. Built
+-- on first request per vehicle and zone, in configuration order.
+local zoneCache = setmetatable({}, {__mode = "k"})
+local ZONE_LAST_ANCHOR = {"motorOil", 0.50, 0}
+local zoneAnchorLists = {}
+
+local function getZoneAnchors(definition)
+    local list = zoneAnchorLists[definition]
+    if list == nil then
+        list = {}
+        for _, anchor in ipairs(definition.anchors or {}) do list[#list + 1] = anchor end
+        list[#list + 1] = ZONE_LAST_ANCHOR
+        zoneAnchorLists[definition] = list
+    end
+    return list
+end
+
+--- The point of an inspection zone, or nil when the vehicle has no such zone.
+function M.getInspectionZoneOffset(vehicle, zoneId)
+    if not isPointVehicleReady(vehicle) or zoneId == nil or ADS_Maintenance == nil then return nil end
+    local placed = zoneCache[vehicle]
+    if placed == nil then
+        placed = {byId = {}, list = {}}
+        zoneCache[vehicle] = placed
+        -- Every zone of the vehicle at once, so the result never depends on
+        -- which zone was asked for first.
+        for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do
+            placed.byId[zone.id] = placeBesideAnchor(vehicle, getZoneAnchors(zone.definition), placed)
+        end
+    end
+    return placed.byId[zoneId]
 end
 
 function M.resetGeometryCache(vehicle)
     if vehicle ~= nil then
         inferredGeometry[vehicle], pointCache[vehicle], findingCache[vehicle] = nil, nil, nil
+        zoneCache[vehicle] = nil
         fluidAccessCache[vehicle] = nil
         blowOutZoneCache[vehicle] = nil
+        airSupplyCache[vehicle] = nil
         return
     end
     for key in pairs(blowOutZoneCache) do blowOutZoneCache[key] = nil end
+    for key in pairs(airSupplyCache) do airSupplyCache[key] = nil end
     for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
     for key in pairs(fluidAccessCache) do fluidAccessCache[key] = nil end
     for key in pairs(pointCache) do pointCache[key] = nil end
     for key in pairs(findingCache) do findingCache[key] = nil end
+    for key in pairs(zoneCache) do zoneCache[key] = nil end
 end
 
 function M.setDebugDraw(vehicle, enabled)
@@ -2073,6 +2212,8 @@ function M.drawDebugPoints()
                 point.applicable and "" or " n/a"))
         end
     end
+    local airSupply = M.getAirSupplyOffset(vehicle)
+    if airSupply ~= nil then drawPointGizmo(vehicle, airSupply, "airSupply [" .. tostring(airSupply.source) .. "]") end
     local zones = M.getBlowOutZones(vehicle)
     for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
         for _, sphere in ipairs(zones ~= nil and zones[key] or {}) do
@@ -2083,6 +2224,14 @@ function M.drawDebugPoints()
         for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(vehicle)) do
             local marker = M.getFindingOffset(vehicle, finding.componentId)
             if marker ~= nil then drawPointGizmo(vehicle, marker, "finding " .. finding.componentId) end
+        end
+    end
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getInspectionZones ~= nil then
+        for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do
+            local marker = M.getInspectionZoneOffset(vehicle, zone.id)
+            if marker ~= nil then
+                drawPointGizmo(vehicle, marker, string.format("zone %s (%d)", zone.id, #zone.components))
+            end
         end
     end
 end

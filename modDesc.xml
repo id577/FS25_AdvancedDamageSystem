@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.11.3.4</version>
+    <version>0.11.3.5</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,8 +12,19 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.11.3.5:
+- Multiplayer: a farm can let another farm service its vehicles by hand. Allow or revoke it in the new Service partners window, opened with the button at the bottom of the ADS menu (in place of Maintenance log).
+- Next menu and Previous menu at the bottom of the ADS menu now switch pages instead of causing an error.
+- New shop blow gun for vehicles with their own compressed air. Connect it at the vehicle's air outlet; it blows while the engine runs. It fits in the service case and vehicle toolboxes, and the vehicle radial menu takes it out and connects it in one step.
+- Vehicles without onboard air can get the Service air kit in the workshop's Upgrades section.
+- The blow gun says the radiator and air intake are already clean only when aimed at them.
+- Fixed items stored by a multiplayer client from the bare hands staying behind as frozen copies that could not be picked up.
+- Clearer service markers: the vehicle marker is larger with an outer ring, Put into the vehicle, Put into the case and Back are short labelled buttons, and a removed part shows as a grey empty slot instead of a red outline, also to the filter pliers.
+- Manual and automatic pre-shift inspections are linked: a completed automatic inspection reveals all manual inspection points, and points already checked by hand shorten the automatic inspection accordingly (with the pre-shift inspection cache on). A checked point can be checked again only after its condition changes.
+- Inspection with the impact wrench: the vehicle radial menu offers the inspection depth. The chosen depth shows the pre-shift inspection points and one point per vehicle zone; scanning a zone reveals its components one by one with the workshop statuses and records the result in the maintenance log.
+
 Changelog 0.11.3.4:
-- Fluid level and quality are checked at raised fillers. Hold a canister or oil dispenser gun to highlight the matching filler for topping up.
+- Check fluid level and quality at raised fillers. Tractor fillers sit within the housing. Holding a canister or oil dispenser gun highlights the matching filler.
 - The Field Service 620 case has eight shared slots for tools, grease guns, 10 L canisters, filters, batteries and small spare parts boxes.
 - Jumper cables are now a physical tool that fits in the service case and vehicle toolboxes. The cables and battery tester have distinct icons in both storage menus.
 - Taking and returning the guns on the Air Compressor, Fluid Drain Cart and Oil Dispenser Trolley and the clamps on the Mobile Jump Starter now plays the same sounds as the service case.
@@ -29,7 +40,7 @@ Changelog 0.11.3.2:
 - Complete the manual pre-shift inspection at points on the vehicle. Check fluid levels and condition, the battery, air filter, radiator, air intake and lubrication, and look for visible signs of component faults.
 - The radial menu of your own self-propelled vehicles now includes a toolbox for 10 L canisters, filters, a spare battery, small parts boxes and tools.
 - Buy the Field Service 620 empty or with three tools. The impact wrench, ratchet and filter pliers are also sold separately and fit in vehicle toolboxes. The battery tester is now a physical tool that fits in the case's lower drawer or a vehicle toolbox.
-- Replace the battery and air filter at dedicated service points with progress indicators. Use the radial menu to find the removal points. A red outline marks a missing part.
+- Replace the battery and air filter at dedicated service points with progress indicators. Use the radial menu to find the removal points.
 - The vehicle radial menu gives quick access to manual and automatic inspection, mobile service, self-service, the service interval and spare parts. The impact wrench is the only tool you need to bring for self-service workshop jobs.
 - Interaction points with empty hands are enabled by default. Shift+R toggles them and saves your preference. Points for the item in your hands pulse, and the crosshair stays visible while you hold an ADS item or tool.
 - Added optional turn signal and light indicators to the speedometer HUD. Enable them in the HUD settings.
@@ -175,8 +186,19 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.11.3.5:
+- Mehrspieler: Ein Hof kann einem anderen Hof erlauben, seine Fahrzeuge von Hand zu warten. Erlaubt oder entzogen wird das im neuen Fenster Servicepartner, das über die Schaltfläche unten im ADS-Menü geöffnet wird (anstelle von Wartungsprotokoll).
+- Nächstes Menü und Vorheriges Menü unten im ADS-Menü wechseln jetzt die Seite statt einen Fehler auszulösen.
+- Neue Ausblaspistole für Fahrzeuge mit eigener Druckluft. Am Druckluftanschluss des Fahrzeugs anschließen; sie bläst bei laufendem Motor. Sie passt in den Servicekoffer und in Fahrzeug-Werkzeugkisten, und das Radialmenü des Fahrzeugs nimmt sie in einem Schritt heraus und schließt sie an.
+- Fahrzeuge ohne Borddruckluft erhalten den Druckluft-Servicesatz in der Werkstatt unter Nachrüstungen.
+- Die Ausblaspistole meldet einen bereits sauberen Kühler und Lufteinlass nur noch, wenn sie darauf gerichtet ist.
+- Behoben: Gegenstände, die ein Mehrspieler-Client aus den bloßen Händen einlagert, blieben als unbewegliche Kopien liegen, die sich nicht aufheben ließen.
+- Übersichtlichere Servicemarkierungen: Die Fahrzeugmarkierung ist größer und hat einen Außenring, „Ins Fahrzeug legen“, „In den Werkzeugkoffer legen“ und „Zurück“ sind kurze beschriftete Schaltflächen, und ein ausgebautes Teil erscheint als grauer leerer Platz statt mit roter Umrandung, auch mit der Filterzange in der Hand.
+- Manuelle und automatische Inspektion vor Schichtbeginn sind verknüpft: Eine abgeschlossene automatische Inspektion deckt alle Punkte der manuellen auf, und bereits von Hand geprüfte Punkte verkürzen die automatische entsprechend (bei aktivem Inspektions-Cache). Ein geprüfter Punkt lässt sich erst nach einer Zustandsänderung erneut prüfen.
+- Inspektion mit dem Schlagschrauber: Das Fahrzeug-Kreismenü bietet die Inspektionstiefe an. Die gewählte Tiefe zeigt die Punkte der Kontrolle vor Schichtbeginn und je einen Punkt pro Fahrzeugbereich; das Prüfen eines Bereichs zeigt seine Bauteile nacheinander mit den Werkstattstatus und trägt das Ergebnis ins Wartungsprotokoll ein.
+
 Changelog 0.11.3.4:
-- Füllstand und Qualität der Flüssigkeiten werden an höher gelegenen Einfüllstutzen geprüft. Mit Kanister oder Ölspenderpistole in der Hand wird der passende Einfüllstutzen zum Nachfüllen markiert.
+- Füllstand und Qualität werden an höher gelegenen Einfüllstutzen geprüft. Bei Traktoren liegen sie innerhalb des Gehäuses. Mit Kanister oder Ölspenderpistole in der Hand wird der passende Einfüllstutzen markiert.
 - Der Field Service 620 hat acht universelle Plätze für Werkzeuge, Fettpressen, 10-Liter-Kanister, Filter, Batterien und kleine Ersatzteilkisten.
 - Starthilfekabel sind jetzt ein eigenständiges Werkzeug und passen in den Servicekoffer und in Fahrzeug-Werkzeugkästen. Kabel und Batterietester haben in beiden Menüs eigene Symbole.
 - Beim Abnehmen und Zurückhängen der Pistolen an Kompressor, Flüssigkeitsauffangwagen und Ölspenderwagen sowie der Klemmen am mobilen Starthilfegerät ertönen die gleichen Geräusche wie beim Servicekoffer.
@@ -192,7 +214,7 @@ Changelog 0.11.3.2:
 - Die manuelle Vorschicht-Inspektion lässt sich vollständig an Prüfpunkten am Fahrzeug durchführen. Dort können Flüssigkeitsstände und der Zustand der Flüssigkeiten, die Batterie, der Luftfilter, der Kühler, der Lufteinlass und die Schmierstellen geprüft sowie sichtbare Anzeichen für Bauteildefekte erkannt werden.
 - Im Radialmenü eigener selbstfahrender Fahrzeuge gibt es jetzt einen Werkzeugkasten für 10-Liter-Kanister, Filter, eine Ersatzbatterie, kleine Ersatzteilkisten und Werkzeuge.
 - Der Field Service 620 ist leer oder mit drei Werkzeugen erhältlich. Schlagschrauber, Ratsche und Filterzange gibt es auch einzeln und sie passen in den Fahrzeug-Werkzeugkasten. Der Batterietester ist jetzt ein eigenständiges Werkzeug und passt in die untere Schublade des Koffers oder in den Fahrzeug-Werkzeugkasten.
-- Batterie und Luftfilter werden an eigenen Servicepunkten mit Fortschrittsanzeige gewechselt. Die Ausbaupunkte lassen sich über das Radialmenü aufrufen. Eine rote Umrandung zeigt ein fehlendes Teil an.
+- Batterie und Luftfilter werden an eigenen Servicepunkten mit Fortschrittsanzeige gewechselt. Die Ausbaupunkte lassen sich über das Radialmenü aufrufen.
 - Das Fahrzeug-Radialmenü bietet direkten Zugriff auf die manuelle und automatische Inspektion, den mobilen Service, die Selbstwartung, das Serviceintervall und Ersatzteile. Für Arbeiten in der Selbstwartungswerkstatt muss nur der Schlagschrauber mitgebracht werden.
 - Interaktionspunkte mit leeren Händen sind standardmäßig aktiv. Umschalt+R blendet sie ein oder aus und speichert die Auswahl. Zum gehaltenen Gegenstand passende Punkte pulsieren. Das Fadenkreuz bleibt sichtbar, solange ein ADS-Gegenstand oder -Werkzeug gehalten wird.
 - Blinker- und Beleuchtungssymbole können in den HUD-Einstellungen für die Tachoanzeige aktiviert werden.
@@ -331,8 +353,19 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.11.3.5:
+- Multijoueur : une ferme peut autoriser une autre ferme à entretenir ses véhicules à la main. L’autorisation se donne ou se retire dans la nouvelle fenêtre Partenaires de service, ouverte par le bouton en bas du menu ADS (à la place du Carnet d’entretien).
+- Menu suivant et Menu précédent en bas du menu ADS changent désormais de page au lieu de provoquer une erreur.
+- Nouvelle soufflette pour les véhicules disposant de leur propre air comprimé. Branchez-la sur la prise d’air du véhicule ; elle souffle moteur en marche. Elle se range dans la mallette de service et les caisses à outils des véhicules, et le menu radial du véhicule la sort et la branche en une seule étape.
+- Les véhicules sans air comprimé embarqué peuvent recevoir le kit d’air de service dans la section Améliorations de l’atelier.
+- La soufflette n’indique que le radiateur et la prise d’air sont déjà propres que lorsqu’elle est dirigée vers eux.
+- Correction : les objets rangés à mains nues par un client en multijoueur restaient au sol sous forme de copies figées impossibles à ramasser.
+- Marqueurs d’entretien plus lisibles : le marqueur du véhicule est plus grand avec un anneau extérieur, « Ranger dans le véhicule », « Ranger dans la mallette » et « Retour » sont de courts boutons légendés, et une pièce déposée apparaît comme un emplacement vide gris au lieu d’un contour rouge, y compris avec la pince à filtre en main.
+- Les inspections avant le travail manuelle et automatique sont liées : une inspection automatique terminée révèle tous les points de l’inspection manuelle, et les points déjà vérifiés à la main raccourcissent d’autant l’inspection automatique (cache d’inspection activé). Un point vérifié ne peut être revérifié qu’après un changement de son état.
+- Inspection à la clé à chocs : le menu radial du véhicule propose la profondeur d'inspection. La profondeur choisie affiche les points de l'inspection avant poste et un point par zone du véhicule ; l'inspection d'une zone révèle ses composants un par un avec les états de l'atelier et enregistre le résultat dans le journal d'entretien.
+
 Changelog 0.11.3.4:
-- Le niveau et la qualité des liquides se vérifient aux orifices de remplissage surélevés. Le bidon ou le pistolet de distribution d’huile en main met en surbrillance l’orifice correspondant pour faire l’appoint.
+- Le niveau et la qualité des liquides se vérifient aux orifices de remplissage surélevés. Sur les tracteurs, ils restent dans les limites de la carrosserie. Un bidon ou un pistolet de distribution d’huile en main met en surbrillance l’orifice correspondant.
 - La mallette Field Service 620 dispose de huit emplacements polyvalents pour les outils, pompes à graisse, bidons de 10 litres, filtres, batteries et petites caisses de pièces.
 - Les câbles de démarrage sont désormais un outil à part entière et se rangent dans la mallette ou dans les boîtes à outils des véhicules. Les câbles et le testeur de batterie ont chacun leur icône dans les deux menus.
 - La prise et le rangement des pistolets du compresseur, du bac de vidange et du chariot de distribution d’huile, ainsi que des pinces du démarreur mobile, reprennent les sons de la mallette d’entretien.
@@ -348,7 +381,7 @@ Changelog 0.11.3.2:
 - L’inspection manuelle avant la prise de poste se fait entièrement aux points de contrôle du véhicule. Vous pouvez vérifier le niveau et l’état des fluides, la batterie, le filtre à air, le radiateur, l’admission d’air et les points de graissage, et rechercher des signes visibles de défaillance.
 - Le menu radial de vos véhicules automoteurs comprend désormais une boîte à outils pour les bidons de 10 litres, les filtres, une batterie de rechange, les petites caisses de pièces et les outils.
 - La mallette Field Service 620 est vendue vide ou avec trois outils. La clé à chocs, le cliquet et la pince à filtre sont aussi vendus séparément et se rangent dans la boîte à outils du véhicule. Le testeur de batterie est désormais un outil à part entière et se range dans le tiroir inférieur de la mallette ou dans la boîte à outils du véhicule.
-- La batterie et le filtre à air se remplacent à des points d’entretien dédiés avec un indicateur de progression. Le menu radial donne accès aux points de dépose. Un contour rouge signale une pièce manquante.
+- La batterie et le filtre à air se remplacent à des points d’entretien dédiés avec un indicateur de progression. Le menu radial donne accès aux points de dépose.
 - Le menu radial du véhicule donne accès aux inspections manuelle et automatique, au service mobile, à l’entretien en libre-service, à l’intervalle d’entretien et aux pièces de rechange. Il suffit d’apporter la clé à chocs pour les travaux en atelier libre-service.
 - Les points d’interaction à mains nues sont activés par défaut. Maj+R les affiche ou les masque et enregistre votre choix. Les points correspondant à l’objet tenu en main clignotent doucement. Le réticule reste visible tant que vous tenez un objet ou un outil ADS.
 - Les témoins de clignotants et d’éclairage du compteur de vitesse peuvent être activés dans les réglages du HUD.
@@ -521,6 +554,8 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCablesItem.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCablesHand.xml"/>
+        <storeItem xmlFilename="objects/airGun/airGunItem.xml"/>
+        <storeItem xmlFilename="objects/airGun/vehicleAirBlowerHand.xml"/>
         <storeItem xmlFilename="objects/batteryTester/batteryTester.xml"/>
         <storeItem xmlFilename="objects/batteryTester/batteryTesterHand.xml"/>
         <storeItem xmlFilename="objects/batteryTester/batteryTesterItem.xml"/>

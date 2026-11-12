@@ -65,6 +65,10 @@ ADS_Config = {
             -- HAND_TOOLS.RAYCAST_DISTANCE from the nearest zone (feet vs. aim, latency).
             SERVER_TOLERANCE = 2.0
         },
+        -- Onboard air outlet of a machine with compressed air (ADS_ServicePoints.getAirSupplyOffset):
+        -- its red trailer supply coupling when the machine has one, otherwise the engine-side
+        -- body side beside the radiator point, this high above the body bottom (m).
+        AIR_SUPPLY_POINT_HEIGHT = 1.2,
         -- Visual findings (external symptoms of component faults) in manual inspection: a rough
         -- spot per component, {anchor point, lift (m), length shift (m)}. The anchor is one of the
         -- vehicle family's own inspection points or fluid markers, so the layout follows the
@@ -99,6 +103,11 @@ ADS_Config = {
             forageDischargeUnit = {"airIntake", 0, 0.60},
             unloadingConveyor = {"hitchLubrication", 0.40, 0}
         },
+        -- Manual points whose look with the impact wrench in hand works the wrench (pose and
+        -- work sounds), as a zone scan does; the other points are only looked at. The field
+        -- filters are shown only with the wrench, which opens them to read their condition.
+        WRENCH_WORK_POINTS = {airFilter = true, oilFilter = true, fuelFilter = true,
+            transmissionHydraulicOilFilter = true, hydraulicOilFilter = true},
         FINDING_SEPARATION_STEP = 0.12, -- m, vertical search step when a finding overlaps a point
         FINDING_SIDE_STEP = 0.30, -- m, then sideways (in the anchor's frame) if up/down is not enough
         RATCHET = {
@@ -2886,7 +2895,9 @@ ADS_Config = {
                     -- the own workshop its equipment adds its tools.
                     kit = {"hand", "jack", "scanner"},
                     submittable = true,
-                    consumables = {"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter", "hydraulicOilFilter"},
+                    -- No consumable work in the window: fluids, filters, battery and
+                    -- grease are serviced by hand at the vehicle's points.
+                    consumables = {},
                     servicePackages = false,
                     qualityChoice = false,
                     qualitySource = "nearbyParts",
@@ -3202,7 +3213,53 @@ ADS_Config = {
             OPEN_DURATION = 1000, -- ms after the hold starts the preparation
             PARTS_RADIUS_FIELD = 10,
             PARTS_RADIUS_WORKSHOP = 30,
-            PARTS_SCAN_INTERVAL = 1000
+            PARTS_SCAN_INTERVAL = 1000,
+            -- Inspection by zones with the impact wrench (ADS_Maintenance,
+            -- FIELD ZONE INSPECTION). A component belongs to the zone of its
+            -- assembly; a zone's components list moves single components
+            -- (the alternator shares the belt drive with the coolant pump
+            -- and the fan, the starter sits on the engine). All zones at one
+            -- depth take one inspection of that depth; a zone takes the share
+            -- of its components' diagnostic difficulty, at least MIN_SCAN_MS.
+            -- icon: the component icon the zone point shows. anchors place the
+            -- zone point beside the first existing service point of the list: {point key, lift m, shift along m}, as
+            -- SERVICE_POINTS.FINDING_ANCHORS (ADS_ServicePoints).
+            INSPECTION_ZONES = {
+                MIN_SCAN_MS = 1000,
+                DEFAULT_DIAGNOSTIC_DIFFICULTY = 0.5,
+                LIST = {
+                    {id = "engine", icon = "cylinderPistonCranktrain",
+                        assemblies = {"engineCore", "engineAirAndLubrication", "fuelInjection", "engineElectronics"},
+                        components = {"starterMotor"},
+                        anchors = {{"motorOil", 0.45, 0.25}}},
+                    {id = "engineFront", icon = "radiator",
+                        assemblies = {"coolingCircuit"},
+                        components = {"alternator"},
+                        anchors = {{"radiator", 0.35, 0}, {"coolant", 0.40, 0}}},
+                    {id = "transmission", icon = "powershiftGearSet",
+                        assemblies = {"tractionCoupling", "gearbox"},
+                        components = {"mainHydraulicPump"},
+                        anchors = {{"transmissionHydraulicOil", 0.45, 0.20}}},
+                    {id = "rearAxle", icon = "differentialFinalDrive",
+                        assemblies = {"finalDrive", "ptoDrive", "rearHitch", "braking"},
+                        components = {"hydraulicValveBlock", "hydraulicHoses"},
+                        anchors = {{"hitchLubrication", 0.40, 0}, {"transmissionHydraulicOil", 0.45, -0.50}}},
+                    {id = "frontAxle", icon = "frontDriveAxle",
+                        assemblies = {"frontAxle", "steering"},
+                        anchors = {{"chassisLubrication", 0.35, 0}, {"motorOil", -0.30, 0.60}}},
+                    {id = "workEquipment", icon = "workEquipmentHydraulicCylinders",
+                        assemblies = {"workEquipment"},
+                        anchors = {{"loaderLubrication", 0.40, 0}, {"workUnitLubrication", 0.40, 0},
+                            {"hydraulicOil", 0.40, 0}}},
+                    {id = "tracks", icon = "trackTensioner",
+                        assemblies = {"trackRunningGear"},
+                        anchors = {{"chassisLubrication", 0, 0.50}, {"transmissionHydraulicOil", -0.30, 0}}},
+                    {id = "harvest", icon = "threshingSeparationUnit",
+                        assemblies = {"harvestDriveAssembly", "harvestProcessing", "harvestUnloading"},
+                        anchors = {{"workUnitLubrication", 0.40, 0}, {"airIntake", -0.40, 0},
+                            {"motorOil", 0.50, -0.80}}}
+                }
+            }
         },
 
         -- Own workshop upgrades (scripts/core/workshop/ADS_OwnWorkshop.lua). Without
@@ -3674,6 +3731,24 @@ ADS_Config = {
                 laborMultiplier = 1.5,
                 exclusiveGroup = "reversibleCoolingFan",
                 stateId = "REVERSIBLE_COOLING_FAN"
+            },
+            {
+                -- Compressed-air outlet for the shop blow gun on machines without one from the
+                -- factory. The state is only an installation mark; the gun is bought separately.
+                id = "serviceAirKit",
+                section = "upgrades",
+                -- Placeholder until a dedicated icon is drawn.
+                icon = "workshop_performance_cooling.dds",
+                nameKey = "ads_ws_additional_service_air_kit_name",
+                name = "Service air kit",
+                descriptionKey = "ads_ws_additional_service_air_kit_description",
+                description = "Onboard compressed air with a reservoir and a quick coupling.\nConnect the blow gun to clean the radiator and air intakes on site.",
+                priceRatio = 0.008,
+                minPrice = 1200,
+                maxPrice = 4000,
+                baseHours = 4.0,
+                exclusiveGroup = "serviceAirKit",
+                stateId = "SERVICE_AIR_KIT"
             },
             {
                 id = "antiTheftSystem",
@@ -4533,12 +4608,23 @@ ADS_Config = {
             DEFAULT_SLOTS = 4,
             MAX_SPEED_KMH = 1.0, -- the vehicle must stand still
             SERVER_DISTANCE_TOLERANCE = 1.0, -- m added to INSPECTION_USE_DISTANCE on the server (latency)
+            RELEASED_ITEM_REACH = 3.0, -- m: a client's just-released bare-hand item the server still accepts
             MARKER_AIM_RADIUS = 0.13, -- fraction of screen height: keep the vehicle around its marker
             MENU_REFRESH_MS = 100,
             TRANSFER_TIMEOUT_MS = 2000,
             FALLBACK_SYNC_MS = 2000, -- stored items follow their vehicle (hidden) at this interval
             FALLBACK_MOVE_DISTANCE = 5, -- m the vehicle must move before they are repositioned
             RESOLVE_TIMEOUT_MS = 60000 -- give up on saved items that never appear after loading
+        },
+        -- Shop blow gun on a machine's own compressed air (ADS_HandTools, vehicle air gun). It is
+        -- connected at the machine's air outlet point; the hose runs from under the body like
+        -- the jumper leads. Air flows only while the engine runs.
+        VEHICLE_AIR_GUN = {
+            MAX_DISTANCE = 6.0, -- m from the vehicle body; farther away the hose comes off
+            RANGE_CHECK_MS = 500,
+            CONNECT_SERVER_TOLERANCE = 1.0, -- m added to SERVICE_POINTS.USE_DISTANCE from the body on the server
+            MOTOR_RUN_ON_MS = 4500, -- muffled reservoir refill after using air
+            TAKE_CONNECT_TIMEOUT_MS = 3000 -- a gun taken through the inspection wheel connects within this time
         },
         -- Jumper cable clamps: the upper jaws open by OPEN_DEGREES while the
         -- owner aims at a vehicle (OPEN_SPEED: full strokes per second).
@@ -4771,7 +4857,10 @@ ADS_Config = {
             HOLD_BACK_METERS = 0
         },
         OIL_GUN_HOSE = {
-            ENABLED = false, -- delivery hose prototype kept for further experiments
+            ENABLED = true, -- delivery hose of the oil dispenser (pump outlet -> gun), like the drain cart and compressor
+            -- The dispenser has no stowed hose mesh: while the gun sits in its boot the
+            -- same hose links the pump outlet to the gun. false = hose only while held.
+            SHOW_DOCKED = true,
             DIAMETER_SCALE = 1.0,
             COLOR = { 1, 1, 1 } -- vanilla atlas already contains black rubber
         }

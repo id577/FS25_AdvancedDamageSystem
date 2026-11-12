@@ -38,6 +38,12 @@
             <specialization name="adsCanisterHandTool"/>
             <specialization name="adsHandTools"/>
         </type>
+        <!-- shop blow gun on a machine's own compressed air: carried like the grease gun, blows like
+             the compressor's gun once connected at the machine's air outlet (adsHandTools) -->
+        <type name="adsVehicleAirBlowerHand" parent="base" xmlFile="objects/airGun/vehicleAirBlowerHand.xml">
+            <specialization name="adsCanisterHandTool"/>
+            <specialization name="adsHandTools"/>
+        </type>
         <type name="adsOilGun" parent="base" xmlFile="objects/oilDispenser/oilGun.xml">
             <specialization name="tethered"/>
             <specialization name="adsOilGunHandTool"/>

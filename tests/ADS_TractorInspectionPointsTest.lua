@@ -121,6 +121,20 @@ assert(math.abs(p("hitchLubrication")[2] - (0.9 + 0.9 * 0.30)) < 1e-6, "hitch he
 assert(p("loaderLubrication")[1] * p("battery")[1] < 0, "loader bracket away from the battery")
 checkApart(v, "wheeled")
 
+-- Dual tyres can widen the vehicle envelope without widening the hood or gearbox.
+local wide = rigidTractor(true)
+wide.size = {width = 5.2, height = size.height, length = size.length, lengthOffset = size.lengthOffset}
+local wheels = wide.spec_wheels.wheels
+wheels[5] = wheel(wide.rootNode, -2.1, 0.9, -1.1, 0.9)
+wheels[6] = wheel(wide.rootNode, 2.1, 0.9, -1.1, 0.9)
+for _, key in ipairs(S.DRAIN_KEYS) do
+    local normal = S.getFluidAccessOffset(v, key)
+    local widened = S.getFluidAccessOffset(wide, key)
+    assert(math.abs(widened[1]) < 0.45 and math.abs(widened[1] - normal[1]) < 1e-6,
+        key .. " stays in the housing when dual tyres widen the tractor")
+end
+checkApart(wide, "dual tyres")
+
 -- A powered custom type such as Modding Welt's Case1455xl is still a tractor
 -- by its shop category, even when fluid capacity classification is agricultural.
 local custom = rigidTractor(true)

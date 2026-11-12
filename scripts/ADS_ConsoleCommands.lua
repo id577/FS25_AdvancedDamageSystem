@@ -3264,12 +3264,41 @@ end
 -- Client-local: prints where every manual inspection point sits and why, or
 -- toggles gizmos at those points. Each call rebuilds the cached geometry, so a
 -- changed fallback value or catalog entry applies by running the command again.
+-- The current vehicle, else the nearest tool box container: a vehicle or a
+-- field service case.
+local function findToolBoxContainer(maxDistance)
+    local mission = g_currentMission
+    local player = g_localPlayer
+    if mission == nil or player == nil then
+        return nil
+    end
+    local current = player.getCurrentVehicle ~= nil and player:getCurrentVehicle() or nil
+    if current ~= nil and ADS_VehicleToolBox.isContainer(current) then
+        return current
+    end
+    if player.getPosition == nil then
+        return nil
+    end
+    local px, py, pz = player:getPosition()
+    local nearest, nearestDistance = nil, maxDistance
+    for _, object in pairs(mission.vehicleSystem.vehicles) do
+        if object.rootNode ~= nil and ADS_VehicleToolBox.isContainer(object) then
+            local x, y, z = getWorldTranslation(object.rootNode)
+            local distance = MathUtil.vector3Length(x - px, y - py, z - pz)
+            if distance <= nearestDistance then
+                nearest, nearestDistance = object, distance
+            end
+        end
+    end
+    return nearest
+end
+
 function AdvancedDamageSystem.ConsoleCommands:vehicleToolBox(rawArgs, ...)
     local args = parseArguments(rawArgs, ...)
     local mode = string.lower(args[1] or "info")
-    local vehicle = findInspectionPointsVehicle(15)
+    local vehicle = findToolBoxContainer(15)
     if vehicle == nil then
-        print("ADS tool box: sit in a vehicle or stand within 15 m of one.")
+        print("ADS tool box: sit in a vehicle or stand within 15 m of one or of a service case.")
         return
     end
     if mode == "drop" then
@@ -3374,6 +3403,98 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
     end
 end
 
+-- Zones of the impact wrench inspection (ADS_Maintenance, FIELD ZONE
+-- INSPECTION): their components, scan times per depth, why a depth is refused,
+-- and what the confirmed data now shows for each component. "scan" records a
+-- zone at once, without the wait (host or single player).
+function AdvancedDamageSystem.ConsoleCommands:inspectionZones(rawArgs, ...)
+    local args = parseArguments(rawArgs, ...)
+    local mode = string.lower(args[1] or "info")
+    local vehicle = findInspectionPointsVehicle(15)
+    if vehicle == nil then
+        print("ADS inspection zones: sit in a vehicle or stand within 15 m of one.")
+        return
+    end
+    if mode == "draw" then
+        ADS_ServicePoints.resetGeometryCache(vehicle)
+        local enabled = string.lower(args[2] or "on") ~= "off"
+        ADS_ServicePoints.setDebugDraw(vehicle, enabled)
+        print(string.format("ADS inspection zones: draw %s for %s (zones and manual points).",
+            enabled and "on" or "off", vehicle:getFullName()))
+        return
+    end
+    local levelNames = {"visual", "standard", "complete"}
+    if mode == "scan" then
+        if g_server == nil then
+            print("ADS inspection zones: run 'scan' on the host or in single player.")
+            return
+        end
+        local zoneId = args[2]
+        local level = math.floor(tonumber(args[3]) or ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES)
+        local count = tonumber(args[4])
+        local zones = {}
+        for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do
+            if zoneId == "all" or zone.id == zoneId then zones[#zones + 1] = zone end
+        end
+        if #zones == 0 or levelNames[level] == nil then
+            print("ADS inspection zones: Usage: ads_inspectionZones scan <zoneId|all> [1|2|3] [componentCount]")
+            return
+        end
+        for _, zone in ipairs(zones) do
+            local blockKey, quote = ADS_Maintenance.getInspectionZoneBlock(vehicle, level)
+            local entry = ADS_Maintenance.applyInspectionZone(vehicle, zone.id, level, count)
+            if entry ~= nil then
+                print(string.format("  %-14s %s scan recorded in log record %s", zone.id, levelNames[level],
+                    tostring(entry.id)))
+            else
+                print(string.format("  %-14s refused: %s", zone.id, tostring(blockKey
+                    or (quote ~= nil and ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)) or "unknown")))
+            end
+        end
+        return
+    end
+    if mode ~= "info" then
+        print("ADS inspection zones: Usage: ads_inspectionZones [info|draw on|draw off|scan <zoneId|all> [1|2|3] [componentCount]]")
+        return
+    end
+
+    print(string.format("ADS inspection zones: %s", vehicle:getFullName()))
+    local quotes = {}
+    for level, name in ipairs(levelNames) do
+        local blockKey, quote = ADS_Maintenance.getInspectionZoneBlock(vehicle, level)
+        quotes[level] = ADS_Maintenance.getInspectionZoneQuote(vehicle, level)
+        print(string.format("  depth %d %-9s %s", level, name, blockKey ~= nil and ("blocked: " .. blockKey)
+            or (quote ~= nil and ("refused: " .. tostring(ADS_Workshop.formatReason(quote.reason, quote.reasonArgs))))
+            or "available"))
+    end
+    local report = ADS_Maintenance.getConfirmedData(vehicle)
+    for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do
+        local times = {}
+        for level = 1, 3 do
+            local scan = ADS_Maintenance.getInspectionZoneScan(vehicle, zone.id, level, quotes[level])
+            times[level] = scan ~= nil and string.format("%.1f", scan.duration / 1000) or "-"
+        end
+        local marker = ADS_ServicePoints.getInspectionZoneOffset(vehicle, zone.id)
+        print(string.format("  zone %-14s weight=%.2f scan s (v/s/c)=%s/%s/%s point=%s", zone.id, zone.weight,
+            times[1], times[2], times[3], marker ~= nil
+                and string.format("(%.2f, %.2f, %.2f)%s", marker[1], marker[2], marker[3],
+                    marker.node ~= nil and " component" or "") or "none"))
+        for _, component in ipairs(zone.components) do
+            local statusId = ADS_Maintenance.getConfirmedComponentStatus(report, component.id)
+            local covering = ADS_Maintenance.getConfirmedComponentCoverage(report, component.id)
+            print(string.format("    %-34s status=%-18s covered=%s%s", component.id, tostring(statusId),
+                covering ~= nil and tostring(covering.level) or "-",
+                covering ~= nil and covering.freshness ~= nil and covering.freshness.stale and " stale" or ""))
+        end
+    end
+    -- Components of the registry no zone covers would never be inspected by zones.
+    for _, component in ipairs(ADS_Components.ORDERED_COMPONENTS) do
+        if ADS_Maintenance.getInspectionZoneId(component.id) == nil then
+            print("  WARNING: no zone covers component " .. component.id)
+        end
+    end
+end
+
 -- ==========================================================
 --                        REGISTRATION
 -- ==========================================================
@@ -3387,6 +3508,7 @@ addConsoleCommand("ads_clearPartsBoxPreviews", "Removes only this farm's spare p
 addConsoleCommand("ads_usedFluids", "Waste drums: spawns a pallet beside you, fills the nearest one, collects litres next to the current vehicle as a drain would, or explains the spot search. Usage: ads_usedFluids [spawn [oil|coolant] [liters] | add <liters> | collect <motorOil|transmissionHydraulicOil|coolant> [liters] | probe]", "usedFluids", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_handoverInfo", "Logs nearby parts/waste handover state and mass on this client or host. Usage: ads_handoverInfo [radius]", "handoverInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_vehicleToolBox", "Tool box of the current or nearest vehicle: slots, stored items, what you hold and why it is refused; drop puts everything beside the vehicle. Usage: ads_vehicleToolBox [info|drop]", "vehicleToolBox", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_inspectionZones", "Impact wrench inspection zones of the current or nearest vehicle: components, scan times, depth availability and confirmed status; draw shows the zone points; scan records a zone at once (host). Usage: ads_inspectionZones [info|draw on|draw off|scan <zoneId|all> [1|2|3] [componentCount]]", "inspectionZones", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_inspectionPoints", "Lists where the manual inspection points sit (source, coordinates, shifts) or draws them as gizmos. Usage: ads_inspectionPoints [info|draw on|draw off]", "inspectionPoints", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)

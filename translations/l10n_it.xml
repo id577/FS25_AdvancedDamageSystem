@@ -248,7 +248,13 @@
         <text name="ads_service_partners_title" text="Partner di assistenza"/>
         <text name="ads_service_partners_grant" text="Consenti manutenzione"/>
         <text name="ads_service_partners_revoke" text="Revoca accesso"/>
-        <text name="ads_own_section_guest_service" text="Assistenza agli ospiti"/>
+        <text name="ads_service_partners_farm" text="Fattoria"/>
+        <text name="ads_service_partners_status" text="Accesso"/>
+        <text name="ads_service_partners_status_granted" text="Consentito"/>
+        <text name="ads_service_partners_status_none" text="Non consentito"/>
+        <text name="ads_service_partners_count" text="Partner: %d"/>
+        <text name="ads_service_partners_hint" text="Un partner esegue la manutenzione dei tuoi veicoli a mano, con attrezzi e ricambi propri. Il permesso vale in una sola direzione e può essere revocato in qualsiasi momento."/>
+        <text name="ads_service_partners_manager_only" text="Solo il gestore della fattoria può modificare i partner."/>
         <text name="ads_own_setting_guest_service" text="Consenti assistenza ad altre fattorie"/>
         <text name="ads_own_guest_action" text="Apri officina per ospiti"/>
         <text name="ads_own_guest_no_vehicle" text="Porta un veicolo della tua fattoria nell’area dell’officina."/>
@@ -1219,6 +1225,7 @@
         <text name="ads_own_setting_overtime" text="Straordinari"/>
         <text name="ads_own_setting_not_implemented" text="non ancora implementato"/>
         <text name="ads_own_setting_requires_storekeeper" text="serve un magazziniere"/>
+        <text name="ads_own_setting_multiplayer_only" text="solo in multigiocatore"/>
         <text name="ads_own_setting_off" text="No"/>
         <text name="ads_own_setting_on" text="Sì"/>
         <text name="ads_own_setting_parts_source" text="Ricambi e materiali"/>
@@ -1359,6 +1366,16 @@
         <text name="ads_inspection_dialog_title" text="Ispezione visiva pre-turno"/>
         <text name="ads_inspection_automatic" text="Ispezione automatica pre-turno"/>
         <text name="ads_inspection_manual" text="Ispezione manuale pre-turno"/>
+        <text name="ads_inspection_point_unchanged" text="Già controllato, nessun cambiamento"/>
+        <text name="ads_inspection_zone_engine" text="Motore"/>
+        <text name="ads_inspection_zone_engineFront" text="Raffreddamento e alternatore"/>
+        <text name="ads_inspection_zone_transmission" text="Trasmissione"/>
+        <text name="ads_inspection_zone_rearAxle" text="Assale posteriore e sollevatore"/>
+        <text name="ads_inspection_zone_frontAxle" text="Assale anteriore e sterzo"/>
+        <text name="ads_inspection_zone_workEquipment" text="Attrezzatura di lavoro"/>
+        <text name="ads_inspection_zone_tracks" text="Cingolatura"/>
+        <text name="ads_inspection_zone_harvest" text="Gruppo di raccolta"/>
+        <text name="ads_inspection_zone_progress" text="Ispezionati: %d su %d"/>
         <text name="ads_service_points_dismantle_parts" text="Smonta filtro aria e batteria"/>
         <text name="ads_inspection_section_fluids" text="Fluidi tecnici"/>
         <text name="ads_inspection_section_cooling_air" text="Sistema di raffreddamento e aspirazione aria"/>
@@ -1848,6 +1865,16 @@
         <text name="ads_oil_drain_cart_hold" text="%s (tieni premuto)" />
         <text name="ads_air_compressor_name" text="Compressore d’aria"/>
         <text name="ads_air_gun_name" text="Pistola di soffiaggio"/>
+        <text name="ads_air_gun_item_function" text="Si collega all’aria compressa di bordo di un veicolo; l’aria arriva a motore acceso"/>
+        <text name="ads_air_supply_point" text="Presa d’aria"/>
+        <text name="ads_air_gun_connect" text="Collega la pistola di soffiaggio"/>
+        <text name="ads_air_gun_disconnect" text="Scollega"/>
+        <text name="ads_air_gun_disconnect_store" text="Scollega e riponi nella cassetta degli attrezzi"/>
+        <text name="ads_air_gun_take" text="Prendi la pistola di soffiaggio"/>
+        <text name="ads_air_gun_not_in_toolbox" text="Nessuna pistola di soffiaggio nella cassetta degli attrezzi di questo veicolo"/>
+        <text name="ads_air_gun_not_connected" text="Collega la pistola di soffiaggio alla presa d’aria di un veicolo"/>
+        <text name="ads_air_gun_engine_off" text="Avvia il motore di %s: l’aria la fornisce il suo compressore"/>
+        <text name="ads_air_gun_hose_off" text="Il tubo dell’aria si è staccato: troppo lontano da %s"/>
         <text name="ads_air_blower_function" text="Usato per pulire radiatori, prese d’aria e filtri aria rimossi"/>
         <text name="ads_jumper_cables_name" text="Cavi di avviamento"/>
         <text name="ads_jumper_cables_function" text="Utilizzati per collegare le batterie dei veicoli e avviare motori con batteria scarica"/>
@@ -1872,7 +1899,7 @@
         <text name="ads_tool_case_close" text="Chiudi valigetta"/>
         <text name="ads_tool_case_ratchet" text="Cricchetto"/>
         <text name="ads_tool_case_filter_pliers" text="Pinza per filtri"/>
-        <text name="ads_tool_case_return" text="Riponi %s"/>
+        <text name="ads_tool_case_return" text="Riponi nella valigetta (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Ingrassatore %d"/>
         <text name="ads_tool_case_empty_slot" text="Posto libero %d"/>
         <text name="ads_tool_case_store_gun" text="Riponi ingrassatore %d"/>
@@ -2387,6 +2414,7 @@
         <text name="ads_ws_error_additionalWorkNoPaint" text="Questo veicolo non ha una verniciatura da trattare o riverniciare."/>
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Si installa solo sui veicoli con posto di guida."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="Richiede la mod «%s»."/>
+        <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Già presente: questo veicolo ha l’aria compressa di serie."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="È possibile aggiungere all'ordine un solo intervento di questa sezione."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2523,6 +2551,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Configurazione per trasporto stradale e traino.&#10;Rapporto effettivo -8% oltre 20 km/h&#10;Velocità massima +8% (limitata a +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventola reversibile"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Sostituisce il comando della ventola con una nuova ventola reversibile.&#10;Tieni premuto R in cabina a motore acceso per espellere la polvere dal radiatore e dalle prese d'aria."/>
+        <text name="ads_ws_additional_service_air_kit_name" text="Kit aria di servizio"/>
+        <text name="ads_ws_additional_service_air_kit_description" text="Aria compressa di bordo con serbatoio e innesto rapido.&#10;Collega la pistola di soffiaggio (venduta a parte) per pulire radiatore e prese d’aria sul posto."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Sistema antifurto"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Impostazioni di serie"/>
@@ -2647,7 +2677,7 @@
         <text name="ads_vehicle_toolbox" text="Cassetta degli attrezzi"/>
         <text name="ads_vehicle_toolbox_title" text="Cassetta degli attrezzi: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Prendi: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="Riponi nel veicolo: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="Riponi nel veicolo (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Posto vuoto %d di %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s di %s"/>
         <text name="ads_vehicle_toolbox_full" text="La cassetta degli attrezzi del veicolo è piena"/>

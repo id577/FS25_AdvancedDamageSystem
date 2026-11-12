@@ -27,7 +27,7 @@ ADS_Workshop = {canUseServiceTools = function(_, player) return not player.denie
 ADS_ObjectStorage = {getSavegame = function(_, savegame) return savegame end}
 g_i18n = {getText = function(_, text)
     local labels = {
-        ads_tool_case_return = "Return: %s",
+        ads_tool_case_return = "Put into the case (%d/%d)",
         ads_tool_case_gun_slot = "Grease gun %d",
         ads_vehicle_toolbox_take = "Take: %s",
         ads_vehicle_toolbox_empty_slot = "Empty slot %d of %d",
@@ -82,6 +82,7 @@ end}
 GuiUtils = {getUVs = function(uv) return uv end}
 RenderText = {ALIGN_CENTER = 1, ALIGN_LEFT = 0}
 getTextWidth = function() return 0.1 end
+drawFilledRect = function() end -- the return button is a pill
 setTextAlignment, setTextColor, renderText = function() end, function() end, function() end
 project = function() return sx, sy, 0.5 end
 getWorldTranslation = function(node) return node, 0, 0 end
@@ -303,7 +304,8 @@ assert(renderedSector < fullSector and not renderedReturn, "sectors contract bef
 assert(crosshairDraws == beforeHeldDraw + 1 and lastDraw == "crosshair", "a held tool keeps the crosshair over the menu")
 g_time = g_time + wheelDuration / 2
 hud.updateCase(player)
-assert(hud.getCaseChoice(player) == "Return: ads_impact_wrench_name")
+assert(string.find(hud.getCaseChoice(player), "^Put into the case %(%d+/%d+%)$"),
+    "the return button names the case slot, not the item")
 renderedSector = nil
 hud.draw()
 assert(renderedSector == nil and renderedReturn, "the return icon replaces the wheel")
@@ -372,7 +374,8 @@ for slot = 5, 8 do
         player.hands.spec_hands.heldItemNode = item.rootNode
         aimedNode, sx, sy = case.rootNode, 0.5, 0.5
         hud.updateCase(player)
-        assert(hud.getCaseChoice(player) == "Return: Spare parts", "a box in the hands activates the case marker")
+        assert(string.find(hud.getCaseChoice(player) or "", "^Put into the case %(%d+/%d+%)$"),
+            "a box in the hands activates the case marker")
         hud.selectCaseChoice(player)
     else
         player.held = item.proxy

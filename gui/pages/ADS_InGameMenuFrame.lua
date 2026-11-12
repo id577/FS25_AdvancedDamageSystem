@@ -569,11 +569,15 @@ function M:initialize()
         inputAction = InputAction.MENU_BACK
     }
 
+    -- The page lives in the shop menu (ADS_Main.tryRegisterShopMenuPage):
+    -- paging is done by that menu, the frame itself has no page methods.
     self.nextPageButtonInfo = {
         inputAction = InputAction.MENU_PAGE_NEXT,
         text = g_i18n:getText("ui_ingameMenuNext"),
         callback = function()
-            self:onPageNext()
+            if g_shopMenu ~= nil then
+                g_shopMenu:onPageNext()
+            end
         end
     }
 
@@ -581,7 +585,9 @@ function M:initialize()
         inputAction = InputAction.MENU_PAGE_PREV,
         text = g_i18n:getText("ui_ingameMenuPrev"),
         callback = function()
-            self:onPagePrevious()
+            if g_shopMenu ~= nil then
+                g_shopMenu:onPagePrevious()
+            end
         end
     }
 
@@ -601,11 +607,12 @@ function M:initialize()
         end
     }
 
-    self.maintenanceLogButtonInfo = {
+    -- Disabled while no other farm can be chosen (ADS_ServicePartnersDialog).
+    self.servicePartnersButtonInfo = {
         inputAction = InputAction.MENU_ACTIVATE,
-        text = g_i18n:getText("ads_ws_label_maintenance_log"),
+        text = g_i18n:getText("ads_service_partners_title"),
         callback = function()
-            self:onShowMaintenanceLog()
+            ADS_ServicePartnersDialog.show()
         end
     }
 
@@ -613,7 +620,7 @@ function M:initialize()
         self.backButtonInfo,
         self.prevPageButtonInfo,
         self.nextPageButtonInfo,
-        self.maintenanceLogButtonInfo,
+        self.servicePartnersButtonInfo,
         self.enterVehicleButtonInfo,
         self.sellVehicleButtonInfo
     })
@@ -709,10 +716,6 @@ function M:updateSubCategoryPages(subCategoryIndex)
         ADS_SettingsPage:activateEmbeddedSettingsPage(self)
     end
 
-
-    if state == M.SUB_CATEGORY.SERVICE then
-        self:updateServicePartners()
-    end
     self:updateEmptyStates()
     self:updateDetailsForCurrentSection()
     self:updateDetailBoxVisibility()
@@ -813,84 +816,7 @@ function M:update(dt)
     if self.refreshTimerMs <= 0 then
         self.refreshTimerMs = M.REFRESH_INTERVAL_MS
         self:reloadRows()
-        if self:getCurrentSubCategory() == M.SUB_CATEGORY.SERVICE then
-            self:updateServicePartners()
-        end
     end
-end
-
-function M:updateServicePartners()
-    if self.servicePartnersPanel == nil then return end
-    local mission = g_currentMission
-    local farmId = mission ~= nil and mission:getFarmId() or nil
-    local farms = {}
-    if farmId ~= nil and farmId > 0 and mission.missionDynamicInfo ~= nil
-        and mission.missionDynamicInfo.isMultiplayer and g_farmManager ~= nil then
-        for _, farm in pairs(g_farmManager:getFarms()) do
-            if farm.farmId > 0 and farm.farmId ~= farmId then
-                farms[#farms + 1] = farm
-            end
-        end
-        table.sort(farms, function(a, b)
-            return a.name == b.name and a.farmId < b.farmId or a.name < b.name
-        end)
-    end
-    local visible = #farms > 0
-    self.servicePartnersPanel:setVisible(visible)
-    if visible ~= self.servicePartnersVisible then
-        local position = visible and "-10px -44px" or "-10px 16px"
-        local size = visible and "1550px 450px" or "1550px 510px"
-        self.serviceTableContainer:setPosition(unpack(GuiUtils.getNormalizedScreenValues(position)))
-        self.serviceTableContainer:setSize(unpack(GuiUtils.getNormalizedScreenValues(size)))
-        self.servicePartnersVisible = visible
-    end
-    if not visible then return end
-
-    local record = ADS_WorkshopState.get(ADS_Workshop.SERVICE_PARTNERS_MODULE, farmId) or {}
-    local labels, signature, state = {}, {}, 1
-    for index, farm in ipairs(farms) do
-        labels[index] = farm.name
-        signature[index] = tostring(farm.farmId) .. ":" .. farm.name
-        if farm.farmId == self.servicePartnerFarmId then state = index end
-    end
-    local listKey = table.concat(signature, "|")
-    self.servicePartnerFarms = farms
-    self.servicePartnerFarmId = farms[state].farmId
-    if listKey ~= self.servicePartnerListKey then
-        self.servicePartnerFarmOption:setTexts(labels)
-        self.servicePartnerFarmOption:setState(state)
-        self.servicePartnerListKey = listKey
-    end
-    local enabled = record[tostring(self.servicePartnerFarmId)] == true
-    self.servicePartnerToggle:setText(g_i18n:getText(enabled
-        and "ads_service_partners_revoke" or "ads_service_partners_grant"))
-    self.servicePartnerToggle:setDisabled(not ADS_WorkshopState.canManageFarm(farmId)
-        or self.servicePartnerPending == true)
-end
-
-function M:onClickServicePartnerFarm(state)
-    local farm = self.servicePartnerFarms ~= nil and self.servicePartnerFarms[state] or nil
-    self.servicePartnerFarmId = farm ~= nil and farm.farmId or nil
-    self:updateServicePartners()
-end
-
-function M:onClickServicePartnerToggle()
-    local farmId = g_currentMission:getFarmId()
-    if self.servicePartnerFarmId == nil or self.servicePartnerPending
-        or not ADS_WorkshopState.canManageFarm(farmId) then
-        return
-    end
-    local record = ADS_WorkshopState.get(ADS_Workshop.SERVICE_PARTNERS_MODULE, farmId) or {}
-    self.servicePartnerPending = true
-    ADS_WorkshopState.requestAction("setServicePartner", {
-        partnerFarmId = self.servicePartnerFarmId,
-        enabled = record[tostring(self.servicePartnerFarmId)] ~= true
-    }, {farmId = farmId}, function(ok, reason)
-        self.servicePartnerPending = false
-        if not ok then InfoDialog.show(ADS_Workshop.formatReason(reason)) end
-        self:updateServicePartners()
-    end)
-    self:updateServicePartners()
 end
 
 -- ==========================================================
@@ -917,11 +843,13 @@ end
 
 function M:updateActionButtons()
     local currentSection = self:getCurrentSubCategory()
+    self.servicePartnersButtonInfo.disabled = not ADS_ServicePartnersDialog.isAvailable()
     if currentSection == M.SUB_CATEGORY.SETTINGS then
         self:setMenuButtonInfo({
             self.backButtonInfo,
             self.prevPageButtonInfo,
-            self.nextPageButtonInfo
+            self.nextPageButtonInfo,
+            self.servicePartnersButtonInfo
         })
         self:setMenuButtonInfoDirty()
         return
@@ -929,11 +857,8 @@ function M:updateActionButtons()
 
     local isVehicleSection = currentSection == M.SUB_CATEGORY.ACTIVE
         or currentSection == M.SUB_CATEGORY.OTHER
-    local isADSSection = currentSection == M.SUB_CATEGORY.ACTIVE
-        or currentSection == M.SUB_CATEGORY.SERVICE
     local vehicle = self:getSelectedVehicle()
     local hasVehicle = isVehicleSection and vehicle ~= nil
-    local hasADSVehicle = isADSSection and vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
     local isLeased = hasVehicle and vehicle.propertyState == 3
     local canEnterVehicle = hasVehicle and vehicle.getIsEnterableFromMenu ~= nil and vehicle:getIsEnterableFromMenu()
 
@@ -946,15 +871,13 @@ function M:updateActionButtons()
         self.sellVehicleButtonInfo.text = g_i18n:getText(isLeased and "ui_returnThis" or "ui_sellItem")
     end
 
-    if self.maintenanceLogButtonInfo ~= nil then
-        self.maintenanceLogButtonInfo.disabled = not hasADSVehicle
-    end
-
+    -- The menu has six button slots; the partners button took the slot of
+    -- the maintenance log, which stays in the workshop window (LOG).
     self:setMenuButtonInfo({
         self.backButtonInfo,
         self.prevPageButtonInfo,
         self.nextPageButtonInfo,
-        self.maintenanceLogButtonInfo,
+        self.servicePartnersButtonInfo,
         self.enterVehicleButtonInfo,
         self.sellVehicleButtonInfo
     })
@@ -1607,14 +1530,3 @@ function M:onADSSellDialogCallback(yes)
     g_client:getServerConnection():sendEvent(SellVehicleEvent.new(vehicle, 1, true))
 end
 
-function M:onShowMaintenanceLog()
-    local vehicle = self:getSelectedVehicle()
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
-        return
-    end
-
-    -- The same dialog the workshop opens with its LOG button. It carries its own
-    -- empty state, so the fleet menu needs no separate placeholder for a vehicle
-    -- without service history.
-    ADS_MaintenanceLogDialog.show(vehicle)
-end

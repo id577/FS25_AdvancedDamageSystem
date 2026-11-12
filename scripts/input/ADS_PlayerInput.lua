@@ -53,7 +53,8 @@ local adsSelfRepairNeedsRelease = false
 local adsInspectionLastHeldTime = 0
 local RELEASE_TIMEOUT_MS = 200
 -- Left click with the wrench starts or stops the work on a running
--- self-service order (ADS_PlayerWorkshop work session).
+-- self-service order (ADS_PlayerWorkshop work session); aimed at an inspection
+-- point or zone of the wrench inspection (ADS_ServicePointHud) it works that point.
 local adsWorkActionId = nil
 local adsWorkHandTool = nil
 local adsWorkTargetVehicle = nil
@@ -180,8 +181,11 @@ end
 
 function M.startInspection(vehicle)
     if adsActiveInspectionVehicle ~= nil or adsSelfRepairPreparation ~= nil then return false end
-    if vehicle ~= nil and vehicle.startFieldVisualInspectionProcess ~= nil
-        and vehicle:startFieldVisualInspectionProcess() then
+    if vehicle == nil or vehicle.startFieldVisualInspectionProcess == nil then return false end
+    -- Points already revealed in manual inspection shorten the automatic one.
+    local manualShare = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getManualRevealedShare ~= nil
+        and ADS_ServicePointHud.getManualRevealedShare(vehicle) or 0
+    if vehicle:startFieldVisualInspectionProcess(manualShare) then
         adsActiveInspectionVehicle = vehicle
         return true
     end
@@ -281,6 +285,10 @@ local function adsCompleteActiveInspection()
     end
 
     ADS_Consumables.completeFieldVisualInspection(vehicle)
+    -- The automatic inspection reveals every manual inspection point.
+    if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.revealManualPoints ~= nil then
+        ADS_ServicePointHud.revealManualPoints(vehicle)
+    end
 
     adsActiveInspectionVehicle = nil
     ADS_Hud.clearFieldInspectionActivity()
@@ -667,6 +675,16 @@ local function adsSetWorkAction(targetVehicle)
         return
     end
     local working = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isLocalWorking()
+    -- The wrench at an inspection point or zone (ADS_ServicePointHud): the click is the point's.
+    local point, blockKey, pointLabel = nil, nil, nil
+    if not working and ADS_ServicePointHud ~= nil then point, blockKey, pointLabel = ADS_ServicePointHud.getFocus() end
+    if point ~= nil then
+        g_inputBinding:setActionEventActive(adsWorkActionId, true)
+        g_inputBinding:setActionEventTextVisibility(adsWorkActionId, blockKey == nil)
+        if blockKey == nil then g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(pointLabel)) end
+        return
+    end
+    g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
     g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil)
     if working then
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_self_repair_stop_work"))
@@ -687,18 +705,20 @@ local function adsShowWorkHint(workTarget)
         return
     end
 
-    local inputAction = InputAction.ADS_FIELD_INSPECTION
-    local actionText = g_i18n:getText("ads_self_repair_hold_to_open")
+    -- Without a running order there is no context prompt: holding R still opens the
+    -- self-service window, and the wrench wheel offers it too.
+    if workTarget == nil then
+        ADS_Hud.setHandActionHint(nil, icon)
+        return
+    end
+    local inputAction = InputAction.ACTIVATE_HANDTOOL
     local pauseText = nil
-    if workTarget ~= nil then
-        local order = ADS_PlayerWorkshop.getRunningSelfServiceOrder(workTarget)
-        local hasProgress = ADS_PlayerWorkshop.hasWorkProgress(order)
-        inputAction = InputAction.ACTIVATE_HANDTOOL
-        actionText = g_i18n:getText(hasProgress and "ads_self_repair_resume_work" or "ads_self_repair_start_work")
-        if hasProgress then
-            pauseText = order.hold ~= nil and ADS_Workshop.formatHoldStatus(order.hold)
-                or g_i18n:getText("ads_ws_hold_player_pause")
-        end
+    local order = ADS_PlayerWorkshop.getRunningSelfServiceOrder(workTarget)
+    local hasProgress = ADS_PlayerWorkshop.hasWorkProgress(order)
+    local actionText = g_i18n:getText(hasProgress and "ads_self_repair_resume_work" or "ads_self_repair_start_work")
+    if hasProgress then
+        pauseText = order.hold ~= nil and ADS_Workshop.formatHoldStatus(order.hold)
+            or g_i18n:getText("ads_ws_hold_player_pause")
     end
     ADS_Hud.setHandActionHint(pauseText, icon)
     local vehicle = workTarget or adsInspectionVehicle
@@ -738,7 +758,13 @@ local function adsOnHandToolRegisterActionEvents(handTool)
                     ADS_ServicePointHud.startAction(player)
                 end
             elseif player ~= nil and player.inputComponent ~= nil then
-                adsOnInputSelfRepairWork(player.inputComponent, actionName, inputValue, callbackState, isAnalog)
+                -- An aimed inspection point or zone takes the wrench click before the work session.
+                if inputValue > 0 and player:getHeldHandTool() == tool and ADS_ServicePointHud.getFocus() ~= nil
+                    and not ADS_PlayerWorkshop.isLocalWorking() then
+                    ADS_ServicePointHud.startAction(player)
+                else
+                    adsOnInputSelfRepairWork(player.inputComponent, actionName, inputValue, callbackState, isAnalog)
+                end
             end
         end,
         false,
@@ -946,7 +972,10 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         local pourKey = ADS_Canisters ~= nil and ADS_Canisters.getHeldPourKey ~= nil
             and ADS_Canisters.getHeldPourKey(held) or nil
         local pointTool = adsIsPointTool(held)
+            or (ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isImpactWrench ~= nil
+                and ADS_PlayerWorkshop.isImpactWrench(held))
             or (adsHandTools ~= nil and adsHandTools.isGreaseGun ~= nil and adsHandTools.isGreaseGun(held))
+            or (adsHandTools ~= nil and adsHandTools.isVehicleAirGun ~= nil and adsHandTools.isVehicleAirGun(held))
         if held == nil or pointTool or pourKey ~= nil then
             ADS_ServicePointHud.update(player, held, not ADS_PlayerWorkshop.isLocalWorking(), pourKey)
         else
@@ -958,8 +987,10 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     local hasInspectionTarget = adsInspectionVehicle ~= nil and adsCanisterTarget == nil
     local isActive = not adsHasEquipmentAction(player) and (hasInspectionTarget or adsInspectionConsumeUntilRelease)
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
-    -- The action may be active solely to consume R. F1 needs a target.
-    g_inputBinding:setActionEventTextVisibility(adsInspectionActionId, isActive and hasInspectionTarget)
+    -- The action may be active solely to consume R. F1 needs a target. With the impact wrench the
+    -- R hold (self-service window) has no vanilla prompt: the wrench wheel offers the window too.
+    g_inputBinding:setActionEventTextVisibility(adsInspectionActionId,
+        isActive and hasInspectionTarget and adsSelfRepairWrench == nil)
 
     if isActive then
         local textKey = adsSelfRepairWrench ~= nil and "ads_self_repair_hold_to_open"

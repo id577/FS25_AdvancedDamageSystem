@@ -24,6 +24,8 @@
 -- its vehicle from time to time: that is where it lands if the vehicle is
 -- sold or removed, and where it would appear if this logic were missing.
 --
+-- Storing from the bare hands: the owning client lets go of the item first
+-- and names it in the request, since only that client can end its hand joint.
 -- Taking: grippable items go straight into the firm grip; a parts box is put
 -- in front of the player and picked up with the bare hands.
 -- Clients receive the slots as object ids (ADS_VehicleToolBoxEvent STATE)
@@ -65,6 +67,11 @@ local FEEDBACK_TEXT_KEYS = {
     [M.FEEDBACK.TOO_FAR] = "ads_vehicle_toolbox_too_far",
     [M.FEEDBACK.EMPTY_SLOT] = "ads_vehicle_toolbox_unavailable"
 }
+
+--- l10n key of a FEEDBACK code.
+function M.getFeedbackTextKey(code)
+    return FEEDBACK_TEXT_KEYS[code] or FEEDBACK_TEXT_KEYS[M.FEEDBACK.UNAVAILABLE]
+end
 
 local GREASE_GUN_XML = "objects/greaseGun/greaseGunItem.xml"
 local ICON_CONSUMABLES = "images/icons/service/consumables/"
@@ -287,6 +294,16 @@ local function isSlotTaken(vehicle, items, slot)
     return false
 end
 
+--- First slot holding an item that passes filter(item), or nil.
+function M.findItemSlot(vehicle, filter)
+    local items, count = M.getSlots(vehicle)
+    for slot = 1, count do
+        local item = items[slot]
+        if item ~= nil and filter(item) then return slot, item end
+    end
+    return nil
+end
+
 function M.getFirstEmptySlot(vehicle)
     local items, count = M.getSlots(vehicle)
     for slot = 1, count do
@@ -423,7 +440,8 @@ function M.getStoreChoice(vehicle, player)
     local block = M.getAccessBlock(vehicle, player, 0)
     if block == M.FEEDBACK.UNAVAILABLE then return false, nil end
     local used, count = M.getUsedCount(vehicle)
-    local label = string.format(getText("ads_vehicle_toolbox_store"), M.getItemLabel(item), math.min(used + 1, count), count)
+    -- Short on purpose: the HUD shows it as a button; the item is the one in the hands.
+    local label = string.format(getText("ads_vehicle_toolbox_store"), math.min(used + 1, count), count)
     if used >= count then
         return false, label, getText("ads_vehicle_toolbox_full")
     end
@@ -437,11 +455,27 @@ end
 --                       CLIENT REQUESTS
 -- ==========================================================
 
+--- Owning client: let go of an item carried in the bare hands before asking
+--- the server to store it, and return that item. The hand joint lives on the
+--- owning client; the server only releases its own copy, so a kept client
+--- joint would hold the hidden item as a frozen "ghost" only this client sees.
+--- Same order as ADS_Canisters.requestGrip.
+function M.releaseHandsForStore(player)
+    local item, _, mode = M.getHeldItem(player)
+    if mode ~= "hands" or item == nil then return nil end
+    local hands = player.hands
+    if hands ~= nil and hands.dropHeldItem ~= nil then
+        hands:dropHeldItem()
+    end
+    return item
+end
+
 function M.request(vehicle, action)
     if g_server ~= nil then
         return M.requestServer(vehicle, g_localPlayer, action, nil)
     end
-    ADS_VehicleToolBoxEvent.sendRequest(vehicle, action)
+    local releasedItem = action == M.ACTION_STORE and M.releaseHandsForStore(g_localPlayer) or nil
+    ADS_VehicleToolBoxEvent.sendRequest(vehicle, action, releasedItem)
     return true
 end
 
@@ -531,8 +565,37 @@ local function restoreItem(vehicle, slot, item)
     ADS_Canisters.unparkStoredServer(item, x, y, z, rotY)
 end
 
-local function storeServer(vehicle, player, connection)
+local function isHeldByAnyPlayer(item)
+    local players = g_currentMission ~= nil and g_currentMission.playerSystem or nil
+    if players == nil then return false end
+    for i = 1, players:getPlayerCount() do
+        local hands = players:getPlayerByIndex(i).hands
+        if hands ~= nil and hands.spec_hands ~= nil and hands.spec_hands.heldItemNode == item.rootNode then
+            return true
+        end
+    end
+    return false
+end
+
+--- A client lets go of a bare-hand item before its store request arrives
+--- (releaseHandsForStore), so the server may already see empty hands. Accept
+--- that item only while it is a free world item right beside the player.
+local function isReleasedFromHands(player, item)
+    if item == nil or item.isDeleted or item.rootNode == nil or player.rootNode == nil
+        or ADS_Canisters.isParked(item) or storedBy[item] ~= nil or isHeldByAnyPlayer(item) then
+        return false
+    end
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    local ix, iy, iz = getWorldTranslation(item.rootNode)
+    local reach = config().RELEASED_ITEM_REACH
+    return (ix - px) ^ 2 + (iy - py) ^ 2 + (iz - pz) ^ 2 <= reach * reach
+end
+
+local function storeServer(vehicle, player, connection, releasedItem)
     local item, tool, mode = M.getHeldItem(player)
+    if mode == nil and isReleasedFromHands(player, releasedItem) then
+        item, mode = releasedItem, "hands"
+    end
     if mode == nil then
         return sendFeedback(player, connection, M.FEEDBACK.UNAVAILABLE)
     end
@@ -560,7 +623,8 @@ local function storeServer(vehicle, player, connection)
             return sendFeedback(player, connection, M.FEEDBACK.UNAVAILABLE)
         end
         local hands = player.hands
-        if hands ~= nil and hands.dropHeldItem ~= nil then
+        if hands ~= nil and hands.dropHeldItem ~= nil and hands.spec_hands ~= nil
+            and hands.spec_hands.heldItemNode == item.rootNode then
             hands:dropHeldItem()
         end
         ADS_Canisters.parkStoredServer(item)
@@ -637,7 +701,8 @@ function M.storeItemServer(vehicle, slot, item)
     return true
 end
 
-function M.requestServer(vehicle, player, action, connection)
+--- releasedItem: the bare-hand item the requesting client let go of (store only).
+function M.requestServer(vehicle, player, action, connection, releasedItem)
     if g_server == nil then return false end
     local block = M.getAccessBlock(vehicle, player, config().SERVER_DISTANCE_TOLERANCE)
     if block ~= nil then
@@ -645,7 +710,7 @@ function M.requestServer(vehicle, player, action, connection)
         return false
     end
     if action == M.ACTION_STORE then
-        return storeServer(vehicle, player, connection) == true
+        return storeServer(vehicle, player, connection, releasedItem) == true
     end
     if action >= 1 and action <= M.MAX_SLOTS then
         return takeServer(vehicle, player, action, connection) == true

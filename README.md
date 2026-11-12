@@ -585,6 +585,12 @@ With a battery or air filter in a firm grip, its replacement point appears on th
 To remove an installed air filter or battery without replacing it, select **Remove air filter and battery** in the main vehicle radial menu with empty hands. The two installed-part points offer **Remove**; click the appropriate point within reach to take that part into your hands. The centre back marker returns to the main menu. Engine, ignition, access and free-hands restrictions still apply.
 Missing parts keep their points visible with a red outline; the icon retains its normal colour and removal is unavailable.
 
+#### Inspection with the Impact Wrench
+
+With the impact wrench in your hands, aim at the vehicle marker and left-click to open its radial menu: choose the inspection depth (**Visual**, **Standard** or **Full Defectoscopy**). Hold `R` with the wrench to open the self-service window. The depth follows the same rules as a workshop inspection: in the field the full defectoscopy is unavailable and the menu shows why. The engine must be stopped.
+
+The chosen depth shows the pre-shift inspection points, checked exactly as with empty hands, the field filters (engine oil, fuel and hydraulic filters), which the wrench opens to read their contamination, and one point per vehicle zone (engine, cooling and alternator, transmission, rear axle and hitch, front axle and steering, and the work, track and harvesting units where present). Aim at a zone to unfold one sector per component. Left-click to scan the zone: the wrench works and the components are revealed one by one; keep looking at the zone, since looking away stops the scan and keeps the components already finished. Aim at a sector to read the component below as the workshop window details it: status, resource, efficiency and accumulated load, and a short description. Scanning every zone takes as long as one workshop inspection of that depth, and the results are recorded in the maintenance log. Checking the air filter and the field filters also works the wrench.
+
 #### Blowing Out the Cooling System
 
 Buy the `Air Compressor` in the shop and move it within hose reach. Press `R` beside the holder to take the blow gun, aim at the radiator, air intake, or a removed air filter, and hold the left mouse button to clean it. Return the gun to the holder with `R`.

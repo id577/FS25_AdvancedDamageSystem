@@ -52,6 +52,7 @@ local LEGACY_JUMPER_CABLES_FILENAME = string.lower(g_currentModDirectory .. "obj
 -- Refresh interval of the bottom hint line; every refresh costs a raycast.
 local ACTION_HINT_REFRESH_MS = 200
 local stopGreaseUse
+local getAirSupplyBlockText
 
 -- Icons of the bottom hint line, relative to the mod directory.
 local HINT_ICONS = {
@@ -126,6 +127,12 @@ local function getToolKind(handTool)
     return "unknown"
 end
 
+-- The shop blow gun (objects/airGun) runs on a machine's own compressed air.
+local function getIsVehicleAirGun(handTool)
+    local configFileName = string.lower(handTool ~= nil and handTool.configFileName or ""):gsub("\\", "/")
+    return string.find(configFileName, "airgun/vehicleairblowerhand", 1, true) ~= nil
+end
+
 local function getIsMobileChargerCables(handTool)
     local configFileName = string.lower(handTool ~= nil and handTool.configFileName or "")
     return string.find(configFileName, "mobilecharger/chargerjumpercables", 1, true) ~= nil
@@ -164,6 +171,10 @@ local GREASE_GUN_ITEM_FILENAME = string.lower(g_currentModDirectory .. "objects/
 local TETHERED_PAINT = {
     [string.lower(g_currentModDirectory .. "objects/airCompressor/airCompressor.xml"):gsub("\\", "/")] = {
         body = "compressorVisual", bodyMaterial = 0, tool = "gunVisual", toolMaterial = 1
+    },
+    -- The shop blow gun has no holder: only its own housing is tinted, like the compressor's gun.
+    [string.lower(g_currentModDirectory .. "objects/airGun/airGunItem.xml"):gsub("\\", "/")] = {
+        body = "gunVisual", bodyMaterial = 1
     },
     [string.lower(g_currentModDirectory .. "objects/oilDispenser/oilDispenser.xml"):gsub("\\", "/")] = {
         body = "body", bodyMaterial = 1, tool = "gun_body", toolMaterial = 2
@@ -988,6 +999,20 @@ local function getActionHintText(handTool)
         if hasReloadPoint then return nil end
     end
 
+    if spec.isVehicleAirGun then
+        -- The air outlet point under the crosshair names the click.
+        local pointLabel = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getAirGunActionLabel ~= nil
+            and ADS_ServicePointHud.getAirGunActionLabel(handTool) or nil
+        if pointLabel ~= nil then
+            setActionText(handTool, pointLabel)
+            return nil
+        end
+        -- Unconnected or engine off: no line at all; a press says why in red.
+        if getAirSupplyBlockText(spec) ~= nil then
+            setActionText(handTool, spec.activateText)
+            return nil
+        end
+    end
     local vehicle = getRaycastVehicle(handTool, getRaycastDistance())
     if spec.toolKind == "airBlower" then
         local hint, actionText = getAirBlowerHint(vehicle, spec)
@@ -1030,6 +1055,9 @@ end
 local function initializeToolState(handTool, spec)
     spec.toolKind = getToolKind(handTool)
     spec.isMobileChargerCables = getIsMobileChargerCables(handTool)
+    spec.isVehicleAirGun = getIsVehicleAirGun(handTool)
+    -- Vehicle air gun: the machine whose air outlet the hose is connected to (server-owned, streamed).
+    spec.airSupplyVehicle = nil
     spec.activateText = getDefaultActionText(handTool)
     spec.isActive = false
     spec.activatePressed = false
@@ -1594,12 +1622,13 @@ local function initializeAirBlowerResources(handTool, spec)
 end
 
 local AIR_COMPRESSOR_MOTOR_SOUND = "tool.airCompressor.motor"
+local VEHICLE_AIR_MOTOR_SOUND = "vehicle.serviceAir.compressor"
 
 local function stopAirCompressorMotor(spec)
     if spec.airMotorPlaying and ADS_Audio ~= nil and not spec.airMotorOwner.isDeleted then
-        ADS_Audio.resetLoop(spec.airMotorOwner, AIR_COMPRESSOR_MOTOR_SOUND)
+        ADS_Audio.resetLoop(spec.airMotorOwner, spec.airMotorSound or AIR_COMPRESSOR_MOTOR_SOUND)
     end
-    spec.airMotorOwner, spec.airMotorPlaying, spec.airMotorTime = nil, nil, nil
+    spec.airMotorOwner, spec.airMotorPlaying, spec.airMotorTime, spec.airMotorSound = nil, nil, nil, nil
 end
 
 local function getAirCompressor(handTool)
@@ -1608,30 +1637,122 @@ local function getAirCompressor(handTool)
     return holder ~= nil and holder.parent or nil
 end
 
+-- ----------------------------------------------------------
+--                 VEHICLE AIR GUN (SUPPLY)
+-- ----------------------------------------------------------
+-- The shop blow gun is connected at a machine's air outlet (ADS_ServicePoints.getAirSupplyOffset);
+-- the server keeps that machine on the held proxy, streams it to joining peers and drops it
+-- when the carrier walks off (VEHICLE_AIR_GUN.MAX_DISTANCE) or the machine loses its air.
+-- Air flows only while the machine's engine runs; its compressor plays muffled from the
+-- machine. Clients draw the hose from the cached underbody anchor of the jumper leads.
+
+local function isAirSupplied(spec)
+    if not spec.isVehicleAirGun then return true end
+    local vehicle = spec.airSupplyVehicle
+    return vehicle ~= nil and not vehicle.isDeleted and vehicle.getIsMotorStarted ~= nil
+        and vehicle:getIsMotorStarted() == true
+end
+
+--- Red warning why the gun gives no air, or nil.
+function getAirSupplyBlockText(spec)
+    if not spec.isVehicleAirGun then return nil end
+    local vehicle = spec.airSupplyVehicle
+    if vehicle == nil or vehicle.isDeleted then
+        return g_i18n:getText("ads_air_gun_not_connected")
+    end
+    if vehicle.getIsMotorStarted == nil or vehicle:getIsMotorStarted() ~= true then
+        return string.format(g_i18n:getText("ads_air_gun_engine_off"), vehicle.getFullName ~= nil and vehicle:getFullName() or "")
+    end
+    return nil
+end
+
+--- The machine whose compressor supplies the gun right now, and its sound id.
+local function getAirMotorSource(handTool, spec)
+    if spec.isVehicleAirGun then
+        if isAirSupplied(spec) then return spec.airSupplyVehicle, VEHICLE_AIR_MOTOR_SOUND end
+        return nil
+    end
+    if not handTool:getIsHeld() then return nil end
+    return getAirCompressor(handTool), AIR_COMPRESSOR_MOTOR_SOUND
+end
+
 local function updateAirCompressorMotor(handTool, spec, dt)
     if not handTool.isClient or ADS_Audio == nil then return end
-    local compressor = handTool:getIsHeld() and getAirCompressor(handTool) or nil
+    local compressor, sound = getAirMotorSource(handTool, spec)
     if compressor ~= spec.airMotorOwner then stopAirCompressorMotor(spec) end
     if compressor == nil or compressor.isDeleted then
         stopAirCompressorMotor(spec)
         return
     end
 
+    local runOn = spec.isVehicleAirGun and ADS_Config.HAND_TOOLS.VEHICLE_AIR_GUN.MOTOR_RUN_ON_MS
+        or ADS_Config.HAND_TOOLS.AIR_GUN.MOTOR_RUN_ON_MS
     if spec.airMotorOwner == nil or spec.activatePressed or spec.serverUseActive or spec.airMotorRemoteActive then
-        spec.airMotorTime = ADS_Config.HAND_TOOLS.AIR_GUN.MOTOR_RUN_ON_MS
+        spec.airMotorTime = runOn
     else
         spec.airMotorTime = math.max(spec.airMotorTime - dt, 0)
     end
-    spec.airMotorOwner = compressor
+    spec.airMotorOwner, spec.airMotorSound = compressor, sound
     if spec.airMotorTime > 0 then
         if not spec.airMotorPlaying then
-            spec.airMotorPlaying = ADS_Audio.updateLoop(compressor, AIR_COMPRESSOR_MOTOR_SOUND, {loops = 0})
+            spec.airMotorPlaying = ADS_Audio.updateLoop(compressor, sound, {loops = 0})
         end
         handTool:raiseActive()
     elseif spec.airMotorPlaying then
-        ADS_Audio.resetLoop(compressor, AIR_COMPRESSOR_MOTOR_SOUND)
+        ADS_Audio.resetLoop(compressor, sound)
         spec.airMotorPlaying = false
     end
+end
+
+local function deleteVehicleAirHose(spec)
+    if spec.airHose ~= nil and spec.airHoseVehicle ~= nil then
+        ADS_Cables.deleteCable(spec.airHose)
+        spec.airHose = nil
+    end
+    spec.airHoseVehicle = nil
+end
+
+--- Client: the hose from under the connected machine's body to the gun, rebuilt per machine.
+local function updateVehicleAirHose(handTool, spec)
+    local vehicle = spec.airSupplyVehicle
+    if vehicle ~= nil and vehicle.isDeleted then vehicle = nil end
+    if spec.airHose ~= nil and spec.airHoseVehicle == vehicle then return end
+    deleteVehicleAirHose(spec)
+    if vehicle == nil or not handTool.isClient or ADS_Cables == nil or spec.airHoseEnd == nil then return end
+
+    local endNode = spec.airHoseEnd
+    local cfg = ADS_Config.HAND_TOOLS.AIR_GUN
+    local clipConfig = ADS_Config.HAND_TOOLS.MOBILE_CHARGER
+    local clipPoint
+    spec.airHoseVehicle = vehicle
+    spec.airHose = ADS_Cables.createCable({
+        kind = ADS_Cables.KIND.HOSE,
+        adaptive = true,
+        startLeadLength = cfg.HOSE_START_LEAD_LENGTH,
+        endLeadLength = cfg.HOSE_END_LEAD_LENGTH,
+        diameterScale = cfg.HOSE_DIAMETER_SCALE,
+        color = {1, 1, 1}, -- use the black rubber from the hose atlas
+        getFloorIgnoreObjects = function() return vehicle end,
+        getStart = function()
+            if vehicle.isDeleted then return nil end
+            clipPoint = ADS_Cables.getVehicleClipPoint(vehicle, clipPoint, clipConfig)
+            if clipPoint == nil then return nil end
+            return localToWorld(vehicle.rootNode, clipPoint.x, clipPoint.y, clipPoint.z)
+        end,
+        getStartDirection = function()
+            if vehicle.isDeleted or not entityExists(vehicle.rootNode) then return nil end
+            return localDirectionToWorld(vehicle.rootNode, 0, -1, 0)
+        end,
+        getEnd = function()
+            if not handTool.isDeleted and entityExists(endNode) then
+                return getWorldTranslation(endNode)
+            end
+        end,
+        getEndDirection = function()
+            if handTool.isDeleted or not entityExists(endNode) then return nil end
+            return localDirectionToWorld(endNode, 0, 0, 1)
+        end
+    })
 end
 
 local function resetAirBlowerHose(spec)
@@ -1641,6 +1762,7 @@ local function resetAirBlowerHose(spec)
         ADS_Cables.deleteCable(spec.airHose)
         spec.airHose = nil
     end
+    spec.airHoseVehicle = nil
     if spec.airHoseStowed ~= nil and entityExists(spec.airHoseStowed) then
         setVisibility(spec.airHoseStowed, true)
     end
@@ -1648,6 +1770,10 @@ local function resetAirBlowerHose(spec)
 end
 
 local function updateAirBlowerHose(handTool, spec)
+    if spec.isVehicleAirGun then
+        updateVehicleAirHose(handTool, spec)
+        return
+    end
     if not handTool.isClient or spec.airHoseEnd == nil or spec.airHoseStowed ~= nil or ADS_Cables == nil
         or not handTool:getIsHeld() then
         return
@@ -1900,7 +2026,8 @@ function M:setAirBlowerActiveServer(isActive, connection)
     end
 
     local wasActive = spec.serverUseActive
-    spec.serverUseActive = isActive == true
+    -- No air without a connected machine whose engine runs.
+    spec.serverUseActive = isActive == true and isAirSupplied(spec)
     if wasActive ~= spec.serverUseActive and spec.airHoseEnd ~= nil and g_server ~= nil then
         g_server:broadcastEvent(ADS_HandToolSyncEvent.new(self,
             spec.serverUseActive and "airMotorStart" or "airMotorStop"), false, connection, self)
@@ -1930,6 +2057,10 @@ function M:setAirBlowerTargetServer(targetVehicle, connection)
     end
 
     M.setAirBlowerActiveServer(self, true, connection)
+    if not spec.serverUseActive then
+        spec.serverTargetVehicle = nil
+        return false
+    end
 
     -- A part keeps its identity even when attached to a vehicle or carrier.
     local vehicle = targetVehicle
@@ -1965,6 +2096,163 @@ function M:setAirBlowerTargetServer(targetVehicle, connection)
 
     spec.serverTargetVehicle = vehicle
     return true
+end
+
+-- ----------------------------------------------------------
+--                VEHICLE AIR GUN (CONNECTION)
+-- ----------------------------------------------------------
+
+--- Server: the l10n key why the gun cannot connect at this machine's air outlet, or nil.
+local function getAirSupplyConnectBlock(handTool, vehicle, player)
+    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
+        or player == nil or player.isDeleted == true or player.rootNode == nil
+        or ADS_ServicePoints == nil or not ADS_ServicePoints.canAccess(vehicle, player)
+        or ADS_VehicleProfile == nil or not ADS_VehicleProfile.hasServiceAir(vehicle) then
+        return "ads_service_point_unavailable"
+    end
+    -- Measured from the body, not the outlet: a gun taken through the inspection wheel
+    -- connects from where the player stands; the HUD offers the outlet only within reach.
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz)
+    local reach = ADS_Config.SERVICE_POINTS.USE_DISTANCE + ADS_Config.HAND_TOOLS.VEHICLE_AIR_GUN.CONNECT_SERVER_TOLERANCE
+    if distance == nil or distance > reach then
+        return "ads_vehicle_toolbox_too_far"
+    end
+    return nil
+end
+
+--- Server: connect to (or with nil, release) a machine and tell every peer.
+local function setAirSupplyServer(handTool, spec, vehicle, state)
+    spec.airSupplyVehicle = vehicle
+    spec.airSupplyCheckMs = 0
+    if spec.serverUseActive and not isAirSupplied(spec) then
+        M.setAirBlowerActiveServer(handTool, false)
+    end
+    if g_server ~= nil then
+        g_server:broadcastEvent(ADS_HandToolSyncEvent.new(handTool, state, vehicle), false, nil, handTool)
+    end
+    if handTool.isClient then
+        handTool:applyAirSupplyState(state, vehicle)
+    end
+    handTool:raiseActive()
+end
+
+local function sendAirSupplyRefusal(handTool, connection, textKey, vehicle)
+    if connection ~= nil then
+        connection:sendEvent(ADS_HandToolSyncEvent.new(handTool, "airSupplyRefused:" .. textKey, vehicle))
+    elseif handTool.isClient then
+        handTool:showAirSupplyRefusal(textKey)
+    end
+end
+
+--- Server: airConnect (at the target's outlet), airDisconnect, airDisconnectStore (then into
+--- the machine's tool box through its own store rules and feedback).
+function M:handleAirSupplyRequestServer(state, targetVehicle, connection)
+    local spec = ensureSpec(self)
+    if not self.isServer or not spec.isVehicleAirGun then return false end
+    local player = self.getCarryingPlayer ~= nil and self:getCarryingPlayer() or nil
+    if player == nil then return false end
+    if state == "airConnect" then
+        local block = getAirSupplyConnectBlock(self, targetVehicle, player)
+        if block ~= nil then
+            sendAirSupplyRefusal(self, connection, block, targetVehicle)
+            return false
+        end
+        if spec.airSupplyVehicle ~= targetVehicle then
+            setAirSupplyServer(self, spec, targetVehicle, "airSupplyConnected")
+        end
+        return true
+    end
+    if state ~= "airDisconnect" and state ~= "airDisconnectStore" then return false end
+    local vehicle = spec.airSupplyVehicle
+    if vehicle == nil then return false end
+    setAirSupplyServer(self, spec, nil, "airSupplyDisconnected")
+    if state == "airDisconnectStore" and not vehicle.isDeleted and ADS_VehicleToolBox ~= nil then
+        ADS_VehicleToolBox.requestServer(vehicle, player, ADS_VehicleToolBox.ACTION_STORE, connection)
+    end
+    return true
+end
+
+--- Server: drop the connection when the carrier walks off or the machine loses its air.
+--- Checked on VEHICLE_AIR_GUN.RANGE_CHECK_MS; a connected gun stays active for this.
+local function updateAirSupplyServer(handTool, spec, dt)
+    if not handTool.isServer or not spec.isVehicleAirGun or spec.airSupplyVehicle == nil then return end
+    handTool:raiseActive()
+    local cfg = ADS_Config.HAND_TOOLS.VEHICLE_AIR_GUN
+    spec.airSupplyCheckMs = (spec.airSupplyCheckMs or 0) + dt
+    if spec.serverUseActive and not isAirSupplied(spec) then
+        M.setAirBlowerActiveServer(handTool, false)
+    end
+    if spec.airSupplyCheckMs < cfg.RANGE_CHECK_MS then return end
+    spec.airSupplyCheckMs = 0
+    local vehicle = spec.airSupplyVehicle
+    local player = handTool.getCarryingPlayer ~= nil and handTool:getCarryingPlayer() or nil
+    local lost = vehicle.isDeleted or player == nil or player.rootNode == nil
+        or ADS_VehicleProfile == nil or not ADS_VehicleProfile.hasServiceAir(vehicle)
+    if not lost then
+        local px, py, pz = getWorldTranslation(player.rootNode)
+        local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz)
+        lost = distance == nil or distance > cfg.MAX_DISTANCE
+    end
+    if lost then
+        setAirSupplyServer(handTool, spec, nil, "airSupplyLost")
+    end
+end
+
+--- All peers: the server's connection state. airSupplySync restores it for a joining peer
+--- without the coupler click.
+function M:applyAirSupplyState(state, vehicle)
+    local spec = ensureSpec(self)
+    if not spec.isVehicleAirGun then return end
+    local previous = spec.airSupplyVehicle
+    local connected = state == "airSupplyConnected" or state == "airSupplySync"
+    spec.airSupplyVehicle = connected and vehicle or nil
+    spec.airSupplyPendingId = nil
+    if self.isClient then
+        updateVehicleAirHose(self, spec)
+        if spec.airSupplyVehicle == nil then stopAirCompressorMotor(spec) end
+        if ADS_Audio ~= nil and state == "airSupplyConnected" then
+            ADS_Audio.play(self, "tool.airGun.connect")
+        elseif ADS_Audio ~= nil and previous ~= nil and not connected then
+            ADS_Audio.play(self, "tool.airGun.disconnect")
+        end
+        if state == "airSupplyLost" and previous ~= nil and g_localPlayer ~= nil
+            and self:getCarryingPlayer() == g_localPlayer then
+            g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_air_gun_hose_off"),
+                previous.getFullName ~= nil and previous:getFullName() or ""), 2500)
+        end
+    end
+    self:raiseActive()
+end
+
+function M:showAirSupplyRefusal(textKey)
+    if self.isClient and g_currentMission ~= nil and g_i18n:hasText(textKey) then
+        g_currentMission:showBlinkingWarning(g_i18n:getText(textKey), 2200)
+    end
+end
+
+--- Owner client: ask the server to connect (state airConnect, the target machine),
+--- disconnect (airDisconnect) or disconnect and store (airDisconnectStore).
+function M.requestAirSupply(handTool, state, vehicle)
+    if handTool == nil or handTool.isDeleted then return false end
+    if handTool.isServer then
+        return M.handleAirSupplyRequestServer(handTool, state, vehicle, nil)
+    end
+    ADS_HandToolSyncEvent.send(handTool, state, vehicle)
+    return true
+end
+
+function M.isVehicleAirGun(handTool)
+    local spec = handTool ~= nil and not handTool.isDeleted and handTool[SPEC_NAME] or nil
+    return spec ~= nil and spec.isVehicleAirGun == true
+end
+
+--- The machine a vehicle air gun is connected to, or nil.
+function M.getAirSupplyVehicle(handTool)
+    local spec = handTool ~= nil and not handTool.isDeleted and handTool[SPEC_NAME] or nil
+    local vehicle = spec ~= nil and spec.airSupplyVehicle or nil
+    if vehicle ~= nil and vehicle.isDeleted then return nil end
+    return vehicle
 end
 
 -- ----------------------------------------------------------
@@ -3488,6 +3776,23 @@ function M:onActionCallback(actionName, inputValue)
         return
     end
 
+    -- Vehicle air gun: the aimed air outlet point owns the click (connect, or the
+    -- disconnect choices); without air the press only says why, in red.
+    if spec.isVehicleAirGun and isPressed then
+        local player = self:getCarryingPlayer()
+        if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.handleAirGunClick ~= nil
+            and ADS_ServicePointHud.handleAirGunClick(player, self) then
+            spec.activatePressed = false
+            return
+        end
+        local blockText = getAirSupplyBlockText(spec)
+        if blockText ~= nil then
+            spec.activatePressed = false
+            if self.isClient then g_currentMission:showBlinkingWarning(blockText, 2200) end
+            return
+        end
+    end
+
     if not isPressed then
         if spec.toolKind == "airBlower" then
             if self.isServer then
@@ -3546,7 +3851,9 @@ function M:onActionCallback(actionName, inputValue)
             end
         elseif not needsBlowOut and self.isClient then
             g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_air_blower_cleaning_not_require"), vehicle:getFullName()), 2200)
-        elseif isAlreadyClean and self.isClient then
+        elseif isAlreadyClean and self.isClient and (isFilter or isAimingAtBlowOutZone(spec, vehicle)) then
+            -- "Already clean" only when aimed into a radiator or air intake zone; off the zones
+            -- the blowing itself says where to aim.
             g_currentMission:showBlinkingWarning(string.format(getAirBlowerCleanText(isFilter), vehicle:getFullName()), 2200)
         end
     end
@@ -3609,6 +3916,26 @@ function M:onUpdate(dt)
         else
             self:raiseActive()
         end
+    end
+    if spec.airSupplyPendingId ~= nil then
+        local vehicle = NetworkUtil.getObject(spec.airSupplyPendingId)
+        if vehicle ~= nil then
+            M.applyAirSupplyState(self, "airSupplySync", vehicle)
+        else
+            self:raiseActive()
+        end
+    end
+    updateAirSupplyServer(self, spec, dt)
+    -- The machine's engine stopped or the hose came off while blowing: stop, say why once.
+    if spec.isVehicleAirGun and spec.activatePressed and not isAirSupplied(spec) then
+        spec.activatePressed = false
+        if self.isServer then
+            M.setAirBlowerActiveServer(self, false)
+        else
+            sendHandToolStateToServer(self, "stop")
+        end
+        local blockText = getAirSupplyBlockText(spec)
+        if blockText ~= nil and self.isClient then g_currentMission:showBlinkingWarning(blockText, 2200) end
     end
     if spec.airHoseEnd ~= nil then
         updateAirBlowerHose(self, spec)
@@ -3880,6 +4207,13 @@ function M:onWriteStream(streamId, connection)
             NetworkUtil.writeNodeObject(streamId, spec.connectedVehicleB)
         end
     end
+    -- A joining peer draws an already connected vehicle air gun's hose (transient, never saved).
+    if spec.isVehicleAirGun then
+        local vehicle = spec.airSupplyVehicle
+        if streamWriteBool(streamId, vehicle ~= nil and not vehicle.isDeleted) then
+            NetworkUtil.writeNodeObject(streamId, vehicle)
+        end
+    end
 end
 
 function M:onReadStream(streamId, connection)
@@ -3893,6 +4227,10 @@ function M:onReadStream(streamId, connection)
         if streamReadBool(streamId) then spec.pendingJumperVehicleAId = NetworkUtil.readNodeObjectId(streamId) end
         if streamReadBool(streamId) then spec.pendingJumperVehicleBId = NetworkUtil.readNodeObjectId(streamId) end
         if spec.pendingJumperVehicleAId ~= nil or spec.pendingJumperVehicleBId ~= nil then self:raiseActive() end
+    end
+    if spec.isVehicleAirGun and streamReadBool(streamId) then
+        spec.airSupplyPendingId = NetworkUtil.readNodeObjectId(streamId)
+        self:raiseActive()
     end
 end
 
@@ -4030,6 +4368,9 @@ function M.registerFunctions(handTool)
     SpecializationUtil.registerFunction(handTool, "handleJumperCablesActionServer", M.handleJumperCablesActionServer)
     SpecializationUtil.registerFunction(handTool, "shouldDeferJumperRelease", M.shouldDeferJumperRelease)
     SpecializationUtil.registerFunction(handTool, "applyJumperCablesState", M.applyJumperCablesState)
+    SpecializationUtil.registerFunction(handTool, "handleAirSupplyRequestServer", M.handleAirSupplyRequestServer)
+    SpecializationUtil.registerFunction(handTool, "applyAirSupplyState", M.applyAirSupplyState)
+    SpecializationUtil.registerFunction(handTool, "showAirSupplyRefusal", M.showAirSupplyRefusal)
 end
 
 function M.registerOverwrittenFunctions(handTool)
