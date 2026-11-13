@@ -58,10 +58,16 @@ XMLFile = {
         return xml(values)
     end
 }
+-- Like the engine, equal documents serialize to equal text.
 function saveXMLFileToMemory(handle)
+    local values = assert(handles[handle])
+    local keys, lines = {}, {}
+    for key in pairs(values) do keys[#keys + 1] = key end
+    table.sort(keys)
+    for _, key in ipairs(keys) do lines[#lines + 1] = key .. "=" .. tostring(values[key]) end
     nextDocument = nextDocument + 1
-    local state = "xml-snapshot-" .. nextDocument
-    documents[state] = copy(assert(handles[handle]))
+    local state = "xml-snapshot:" .. table.concat(lines, ";")
+    documents[state] = copy(values)
     return state
 end
 function loadXMLFileFromMemory(_, state)
@@ -119,19 +125,36 @@ end
 function C:spawnVisualObjects()
     return VehicleLoadingData.new()
 end
-function C:writeStream() return "native storage packet" end
-function C.readStream() return "native storage reader" end
+function C:getIsIdentical(other) return self.filename == other.filename end
+-- A minimal ordered stream: native data first, then whatever ADS appends.
+function streamWriteBool(stream, value) stream[#stream + 1] = value == true end
+function streamWriteString(stream, value) stream[#stream + 1] = value end
+local function streamRead(stream)
+    stream.position = (stream.position or 0) + 1
+    return stream[stream.position]
+end
+streamReadBool, streamReadString = streamRead, streamRead
+function C:writeStream(stream)
+    streamWriteString(stream, self.filename)
+    return "native storage packet"
+end
+function C.readStream(stream)
+    local object = C.new()
+    object.filename = streamReadString(stream)
+    return object, "native storage reader"
+end
 PlaceableObjectStorage = {ABSTRACT_OBJECTS_BY_CLASS_NAME = {Vehicle = C}}
-local nativeWrite, nativeRead, nativeVisuals = C.writeStream, C.readStream, C.spawnVisualObjects
+local nativeWrite, nativeRead, nativeVisuals, nativeIdentical = C.writeStream, C.readStream, C.spawnVisualObjects,
+    C.getIsIdentical
 dofile("scripts/items/ADS_ObjectStorage.lua")
 local M = ADS_ObjectStorage
 equal(M.installHooks(), true, "hooks installed")
 local installedRemove = C.removeFromStorage
 equal(M.installHooks(), true, "installation is idempotent")
 equal(C.removeFromStorage, installedRemove, "hooks are not installed twice")
-equal(C.writeStream, nativeWrite, "stored object network writer is unchanged")
-equal(C.readStream, nativeRead, "stored object network reader is unchanged")
-equal(C.spawnVisualObjects, nativeVisuals, "display copies keep their native behavior")
+assert(C.writeStream ~= nativeWrite and C.readStream ~= nativeRead, "stored object stream carries the snapshot")
+assert(C.spawnVisualObjects ~= nativeVisuals, "display copies show the stored state")
+assert(C.getIsIdentical ~= nativeIdentical, "storage entries are split by snapshot")
 equal(paths["placeables.placeable(?).objectStorage.object(?).FS25_AdvancedDamageSystem.adsObjectStorage#state"],
     "string", "snapshot save path registered")
 
@@ -292,7 +315,40 @@ equal(liveXML, 0, "immediate deletion and completion cannot leak or double-dispo
 local untouched = {vehicleLoadingData = VehicleLoadingData.new(), configFileName = "objects/battery/battery.xml"}
 equal(M.getSavegame(untouched, "native"), "native", "withdrawal context does not leak")
 local visual = {vehicleLoadingData = savedPart:spawnVisualObjects(), configFileName = savedPart.filename}
-equal(M.getSavegame(visual, "preview"), "preview", "shelf visual copies cannot become usable parts")
+local shown = M.getSavegame(visual, "preview")
+assert(shown ~= "preview", "shelf display copy shows the stored part")
+equal(shown.xmlFile:getValue(shown.key .. ".FS25_AdvancedDamageSystem.adsSparePartsBox#vehicleName"),
+    partState.vehicleName, "display copy carries the part identity")
+equal(M.isDisplayCopy(visual), true, "display copy is marked and never a usable part")
+Vehicle.loadCallback(visual)
+equal(M.isDisplayCopy(active), false, "withdrawn items are not display copies")
+local afterVisual = {vehicleLoadingData = VehicleLoadingData.new(), configFileName = savedPart.filename}
+equal(M.getSavegame(afterVisual, "native"), "native", "display context does not leak")
+local plainVisual = {vehicleLoadingData = legacy:spawnVisualObjects(), configFileName = legacy.filename}
+equal(M.getSavegame(plainVisual, "preview"), "preview", "items without snapshot keep the native display")
+
+-- Grouping: same XML but different part, tier or count are separate entries.
+local partA = roundTrip(put(item("objects/sparePartsBox/sparePartsBox.xml", parts)))
+local partA2 = roundTrip(put(item("objects/sparePartsBox/sparePartsBox.xml", parts)))
+local partB = roundTrip(put(item("objects/sparePartsBox/sparePartsBox.xml", otherParts)))
+equal(partA:getIsIdentical(partA2), true, "equal parts share one storage entry")
+equal(partA:getIsIdentical(partB), false, "parts of different vehicles are separate entries")
+equal(legacy:getIsIdentical(C.readStream({legacy.filename})), true, "items without snapshot group natively")
+local otherFile = C.new()
+otherFile.filename = "objects/battery/other.xml"
+equal(legacy:getIsIdentical(otherFile), false, "native identity still decides first")
+
+-- Network: clients receive the entry's snapshot after the native data.
+local packet = {}
+equal(partB:writeStream(packet), "native storage packet", "native write result")
+local received, readResult = C.readStream(packet)
+equal(readResult, "native storage reader", "native read result")
+equal(received.filename, partB.filename, "native data first")
+equal(received.adsItemState, partB.adsItemState, "client entry carries the snapshot")
+local legacyPacket = {}
+legacy:writeStream(legacyPacket)
+equal(C.readStream(legacyPacket).adsItemState, nil, "no snapshot is sent as none")
+equal(legacyPacket.position, 2, "packet fully consumed")
 
 -- An unrelated loader started inside a native withdrawal still must not
 -- consume the withdrawing item's state.
@@ -365,4 +421,4 @@ for _, cost in ipairs({0, 46.875}) do
 end
 equal(liveXML, 0, "real material initialization releases the snapshot")
 print("ADS_ObjectStorage: " .. count .. " shop items and " .. handToolCount
-    .. " hand tool types, per-instance save/load, concurrent withdrawals and unchanged networking passed")
+    .. " hand tool types, per-instance save/load, concurrent withdrawals, grouping, display copies and networking passed")

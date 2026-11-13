@@ -759,7 +759,8 @@ local function adsOnHandToolRegisterActionEvents(handTool)
                 end
             elseif player ~= nil and player.inputComponent ~= nil then
                 -- An aimed inspection point or zone takes the wrench click before the work session.
-                if inputValue > 0 and player:getHeldHandTool() == tool and ADS_ServicePointHud.getFocus() ~= nil
+                if inputValue > 0 and player:getHeldHandTool() == tool and ADS_ServicePointHud ~= nil
+                    and ADS_ServicePointHud.getFocus() ~= nil
                     and not ADS_PlayerWorkshop.isLocalWorking() then
                     ADS_ServicePointHud.startAction(player)
                 else

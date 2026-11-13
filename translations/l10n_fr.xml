@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Rétablir le niveau du fluide sans changer sa qualité"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="La quantité de liquide est suffisante. Aucun appoint nécessaire."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Libre-service : effectuez le remplacement manuellement."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Libre-service : faites-le vous-même avec la clé à chocs."/>
         <text name="ads_ws_tip_fluid_quality" text="Indique dans quelle mesure le liquide conserve ses propriétés de fonctionnement. Il vieillit et se contamine à l’usage ; la charge et la surchauffe accélèrent sa dégradation.&#10;Les inspections visuelle et standard donnent une estimation sur la jauge. Le diagnostic complet révèle le pourcentage exact."/>
         <text name="ads_ws_tip_fluid_level" text="Indique la quantité de liquide par rapport à la capacité totale du système. Toute inspection, même visuelle, confirme le niveau exact au moment du contrôle. Faites l’appoint si le niveau est insuffisant."/>
         <text name="ads_ws_tip_oil_quality_effect" text="La baisse de qualité réduit la protection des pièces sous charge."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Un fort encrassement gêne l’arrivée d’air. Soufflez le filtre ; remplacez-le si son état ne s’améliore pas."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Le filtre est démonté. Travailler sans lui accélère la contamination de l’huile et les dépôts dans le moteur."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Le filtre doit être démonté pour évaluer son état. Ce message seul ne signale pas une panne. Faites appel à un atelier ou démontez-le vous-même avec une clé à chocs."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="Le filtre a été démonté. Le moteur ne démarrera pas tant que le filtre n’aura pas été remonté ou remplacé par un neuf."/>
         <text name="ads_inspection_tip_battery_serviceable" text="La batterie est utilisable."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Signes de vieillissement ; capacité et performances de démarrage diminuent."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Signes marqués de vieillissement. Préparez son remplacement."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Ce véhicule n&apos;a pas un tel système de fluides."/>
         <text name="ads_drain_manual_instructions" text="Placez le bac sous le bouchon. Prenez le cliquet dans la mallette, visez le bouchon et lancez la vidange. Pompez les fluides récupérés dans un fût acheté avec le pistolet. Pour vidanger depuis ce menu, désactivez Vidange manuelle des fluides dans les paramètres de jeu."/>
         <text name="ads_service_point_drain_oil" text="Vidanger l’huile moteur"/>
+        <text name="ads_drain_forecast_spill" text="Va couler sur le sol"/>
+        <text name="ads_drain_forecast_no_room" text="Pas assez de place dans le bac : %s libres sur %s"/>
+        <text name="ads_drain_forecast_cart" text="S’écoulera dans le bac"/>
         <text name="ads_service_point_drain_coolant" text="Vidanger le liquide de refroidissement"/>
         <text name="ads_service_point_drain_utto" text="Vidanger l’UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Vidanger l’huile de transmission"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Immobilisez le véhicule et coupez le moteur."/>
         <text name="ads_field_filter_remove" text="Dévisser le filtre"/>
         <text name="ads_field_filter_install" text="Installer le filtre"/>
+        <text name="ads_field_filter_remove_first" text="Le filtre doit d’abord être démonté avec la pince à filtre"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Ce filtre ne convient pas à ce véhicule"/>
         <text name="ads_engine_start_missing_filter" text="Impossible de démarrer le moteur. Pièce manquante : %s."/>
         <text name="ads_service_point_unavailable" text="Ce point d’entretien n’est plus disponible."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Mobile"/>
         <text name="ads_inspection_call_mobile_service" text="Appeler le service mobile"/>
         <text name="ads_spec_workshop_player" text="Soi-même"/>
+        <text name="ads_wrench_overview" text="Aperçu"/>
+        <text name="ads_wrench_choose_work" text="Choisir l&apos;intervention"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ce logiciel ou réglage est déjà installé."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ce travail n'est pas disponible pour ce véhicule."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Pas de calculateur moteur électronique : un moteur à gestion mécanique n'a aucun logiciel à reprogrammer."/>

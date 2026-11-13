@@ -239,6 +239,34 @@ component.partType = types.PREMIUM
 quote = ADS_Maintenance.quoteProcedure(tractor, component, PLAYER)
 equal(quote.allowed, true, "quote accepts matching physical tier")
 equal(quote.partPrice, 0, "box acquisition does not bill the component again")
+
+-- Hand work with the impact wrench: the window's own order item rules at the vehicle.
+do
+    local spec = tractor.spec_AdvancedDamageSystem
+    local savedOrder, savedValidate, savedFarms = spec.workOrder, ADS_Maintenance.validateWorkOrderProcedure, g_farmManager
+    spec.workOrder = nil
+    tractor.getActiveBreakdowns = function() return {} end
+    ADS_Maintenance.validateWorkOrderProcedure = function() return true end
+    ADS_Components.getComponentStressRatio = function() return nil end
+    g_farmManager = {getFarmById = function() return {money = 1000000} end}
+    local report = {items = {components = {}, breakdowns = {}}}
+    local replace = P.getHandWorkOption(tractor, "radiator", T.REPLACE_COMPONENT, report, P.scanParts(tractor))
+    equal(replace.allowed, true, "a nearby box allows the hand replacement")
+    equal(replace.descriptor.partType, types.PREMIUM, "the hand replacement takes the nearby box's quality")
+    equal(replace.realSeconds, replace.hours * P.getSecondsPerNormHour(), "hand work time in real seconds")
+    local repair = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, report, P.scanParts(tractor))
+    equal(repair.allowed, false, "nothing confirmed to repair")
+    equal(repair.reason, "ads_ws_detail_no_faults", "the window's no-fault reason")
+    g_currentMission.vehicleSystem.vehicles = {}
+    local missing = P.getHandWorkOption(tractor, "radiator", T.REPLACE_COMPONENT, report, P.scanParts(tractor))
+    equal(missing.allowed, false, "no box, no hand replacement")
+    spec.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING}
+    local busy = P.getHandWorkOption(tractor, "radiator", T.REPLACE_COMPONENT, report, P.scanParts(tractor))
+    equal(busy.reason, "ads_ws_work_status_active", "one order at a time")
+    g_currentMission.vehicleSystem.vehicles = {premium, filterBox}
+    spec.workOrder, ADS_Maintenance.validateWorkOrderProcedure, g_farmManager = savedOrder, savedValidate, savedFarms
+    tractor.getActiveBreakdowns = nil
+end
 equal(ADS_Maintenance.getProcedurePartRequirement(filter).tier, "PREMIUM", "filter tier conversion")
 for tier, quality in pairs(ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PART_QUALITIES) do
     for _, target in ipairs(ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PARTS) do

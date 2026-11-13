@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Восстановить уровень жидкости без изменения её качества"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Жидкости достаточно. Доливка не требуется."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Самообслуживание: выполните замену вручную."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Самообслуживание: выполните работу сами гайковёртом."/>
         <text name="ads_ws_tip_fluid_quality" text="Показывает, насколько жидкость сохранила рабочие свойства. При эксплуатации она стареет и загрязняется; нагрузка и перегрев ускоряют ухудшение.&#10;Визуальный и стандартный осмотры дают приблизительную оценку по шкале. Полная дефектовка показывает точный процент."/>
         <text name="ads_ws_tip_fluid_level" text="Показывает количество жидкости относительно полного объёма системы. Любой осмотр, включая визуальный, подтверждает точный уровень на момент проверки. При недостаточном уровне требуется доливка."/>
         <text name="ads_ws_tip_oil_quality_effect" text="Снижение качества ослабляет защиту деталей от рабочих нагрузок."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Сильное загрязнение ухудшает подачу воздуха. Продуйте фильтр; если состояние не восстанавливается, замените его."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Фильтр снят. Работа без него ускоряет загрязнение масла и образование отложений в двигателе."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Для оценки состояния необходимо снять фильтр. Эта надпись сама по себе не означает неисправность. Воспользуйтесь услугами мастерской либо демонтируйте его самостоятельно с помощью гайковёрта."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="Фильтр снят. Двигатель не запустится, пока фильтр не будет установлен обратно или заменён новым."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Батарея пригодна к эксплуатации."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Признаки старения; запас ёмкости и пусковые возможности снижаются."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Выраженные признаки старения. Рекомендуется подготовить замену."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="У этой техники нет такой системы."/>
         <text name="ads_drain_manual_instructions" text="Поставьте сливную ванну под пробку. Возьмите трещотку из кейса, наведитесь на пробку и запустите слив. Собранную отработку перекачайте пистолетом в купленную бочку. Чтобы сливать через это меню, отключите «Ручной слив жидкостей» в разделе «Геймплей»."/>
         <text name="ads_service_point_drain_oil" text="Слить моторное масло"/>
+        <text name="ads_drain_forecast_spill" text="Прольётся на землю"/>
+        <text name="ads_drain_forecast_no_room" text="Мало места в тележке: свободно %s из %s"/>
+        <text name="ads_drain_forecast_cart" text="Сольётся в тележку"/>
         <text name="ads_service_point_drain_coolant" text="Слить антифриз"/>
         <text name="ads_service_point_drain_utto" text="Слить UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Слить трансмиссионное масло"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Остановите технику и заглушите двигатель."/>
         <text name="ads_field_filter_remove" text="Открутить фильтр"/>
         <text name="ads_field_filter_install" text="Установить фильтр"/>
+        <text name="ads_field_filter_remove_first" text="Необходимо демонтировать фильтр с помощью съёмника фильтров"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Этот фильтр не подходит для этой техники"/>
         <text name="ads_engine_start_missing_filter" text="Запуск невозможен. Отсутствует: %s."/>
         <text name="ads_service_point_unavailable" text="Точка обслуживания больше недоступна."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Мобильный"/>
         <text name="ads_inspection_call_mobile_service" text="Вызвать мобильный сервис"/>
         <text name="ads_spec_workshop_player" text="Своими руками"/>
+        <text name="ads_wrench_overview" text="Обзор"/>
+        <text name="ads_wrench_choose_work" text="Выбрать работу"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Эта прошивка или настройка уже установлена."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Эта работа недоступна для данной техники."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Нет электронного блока управления двигателем: у двигателя с механическим управлением нечего перепрошивать."/>

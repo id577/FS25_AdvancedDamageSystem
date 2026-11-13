@@ -7,7 +7,7 @@
          Same model and nodes as compressorAirBlower.xml. -->
     <storeData>
         <name>$l10n_ads_air_gun_name</name>
-        <image>images/pictures/store/airCompressor.dds</image>
+        <image>images/pictures/store/airGunItem.dds</image>
         <price>0</price>
         <lifetime>1000</lifetime>
         <dailyUpkeep>0</dailyUpkeep>

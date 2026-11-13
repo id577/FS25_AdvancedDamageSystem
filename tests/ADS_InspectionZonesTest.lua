@@ -255,6 +255,12 @@ componentState.cylinderPistonCranktrain.resource = 0.5
 
 local zoneEntry = M.applyInspectionZone(vehicle, "engineFront", LEVELS.CONSUMABLES, 1)
 assertEqual(#fullLog, 2, "a zone scan adds a record")
+assertEqual(zoneEntry.type, AdvancedDamageSystem.STATUS.INSPECTION, "the record is an inspection")
+assertEqual(zoneEntry.isVisible, true, "the record is listed in the log")
+assertEqual(zoneEntry.conditionData.components.radiator ~= nil, true, "the record keeps its scope reading")
+assertEqual(zoneEntry.conditionData.components.cylinderPistonCranktrain, nil,
+    "the record keeps no reading outside its scope")
+assertEqual(next(zoneEntry.conditionData.consumables), nil, "the record keeps no consumable reading")
 assertEqual(zoneEntry.location, AdvancedDamageSystem.WORKSHOP.PLAYER, "the player did the zone scan")
 assertEqual(M.isZoneInspectionEntry(zoneEntry), true, "the record is a zone inspection")
 assertEqual(M.isZoneInspectionEntry(fullEntry), false, "a workshop record is not")
@@ -299,6 +305,24 @@ assertEqual(M.getConfirmedComponentStatus(report, "cylinderPistonCranktrain"), M
 local logReport = M.getConfirmedLogData(vehicle, zoneEntry)
 assertEqual(logReport.level, LEVELS.CONSUMABLES, "the log report has the zone depth")
 assertEqual(logReport.condition, nil, "the log report has no vehicle condition")
+
+-- The log window shows the zone record without whole-vehicle readings.
+Class = Class or function(members) return {__index = members} end
+MessageDialog = MessageDialog or {}
+g_currentModDirectory = g_currentModDirectory or ""
+zoneEntry.conditionData.activeEffects = {ENGINE_TORQUE_MODIFIER = {value = -0.3}}
+zoneEntry.conditionData.batterySoc, zoneEntry.conditionData.batteryHealth = 0.4, 0.5
+dofile("gui/dialogs/ADS_MaintenanceLogDialog.lua")
+local resolved = ADS_MaintenanceLogDialog.resolveHistoricalEntry(vehicle, zoneEntry)
+assertEqual(resolved.conditionData.activeEffects, nil, "a zone record shows no vehicle performance")
+assertEqual(resolved.conditionData.batterySoc, nil, "a zone record shows no battery charge")
+assertEqual(resolved.conditionData.components.radiator ~= nil, true, "a zone record shows its component")
+local resolvedScope = M.getInspectionSnapshotFromLogEntry(vehicle, zoneEntry).scope
+for componentId in pairs(resolved.conditionData.components) do
+    assertEqual(resolvedScope[componentId], true, "a zone record shows nothing outside its scope: " .. componentId)
+end
+local resolvedFull = ADS_MaintenanceLogDialog.resolveHistoricalEntry(vehicle, fullEntry)
+assertEqual(resolvedFull.conditionData.activeEffects ~= nil, true, "a full record keeps its performance")
 
 -- A different depth or operating hours start a new record.
 local visualEntry = M.applyInspectionZone(vehicle, "engineFront", LEVELS.BREAKDOWNS)

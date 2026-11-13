@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Przywróć poziom płynu bez zmiany jego jakości"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Płynu jest wystarczająco dużo. Uzupełnienie nie jest potrzebne."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Serwis samodzielny: wykonaj wymianę ręcznie."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Samoobsługa: zrób to sam kluczem udarowym."/>
         <text name="ads_ws_tip_fluid_quality" text="Pokazuje, w jakim stopniu płyn zachował właściwości robocze. Podczas pracy starzeje się i zanieczyszcza; obciążenie i przegrzanie przyspieszają pogorszenie.&#10;Kontrola wzrokowa i standardowa podają przybliżoną ocenę na pasku. Pełna diagnostyka pokazuje dokładny procent."/>
         <text name="ads_ws_tip_fluid_level" text="Pokazuje ilość płynu w stosunku do pełnej pojemności układu. Każda kontrola, również wzrokowa, potwierdza dokładny poziom w chwili sprawdzenia. Zbyt niski poziom wymaga uzupełnienia."/>
         <text name="ads_ws_tip_oil_quality_effect" text="Spadek jakości osłabia ochronę części pod obciążeniem."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Silne zabrudzenie utrudnia dopływ powietrza. Przedmuchaj filtr; wymień go, jeśli stan się nie poprawi."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Filtr jest wymontowany. Praca bez niego przyspiesza zabrudzenie oleju i powstawanie osadów w silniku."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Aby ocenić stan, należy wymontować filtr. Sam komunikat nie oznacza usterki. Skorzystaj z warsztatu lub wymontuj go samodzielnie kluczem udarowym."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="Filtr został zdemontowany. Silnik nie uruchomi się, dopóki filtr nie zostanie ponownie zamontowany lub wymieniony na nowy."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Akumulator nadaje się do użytku."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Oznaki starzenia; maleją dostępna pojemność i zdolność rozruchowa."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Wyraźne oznaki starzenia. Przygotuj się do wymiany."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Ten pojazd nie ma takiego układu płynowego."/>
         <text name="ads_drain_manual_instructions" text="Ustaw wannę pod korkiem. Weź grzechotkę z walizki, wyceluj w korek i rozpocznij spuszczanie. Przepompuj zużyty płyn pistoletem do kupionej beczki. Aby spuszczać płyny z tego menu, wyłącz Ręczne spuszczanie płynów w ustawieniach rozgrywki."/>
         <text name="ads_service_point_drain_oil" text="Spuść olej silnikowy"/>
+        <text name="ads_drain_forecast_spill" text="Wyleje się na ziemię"/>
+        <text name="ads_drain_forecast_no_room" text="Za mało miejsca w wózku: wolne %s z %s"/>
+        <text name="ads_drain_forecast_cart" text="Spłynie do wózka"/>
         <text name="ads_service_point_drain_coolant" text="Spuść płyn chłodzący"/>
         <text name="ads_service_point_drain_utto" text="Spuść UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Spuść olej przekładniowy"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Zaparkuj pojazd i wyłącz silnik."/>
         <text name="ads_field_filter_remove" text="Odkręć filtr"/>
         <text name="ads_field_filter_install" text="Zamontuj filtr"/>
+        <text name="ads_field_filter_remove_first" text="Najpierw należy zdemontować filtr szczypcami do filtrów"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Ten filtr nie pasuje do tego pojazdu"/>
         <text name="ads_engine_start_missing_filter" text="Nie można uruchomić silnika. Brakuje części: %s."/>
         <text name="ads_service_point_unavailable" text="Ten punkt obsługi jest już niedostępny."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Mobilny warsztat."/>
         <text name="ads_inspection_call_mobile_service" text="Wezwij serwis mobilny"/>
         <text name="ads_spec_workshop_player" text="Samodzielnie"/>
+        <text name="ads_wrench_overview" text="Przegląd"/>
+        <text name="ads_wrench_choose_work" text="Wybierz pracę"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ten software lub ustawienie jest już zainstalowane."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ta praca nie jest dostępna dla tego pojazdu."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Brak elektronicznego sterownika silnika: silnika ze sterowaniem mechanicznym nie da się przeprogramować."/>

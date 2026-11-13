@@ -58,6 +58,15 @@ function M.getStreamOverflowPosition(cart, x, y, z)
     return localToWorld(area, lx < 0 and -1.2 or 1.2, 0, math.clamp(lz, -1, 1))
 end
 
+--- Liters the cart can still take from this consumable's drain (client-safe, from synced fill levels).
+function M.getStreamRoom(cart, key)
+    if getSpec(cart) == nil then return 0 end
+    local stream = ADS_UsedFluids.getStreamForConsumable(key)
+    local fillType = stream ~= nil and ADS_UsedFluids.getFillTypeIndex(stream) or nil
+    if fillType == nil then return 0 end
+    return math.max(cart:getFillUnitFreeCapacity(WASTE_FILL_UNIT, fillType) or 0, 0)
+end
+
 function M.collectStreamServer(cart, key, liters)
     if getSpec(cart) == nil then return 0 end
     local stream = ADS_UsedFluids.getStreamForConsumable(key)

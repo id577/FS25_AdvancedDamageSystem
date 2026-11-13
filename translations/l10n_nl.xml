@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Het vloeistofniveau herstellen zonder de kwaliteit te veranderen"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Er is voldoende vloeistof. Bijvullen is niet nodig."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Zelfonderhoud: voer de vervanging handmatig uit."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Zelf doen: voer het zelf uit met de slagmoersleutel."/>
         <text name="ads_ws_tip_fluid_quality" text="Toont hoe goed de vloeistof zijn werkingseigenschappen heeft behouden. Tijdens gebruik veroudert en vervuilt de vloeistof; belasting en oververhitting versnellen dit.&#10;Visuele en standaardinspecties geven een schatting op de balk. Een volledige diagnose toont het exacte percentage."/>
         <text name="ads_ws_tip_fluid_level" text="Toont de hoeveelheid vloeistof ten opzichte van de volledige systeeminhoud. Elke inspectie, ook een visuele, bevestigt het exacte peil op het moment van de controle. Vul bij als het peil te laag is."/>
         <text name="ads_ws_tip_oil_quality_effect" text="Een lagere kwaliteit vermindert de bescherming van onderdelen onder belasting."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Sterke vervuiling hindert de luchttoevoer. Blaas het filter uit; vervang het als de staat niet verbetert."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Het filter is verwijderd. Werken zonder versnelt olievervuiling en afzettingen in de motor."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Het filter moet worden verwijderd om de staat te beoordelen. Deze melding alleen betekent geen defect. Gebruik een werkplaats of verwijder het zelf met een slagmoersleutel."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="Het filter is gedemonteerd. De motor start pas weer als het filter is teruggeplaatst of door een nieuw is vervangen."/>
         <text name="ads_inspection_tip_battery_serviceable" text="De accu is bruikbaar."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Tekenen van veroudering; capaciteit en startvermogen nemen af."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Duidelijke tekenen van veroudering. Bereid vervanging voor."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Dit voertuig heeft zo'n vloeistofsysteem niet."/>
         <text name="ads_drain_manual_instructions" text="Zet de opvangbak onder de aftapplug. Pak de ratel uit de koffer, richt op de plug en start het aftappen. Pomp de vloeistof met het pistool in een gekocht vat. Schakel Vloeistoffen handmatig aftappen uit in de spelinstellingen om via dit menu af te tappen."/>
         <text name="ads_service_point_drain_oil" text="Motorolie aftappen"/>
+        <text name="ads_drain_forecast_spill" text="Loopt op de grond"/>
+        <text name="ads_drain_forecast_no_room" text="Te weinig ruimte in de opvangbak: %s vrij van %s"/>
+        <text name="ads_drain_forecast_cart" text="Loopt in de opvangbak"/>
         <text name="ads_service_point_drain_coolant" text="Koelvloeistof aftappen"/>
         <text name="ads_service_point_drain_utto" text="UTTO aftappen"/>
         <text name="ads_service_point_drain_transmission_oil" text="Transmissieolie aftappen"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Parkeer het voertuig en zet de motor uit."/>
         <text name="ads_field_filter_remove" text="Filter losschroeven"/>
         <text name="ads_field_filter_install" text="Filter monteren"/>
+        <text name="ads_field_filter_remove_first" text="Het filter moet eerst met de filtertang worden gedemonteerd"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Dit filter past niet op dit voertuig"/>
         <text name="ads_engine_start_missing_filter" text="De motor kan niet starten. Ontbreekt: %s."/>
         <text name="ads_service_point_unavailable" text="Dit onderhoudspunt is niet meer beschikbaar."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Mobiel"/>
         <text name="ads_inspection_call_mobile_service" text="Mobiele service bellen"/>
         <text name="ads_spec_workshop_player" text="Zelf repareren"/>
+        <text name="ads_wrench_overview" text="Overzicht"/>
+        <text name="ads_wrench_choose_work" text="Werk kiezen"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Deze firmware of instelling is al geïnstalleerd."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Dit werk is niet beschikbaar voor dit voertuig."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Geen elektronische motorregeleenheid: een mechanisch geregelde motor heeft geen software om te herprogrammeren."/>

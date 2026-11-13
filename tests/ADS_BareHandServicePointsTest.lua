@@ -113,7 +113,7 @@ Overlay = {new = function(path)
             if path:find("images/icons/service/radial/automaticInspection.dds", 1, true) then
                 automaticIconDraws = automaticIconDraws + 1
             end
-            if path:find("images/icons/inspection/inspection_quick_visual.dds", 1, true) then
+            if path:find("images/icons/service/radial/manualInspection.dds", 1, true) then
                 manualIconDraws = manualIconDraws + 1
             end
         end}
@@ -340,7 +340,8 @@ project = function(x, y, z)
     return 0.5, 0.5
 end
 local texts, bars = {}, {}
-renderText = function(_, _, _, text) texts[text] = true end
+getTextWidth = function(size, text) return #text * size * 0.25 end
+renderText = function(x, y, _, text) texts[text] = {x = x, y = y} end
 -- The quiet Back button under the vehicle marker (its edge and the marker background) is not part
 -- of a point's plaque; only the plaque's shapes count as bars.
 local function isBackButtonColor(r, g, b)
@@ -368,14 +369,14 @@ g_time = inspectionStarted + 1000
 ADS_ServicePointHud.update(player, nil, true)
 rendered = {}
 ADS_ServicePointHud.draw()
-local collapsedHeight = rendered[#rendered].height
+assert(#bars == 0, "a result starts with the title plaque before the card fades in")
 g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS / 2
 ADS_ServicePointHud.update(player, nil, true)
 rendered, texts, bars = {}, {}, {}
 ADS_ServicePointHud.draw()
 assert(texts.ads_inspection_status_oil_darkened and #bars > 0,
     "completed fluid inspection reveals the dialog condition and dipstick")
-assert(rendered[#rendered].height > collapsedHeight, "the title panel expands smoothly to reveal details")
+assert(texts.ads_ws_detail_level and texts.MIN and texts.MAX, "the revealed card labels the fluid gauge")
 assert(menuSounds["ui.radial.result"] == 1, "the first reveal of an unknown point plays the result sound")
 local barColor = ADS_InspectionDialog.getDipstickBarColor(0.9)
 -- Rounded shapes are drawn as rows: the widest rectangle of a colour spans the whole shape.
@@ -407,18 +408,23 @@ local trackShape = shapeOf({0.095, 0.090, 0.072})
 assert(trackShape.rows > 3, "the level track has rounded ends like the window's")
 local limitMarks, levelMarks = 0, 0
 for _, bar in ipairs(bars) do
-    if bar.height > trackShape.top - trackShape.bottom then
+    if math.abs(bar.width - 2 / 1920) < 1e-9 and bar.height < 0.02
+        and bar.height > trackShape.top - trackShape.bottom then
         assert(bar.y < trackShape.bottom and bar.y + bar.height > trackShape.top, "marks stand past the track")
         if bar.color[1] > 0.8 then levelMarks = levelMarks + 1 else limitMarks = limitMarks + 1 end
     end
 end
 assert(limitMarks == 2 and levelMarks == 1, "MIN, MAX and the level each have a clear mark")
 local fluidProjection = project
--- Results follow the pre-shift inspection cache: a looked-at point keeps its result and
--- a repeated look takes the cached share of the look time.
-local cachedLook = ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS * ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_DURATION
-    / ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
-assert(cachedLook < ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS, "a cached re-look is faster")
+-- An unchanged fluid keeps its result and shows why it cannot be checked again.
+tick()
+texts, bars = {}, {}
+ADS_ServicePointHud.draw()
+assert(texts.ads_inspection_point_unchanged, "the unchanged notice sits in the fluid result card")
+local fluidTitle = texts.ads_ws_consumable_motor_oil
+local fluidStatus = texts.ads_inspection_status_oil_darkened
+assert(fluidTitle and fluidTitle.x == fluidStatus.x and fluidTitle.y > fluidStatus.y,
+    "the name and condition share the same left edge")
 -- The finished look also brings the window's grade badge and the hours since replacement.
 ADS_Consumables.getStateTier = function(state) return state.tier end
 local oilState = vehicle.spec_AdvancedDamageSystem.consumables.motorOil
@@ -429,23 +435,24 @@ assert(#oilDetails.badges == 1 and oilDetails.badges[1].text == "Premium",
     "a fluid carries its quality tier and no size grade")
 assert(oilDetails.replacement == "12.5 ads_ws_hours_unit", "a fluid carries its hours since replacement")
 ADS_ServicePointHud.startAction(player)
-g_time = g_time + cachedLook + 1
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS
 ADS_ServicePointHud.update(player, nil, true)
 g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS
 ADS_ServicePointHud.update(player, nil, true)
 texts, bars = {}, {}
 ADS_ServicePointHud.draw()
-assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "a cached point re-looks in the cached share of the time")
-assert(texts.PREMIUM and texts["  ·  12.5 ads_ws_hours_unit"],
+assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "a changed reading can be checked again")
+assert(texts.PREMIUM and texts["12.5 ads_ws_hours_unit"],
     "the open plaque shows the tier badge after the name and the hours after the condition")
 local premium = ADS_Utils.TIER_BADGES.consumable.PREMIUM.color
 local chipShape = shapeOf(premium)
-assert(chipShape ~= nil and chipShape.rows > 3 and bars[1].color[1] == premium[1],
+assert(chipShape ~= nil and chipShape.rows > 3,
     "the rounded badge chip, in the tier colour, comes before the dipstick")
 assert(texts.PREMIUM and not texts.Premium, "the badge text is upper case, as in the window")
-assert(menuSounds["ui.radial.result"] == 1, "re-looking at a known point stays silent")
+local resultSounds = menuSounds["ui.radial.result"]
+tick()
 ADS_ServicePointHud.startAction(player)
-g_time = g_time + cachedLook * 0.5
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS * 0.5
 ADS_ServicePointHud.update(player, nil, true)
 project = function() return 0.8, 0.8 end
 ADS_ServicePointHud.update(player, nil, true)
@@ -454,8 +461,9 @@ project = fluidProjection
 ADS_ServicePointHud.update(player, nil, true)
 texts, bars = {}, {}
 ADS_ServicePointHud.draw()
-assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "an interrupted re-look falls back to the cached result")
-assert(texts.PREMIUM and texts["  ·  12.5 ads_ws_hours_unit"], "the cache keeps the badge and hours")
+assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "an unchanged check keeps the prior result")
+assert(menuSounds["ui.radial.result"] == resultSounds, "an unchanged check does not reveal a new result")
+assert(texts.PREMIUM and texts["12.5 ads_ws_hours_unit"], "the cache keeps the badge and hours")
 -- Starting the engine drops the cached results, like the pre-shift cache.
 vehicle.getIsMotorStarted = function() return true end
 g_time = g_time + 1000
@@ -521,7 +529,7 @@ g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS
 ADS_ServicePointHud.update(player, nil, true)
 texts, rendered, bars = {}, {}, {}
 ADS_ServicePointHud.draw()
-assert(findRendered("turbocharger.dds") ~= nil and texts.ads_inspection_finding_turbocharger and #bars == 0,
+assert(findRendered("turbocharger.dds") ~= nil and texts.ads_inspection_finding_turbocharger and not texts.MIN and not texts.MAX,
     "a looked-at finding shows its component icon and text, without a dipstick")
 _, _, findingLabel = ADS_ServicePointHud.getFocus()
 assert(findingLabel == "ads_component_turbocharger", "a looked-at finding names its component")
@@ -537,6 +545,41 @@ ADS_ServicePointHud.update(player, nil, true)
 assert(not findingProjected, "a repaired fault removes its finding point")
 vehicle.getActiveBreakdowns, vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities = nil, nil
 ADS_VehiclePerformance, ADS_Components = nil, nil
+-- A battery uses the same header with no scale or replacement metadata.
+local batteryOffset = {0.5, 1, 0}
+local getInspectionPointOffset = ADS_ServicePoints.getInspectionPointOffset
+ADS_ServicePoints.getInspectionPointOffset = function(target, key)
+    if target == vehicle and key == "battery" then return batteryOffset, batteryOffset end
+    return getInspectionPointOffset(target, key)
+end
+ADS_Consumables.getVisualConditionKey = function() return "ads_inspection_status_serviceable" end
+vehicle.spec_AdvancedDamageSystem.consumables.battery = {tier = "premium", lastReplacementOperatingHours = 100}
+project = function(x, _, z)
+    if math.abs(x - batteryOffset[1]) < 1e-6 and math.abs(z - batteryOffset[3]) < 1e-6 then return 0.5, 0.5 end
+    return 0.8, 0.8
+end
+for _ = 1, 3 do tick() end
+assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_section_battery")
+ADS_ServicePointHud.startAction(player)
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS
+ADS_ServicePointHud.update(player, nil, true)
+texts, rendered, bars = {}, {}, {}
+ADS_ServicePointHud.draw()
+local batteryTitle = texts.ads_inspection_section_battery
+local batteryStatus = texts.ads_inspection_status_serviceable
+assert(batteryTitle and batteryStatus and batteryTitle.x == batteryStatus.x,
+    "the battery card places the title and status on the same left edge")
+assert(not texts.MIN and not texts.MAX and not texts.PREMIUM and not texts["12.5 ads_ws_hours_unit"],
+    "the battery card has only icon, title and condition")
+local divider = false
+for _, shape in ipairs(bars) do
+    if shape.width <= 2 / 1920 and shape.x < batteryStatus.x and shape.y < batteryStatus.y
+        and shape.y + shape.height > batteryTitle.y then divider = true end
+end
+assert(divider, "the divider stands to the left of both header rows and spans them")
+ADS_ServicePoints.getInspectionPointOffset = getInspectionPointOffset
 -- In manual mode the centre marker is a back button, not the wheel; it returns to the wheel.
 project = function(x, _, z)
     if x == 0 and z == 0 then return 0.5, 0.5 end

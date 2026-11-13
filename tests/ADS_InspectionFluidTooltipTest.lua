@@ -595,10 +595,10 @@ end
 -- The second list shares the popup, but must use its own row and descriptions.
 for _, definition in ipairs({
     {"airFilter", true, "airFilter", "airFilter", {"clean", "filter_loading", "filter_restricted", "dismantled"}},
-    {"oilFilter", true, "oilFilter", "internalFilter", {"requires_disassembly"}},
-    {"fuelFilter", true, "fuelFilter", "internalFilter", {"requires_disassembly"}},
-    {"transmissionHydraulicOilFilter", true, "hydraulicOilFilter", "internalFilter", {"requires_disassembly"}},
-    {"transmissionHydraulicOilFilter", false, "transmissionOilFilter", "internalFilter", {"requires_disassembly"}},
+    {"oilFilter", true, "oilFilter", "internalFilter", {"requires_disassembly", "dismantled"}},
+    {"fuelFilter", true, "fuelFilter", "internalFilter", {"requires_disassembly", "dismantled"}},
+    {"transmissionHydraulicOilFilter", true, "hydraulicOilFilter", "internalFilter", {"requires_disassembly", "dismantled"}},
+    {"transmissionHydraulicOilFilter", false, "transmissionOilFilter", "internalFilter", {"requires_disassembly", "dismantled"}},
     {"battery", true, "battery", "battery", {"serviceable", "battery_oxidation", "battery_corrosion", "dismantled"}}
 }) do
     local row = bind(definition[1], definition[2], true)
@@ -1021,13 +1021,13 @@ for _, definition in ipairs({
                     local statuses = {
                         {"normal", "ads_ws_component_status_normal", {0.455, 0.565, 0.115, 1}},
                         {"attention", "ads_ws_component_status_attention", {0.95, 0.78, 0.02, 1}},
-                        {"replace", "ads_ws_component_status_replacement", {0.9, 0.16, 0.12, 1}}
+                        {"replace", "ads_ws_component_status_replacement", {0.9, 0.16, 0.12, 1}},
+                        -- The air filter comes off by hand, the others with the filter pliers.
+                        {"dismantled", "ads_ws_component_status_dismantled", {0.9, 0.16, 0.12, 1}}
                     }
                     if definition[1] == "airFilter" then
-                        statuses[#statuses + 1] = {"dismantled", "ads_ws_component_status_dismantled", {0.9, 0.16, 0.12, 1}}
                         check(text:find("ads_ws_tip_filter_airFilter_cleaning", 1, true), "air filter help explains blowing out and periodic replacement")
                     else
-                        check(not text:find("ads_ws_tip_filter_state_dismantled", 1, true), "internal filters do not claim to be removable by hand")
                         check(not text:find("ads_ws_tip_filter_airFilter_cleaning", 1, true), "internal filters do not offer air-filter cleaning")
                     end
                     statuses[#statuses + 1] = {"unknown", "ads_spec_state_unknown", {0.65, 0.65, 0.65, 1}}

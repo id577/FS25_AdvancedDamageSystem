@@ -916,7 +916,16 @@ do
         isPreview = false, vehicleModel = ADS_SparePartsBox.getVehicleModelKey(server), resource = 0.3, stress = 0})
     source[SPEC].labelRadius = 0.0655
     equal(ADS_SparePartsBox.isGrippable(source), true, "loose filter can be gripped")
-    equal(ADS_SparePartsBox.isGrippable(server), false, "boxed parts keep their existing interaction")
+    equal(ADS_SparePartsBox.isGrippable(server), true, "a boxed part of any size can be gripped as well")
+    equal(ADS_SparePartsBox.getHandToolFilename(source), ADS_SparePartsBox.FILTER_HAND_FILENAME,
+        "a loose filter keeps its own proxy")
+    equal(ADS_SparePartsBox.getHandToolFilename(server), ADS_SparePartsBox.BOX_HAND_FILENAME,
+        "a parts box uses the carry proxy")
+    for _, sizeName in ipairs({"S", "M", "L"}) do
+        equal(ADS_SparePartsBox.getSizeName(ADS_Config.SPARE_PARTS_BOX.PREVIEW_SIZES[sizeName]), sizeName,
+            "hand pose follows the box size " .. sizeName)
+        equal(ADS_Config.SPARE_PARTS_BOX.HAND_POSE[sizeName] ~= nil, true, "hand pose configured for " .. sizeName)
+    end
     equal(ADS_SparePartsBox.reserve(source, "vehicle-1", 1), true, "loose filter can still be reserved")
     equal(ADS_SparePartsBox.isGrippable(source), false, "reserved filter cannot be gripped")
     ADS_SparePartsBox.release(source)

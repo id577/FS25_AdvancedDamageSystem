@@ -384,10 +384,23 @@ local function getConsumableTier(vehicle, id, state)
     return ADS_Consumables.getStateTier(liveState)
 end
 
+-- Snapshots copy every consumable state the vehicle carries, including ones that
+-- do not apply to it (e.g. the migrated HVLP oil/filter on a shared UTTO circuit).
+-- Hide those so the log matches the inspection and workshop lists.
+local function isSnapshotConsumableShown(vehicle, id)
+    if vehicle == nil or ADS_Consumables == nil or ADS_Consumables.isConsumableApplicable == nil then
+        return true
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or spec.consumables == nil then return true end
+    return ADS_Consumables.isConsumableApplicable(vehicle, id) == true
+end
+
 local function buildConsumableSections(vehicle, conditionData, confirmedData)
     local sections, byId = makeSections(CONSUMABLE_SECTIONS)
     for id, state in pairs(conditionData.consumables or {}) do
-        if CONSUMABLE_NAMES[id] ~= nil and type(state) == "table" then
+        if CONSUMABLE_NAMES[id] ~= nil and type(state) == "table"
+            and isSnapshotConsumableShown(vehicle, id) then
             local kind = CONSUMABLE_KINDS[id] or "filter"
             local record = confirmedData.items.consumables[id]
             local function isExact(field)
@@ -671,6 +684,16 @@ function M.resolveHistoricalEntry(vehicle, logEntry)
         or (inspectionData ~= nil and inspectionData.batterySoc or nil)
     reportEntry.conditionData.batteryHealth = battery ~= nil and battery.health
         or (inspectionData ~= nil and inspectionData.batteryHealth or nil)
+    -- An impact wrench zone scan reads its components only: the vehicle's
+    -- performance and battery stayed unmeasured, whatever its raw snapshot holds.
+    if ADS_Maintenance.isZoneInspectionEntry ~= nil and ADS_Maintenance.isZoneInspectionEntry(logEntry) then
+        reportEntry.conditionData.activeEffects = nil
+        reportEntry.conditionData.activeIndicators = {}
+        if battery == nil then
+            reportEntry.conditionData.batterySoc = nil
+            reportEntry.conditionData.batteryHealth = nil
+        end
+    end
     return reportEntry
 end
 

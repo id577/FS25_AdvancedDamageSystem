@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Ripristina il livello del fluido senza modificarne la qualità"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Il livello del liquido è sufficiente. Non è necessario rabboccare."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Manutenzione autonoma: esegui la sostituzione manualmente."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Fai da te: esegui il lavoro con l'avvitatore a impulsi."/>
         <text name="ads_ws_tip_fluid_quality" text="Indica quanto il liquido conserva le proprie caratteristiche di funzionamento. Con l’uso invecchia e si contamina; carico e surriscaldamento accelerano il deterioramento.&#10;Le ispezioni visiva e standard forniscono una stima sulla barra. La diagnosi completa mostra la percentuale esatta."/>
         <text name="ads_ws_tip_fluid_level" text="Indica la quantità di liquido rispetto alla capacità totale del sistema. Qualsiasi ispezione, anche visiva, conferma il livello esatto al momento del controllo. Se il livello è insufficiente, occorre rabboccare."/>
         <text name="ads_ws_tip_oil_quality_effect" text="Il calo di qualità riduce la protezione delle parti sotto carico."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Lo sporco intenso ostacola l’aria. Soffia il filtro; sostituiscilo se lo stato non migliora."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Il filtro è smontato. Lavorare senza accelera la contaminazione dell’olio e i depositi nel motore."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Per valutarne lo stato occorre smontare il filtro. Questo messaggio da solo non indica un guasto. Rivolgiti a un’officina oppure smontalo con una chiave a impulsi."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="Il filtro è stato smontato. Il motore non si avvierà finché il filtro non verrà rimontato o sostituito con uno nuovo."/>
         <text name="ads_inspection_tip_battery_serviceable" text="La batteria è utilizzabile."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Segni di invecchiamento; capacità disponibile e prestazioni di avviamento diminuiscono."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Evidenti segni di invecchiamento. Prepara la sostituzione."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Questo veicolo non ha un tale impianto di fluidi."/>
         <text name="ads_drain_manual_instructions" text="Posiziona la vasca sotto il tappo. Prendi il cricchetto dalla valigetta, mira al tappo e avvia lo scarico. Usa la pistola per pompare il liquido raccolto in un fusto acquistato. Per scaricare da questo menu, disattiva Scarico manuale dei fluidi nelle impostazioni di gioco."/>
         <text name="ads_service_point_drain_oil" text="Scarica l’olio motore"/>
+        <text name="ads_drain_forecast_spill" text="Si verserà a terra"/>
+        <text name="ads_drain_forecast_no_room" text="Poco spazio nel carrello: %s liberi su %s"/>
+        <text name="ads_drain_forecast_cart" text="Finirà nel carrello"/>
         <text name="ads_service_point_drain_coolant" text="Scarica il liquido refrigerante"/>
         <text name="ads_service_point_drain_utto" text="Scarica l’UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Scarica l’olio della trasmissione"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Parcheggia il veicolo e spegni il motore."/>
         <text name="ads_field_filter_remove" text="Svitare il filtro"/>
         <text name="ads_field_filter_install" text="Installare il filtro"/>
+        <text name="ads_field_filter_remove_first" text="Prima occorre smontare il filtro con la pinza per filtri"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Questo filtro non è adatto a questo veicolo"/>
         <text name="ads_engine_start_missing_filter" text="Impossibile avviare il motore. Manca: %s."/>
         <text name="ads_service_point_unavailable" text="Questo punto di manutenzione non è più disponibile."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Mobile"/>
         <text name="ads_inspection_call_mobile_service" text="Chiama il servizio mobile"/>
         <text name="ads_spec_workshop_player" text="Fai da te"/>
+        <text name="ads_wrench_overview" text="Panoramica"/>
+        <text name="ads_wrench_choose_work" text="Scegli intervento"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Questo firmware o questa impostazione è già installata."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Questo intervento non è disponibile per questo veicolo."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Nessuna centralina elettronica del motore: un motore a controllo meccanico non ha software da riprogrammare."/>

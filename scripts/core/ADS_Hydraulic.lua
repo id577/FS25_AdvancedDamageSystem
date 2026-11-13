@@ -306,6 +306,21 @@ function M.resolvePump(vehicle)
     return pump
 end
 
+-- Rated hydraulic power of the machine's pump in kW (nominal flow x rated
+-- relief pressure, console overrides ignored): what its oil cooler is sized for.
+function M.getNominalPumpPowerKw(vehicle)
+    local C = config()
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local horsepower = motor ~= nil and number(motor.peakMotorPower, 0, 0) * 1.36 or 0
+    local pumpType = M.getDataValue(vehicle, "pumpType", true)
+        or (horsepower >= C.LOAD_SENSING_MIN_HP and M.PUMP_TYPES.LOAD_SENSING or M.PUMP_TYPES.GEAR)
+    local flow = M.getDataValue(vehicle, "pumpFlowLpm", true)
+        or number(C.FLOW_BASE_LPM + C.FLOW_PER_HP_LPM * horsepower, 0, C.FLOW_MIN_LPM, C.FLOW_MAX_LPM)
+    local relief = M.getDataValue(vehicle, "reliefPressureBar", true)
+        or C.RELIEF_PRESSURE_BAR[pumpType] or C.RELIEF_PRESSURE_BAR.gear
+    return number(flow, 0, 0) * number(relief, 0, 0) / 600
+end
+
 -- ==========================================================
 --                       OIL AND PUMP STATE
 -- ==========================================================

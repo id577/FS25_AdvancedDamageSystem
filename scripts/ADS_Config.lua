@@ -4331,6 +4331,13 @@ ADS_Config = {
             LOAD_SENSING_RPM_INFLUENCE = 0.2,
             ENGINE_COUPLING = 0.0003,
             RADIATOR_MAX_COOLING = 0.005,
+            -- The oil cooler is sized for the rated hydraulic power of the pump
+            -- (flow x relief pressure): RADIATOR_MAX_COOLING is for a pump of
+            -- COOLER_REFERENCE_PUMP_KW; bigger pumps get a proportionally bigger
+            -- cooler, limited to COOLER_SCALE_MIN..COOLER_SCALE_MAX.
+            COOLER_REFERENCE_PUMP_KW = 40,
+            COOLER_SCALE_MIN = 1.0,
+            COOLER_SCALE_MAX = 3.0,
             OIL_COOLER_OPEN_TEMP = 55,
             OIL_COOLER_FULL_OPEN_TEMP = 70,
             OIL_COOLER_MIN_FLOW = 0.08,
@@ -4392,6 +4399,14 @@ ADS_Config = {
             S = {width = 0.25, height = 0.20, length = 0.18, mass = 12},
             M = {width = 0.45, height = 0.35, length = 0.30, mass = 15},
             L = {width = 0.80, height = 0.60, length = 0.50, mass = 20}
+        },
+        -- Pose of a box in a firm grip (objects/sparePartsBox/partsBoxHand.xml), per size.
+        -- The box hangs with its top at the hand; OFFSET moves it in the proxy's space [m],
+        -- ROTATION turns it [deg]. Tune in game: the box must clear the leg and the camera.
+        HAND_POSE = {
+            S = {OFFSET = {0, 0, 0.05}, ROTATION = {0, 90, 0}},
+            M = {OFFSET = {0, 0, 0.12}, ROTATION = {0, 90, 0}},
+            L = {OFFSET = {0, 0, 0.22}, ROTATION = {0, 90, 0}}
         },
         -- Box size of a real part per component; components without an
         -- entry use DEFAULT_SIZE.
@@ -4546,10 +4561,23 @@ ADS_Config = {
         -- Server-side slack on the side check from the player's position:
         -- the player may stand past the sector edge the crosshair is in.
         GREASE_SECTOR_SERVER_TOLERANCE = 20,
-        -- Grams of grease pumped by one stroke of the gun. How much
-        -- a stroke raises a point follows the point size
-        -- (CONSUMABLES.GREASE_POINT_GRAMS): big machines take more strokes.
+        -- Grams of grease pumped by one stroke of the gun into a small point.
+        -- How much a stroke raises a point follows the point size
+        -- (CONSUMABLES.GREASE_POINT_GRAMS): big machines take more strokes,
+        -- bounded by GREASE_STROKE_SCALING.
         GREASE_STROKE_GRAMS = 8,
+        -- Big points take bigger strokes so they do not take minutes: up to
+        -- REFERENCE_GRAMS a point takes GREASE_STROKE_GRAMS strokes as before;
+        -- above it the strokes to fill an empty point grow as
+        -- (grams / REFERENCE_GRAMS) ^ EXPONENT from the reference count, never
+        -- above MAX_STROKES (one stroke a second: about 3 s for a small
+        -- tractor, 15 s for the work unit of a big combine). The grease used
+        -- is the same, only each stroke carries more of it.
+        GREASE_STROKE_SCALING = {
+            REFERENCE_GRAMS = 24,
+            EXPONENT = 0.6,
+            MAX_STROKES = 15
+        },
         GREASE_USE = {
             CONNECT_MS = 1500,
             STROKE_INTERVAL_MS = 1000,
@@ -4615,6 +4643,12 @@ ADS_Config = {
             FALLBACK_SYNC_MS = 2000, -- stored items follow their vehicle (hidden) at this interval
             FALLBACK_MOVE_DISTANCE = 5, -- m the vehicle must move before they are repositioned
             RESOLVE_TIMEOUT_MS = 60000 -- give up on saved items that never appear after loading
+        },
+        -- Pose of a single grease cartridge in a firm grip (objects/greaseCartridge/greaseCartridgeHand.xml):
+        -- the tube's centre sits OFFSET [m] from the hand, turned by ROTATION [deg].
+        GREASE_CARTRIDGE_HAND = {
+            OFFSET = {0, -0.05, 0},
+            ROTATION = {0, 0, 0}
         },
         -- Shop blow gun on a machine's own compressed air (ADS_HandTools, vehicle air gun). It is
         -- connected at the machine's air outlet point; the hose runs from under the body like

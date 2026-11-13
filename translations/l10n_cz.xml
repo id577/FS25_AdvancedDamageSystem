@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Obnovit hladinu kapaliny bez změny její kvality"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Kapaliny je dostatek. Doplnění není nutné."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Svépomocný servis: proveďte výměnu ručně."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Svépomoc: udělejte to sami rázovým utahovákem."/>
         <text name="ads_ws_tip_fluid_quality" text="Ukazuje, nakolik si kapalina zachovala pracovní vlastnosti. Při používání stárne a znečišťuje se; zatížení a přehřívání zhoršování urychlují.&#10;Vizuální i standardní kontrola poskytují přibližné hodnocení na stupnici. Úplná diagnostika ukazuje přesné procento."/>
         <text name="ads_ws_tip_fluid_level" text="Ukazuje množství kapaliny vzhledem k plnému objemu systému. Každá kontrola, včetně vizuální, potvrzuje přesnou hladinu v okamžiku kontroly. Při nedostatečné hladině je nutné doplnění."/>
         <text name="ads_ws_tip_oil_quality_effect" text="Pokles kvality snižuje ochranu součástí při zatížení."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Silné znečištění omezuje vzduch. Filtr vyfoukej; pokud se stav nezlepší, vyměň ho."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Filtr je vyjmutý. Provoz bez něj urychluje znečištění oleje a tvorbu usazenin v motoru."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Pro posouzení stavu je nutné filtr vyjmout. Samotná zpráva neznamená závadu. Využij dílnu nebo ho demontuj sám pomocí rázového utahováku."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="Filtr byl demontován. Motor nenastartuje, dokud filtr nebude znovu namontován nebo nahrazen novým."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Baterie je vhodná k použití."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Známky stárnutí; kapacita a startovací výkon klesají."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Výrazné známky stárnutí. Připrav výměnu."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Toto vozidlo nemá takový kapalinový systém."/>
         <text name="ads_drain_manual_instructions" text="Postavte vypouštěcí vanu pod zátku. Vezměte z kufříku ráčnu, zamiřte na zátku a spusťte vypouštění. Odpad přečerpejte pistolí do koupeného sudu. Pro vypouštění z této nabídky vypněte Ruční vypouštění kapalin v nastavení hry."/>
         <text name="ads_service_point_drain_oil" text="Vypustit motorový olej"/>
+        <text name="ads_drain_forecast_spill" text="Vyteče na zem"/>
+        <text name="ads_drain_forecast_no_room" text="Ve vozíku je málo místa: volno %s z %s"/>
+        <text name="ads_drain_forecast_cart" text="Steče do vozíku"/>
         <text name="ads_service_point_drain_coolant" text="Vypustit chladicí kapalinu"/>
         <text name="ads_service_point_drain_utto" text="Vypustit UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Vypustit převodový olej"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Zaparkujte vozidlo a vypněte motor."/>
         <text name="ads_field_filter_remove" text="Odšroubovat filtr"/>
         <text name="ads_field_filter_install" text="Namontovat filtr"/>
+        <text name="ads_field_filter_remove_first" text="Nejprve demontujte filtr kleštěmi na filtry"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Tento filtr se nehodí pro tento stroj"/>
         <text name="ads_engine_start_missing_filter" text="Motor nelze nastartovat. Chybí %s."/>
         <text name="ads_service_point_unavailable" text="Toto servisní místo již není dostupné."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Mobilní"/>
         <text name="ads_inspection_call_mobile_service" text="Přivolat mobilní servis"/>
         <text name="ads_spec_workshop_player" text="Svépomocí"/>
+        <text name="ads_wrench_overview" text="Přehled"/>
+        <text name="ads_wrench_choose_work" text="Vybrat práci"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tento software nebo nastavení je již nainstalováno."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tato práce není pro toto vozidlo dostupná."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Chybí elektronická řídicí jednotka motoru: motor s mechanickým řízením nelze přeprogramovat."/>

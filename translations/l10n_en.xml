@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Restore the fluid level without changing its quality"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="There is enough fluid. No top-up is needed."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Self-service: replace it manually."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Self-service: do it yourself with the impact wrench."/>
         <text name="ads_ws_tip_fluid_quality" text="Shows how well the fluid retains its working properties. It ages and becomes contaminated during use; load and overheating accelerate deterioration.&#10;Visual and standard inspections provide an approximate assessment on the bar. Full diagnostics reveal the exact percentage."/>
         <text name="ads_ws_tip_fluid_level" text="Shows the amount of fluid relative to the system’s full capacity. Any inspection, including a visual inspection, confirms the exact level at the time of the check. Top up if the level is insufficient."/>
         <text name="ads_ws_tip_oil_quality_effect" text="Declining quality reduces protection against working loads."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Heavy contamination impairs airflow. Blow out the filter; replace it if its condition does not recover."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="The filter has been removed. Operating without it accelerates oil contamination and deposit formation in the engine."/>
         <text name="ads_inspection_tip_filter_disassembly" text="The filter must be removed to assess its condition. This message alone does not indicate a fault. Use a workshop’s services or remove it yourself with an impact wrench."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="The filter has been removed. The engine will not start until the filter is refitted or replaced with a new one."/>
         <text name="ads_inspection_tip_battery_serviceable" text="The battery is suitable for use."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Signs of ageing; available capacity and starting performance are declining."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Pronounced signs of ageing. Prepare for replacement."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
         <text name="ads_drain_manual_instructions" text="Park the drain cart under the plug. Take the ratchet from the tool case, aim at the plug and activate the drain. Pump the collected waste into a purchased drum with the gun. To drain from this menu, turn off Manual fluid draining in Gameplay settings."/>
         <text name="ads_service_point_drain_oil" text="Drain engine oil"/>
+        <text name="ads_drain_forecast_spill" text="Will spill on the ground"/>
+        <text name="ads_drain_forecast_no_room" text="Not enough room in the cart: %s free of %s"/>
+        <text name="ads_drain_forecast_cart" text="Will drain into the cart"/>
         <text name="ads_service_point_drain_coolant" text="Drain coolant"/>
         <text name="ads_service_point_drain_utto" text="Drain UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Drain transmission oil"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Park the vehicle and stop the engine."/>
         <text name="ads_field_filter_remove" text="Unscrew filter"/>
         <text name="ads_field_filter_install" text="Install filter"/>
+        <text name="ads_field_filter_remove_first" text="The filter must first be removed with the filter pliers"/>
+        <text name="ads_field_filter_wrong_vehicle" text="This filter does not fit this vehicle"/>
         <text name="ads_engine_start_missing_filter" text="Cannot start engine. Missing: %s."/>
         <text name="ads_service_point_unavailable" text="This service point is no longer available."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Mobile"/>
         <text name="ads_inspection_call_mobile_service" text="Call mobile service"/>
         <text name="ads_spec_workshop_player" text="Self-service"/>
+        <text name="ads_wrench_overview" text="Overview"/>
+        <text name="ads_wrench_choose_work" text="Choose work"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="This firmware or setting is already installed."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="This work is not available for this vehicle."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="No electronic engine control unit: a mechanically controlled engine has no firmware to rewrite."/>

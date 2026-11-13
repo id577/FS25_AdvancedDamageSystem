@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="품질을 바꾸지 않고 유체 수준 복원"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="유체의 양이 충분합니다. 보충할 필요가 없습니다."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="직접 정비: 수동으로 교체하세요."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="셀프 서비스: 임팩트 렌치로 직접 작업하세요."/>
         <text name="ads_ws_tip_fluid_quality" text="유체가 작동 성능을 얼마나 유지하고 있는지 보여 줍니다. 사용하면서 노화되고 오염되며, 부하와 과열은 성능 저하를 가속합니다.&#10;육안 점검과 일반 점검은 막대에 대략적인 평가를 표시합니다. 전체 정밀 진단은 정확한 백분율을 보여 줍니다."/>
         <text name="ads_ws_tip_fluid_level" text="시스템 전체 용량 대비 유체의 양을 보여 줍니다. 육안 점검을 포함한 모든 점검은 점검 당시의 정확한 양을 확인합니다. 양이 부족하면 보충해야 합니다."/>
         <text name="ads_ws_tip_oil_quality_effect" text="품질 저하는 부하가 걸릴 때 부품 보호 성능을 떨어뜨립니다."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="심한 오염이 공기 공급을 방해합니다. 에어로 청소하고 상태가 회복되지 않으면 교체하세요."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="필터가 탈거되었습니다. 필터 없이 작업하면 오일 오염과 엔진 퇴적물 형성이 빨라집니다."/>
         <text name="ads_inspection_tip_filter_disassembly" text="상태를 평가하려면 필터를 탈거해야 합니다. 이 표시만으로 고장을 뜻하지는 않습니다. 정비소를 이용하거나 임팩트 렌치로 직접 탈거하세요."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="필터가 분리되었습니다. 필터를 다시 장착하거나 새 필터로 교체할 때까지 엔진이 시동되지 않습니다."/>
         <text name="ads_inspection_tip_battery_serviceable" text="배터리를 사용할 수 있습니다."/>
         <text name="ads_inspection_tip_battery_oxidation" text="노화 징후가 있으며 용량과 시동 성능이 감소하고 있습니다."/>
         <text name="ads_inspection_tip_battery_corrosion" text="뚜렷한 노화 징후가 있습니다. 교체를 준비하세요."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="이 차량에는 그러한 유체 시스템이 없습니다."/>
         <text name="ads_drain_manual_instructions" text="배출 플러그 아래에 받이를 놓으세요. 공구함에서 래칫을 꺼내 플러그를 조준하고 배출을 시작하세요. 주입건으로 폐액을 구입한 드럼에 옮기세요. 이 메뉴에서 배출하려면 게임 플레이 설정에서 수동 유체 배출을 끄세요."/>
         <text name="ads_service_point_drain_oil" text="엔진 오일 배출"/>
+        <text name="ads_drain_forecast_spill" text="바닥에 쏟아집니다"/>
+        <text name="ads_drain_forecast_no_room" text="카트 공간 부족: %s 비어 있음 / 필요 %s"/>
+        <text name="ads_drain_forecast_cart" text="카트로 배출됩니다"/>
         <text name="ads_service_point_drain_coolant" text="냉각수 배출"/>
         <text name="ads_service_point_drain_utto" text="UTTO 배출"/>
         <text name="ads_service_point_drain_transmission_oil" text="변속기 오일 배출"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="차량을 세우고 엔진을 끄세요."/>
         <text name="ads_field_filter_remove" text="필터 풀기"/>
         <text name="ads_field_filter_install" text="필터 설치"/>
+        <text name="ads_field_filter_remove_first" text="먼저 필터 플라이어로 필터를 분리해야 합니다"/>
+        <text name="ads_field_filter_wrong_vehicle" text="이 필터는 이 차량에 맞지 않습니다"/>
         <text name="ads_engine_start_missing_filter" text="엔진을 시동할 수 없습니다. 누락된 부품: %s."/>
         <text name="ads_service_point_unavailable" text="이 정비 지점은 더 이상 사용할 수 없습니다."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="이동식"/>
         <text name="ads_inspection_call_mobile_service" text="출장 정비 호출"/>
         <text name="ads_spec_workshop_player" text="직접 수리"/>
+        <text name="ads_wrench_overview" text="개요"/>
+        <text name="ads_wrench_choose_work" text="작업 선택"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="이 소프트웨어 또는 설정은 이미 설치되어 있습니다."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="이 작업은 이 차량에 사용할 수 없습니다."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="전자식 엔진 제어 장치가 없습니다: 기계식으로 제어되는 엔진에는 다시 기록할 펌웨어가 없습니다."/>

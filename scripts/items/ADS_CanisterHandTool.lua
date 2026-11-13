@@ -16,6 +16,9 @@ local M = adsCanisterHandTool
 -- The same proxy also carries single fixed-size parts (battery, air filter;
 -- objects/<part>/<part>Hand.xml): they have no fill level and cannot pour,
 -- their grade and label come from ADS_ConsumablePack.
+-- A carry proxy (parts box, grease cartridge) maps only carryGrip: the client
+-- copies the held item's own visuals there (ADS_Canisters.applyCarryVisuals);
+-- like a part it only carries, and can be put down, stored or destroyed.
 -- Their primary action and progress belong to ADS_ServicePointHud, never the vehicle-wide context.
 -- A tool item (grease gun; objects/greaseGun/greaseGunHand.xml) combines
 -- this proxy with adsHandTools: this specialization only keeps the parked
@@ -77,6 +80,10 @@ local function updateVisuals(handTool)
     local spec = getSpec(handTool)
     if spec.filterGripNode ~= nil then
         ADS_SparePartsBox.applyHandVisuals(spec.vehicle, handTool, spec.filterGripNode)
+        return
+    end
+    if spec.carryGripNode ~= nil then
+        ADS_Canisters.applyCarryVisuals(spec.vehicle, handTool, spec.carryGripNode)
         return
     end
     if spec.isToolProxy then
@@ -786,6 +793,7 @@ function M:onLoad(xmlFile, baseDirectory)
     -- through a specialization on the hand tool.
     spec.isToolProxy = hasToolFunction(self) or ADS_Canisters.isCaseToolHandTool(self)
     spec.filterGripNode = resolveMappedNode(self, "filterGrip")
+    spec.carryGripNode = resolveMappedNode(self, "carryGrip")
 
     -- Only the canister proxy (it has the fluid bodies and labels) pours;
     -- part proxies (battery, air filter) just carry.
@@ -829,6 +837,9 @@ function M:onDelete()
     end
     if spec.filterGripNode ~= nil then
         ADS_SparePartsBox.clearHandVisuals(spec.vehicle, self)
+    end
+    if spec.carryGripNode ~= nil then
+        ADS_Canisters.clearCarryVisuals(spec.vehicle, self)
     end
 
     if self.isServer then ADS_Canisters.stopPourServer(self, nil) end
@@ -1118,7 +1129,7 @@ function M:onUpdate(dt)
         spec.deferredReleasePose = nil
     end
 
-    if isLocalOwner(self) and not spec.isToolProxy and spec.filterGripNode == nil then
+    if isLocalOwner(self) and not spec.isToolProxy and spec.filterGripNode == nil and spec.carryGripNode == nil then
         ADS_Canisters.updatePourClient(self)
         updatePrimaryActionTarget(self, dt)
         ADS_Canisters.updateInstallClient(self, dt)

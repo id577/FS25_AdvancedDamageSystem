@@ -11,6 +11,8 @@
 -- Manual fluid points reveal dialog-equivalent condition/level after a timed look.
 -- The other manual points (air filter, battery, radiator, air intake, lubrication)
 -- behave the same and show the window's condition wording without a scale.
+-- Manual results and component sectors share a left-aligned result card with an icon,
+-- title and status, and optional rows and notes. The battery result is wording-only.
 -- Manual and automatic inspection share one result cache: a completed automatic
 -- inspection reveals every manual point, and the automatic one gets shorter by the
 -- share of manual points already revealed (getManualRevealedShare).
@@ -104,7 +106,8 @@ local STYLE = {
     PILL_HEIGHT = 0.030,
     PILL_GAP = 0.008,
     PILL_SECONDARY_EDGE = {0.20, 0.20, 0.19},
-    PILL_SECONDARY_TEXT = {0.72, 0.68, 0.55}
+    PILL_SECONDARY_TEXT = {0.72, 0.68, 0.55},
+    INSPECTION_NOTE_TEXT = {0.75, 0.75, 0.73}
 }
 -- "Back" button under the vehicle marker while manual inspection is open.
 local BACK_ICON = "images/icons/workshop/workshop_collapse.dds"
@@ -331,12 +334,16 @@ end
 -- The wrench mode keys: the fixed manual points and one point per zone of the vehicle
 -- (visual findings belong to bare hands; the zones show the component faults).
 function wrench.getKeys(target)
-    if target == wrench.keysVehicle and g_time < (wrench.nextKeys or 0) then return wrench.keys end
+    local repair = wrench.repair == true
+    if target == wrench.keysVehicle and repair == wrench.keysRepair and g_time < (wrench.nextKeys or 0) then
+        return wrench.keys
+    end
     local keys = {}
-    for _, key in ipairs(manualPointKeys) do keys[#keys + 1] = key end
+    -- Repair mode shows the zones only.
+    for _, key in ipairs(repair and {} or manualPointKeys) do keys[#keys + 1] = key end
     -- The field filters: the wrench opens them. The point object is shared with the filter
     -- pliers (filter = true), whose mode reads its own fields.
-    for _, key in ipairs(ADS_Consumables.FIELD_FILTER_KEYS or {}) do
+    for _, key in ipairs(not repair and ADS_Consumables.FIELD_FILTER_KEYS or {}) do
         local point = points[key]
         if point == nil then
             point = {key = key, filter = true, nextProbe = 0, nextBlockCheck = 0}
@@ -359,7 +366,8 @@ function wrench.getKeys(target)
         keys[#keys + 1] = key
     end
     if target ~= wrench.keysVehicle then wrench.reportAt = 0 end
-    wrench.keys, wrench.keysVehicle, wrench.nextKeys = keys, target, g_time + FINDING_REFRESH_MS
+    wrench.keys, wrench.keysVehicle, wrench.keysRepair, wrench.nextKeys = keys, target, repair,
+        g_time + FINDING_REFRESH_MS
     return keys
 end
 
@@ -468,7 +476,7 @@ end
 local inspectionOptions = {
     -- Automatic: the full timed check with its report; manual: the player looks at each point.
     {label = "ads_inspection_automatic", icon = WHEEL_ICON_DIRECTORY .. "automaticInspection.dds"},
-    {label = "ads_inspection_manual", icon = "images/icons/inspection/inspection_quick_visual.dds"},
+    {label = "ads_inspection_manual", icon = WHEEL_ICON_DIRECTORY .. "manualInspection.dds"},
     {label = "ads_vehicle_toolbox", caseTile = 0, action = "toolBox"},
     {label = "ads_inspection_call_mobile_service", icon = WHEEL_ICON_DIRECTORY .. "mobileService.dds", action = "mobileService"},
     {label = "ads_service_interval_button", icon = "images/icons/workshop/workshop_service_interval_monochrome.dds", action = "serviceInterval"},
@@ -502,7 +510,8 @@ local function hasToolBox(target)
         and not (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(target))
 end
 
--- The wrench wheel: the inspection depths, then the self-service window (also opened by holding R).
+-- The wrench wheel: the inspection depths, the repair mode (component work at the zones),
+-- then the self-service window as an overview (also opened by holding R).
 wrench.options = {
     {label = "ads_spec_inspection_visual", icon = "images/icons/inspection/inspection_quick_visual.dds",
         action = "zoneDepth", level = 1},
@@ -510,8 +519,20 @@ wrench.options = {
         action = "zoneDepth", level = 2},
     {label = "ads_spec_inspection_complete", icon = "images/icons/inspection/inspection_full_diagnostics.dds",
         action = "zoneDepth", level = 3},
-    {label = "ads_spec_workshop_player", icon = WHEEL_ICON_DIRECTORY .. "selfService.dds", action = "selfService"}
+    {label = "ads_ws_detail_repair", icon = WHEEL_ICON_DIRECTORY .. "zoneRepair.dds", action = "zoneRepair"},
+    {label = "ads_wrench_overview", icon = WHEEL_ICON_DIRECTORY .. "workshopOverview.dds", action = "selfService"}
 }
+
+-- The menu of a component opened in repair mode: the self-service order items of the
+-- window (ADS_PlayerWorkshop.getHandWorkOption) and a way back to the zone ring.
+wrench.REPAIR_OPTIONS = {
+    {label = "ads_ws_detail_repair", icon = "images/icons/workshop/workshop_repair.dds", type = "REPAIR_COMPONENT"},
+    {label = "ads_ws_detail_replace", icon = "images/icons/workshop/workshop_part_replacement.dds",
+        type = "REPLACE_COMPONENT"},
+    {label = BACK_LABEL, icon = BACK_ICON, back = true}
+}
+-- The options are checked again on this interval while the menu is open (parts nearby, money).
+wrench.REPAIR_CHECK_MS = 1000
 
 local function getInspectionOptions()
     if wrench.tool ~= nil then return wrench.options end
@@ -792,7 +813,7 @@ local function updateLook(player, held, camera, px, py, pz, config, pourKey)
     if target ~= vehicle then
         manualInspectionVehicle = nil
         dismantleMode = false
-        wrench.level = nil
+        wrench.level, wrench.repair, wrench.component = nil, nil, nil
         clearFluidInspections()
         inspectionWheel.expanded, inspectionWheel.progress, inspectionWheel.choice = false, 0, nil
         inspectionWheel.transitionAt = nil
@@ -832,7 +853,7 @@ function M.clear()
     manualInspectionVehicle = nil
     dismantleMode = false
     clearFluidInspections()
-    wrench.tool, wrench.level = nil, nil
+    wrench.tool, wrench.level, wrench.repair, wrench.component = nil, nil, nil, nil
     wrench.updateWork()
     inspectionWheel.expanded, inspectionWheel.progress, inspectionWheel.choice = false, 0, nil
     inspectionWheel.transitionAt = nil
@@ -941,9 +962,15 @@ end
 -- How long a reveal sound waits for the server's answer before it plays without it.
 wrench.REVEAL_WAIT_MS = 600
 
--- Worst-first order of the component statuses for the colour of a zone marker.
-wrench.SEVERITY = {fault = 5, defect = 5, dismounted = 5, replacement = 4, preventiveRepair = 4,
+-- Worst-first order of the component statuses for the colour of a zone marker. The levels
+-- are the workshop overview's blocks (ADS_Maintenance.getComponentRecommendation): critical
+-- (fault, defect, replacement; a dismantled component too) is red, recommended (preventive
+-- repair, monitor) is yellow; everything else keeps its own status colour.
+wrench.SEVERITY = {fault = 5, defect = 5, dismounted = 5, replacement = 5, preventiveRepair = 3,
     attention = 3, normal = 1, noVisibleDefects = 1}
+-- The colours of the workshop overview's "Critical" and "Recommended" blocks.
+wrench.CRITICAL_COLOR = {0.758, 0.225, 0.197, 1}
+wrench.RECOMMENDED_COLOR = {0.847, 0.725, 0.178, 1}
 
 --- Why the depth cannot be chosen or scanned here: an l10n key or the workshop's reason text.
 function wrench.getDepthBlock(target, level)
@@ -955,6 +982,8 @@ function wrench.getDepthBlock(target, level)
 end
 
 function wrench.getZoneBlock(target, point)
+    -- Repair mode: each job of the component menu carries its own reason.
+    if wrench.repair then return nil end
     if wrench.level == nil then return "ads_service_point_unavailable" end
     local blockKey = wrench.getDepthBlock(target, wrench.level)
     if blockKey ~= nil then return blockKey end
@@ -968,6 +997,7 @@ function wrench.refresh(target)
     -- A pending reveal sound polls faster so it follows the server's answer closely.
     wrench.reportAt = g_time + (wrench.reveal ~= nil and 100 or wrench.scan ~= nil and 250 or 1000)
     local report = ADS_Maintenance.getConfirmedData(target)
+    wrench.report = report
     for _, key in ipairs(wrench.keys) do
         local point = points[key]
         if point.zone then
@@ -984,16 +1014,28 @@ function wrench.refresh(target)
                 -- A fault the vehicle shows is known without a scan.
                 section.known = level > 0 or view.statusId == "fault"
                 section.stale = covering ~= nil and covering.freshness ~= nil and covering.freshness.stale == true
-                section.text, section.color = view.text, view.color
+                local rank = wrench.SEVERITY[view.statusId] or 0
+                local red = rank >= wrench.SEVERITY.fault
+                local color = red and wrench.CRITICAL_COLOR
+                    or rank >= wrench.SEVERITY.attention and wrench.RECOMMENDED_COLOR or view.color
+                section.text, section.color = view.text, color
                 section.description, section.metrics = view.description, view.metrics
-                section.level, section.red = level, (wrench.SEVERITY[view.statusId] or 0) >= wrench.SEVERITY.fault
+                -- Readings the depth that last covered the component does not take are hidden,
+                -- whatever older records hold: none at visual, no accumulated load below complete.
+                for index, metric in ipairs(view.metrics or {}) do
+                    local needed = index == 3 and ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
+                        or ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
+                    if level < needed then
+                        metric.displayValue, metric.value, metric.noData = nil, "", true
+                    end
+                end
+                section.level, section.red = level, red
                 -- Read at this depth and still current: a scan resumes after it.
-                section.done = level >= wrench.level and not section.stale
+                section.done = wrench.level ~= nil and level >= wrench.level and not section.stale
                 if not section.done then pending = true end
                 if section.known then
                     known = known + 1
-                    local rank = wrench.SEVERITY[view.statusId] or 0
-                    if rank > worstRank then worstRank, worstColor = rank, view.color end
+                    if rank > worstRank then worstRank, worstColor = rank, color end
                 end
             end
             for i = #point.sections, #components + 1, -1 do point.sections[i] = nil end
@@ -1031,6 +1073,7 @@ end
 -- The aimed zone unfolds its sectors and stays focused while the cursor is over them.
 function wrench.updateSections()
     wrench.section = nil
+    if wrench.component ~= nil and wrench.updateRepairMenu() then return end
     local point = (focus ~= nil and focus.zone) and focus or wrench.zonePoint
     if point == nil or not point.visible or vehicle == nil or vehicle ~= manualInspectionVehicle then
         wrench.zonePoint = nil
@@ -1050,6 +1093,72 @@ function wrench.updateSections()
     if count >= 1 and count <= 16 then
         wrench.section = getWheelChoice(dx, dy, radius, CASE_WHEEL_DIAMETER, count)
     end
+end
+
+-- Repair mode: a clicked component sits in the zone's centre with its job ring. The ring
+-- keeps the focus while the aim stays on it; leaving the ring closes the menu. The jobs
+-- are checked when the menu opens and then on REPAIR_CHECK_MS. Returns whether it is open.
+function wrench.updateRepairMenu()
+    local menu = wrench.component
+    local point = menu.point
+    if not point.visible or vehicle == nil or vehicle ~= manualInspectionVehicle or not wrench.repair
+        or ADS_PlayerWorkshop.isLocalWorking() then
+        wrench.component = nil
+        return false
+    end
+    local dx, dy = getCaseAim(point.x, point.y)
+    local radius = math.sqrt(dx * dx + dy * dy)
+    if radius > CASE_WHEEL_DIAMETER * CASE_SECTOR_OUTER then
+        wrench.component = nil
+        return false
+    end
+    focus, wrench.zonePoint = point, point
+    menu.choice = getWheelChoice(dx, dy, radius, CASE_WHEEL_DIAMETER, #wrench.REPAIR_OPTIONS)
+    if g_time >= menu.nextCheck then
+        menu.nextCheck = g_time + wrench.REPAIR_CHECK_MS
+        local ctx = ADS_Workshop.getContext(AdvancedDamageSystem.WORKSHOP.PLAYER, vehicle)
+        local inventory = ADS_PlayerWorkshop.scanParts(vehicle, ctx)
+        for i, option in ipairs(wrench.REPAIR_OPTIONS) do
+            if not option.back then
+                menu.states[i] = ADS_PlayerWorkshop.getHandWorkOption(vehicle, menu.section.componentId,
+                    ADS_Maintenance.PROCEDURE_TYPES[option.type], wrench.report, inventory)
+            end
+        end
+    end
+    return true
+end
+
+-- Repair mode click: a component opens its menu; in the menu a job starts or "Back" closes it.
+function wrench.clickRepair(target, point)
+    local menu = wrench.component
+    if menu == nil then
+        local section = wrench.section ~= nil and point.sections[wrench.section] or nil
+        if section == nil then return end
+        wrench.component = {point = point, section = section, states = {}, nextCheck = 0}
+        wrench.updateRepairMenu()
+        playMenuSound("open")
+        return
+    end
+    local option = menu.choice ~= nil and wrench.REPAIR_OPTIONS[menu.choice] or nil
+    if option == nil then return end
+    if option.back then
+        wrench.component = nil
+        playMenuSound("select")
+        return
+    end
+    local state = menu.states[menu.choice]
+    if state == nil or not state.allowed then
+        M.playDenied()
+        return
+    end
+    local started, reason = ADS_PlayerWorkshop.startHandWork(target, state)
+    if not started then
+        state.allowed, state.reason = false, reason
+        M.playDenied()
+        return
+    end
+    playMenuSound("select")
+    wrench.component = nil
 end
 
 -- A scan continues after the components already read at this depth (they lead the
@@ -1662,7 +1771,14 @@ function M.update(player, held, allowFocus, pourKey)
         elseif g_time - fluidInspection.startedAt >= (fluidInspection.lookDuration or config.MANUAL_INSPECTION_MS) then
             manualPoints.read(vehicle, fluidInspection, fluidInspection)
             fluidInspection.inspectedAt = g_time
-            playMenuSound("result")
+            -- A critical (red) reading answers with the error sound, as a red component does.
+            local color, critical = fluidInspection.conditionColor, ADS_ConsumableTooltip ~= nil
+                and ADS_ConsumableTooltip.COLORS ~= nil and ADS_ConsumableTooltip.COLORS.CRITICAL or nil
+            local red = color ~= nil and critical ~= nil and color[1] == critical[1]
+                and color[2] == critical[2] and color[3] == critical[3]
+            if not (red and ADS_Audio ~= nil and ADS_Audio.play2D("ui.radial.scanError")) then
+                playMenuSound("result")
+            end
             storeManualResult(vehicle, fluidInspection)
             fluidInspection = nil
         end
@@ -1723,6 +1839,9 @@ function M.update(player, held, allowFocus, pourKey)
     local hoverChoice = focus
     if held == nil and focus == points.inspection then hoverChoice = inspectionWheel.choice end
     if focus ~= nil and focus.zone then hoverChoice = wrench.section or focus end
+    if wrench.component ~= nil then
+        hoverChoice = wrench.component.choice ~= nil and "job" .. wrench.component.choice or nil
+    end
     updateMenuHover(pointAudio, vehicle, hoverChoice)
     if focus == nil then return end
     local point = focus
@@ -1837,7 +1956,7 @@ function M.startAction(player)
         playMenuSound("select")
         manualInspectionVehicle = nil
         dismantleMode = false
-        wrench.level = nil
+        wrench.level, wrench.repair, wrench.component = nil, nil, nil
         clearFluidInspections()
         pointKeys, nextLook = ADS_ServicePoints.HAND_KEYS, nil
         -- The wheel opens right under the cursor; the back click itself is consumed.
@@ -1863,7 +1982,13 @@ function M.startAction(player)
         end
         if vehicle ~= manualInspectionVehicle then return end
         if point.zone then
-            if wrench.startScan(target, point) then playMenuSound("select") else M.playDenied() end
+            if wrench.repair then
+                wrench.clickRepair(target, point)
+            elseif wrench.startScan(target, point) then
+                playMenuSound("select")
+            else
+                M.playDenied()
+            end
             return
         end
         point.dismantling = false
@@ -1894,9 +2019,11 @@ function M.startAction(player)
                 airGun.pending = {vehicle = target,
                     expiresAt = g_time + ADS_Config.HAND_TOOLS.VEHICLE_AIR_GUN.TAKE_CONNECT_TIMEOUT_MS}
                 closeInspectionChoice()
-            elseif option.action == "zoneDepth" then
-                -- The wrench opens manual mode at the chosen depth, with the zone points.
+            elseif option.action == "zoneDepth" or option.action == "zoneRepair" then
+                -- The wrench opens manual mode at the chosen depth, with the zone points, or
+                -- the repair mode with the zones alone.
                 manualInspectionVehicle, wrench.level = target, option.level
+                wrench.repair, wrench.component = option.action == "zoneRepair" or nil, nil
                 pointKeys, nextLook = getManualPointKeys(target), nil
                 applyManualCache(target)
                 closeInspectionChoice()
@@ -2082,6 +2209,25 @@ local function fitCaptionText(text, size)
     return size, width
 end
 
+-- A drain point under the ratchet says where its stream will go: orange when it spills or the
+-- drain cart under it is too small, green when the cart takes it all (ADS_FieldDrain.getCatchForecast).
+-- A module field, not a local: this chunk is at Lua's 200-local limit.
+function M.getDrainForecast(point)
+    if not usingRatchet or point.drainOffset == nil or vehicle == nil or ADS_FieldDrain == nil
+        or ADS_FieldDrain.getCatchForecast == nil then return nil end
+    local status, liters, room = ADS_FieldDrain.getCatchForecast(vehicle, point.key)
+    if status == "spill" then return g_i18n:getText("ads_drain_forecast_spill") end
+    if status == "noRoom" then
+        return string.format(g_i18n:getText("ads_drain_forecast_no_room"),
+            g_i18n:formatVolume(room, 0), g_i18n:formatVolume(liters, 0))
+    end
+    if status == "cart" then
+        local ok = ADS_ConsumableTooltip ~= nil and ADS_ConsumableTooltip.COLORS ~= nil
+            and ADS_ConsumableTooltip.COLORS.OK or {0.30, 0.78, 0.25}
+        return g_i18n:getText("ads_drain_forecast_cart"), ok
+    end
+end
+
 local function getPointWarning(point)
     -- An unchanged point already shows its result; the click only answers "denied".
     if point.blockKey == nil or point.blockKey == "ads_inspection_point_unchanged" then return nil end
@@ -2142,153 +2288,220 @@ local function wrapText(text, size, maxWidth, maxLines)
     return lines
 end
 
-local function drawFluidInspection(point, label)
-    local size, x = 0.017, point.x
-    local title = g_i18n:getText(label)
-    local fitSize, titleWidth = fitCaptionText(title, size)
-    local condition = point.conditionKey ~= nil and g_i18n:getText(point.conditionKey) or nil
-    local progress = point.inspectedAt ~= nil
-        and math.min((g_time - point.inspectedAt) / ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS, 1) or 0
-    local expanded = 1 - (1 - progress)^3
-    -- Long wording (visual findings) wraps onto up to four lines instead of shrinking.
-    local conditionSize = point.finding and 0.0135 or 0.015
-    local lines = condition ~= nil and wrapText(condition, conditionSize, 0.27, 4) or {}
-    local lineStep = conditionSize * 1.35
-    local linesWidth = 0
-    for _, line in ipairs(lines) do linesWidth = math.max(linesWidth, getTextWidth(conditionSize, line)) end
-    -- Badges after the name and hours after a one-line condition, as in the inspection window.
-    local details = condition ~= nil and point.details or nil
-    local chips, chipsWidth = {}, 0
-    -- Window chip: bold upper-case white text on a rounded tier colour.
-    local chipSize, chipPad, chipGap = 0.0095, 0.0042, 0.005
-    if details ~= nil then
-        setTextBold(true)
-        for _, badge in ipairs(details.badges or {}) do
-            if badge ~= nil and badge.text ~= nil and badge.text ~= "" then
-                local text = toUpper(badge.text)
-                local w = math.max(getTextWidth(chipSize, text) + 2 * chipPad, 0.0166 / g_screenAspectRatio)
-                chips[#chips + 1] = {text = text, color = badge.color, width = w}
-                chipsWidth = chipsWidth + chipGap + w
-            end
-        end
-        setTextBold(false)
-        if #chips > 0 then chipsWidth = chipsWidth + 0.002 end
+local function drawInspectionDipstick(left, y, width, level, alpha)
+    local height, radius = 0.009, 0.0035
+    local fill = math.clamp(ADS_InspectionDialog.getDipstickBarPosition(level), 0, 1)
+    local color = ADS_InspectionDialog.getDipstickBarColor(level)
+    local pxW, pxH = getPixelSize()
+    drawRoundedRect(left, y, width, height, radius,
+        PROGRESS_TRACK[1], PROGRESS_TRACK[2], PROGRESS_TRACK[3], alpha)
+    drawRoundedRect(left, y, width * fill, height, radius, color[1], color[2], color[3], alpha)
+
+    local function drawMark(position, markColor)
+        drawFilledRect(left + width * position - pxW, y - 2 * pxH, 2 * pxW, height + 4 * pxH,
+            markColor[1], markColor[2], markColor[3], alpha)
     end
-    local hours = details ~= nil and #lines == 1 and details.replacement or nil
-    local separator = "  ·  "
-    local hoursWidth = hours ~= nil and getTextWidth(conditionSize, separator .. hours) or 0
-    if hours ~= nil then linesWidth = linesWidth + hoursWidth end
-    local detailsWidth = condition ~= nil and math.max(titleWidth + chipsWidth, linesWidth, 0.15) or titleWidth
-    -- The open plaque keeps extra side room so the details clear the slanted ends.
-    local contentWidth = titleWidth + (math.min(detailsWidth, CAPTION_TEXT_WIDTH) - titleWidth) * expanded
-        + (0.044 + 0.050 * expanded) / g_screenAspectRatio
-    local width = contentWidth
-    local warning = getPointWarning(point)
-    local warningSize, warningHeight
-    if warning ~= nil then
-        local warningWidth
-        warningSize, warningWidth = fitCaptionText(warning, math.min(DETAIL_SIZE, fitSize * 0.82))
-        width = math.max(width, warningWidth + 0.094 / g_screenAspectRatio)
-        warningHeight = warningSize * 1.35
-    end
-    local top = point.y - 0.036
-    -- Only fluids show the dipstick scale; other points are the condition wording alone.
-    -- Rows sit on one step: title, condition, then the scale (bar with MIN/MAX). With the
-    -- scale the plaque is symmetric, so the condition row is its exact vertical centre.
-    local hasBar = point.barMode == "dipstick"
-    local rowStep, edge = 0.030, 0.026
-    local extraLines = math.max(#lines - 1, 0)
-    local height = 0.034 + ((hasBar and 2 * (edge + rowStep) or 2 * edge + rowStep + extraLines * lineStep)
-        - 0.034) * expanded + (warningHeight or 0)
-    local bottom = top - height
-    caption:setPosition(x - width * 0.5, bottom)
-    caption:setDimension(width, height)
-    caption:setColor(1, 1, 1, 1)
-    caption:render()
     setTextAlignment(RenderText.ALIGN_CENTER)
-    setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
-    -- Row centres; text baselines sit 0.40 of the size below them (as drawLabel).
-    local titleCenter = top - 0.017 - (edge - 0.017) * expanded
-    -- The scale bar sits above its row centre (MIN/MAX hang below), so with the scale the
-    -- name row drops by the same amount: the three rows then read evenly spaced.
-    local nameCenter = titleCenter - (hasBar and 0.0062 or 0) * expanded
-    -- Name and badges are centred as one group; the badges fade in as the plaque opens.
-    local fittedTitle = getTextWidth(fitSize, title)
-    local titleLeft = x - (fittedTitle + chipsWidth * expanded) * 0.5
-    renderText(titleLeft + fittedTitle * 0.5, nameCenter - fitSize * 0.40, fitSize, title)
-    if #chips > 0 and expanded > 0 then
-        local chipX, chipHeight = titleLeft + fittedTitle + 0.002, 0.0166
-        setTextBold(true)
-        for _, chip in ipairs(chips) do
-            chipX = chipX + chipGap
-            local color = chip.color or MARKER_BACKGROUND_AIMED
-            drawRoundedRect(chipX, nameCenter - chipHeight * 0.5, chip.width, chipHeight, chipHeight * 0.3,
-                color[1], color[2], color[3], expanded)
-            setTextColor(1, 1, 1, expanded)
-            renderText(chipX + chip.width * 0.5, nameCenter - chipSize * 0.36, chipSize, chip.text)
-            chipX = chipX + chip.width
-        end
-        setTextBold(false)
-        setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
+    setTextColor(SCALE_LIMIT_MARK[1], SCALE_LIMIT_MARK[2], SCALE_LIMIT_MARK[3], alpha)
+    for i = 1, 2 do
+        local position = i == 1 and ADS_InspectionDialog.DIPSTICK_MIN_POSITION or ADS_InspectionDialog.DIPSTICK_MAX_POSITION
+        drawMark(position, SCALE_LIMIT_MARK)
+        renderText(left + width * position, y - 0.014, 0.009, i == 1 and "MIN" or "MAX")
     end
-    if condition ~= nil and expanded > 0 then
-        local color = point.conditionColor
-        setTextColor(color[1], color[2], color[3], expanded)
-        local conditionCenter = titleCenter - rowStep * expanded
-        if hours ~= nil then
-            -- "Condition  ·  120.5 h": the condition in its colour, the hours in cream.
-            local conditionWidth = getTextWidth(conditionSize, lines[1])
-            local left = x - (conditionWidth + hoursWidth) * 0.5
-            local baseline = conditionCenter - conditionSize * 0.40
-            setTextAlignment(RenderText.ALIGN_LEFT)
-            renderText(left, baseline, conditionSize, lines[1])
-            setTextColor(CREAM[1], CREAM[2], CREAM[3], expanded)
-            renderText(left + conditionWidth, baseline, conditionSize, separator .. hours)
-            setTextAlignment(RenderText.ALIGN_CENTER)
+    drawMark(fill, SCALE_LEVEL_MARK)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+end
+
+-- The workshop's "no data" stripes (512 x 32 px), cropped per segment to keep their slant.
+local NO_DATA_PATTERN = "images/textures/workshop_metric_no_data.dds"
+local NO_DATA_BASE = {0.025, 0.025, 0.023}
+
+local function drawInspectionMetric(left, y, width, height, metric, alpha)
+    local pxW = getPixelSize()
+    local gap = 6 * pxW
+    local segment = (width - 4 * gap) / 5
+    local value = metric.displayValue
+    -- A reading this depth does not take (or one without data) is striped, as in the workshop.
+    local pattern = value == nil and getPathIcon(NO_DATA_PATTERN) or nil
+    if pattern ~= nil then
+        local cropPx = math.clamp(32 * (segment * g_screenWidth) / math.max(height * g_screenHeight, 1), 1, 512)
+        pattern:setUVs(GuiUtils.getUVs({0, 0, cropPx, 32}, {512, 32}))
+        pattern:setColor(1, 1, 1, alpha)
+    end
+    for i = 1, 5 do
+        local x = left + (i - 1) * (segment + gap)
+        if pattern ~= nil then
+            drawFilledRect(x, y, segment, height, NO_DATA_BASE[1], NO_DATA_BASE[2], NO_DATA_BASE[3], alpha)
+            pattern:setPosition(x, y)
+            pattern:setDimension(segment, height)
+            pattern:render()
         else
-            for i, line in ipairs(lines) do
-                local lineSize = conditionSize * math.min(1, 0.36 / math.max(getTextWidth(conditionSize, line), 0.001))
-                renderText(x, conditionCenter - (i - 1) * lineStep * expanded - lineSize * 0.40, lineSize, line)
-            end
+            drawFilledRect(x, y, segment, height, PROGRESS_TRACK[1], PROGRESS_TRACK[2], PROGRESS_TRACK[3], alpha)
         end
-        if hasBar then
-            -- Scale row: the bar above its MIN/MAX marks, centred as one block; narrower than
-            -- the plaque so it stays clear of the slanted ends.
-            local scaleCenter = conditionCenter - rowStep * expanded
-            local barWidth = contentWidth * 0.78
-            -- As the window's level row: rounded track and fill, a light mark at the level and
-            -- grey MIN/MAX marks, each 2 px wide and standing 2 px past the track on both sides.
-            local barHeight = 0.0085 * expanded
-            local left, barY = x - barWidth * 0.5, scaleCenter + 0.010 * expanded - barHeight
-            local markBaseline = scaleCenter - 0.0075 * expanded - 0.009 * 0.40
-            local fill = math.max(math.min(ADS_InspectionDialog.getDipstickBarPosition(point.level), 1), 0)
-            local barColor = ADS_InspectionDialog.getDipstickBarColor(point.level)
-            local pxW, pxH = getPixelSize()
-            local radius = barHeight * 0.5
-            drawRoundedRect(left, barY, barWidth, barHeight, radius,
-                PROGRESS_TRACK[1], PROGRESS_TRACK[2], PROGRESS_TRACK[3], expanded)
-            drawRoundedRect(left, barY, barWidth * fill, barHeight, radius,
-                barColor[1], barColor[2], barColor[3], expanded)
-            local markWidth, markOver = 2 * pxW, 2 * pxH
-            local function drawMark(position, color)
-                drawFilledRect(left + barWidth * position - markWidth * 0.5, barY - markOver * expanded,
-                    markWidth, barHeight + 2 * markOver * expanded, color[1], color[2], color[3], expanded)
+        if value ~= nil then
+            local share = math.clamp(value * 5 - (i - 1), 0, 1)
+            if share > 0 then
+                local color = metric.color
+                drawFilledRect(x, y, segment * share, height, color[1], color[2], color[3], alpha)
             end
-            setTextColor(SCALE_LIMIT_MARK[1], SCALE_LIMIT_MARK[2], SCALE_LIMIT_MARK[3], expanded)
-            for i = 1, 2 do
-                local mark = i == 1 and ADS_InspectionDialog.DIPSTICK_MIN_POSITION or ADS_InspectionDialog.DIPSTICK_MAX_POSITION
-                drawMark(mark, SCALE_LIMIT_MARK)
-                renderText(left + barWidth * mark, markBaseline, 0.009, i == 1 and "MIN" or "MAX")
-            end
-            drawMark(fill, SCALE_LEVEL_MARK)
         end
     end
-    if warning ~= nil then
-        setTextColor(WARNING_COLOR[1], WARNING_COLOR[2], WARNING_COLOR[3], 1)
-        renderText(x, bottom + 0.017 - warningSize * 0.40, warningSize, warning)
+end
+
+-- One result card for manual points and component sectors. Only the readings and note
+-- add height to the shared header, so a wording-only result ends below the status.
+local function drawInspectionCard(x, top, card, alpha)
+    local aspect = g_screenAspectRatio
+    local pad, titleSize, textSize = 0.013, 0.018, 0.014
+    local padX, width = pad / aspect, 0.34 / aspect
+    local pxW, pxH = getPixelSize()
+    local left = math.clamp(x - width * 0.5, padX, 1 - width - padX)
+    width = math.floor(width / pxW + 0.5) * pxW
+    left, top = math.floor(left / pxW + 0.5) * pxW, math.floor(top / pxH + 0.5) * pxH
+    local innerLeft, innerRight = left + padX, left + width - padX
+    local headerTop = top - pad
+    local iconSize, headerGap = 0.036, 0.010 / aspect
+    local dividerX = innerLeft + iconSize / aspect + headerGap
+    local textX = dividerX + 2 * pxW + headerGap
+    local headerWidth = innerRight - textX
+    local rowStep, statusStep, noteStep = 0.025, 0.019, 0.018
+    local chipSize, chipHeight, chipPad = 0.0095, 0.0166, 0.0042 / aspect
+
+    local badges, badgesWidth = {}, 0
+    setTextBold(true)
+    for _, badge in ipairs(card.badges or {}) do
+        if badge.text ~= nil and badge.text ~= "" then
+            local text = toUpper(badge.text)
+            local chipWidth = getTextWidth(chipSize, text) + 2 * chipPad
+            badges[#badges + 1] = {text = text, color = badge.color or MARKER_BACKGROUND_AIMED, width = chipWidth}
+            badgesWidth = badgesWidth + chipWidth + headerGap
+        end
+    end
+    local titleRoom = math.max(headerWidth - badgesWidth, headerWidth * 0.5)
+    local titleWidth = getTextWidth(titleSize, card.title)
+    local fittedTitle = titleSize * math.min(1, titleRoom / math.max(titleWidth, pxW))
+    setTextBold(false)
+    local statusLines = wrapText(card.status, textSize, headerWidth, 4)
+    local hours = card.hours ~= nil and #statusLines == 1 and card.hours or nil
+    local hoursWidth = hours ~= nil and (getTextWidth(textSize, hours) + headerGap) or 0
+    local noteLines = wrapText(card.note or "", DETAIL_SIZE, innerRight - innerLeft, 4)
+    local metrics = card.metrics or {}
+    local hasDipstick = card.level ~= nil
+    local hasReadings = hasDipstick or #metrics > 0
+    local headerHeight = 0.023 + math.max(#statusLines, 1) * statusStep
+    local readingsHeight = hasDipstick and 0.044 or (hasReadings and 0.008 + #metrics * rowStep or 0)
+    local noteHeight = #noteLines > 0 and 0.008 + #noteLines * noteStep or 0
+    local height = 2 * pad + headerHeight + readingsHeight + noteHeight
+    height = math.floor(height / pxH + 0.5) * pxH
+    local bottom = top - height
+    drawRoundedRect(left, bottom, width, height, 0.006, SECTOR_EDGE[1], SECTOR_EDGE[2], SECTOR_EDGE[3], 0.95 * alpha)
+    drawRoundedRect(left + pxW, bottom + pxH, width - 2 * pxW, height - 2 * pxH, 0.006,
+        MARKER_BACKGROUND[1], MARKER_BACKGROUND[2], MARKER_BACKGROUND[3], 0.96 * alpha)
+
+    local accent = card.color or UNSCANNED_ICON
+    local iconY = headerTop - (headerHeight + iconSize) * 0.5
+    drawRoundedRect(innerLeft, iconY, iconSize / aspect, iconSize, 0.005, accent[1], accent[2], accent[3], alpha)
+    drawRoundedRect(innerLeft + pxW, iconY + pxH, iconSize / aspect - 2 * pxW, iconSize - 2 * pxH, 0.004,
+        MARKER_BACKGROUND[1], MARKER_BACKGROUND[2], MARKER_BACKGROUND[3], alpha)
+    drawCentered(card.icon, innerLeft + iconSize / (2 * aspect), iconY + iconSize * 0.5, 0.025, accent, alpha)
+    drawFilledRect(dividerX, headerTop - headerHeight, 2 * pxW, headerHeight, accent[1], accent[2], accent[3], alpha)
+
+    local function drawCardText(tx, ty, size, text, color, available)
+        size = size * math.min(1, available / math.max(getTextWidth(size, text), pxW))
+        setTextColor(color[1], color[2], color[3], alpha)
+        renderText(tx, ty, size, text)
+    end
+    local function drawRule(y)
+        drawFilledRect(innerLeft, y, innerRight - innerLeft, pxH, SECTOR_EDGE[1], SECTOR_EDGE[2], SECTOR_EDGE[3], alpha)
+    end
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextBold(true)
+    setTextColor(CREAM[1], CREAM[2], CREAM[3], alpha)
+    local titleY = headerTop - 0.016
+    renderText(textX, titleY, fittedTitle, card.title)
+    local chipX = textX + getTextWidth(fittedTitle, card.title) + headerGap
+    if #badges > 0 then
+        local badgeScale = math.min(1, (innerRight - chipX + headerGap) / badgesWidth)
+        for _, chip in ipairs(badges) do
+            local chipWidth = chip.width * badgeScale
+            local color = chip.color
+            drawRoundedRect(chipX, titleY - 0.003, chipWidth, chipHeight, 0.004, color[1], color[2], color[3], alpha)
+            setTextColor(1, 1, 1, alpha)
+            renderText(chipX + chipPad * badgeScale, titleY + 0.002, chipSize * badgeScale, chip.text)
+            chipX = chipX + chipWidth + headerGap * badgeScale
+        end
+    end
+    setTextBold(false)
+    for i, line in ipairs(statusLines) do
+        drawCardText(textX, headerTop - 0.037 - (i - 1) * statusStep, textSize, line, accent, headerWidth - hoursWidth)
+    end
+    if hours ~= nil then
+        drawCardText(innerRight - hoursWidth + headerGap, headerTop - 0.037, textSize, hours, CREAM, hoursWidth - headerGap)
+    end
+
+    local y = headerTop - headerHeight
+    local readingsTop, readingsBottom = y - 0.006, y - readingsHeight - 0.004
+    if hasReadings then drawRule(readingsTop) end
+    if hasDipstick then
+        local barLeft = left + width * 0.25
+        -- Centre the scale and its labels together. MIN/MAX sit below the bar baseline.
+        y = (readingsTop + readingsBottom) * 0.5 + 0.003
+        drawCardText(innerLeft, y, textSize, g_i18n:getText("ads_ws_detail_level"), CREAM, barLeft - innerLeft - padX)
+        drawInspectionDipstick(barLeft, y, innerRight - barLeft, card.level, alpha)
+    else
+        -- The bars end flush with the divider rules; exact percentages, when shown, take
+        -- their room from the bars' right end.
+        local valueWidth = 0
+        for _, metric in ipairs(metrics) do
+            if metric.displayValue ~= nil and metric.value ~= nil and metric.value ~= "" then
+                valueWidth = math.max(valueWidth, getTextWidth(textSize, metric.value) + headerGap)
+            end
+        end
+        local barLeft = left + width * 0.47
+        local barWidth = innerRight - valueWidth - barLeft
+        for _, metric in ipairs(metrics) do
+            y = y - rowStep
+            drawCardText(innerLeft, y, textSize, metric.label or "", CREAM, barLeft - innerLeft - padX)
+            drawInspectionMetric(barLeft, y, barWidth, 0.009, metric, alpha)
+            if metric.displayValue ~= nil and metric.value ~= nil and metric.value ~= "" then
+                setTextAlignment(RenderText.ALIGN_RIGHT)
+                drawCardText(innerRight, y, textSize, metric.value, metric.color, valueWidth)
+                setTextAlignment(RenderText.ALIGN_LEFT)
+            end
+        end
+    end
+    y = headerTop - headerHeight - readingsHeight
+    if #noteLines > 0 then drawRule(readingsBottom) end
+    local noteColor = card.warning and WARNING_COLOR or STYLE.INSPECTION_NOTE_TEXT
+    for i, line in ipairs(noteLines) do
+        drawCardText(innerLeft, y - 0.004 - i * noteStep, DETAIL_SIZE, line, noteColor, innerRight - innerLeft)
     end
     setTextColor(1, 1, 1, 1)
     setTextAlignment(RenderText.ALIGN_LEFT)
+end
+
+local function drawManualInspection(point, label)
+    local title = g_i18n:getText(label)
+    local top = point.y - 0.036
+    local warning = getPointWarning(point)
+    local progress = point.inspectedAt ~= nil
+        and math.clamp((g_time - point.inspectedAt) / ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS, 0, 1) or 0
+    if point.conditionKey == nil or progress <= 0 then
+        drawLabel(point.x, top - 0.017, title, 1, 0.017, warning)
+        return
+    end
+
+    local details = point.key ~= "battery" and point.details or nil
+    local level = point.barMode == "dipstick" and point.level or nil
+    local note = warning
+    if note == nil and level ~= nil and point.blockKey == "ads_inspection_point_unchanged" then
+        note = g_i18n:getText(point.blockKey)
+    end
+    drawInspectionCard(point.x, top, {
+        icon = getIcon(point), title = title, status = g_i18n:getText(point.conditionKey),
+        color = point.conditionColor, level = level, note = note, warning = warning ~= nil,
+        badges = details ~= nil and details.badges or nil, hours = details ~= nil and details.replacement or nil
+    }, 1 - 0.3 * (1 - progress)^3)
 end
 
 local function getMarkerDiameter(point, selected)
@@ -2525,7 +2738,7 @@ local function drawMarker(point, pulse)
     if selected then
         local label = getPointLabel(point)
         if serviceTool == nil and not dismantleMode and point.key ~= "inspection" then
-            drawFluidInspection(point, label)
+            drawManualInspection(point, label)
             return
         end
         local title = g_i18n:getText(label)
@@ -2539,7 +2752,9 @@ local function drawMarker(point, pulse)
         elseif serviceTool == nil and dismantleMode then
             title = title .. " · " .. g_i18n:getText(point.title)
         end
-        drawLabel(point.x, point.y - 0.053 * STYLE.FOCUS_SCALE, title, 1, 0.017, getPointWarning(point))
+        local warning, warningColor = getPointWarning(point), nil
+        if warning == nil then warning, warningColor = M.getDrainForecast(point) end
+        drawLabel(point.x, point.y - 0.053 * STYLE.FOCUS_SCALE, title, 1, 0.017, warning, warningColor)
     end
 end
 
@@ -2581,6 +2796,10 @@ end
 -- Aimed, its sectors unfold around it (one per component, in reveal order); the aimed
 -- sector names its component and status below, the hub names the zone and its progress.
 function wrench.drawZone(point, selected)
+    if wrench.component ~= nil and wrench.component.point == point then
+        wrench.drawRepairMenu(point, wrench.component)
+        return
+    end
     local alpha = selected and 1 or 0.90 + 0.08 * point.fade
     local accent, fill, iconColor
     if point.conditionColor ~= nil then
@@ -2600,17 +2819,11 @@ function wrench.drawZone(point, selected)
             drawSector(point.x, point.y, CASE_WHEEL_DIAMETER, count, i, wrench.section == i, 0.95)
             local sx = point.x + layout[i].x * CASE_WHEEL_RADIUS / g_screenAspectRatio
             local sy = point.y + layout[i].y * CASE_WHEEL_RADIUS
+            -- An unread component is its grey icon; the scan colours it with its status.
             if section.known then
                 drawCentered(getPathIcon(section.icon), sx, sy, 0.036, section.color, section.stale and 0.55 or 1)
             else
-                local glyph = 0.026
-                setTextAlignment(RenderText.ALIGN_CENTER)
-                setTextBold(true)
-                setTextColor(UNSCANNED_ICON[1], UNSCANNED_ICON[2], UNSCANNED_ICON[3], 1)
-                renderText(sx, sy - glyph * 0.36, glyph, "?")
-                setTextBold(false)
-                setTextColor(1, 1, 1, 1)
-                setTextAlignment(RenderText.ALIGN_LEFT)
+                drawCentered(getPathIcon(section.icon), sx, sy, 0.036, UNSCANNED_ICON, 0.85)
             end
         end
     end
@@ -2628,7 +2841,9 @@ function wrench.drawZone(point, selected)
     local labelY = point.y - (count >= 1 and CASE_WHEEL_RADIUS + 0.054 or 0.053 * STYLE.FOCUS_SCALE * STYLE.ZONE_SCALE)
     local section = wrench.section ~= nil and sections[wrench.section] or nil
     if section ~= nil then
-        wrench.drawSectionPanel(point.x, point.y - CASE_WHEEL_DIAMETER * CASE_SECTOR_OUTER - 0.012, section)
+        -- Repair mode: a plaque under the ring says the component opens its jobs.
+        local top = wrench.drawActionPlaque(point, wrench.repair and "ads_wrench_choose_work" or nil)
+        wrench.drawSectionPanel(point.x, top, section)
         return
     end
     local warning = getPointWarning(point)
@@ -2637,72 +2852,69 @@ function wrench.drawZone(point, selected)
     drawLabel(point.x, labelY, g_i18n:getText(point.title), 1, 0.017, detail, warning == nil and CREAM or nil)
 end
 
--- The aimed component as the workshop window details it: name, status, the resource,
--- efficiency and accumulated load bars (five segments; exact readings add the value) and
--- the status description. x is the centre, top the upper edge.
-function wrench.drawSectionPanel(x, top, section)
-    local width, pad = 0.30, 0.012
-    local widthX, padX = width / g_screenAspectRatio, pad / g_screenAspectRatio
-    local titleSize, textSize, rowStep = 0.017, 0.0135, 0.024
+-- The component menu of repair mode: the component in a zone-size marker at the centre,
+-- its jobs around it (a refused job is greyed) and the component card below. An aimed job
+-- writes its reason in orange, or its time and price.
+function wrench.drawRepairMenu(point, menu)
+    local section = menu.section
+    local count = #wrench.REPAIR_OPTIONS
+    local layout = getWheelLayout(count)
+    for i, option in ipairs(wrench.REPAIR_OPTIONS) do
+        drawSector(point.x, point.y, CASE_WHEEL_DIAMETER, count, i, menu.choice == i, 0.95)
+        local state = menu.states[i]
+        local blocked = not option.back and (state == nil or not state.allowed)
+        local icon, size = getPathIcon(option.icon), 0.040
+        if option.back then icon:setRotation(BACK_ICON_ROTATION, size / g_screenAspectRatio * 0.5, size * 0.5) end
+        drawCentered(icon, point.x + layout[i].x * CASE_WHEEL_RADIUS / g_screenAspectRatio,
+            point.y + layout[i].y * CASE_WHEEL_RADIUS, size, blocked and UNSCANNED_ICON or CREAM, 1)
+    end
+    local diameter = getMarkerDiameter(point, true) * STYLE.ZONE_SCALE
+    local color = section.known and section.color or UNSCANNED_ACCENT_AIMED
+    drawCentered(mainRing, point.x, point.y, diameter * STYLE.MAIN_RING_SCALE, color, 1)
+    drawCentered(background, point.x, point.y, diameter, MARKER_BACKGROUND_AIMED, 0.98)
+    drawCentered(outline, point.x, point.y, diameter, color, 1)
+    drawCentered(getPathIcon(section.icon), point.x, point.y, diameter * 0.62,
+        section.known and section.color or UNSCANNED_ICON, 1)
+
+    local note, warning = section.description, false
+    local option = menu.choice ~= nil and wrench.REPAIR_OPTIONS[menu.choice] or nil
+    local state = option ~= nil and menu.states[menu.choice] or nil
+    if state ~= nil and not state.allowed then
+        note, warning = state.reason or g_i18n:getText("ads_service_point_unavailable"), true
+    elseif state ~= nil then
+        local details = ADS_PlayerWorkshop.formatRealDuration(state.realSeconds or 0)
+        if (state.price or 0) > 0 then
+            details = details .. "  ·  " .. g_i18n:formatMoney(state.price, 0, true, false)
+        end
+        note = g_i18n:getText(option.label) .. ": " .. details
+    end
     local status = section.text
     if section.stale then status = status .. "  ·  " .. g_i18n:getText("ads_ws_freshness_stale") end
-    local lines = wrapText(section.description or "", textSize, widthX - 2 * padX, 3)
-    local metrics = section.metrics or {}
-    local height = pad + titleSize * 1.4 + textSize * 1.6 + #metrics * rowStep + #lines * textSize * 1.3 + pad
-    -- The panel follows the zone marker, so it moves with the view: on whole pixels the
-    -- one-pixel rows of the rounded frame never overlap or leave a seam line.
-    local pxW, pxH = getPixelSize()
-    widthX = math.floor(widthX / pxW + 0.5) * pxW
-    height = math.floor(height / pxH + 0.5) * pxH
-    top = math.floor(top / pxH + 0.5) * pxH
-    local left, bottom = math.floor((x - widthX * 0.5) / pxW + 0.5) * pxW, top - height
-    x = left + widthX * 0.5
-    drawRoundedRect(left, bottom, widthX, height, 0.010, SECTOR_EDGE[1], SECTOR_EDGE[2], SECTOR_EDGE[3], 0.95)
-    drawRoundedRect(left + pxW, bottom + pxH, widthX - 2 * pxW, height - 2 * pxH, 0.010,
-        MARKER_BACKGROUND[1], MARKER_BACKGROUND[2], MARKER_BACKGROUND[3], 0.96)
-    local y = top - pad - titleSize
-    -- Name and status are centred; the metric rows and the description stay left-aligned.
-    setTextAlignment(RenderText.ALIGN_CENTER)
-    setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
-    renderText(x, y, fitCaptionText(g_i18n:getText(section.name), titleSize), g_i18n:getText(section.name))
-    y = y - textSize * 1.6
-    local color = section.color or UNSCANNED_ICON
-    setTextColor(color[1], color[2], color[3], 1)
-    renderText(x, y, textSize, status)
-    setTextAlignment(RenderText.ALIGN_LEFT)
-    -- Metric rows: label on the left, five segments on the right, the exact value after them.
-    local barLeft, barWidth = left + widthX * 0.42, widthX * 0.42
-    local gap = 2 * pxW
-    local segment = (barWidth - 4 * gap) / 5
-    local barHeight = 0.010
-    for _, metric in ipairs(metrics) do
-        y = y - rowStep
-        setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
-        renderText(left + padX, y, textSize, metric.label or "")
-        local value = metric.displayValue
-        for i = 1, 5 do
-            local sx = barLeft + (i - 1) * (segment + gap)
-            drawFilledRect(sx, y, segment, barHeight, PROGRESS_TRACK[1], PROGRESS_TRACK[2], PROGRESS_TRACK[3],
-                value ~= nil and 1 or 0.45)
-            if value ~= nil then
-                local share = math.max(math.min(value * 5 - (i - 1), 1), 0)
-                if share > 0 then
-                    drawFilledRect(sx, y, segment * share, barHeight, metric.color[1], metric.color[2], metric.color[3], 1)
-                end
-            end
-        end
-        if value ~= nil and metric.value ~= nil and metric.value ~= "" then
-            setTextColor(metric.color[1], metric.color[2], metric.color[3], 1)
-            renderText(barLeft + barWidth + padX * 0.6, y, textSize, metric.value)
-        end
-    end
-    y = y - rowStep * 0.4
-    setTextColor(0.75, 0.75, 0.73, 1)
-    for _, line in ipairs(lines) do
-        y = y - textSize * 1.3
-        renderText(left + padX, y, textSize, line)
-    end
-    setTextColor(1, 1, 1, 1)
+    -- The aimed job is named on a plaque under the ring; the card keeps its place below it.
+    local top = wrench.drawActionPlaque(point, option ~= nil and option.label or nil, true)
+    drawInspectionCard(point.x, top, {
+        icon = getPathIcon(section.icon), title = g_i18n:getText(section.name), status = status,
+        color = section.color, metrics = section.metrics, note = note, warning = warning
+    }, 1)
+end
+
+-- The action plaque under a zone ring (labelKey; nil draws nothing) and the top of the card
+-- below it. reserve keeps the plaque's room even without a plaque, so the card stays put
+-- while the aim moves between the jobs.
+function wrench.drawActionPlaque(point, labelKey, reserve)
+    local top = point.y - CASE_WHEEL_DIAMETER * CASE_SECTOR_OUTER - 0.012
+    if labelKey ~= nil then drawLabel(point.x, top - 0.017, g_i18n:getText(labelKey), 1, 0.017) end
+    if labelKey ~= nil or reserve then top = top - 0.044 end
+    return top
+end
+
+function wrench.drawSectionPanel(x, top, section)
+    local status = section.text
+    if section.stale then status = status .. "  ·  " .. g_i18n:getText("ads_ws_freshness_stale") end
+    drawInspectionCard(x, top, {
+        icon = getPathIcon(section.icon), title = g_i18n:getText(section.name), status = status,
+        color = section.color, metrics = section.metrics, note = section.description
+    }, 1)
 end
 
 local function drawGreaseReloadPoint(source, title, notice, blocked, progress)

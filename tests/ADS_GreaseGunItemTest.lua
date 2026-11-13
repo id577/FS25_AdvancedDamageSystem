@@ -29,6 +29,16 @@ assert(not M.isToolItem(newItem("objects/greaseGun/greaseGun.xml")), "the legacy
 assert(M.getHandToolFilenameFor(gun) == "/mod/objects/greaseGun/greaseGunHand.xml", "tool proxy filename")
 assert(M.getTakeInHandText(gun) == "ads_part_take_in_hand", "neutral grip text")
 
+-- A single grease cartridge goes into a firm grip with its own carry proxy; boxes of cartridges do not.
+local cartridge = newItem("objects/greaseCartridge/greaseCartridge.xml")
+assert(M.isGreaseCartridgeItem(cartridge) and M.isGrippable(cartridge), "a single cartridge is grippable")
+assert(M.getHandToolFilenameFor(cartridge) == "/mod/objects/greaseCartridge/greaseCartridgeHand.xml",
+  "cartridge carry proxy filename")
+assert(not M.isGreaseCartridgeItem(newItem("objects/greaseCartridge/greaseCartridgeBox.xml")),
+  "a box of cartridges is not a single cartridge")
+assert(not M.isGreaseCartridgeItem(newItem("objects/greaseCartridge/greaseCartridge.xml", "OtherMod")),
+  "only this mod's cartridge")
+
 -- a refused grip speaks about a tool (validateGrip fails: gun is parked)
 M.applyParkLocal = function() end
 local player = { isDeleted = false }

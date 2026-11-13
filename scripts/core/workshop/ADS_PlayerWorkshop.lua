@@ -2303,3 +2303,106 @@ function M.updateServer(dt)
     sweepElapsed = 0
     M.releaseStaleReservations()
 end
+
+-- ==========================================================
+--              HAND WORK WITH THE IMPACT WRENCH
+-- ==========================================================
+-- Component repair and replacement are ordered at the vehicle with the
+-- impact wrench (ADS_ServicePointHud, repair mode), not in the self-service
+-- window: the window refuses them (ads_ws_detail_self_service_use_wrench).
+-- An option is the window's own self-service order item: the same quote,
+-- the same repair target rule, the nearby boxes and the same validation;
+-- the server checks everything again when the order starts.
+
+--- Client: the hand work of one component. procedureType is a
+--- PROCEDURE_TYPES value; report is ADS_Maintenance.getConfirmedData;
+--- inventory a scanParts result. Returns {allowed, reason (text), descriptor,
+--- price, hours}.
+function M.getHandWorkOption(vehicle, componentId, procedureType, report, inventory)
+    local types = ADS_Maintenance.PROCEDURE_TYPES
+    local workshopType = AdvancedDamageSystem.WORKSHOP.PLAYER
+    local descriptor = {type = procedureType, targetId = componentId}
+    local option = {allowed = false, descriptor = descriptor, price = 0, hours = 0}
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        option.reason = g_i18n:getText("ads_service_point_unavailable")
+        return option
+    end
+    local order = spec.workOrder
+    if order ~= nil and (order.status == ADS_Maintenance.WORK_ORDER_STATUS.DRAFT
+        or order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING) then
+        option.reason = g_i18n:getText("ads_ws_work_status_active")
+        return option
+    end
+    local ctx = ADS_Workshop.getContext(workshopType, vehicle)
+    inventory = inventory or M.scanParts(vehicle, ctx)
+    if procedureType == types.REPLACE_COMPONENT then
+        -- The window's default: the first quality the nearby boxes offer.
+        local available = M.getAvailableQualities(vehicle, descriptor, inventory)
+        descriptor.partType = available[1] ~= nil and available[1].value or AdvancedDamageSystem.PART_TYPES.OEM
+    end
+    local quote = ADS_Maintenance.quoteProcedure(vehicle, descriptor, ctx, {partsInventory = inventory})
+    option.price, option.hours = tonumber(quote.price) or 0, tonumber(quote.workHours) or 0
+    -- Real seconds, as the remaining time of the running order (getRemainingRealSeconds).
+    option.realSeconds = option.hours * M.getSecondsPerNormHour()
+    if procedureType == types.REPAIR_COMPONENT then
+        -- As the window: a confirmed fault still active on the vehicle, or a revealed load.
+        local statusId = ADS_Maintenance.getConfirmedComponentStatus(report, componentId)
+        local activeFault = false
+        for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+            if type(breakdown) == "table" and breakdown.componentId == componentId then
+                activeFault = true
+                break
+            end
+        end
+        if not ((statusId == ADS_Maintenance.COMPONENT_STATUS.FAULT and activeFault)
+            or ADS_Maintenance.hasRevealedStressFinding(vehicle, componentId, report)) then
+            option.reason = g_i18n:getText("ads_ws_detail_no_faults")
+            return option
+        end
+    end
+    if not quote.allowed then
+        option.reason = ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
+        return option
+    end
+    local partsOk, partsReason = M.checkOrderParts(vehicle, {descriptor}, inventory)
+    if not partsOk then
+        option.reason = ADS_Workshop.formatReason(partsReason)
+        return option
+    end
+    local valid, errorCode = ADS_Maintenance.validateWorkOrderProcedure(vehicle, descriptor, workshopType)
+    if not valid then
+        option.reason = ADS_Workshop.formatReason(errorCode)
+        return option
+    end
+    local farm = g_farmManager ~= nil and g_farmManager:getFarmById(ADS_Workshop.getServiceFarmId(vehicle)) or nil
+    local balance = farm ~= nil and (farm.getBalance ~= nil and farm:getBalance() or farm.money) or 0
+    if option.price > 0 and (tonumber(balance) or 0) < option.price then
+        option.reason = g_i18n:getText("shop_messageNotEnoughMoneyToBuy")
+        return option
+    end
+    option.allowed = true
+    return option
+end
+
+--- Client: orders the hand work (a self-service order of this one job) and
+--- starts the work at once. The server validates, re-quotes and reserves the
+--- boxes; the session request follows the order on the same connection.
+function M.startHandWork(vehicle, option)
+    if vehicle == nil or option == nil or not option.allowed then
+        return false
+    end
+    local workshopType = AdvancedDamageSystem.WORKSHOP.PLAYER
+    local descriptors = {option.descriptor}
+    if g_server ~= nil then
+        local ok, errorCode = vehicle:submitWorkOrder(workshopType, descriptors, false, nil, nil, nil, {},
+            g_currentMission:getFarmId())
+        if not ok then
+            return false, ADS_Workshop.formatReason(errorCode)
+        end
+    else
+        ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, false, nil, nil, nil, {})
+    end
+    M.requestSession(vehicle, true)
+    return true
+end

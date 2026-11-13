@@ -12,8 +12,7 @@
             <function>$l10n_ads_air_blower_function</function>
             <function>$l10n_ads_air_gun_item_function</function>
         </functions>
-        <!-- Placeholder picture until a dedicated render exists. -->
-        <image>images/pictures/store/airCompressor.dds</image>
+        <image>images/pictures/store/airGunItem.dds</image>
         <price>40</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

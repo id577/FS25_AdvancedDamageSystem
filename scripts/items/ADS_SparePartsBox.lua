@@ -7,6 +7,10 @@
 -- Loose filters use dedicated bodies with curved lettering and tier badges.
 -- All bodies use the same saved identity, part condition and reservation.
 -- A hand proxy reuses the loose filter's visual shapes and builds its own labels.
+-- Every real box (not reserved) can also be taken into a firm grip, whatever its
+-- size (objects/sparePartsBox/partsBoxHand.xml): the client copies the box's
+-- visual mesh and labels into the proxy (applyCarryVisuals), posed per size by
+-- SPARE_PARTS_BOX.HAND_POSE.
 -- Labels live in unscaled space to preserve lettering and brand proportions.
 -- A landscape label shares one layout across parts/brands. Tier selects its
 -- badge artwork; Used leaves that area empty. All lettering remains English.
@@ -17,6 +21,8 @@
 -- initial network stream.
 -- ADS_ObjectStorage reuses these fields for native pallet storage; issued
 -- boxes read that snapshot before their normal initialization and streaming.
+-- Shelf display copies read it too, to look like the stored part, but stay
+-- samples (isPreview) so they can never be handed over or installed.
 -- Clients register real boxes for handover after reading that stream; their
 -- loading data initially describes a preview, before the identity arrives.
 -- Resource and stress are generated on the server by ADS_Components, once
@@ -49,6 +55,7 @@ local SPEC = "spec_" .. g_currentModName .. ".adsSparePartsBox"
 local SAVE_KEY = g_currentModName .. ".adsSparePartsBox"
 local LOAD_PARAMETER = "adsSparePartsBox"
 M.FILTER_HAND_FILENAME = MOD_DIRECTORY .. "objects/sparePartsBox/looseFilterHand.xml"
+M.BOX_HAND_FILENAME = MOD_DIRECTORY .. "objects/sparePartsBox/partsBoxHand.xml"
 local PREVIEW_XML_FILES = {
     S = "objects/sparePartsBox/sparePartsBoxS.xml",
     M = "objects/sparePartsBox/sparePartsBox.xml",
@@ -531,6 +538,56 @@ function M.clearHandVisuals(filter, handTool)
     end
 end
 
+--- Size name (S, M or L) of a box: the size profile its dimensions fit.
+function M.getSizeName(state)
+    local sizes = getConfig().PREVIEW_SIZES
+    for _, sizeName in ipairs({"S", "M", "L"}) do
+        local profile = sizes[sizeName]
+        if profile ~= nil and state ~= nil and (tonumber(state.width) or math.huge) <= profile.width + 0.005
+            and (tonumber(state.height) or math.huge) <= profile.height + 0.005
+            and (tonumber(state.length) or math.huge) <= profile.length + 0.005 then
+            return sizeName
+        end
+    end
+    return "L"
+end
+
+--- Client: a copy of a parts box's mesh and labels under the firm-grip proxy's carry node.
+--- The copy hangs with its top at the hand; HAND_POSE of its size moves and turns it.
+function M.applyCarryVisuals(box, handTool, gripNode)
+    if not handTool.isClient or not M.isBox(box) or M.isLooseFilter(box) then return end
+    local spec = box[SPEC]
+    if spec.carryVisuals ~= nil and spec.carryVisuals.tool == handTool then return end
+    M.clearCarryVisuals(box, spec.carryVisuals ~= nil and spec.carryVisuals.tool or nil)
+
+    local state = spec.state
+    local pose = (getConfig().HAND_POSE or {})[M.getSizeName(state)] or {}
+    local offset, rotation = pose.OFFSET or {0, 0, 0}, pose.ROTATION or {0, 0, 0}
+    local root = createGroup(gripNode, "heldBoxPose", offset[1], offset[2], offset[3])
+    setRotation(root, math.rad(rotation[1]), math.rad(rotation[2]), math.rad(rotation[3]))
+    local body = createGroup(root, "heldBox", 0, -state.height, 0)
+    -- clone copies the scaled visual; the labels are already laid out in the box's own space.
+    for _, node in ipairs({spec.visualNode, spec.labelRoot}) do
+        if node ~= nil and node ~= 0 then
+            local copy = clone(node, false, false, false)
+            if copy ~= nil and copy ~= 0 then
+                link(body, copy)
+                setVisibility(copy, true)
+            end
+        end
+    end
+    spec.carryVisuals = {tool = handTool, root = root}
+end
+
+function M.clearCarryVisuals(box, handTool)
+    if not M.isBox(box) then return end
+    local spec = box[SPEC]
+    if spec.carryVisuals ~= nil and (handTool == nil or spec.carryVisuals.tool == handTool) then
+        if entityExists(spec.carryVisuals.root) then delete(spec.carryVisuals.root) end
+        spec.carryVisuals = nil
+    end
+end
+
 local function createPartTitle(face, font, title, width, height)
     title = string.upper(shortenText(title, 48))
     local availableWidth, titleHeight = width * 0.60, height * 0.45
@@ -677,6 +734,12 @@ function M:onLoad(savegame)
             savegame.xmlFile:getValue(key .. RESERVED_ORDER_KEY)
         )
     end
+    spec.isStorageDisplay = ADS_ObjectStorage ~= nil and ADS_ObjectStorage.isDisplayCopy ~= nil
+        and ADS_ObjectStorage.isDisplayCopy(self)
+    if spec.isStorageDisplay then
+        spec.state.isPreview = true
+        spec.reservation = normalizeReservation(nil, nil)
+    end
     if self.isServer then
         initializePartCondition(spec.state)
     end
@@ -784,7 +847,7 @@ function M:showInfo(superFunc, box)
     box:addLine(getLocalizedText("ads_spare_parts_for_vehicle"), state.vehicleName)
     box:addLine(getLocalizedText("ads_spare_parts_quality"),
         getLocalizedText("ads_spec_part_types_" .. string.lower(state.tier)))
-    if state.isPreview then
+    if state.isPreview and not spec.isStorageDisplay then
         box:addLine(getLocalizedText("ads_spare_parts_box_name"), getLocalizedText("ads_spare_parts_sample"))
     elseif spec.reservation.vehicleId ~= "" then
         box:addLine(getLocalizedText("ads_spare_parts_reserved"),
@@ -847,12 +910,20 @@ function M.isLooseFilter(object)
 end
 
 function M.isHeld(object)
-    return M.isLooseFilter(object) and ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil
+    return M.isBox(object) and not object.isDeleted and ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil
         and ADS_Canisters.isParked(object)
 end
 
+--- A real filter or parts box of any size, not reserved by a work order, goes into a firm grip.
 function M.isGrippable(object)
-    return M.isLooseFilter(object) and not object[SPEC].state.isPreview and not M.isReserved(object)
+    return M.isBox(object) and not object.isDeleted and not object[SPEC].state.isPreview
+        and not M.isReserved(object)
+end
+
+--- Hand proxy XML of a grippable box: the loose filter's own, or the parts box one.
+function M.getHandToolFilename(object)
+    if M.isLooseFilter(object) then return M.FILTER_HAND_FILENAME end
+    if M.isBox(object) then return M.BOX_HAND_FILENAME end
 end
 
 --- The immutable identity and part condition of a box
@@ -1084,7 +1155,7 @@ function M.clearPreviews(farmId)
     local samples = {}
     for _, vehicle in pairs(g_currentMission.vehicleSystem.vehicles) do
         local spec = vehicle[SPEC]
-        if spec ~= nil and spec.state.isPreview and vehicle:getOwnerFarmId() == farmId then
+        if spec ~= nil and spec.state.isPreview and not spec.isStorageDisplay and vehicle:getOwnerFarmId() == farmId then
             table.insert(samples, vehicle)
         end
     end

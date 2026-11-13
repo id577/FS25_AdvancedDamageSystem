@@ -213,6 +213,7 @@ local function registerOrderItem(item)
         existing.targetId = item.targetId
         existing.disabled = item.disabled
         existing.blockedReasonText = item.blockedReasonText
+        existing.handWork = item.handWork
         return existing
     end
     ORDER_ITEMS[#ORDER_ITEMS + 1] = item
@@ -2889,6 +2890,11 @@ function ADS_WorkshopDialog:buildServiceData()
                 inspectionReport
             )
         local repairAllowed = repairQuote.allowed and hasRepairTarget
+        -- Self-service: components are repaired and replaced at the vehicle with the
+        -- impact wrench (ADS_PlayerWorkshop.getHandWorkOption), not from this window.
+        local handWorkText = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(workshopContext)
+            and getLocalizedText("ads_ws_detail_self_service_use_wrench",
+                "Self-service: do it yourself with the impact wrench.") or nil
         -- Without a confirmed fault or a revealed load there is nothing to
         -- repair; the card says so once the workshop and its tools would
         -- allow the work (a hidden fault stays hidden).
@@ -2905,8 +2911,9 @@ function ADS_WorkshopDialog:buildServiceData()
             icon = "components/" .. definition.id .. ".dds",
             procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT,
             targetId = definition.id,
-            disabled = not repairAllowed,
-            blockedReasonText = not hasRepairTarget and noFaultText or nil
+            disabled = not repairAllowed or handWorkText ~= nil,
+            blockedReasonText = handWorkText or (not hasRepairTarget and noFaultText or nil),
+            handWork = handWorkText ~= nil
         })
         registerOrderItem({
             id = replaceId,
@@ -2921,7 +2928,9 @@ function ADS_WorkshopDialog:buildServiceData()
             qualityType = QUALITY_TYPE_COMPONENT,
             procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT,
             targetId = definition.id,
-            disabled = not canAddQuotedItem(self, replaceQuote)
+            disabled = handWorkText ~= nil or not canAddQuotedItem(self, replaceQuote),
+            blockedReasonText = handWorkText,
+            handWork = handWorkText ~= nil
         })
         -- A workshop with the quick fix offers it on every component row, first
         -- in the row. It can be ordered for a confirmed, active fault only; a
@@ -3876,6 +3885,7 @@ local function getProcedureTooltip(self, row, hoverKind)
             warning = g_i18n:getText("ads_ws_tip_block_unavailable")
         end
     elseif item.disabled then warning = item.blockedReasonText end
+    if item.handWork == true then warning = item.blockedReasonText end
     local kind = prefix ~= nil and row[prefix .. "ActionKind"] or "additional"
     if kind == "replaceConsumable" and row.detailKind == "filter" then kind = "replaceFilter" end
     if kind == "replaceConsumable" and row.detailKind == "battery" then kind = "replaceBattery" end
@@ -4028,6 +4038,8 @@ local function populateServiceDetails(self, cell, row, masked)
             -- no detected fault to repair, a quick fix already applied or a
             -- fault it cannot patch.
             blockedReason = blockedReason or action.item.blockedReasonText
+            -- Self-service hand work names the wrench before any other refusal.
+            if action.item.handWork == true then blockedReason = action.item.blockedReasonText end
             setCellAttributeText(cell, action.prefix .. "ActionDescription",
                 blockedReason or descriptionValue)
             setCellAttributeTextColor(cell, action.prefix .. "ActionDescription",

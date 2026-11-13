@@ -478,6 +478,8 @@ local function createHydraulicOilDebugData()
         convectionCooling = 0,
         airflowFactor = 0,
         dirtFactor = 1,
+        coolerScale = 1,
+        pumpKw = 0,
         oilCoolerDesiredFlow = 0,
         oilCoolerFlow = 0,
         oilCoolerFlowRate = 0
@@ -920,7 +922,7 @@ function M.getHydraulicOilDebugEntry(vehicle, spec)
         dbg,
         heatSources,
         {
-            {label = "oil cooler", value = math.max(tonumber(dbg.coolerCooling) or 0, 0), minimum = 0, maximum = math.max(tonumber(C.RADIATOR_MAX_COOLING) or 0.005, 0) * maximumDeltaFactor},
+            {label = "oil cooler", value = math.max(tonumber(dbg.coolerCooling) or 0, 0), minimum = 0, maximum = math.max(tonumber(C.RADIATOR_MAX_COOLING) or 0.005, 0) * math.max(tonumber(dbg.coolerScale) or 1, 0) * maximumDeltaFactor},
             {label = "convection", value = math.max(tonumber(dbg.convectionCooling) or 0, 0), minimum = 0, maximum = math.max(tonumber(ADS_Config.THERMAL.CONVECTION_FACTOR) or 0.0005, 0) * maximumDeltaFactor},
             {label = "radiator airflow", value = airflowFactor, valueText = formatDebugMultiplier(airflowFactor), minimum = 0, maximum = 1}
         },
@@ -951,9 +953,11 @@ function M.getHydraulicOilDebugEntry(vehicle, spec)
                 formatDebugMultiplier(dbg.dirtFactor)
             ),
             string.format(
-                "tank %.0f l | overheat wear from %.0f C, full at %.0f C",
+                "tank %.0f l | cooler x%.2f (pump %.0f kW) | overheat wear from %.0f C, full at %.0f C",
                 ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getFluidCapacity ~= nil
                     and (tonumber(ADS_VehicleProfile.getFluidCapacity(vehicle, "hydraulicOil")) or 0) or 0,
+                tonumber(dbg.coolerScale) or 1,
+                tonumber(dbg.pumpKw) or 0,
                 tonumber(overheatConfig.TEMPERATURE_THRESHOLD) or 80,
                 tonumber(overheatConfig.FULL_EFFECT_TEMPERATURE) or 100
             )
@@ -2329,6 +2333,30 @@ function M.getHydraulicOilMass(vehicle)
     return math.clamp(liters / reference, sanitizeNumber(C.MASS_MIN, 0.6, 0.01), sanitizeNumber(C.MASS_MAX, 2.5, 0.01))
 end
 
+-- Oil cooler size relative to RADIATOR_MAX_COOLING: follows the rated hydraulic
+-- power of the pump (a 600 l/min harvester pump has a far bigger cooler than a
+-- loader's). Cached per vehicle; returns scale and the pump power in kW.
+function M.getHydraulicOilCoolerScale(vehicle)
+    if vehicle.adsHydraulicCoolerScale ~= nil then
+        return vehicle.adsHydraulicCoolerScale, vehicle.adsHydraulicCoolerPumpKw or 0
+    end
+    local C = ADS_Config.THERMAL.HYDRAULIC_OIL
+    local minimum = sanitizeNumber(C.COOLER_SCALE_MIN, 1, 0.1)
+    local maximum = math.max(sanitizeNumber(C.COOLER_SCALE_MAX, 3, 0.1), minimum)
+    local pumpKw = ADS_Hydraulic ~= nil and ADS_Hydraulic.getNominalPumpPowerKw ~= nil
+        and sanitizeNumber(ADS_Hydraulic.getNominalPumpPowerKw(vehicle), 0, 0) or 0
+    if pumpKw <= 0 then
+        return minimum, 0
+    end
+    local reference = sanitizeNumber(C.COOLER_REFERENCE_PUMP_KW, 40, 1)
+    local scale = math.clamp(pumpKw / reference, minimum, maximum)
+    -- The motor (estimate for uncatalogued machines) is loaded by now.
+    if vehicle.getMotor ~= nil and vehicle:getMotor() ~= nil then
+        vehicle.adsHydraulicCoolerScale, vehicle.adsHydraulicCoolerPumpKw = scale, pumpKw
+    end
+    return scale, pumpKw
+end
+
 -- Idle losses (pump drag, standby or open-centre circulation, steering priority
 -- flow, line drops): strongest in thick oil, following the pump speed.
 -- motorRpm is the engine speed share between idle (0) and rated (1).
@@ -2400,13 +2428,15 @@ function M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, mot
     local deltaFactor = deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE
     local convectionCooling = thermalConfig.CONVECTION_FACTOR * deltaFactor
     local coolerCooling, airflowFactor, dirtFactor = 0, 0, 1
+    local coolerScale, pumpKw = M.getHydraulicOilCoolerScale(vehicle)
     local cooling
     if isMotorStarted then
         local minimumFlow = sanitizeNumber(C.OIL_COOLER_MIN_FLOW, 0, 0, 1)
         local effectiveFlow = minimumFlow + (1 - minimumFlow) * sanitizeNumber(spec.hydraulicOilCoolerFlow, 0, 0, 1)
         airflowFactor = getRadiatorAirflow(vehicle, spec)
         dirtFactor = 1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3)
-        coolerCooling = sanitizeNumber(C.RADIATOR_MAX_COOLING, 0.005, 0) * dirtFactor * airflowFactor * effectiveFlow * deltaFactor
+        coolerCooling = sanitizeNumber(C.RADIATOR_MAX_COOLING, 0.005, 0) * coolerScale
+            * dirtFactor * airflowFactor * effectiveFlow * deltaFactor
         cooling = coolerCooling + convectionCooling
     else
         -- No circulation: the oil cools slowly through the tank walls.
@@ -2446,6 +2476,8 @@ function M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, mot
     dbg.convectionCooling = isMotorStarted and convectionCooling or cooling
     dbg.airflowFactor = airflowFactor
     dbg.dirtFactor = dirtFactor
+    dbg.coolerScale = coolerScale
+    dbg.pumpKw = pumpKw
     return dbg
 end
 

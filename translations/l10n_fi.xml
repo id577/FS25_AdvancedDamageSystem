@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Palauta nesteen taso muuttamatta sen laatua"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Nestettä on riittävästi. Täydennystä ei tarvita."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Omatoimihuolto: tee vaihto käsin."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Omatoiminen huolto: tee se itse iskuväännintä käyttäen."/>
         <text name="ads_ws_tip_fluid_quality" text="Näyttää, kuinka hyvin neste on säilyttänyt käyttöominaisuutensa. Neste vanhenee ja likaantuu käytössä; kuormitus ja ylikuumeneminen nopeuttavat heikkenemistä.&#10;Silmämääräinen ja tavanomainen tarkastus antavat likimääräisen arvion palkissa. Täysi diagnostiikka näyttää tarkan prosenttiluvun."/>
         <text name="ads_ws_tip_fluid_level" text="Näyttää nestemäärän suhteessa järjestelmän täyteen tilavuuteen. Jokainen tarkastus, myös silmämääräinen, vahvistaa tarkan määrän tarkastushetkellä. Lisää nestettä, jos määrä on liian pieni."/>
         <text name="ads_ws_tip_oil_quality_effect" text="Laadun heikkeneminen vähentää osien suojaa kuormituksessa."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Runsas lika heikentää ilmansaantia. Puhalla suodatin; vaihda se, jos kunto ei parane."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Suodatin on irrotettu. Käyttö ilman sitä nopeuttaa öljyn likaantumista ja moottorin karstoittumista."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Kunnon arviointi edellyttää suodattimen irrottamista. Tämä ilmoitus ei itsessään tarkoita vikaa. Käytä korjaamoa tai irrota suodatin itse mutterinvääntimellä."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="Suodatin on irrotettu. Moottori ei käynnisty ennen kuin suodatin asennetaan takaisin tai vaihdetaan uuteen."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Akku on käyttökelpoinen."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Ikääntymisen merkkejä; kapasiteetti ja käynnistyskyky heikkenevät."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Selviä ikääntymisen merkkejä. Valmistaudu vaihtoon."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Tässä ajoneuvossa ei ole tällaista nestejärjestelmää."/>
         <text name="ads_drain_manual_instructions" text="Aseta valutusallas tulpan alle. Ota räikkä työkalulaukusta, tähtää tulppaan ja aloita tyhjennys. Pumppaa kerätty neste pistoolilla ostettuun tynnyriin. Voit tyhjentää tästä valikosta poistamalla Nesteiden tyhjennys käsin -asetuksen käytöstä peliasetuksissa."/>
         <text name="ads_service_point_drain_oil" text="Tyhjennä moottoriöljy"/>
+        <text name="ads_drain_forecast_spill" text="Valuu maahan"/>
+        <text name="ads_drain_forecast_no_room" text="Vaunussa liian vähän tilaa: vapaana %s / %s"/>
+        <text name="ads_drain_forecast_cart" text="Valuu vaunuun"/>
         <text name="ads_service_point_drain_coolant" text="Tyhjennä jäähdytysneste"/>
         <text name="ads_service_point_drain_utto" text="Tyhjennä UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Tyhjennä vaihteistoöljy"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Pysäköi ajoneuvo ja sammuta moottori."/>
         <text name="ads_field_filter_remove" text="Kierrä suodatin irti"/>
         <text name="ads_field_filter_install" text="Asenna suodatin"/>
+        <text name="ads_field_filter_remove_first" text="Suodatin on ensin irrotettava suodatinpihdeillä"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Tämä suodatin ei sovi tähän ajoneuvoon"/>
         <text name="ads_engine_start_missing_filter" text="Moottori ei käynnisty. Puuttuu: %s."/>
         <text name="ads_service_point_unavailable" text="Tämä huoltopiste ei ole enää käytettävissä."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Liikkuva"/>
         <text name="ads_inspection_call_mobile_service" text="Kutsu liikkuva huolto"/>
         <text name="ads_spec_workshop_player" text="Itse korjaus"/>
+        <text name="ads_wrench_overview" text="Yleiskatsaus"/>
+        <text name="ads_wrench_choose_work" text="Valitse työ"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tämä ohjelmisto tai asetus on jo asennettu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tämä työ ei ole saatavilla tälle ajoneuvolle."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Ei sähköistä moottorinohjainta: mekaanisesti ohjatussa moottorissa ei ole ohjelmistoa, jota voisi ohjelmoida uudelleen."/>

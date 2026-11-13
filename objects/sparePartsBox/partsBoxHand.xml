@@ -1,0 +1,33 @@
+<handTool type="adsPartHand" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <storeData>
+        <name>$l10n_ads_part_hand_name</name>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <!-- A spare parts box (any size) in a firm grip. The held box's visual mesh and labels are copied
+         under carryGrip on the client (ADS_SparePartsBox.applyCarryVisuals); its pose per size comes
+         from ADS_Config SPARE_PARTS_BOX.HAND_POSE. carryGrip sits at the hand. -->
+    <base canBeDropped="false" canBeSaved="false" canCrouch="true" walkMultiplier="0.75" runMultiplier="0.6">
+        <filename>objects/sparePartsBox/partsBoxHand.i3d</filename>
+        <typeDesc>$l10n_ads_spare_parts_box_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true" />
+        <handNode node="handNode" />
+        <firstPersonNode node="firstPersonNode" />
+    </base>
+
+    <i3dMappings>
+        <i3dMapping id="firstPersonNode" node="0>0" />
+        <i3dMapping id="graphics" node="0>1" />
+        <i3dMapping id="carryGrip" node="0>1|0" />
+        <i3dMapping id="handNode" node="0>2" />
+    </i3dMappings>
+</handTool>

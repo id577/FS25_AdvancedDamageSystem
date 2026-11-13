@@ -55,19 +55,23 @@ function M.getInstallState(state)
     }
 end
 
+-- A held filter always shows its own slot, on any vehicle and fitted or not. The block key
+-- explains a filter for another model or a slot that still needs the pliers.
 function M.getPointOffset(vehicle, key, tool)
     local offset = ADS_ServicePoints.getFilterOffset(vehicle, key)
     if offset == nil then return nil end
-    local installed = ADS_Consumables.isConsumableInstalled(vehicle, key)
     if isPliers(tool) then
-        if installed then return offset, offset end
-    elseif not installed then
-        local _, state = ADS_Canisters.getHeldFieldFilter(tool)
-        if state ~= nil and state.componentId == key and state.vehicleModel ~= ""
-            and state.vehicleModel == ADS_SparePartsBox.getVehicleModelKey(vehicle) then
-            return offset, offset
-        end
+        if ADS_Consumables.isConsumableInstalled(vehicle, key) then return offset, offset end
+        return nil
     end
+    local _, state = ADS_Canisters.getHeldFieldFilter(tool)
+    if state ~= nil and state.componentId == key then return offset, offset end
+end
+
+local function fitsVehicle(vehicle, tool)
+    local _, state = ADS_Canisters.getHeldFieldFilter(tool)
+    return state ~= nil and state.vehicleModel ~= ""
+        and state.vehicleModel == ADS_SparePartsBox.getVehicleModelKey(vehicle)
 end
 
 -- The pliers are a physical tool in a firm grip (ADS_Canisters proxy). After
@@ -86,6 +90,10 @@ function M.getPointBlockKey(vehicle, player, key, tool)
     local offset = M.getPointOffset(vehicle, key, tool)
     if offset == nil or not ADS_ServicePoints.isDrainWithinReach(vehicle, offset, getWorldTranslation(player.rootNode)) then
         return "ads_service_point_unavailable"
+    end
+    if not isPliers(tool) then
+        if not fitsVehicle(vehicle, tool) then return "ads_field_filter_wrong_vehicle" end
+        if ADS_Consumables.isConsumableInstalled(vehicle, key) then return "ads_field_filter_remove_first" end
     end
     local vehicleBlock = ADS_ServicePoints.getDrainVehicleBlockKey(vehicle, key)
     if vehicleBlock ~= nil then return vehicleBlock end

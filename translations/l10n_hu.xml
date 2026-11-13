@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="A folyadékszint helyreállítása a minőség megváltoztatása nélkül"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Elegendő folyadék van. Nem szükséges utántölteni."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Önkiszolgáló szerviz: végezd el kézzel a cserét."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Önkiszolgálás: végezd el magad az ütvecsavarozóval."/>
         <text name="ads_ws_tip_fluid_quality" text="Megmutatja, mennyire őrizte meg a folyadék a működési tulajdonságait. Használat közben öregszik és szennyeződik; a terhelés és a túlmelegedés gyorsítja a romlást.&#10;A szemrevételezés és a normál ellenőrzés hozzávetőleges értékelést ad a sávon. A teljes diagnosztika pontos százalékot mutat."/>
         <text name="ads_ws_tip_fluid_level" text="A folyadék mennyiségét mutatja a rendszer teljes térfogatához képest. Minden ellenőrzés, a szemrevételezés is, megerősíti az ellenőrzéskori pontos szintet. Alacsony szint esetén utántöltés szükséges."/>
         <text name="ads_ws_tip_oil_quality_effect" text="A minőség romlása csökkenti az alkatrészek védelmét terhelés alatt."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Az erős szennyeződés rontja a légellátást. Fúvasd ki a szűrőt; ha nem javul, cseréld ki."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="A szűrő ki van szerelve. Nélküle gyorsabb az olajszennyeződés és a motor lerakódásképződése."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Az állapot felméréséhez ki kell szerelni a szűrőt. Ez az üzenet önmagában nem jelent hibát. Vedd igénybe a műhelyt, vagy szereld ki ütvecsavarozóval."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="A szűrőt kiszerelték. A motor addig nem indul, amíg a szűrőt vissza nem szerelik vagy újra nem cserélik."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Az akkumulátor használható."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Öregedési jelek; csökken a kapacitás és az indítóképesség."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Jelentős öregedési jelek. Készülj a cserére."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Ehhez a járműhöz nincs ilyen folyadékrendszer."/>
         <text name="ads_drain_manual_instructions" text="Állítsd a tálcát a csavar alá. Vedd elő a racsnit a szerszámos táskából, célozz a csavarra, és indítsd el a leeresztést. A pisztollyal szivattyúzd a folyadékot vásárolt hordóba. A menüből való leeresztéshez kapcsold ki a Folyadékok kézi leeresztése beállítást."/>
         <text name="ads_service_point_drain_oil" text="Motorolaj leeresztése"/>
+        <text name="ads_drain_forecast_spill" text="A földre folyik"/>
+        <text name="ads_drain_forecast_no_room" text="Kevés a hely a kocsiban: %s szabad a(z) %s-ből"/>
+        <text name="ads_drain_forecast_cart" text="A kocsiba folyik"/>
         <text name="ads_service_point_drain_coolant" text="Hűtőfolyadék leeresztése"/>
         <text name="ads_service_point_drain_utto" text="UTTO leeresztése"/>
         <text name="ads_service_point_drain_transmission_oil" text="Hajtóműolaj leeresztése"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Állj meg a járművel, és állítsd le a motort."/>
         <text name="ads_field_filter_remove" text="Szűrő lecsavarása"/>
         <text name="ads_field_filter_install" text="Szűrő beszerelése"/>
+        <text name="ads_field_filter_remove_first" text="A szűrőt előbb ki kell szerelni a szűrőfogóval"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Ez a szűrő nem illik ehhez a járműhöz"/>
         <text name="ads_engine_start_missing_filter" text="A motor nem indítható. Hiányzik: %s."/>
         <text name="ads_service_point_unavailable" text="Ez a szervizpont már nem érhető el."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Mobil"/>
         <text name="ads_inspection_call_mobile_service" text="Mobil szerviz hívása"/>
         <text name="ads_spec_workshop_player" text="Saját kezűleg"/>
+        <text name="ads_wrench_overview" text="Áttekintés"/>
+        <text name="ads_wrench_choose_work" text="Munka kiválasztása"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ez a szoftver vagy beállítás már telepítve van."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ez a munka nem érhető el ehhez a járműhöz."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Nincs elektronikus motorvezérlő egység: a mechanikus vezérlésű motort nem lehet átprogramozni."/>

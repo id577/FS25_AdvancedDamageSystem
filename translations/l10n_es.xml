@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Restaurar el nivel del fluido sin cambiar su calidad"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Hay suficiente líquido. No es necesario rellenar."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Autoservicio: realiza la sustitución manualmente."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Autoservicio: hazlo tú mismo con la llave de impacto."/>
         <text name="ads_ws_tip_fluid_quality" text="Indica hasta qué punto el líquido conserva sus propiedades de funcionamiento. En uso envejece y se contamina; la carga y el sobrecalentamiento aceleran su deterioro.&#10;Las inspecciones visual y estándar ofrecen una estimación en la barra. El diagnóstico completo muestra el porcentaje exacto."/>
         <text name="ads_ws_tip_fluid_level" text="Indica la cantidad de líquido respecto a la capacidad total del sistema. Cualquier inspección, incluida la visual, confirma el nivel exacto en el momento de la revisión. Si el nivel es insuficiente, hay que rellenar."/>
         <text name="ads_ws_tip_oil_quality_effect" text="La pérdida de calidad reduce la protección de las piezas bajo carga."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="La suciedad intensa dificulta el aire. Sople el filtro; sustitúyalo si su estado no mejora."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="El filtro está desmontado. Trabajar sin él acelera la contaminación del aceite y los depósitos en el motor."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Es necesario desmontar el filtro para evaluar su estado. Este aviso por sí solo no indica una avería. Acuda a un taller o desmóntelo usted mismo con una llave de impacto."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="El filtro se ha desmontado. El motor no arrancará hasta que se vuelva a montar el filtro o se sustituya por uno nuevo."/>
         <text name="ads_inspection_tip_battery_serviceable" text="La batería es apta para el uso."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Signos de envejecimiento; disminuyen la capacidad y el rendimiento de arranque."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Signos claros de envejecimiento. Prepare su sustitución."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Este vehículo no tiene ese sistema de fluidos."/>
         <text name="ads_drain_manual_instructions" text="Coloca la bandeja bajo el tapón. Saca la carraca del maletín, apunta al tapón e inicia el drenaje. Bombea los residuos con la pistola a un bidón comprado. Para drenar desde este menú, desactiva Drenaje manual de fluidos en los ajustes de juego."/>
         <text name="ads_service_point_drain_oil" text="Drenar el aceite del motor"/>
+        <text name="ads_drain_forecast_spill" text="Se derramará en el suelo"/>
+        <text name="ads_drain_forecast_no_room" text="Poco espacio en el carro: %s libres de %s"/>
+        <text name="ads_drain_forecast_cart" text="Se vaciará en el carro"/>
         <text name="ads_service_point_drain_coolant" text="Drenar el refrigerante"/>
         <text name="ads_service_point_drain_utto" text="Drenar el UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Drenar el aceite de transmisión"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Estaciona el vehículo y apaga el motor."/>
         <text name="ads_field_filter_remove" text="Desenroscar filtro"/>
         <text name="ads_field_filter_install" text="Instalar filtro"/>
+        <text name="ads_field_filter_remove_first" text="Primero hay que desmontar el filtro con los alicates para filtros"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Este filtro no sirve para este vehículo"/>
         <text name="ads_engine_start_missing_filter" text="No se puede arrancar el motor. Falta: %s."/>
         <text name="ads_service_point_unavailable" text="Este punto de mantenimiento ya no está disponible."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Móvil"/>
         <text name="ads_inspection_call_mobile_service" text="Llamar al servicio móvil"/>
         <text name="ads_spec_workshop_player" text="Por tu cuenta"/>
+        <text name="ads_wrench_overview" text="Resumen"/>
+        <text name="ads_wrench_choose_work" text="Elegir trabajo"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Este software o ajuste ya está instalado."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Este trabajo no está disponible para este vehículo."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Sin unidad de control electrónico del motor: un motor de control mecánico no tiene software que reprogramar."/>

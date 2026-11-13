@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Sıvı kalitesini değiştirmeden seviyeyi geri getir"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Yeterli sıvı var. Tamamlama gerekmiyor."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Kendi başınıza bakım: değişimi elle yapın."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Self servis: bunu darbeli anahtarla kendiniz yapın."/>
         <text name="ads_ws_tip_fluid_quality" text="Sıvının çalışma özelliklerini ne kadar koruduğunu gösterir. Kullanım sırasında eskir ve kirlenir; yük ve aşırı ısınma bozulmayı hızlandırır.&#10;Görsel ve standart incelemeler çubuk üzerinde yaklaşık bir değerlendirme sunar. Tam teşhis kesin yüzdeyi gösterir."/>
         <text name="ads_ws_tip_fluid_level" text="Sıvı miktarını sistemin tam kapasitesine göre gösterir. Görsel dahil her inceleme, kontrol anındaki kesin seviyeyi doğrular. Seviye yetersizse sıvı eklenmelidir."/>
         <text name="ads_ws_tip_oil_quality_effect" text="Kalitenin düşmesi parçaların yük altındaki korumasını azaltır."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Yoğun kirlenme hava akışını bozar. Filtreye hava tutun; durumu düzelmezse değiştirin."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Filtre sökülmüş. Filtresiz çalışma yağ kirlenmesini ve motorda birikinti oluşumunu hızlandırır."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Durumu değerlendirmek için filtre sökülmelidir. Bu yazı tek başına arıza anlamına gelmez. Atölyeden hizmet alın veya darbeli somun sıkma aletiyle kendiniz sökün."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="Filtre sökülmüş. Filtre geri takılana veya yenisiyle değiştirilene kadar motor çalışmaz."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Akü kullanıma uygundur."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Yaşlanma belirtileri; kapasite ve marş performansı azalıyor."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Belirgin yaşlanma belirtileri. Değişime hazırlanın."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Bu araçta böyle bir sıvı sistemi yok."/>
         <text name="ads_drain_manual_instructions" text="Tahliye teknesini tapanın altına koyun. Cırcır anahtarını çantadan alın, tapaya doğrultun ve tahliyeyi başlatın. Toplanan sıvıyı tabancayla satın alınan varile pompalayın. Bu menüden boşaltmak için oyun ayarlarında Sıvıları elle boşaltma seçeneğini kapatın."/>
         <text name="ads_service_point_drain_oil" text="Motor yağını boşalt"/>
+        <text name="ads_drain_forecast_spill" text="Yere dökülecek"/>
+        <text name="ads_drain_forecast_no_room" text="Arabada yer az: %s boş, gereken %s"/>
+        <text name="ads_drain_forecast_cart" text="Arabaya boşalacak"/>
         <text name="ads_service_point_drain_coolant" text="Soğutma sıvısını boşalt"/>
         <text name="ads_service_point_drain_utto" text="UTTO’yu boşalt"/>
         <text name="ads_service_point_drain_transmission_oil" text="Şanzıman yağını boşalt"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Aracı park et ve motoru durdur."/>
         <text name="ads_field_filter_remove" text="Filtreyi sök"/>
         <text name="ads_field_filter_install" text="Filtreyi tak"/>
+        <text name="ads_field_filter_remove_first" text="Önce filtre, filtre pensesi ile sökülmelidir"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Bu filtre bu araca uymuyor"/>
         <text name="ads_engine_start_missing_filter" text="Motor çalıştırılamıyor. Eksik parça: %s."/>
         <text name="ads_service_point_unavailable" text="Bu bakım noktası artık kullanılamıyor."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Mobil"/>
         <text name="ads_inspection_call_mobile_service" text="Mobil servisi çağır"/>
         <text name="ads_spec_workshop_player" text="Kendin yap"/>
+        <text name="ads_wrench_overview" text="Genel bakış"/>
+        <text name="ads_wrench_choose_work" text="İş seç"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Bu yazılım veya ayar zaten kurulu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Bu iş bu araç için uygun değil."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Elektronik motor kontrol ünitesi yok: mekanik kontrollü bir motorda yeniden programlanacak yazılım bulunmaz."/>

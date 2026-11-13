@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.11.3.5</version>
+    <version>0.12.0.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,11 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.12.0.0:
+- Updated the radial menu icons for pre-shift inspections, spare parts, repair and the workshop overview.
+- The blow gun has its own shop icon.
+- With the impact wrench, select Repair, aim at a vehicle zone and choose a component to repair or replace.
 
 Changelog 0.11.3.5:
 - Multiplayer: a farm can let another farm service its vehicles by hand. Allow or revoke it in the new Service partners window, opened with the button at the bottom of the ADS menu (in place of Maintenance log).
@@ -22,6 +27,7 @@ Changelog 0.11.3.5:
 - Clearer service markers: the vehicle marker is larger with an outer ring, Put into the vehicle, Put into the case and Back are short labelled buttons, and a removed part shows as a grey empty slot instead of a red outline, also to the filter pliers.
 - Manual and automatic pre-shift inspections are linked: a completed automatic inspection reveals all manual inspection points, and points already checked by hand shorten the automatic inspection accordingly (with the pre-shift inspection cache on). A checked point can be checked again only after its condition changes.
 - Inspection with the impact wrench: the vehicle radial menu offers the inspection depth. The chosen depth shows the pre-shift inspection points and one point per vehicle zone; scanning a zone reveals its components one by one with the workshop statuses and records the result in the maintenance log.
+- Manual inspections use matching cards for components, fluids and text-only results such as battery condition. Fluid cards have wider level gauges.
 
 Changelog 0.11.3.4:
 - Check fluid level and quality at raised fillers. Tractor fillers sit within the housing. Holding a canister or oil dispenser gun highlights the matching filler.
@@ -186,6 +192,11 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.12.0.0:
+- Neue Symbole im Fahrzeug-Radialmenü für Inspektionen vor Schichtbeginn, Ersatzteile, Reparatur und die Werkstattübersicht.
+- Die Ausblaspistole hat ein eigenes Symbol im Shop.
+- Mit dem Schlagschrauber „Reparatur“ wählen, auf einen Fahrzeugbereich zielen und eine Komponente zur Reparatur oder zum Austausch auswählen.
+
 Changelog 0.11.3.5:
 - Mehrspieler: Ein Hof kann einem anderen Hof erlauben, seine Fahrzeuge von Hand zu warten. Erlaubt oder entzogen wird das im neuen Fenster Servicepartner, das über die Schaltfläche unten im ADS-Menü geöffnet wird (anstelle von Wartungsprotokoll).
 - Nächstes Menü und Vorheriges Menü unten im ADS-Menü wechseln jetzt die Seite statt einen Fehler auszulösen.
@@ -196,6 +207,7 @@ Changelog 0.11.3.5:
 - Übersichtlichere Servicemarkierungen: Die Fahrzeugmarkierung ist größer und hat einen Außenring, „Ins Fahrzeug legen“, „In den Werkzeugkoffer legen“ und „Zurück“ sind kurze beschriftete Schaltflächen, und ein ausgebautes Teil erscheint als grauer leerer Platz statt mit roter Umrandung, auch mit der Filterzange in der Hand.
 - Manuelle und automatische Inspektion vor Schichtbeginn sind verknüpft: Eine abgeschlossene automatische Inspektion deckt alle Punkte der manuellen auf, und bereits von Hand geprüfte Punkte verkürzen die automatische entsprechend (bei aktivem Inspektions-Cache). Ein geprüfter Punkt lässt sich erst nach einer Zustandsänderung erneut prüfen.
 - Inspektion mit dem Schlagschrauber: Das Fahrzeug-Kreismenü bietet die Inspektionstiefe an. Die gewählte Tiefe zeigt die Punkte der Kontrolle vor Schichtbeginn und je einen Punkt pro Fahrzeugbereich; das Prüfen eines Bereichs zeigt seine Bauteile nacheinander mit den Werkstattstatus und trägt das Ergebnis ins Wartungsprotokoll ein.
+- Bei der manuellen Inspektion haben Bauteile, Flüssigkeiten und reine Textbefunde wie der Batteriezustand ein einheitliches Format. Flüssigkeitskarten haben breitere Füllstandsanzeigen.
 
 Changelog 0.11.3.4:
 - Füllstand und Qualität werden an höher gelegenen Einfüllstutzen geprüft. Bei Traktoren liegen sie innerhalb des Gehäuses. Mit Kanister oder Ölspenderpistole in der Hand wird der passende Einfüllstutzen markiert.
@@ -353,6 +365,11 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.12.0.0:
+- Nouvelles icônes dans le menu radial du véhicule pour les inspections avant le travail, les pièces détachées, la réparation et l’accès à l’atelier.
+- La soufflette a sa propre icône dans le magasin.
+- Avec la clé à chocs, sélectionner Réparation, viser une zone du véhicule et choisir le composant à réparer ou à remplacer.
+
 Changelog 0.11.3.5:
 - Multijoueur : une ferme peut autoriser une autre ferme à entretenir ses véhicules à la main. L’autorisation se donne ou se retire dans la nouvelle fenêtre Partenaires de service, ouverte par le bouton en bas du menu ADS (à la place du Carnet d’entretien).
 - Menu suivant et Menu précédent en bas du menu ADS changent désormais de page au lieu de provoquer une erreur.
@@ -363,6 +380,7 @@ Changelog 0.11.3.5:
 - Marqueurs d’entretien plus lisibles : le marqueur du véhicule est plus grand avec un anneau extérieur, « Ranger dans le véhicule », « Ranger dans la mallette » et « Retour » sont de courts boutons légendés, et une pièce déposée apparaît comme un emplacement vide gris au lieu d’un contour rouge, y compris avec la pince à filtre en main.
 - Les inspections avant le travail manuelle et automatique sont liées : une inspection automatique terminée révèle tous les points de l’inspection manuelle, et les points déjà vérifiés à la main raccourcissent d’autant l’inspection automatique (cache d’inspection activé). Un point vérifié ne peut être revérifié qu’après un changement de son état.
 - Inspection à la clé à chocs : le menu radial du véhicule propose la profondeur d'inspection. La profondeur choisie affiche les points de l'inspection avant poste et un point par zone du véhicule ; l'inspection d'une zone révèle ses composants un par un avec les états de l'atelier et enregistre le résultat dans le journal d'entretien.
+- L’inspection manuelle utilise le même format pour les composants, les fluides et les constats textuels comme l’état de la batterie. Les fiches des fluides affichent une jauge de niveau plus large.
 
 Changelog 0.11.3.4:
 - Le niveau et la qualité des liquides se vérifient aux orifices de remplissage surélevés. Sur les tracteurs, ils restent dans les limites de la carrosserie. Un bidon ou un pistolet de distribution d’huile en main met en surbrillance l’orifice correspondant.
@@ -603,6 +621,9 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/airFilter/airFilter.xml"/>
         <storeItem xmlFilename="objects/airFilter/airFilterHand.xml"/>
         <storeItem xmlFilename="objects/sparePartsBox/looseFilterHand.xml"/>
+        <!-- Firm-grip proxies of a spare parts box (any size) and of a single grease cartridge. -->
+        <storeItem xmlFilename="objects/sparePartsBox/partsBoxHand.xml"/>
+        <storeItem xmlFilename="objects/greaseCartridge/greaseCartridgeHand.xml"/>
         <!-- Legacy per-quality canisters: hidden, kept so canisters in existing savegames still load. -->
         <storeItem xmlFilename="objects/canister/items/motorOil_lizard.xml"/>
         <storeItem xmlFilename="objects/canister/items/motorOil_original.xml"/>

@@ -89,7 +89,8 @@ local function beginPreparation()
 end
 
 tick(250)
-equal(contextHint, "ads_self_repair_hold_to_open", "idle wrench shows the self-service action")
+-- The R hold has no context prompt: the wrench wheel offers the window too.
+equal(contextHint, nil, "idle wrench shows no self-service prompt")
 beginPreparation()
 tick(900)
 equal(shown, 0, "window stays closed before one second")

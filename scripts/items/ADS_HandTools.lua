@@ -2262,7 +2262,8 @@ end
 -- With the gun in hand the service point HUD shows the vehicle's lubrication
 -- points (ADS_ServicePoints.getLubricationPointOffset). Holding the primary
 -- action on the aimed point connects the coupler, then the server pumps
--- GREASE_STROKE_GRAMS at GREASE_USE.STROKE_INTERVAL_MS intervals from the gun
+-- grease (GREASE_STROKE_GRAMS, bigger for big points: getGreaseStrokeGrams)
+-- at GREASE_USE.STROKE_INTERVAL_MS intervals from the gun
 -- into that one point and streams the new level. The server checks the reach
 -- to the point itself; grease rules come from ADS_Consumables (addGrease).
 -- The physical gun (greaseGunItem.xml) holds its grease as a fill unit in
@@ -2640,6 +2641,30 @@ local function getGreaseUseTarget(handTool, targetVehicle, key, connection)
     return vehicle, keys, gunGrams, tier, fillTypeIndex, isLimited
 end
 
+--- Grams one gun stroke pumps into a point that holds pointGrams when full.
+--- Small points take GREASE_STROKE_GRAMS strokes; above REFERENCE_GRAMS the
+--- strokes to fill an empty point grow only as (grams / reference) ^ EXPONENT,
+--- capped at MAX_STROKES, so a big combine is not greased for minutes.
+function M.getGreaseStrokeGrams(pointGrams)
+    local baseGrams = math.max(getGreaseSetting("GREASE_STROKE_GRAMS", 8), 0)
+    local grams = tonumber(pointGrams)
+    local scaling = ADS_Config ~= nil and ADS_Config.HAND_TOOLS ~= nil
+        and ADS_Config.HAND_TOOLS.GREASE_STROKE_SCALING or nil
+    if grams == nil or scaling == nil or baseGrams <= 0 then
+        return baseGrams
+    end
+    local referenceGrams = math.max(tonumber(scaling.REFERENCE_GRAMS) or 24, baseGrams)
+    if grams <= referenceGrams then
+        return baseGrams
+    end
+    local exponent = math.max(tonumber(scaling.EXPONENT) or 0.6, 0)
+    local maxStrokes = math.max(math.floor(tonumber(scaling.MAX_STROKES) or 15), 1)
+    local referenceStrokes = math.ceil(referenceGrams / baseGrams - 1e-6)
+    local strokes = math.ceil(referenceStrokes * (grams / referenceGrams) ^ exponent - 1e-6)
+    strokes = math.min(math.max(strokes, 1), maxStrokes)
+    return math.max(grams / strokes, baseGrams)
+end
+
 --- Server: one confirmed pump stroke; all start/tick paths share validation.
 function M:applyGreaseServer(targetVehicle, key, connection)
     if not self.isServer then return false end
@@ -2647,7 +2672,9 @@ function M:applyGreaseServer(targetVehicle, key, connection)
     if vehicle == nil then return false end
     local spec = ensureSpec(self)
 
-    local strokeGrams = math.min(math.max(getGreaseSetting("GREASE_STROKE_GRAMS", 8), 0), gunGrams)
+    local pointGrams = ADS_Consumables.getLubricationPointGrams ~= nil
+        and ADS_Consumables.getLubricationPointGrams(vehicle, key) or nil
+    local strokeGrams = math.min(M.getGreaseStrokeGrams(pointGrams), gunGrams)
     local usedGrams, level = ADS_Consumables.addGrease(vehicle, keys, strokeGrams, tier)
     if usedGrams <= 0 then
         return false

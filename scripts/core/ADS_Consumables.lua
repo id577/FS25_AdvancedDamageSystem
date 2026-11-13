@@ -299,10 +299,11 @@ function M.getVisualConditionKey(targetId, state)
         goodKey = "ads_inspection_status_serviceable"
         warningKey = "ads_inspection_status_battery_oxidation"
         overdueKey = "ads_inspection_status_battery_corrosion"
-    else
+    elseif state.installed ~= false then
         return "ads_inspection_status_requires_disassembly"
     end
 
+    -- A removed part reads the same for every slot, the field filters included.
     if state.installed == false then
         return "ads_inspection_status_dismantled"
     elseif value > 0.65 then

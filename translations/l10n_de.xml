@@ -581,6 +581,7 @@
         <text name="ads_ws_detail_top_up_description" text="Füllstand ohne Änderung der Qualität wiederherstellen"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Es ist genügend Flüssigkeit vorhanden. Nachfüllen ist nicht erforderlich."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Selbstwartung: Austausch manuell durchführen."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Selbstwartung: Erledige das selbst mit dem Schlagschrauber."/>
         <text name="ads_ws_tip_fluid_quality" text="Zeigt, wie gut die Flüssigkeit ihre Betriebseigenschaften bewahrt hat. Im Einsatz altert und verschmutzt sie; Belastung und Überhitzung beschleunigen die Verschlechterung.&#10;Sichtprüfung und Standardinspektion liefern eine ungefähre Bewertung auf der Skala. Eine vollständige Diagnose zeigt den genauen Prozentwert."/>
         <text name="ads_ws_tip_fluid_level" text="Zeigt die Flüssigkeitsmenge im Verhältnis zum Gesamtvolumen des Systems. Jede Inspektion, auch die Sichtprüfung, bestätigt den genauen Füllstand zum Prüfzeitpunkt. Bei zu niedrigem Füllstand muss nachgefüllt werden."/>
         <text name="ads_ws_tip_oil_quality_effect" text="Sinkende Qualität verringert den Schutz der Bauteile unter Last."/>
@@ -1433,6 +1434,7 @@
         <text name="ads_inspection_tip_airFilter_restricted" text="Starke Verschmutzung beeinträchtigt die Luftzufuhr. Filter ausblasen; bessert sich der Zustand nicht, ersetzen."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Der Filter ist ausgebaut. Betrieb ohne Filter beschleunigt Ölverschmutzung und Ablagerungen im Motor."/>
         <text name="ads_inspection_tip_filter_disassembly" text="Zur Zustandsprüfung muss der Filter ausgebaut werden. Diese Meldung allein bedeutet keinen Defekt. Nutze eine Werkstatt oder baue ihn selbst mit einem Schlagschrauber aus."/>
+        <text name="ads_inspection_tip_internalFilter_dismantled" text="Der Filter wurde ausgebaut. Der Motor springt erst an, wenn der Filter wieder eingebaut oder durch einen neuen ersetzt wurde."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Die Batterie ist einsatzfähig."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Alterungserscheinungen; verfügbare Kapazität und Startleistung nehmen ab."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Deutliche Alterungserscheinungen. Einen Austausch vorbereiten."/>
@@ -1698,6 +1700,9 @@
         <text name="ads_drain_not_applicable" text="Dieses Fahrzeug hat kein solches Flüssigkeitssystem."/>
         <text name="ads_drain_manual_instructions" text="Stelle die Auffangwanne unter die Ablassschraube. Nimm die Ratsche aus dem Koffer, ziele auf die Schraube und starte den Ablass. Pumpe die aufgefangene Flüssigkeit mit der Pistole in ein gekauftes Fass. Deaktiviere Flüssigkeiten manuell ablassen in den Spieleinstellungen, um dieses Menü zu verwenden."/>
         <text name="ads_service_point_drain_oil" text="Motoröl ablassen"/>
+        <text name="ads_drain_forecast_spill" text="Läuft auf den Boden"/>
+        <text name="ads_drain_forecast_no_room" text="Zu wenig Platz in der Wanne: %s frei von %s"/>
+        <text name="ads_drain_forecast_cart" text="Läuft in die Ölwanne"/>
         <text name="ads_service_point_drain_coolant" text="Kühlmittel ablassen"/>
         <text name="ads_service_point_drain_utto" text="UTTO ablassen"/>
         <text name="ads_service_point_drain_transmission_oil" text="Getriebeöl ablassen"/>
@@ -1705,6 +1710,8 @@
         <text name="ads_service_point_park_and_stop" text="Fahrzeug abstellen und Motor ausschalten."/>
         <text name="ads_field_filter_remove" text="Filter abschrauben"/>
         <text name="ads_field_filter_install" text="Filter montieren"/>
+        <text name="ads_field_filter_remove_first" text="Der Filter muss zuerst mit der Filterzange ausgebaut werden"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Dieser Filter passt nicht zu diesem Fahrzeug"/>
         <text name="ads_engine_start_missing_filter" text="Motorstart nicht möglich. Es fehlt: %s."/>
         <text name="ads_service_point_unavailable" text="Dieser Wartungspunkt ist nicht mehr verfügbar."/>
 
@@ -2403,6 +2410,8 @@
         <text name="ads_spec_workshop_mobile" text="Mobil"/>
         <text name="ads_inspection_call_mobile_service" text="Mobilen Service rufen"/>
         <text name="ads_spec_workshop_player" text="Selbst reparieren"/>
+        <text name="ads_wrench_overview" text="Übersicht"/>
+        <text name="ads_wrench_choose_work" text="Arbeit wählen"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Diese Software oder Einstellung ist bereits installiert."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Diese Arbeit ist für dieses Fahrzeug nicht verfügbar."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Kein elektronisches Motorsteuergerät: Ein mechanisch geregelter Motor hat keine Software, die sich umprogrammieren lässt."/>

@@ -6199,6 +6199,7 @@ function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
         local merged = mergeZoneSnapshot(previous, result)
         entry.inspectionSnapshot = serializeInspectionSnapshot(merged)
         entry.conditionData.activeBreakdowns = merged.breakdowns
+        entry.conditionData.components = merged.components or {}
         if ADS_LogEntrySyncEvent ~= nil then
             ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
         end
@@ -6222,7 +6223,13 @@ function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
         return nil
     end
     entry.location = AdvancedDamageSystem.WORKSHOP.PLAYER
-    entry.conditionData.activeBreakdowns = result.breakdowns
+    -- The record keeps the readings of its scope only. Its whole-vehicle fields
+    -- (effects, battery) stay as the generic log snapshot made them; the log
+    -- window does not show them for a zone record (resolveHistoricalEntry).
+    local conditionData = entry.conditionData
+    conditionData.activeBreakdowns = result.breakdowns
+    conditionData.components = result.components or {}
+    conditionData.consumables = {}
     entry.isVisible = true
     if ADS_LogEntrySyncEvent ~= nil then
         ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)

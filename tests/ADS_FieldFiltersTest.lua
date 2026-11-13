@@ -115,10 +115,18 @@ equal(dropped, pliers, "pliers are put down")
 equal(removed, key, "removal broadcast")
 equal(parts.getMissingFieldFilter(vehicle), key, "engine sees missing filter")
 equal(installed.installed, false, "slot is empty")
+equal(parts.getVisualConditionKey(key, installed), "ads_inspection_status_dismantled",
+    "inspection window shows the removed filter as dismantled")
 equal(filter.state.tier, "PREMIUM", "removed filter retains quality")
 equal(filter.state.resource, 0.64, "removed filter retains condition")
 equal(#field.getPointKeys(tool), 1, "handheld filter has one point")
 equal(field.getPointKeys(tool)[1], key, "handheld filter only matches its own slot")
+installed.installed = true
+assert(field.getPointOffset(vehicle, key, tool) ~= nil, "a fitted slot still shows the held filter's point")
+equal(field.getPointBlockKey(vehicle, player, key, tool), "ads_field_filter_remove_first",
+    "a fitted slot asks to remove the old filter with the pliers")
+installed.installed = false
+equal(field.getPointBlockKey(vehicle, player, key, tool), nil, "an empty slot takes the held filter")
 
 local performanceFile = assert(io.open("scripts/core/ADS_VehiclePerformance.lua", "r"))
 local source = performanceFile:read("*a")
@@ -137,7 +145,9 @@ equal(nativeCalls, 0, "engine must not start with a missing filter")
 equal(warning, "Missing: ads_ws_consumable_oil_filter", "warning identifies the missing filter")
 
 vehicle.model = "other.xml"
-equal(field.getPointOffset(vehicle, key, tool), nil, "wrong model cannot use filter")
+assert(field.getPointOffset(vehicle, key, tool) ~= nil, "another model still shows the held filter's point")
+equal(field.getPointBlockKey(vehicle, player, key, tool), "ads_field_filter_wrong_vehicle",
+    "wrong model cannot use filter")
 vehicle.model = "tractor.xml"
 tool.firstPersonNode, tool.i3dMappings = 4, {filterGrip = 3}
 I3DUtil = {indexToObject = function(_, name, mappings) return mappings[name] end}

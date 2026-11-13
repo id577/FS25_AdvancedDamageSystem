@@ -2,6 +2,9 @@
 -- Required fill types and per-item dependencies come from their XML files;
 -- failed registrations block only purchases that need the missing material.
 -- Container-specific hand proxies keep the same server-owned grip/pour state.
+-- Spare parts boxes of any size and single grease cartridges are carried in
+-- the same firm grip; their proxies only have a carry node, and the client
+-- copies the held item's own visuals there (applyCarryVisuals).
 -- Loose canisters join the shared dealer handover registry through their
 -- service-material lifecycle; retail/resale volume and quality share one price rule.
 -- The mod's store category inherits the native pallets category type once it
@@ -489,6 +492,15 @@ function M.isAirGunItem(vehicle)
         and string.lower(vehicle.configFileName):gsub("\\", "/") == AIR_GUN_ITEM_FILENAME
 end
 
+--- A single grease cartridge of this mod (greaseCartridge.xml); boxes of cartridges are not.
+function M.isGreaseCartridgeItem(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.customEnvironment ~= MOD_NAME then return false end
+    local definition = getShopItemDefinition(vehicle.configFileName)
+    return definition ~= nil and definition.greaseCartridge == true and definition.cartridgeCount == 1
+end
+
+M.CARTRIDGE_HAND_FILENAME = MOD_DIRECTORY .. "objects/greaseCartridge/greaseCartridgeHand.xml"
+
 --- Standalone icon for the physical tool in the storage menus.
 function M.getToolItemIcon(vehicle)
     local definition = getToolItemDefinition(vehicle)
@@ -550,10 +562,11 @@ function M.isCaseToolHandTool(handTool)
 end
 
 --- Objects that can be taken into a firm grip: ADS canisters, single
---- consumable parts and tool items.
+--- consumable parts, filters and parts boxes, single grease cartridges and tool items.
 function M.isGrippable(vehicle)
     return M.isCanister(vehicle)
         or M.isToolItem(vehicle)
+        or M.isGreaseCartridgeItem(vehicle)
         or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isGrippable(vehicle))
         or (ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isGrippable(vehicle))
 end
@@ -568,8 +581,12 @@ function M.getHandToolFilenameFor(vehicle)
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
         return ADS_ConsumablePack.getHandToolFilename(vehicle)
     end
-    if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isLooseFilter(vehicle) then
-        return ADS_SparePartsBox.FILTER_HAND_FILENAME
+    local boxHand = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.getHandToolFilename(vehicle) or nil
+    if boxHand ~= nil then
+        return boxHand
+    end
+    if M.isGreaseCartridgeItem(vehicle) then
+        return M.CARTRIDGE_HAND_FILENAME
     end
     local toolItem = getToolItemDefinition(vehicle)
     if toolItem ~= nil then
@@ -581,6 +598,44 @@ function M.getHandToolFilenameFor(vehicle)
         return MOD_DIRECTORY .. canisterItem.handTool
     end
     return M.HAND_TOOL_FILENAME
+end
+
+--- Client: show the held item under a carry proxy's grip node (parts box or cartridge).
+--- The proxy has no model of its own; the copy follows the item's current look.
+function M.applyCarryVisuals(item, handTool, gripNode)
+    if handTool == nil or not handTool.isClient or item == nil or item.isDeleted then return end
+    if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(item) then
+        ADS_SparePartsBox.applyCarryVisuals(item, handTool, gripNode)
+        return
+    end
+    if not M.isGreaseCartridgeItem(item) or handTool.adsCarryVisual ~= nil
+        or item.i3dMappings == nil or item.i3dMappings.visual == nil then return end
+    local visual = I3DUtil.indexToObject(item.components, "visual", item.i3dMappings)
+    if visual == nil or visual == 0 then return end
+    local pose = ADS_Config.HAND_TOOLS.GREASE_CARTRIDGE_HAND or {}
+    local offset, rotation = pose.OFFSET or {0, 0, 0}, pose.ROTATION or {0, 0, 0}
+    local root = createTransformGroup("heldCartridge")
+    link(gripNode, root)
+    setTranslation(root, offset[1], offset[2], offset[3])
+    setRotation(root, math.rad(rotation[1]), math.rad(rotation[2]), math.rad(rotation[3]))
+    -- The visual group keeps the tube of the cartridge's grease type visible, the others hidden.
+    local copy = clone(visual, false, false, false)
+    if copy ~= nil and copy ~= 0 then
+        link(root, copy)
+        setTranslation(copy, 0, 0, 0)
+        setVisibility(copy, true)
+    end
+    handTool.adsCarryVisual = root
+end
+
+function M.clearCarryVisuals(item, handTool)
+    if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(item) then
+        ADS_SparePartsBox.clearCarryVisuals(item, handTool)
+    end
+    if handTool ~= nil and handTool.adsCarryVisual ~= nil then
+        if entityExists(handTool.adsCarryVisual) then delete(handTool.adsCarryVisual) end
+        handTool.adsCarryVisual = nil
+    end
 end
 
 --- Input texts: canisters keep their own wording, parts and tools use a neutral one.
@@ -2790,6 +2845,8 @@ end
 function M:onLoadFinished(savegame)
     local spec = self[MATERIAL_SPEC]
     if ADS_OilBarrels ~= nil and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG
+        and not (ADS_ObjectStorage ~= nil and ADS_ObjectStorage.isDisplayCopy ~= nil
+            and ADS_ObjectStorage.isDisplayCopy(self))
         and ADS_Canisters.isCanister(self) then
         ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
     end

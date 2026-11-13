@@ -146,7 +146,10 @@ local INTERNAL_FILTER_TOOLTIP = {
     tierType = "internalFilter",
     serviceKey = "ads_inspection_tip_service_internalFilter",
     noteKey = "ads_inspection_tip_internalFilter_note",
-    states = {{"ads_inspection_status_requires_disassembly", "ads_inspection_tip_filter_disassembly"}}
+    states = {
+        {"ads_inspection_status_requires_disassembly", "ads_inspection_tip_filter_disassembly"},
+        {"ads_inspection_status_dismantled", "ads_inspection_tip_internalFilter_dismantled"}
+    }
 }
 local BATTERY_TOOLTIP = {
     stateIntro = "ads_inspection_tip_intro_battery_states",
@@ -509,12 +512,11 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
     elseif kind == "maintenanceStates" and part ~= nil then
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_filter_states_intro"))
         table.insert(paragraphs, "")
+        -- Every filter can be removed: the air filter by hand, the others with the filter pliers.
         for _, statusKind in ipairs(MAINTENANCE_FILTER_STATUSES) do
-            if statusKind ~= "dismantled" or part == AIR_FILTER_TOOLTIP then
-                local color, label = getStatusColor(statusKind)
-                table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_ws_tip_filter_state_" .. statusKind))
-                paragraphLabels[#paragraphs] = {text = label, color = color}
-            end
+            local color, label = getStatusColor(statusKind)
+            table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_ws_tip_filter_state_" .. statusKind))
+            paragraphLabels[#paragraphs] = {text = label, color = color}
         end
         table.insert(paragraphs, "")
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_filter_effect_" .. row.consumableKey))

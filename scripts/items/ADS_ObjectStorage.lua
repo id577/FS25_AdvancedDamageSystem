@@ -2,15 +2,23 @@
 --                     ITEM OBJECT STORAGE
 -- ==========================================================
 -- Vanilla pallet storage retains fill units and configurations, but not
--- specialization save data. Keep one server-only XML snapshot on each
--- stored ADS item, using the existing specialization writers and readers:
--- parts identity/condition, battery/filter state, counts and material cost.
+-- specialization save data. Keep one XML snapshot on each stored ADS item,
+-- using the existing specialization writers and readers: parts
+-- identity/condition, battery/filter state, counts and material cost.
 -- Stock fill-based items (grease, fluids and tools) keep their native path.
 -- Snapshots contain only ADS specialization nodes, never scene positions,
 -- farm ownership or network/holder ids. Native storage still owns spawning.
--- Shelf display copies keep vanilla preview behavior. Actual withdrawals
--- restore state before initialization and use the existing vehicle streams;
--- the native storage network format is unchanged.
+-- Grouping: equal-looking items (same XML, fill and configurations) are one
+-- storage entry only when their snapshots match too, so parts of different
+-- vehicles, tiers or condition and packs with different counts stay apart
+-- and the withdrawal dialog issues exactly what the entry shows.
+-- Shelf display copies load the entry's snapshot as well, marked as display
+-- (isDisplayCopy): they look like the stored item but never become usable
+-- items (readers keep them out of handover and use). Actual withdrawals
+-- restore state before initialization and use the existing vehicle streams.
+-- Network: the stored object stream (storage entries for clients, which
+-- spawn their own display copies) carries the snapshot after the native
+-- data; both sides run the same mod version.
 
 ADS_ObjectStorage = ADS_ObjectStorage or {}
 local M = ADS_ObjectStorage
@@ -20,6 +28,9 @@ local SPEC_PREFIX = MOD_NAME .. "."
 local VEHICLE_KEY = "vehicles.vehicle(0)"
 local SAVE_SUFFIX = "." .. MOD_NAME .. ".adsObjectStorage#state"
 local LOAD_PARAMETER = "adsObjectStorageState"
+-- Stream strings are length-limited; a larger snapshot is not sent (the
+-- client display then falls back to the native preview).
+local MAX_STREAM_STATE_LENGTH = 60000
 local unpackValues = unpack or table.unpack
 local loadingSnapshot
 local installed = false
@@ -78,6 +89,7 @@ function M.getSavegame(vehicle, savegame)
     if snapshot == nil or normalizeFilename(vehicle.configFileName) ~= snapshot.filename then
         return savegame
     end
+    vehicle.adsObjectStorageDisplay = snapshot.isDisplay == true
     if vehicle.adsObjectStorageSavegame == nil then
         local handle = loadXMLFileFromMemory("adsStoredItem", snapshot.state)
         assert(handle ~= nil and handle ~= 0, "ADS: could not restore stored item state")
@@ -85,6 +97,11 @@ function M.getSavegame(vehicle, savegame)
         vehicle.adsObjectStorageSavegame = {xmlFile = xmlFile, key = VEHICLE_KEY}
     end
     return vehicle.adsObjectStorageSavegame
+end
+
+-- Shelf display copy of a stored item: shows the stored state, never usable.
+function M.isDisplayCopy(vehicle)
+    return vehicle ~= nil and vehicle.adsObjectStorageDisplay == true
 end
 
 local function releaseSavegame(vehicle)
@@ -144,6 +161,44 @@ local function removeFromStorage(object, original, ...)
     return unpackValues(results, 2, results.n)
 end
 
+-- Native identity first; ADS items additionally need the same snapshot
+-- (nil == nil keeps legacy and foreign items grouped as before).
+local function getIsIdentical(object, original, other, ...)
+    if not original(object, other, ...) then return false end
+    return other == nil or object.adsItemState == other.adsItemState
+end
+
+-- Display copies are constructed synchronously like withdrawals, loaded later.
+local function spawnVisualObjects(object, original, ...)
+    if object.adsItemState == nil then return original(object, ...) end
+    local previous = loadingSnapshot
+    loadingSnapshot = {state = object.adsItemState, filename = normalizeFilename(object:getXMLFilename()),
+        isDisplay = true}
+    local results = pack(pcall(original, object, ...))
+    loadingSnapshot = previous
+    if not results[1] then error(results[2], 0) end
+    return unpackValues(results, 2, results.n)
+end
+
+local function writeStream(object, original, streamId, connection, ...)
+    local results = pack(original(object, streamId, connection, ...))
+    local state = object.adsItemState
+    local send = type(state) == "string" and #state <= MAX_STREAM_STATE_LENGTH
+    streamWriteBool(streamId, send)
+    if send then streamWriteString(streamId, state) end
+    return unpackValues(results, 1, results.n)
+end
+
+local function readStream(original, streamId, connection, ...)
+    local results = pack(original(streamId, connection, ...))
+    local state = streamReadBool(streamId) and streamReadString(streamId) or nil
+    local object = results[1]
+    if type(object) == "table" and state ~= nil and state ~= "" then
+        object.adsItemState = state
+    end
+    return unpackValues(results, 1, results.n)
+end
+
 function M.installHooks()
     if installed then return true end
     local classes = PlaceableObjectStorage ~= nil and PlaceableObjectStorage.ABSTRACT_OBJECTS_BY_CLASS_NAME or nil
@@ -157,6 +212,18 @@ function M.installHooks()
     objectClass.saveToXMLFile = Utils.overwrittenFunction(objectClass.saveToXMLFile, saveToXMLFile)
     objectClass.loadFromXMLFile = Utils.overwrittenFunction(objectClass.loadFromXMLFile, loadFromXMLFile)
     objectClass.removeFromStorage = Utils.overwrittenFunction(objectClass.removeFromStorage, removeFromStorage)
+    if objectClass.getIsIdentical ~= nil then
+        objectClass.getIsIdentical = Utils.overwrittenFunction(objectClass.getIsIdentical, getIsIdentical)
+    end
+    if objectClass.spawnVisualObjects ~= nil then
+        objectClass.spawnVisualObjects = Utils.overwrittenFunction(objectClass.spawnVisualObjects, spawnVisualObjects)
+    end
+    -- Both stream sides or neither: a one-sided hook would desync the packet.
+    if objectClass.writeStream ~= nil and objectClass.readStream ~= nil then
+        objectClass.writeStream = Utils.overwrittenFunction(objectClass.writeStream, writeStream)
+        local originalRead = objectClass.readStream
+        objectClass.readStream = function(...) return readStream(originalRead, ...) end
+    end
 
     local originalNew = VehicleLoadingData.new
     VehicleLoadingData.new = function(...)

@@ -535,7 +535,10 @@ function ADS_ConsumablePack:onLoadFinished(savegame)
     ADS_ConsumablePack.applyConfiguration(self)
     -- From here on the compound body is live in physics.
     self[SPEC].compoundLocked = true
-    if self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
+    -- Shop previews and storage shelf display copies are never usable stock.
+    if self.propertyState ~= VehiclePropertyState.SHOP_CONFIG
+        and not (ADS_ObjectStorage ~= nil and ADS_ObjectStorage.isDisplayCopy ~= nil
+            and ADS_ObjectStorage.isDisplayCopy(self)) then
         ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
     end
 end

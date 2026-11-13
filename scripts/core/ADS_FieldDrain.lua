@@ -64,6 +64,26 @@ end
 --                      SERVER FLOW
 -- ==========================================================
 
+--- Where the stream of this drain would go if the plug were opened now: "spill" (no drain
+--- cart under the outlet), "noRoom" (the cart cannot hold what is left in the system) or
+--- "cart". Also returns the liters to drain and the cart's free room. Nil when the system
+--- is empty or the point has no outlet. Client-safe: it reads only synced levels.
+function M.getCatchForecast(vehicle, key)
+    if vehicle == nil or vehicle.isDeleted or ADS_ServicePoints.getDrainOutletOffset == nil then return nil end
+    local outlet = ADS_ServicePoints.getDrainOutletOffset(vehicle, key)
+    if outlet == nil then return nil end
+    local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, key)
+    local liters = (capacity or 0) * (level or 0)
+    if liters < 0.05 then return nil end
+    local x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, outlet)
+    if x == nil then return nil end
+    local cart = ADS_OilDrainCart ~= nil and ADS_OilDrainCart.findStreamReceiver(x, y, z, getConfig().MAX_DROP_METERS) or nil
+    if cart == nil then return "spill", liters, 0 end
+    local room = ADS_OilDrainCart.getStreamRoom(cart, key)
+    if room + 0.05 < liters then return "noRoom", liters, room end
+    return "cart", liters, room
+end
+
 local function syncFlow(vehicle, flow, active)
     local token = active and flow.serial or -flow.serial
     if g_client ~= nil then M.receive(vehicle, flow.key, flow.spilled, token, flow.cartDrop) end

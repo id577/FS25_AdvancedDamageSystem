@@ -7,8 +7,8 @@
 --
 -- Only small service items fit: a 10 l canister, any filter (loose oil, fuel
 -- and hydraulic filters, the air filter), a battery, a small (S) spare parts
--- box, a grease gun, jumper cables and the case tools (impact wrench,
--- ratchet, filter pliers and battery tester). Capacity follows the
+-- box, a single grease cartridge, a grease gun, jumper cables and the case
+-- tools (impact wrench, ratchet, filter pliers and battery tester). Capacity follows the
 -- vehicle's consumable size grade (VEHICLE_TOOL_BOX.SLOTS_BY_GRADE); every
 -- slot holds one item.
 --
@@ -26,8 +26,9 @@
 --
 -- Storing from the bare hands: the owning client lets go of the item first
 -- and names it in the request, since only that client can end its hand joint.
--- Taking: grippable items go straight into the firm grip; a parts box is put
--- in front of the player and picked up with the bare hands.
+-- Taking: grippable items (parts boxes and cartridges included) go straight
+-- into the firm grip; anything else is put in front of the player and picked
+-- up with the bare hands.
 -- Clients receive the slots as object ids (ADS_VehicleToolBoxEvent STATE)
 -- and park those items locally, which also covers players joining later.
 
@@ -42,6 +43,7 @@ M.KIND = {
     FILTER = "filter",
     BATTERY = "battery",
     PARTS_BOX = "partsBox",
+    CARTRIDGE = "cartridge",
     GREASE_GUN = "greaseGun",
     TOOL = "tool"
 }
@@ -74,6 +76,7 @@ function M.getFeedbackTextKey(code)
 end
 
 local GREASE_GUN_XML = "objects/greaseGun/greaseGunItem.xml"
+local CARTRIDGE_ICON = "images/icons/service/radial/greaseCartridge.dds"
 local ICON_CONSUMABLES = "images/icons/service/consumables/"
 local ICON_COMPONENTS = "images/icons/service/components/"
 local ICON_PART_FALLBACK = "images/icons/workshop/workshop_part_replacement.dds"
@@ -175,6 +178,10 @@ local function isSmallBox(state)
         and (tonumber(state.length) or math.huge) <= small.length + margin
 end
 
+local function isCartridge(item)
+    return ADS_Canisters.isGreaseCartridgeItem ~= nil and ADS_Canisters.isGreaseCartridgeItem(item)
+end
+
 local function isGreaseGun(item)
     local filename = item.configFileName
     return ADS_Canisters.isToolItem(item) and filename ~= nil
@@ -204,6 +211,9 @@ function M.getItemKind(item)
             return M.KIND.PARTS_BOX
         end
         return nil, M.FEEDBACK.NOT_ALLOWED
+    end
+    if isCartridge(item) then
+        return M.KIND.CARTRIDGE
     end
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isGrippable(item) then
         local partState = ADS_ConsumablePack.getPartState(item)
@@ -343,7 +353,7 @@ function M.getItemLabel(item)
         return string.format(getText("ads_vehicle_toolbox_canister"), title,
             g_i18n:formatVolume(level or 0, 1), g_i18n:formatVolume(capacity or 0, 0))
     end
-    if isGreaseGun(item) then
+    if isGreaseGun(item) or isCartridge(item) then
         local grams = item.getFillUnitFillLevel ~= nil and item:getFillUnitFillLevel(1) or 0
         local amount = string.format(getText("ads_activity_source_grams"), math.floor(grams + 0.5))
         local fillTypeName = g_fillTypeManager:getFillTypeNameByIndex(item:getFillUnitFillType(1))
@@ -377,6 +387,9 @@ function M.getItemIcon(item)
     end
     if isGreaseGun(item) then
         return { caseTile = 4 }
+    end
+    if isCartridge(item) then
+        return { icon = iconIfExists(CARTRIDGE_ICON) or ICON_PART_FALLBACK }
     end
     local caseSlot = ADS_Canisters.getCaseToolSlot(item)
     if caseSlot ~= nil and caseSlot <= #ADS_Canisters.CASE_TOOL_ITEMS then

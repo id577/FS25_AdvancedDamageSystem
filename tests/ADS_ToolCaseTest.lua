@@ -586,4 +586,21 @@ storage.update(0)
 assert(storage.getSlots(tractor)[1] == cables, "the saved slot resolves to the original cables")
 assert(storage.requestServer(tractor, player, 1) and player.held == cables.proxy)
 
+-- A single grease cartridge fits both tool boxes and comes back into the firm grip.
+local cartridge = {uniqueId = "10", rootNode = 110, getFullName = function() return "Grease cartridge" end,
+    getOwnerFarmId = function() return 1 end, getFillUnitFillLevel = function() return 400 end,
+    getFillUnitFillType = function() return 91 end}
+cartridge.proxy = {typeName = "ADS_TEST.adsPartHand", getCanisterVehicle = function() return cartridge end}
+items[10] = cartridge
+ADS_Canisters.isGreaseCartridgeItem = function(item) return item == cartridge end
+assert(storage.getItemKind(cartridge) == storage.KIND.CARTRIDGE, "a single cartridge is a tool box item")
+player.held = cartridge.proxy
+assert(storage.requestServer(tractor, player, storage.ACTION_STORE) and storage.getSlots(tractor)[1] == cartridge,
+    "the vehicle tool box takes a cartridge")
+assert(storage.getMenuOptions(tractor, player)[1].icon == "images/icons/service/radial/greaseCartridge.dds",
+    "the cartridge has its own icon")
+assert(storage.requestServer(tractor, player, 1) and player.held == cartridge.proxy, "the cartridge returns to the grip")
+assert(M.getReturnChoice(case, player) == M.ACTION.STORE, "the case offers to take the cartridge")
+assert(M.requestServer(case, player, M.ACTION.STORE) and player.held == nil, "the case takes a cartridge")
+
 print("ADS_ToolCaseTest: passed")

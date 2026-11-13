@@ -296,6 +296,23 @@ ADS_FieldDrain.updateServer(config.MAX_DURATION_MS)
 assert(level == 0 and math.abs(snapshots[#snapshots][2] - 17) < 0.000001 and snapshots[#snapshots][4] == 0,
     "moving the cart away sends all subsequent oil to the floor")
 
+-- The ratchet plaque's forecast: ground, a cart that is too small, or a cart that takes it all.
+ADS_OilDrainCart.getStreamRoom = function(receiver, fluid)
+    assert(receiver == cart and fluid == key)
+    return room
+end
+assert(ADS_FieldDrain.getCatchForecast(vehicle, key) == nil, "an empty circuit forecasts nothing")
+level = 1
+local forecast, forecastLiters = ADS_FieldDrain.getCatchForecast(vehicle, key)
+assert(forecast == "spill" and math.abs(forecastLiters - 20) < 0.000001, "no cart under the outlet: spill")
+hasReceiver, room = true, 5
+local forecastRoom
+forecast, forecastLiters, forecastRoom = ADS_FieldDrain.getCatchForecast(vehicle, key)
+assert(forecast == "noRoom" and forecastRoom == 5, "a cart with 5 l free cannot take 20 l")
+room = 20
+assert(ADS_FieldDrain.getCatchForecast(vehicle, key) == "cart", "a cart with room takes everything")
+hasReceiver = false
+
 ADS_OilDrainCart = nil
 position[1][2], level = 0.5, 1
 local outlet = ADS_ServicePoints.getDrainOutletOffset(vehicle, key)
