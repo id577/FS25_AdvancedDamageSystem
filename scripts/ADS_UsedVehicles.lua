@@ -12,6 +12,8 @@ local M = ADS_UsedVehicles
 -- work order at any workshop. Every other procedure and all hands-on work
 -- (fluids, grease, parts, blowing out, charging) stay refused. Sale access is
 -- queried from UEY inventory so purchasing immediately unlocks normal service.
+-- Other mods that sell vehicles get the same rules for their listings by
+-- registering a seller (M.registerSeller).
 -- The listed vehicle belongs to the yard (farm 0), so the farm that orders
 -- the inspection is its customer: it pays, the workshop serves it and it gets
 -- the notifications (M.getCustomerFarmId, ADS_Workshop.getServiceFarmId).
@@ -155,6 +157,67 @@ local function log_dbg(...)
 end
 
 -- ==========================================================
+--                     REGISTERED SELLERS
+-- ==========================================================
+--
+-- Another mod that sells vehicles it keeps on the map (an auction, a dealer
+-- lot) registers a seller, so its listings get the same treatment as a live
+-- UEY listing: any farm may inspect them, nothing else is allowed, and the
+-- farm that orders the inspection is the customer. The seller answers live,
+-- as UEY's inventory does, so a sold vehicle is serviceable at once and ADS
+-- needs no word of the sale.
+--
+--     ADS_UsedVehicles.registerSeller("myMod", function(vehicle)
+--         return myListings[vehicle] ~= nil
+--     end)
+--     ADS_UsedVehicles.unregisterSeller("myMod")
+--
+-- isListed(vehicle) returns true only while the vehicle is listed, and gives
+-- the same answer on the server and on every client (client UI asks too). It
+-- is asked often, so it must be a cheap lookup.
+
+-- id -> isListed, and the ids in registration order so every machine asks
+-- in the same order.
+local sellers = {}
+local sellerOrder = {}
+
+--- Registers (or replaces) a seller. Returns true, or false and a reason.
+function M.registerSeller(id, isListed)
+    if type(id) ~= "string" or id == "" or type(isListed) ~= "function" then
+        return false, "invalidSeller"
+    end
+    if sellers[id] == nil then
+        sellerOrder[#sellerOrder + 1] = id
+    end
+    sellers[id] = isListed
+    return true
+end
+
+--- Removes a seller. Returns whether it was registered.
+function M.unregisterSeller(id)
+    if id == nil or sellers[id] == nil then
+        return false
+    end
+    sellers[id] = nil
+    for index, sellerId in ipairs(sellerOrder) do
+        if sellerId == id then
+            table.remove(sellerOrder, index)
+            break
+        end
+    end
+    return true
+end
+
+local function isListedBySeller(vehicle)
+    for _, id in ipairs(sellerOrder) do
+        if sellers[id](vehicle) == true then
+            return true
+        end
+    end
+    return false
+end
+
+-- ==========================================================
 --                        LOOKUPS
 -- ==========================================================
 
@@ -173,9 +236,13 @@ function M.getUEYItem(vehicle)
 end
 
 --- UEYItem records provenance and survives a purchase. Only the live yard
---- inventory determines whether the seller still owns the vehicle.
+--- inventory, or a registered seller's own listings, determines whether the
+--- seller still owns the vehicle.
 function M.isVehicleForSale(vehicle)
-    return M.getUEYItem(vehicle) ~= nil
+    if vehicle == nil then
+        return false
+    end
+    return M.getUEYItem(vehicle) ~= nil or isListedBySeller(vehicle)
 end
 
 --- Client feedback for a refused service action; inspections stay available.
