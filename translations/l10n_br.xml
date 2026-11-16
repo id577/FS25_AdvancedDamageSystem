@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="AGORA"/>
         <text name="ads_ws_overview_data_ago" text="há %s"/>
         <text name="ads_ws_inspection_button" text="Inspeção"/>
+        <text name="ads_ws_self_inspection_help" text="A inspeção por conta própria é feita junto ao veículo, não nesta janela.&#10;&#10;1. Desligue o motor e pegue a chave de impacto.&#10;2. Mire no marcador do veículo: a roda da chave de impacto se abre.&#10;3. Escolha a profundidade da inspeção (Botão esq.): &quot;Visual&quot;, &quot;Padrão&quot; ou &quot;Diagnóstico completo&quot;. O &quot;Diagnóstico completo&quot; exige uma bancada de diagnóstico na sua própria oficina.&#10;4. Pontos de inspeção e zonas de componentes aparecem no veículo. Mire em uma zona e pressione Botão esq.: seus componentes são verificados um a um. Cada resultado é salvo na hora, então você pode se afastar e continuar depois.&#10;5. Fluidos, filtros, bateria e pontos de lubrificação são verificados nos próprios pontos, como na inspeção manual antes do turno.&#10;&#10;Os resultados aparecerão nesta janela."/>
         <text name="ads_ws_data_warning" text="Atenção! Os dados foram confirmados há %s. Repita a inspeção para os atualizar."/>
         <text name="ads_ws_status_overline" text="Status dos dados"/>
         <text name="ads_ws_status_outdated_title" text="Dados desatualizados"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador e entradas de ar obstruídos"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as entradas de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não consegue dissipar o calor com eficiência, e entradas de ar obstruídas podem restringir o fluxo de ar para o motor. Isso reduz a potência e aumenta o consumo de combustível.&#10;&#10;Você pode limpá-los em uma estação de lavagem ou com a pistola do compressor de ar da loja.&#10;&#10;Você pode verificar o estado do radiador e das entradas de ar pela inspeção: segure a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as entradas de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não consegue dissipar o calor com eficiência, e entradas de ar obstruídas podem restringir o fluxo de ar para o motor. Isso reduz a potência e aumenta o consumo de combustível.&#10;&#10;Você pode limpá-los em uma estação de lavagem ou com a pistola do compressor de ar da loja. A estação de serviço móvel também tem uma pistola de ar.&#10;&#10;Você pode verificar o estado do radiador e das entradas de ar pela inspeção: segure a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificação necessária em breve"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Seu %s logo precisará de lubrificação.&#10;&#10;No ADS, o nível de lubrificação de vários componentes diminui com o tempo, especialmente quando o componente em questão é muito usado e em tempo chuvoso.&#10;&#10;Compre uma Pistola de graxa na loja e lubrifique sua máquina regularmente.&#10;&#10;Você pode verificar o nível de lubrificação pela inspeção: segure a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificação urgente necessária"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Maleta portátil com oito espaços para ferramentas e itens de manutenção"/>
         <text name="ads_field_service_skid_name" text="Estação móvel de serviço ADS"/>
-        <text name="ads_field_service_skid_function" text="Estação de serviço portátil com pontos de amarração para transporte"/>
+        <text name="ads_field_service_skid_function" text="Estação portátil para completar fluidos, abastecer com diesel, limpar com ar e carregar baterias. Pode ser presa com cintas para transporte."/>
         <text name="ads_field_service_skid_locker_store" text="Guardar no armário da estação (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Conteúdo"/>
         <text name="ads_tool_case_empty" text="Vazia"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="Longe demais da caixa de ferramentas! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Os cabos são curtos demais! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Muito longe do carregador (máximo %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="Pistola de óleo do motor"/>
+        <text name="ads_skid_gun_utto" text="Pistola de óleo UTTO"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="Pistola de óleo hidráulico"/>
+        <text name="ads_skid_gun_coolant" text="Pistola de líquido de arrefecimento"/>
+        <text name="ads_skid_gun_diesel" text="Bico de abastecimento de diesel"/>
+        <text name="ads_skid_gun_tank_empty" text="O tanque da estação está vazio"/>
+        <text name="ads_skid_gun_refuel" text="Abastecer"/>
+        <text name="ads_skid_gun_refueling" text="Abastecendo…"/>
         <text name="ads_oil_gun_name" text="Pistola de abastecimento"/>
         <text name="ads_oil_gun_range_warning" text="A mangueira é curta demais! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Tambor de óleo do motor"/>

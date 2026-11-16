@@ -38,6 +38,7 @@ local adsCanisterHeldTool = nil
 local adsHandoverActionId = nil
 local adsCaseActionId = nil
 local adsCaseClickTime = nil
+local adsSkidPressPoint, adsSkidClickTime
 -- Holding R with the impact wrench opens the self-service window instead of
 -- starting the pre-shift inspection (ADS_PlayerWorkshop).
 local adsSelfRepairWrench = nil
@@ -134,6 +135,33 @@ end
 local function adsCaseOwnsPrimary(player)
     return player ~= nil and player == g_localPlayer
         and ((adsCaseClickTime ~= nil and adsCaseClickTime == g_time) or adsGetCaseChoice(player) ~= nil)
+end
+
+local function adsGetSkidPoint(player)
+    if player ~= nil and player == g_localPlayer and ADS_ServicePointHud ~= nil
+        and ADS_ServicePointHud.getSkidHolderPoints ~= nil then
+        local _, point = ADS_ServicePointHud.getSkidHolderPoints(player)
+        return point
+    end
+end
+
+local function adsOnSkidPrimary(player, inputValue)
+    if player == nil or player ~= g_localPlayer then return false end
+    if inputValue > 0 then
+        local point = adsGetSkidPoint(player)
+        adsSkidPressPoint = point ~= nil and not adsCaseOwnsPrimary(player) and point or nil
+        return adsSkidPressPoint ~= nil
+    end
+    local pressed = adsSkidPressPoint
+    if pressed == nil then return adsSkidClickTime ~= nil and adsSkidClickTime == g_time end
+    adsSkidPressPoint = nil
+    adsSkidClickTime = g_time
+    local point = adsGetSkidPoint(player)
+    if point ~= nil and point.holder == pressed.holder and point.take == pressed.take
+        and point.connected == pressed.connected then
+        ADS_FieldServiceSkid.activateHolderPoint(player, point)
+    end
+    return true
 end
 
 local function adsUpdateCaseAction(player)
@@ -426,6 +454,12 @@ local function adsUpdateHandsAction(player)
     if adsChargerHandTool == nil or adsChargerHandTool.isDeleted or not adsChargerHandTool:getIsHeld() then
         adsChargerActionId, adsChargerHandTool, adsChargerPressTarget = nil, nil, nil
         adsJackPressTarget = nil
+        return
+    end
+    local skidPoint = adsGetSkidPoint(player)
+    if skidPoint ~= nil or adsSkidPressPoint ~= nil then
+        g_inputBinding:setActionEventActive(adsChargerActionId, true)
+        if skidPoint ~= nil then g_inputBinding:setActionEventText(adsChargerActionId, skidPoint.title) end
         return
     end
     local tool, target
@@ -1183,6 +1217,7 @@ local function installHooks()
                 end
                 if handTool.spec_hands == nil then
                     local function onToolPrimary(target, name, value, ...)
+                        if adsOnSkidPrimary(handTool:getCarryingPlayer(), value) then return end
                         -- Let release callbacks finish any action started before the case was in focus.
                         if value <= 0 or not adsCaseOwnsPrimary(handTool:getCarryingPlayer()) then
                             return callback(target, name, value, ...)
@@ -1192,7 +1227,9 @@ local function installHooks()
                         triggerAlways, startActive, callbackState, ...)
                 end
                 local function onPrimary(hands, name, value, ...)
-                    if adsCaseOwnsPrimary(hands:getCarryingPlayer()) then
+                    local player = hands:getCarryingPlayer()
+                    if adsOnSkidPrimary(player, value) then return end
+                    if adsCaseOwnsPrimary(player) then
                         if value <= 0 then adsJackPressTarget, adsChargerPressTarget = nil, nil end
                         return
                     end

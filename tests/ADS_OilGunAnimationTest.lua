@@ -28,7 +28,7 @@ local player = { camera = { isFirstPerson = true } }
 g_localPlayer = player
 ADS_OilBarrels = {
     getGunTrolley = function() return nil end,
-    getTrolleyFluid = function() return nil, 0 end,
+    getGunFluid = function() return nil, 0 end,
     showMeter = function() end,
     updateGunPourClient = function() end,
     updateGunPourServer = function() end,

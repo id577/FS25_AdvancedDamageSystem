@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="TERAZ"/>
         <text name="ads_ws_overview_data_ago" text="%s temu"/>
         <text name="ads_ws_inspection_button" text="Przegląd"/>
+        <text name="ads_ws_self_inspection_help" text="Przegląd we własnym zakresie wykonuje się przy pojeździe, a nie w tym oknie.&#10;&#10;1. Wyłącz silnik i weź do ręki klucz udarowy.&#10;2. Wyceluj w znacznik pojazdu: rozwinie się koło klucza udarowego.&#10;3. Wybierz głębokość przeglądu (LPM): „oględziny wizualne”, „Standardowy” lub „Pełna inspekcja pod kątem wad”. Do opcji „Pełna inspekcja pod kątem wad” potrzebne jest stanowisko diagnostyczne we własnym warsztacie.&#10;4. Na pojeździe pojawią się punkty przeglądu i strefy podzespołów. Wyceluj w strefę i naciśnij LPM: jej podzespoły są sprawdzane po kolei. Każdy wynik zapisuje się od razu, więc możesz odejść i wrócić później.&#10;5. Płyny, filtry, akumulator i punkty smarowania sprawdza się w ich własnych punktach, tak jak przy ręcznym przeglądzie przed zmianą.&#10;&#10;Wyniki pojawią się w tym oknie."/>
         <text name="ads_ws_data_warning" text="Uwaga! Dane zostały potwierdzone %s temu. Powtórz przegląd, aby je zaktualizować."/>
         <text name="ads_ws_status_overline" text="Stan danych"/>
         <text name="ads_ws_status_outdated_title" text="Dane nieaktualne"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Zanieczyszczona chłodnica i dolot powietrza"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Wygląda na to, że chłodnica i wloty powietrza w Twoim pojeździe są mocno zabrudzone.&#10;&#10;Brudna chłodnica gorzej odprowadza ciepło, a zapchane wloty powietrza mogą ograniczać dopływ powietrza do silnika. To obniża moc i zwiększa zużycie paliwa.&#10;&#10;Możesz je wyczyścić na myjni lub pistoletem sprężarki powietrza dostępnej w sklepie.&#10;&#10;Stan chłodnicy i wlotów powietrza sprawdzisz przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Wygląda na to, że chłodnica i wloty powietrza w Twoim pojeździe są mocno zabrudzone.&#10;&#10;Brudna chłodnica gorzej odprowadza ciepło, a zapchane wloty powietrza mogą ograniczać dopływ powietrza do silnika. To obniża moc i zwiększa zużycie paliwa.&#10;&#10;Możesz je wyczyścić na myjni lub pistoletem sprężarki powietrza dostępnej w sklepie. Mobilna stacja serwisowa również ma pistolet do przedmuchiwania.&#10;&#10;Stan chłodnicy i wlotów powietrza sprawdzisz przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Wkrótce wymagane smarowanie"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Twój %s wkrótce będzie wymagał smarowania.&#10;&#10;W ADS poziom smarowania różnych podzespołów stopniowo spada, zwłaszcza gdy dany podzespół jest mocno eksploatowany i podczas deszczowej pogody.&#10;&#10;Kup w sklepie ręczną smarownicę i regularnie smaruj maszynę.&#10;&#10;Poziom smarowania możesz sprawdzić przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Wymagane pilne smarowanie"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Przenośna walizka z ośmioma uniwersalnymi miejscami na narzędzia i materiały serwisowe"/>
         <text name="ads_field_service_skid_name" text="Mobilna stacja serwisowa ADS"/>
-        <text name="ads_field_service_skid_function" text="Przenośna stacja serwisowa z punktami mocowania na czas transportu"/>
+        <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami."/>
         <text name="ads_field_service_skid_locker_store" text="Włóż do szafki stacji (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Wyposażenie"/>
         <text name="ads_tool_case_empty" text="Pusta"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="Za daleko od skrzynki narzędziowej! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Przewody są za krótkie! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Za daleko od ładowarki (maksymalnie %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="Pistolet do oleju silnikowego"/>
+        <text name="ads_skid_gun_utto" text="Pistolet do oleju UTTO"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="Pistolet do oleju hydraulicznego"/>
+        <text name="ads_skid_gun_coolant" text="Pistolet do płynu chłodzącego"/>
+        <text name="ads_skid_gun_diesel" text="Pistolet do tankowania oleju napędowego"/>
+        <text name="ads_skid_gun_tank_empty" text="Zbiornik stacji jest pusty"/>
+        <text name="ads_skid_gun_refuel" text="Zatankuj"/>
+        <text name="ads_skid_gun_refueling" text="Tankowanie…"/>
         <text name="ads_oil_gun_name" text="Pistolet dystrybucyjny"/>
         <text name="ads_oil_gun_range_warning" text="Wąż jest za krótki! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Beczka oleju silnikowego"/>

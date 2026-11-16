@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="NYNÍ"/>
         <text name="ads_ws_overview_data_ago" text="před %s"/>
         <text name="ads_ws_inspection_button" text="Prohlídka"/>
+        <text name="ads_ws_self_inspection_help" text="Prohlídka svépomocí se provádí u stroje, ne v tomto okně.&#10;&#10;1. Vypněte motor a vezměte do ruky rázový utahovák.&#10;2. Zamiřte na značku stroje: rozbalí se kolo rázového utahováku.&#10;3. Zvolte hloubku prohlídky (LTM): „Vizuální“, „Standardní“ nebo „Úplná defektoskopie“. Pro „Úplná defektoskopie“ je potřeba diagnostický stav ve vlastní dílně.&#10;4. Na stroji se objeví body prohlídky a zóny dílů. Zamiřte na zónu a stiskněte LTM: její díly se kontrolují postupně. Každý výsledek se uloží hned, takže můžete odejít a pokračovat později.&#10;5. Kapaliny, filtry, baterie a mazací body se kontrolují ve vlastních bodech, stejně jako při ruční prohlídce před směnou.&#10;&#10;Výsledky se zobrazí v tomto okně."/>
         <text name="ads_ws_data_warning" text="Pozor! Data byla naposledy potvrzena před %s. Opakujte prohlídku pro jejich aktualizaci."/>
         <text name="ads_ws_status_overline" text="Stav dat"/>
         <text name="ads_ws_status_outdated_title" text="Data jsou zastaralá"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Znečištění chladiče a sání"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to, že chladič a přívody vzduchu vašeho vozidla jsou silně zanesené.&#10;&#10;Špinavý chladič nemůže efektivně odvádět teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Můžete je vyčistit v myčce nebo ofukovací pistolí vzduchového kompresoru z obchodu.&#10;&#10;Stav chladiče a sání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to, že chladič a přívody vzduchu vašeho vozidla jsou silně zanesené.&#10;&#10;Špinavý chladič nemůže efektivně odvádět teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Můžete je vyčistit v myčce nebo ofukovací pistolí vzduchového kompresoru z obchodu. Ofukovací pistoli má také mobilní servisní stanice.&#10;&#10;Stav chladiče a sání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Brzy bude nutné promazání"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Vaše %s bude brzy potřebovat promazání.&#10;&#10;V ADS úroveň promazání různých dílů postupně klesá, zejména když je daný díl silně vytížený a v deštivém počasí.&#10;&#10;Kupte si v obchodě mazací pistoli a stroj pravidelně promažte.&#10;&#10;Stav promazání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Nezbytně nutné mazání"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Přenosný kufr s osmi univerzálními přihrádkami na nástroje a servisní potřeby"/>
         <text name="ads_field_service_skid_name" text="Mobilní servisní stanice ADS"/>
-        <text name="ads_field_service_skid_function" text="Přenosná servisní stanice s upevňovacími body pro přepravu"/>
+        <text name="ads_field_service_skid_function" text="Přenosná stanice pro doplňování kapalin, tankování nafty, čištění vzduchem a nabíjení akumulátorů. Při přepravě ji lze zajistit popruhy."/>
         <text name="ads_field_service_skid_locker_store" text="Uložit do skříňky stanice (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Výbava"/>
         <text name="ads_tool_case_empty" text="Prázdný"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="Příliš daleko od boxu na nářadí! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Kabely jsou příliš krátké! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Příliš daleko od nabíječky (maximálně %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="Pistole na motorový olej"/>
+        <text name="ads_skid_gun_utto" text="Pistole na olej UTTO"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="Pistole na hydraulický olej"/>
+        <text name="ads_skid_gun_coolant" text="Pistole na chladicí kapalinu"/>
+        <text name="ads_skid_gun_diesel" text="Tankovací pistole na naftu"/>
+        <text name="ads_skid_gun_tank_empty" text="Nádrž stanice je prázdná"/>
+        <text name="ads_skid_gun_refuel" text="Natankovat"/>
+        <text name="ads_skid_gun_refueling" text="Tankování…"/>
         <text name="ads_oil_gun_name" text="Výdejní pistole"/>
         <text name="ads_oil_gun_range_warning" text="Hadice je příliš krátká! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Sud s motorovým olejem"/>

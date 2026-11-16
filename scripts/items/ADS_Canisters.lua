@@ -2040,7 +2040,7 @@ function M.getHeldPourFluid(handTool)
             return spec.fillTypeIndex, spec.fillLevel
         end
     elseif ADS_OilBarrels ~= nil and ADS_OilBarrels.isGun ~= nil and ADS_OilBarrels.isGun(handTool) then
-        return ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(handTool))
+        return ADS_OilBarrels.getGunFluid(handTool)
     end
 end
 

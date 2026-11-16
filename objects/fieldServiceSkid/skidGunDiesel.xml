@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<handTool type="adsOilGun" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
-    <!-- ADS: dispensing gun of the ADS field service station. Spawned by the trolley's hand tool holder,
+<handTool type="adsSkidGunDiesel" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- ADS: dispensing gun of the ADS field service station. Spawned by the station's hand tool holder,
          tethered to it by the hose; never sold or saved on its own.
          pourPivot carries every visual part through the client pour animation. -->
     <storeData>
-        <name>$l10n_ads_oil_gun_name</name>
+        <name>$l10n_ads_skid_gun_diesel</name>
         <image>images/icons/mod/icon_ads.dds</image>
         <price>0</price>
         <lifetime>1000</lifetime>
@@ -18,7 +18,7 @@
     </storeData>
 
     <base canCrouch="true" runMultiplier="0" mustBeHeld="true" canBeSaved="false">
-        <typeDesc>$l10n_ads_oil_gun_name</typeDesc>
+        <typeDesc>$l10n_ads_skid_gun_diesel</typeDesc>
         <filename>objects/fieldServiceSkid/skidGunDiesel.i3d</filename>
         <graphics node="graphics" lockFirstPerson="true"/>
         <handNode node="handNode"/>

@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="지금"/>
         <text name="ads_ws_overview_data_ago" text="%s 전"/>
         <text name="ads_ws_inspection_button" text="점검"/>
+        <text name="ads_ws_self_inspection_help" text="직접 점검은 이 창이 아니라 차량 옆에서 진행합니다.&#10;&#10;1. 엔진을 끄고 임팩트 렌치를 손에 듭니다.&#10;2. 차량 마커를 조준하면 임팩트 렌치 휠이 펼쳐집니다.&#10;3. 점검 깊이를 선택합니다(좌클릭): &quot;육안&quot;, &quot;표준&quot; 또는 &quot;전체 정밀 검사&quot;. &quot;전체 정밀 검사&quot;에는 자체 정비소의 진단 벤치가 필요합니다.&#10;4. 차량에 점검 포인트와 부품 구역이 나타납니다. 구역을 조준하고 좌클릭하면 해당 부품을 차례로 점검합니다. 각 결과는 즉시 저장되므로 자리를 떠났다가 나중에 이어서 할 수 있습니다.&#10;5. 오일류, 필터, 배터리, 그리스 포인트는 수동 작업 전 점검과 마찬가지로 각자의 포인트에서 확인합니다.&#10;&#10;결과는 이 창에 표시됩니다."/>
         <text name="ads_ws_data_warning" text="주의! 데이터는 %s 전에 확인되었습니다. 점검을 다시 실행하여 갱신하세요."/>
         <text name="ads_ws_status_overline" text="데이터 상태"/>
         <text name="ads_ws_status_outdated_title" text="데이터가 오래됨"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="라디에이터 및 흡기구 오염"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 공기 압축기의 에어건으로 청소할 수 있습니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 공기 압축기의 에어건으로 청소할 수 있습니다. 이동식 정비 스테이션에도 에어건이 있습니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_lubrication_title" text="곧 윤활 필요"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s 차량은 곧 윤활이 필요합니다.&#10;&#10;ADS에서는 여러 부품의 윤활 수준이 시간이 지나면서 꾸준히 낮아지며, 특히 해당 부품을 혹독하게 사용하거나 비 오는 날씨에 더 빠르게 떨어집니다.&#10;&#10;상점에서 그리스 건을 구입해 기계를 정기적으로 윤활하세요.&#10;&#10;윤활 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="긴급 윤활 필요"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="공구와 정비 용품을 보관할 수 있는 범용 슬롯 8개가 달린 휴대용 공구함"/>
         <text name="ads_field_service_skid_name" text="ADS 이동식 정비 스테이션"/>
-        <text name="ads_field_service_skid_function" text="운송용 고정 지점이 있는 이동식 정비 스테이션"/>
+        <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다."/>
         <text name="ads_field_service_skid_locker_store" text="스테이션 보관함에 넣기 (%d/%d)"/>
         <text name="ads_tool_case_contents" text="구성"/>
         <text name="ads_tool_case_empty" text="빈 케이스"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="공구함에서 너무 멀리 떨어져 있습니다! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="케이블이 너무 짧습니다! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="충전기에서 너무 멉니다 (최대 %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="엔진 오일 주입기"/>
+        <text name="ads_skid_gun_utto" text="UTTO 오일 주입기"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="유압유 주입기"/>
+        <text name="ads_skid_gun_coolant" text="냉각수 주입기"/>
+        <text name="ads_skid_gun_diesel" text="디젤 주유기"/>
+        <text name="ads_skid_gun_tank_empty" text="정비 스테이션의 탱크가 비어 있습니다"/>
+        <text name="ads_skid_gun_refuel" text="주유"/>
+        <text name="ads_skid_gun_refueling" text="주유 중…"/>
         <text name="ads_oil_gun_name" text="분배건"/>
         <text name="ads_oil_gun_range_warning" text="호스가 너무 짧습니다! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="엔진오일 드럼"/>

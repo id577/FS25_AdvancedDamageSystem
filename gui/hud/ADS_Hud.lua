@@ -853,7 +853,8 @@ local POUR_ACTIVITY_TITLE_KEYS = {
     motorOil = "ads_canister_pour_title_motor_oil",
     transmissionHydraulicOil = "ads_canister_pour_title_transmission_hydraulic_oil",
     hydraulicOil = "ads_canister_pour_title_hydraulic_oil",
-    coolant = "ads_canister_pour_title_coolant"
+    coolant = "ads_canister_pour_title_coolant",
+    diesel = "ads_skid_gun_refueling"
 }
 local ACTIVITY_ICON_DIRECTORY = "images/icons/workshop/"
 local ACTIVITY_INSPECTION_ICON = "workshop_log_inspection.dds"
@@ -1202,6 +1203,7 @@ local POUR_SOURCE_COLORS = {
 local POUR_SOURCE_LABEL_KEYS = {
     canister = "ads_activity_source_canister",
     dispenser = "ads_activity_source_dispenser",
+    fieldServiceSkid = "ads_field_service_skid_name",
     drainCart = "ads_activity_source_drain_cart"
 }
 -- The panel stays up this long after the last pour frame or stroke.

@@ -1052,7 +1052,10 @@ end
 
 function M:update(dt)
     ADS_Canisters.updateFillTypeWarning()
-    if g_client ~= nil and ADS_FieldServiceSkid ~= nil then ADS_FieldServiceSkid.updateDriverAction() end
+    if g_client ~= nil and ADS_FieldServiceSkid ~= nil then
+        ADS_FieldServiceSkid.updateDriverAction()
+        ADS_FieldServiceSkid.updateHolderEquip()
+    end
     ADS_Cables.update(dt)
     ADS_VehicleToolBox.update(dt)
     -- Workshop state changes of the previous frame travel as one batch.

@@ -49,6 +49,26 @@
             <specialization name="adsOilGunHandTool"/>
         </type>
         <!-- jumper cables of the mobile charger: spawned by its hand tool holder, so they must be tethered -->
+        <type name="adsSkidGunMotorOil" parent="base" xmlFile="objects/fieldServiceSkid/skidGunMotorOil.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsOilGunHandTool"/>
+        </type>
+        <type name="adsSkidGunUtto" parent="base" xmlFile="objects/fieldServiceSkid/skidGunUtto.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsOilGunHandTool"/>
+        </type>
+        <type name="adsSkidGunHydraulic" parent="base" xmlFile="objects/fieldServiceSkid/skidGunHydraulic.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsOilGunHandTool"/>
+        </type>
+        <type name="adsSkidGunCoolant" parent="base" xmlFile="objects/fieldServiceSkid/skidGunCoolant.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsOilGunHandTool"/>
+        </type>
+        <type name="adsSkidGunDiesel" parent="base" xmlFile="objects/fieldServiceSkid/skidGunDiesel.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsOilGunHandTool"/>
+        </type>
         <type name="adsChargerJumperCables" parent="base" xmlFile="objects/mobileCharger/chargerJumperCables.xml">
             <specialization name="tethered"/>
             <specialization name="adsHandTools"/>

@@ -1681,16 +1681,18 @@ end
 function M.getSkidGunPoint(handTool, aimOnly)
     if ADS_FieldServiceSkid == nil then return nil end
     local point = ADS_FieldServiceSkid.getGunPoint(handTool, aimOnly)
+        or ADS_FieldServiceSkid.getDieselPoint(handTool, aimOnly)
     if point == nil then return nil end
+    local target = point.station or point.vehicle
     local camera = g_cameraManager:getActiveCamera()
     if camera == nil or camera == 0 then return nil end
     M.skidGunProbe = M.skidGunProbe or {}
     local skidGunProbe = M.skidGunProbe
-    if skidGunProbe.station ~= point.station or skidGunProbe.fillType ~= point.fillType
+    if skidGunProbe.target ~= target or skidGunProbe.fillType ~= point.fillType
         or g_time >= (skidGunProbe.nextProbe or 0) then
         local cx, cy, cz = getWorldTranslation(camera)
-        skidGunProbe.occluded = isOccluded(point.station, cx, cy, cz, point.x, point.y, point.z)
-        skidGunProbe.station, skidGunProbe.fillType = point.station, point.fillType
+        skidGunProbe.occluded = isOccluded(target, cx, cy, cz, point.x, point.y, point.z)
+        skidGunProbe.target, skidGunProbe.fillType = target, point.fillType
         skidGunProbe.nextProbe = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
     end
     if not skidGunProbe.occluded then return point end
@@ -1699,7 +1701,7 @@ end
 function M.getPourTarget(handTool)
     if g_gui == nil or not g_gui:getIsGuiVisible() then
         local point = M.getSkidGunPoint(handTool, true)
-        if point ~= nil then return point.station end
+        if point ~= nil then return point.station or point.vehicle end
     end
     if pourFluidKey == nil or handTool ~= serviceTool or focus == nil or vehicle == nil or vehicle.isDeleted
         or ADS_Canisters.getHeldPourKey(handTool) ~= pourFluidKey then return nil end
@@ -2765,7 +2767,7 @@ local function drawMarker(point, pulse, pulseStartedAt)
     local fill = selected and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND
     local alpha = selected and 1 or 0.90 + 0.08 * point.fade
     local iconColor = CREAM
-    local icon = point.skidFiller and getPathIcon("images/icons/workshop/workshop_fluid_top_up.dds") or getIcon(point)
+    local icon = point.skidFiller and getPathIcon(point.icon or "images/icons/workshop/workshop_fluid_top_up.dds") or getIcon(point)
     local iconAlpha = alpha
     if serviceTool == nil and not dismantleMode and point.key ~= "inspection" and not point.skidFiller then
         if point.conditionColor ~= nil then
@@ -2817,7 +2819,7 @@ local function drawMarker(point, pulse, pulseStartedAt)
     end
     if selected then
         if point.skidFiller then
-            drawLabel(point.x, point.y - 0.053 * STYLE.FOCUS_SCALE, g_i18n:getText("ads_ws_detail_top_up"), 1, 0.017,
+            drawLabel(point.x, point.y - 0.053 * STYLE.FOCUS_SCALE, g_i18n:getText(point.title or "ads_ws_detail_top_up"), 1, 0.017,
                 g_fillTypeManager:getFillTypeTitleByIndex(point.fillType), CREAM)
             return
         end
@@ -3041,8 +3043,35 @@ function M.drawSkidGunPoint(point)
     M.skidFillerPulseStartedAt = M.skidFillerPulseStartedAt or g_time
     drawMarker({
         x = x, y = y, fade = math.max(0, 1 - point.distance / ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE),
-        skidFiller = true, aimed = point.aimed, fillType = point.fillType
+        skidFiller = true, aimed = point.aimed, fillType = point.fillType,
+        icon = point.vehicle ~= nil and "images/icons/hud/hud_fuel_level.dds" or nil,
+        title = point.vehicle ~= nil and "ads_skid_gun_refuel" or nil
     }, getOutlinePulse(M.skidFillerPulseStartedAt), M.skidFillerPulseStartedAt)
+end
+
+function M.getSkidHolderPoints(player)
+    if ADS_FieldServiceSkid == nil or (g_gui ~= nil and g_gui:getIsGuiVisible())
+        or M.getOpenCase(player) ~= nil or isBoxWheelShown() then return nil end
+    return ADS_FieldServiceSkid.getHolderPoints(player)
+end
+
+function M.drawSkidHolderPoints(player)
+    local mounts, selected = M.getSkidHolderPoints(player)
+    for _, mount in ipairs(mounts or {}) do
+        local x, y, depth = project(mount.x, mount.y, mount.z)
+        if x > 0 and x < 1 and y > 0 and y < 1 and depth >= 0 and depth <= 1 then
+            ensureMarkerOverlays()
+            local focused = mount == selected
+            local diameter = getMarkerDiameter({fade = 1}, focused)
+            local accent = focused and MARKER_ACCENT_AIMED or MARKER_ACCENT
+            local fill = focused and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND
+            drawCentered(background, x, y, diameter, fill, 0.98)
+            drawCentered(outline, x, y, diameter, accent, 0.98)
+            drawCentered(getPathIcon(mount.icon or "images/icons/workshop/workshop_fluid_top_up.dds"),
+                x, y, diameter * 0.59, CREAM, 1)
+            if focused then drawLabel(x, y - 0.053 * STYLE.FOCUS_SCALE, mount.title, 1, 0.017) end
+        end
+    end
 end
 
 local function drawPreview(point)
@@ -3126,6 +3155,7 @@ function M.draw()
     local held = player:getHeldHandTool()
     local showCase, showDrain, showStore = getVisiblePoints(player, held)
     if showCase or showDrain or showStore then drawPoints(showCase, showDrain, showStore) end
+    M.drawSkidHolderPoints(player)
     local skidPoint = held ~= nil and M.getSkidGunPoint(held, false) or nil
     if skidPoint ~= nil then
         M.drawSkidGunPoint(skidPoint)

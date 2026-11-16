@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="AHORA"/>
         <text name="ads_ws_overview_data_ago" text="hace %s"/>
         <text name="ads_ws_inspection_button" text="Inspección"/>
+        <text name="ads_ws_self_inspection_help" text="La inspección por tu cuenta se hace junto al vehículo, no en esta ventana.&#10;&#10;1. Apaga el motor y coge la llave de impacto.&#10;2. Apunta al marcador del vehículo: se despliega la rueda de la llave de impacto.&#10;3. Elige la profundidad de la inspección (Clic izq.): «Visual», «Estándar» o «Defectoscopía completa». La «Defectoscopía completa» requiere un banco de diagnóstico en tu propio taller.&#10;4. En el vehículo aparecen puntos de inspección y zonas de componentes. Apunta a una zona y pulsa Clic izq.: sus componentes se revisan uno a uno. Cada resultado se guarda al momento, así que puedes alejarte y continuar más tarde.&#10;5. Los fluidos, filtros, la batería y los puntos de engrase se revisan en sus propios puntos, como en la inspección manual previa al turno.&#10;&#10;Los resultados aparecerán en esta ventana."/>
         <text name="ads_ws_data_warning" text="¡Atención! Los datos se confirmaron hace %s. Repita la inspección para actualizarlos."/>
         <text name="ads_ws_status_overline" text="Estado de datos"/>
         <text name="ads_ws_status_outdated_title" text="Datos desactualizados"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador y tomas de aire obstruidos"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="El radiador y las tomas de aire de tu vehículo parecen estar muy obstruidos.&#10;&#10;Un radiador sucio no puede disipar el calor con eficacia, y unas tomas de aire obstruidas pueden restringir el flujo de aire al motor. Esto reduce la potencia y aumenta el consumo de combustible.&#10;&#10;Puedes limpiarlos en una estación de lavado o con la pistola del compresor de aire de la tienda.&#10;&#10;Puedes comprobar el estado del radiador y de las tomas de aire mediante la inspección: mantén pulsada la tecla R mientras miras al vehículo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="El radiador y las tomas de aire de tu vehículo parecen estar muy obstruidos.&#10;&#10;Un radiador sucio no puede disipar el calor con eficacia, y unas tomas de aire obstruidas pueden restringir el flujo de aire al motor. Esto reduce la potencia y aumenta el consumo de combustible.&#10;&#10;Puedes limpiarlos en una estación de lavado o con la pistola del compresor de aire de la tienda. La estación de servicio móvil también tiene una pistola de aire.&#10;&#10;Puedes comprobar el estado del radiador y de las tomas de aire mediante la inspección: mantén pulsada la tecla R mientras miras al vehículo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubricación necesaria pronto"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Tu %s pronto necesitará lubricación.&#10;&#10;En ADS, el nivel de lubricación de varios componentes baja con el tiempo, sobre todo cuando el componente en cuestión trabaja mucho y con tiempo lluvioso.&#10;&#10;Compra una Engrasadora en la tienda y lubrica tu máquina con regularidad.&#10;&#10;Puedes comprobar el nivel de lubricación mediante la inspección: mantén pulsada la tecla R mientras miras al vehículo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubricación urgente necesaria"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Maletín portátil con ocho espacios para herramientas y artículos de mantenimiento"/>
         <text name="ads_field_service_skid_name" text="Estación de servicio móvil ADS"/>
-        <text name="ads_field_service_skid_function" text="Estación de servicio portátil con puntos de amarre para el transporte"/>
+        <text name="ads_field_service_skid_function" text="Estación portátil para rellenar fluidos, repostar diésel, limpiar con aire y cargar baterías. Se puede sujetar con correas para el transporte."/>
         <text name="ads_field_service_skid_locker_store" text="Guardar en el armario de la estación (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Contenido"/>
         <text name="ads_tool_case_empty" text="Vacío"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="¡Demasiado lejos de la caja de herramientas! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="¡Los cables son demasiado cortos! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Demasiado lejos del cargador (máximo %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="Pistola de aceite de motor"/>
+        <text name="ads_skid_gun_utto" text="Pistola de aceite UTTO"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="Pistola de aceite hidráulico"/>
+        <text name="ads_skid_gun_coolant" text="Pistola de refrigerante"/>
+        <text name="ads_skid_gun_diesel" text="Pistola de diésel"/>
+        <text name="ads_skid_gun_tank_empty" text="El depósito de la estación está vacío"/>
+        <text name="ads_skid_gun_refuel" text="Repostar"/>
+        <text name="ads_skid_gun_refueling" text="Repostando…"/>
         <text name="ads_oil_gun_name" text="Pistola de suministro"/>
         <text name="ads_oil_gun_range_warning" text="¡La manguera es demasiado corta! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Bidón de aceite del motor"/>

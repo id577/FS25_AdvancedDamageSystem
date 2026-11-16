@@ -4600,12 +4600,18 @@ ADS_Config = {
         LOCKER_MAX_SPEED_KMH = 0.5,
         FILL_REACH = 2.4,
         FILL_AIM_RADIUS = 0.15,
+        HOLDER_AIM_RADIUS = 0.12,
+        HOLDER_EQUIP_TIMEOUT_MS = 2000,
+        POUR_INTERVAL_MS = 100,
+        DIESEL_FILL_REACH = 2.6,
+        DIESEL_FILL_AIM_RADIUS = 0.22,
+        DIESEL_POUR_LITERS_PER_SECOND = 1.0,
         BARREL_REACH = 3.5,
         BARREL_SCAN_MS = 250,
         -- Max distance from the driven vehicle to a skid filled at a fuel station.
         FUEL_STATION_REACH = 12,
         -- Locker slots, one storage reached from both sides (capped by ADS_VehicleToolBox.MAX_SLOTS).
-        STORAGE_SLOTS = 16,
+        STORAGE_SLOTS = 12,
     },
 
     OIL_DRAIN_CART = {

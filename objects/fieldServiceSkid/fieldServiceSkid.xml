@@ -104,6 +104,44 @@
     </baseColorConfigurations>
 
     <!-- Keep the skid portable even when its service tanks are full. -->
+    <handToolHolders>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_MOTOROIL" node="skidHolderMotorOil"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunMotorOil.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_UTTO" node="skidHolderUtto"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunUtto.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_HYDRAULIC" node="skidHolderHydraulic"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunHydraulic.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_COOLANT" node="skidHolderCoolant"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunCoolant.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_DIESEL" node="skidHolderDiesel"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunDiesel.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSAIRGUN" node="skidHolderAirGun"/>
+            <spawnedHandToolFilename>objects/airCompressor/compressorAirBlower.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSCHARGERCABLES" node="skidHolderCables"/>
+            <spawnedHandToolFilename>objects/mobileCharger/chargerJumperCables.xml</spawnedHandToolFilename>
+        </handToolHolder>
+    </handToolHolders>
+
     <fillUnit>
         <fillUnitConfigurations>
             <fillUnitConfiguration>

@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="MOST"/>
         <text name="ads_ws_overview_data_ago" text="%s ezelőtt"/>
         <text name="ads_ws_inspection_button" text="Vizsgálat"/>
+        <text name="ads_ws_self_inspection_help" text="A saját kezű átvizsgálás a járműnél történik, nem ebben az ablakban.&#10;&#10;1. Állítsd le a motort, és vedd kézbe az ütvecsavarozót.&#10;2. Célozd meg a jármű jelölőjét: kinyílik az ütvecsavarozó kereke.&#10;3. Válaszd ki az átvizsgálás mélységét (Bal klikk): „Vizuális”, „Normál” vagy „Teljes defektoszkópia”. A „Teljes defektoszkópia” saját műhelyben lévő diagnosztikai padot igényel.&#10;4. A járművön megjelennek az átvizsgálási pontok és az alkatrészzónák. Célozz meg egy zónát, és nyomd meg: Bal klikk. Az alkatrészei sorban ellenőrzésre kerülnek. Minden eredmény azonnal mentődik, így elmehetsz és később folytathatod.&#10;5. A folyadékokat, szűrőket, az akkumulátort és a kenési pontokat a saját pontjaiknál kell ellenőrizni, mint a kézi műszak előtti átvizsgálásnál.&#10;&#10;Az eredmények ebben az ablakban jelennek meg."/>
         <text name="ads_ws_data_warning" text="Figyelem! Az adatok %s ezelőtt lettek megerősítve. Ismételje meg a vizsgálatot a frissítéshez."/>
         <text name="ads_ws_status_overline" text="Adatok állapota"/>
         <text name="ads_ws_status_outdated_title" text="Elavult adatok"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Hűtő és levegőbeömlő szennyeződése"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, a jármű hűtője és levegőbeömlői erősen eltömődtek.&#10;&#10;A koszos hűtő nem tud hatékonyan hőt leadni, az eltömődött levegőbeömlők pedig korlátozhatják a motor légellátását. Ez csökkenti a teljesítményt és növeli az üzemanyag-fogyasztást.&#10;&#10;Megtisztíthatod őket egy mosóállomáson vagy a boltban kapható légkompresszor lefúvató pisztolyával.&#10;&#10;A hűtő és a levegőbeömlők állapotát átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, a jármű hűtője és levegőbeömlői erősen eltömődtek.&#10;&#10;A koszos hűtő nem tud hatékonyan hőt leadni, az eltömődött levegőbeömlők pedig korlátozhatják a motor légellátását. Ez csökkenti a teljesítményt és növeli az üzemanyag-fogyasztást.&#10;&#10;Megtisztíthatod őket egy mosóállomáson vagy a boltban kapható légkompresszor lefúvató pisztolyával. A mobil szervizállomásnak is van kifúvópisztolya.&#10;&#10;A hűtő és a levegőbeömlők állapotát átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Hamarosan kenés szükséges"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s hamarosan kenést igényel.&#10;&#10;Az ADS-ben a különböző alkatrészek kenési szintje idővel folyamatosan csökken, különösen ha az adott alkatrészt erősen használod, és nedves időben.&#10;&#10;Vásárolj zsírzópisztolyt a boltban, és rendszeresen kend meg a gépet.&#10;&#10;A kenési szintet átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Sürgős kenés szükséges"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Hordozható koffer nyolc univerzális hellyel szerszámok és karbantartási kellékek számára"/>
         <text name="ads_field_service_skid_name" text="ADS mobil szervizállomás"/>
-        <text name="ads_field_service_skid_function" text="Hordozható szervizállomás rögzítési pontokkal a szállításhoz"/>
+        <text name="ads_field_service_skid_function" text="Hordozható állomás folyadékok utántöltéséhez, dízeltankoláshoz, kifúvatáshoz és akkumulátortöltéshez. Szállításkor hevederekkel rögzíthető."/>
         <text name="ads_field_service_skid_locker_store" text="Berakás az állomás szekrényébe (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Felszereltség"/>
         <text name="ads_tool_case_empty" text="Üres"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="Túl messze a szerszámosládától! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="A kábelek túl rövidek! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Túl messze a töltőtől (legfeljebb %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="Motorolaj-adagoló pisztoly"/>
+        <text name="ads_skid_gun_utto" text="UTTO-olajadagoló pisztoly"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="Hidraulikaolaj-adagoló pisztoly"/>
+        <text name="ads_skid_gun_coolant" text="Hűtőfolyadék-adagoló pisztoly"/>
+        <text name="ads_skid_gun_diesel" text="Dízel töltőpisztoly"/>
+        <text name="ads_skid_gun_tank_empty" text="A szervizállomás tartálya üres"/>
+        <text name="ads_skid_gun_refuel" text="Tankolás"/>
+        <text name="ads_skid_gun_refueling" text="Tankolás folyamatban…"/>
         <text name="ads_oil_gun_name" text="Adagolópisztoly"/>
         <text name="ads_oil_gun_range_warning" text="A tömlő túl rövid! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Motorolaj hordó"/>

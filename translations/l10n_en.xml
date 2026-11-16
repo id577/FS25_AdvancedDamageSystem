@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="NOW"/>
         <text name="ads_ws_overview_data_ago" text="%s ago"/>
         <text name="ads_ws_inspection_button" text="Inspection"/>
+        <text name="ads_ws_self_inspection_help" text="A do-it-yourself inspection is done at the vehicle, not in this window.&#10;&#10;1. Stop the engine and take the impact wrench in your hands.&#10;2. Aim at the vehicle marker: the impact wrench wheel unfolds.&#10;3. Choose the inspection depth (LMB): &quot;Visual&quot;, &quot;Standard&quot; or &quot;Full Defectoscopy&quot;. Full Defectoscopy needs a diagnostics bench in your own workshop.&#10;4. Inspection points and component zones appear on the vehicle. Aim at a zone and press LMB: its components are checked one by one. Each result is saved at once, so you can walk away and continue later.&#10;5. Fluids, filters, the battery and grease points are checked at their own points, as in the manual pre-shift inspection.&#10;&#10;The results will appear in this window."/>
         <text name="ads_ws_data_warning" text="Attention! The data was last confirmed %s ago. Repeat the inspection to refresh it."/>
         <text name="ads_ws_status_overline" text="Data status"/>
         <text name="ads_ws_status_outdated_title" text="Data outdated"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiator and Air Intake Contamination"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Your vehicle’s radiator and air intakes appear to be heavily clogged.&#10;&#10;A dirty radiator cannot dissipate heat efficiently, and clogged air intakes can restrict airflow to the engine. This reduces power and increases fuel consumption.&#10;&#10;You can clean them at a washing station or with the blow gun on the air compressor from the shop.&#10;&#10;You can check the condition of the radiator and air intakes through inspection: hold the R key while looking at the vehicle."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Your vehicle’s radiator and air intakes appear to be heavily clogged.&#10;&#10;A dirty radiator cannot dissipate heat efficiently, and clogged air intakes can restrict airflow to the engine. This reduces power and increases fuel consumption.&#10;&#10;You can clean them at a washing station or with the blow gun on the air compressor from the shop. The field service station also has a blow gun.&#10;&#10;You can check the condition of the radiator and air intakes through inspection: hold the R key while looking at the vehicle."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrication Required Soon"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Your %s will soon need lubrication.&#10;&#10;In ADS, the lubrication level of various components steadily decreases over time, especially when the relevant component is used heavily and in wet weather.&#10;&#10;Buy a Grease Gun in the shop and lubricate your machinery regularly.&#10;&#10;You can check the lubrication level through inspection: hold the R key while looking at the vehicle."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Urgent Lubrication Required"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Portable case with eight shared slots for tools and service supplies"/>
         <text name="ads_field_service_skid_name" text="ADS Field Service Station"/>
-        <text name="ads_field_service_skid_function" text="Portable field service station with tie-down points for transport"/>
+        <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport."/>
         <text name="ads_field_service_skid_locker_store" text="Put into the station locker (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Contents"/>
         <text name="ads_tool_case_empty" text="Empty"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="Too far from the tool box! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="The cables are too short! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Too far from the charger (maximum %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="Engine oil gun"/>
+        <text name="ads_skid_gun_utto" text="UTTO gun"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="Hydraulic oil gun"/>
+        <text name="ads_skid_gun_coolant" text="Coolant gun"/>
+        <text name="ads_skid_gun_diesel" text="Diesel nozzle"/>
+        <text name="ads_skid_gun_tank_empty" text="The station tank is empty"/>
+        <text name="ads_skid_gun_refuel" text="Refuel"/>
+        <text name="ads_skid_gun_refueling" text="Refueling…"/>
         <text name="ads_oil_gun_name" text="Dispensing Gun"/>
         <text name="ads_oil_gun_range_warning" text="The hose is too short! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Motor Oil Drum"/>

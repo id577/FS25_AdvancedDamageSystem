@@ -677,14 +677,17 @@ local function updateJumperCablesVisibility(handTool)
     local holder = tethered ~= nil and tethered.attachedHolder or nil
     local isStored = spec.isMobileChargerCables and holder ~= nil and holder:getHandTool() == handTool
     local isChargerConnected = spec.isMobileChargerCables and spec.connectedVehicleA ~= nil
+    local hideAtSkid = isStored and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(holder.parent)
     isStored = isStored and not isChargerConnected
 
     if spec.leftPairNode ~= nil and spec.leftPairNode ~= 0 then
-        setVisibility(spec.leftPairNode, isStored or (not isChargerConnected and spec.connectedVehicleA == nil))
+        setVisibility(spec.leftPairNode, not hideAtSkid
+            and (isStored or (not isChargerConnected and spec.connectedVehicleA == nil)))
     end
 
     if spec.rightPairNode ~= nil and spec.rightPairNode ~= 0 then
-        setVisibility(spec.rightPairNode, isStored or (not isChargerConnected and spec.connectedVehicleB == nil))
+        setVisibility(spec.rightPairNode, not hideAtSkid
+            and (isStored or (not isChargerConnected and spec.connectedVehicleB == nil)))
     end
 end
 
@@ -1650,8 +1653,14 @@ end
 -- Air flows only while the machine's engine runs; its compressor plays muffled from the
 -- machine. Clients draw the hose from the cached underbody anchor of the jumper leads.
 
-local function isAirSupplied(spec)
-    if not spec.isVehicleAirGun then return true end
+local function isAirSupplied(handTool, spec)
+    if not spec.isVehicleAirGun then
+        local source = getAirCompressor(handTool)
+        if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source) then
+            return ADS_FieldServiceSkid.canUseSupply(source, handTool:getCarryingPlayer())
+        end
+        return true
+    end
     local vehicle = spec.airSupplyVehicle
     return vehicle ~= nil and not vehicle.isDeleted and vehicle.getIsMotorStarted ~= nil
         and vehicle:getIsMotorStarted() == true
@@ -1673,10 +1682,10 @@ end
 --- The machine whose compressor supplies the gun right now, and its sound id.
 local function getAirMotorSource(handTool, spec)
     if spec.isVehicleAirGun then
-        if isAirSupplied(spec) then return spec.airSupplyVehicle, VEHICLE_AIR_MOTOR_SOUND end
+        if isAirSupplied(handTool, spec) then return spec.airSupplyVehicle, VEHICLE_AIR_MOTOR_SOUND end
         return nil
     end
-    if not handTool:getIsHeld() then return nil end
+    if not handTool:getIsHeld() or not isAirSupplied(handTool, spec) then return nil end
     return getAirCompressor(handTool), AIR_COMPRESSOR_MOTOR_SOUND
 end
 
@@ -1770,7 +1779,7 @@ local function resetAirBlowerHose(spec)
     if spec.airHoseStowed ~= nil and entityExists(spec.airHoseStowed) then
         setVisibility(spec.airHoseStowed, true)
     end
-    spec.airHoseStowed = nil
+    spec.airHoseStowed, spec.airHoseAttempted = nil, nil
 end
 
 local function updateAirBlowerHose(handTool, spec)
@@ -1778,21 +1787,25 @@ local function updateAirBlowerHose(handTool, spec)
         updateVehicleAirHose(handTool, spec)
         return
     end
-    if not handTool.isClient or spec.airHoseEnd == nil or spec.airHoseStowed ~= nil or ADS_Cables == nil
+    if not handTool.isClient or spec.airHoseEnd == nil or spec.airHoseAttempted or ADS_Cables == nil
         or not handTool:getIsHeld() then
         return
     end
     local compressor = getAirCompressor(handTool)
     local startNode = resolveMappedNode(compressor, "hoseStart")
     local stowed = resolveMappedNode(compressor, "stowedHose")
-    if startNode == nil or stowed == nil then
+    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(compressor) then
+        local _, outlet = ADS_FieldServiceSkid.getToolSupply(handTool)
+        startNode = outlet
+    elseif stowed == nil then
         return
     end
+    if startNode == nil then return end
 
     local endNode = spec.airHoseEnd
     local cfg = ADS_Config.HAND_TOOLS.AIR_GUN
-    spec.airHoseStowed = stowed
-    setVisibility(stowed, false)
+    spec.airHoseStowed, spec.airHoseAttempted = stowed, true
+    if stowed ~= nil then setVisibility(stowed, false) end
     spec.airHose = ADS_Cables.createCable({
         kind = ADS_Cables.KIND.HOSE,
         adaptive = true,
@@ -1985,11 +1998,14 @@ end
 --- Client holder callbacks never change electrical state themselves.
 function M.onHandToolTaken(holder, handTool)
     local spec = handTool ~= nil and handTool[SPEC_NAME] or nil
-    if spec == nil or not spec.isMobileChargerCables or not handTool.isServer
-        or handTool.spec_tethered == nil or handTool.spec_tethered.attachedHolder ~= holder
-        or spec.connectedVehicleA == nil then
+    if spec == nil or not spec.isMobileChargerCables
+        or handTool.spec_tethered == nil or handTool.spec_tethered.attachedHolder ~= holder then
         return
     end
+    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(holder.parent) then
+        updateJumperCablesVisibility(handTool)
+    end
+    if not handTool.isServer or spec.connectedVehicleA == nil then return end
     local vehicle = spec.connectedVehicleA
     ADS_Electrical.clearMobileChargerConnection(vehicle, holder.parent)
     spec.connectedVehicleA, spec.connectedVehicleB = nil, nil
@@ -2031,7 +2047,7 @@ function M:setAirBlowerActiveServer(isActive, connection)
 
     local wasActive = spec.serverUseActive
     -- No air without a connected machine whose engine runs.
-    spec.serverUseActive = isActive == true and isAirSupplied(spec)
+    spec.serverUseActive = isActive == true and isAirSupplied(self, spec)
     if wasActive ~= spec.serverUseActive and spec.airHoseEnd ~= nil and g_server ~= nil then
         g_server:broadcastEvent(ADS_HandToolSyncEvent.new(self,
             spec.serverUseActive and "airMotorStart" or "airMotorStop"), false, connection, self)
@@ -2129,7 +2145,7 @@ end
 local function setAirSupplyServer(handTool, spec, vehicle, state)
     spec.airSupplyVehicle = vehicle
     spec.airSupplyCheckMs = 0
-    if spec.serverUseActive and not isAirSupplied(spec) then
+    if spec.serverUseActive and not isAirSupplied(handTool, spec) then
         M.setAirBlowerActiveServer(handTool, false)
     end
     if g_server ~= nil then
@@ -2184,7 +2200,7 @@ local function updateAirSupplyServer(handTool, spec, dt)
     handTool:raiseActive()
     local cfg = ADS_Config.HAND_TOOLS.VEHICLE_AIR_GUN
     spec.airSupplyCheckMs = (spec.airSupplyCheckMs or 0) + dt
-    if spec.serverUseActive and not isAirSupplied(spec) then
+    if spec.serverUseActive and not isAirSupplied(handTool, spec) then
         M.setAirBlowerActiveServer(handTool, false)
     end
     if spec.airSupplyCheckMs < cfg.RANGE_CHECK_MS then return end
@@ -3409,6 +3425,9 @@ function M.canStoreMobileCharger(tool, player)
         or player == nil or player.rootNode == nil or tool.isDeleted then
         return false
     end
+    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(holder.parent) then
+        return ADS_FieldServiceSkid.canDisconnectChargerAtHolder(holder, player)
+    end
     return (player.getIsInVehicle == nil or not player:getIsInVehicle())
         and getObjectDistance(player, holder.parent) <= (ADS_Config.HAND_TOOLS.MOBILE_CHARGER.STORE_REACH or 3)
 end
@@ -3519,7 +3538,9 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
             resultState = "jumperDisconnected"
         elseif spec.connectedVehicleA ~= nil then
             resultState = "jumperInvalid"
-        elseif source == nil or not ADS_Electrical.isValidMobileChargerTarget(vehicle) then
+        elseif source == nil or not ADS_Electrical.isValidMobileChargerTarget(vehicle)
+            or (ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
+                and not ADS_FieldServiceSkid.canUseSupply(source, player)) then
             resultState = "jumperInvalid"
         else
             if not isMobileChargerInRange(source, vehicle) then
@@ -3960,8 +3981,11 @@ function M:onUpdate(dt)
         end
     end
     updateAirSupplyServer(self, spec, dt)
+    if self.isServer and spec.toolKind == "airBlower" and spec.serverUseActive and not isAirSupplied(self, spec) then
+        M.setAirBlowerActiveServer(self, false)
+    end
     -- The machine's engine stopped or the hose came off while blowing: stop, say why once.
-    if spec.isVehicleAirGun and spec.activatePressed and not isAirSupplied(spec) then
+    if spec.toolKind == "airBlower" and spec.activatePressed and not isAirSupplied(self, spec) then
         spec.activatePressed = false
         if self.isServer then
             M.setAirBlowerActiveServer(self, false)

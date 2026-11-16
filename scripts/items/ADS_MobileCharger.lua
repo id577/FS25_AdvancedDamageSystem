@@ -221,6 +221,12 @@ end
 --- Connection lookup is derived from the existing jumper state event on
 --- every peer; no new persistent field or network payload is needed.
 function ADS_MobileCharger.onCableStateChanged(tool, isRemoved)
+    local tether = tool.spec_tethered
+    local holder = tether ~= nil and tether.attachedHolder or nil
+    local source = holder ~= nil and holder.parent or nil
+    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source) and source.isClient then
+        source:raiseActive()
+    end
     local previous = toolTargets[tool]
     if previous ~= nil and connectedTools[previous] == tool then connectedTools[previous] = nil end
     local spec = getToolSpec(tool)
@@ -241,8 +247,13 @@ function ADS_MobileCharger.onCableStateChanged(tool, isRemoved)
 end
 
 function ADS_MobileCharger.getIsConnected(vehicle)
-    if vehicle == nil or vehicle[SPEC] == nil then return false end
-    local holder = getHolder(vehicle)
+    if vehicle == nil then return false end
+    local holder
+    if vehicle[SPEC] ~= nil then
+        holder = getHolder(vehicle)
+    elseif ADS_FieldServiceSkid ~= nil then
+        holder = ADS_FieldServiceSkid.getChargerMount(vehicle)
+    end
     local spec = getToolSpec(holder ~= nil and holder:getSpawnedHandTool() or nil)
     return spec ~= nil and spec.connectedVehicleA ~= nil
 end
@@ -275,8 +286,7 @@ function ADS_MobileCharger.getDisconnectTarget(player)
 end
 
 --- The spawned jumper cables while carried or connected, else nil.
-local function getCablesOut(vehicle)
-    local holder = getHolder(vehicle)
+local function getCablesOut(holder)
     if holder == nil or not holder:getSpawnsHandTool() then
         return nil, holder
     end
@@ -302,8 +312,8 @@ local function getRootNode(object)
     return object.components ~= nil and object.components[1] ~= nil and object.components[1].node or nil
 end
 
-function ADS_MobileCharger.removeCables(vehicle)
-    local spec = vehicle[SPEC]
+function ADS_MobileCharger.removeCables(vehicle, spec)
+    spec = spec or vehicle[SPEC]
     if spec == nil or spec.cables == nil then
         return
     end
@@ -325,8 +335,7 @@ local function getBatteryCableEnd(tool, side)
     return node ~= nil and entityExists(node) and node or nil
 end
 
-local function makeEndGetter(vehicle, tool, clampName, side)
-    local spec = vehicle[SPEC]
+local function makeEndGetter(spec, tool, clampName, side)
     local cfg = config()
     local clamp = findNodeByName(getRootNode(tool), clampName)
     -- the cable leaves the clamp at the back of its sleeve (node "cableEnd")
@@ -373,14 +382,13 @@ local function makeEndGetter(vehicle, tool, clampName, side)
     end
 end
 
-local function createCables(vehicle, tool)
-    local spec = vehicle[SPEC]
+local function createCables(vehicle, spec, tool)
     local cfg = config()
     spec.cables = { tool = tool, ropes = {} }
     for key, data in pairs({ pos = { "aRedRight", 1, cfg.COLOR_POS }, neg = { "aBlackRight", -1, cfg.COLOR_NEG } }) do
         local outlet = spec.outlets[key]
         if outlet ~= nil then
-            local getEnd, getEndDirection = makeEndGetter(vehicle, tool, data[1], data[2])
+            local getEnd, getEndDirection = makeEndGetter(spec, tool, data[1], data[2])
             spec.cables.ropes[key] = ADS_Cables.createCable({
                 kind = ADS_Cables.KIND.ROPE,
                 adaptive = true,
@@ -408,24 +416,31 @@ local function createCables(vehicle, tool)
     end
 end
 
-local function updateCables(vehicle, tool)
-    local spec = vehicle[SPEC]
+local function updateCables(vehicle, spec, tool)
     if not vehicle.isClient or ADS_Cables == nil then
         return
     end
     if tool == nil then
-        ADS_MobileCharger.removeCables(vehicle)
+        ADS_MobileCharger.removeCables(vehicle, spec)
         return
     end
     local toolSpec = getToolSpec(tool)
     spec.clipPoint = ADS_Cables.getVehicleClipPoint(
         toolSpec ~= nil and toolSpec.connectedVehicleA or nil, spec.clipPoint, config())
     if spec.cables ~= nil and (spec.cables.tool ~= tool or next(spec.cables.ropes) == nil) then
-        ADS_MobileCharger.removeCables(vehicle)
+        ADS_MobileCharger.removeCables(vehicle, spec)
     end
     if spec.cables == nil then
-        createCables(vehicle, tool)
+        createCables(vehicle, spec, tool)
     end
+end
+
+function ADS_MobileCharger.updateStationCables(station)
+    local holder, spec = ADS_FieldServiceSkid.getChargerMount(station)
+    if holder == nil then return end
+    local tool = getCablesOut(holder)
+    updateCables(station, spec, tool)
+    if tool == nil then spec.clipPoint = nil end
 end
 
 -- ----------------------------------------------------------
@@ -506,7 +521,8 @@ function ADS_MobileCharger:onUpdate(dt)
         return
     end
 
-    local tool, holder = getCablesOut(self)
+    local holder = getHolder(self)
+    local tool = getCablesOut(holder)
     local toolSpec = getToolSpec(tool)
     local connected = toolSpec ~= nil and toolSpec.connectedVehicleA or nil
     if connected ~= nil and connected.isDeleted then
@@ -516,7 +532,7 @@ function ADS_MobileCharger:onUpdate(dt)
     if spec.storedLeads ~= nil then
         show(spec, spec.storedLeads, tool == nil)
     end
-    updateCables(self, tool)
+    updateCables(self, spec, tool)
 
     local inUse = tool ~= nil or (holder ~= nil and holder.isPlayerInRange)
     if not inUse then
@@ -532,6 +548,10 @@ end
 --- were taken/stored; wake the charger so its display and leads follow.
 function ADS_MobileCharger.onHolderChanged(holder)
     local vehicle = holder ~= nil and holder.parent or nil
+    if vehicle ~= nil and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle) then
+        if vehicle.isClient then vehicle:raiseActive() end
+        return
+    end
     if vehicle ~= nil and not vehicle.isDeleted and vehicle[SPEC] ~= nil and vehicle.raiseActive ~= nil then
         local tool = holder:getSpawnedHandTool()
         local toolSpec = getToolSpec(tool)

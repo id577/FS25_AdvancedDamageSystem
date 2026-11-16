@@ -28,3 +28,31 @@ function FillEvent.sendRequest(station, index, pallet)
     event.pallet = pallet
     g_client:getServerConnection():sendEvent(event)
 end
+
+-- The server owns the native holder transfer. The client only requests it.
+ADS_FieldServiceSkidHolderEvent = {}
+local HolderEvent = ADS_FieldServiceSkidHolderEvent
+local holderEventMt = Class(HolderEvent, Event)
+InitEventClass(HolderEvent, "ADS_FieldServiceSkidHolderEvent")
+
+function HolderEvent:writeStream(streamId)
+    NetworkUtil.writeNodeObject(streamId, self.station)
+    streamWriteUIntN(streamId, self.index - 1, 3)
+    streamWriteBool(streamId, self.take)
+end
+
+function HolderEvent:readStream(streamId, connection)
+    local station = NetworkUtil.readNodeObject(streamId)
+    local index = streamReadUIntN(streamId, 3) + 1
+    local take = streamReadBool(streamId)
+    if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
+        and station:getIsSynchronized() then
+        ADS_FieldServiceSkid.transferHolderTool(station, g_currentMission.connectionsToPlayer[connection], index, take)
+    end
+end
+
+function HolderEvent.sendRequest(station, index, take)
+    local event = Event.new(holderEventMt)
+    event.station, event.index, event.take = station, index, take
+    g_client:getServerConnection():sendEvent(event)
+end

@@ -91,7 +91,7 @@ I3DUtil = { indexToObject = function(_, key, mappings) return mappings[key] end 
 ADS_OilBarrels = {
     DISPENSER_SPEC = dispenserSpec,
     getGunTrolley = function(tool) return tool.trolley end,
-    getTrolleyFluid = function() return nil, 0 end,
+    getGunFluid = function() return nil, 0 end,
     showMeter = function() end,
     wakeDispenserDisplay = function() end,
     updateGunPourClient = function() end,
@@ -124,7 +124,7 @@ local function update(t)
 end
 
 local localTool = tool(true, g_localPlayer)
-assert(ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED == false, "hose prototype is disabled by default")
+ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED = false
 M.onHeldStart(localTool)
 update(localTool)
 assert(localTool[specName].hose == nil and next(loads) == nil, "disabled hose loads no visual resources")

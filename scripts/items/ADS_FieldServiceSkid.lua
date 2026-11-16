@@ -7,12 +7,15 @@
 -- The driver fills from a nearby pallet. On foot, the oil gun feeds the
 -- matching filler using the same native fill units. The diesel tank is filled
 -- at a vanilla fuel station with the station's own prompt.
+-- Native spawned holders own all tethered tools. ADS supplies the aim points
+-- and validates transfers before invoking the native possession methods.
 
 ADS_FieldServiceSkid = ADS_FieldServiceSkid or {}
 local M = ADS_FieldServiceSkid
 -- g_currentModName is only set while the mod's files load, not in later callbacks.
 local MOD_NAME = g_currentModName
 local SPEC = "spec_" .. MOD_NAME .. ".adsFieldServiceSkid"
+local HAND_TOOL_SPEC = "spec_" .. MOD_NAME .. ".adsHandTools"
 local LOCKER_SIDES = {
     {node = "skidLockerInteractionLeft", outward = -1},
     {node = "skidLockerInteractionRight", outward = 1},
@@ -23,6 +26,23 @@ local MIN_TRANSFER = 0.001
 local stations = {}
 local gunCandidates = {stations = {}}
 local driver = {}
+local toolMounts = {
+    {type = "ADSSKIDGUN_MOTOROIL", outlet = "skidHoseMotorOil", tank = 1},
+    {type = "ADSSKIDGUN_UTTO", outlet = "skidHoseUtto", tank = 2},
+    {type = "ADSSKIDGUN_HYDRAULIC", outlet = "skidHoseHydraulic", tank = 3},
+    {type = "ADSSKIDGUN_COOLANT", outlet = "skidHoseCoolant", tank = 4},
+    {type = "ADSSKIDGUN_DIESEL", outlet = "skidHoseDiesel", diesel = true},
+    {type = "ADSAIRGUN", outlet = "skidHoseAirGun", icon = "images/icons/service/radial/airBlower.dds"},
+    {type = "ADSCHARGERCABLES", outlet = "skidCablesStart", icon = "images/icons/service/jumperCables.dds"},
+}
+local mountsByType = {}
+for index, mount in ipairs(toolMounts) do
+    mountsByType[mount.type] = index
+end
+local holderCandidates = {}
+local nextHolderScan = 0
+local pendingEquip
+local dieselCandidates = {vehicles = {}}
 
 local function canUse(station, player, index, tolerance)
     local spec = station[SPEC]
@@ -90,6 +110,185 @@ local function canFill(station, player)
         and g_currentMission.accessHandler:canPlayerAccess(station, player)
 end
 
+-- ==========================================================
+--                     TETHERED TOOL HOLDERS
+-- ==========================================================
+
+function M.canUseSupply(station, player)
+    return canFill(station, player) and not player:getIsInVehicle()
+end
+
+function M.getToolSupply(tool)
+    local tether = tool ~= nil and tool.spec_tethered or nil
+    local holder = tether ~= nil and tether.attachedHolder or nil
+    local station = holder ~= nil and holder.parent or nil
+    if not M.isStation(station) then return nil end
+    local index = mountsByType[holder.holderType]
+    if index == nil then return nil end
+    local spec = station[SPEC]
+    local mount = toolMounts[index]
+    local tank = mount.diesel and spec.fuelFillUnitIndex or mount.tank
+    return station, spec.toolOutlets[index], tank, mount.diesel
+end
+
+function M.getMaterialLiters(station)
+    -- The station carries one cost balance for all four service liquids.
+    -- Diesel is bought by the vanilla fuel trigger outside that balance.
+    local liters = 0
+    for index = 1, SERVICE_TANK_COUNT do
+        liters = liters + station:getFillUnitFillLevel(index)
+    end
+    return liters
+end
+
+local function getDistanceToNode(player, node)
+    if player == nil or player.rootNode == nil or player.rootNode == 0 or node == nil or node == 0 then return nil end
+    local x, y, z = getWorldTranslation(node)
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    return MathUtil.vector3Length(px - x, py - y, pz - z), x, y, z
+end
+
+local function getAimOffset(player, x, y, z)
+    if player.targeter == nil then return math.huge end
+    local ox, oy, oz, dx, dy, dz = player.targeter:getLastLookRay()
+    if ox == nil or dx == nil then return math.huge end
+    local vx, vy, vz = x - ox, y - oy, z - oz
+    local along = vx * dx + vy * dy + vz * dz
+    if along < 0 then return math.huge end
+    return MathUtil.vector3Length(vx - along * dx, vy - along * dy, vz - along * dz)
+end
+
+local function getHolderAction(holder, player)
+    if not M.canUseSupply(holder.parent, player) or player:getAreHandsHoldingObject() then return nil end
+    local distance, x, y, z = getDistanceToNode(player, holder.holderNode)
+    if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH then return nil end
+    local tool = holder:getSpawnedHandTool()
+    if tool == nil or tool.isDeleted then return nil end
+    local held = player:getHeldHandTool()
+    if held == nil and holder:getHandTool() == tool and player:getCanPickupHandTool(tool) then
+        local spec = tool[HAND_TOOL_SPEC]
+        return tool, true, distance, x, y, z, spec ~= nil and spec.connectedVehicleA or nil
+    elseif held == tool and holder:getCanPickupHandTool(tool) then
+        return tool, false, distance, x, y, z
+    end
+end
+
+function M.transferHolderTool(station, player, index, take)
+    if not M.isStation(station) or not station.isServer then return false end
+    local holder = station[SPEC].toolHolders[index]
+    if holder == nil then return false end
+    local tool, canTake, _, _, _, _, connected = getHolderAction(holder, player)
+    if tool == nil or take ~= canTake or connected ~= nil then return false end
+    if take then
+        local handSpec = tool[HAND_TOOL_SPEC]
+        if handSpec ~= nil and player ~= g_localPlayer then
+            handSpec.tetheredReturnMs = -ADS_Config.FIELD_SERVICE_SKID.HOLDER_EQUIP_TIMEOUT_MS
+        end
+        tool:setHolder(player)
+        if tool:getCarryingPlayer() == player and player == g_localPlayer then
+            player:setCurrentHandTool(tool)
+        end
+    else
+        tool:setHolder(holder)
+    end
+    return true
+end
+
+local function getHolderPoint(holder, player)
+    local tool, take, distance, x, y, z, connected = getHolderAction(holder, player)
+    if tool == nil then return nil end
+    local activatable = holder.activatable
+    local offset = getAimOffset(player, x, y, z)
+    local title = string.format(take and activatable.takeText or activatable.storeText, tool.typeDesc)
+    if connected ~= nil then
+        local name = connected.getFullName ~= nil and connected:getFullName() or ""
+        title = string.format(g_i18n:getText("ads_hint_jumper_disconnect"), name)
+    end
+    return {
+        holder = holder, take = take, connected = connected,
+        distance = distance, x = x, y = y, z = z,
+        aimOffset = offset, aimed = offset <= ADS_Config.FIELD_SERVICE_SKID.HOLDER_AIM_RADIUS,
+        title = title,
+    }
+end
+
+function M.activateHolderPoint(player, point)
+    local holder = point.holder
+    local station = holder.parent
+    local tool, take, _, _, _, _, connected = getHolderAction(holder, player)
+    if tool == nil or take ~= point.take or connected ~= point.connected then return end
+    if connected ~= nil then
+        adsHandTools.requestParkedChargerAction(tool, "jumperStore", connected)
+        return
+    end
+    local index = mountsByType[holder.holderType]
+    if station.isServer then
+        M.transferHolderTool(station, player, index, take)
+    else
+        if take then
+            pendingEquip = {player = player, tool = tool, expires = g_time + ADS_Config.FIELD_SERVICE_SKID.HOLDER_EQUIP_TIMEOUT_MS}
+        end
+        ADS_FieldServiceSkidHolderEvent.sendRequest(station, index, take)
+    end
+end
+
+function M.updateHolderEquip()
+    if pendingEquip == nil then return end
+    local player, tool = pendingEquip.player, pendingEquip.tool
+    if player ~= g_localPlayer or player:getIsInVehicle() or tool.isDeleted or g_time >= pendingEquip.expires then
+        pendingEquip = nil
+    elseif tool:getCarryingPlayer() == player then
+        pendingEquip = nil
+        if player:getHeldHandTool() == nil then player:setCurrentHandTool(tool) end
+    end
+end
+
+function M.getHolderPoints(player)
+    if player == nil or player.rootNode == nil or player:getIsInVehicle() or player:getAreHandsHoldingObject() then return nil end
+    local limits = ADS_Config.FIELD_SERVICE_SKID
+    if g_time >= nextHolderScan then
+        nextHolderScan = g_time + limits.BARREL_SCAN_MS
+        holderCandidates = {}
+        for station in pairs(stations) do
+            if M.canUseSupply(station, player) then
+                for _, holder in pairs(station[SPEC].toolHolders) do
+                    local distance = getDistanceToNode(player, holder.holderNode)
+                    if distance ~= nil and distance <= limits.LOCKER_REACH then
+                        holderCandidates[#holderCandidates + 1] = holder
+                    end
+                end
+            end
+        end
+    end
+    local points, best = {}, nil
+    for _, holder in ipairs(holderCandidates) do
+        local point = getHolderPoint(holder, player)
+        if point ~= nil then
+            point.icon = toolMounts[mountsByType[holder.holderType]].icon
+            if point.aimed and (best == nil or point.aimOffset < best.aimOffset) then best = point end
+            points[#points + 1] = point
+        end
+    end
+    return points, best
+end
+
+function M.canDisconnectChargerAtHolder(holder, player)
+    if not M.canUseSupply(holder.parent, player) or player:getAreHandsHoldingObject()
+        or player:getHeldHandTool() ~= nil then return false end
+    local distance = getDistanceToNode(player, holder.holderNode)
+    return distance ~= nil and distance <= ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH
+end
+
+function M.getChargerMount(station)
+    if not M.isStation(station) then return nil end
+    local spec = station[SPEC]
+    return spec.toolHolders[mountsByType.ADSCHARGERCABLES], spec.chargerLeads
+end
+
+-- ==========================================================
+--                       SERVICE FLUIDS
+-- ==========================================================
+
 local function getServiceTank(station, fillType)
     if fillType == nil or fillType == FillType.UNKNOWN then return nil end
     for index = 1, SERVICE_TANK_COUNT do
@@ -104,16 +303,16 @@ local function getRoom(station, index, fillType)
     return station:getFillUnitFreeCapacity(index, fillType) or 0
 end
 
-local function transfer(station, index, source, sourceIndex, fillType, liters, available)
-    local farmId = station:getOwnerFarmId()
+local function transfer(target, index, source, sourceIndex, fillType, liters, available)
+    local farmId = target:getOwnerFarmId()
     local taken = -(source:addFillUnitFillLevel(farmId, sourceIndex, -liters, fillType, ToolType.UNDEFINED, nil) or 0)
     if taken <= 0 then return 0 end
-    local added = station:addFillUnitFillLevel(farmId, index, taken, fillType, ToolType.UNDEFINED, nil) or 0
+    local added = target:addFillUnitFillLevel(farmId, index, taken, fillType, ToolType.UNDEFINED, nil) or 0
     if added < taken then
         source:addFillUnitFillLevel(farmId, sourceIndex, taken - added, fillType, ToolType.UNDEFINED, nil)
     end
-    if added > 0 then
-        ADS_ServiceMaterial.transferCost(source, station, added, available)
+    if available ~= nil and added > 0 then
+        ADS_ServiceMaterial.transferCost(source, target, added, available)
     end
     return added
 end
@@ -371,7 +570,7 @@ local function getGunPosition(station, index, player)
 end
 
 function M.getGunPoint(gun, aimOnly)
-    if not ADS_OilBarrels.isGun(gun) then return nil end
+    if not ADS_OilBarrels.isGun(gun) or M.getToolSupply(gun) ~= nil then return nil end
     local player = gun:getCarryingPlayer()
     if player == nil or player.targeter == nil or player:getIsInVehicle() then return nil end
     local trolley = ADS_OilBarrels.getGunTrolley(gun)
@@ -412,7 +611,80 @@ function M.getGunPoint(gun, aimOnly)
     return best
 end
 
+function M.getDieselTank(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.isDeleting or M.isStation(vehicle)
+        or vehicle.getConsumerFillUnitIndex == nil then return nil end
+    local index = vehicle:getConsumerFillUnitIndex(FillType.DIESEL)
+    if index == nil then return nil end
+    local node = vehicle:getFillUnitExactFillRootNode(index)
+    if node ~= nil and node ~= 0 then return index, node end
+end
+
+function M.getDieselPoint(gun, aimOnly)
+    local _, _, tank, diesel = M.getToolSupply(gun)
+    if not diesel or tank == nil then return nil end
+    local player = gun:getCarryingPlayer()
+    if player == nil or player.targeter == nil or player:getIsInVehicle() then return nil end
+    local limits = ADS_Config.FIELD_SERVICE_SKID
+    local cache = dieselCandidates
+    if cache.gun ~= gun or g_time >= (cache.nextScan or 0) then
+        cache.gun, cache.nextScan = gun, g_time + limits.BARREL_SCAN_MS
+        cache.vehicles = {}
+        for _, vehicle in pairs(g_currentMission.vehicleSystem.vehicles) do
+            local _, node = M.getDieselTank(vehicle)
+            local distance = getDistanceToNode(player, node)
+            if distance ~= nil and distance <= limits.DIESEL_FILL_REACH
+                and g_currentMission.accessHandler:canPlayerAccess(vehicle, player) then
+                cache.vehicles[vehicle] = node
+            end
+        end
+    end
+    local best, bestScore
+    for vehicle, node in pairs(cache.vehicles) do
+        if not vehicle.isDeleted and not vehicle.isDeleting then
+            local distance, x, y, z = getDistanceToNode(player, node)
+            if distance ~= nil and distance <= limits.DIESEL_FILL_REACH then
+                local offset = getAimOffset(player, x, y, z)
+                local aimed = offset <= limits.DIESEL_FILL_AIM_RADIUS
+                local score = aimed and offset or limits.DIESEL_FILL_REACH + distance
+                if (aimed or not aimOnly) and (bestScore == nil or score < bestScore) then
+                    best, bestScore = {vehicle = vehicle, x = x, y = y, z = z, distance = distance,
+                        aimed = aimed, fillType = FillType.DIESEL}, score
+                end
+            end
+        end
+    end
+    return best
+end
+
+function M.getDieselFillInfo(vehicle, player)
+    local feedback = ADS_OilBarrels.GUN_FEEDBACK
+    local index, node = M.getDieselTank(vehicle)
+    local distance = getDistanceToNode(player, node)
+    if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_REACH or player:getIsInVehicle() then
+        return nil, feedback.NO_VEHICLE
+    end
+    if not g_currentMission.accessHandler:canPlayerAccess(vehicle, player)
+        or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
+        or math.abs(vehicle:getLastSpeed()) > ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH then
+        return nil, feedback.NOT_APPLICABLE
+    end
+    if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle) then
+        return nil, feedback.CONTRACT_LOCKED
+    end
+    if vehicle:getIsMotorStarted() then return nil, feedback.ENGINE_RUNNING end
+    if vehicle:getFillUnitFreeCapacity(index, FillType.DIESEL) < MIN_TRANSFER then
+        return nil, feedback.ALREADY_MAX
+    end
+    return index
+end
+
+function M.pourDiesel(station, tank, vehicle, targetTank, liters)
+    return transfer(vehicle, targetTank, station, tank, FillType.DIESEL, liters)
+end
+
 function M.getGunFillInfo(station, player, trolley, fillType)
+    if M.isStation(trolley) then return nil, ADS_OilBarrels.GUN_FEEDBACK.NOT_APPLICABLE end
     local index = M.isStation(station) and getServiceTank(station, fillType) or nil
     if index == nil or getGunPosition(station, index, player) == nil then
         return nil, ADS_OilBarrels.GUN_FEEDBACK.NO_VEHICLE
@@ -436,7 +708,8 @@ function M.fillFromGun(station, index, trolley, sourceIndex, fillType, liters, a
 end
 
 function M.prerequisitesPresent(specializations)
-    return SpecializationUtil.hasSpecialization(AnimatedVehicle, specializations)
+    return SpecializationUtil.hasSpecialization(HandToolHolders, specializations)
+        and SpecializationUtil.hasSpecialization(AnimatedVehicle, specializations)
         and SpecializationUtil.hasSpecialization(FillUnit, specializations)
 end
 
@@ -445,13 +718,35 @@ function M.initSpecialization()
     ADS_VehicleToolBox.registerSavegameSchema(Vehicle.xmlSchemaSavegame, key)
 end
 
+function M:onHandToolHolderFinished(superFunc, holder, args)
+    local xmlIndex = tonumber(args.key:match("%((%d+)%)$"))
+    if xmlIndex == nil then return superFunc(self, holder, args) end
+    local spec = self[SPEC]
+    local pending = spec.pendingToolHolders or {}
+    spec.pendingToolHolders = pending
+    pending[xmlIndex] = {holder = holder, args = args}
+
+    -- Native save and stream code pairs holders by array position. Keep that
+    -- order identical even when shared I3D loads finish in a different order.
+    local index = spec.nextToolHolderIndex or 0
+    while pending[index] ~= nil do
+        local completed = pending[index]
+        pending[index] = nil
+        index = index + 1
+        spec.nextToolHolderIndex = index
+        superFunc(self, completed.holder, completed.args)
+    end
+end
+
 function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "onHandToolHolderFinished", M.onHandToolHolderFinished)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", ADS_MobileCharger.getCanBePickedUp)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getAllowLoadTriggerActivation",
         M.getAllowLoadTriggerActivation)
 end
 
 function M.registerEventListeners(vehicleType)
-    for _, event in ipairs({"onLoad", "onPostLoad", "onRegistered", "onDelete", "saveToXMLFile"}) do
+    for _, event in ipairs({"onLoad", "onPostLoad", "onRegistered", "onUpdate", "onDelete", "saveToXMLFile"}) do
         SpecializationUtil.registerEventListener(vehicleType, event, M)
     end
 end
@@ -464,6 +759,16 @@ function M:onLoad()
             node = I3DUtil.indexToObject(self.components, definition.node, self.i3dMappings),
             outward = definition.outward,
         }
+    end
+    spec.toolHolders, spec.toolOutlets = {}, {}
+    for index, mount in ipairs(toolMounts) do
+        spec.toolOutlets[index] = I3DUtil.indexToObject(self.components, mount.outlet, self.i3dMappings)
+    end
+    local cablesStart = spec.toolOutlets[mountsByType.ADSCHARGERCABLES]
+    spec.chargerLeads = {outlets = {pos = cablesStart, neg = cablesStart}}
+    if self.isClient and ADS_Audio ~= nil then
+        self.adsAudioToolKind = "tool.pushCart.airCompressor"
+        ADS_Audio.loadToolSamples(self)
     end
     spec.fillers = {}
     for index, mapping in ipairs(FILLERS) do
@@ -488,13 +793,31 @@ function M:onPostLoad(savegame)
 end
 
 function M:onRegistered()
+    local spec = self[SPEC]
+    spec.pendingToolHolders, spec.nextToolHolderIndex = nil, nil
+    for _, holder in ipairs(self.spec_handToolHolders.handToolHolders) do
+        local index = mountsByType[holder.holderType]
+        if index ~= nil then
+            spec.toolHolders[index] = holder
+            -- The holder still owns and synchronizes the tool. Its native
+            -- object action shares R with straps, so the ADS point owns input.
+            holder.activatable.getIsActivatable = function() return false end
+        end
+    end
     stations[self] = true
-    gunCandidates.nextScan = 0
+    gunCandidates.nextScan, nextHolderScan = 0, 0
+end
+
+function M:onUpdate()
+    if self.isClient then ADS_MobileCharger.updateStationCables(self) end
 end
 
 function M:onDelete()
     stations[self] = nil
     gunCandidates.stations[self] = nil
+    holderCandidates, nextHolderScan = {}, 0
+    ADS_MobileCharger.removeCables(self, self[SPEC].chargerLeads)
+    if self.isClient and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
     -- Stored items are put beside the skid (sold, reset or removed).
     if ADS_VehicleToolBox ~= nil then ADS_VehicleToolBox.onVehicleDelete(self) end
 end

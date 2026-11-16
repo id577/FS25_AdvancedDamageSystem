@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="ORA"/>
         <text name="ads_ws_overview_data_ago" text="%s fa"/>
         <text name="ads_ws_inspection_button" text="Ispezione"/>
+        <text name="ads_ws_self_inspection_help" text="L'ispezione fai da te si esegue presso il veicolo, non in questa finestra.&#10;&#10;1. Spegni il motore e prendi in mano l'avvitatore a impulsi.&#10;2. Mira al marcatore del veicolo: si apre la ruota dell'avvitatore.&#10;3. Scegli la profondità dell'ispezione (Clic sinistro): &quot;Visiva&quot;, &quot;Standard&quot; o &quot;Diagnostica completa&quot;. La &quot;Diagnostica completa&quot; richiede un banco diagnostico nella tua officina.&#10;4. Sul veicolo compaiono punti di ispezione e zone dei componenti. Mira a una zona e premi Clic sinistro: i suoi componenti vengono controllati uno alla volta. Ogni risultato viene salvato subito, quindi puoi allontanarti e continuare più tardi.&#10;5. Fluidi, filtri, batteria e punti di ingrassaggio si controllano nei loro punti, come nell'ispezione manuale prima del turno.&#10;&#10;I risultati appariranno in questa finestra."/>
         <text name="ads_ws_data_warning" text="Attenzione! I dati sono stati confermati l'ultima volta %s fa. Ripeti l'ispezione per aggiornarli."/>
         <text name="ads_ws_status_overline" text="Stato dati"/>
         <text name="ads_ws_status_outdated_title" text="Dati non aggiornati"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiatore e prese d'aria ostruiti"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Il radiatore e le prese d'aria del tuo veicolo sembrano essere fortemente ostruiti.&#10;&#10;Un radiatore sporco non riesce a dissipare il calore in modo efficiente, e prese d'aria ostruite possono limitare il flusso d'aria verso il motore. Questo riduce la potenza e aumenta il consumo di carburante.&#10;&#10;Puoi pulirli in una stazione di lavaggio o con la pistola del compressore d’aria acquistabile nel negozio.&#10;&#10;Puoi controllare lo stato del radiatore e delle prese d'aria tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Il radiatore e le prese d'aria del tuo veicolo sembrano essere fortemente ostruiti.&#10;&#10;Un radiatore sporco non riesce a dissipare il calore in modo efficiente, e prese d'aria ostruite possono limitare il flusso d'aria verso il motore. Questo riduce la potenza e aumenta il consumo di carburante.&#10;&#10;Puoi pulirli in una stazione di lavaggio o con la pistola del compressore d’aria acquistabile nel negozio. Anche la stazione di servizio mobile dispone di una pistola ad aria.&#10;&#10;Puoi controllare lo stato del radiatore e delle prese d'aria tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificazione necessaria a breve"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Il tuo %s avrà presto bisogno di lubrificazione.&#10;&#10;In ADS, il livello di lubrificazione di vari componenti cala nel tempo, soprattutto quando il componente in questione è molto sollecitato e con tempo piovoso.&#10;&#10;Acquista una Pistola ingrassatrice nel negozio e lubrifica la macchina regolarmente.&#10;&#10;Puoi controllare il livello di lubrificazione tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificazione urgente necessaria"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Valigetta portatile con otto scomparti universali per attrezzi e materiali di manutenzione"/>
         <text name="ads_field_service_skid_name" text="Stazione di servizio mobile ADS"/>
-        <text name="ads_field_service_skid_function" text="Stazione di servizio portatile con punti di ancoraggio per il trasporto"/>
+        <text name="ads_field_service_skid_function" text="Stazione trasportabile per rabboccare fluidi, rifornire di gasolio, pulire ad aria e caricare batterie. Si può fissare con cinghie durante il trasporto."/>
         <text name="ads_field_service_skid_locker_store" text="Riponi nell'armadietto della stazione (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Dotazione"/>
         <text name="ads_tool_case_empty" text="Vuota"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="Troppo lontano dalla cassetta degli attrezzi! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="I cavi sono troppo corti! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Troppo lontano dal caricabatterie (massimo %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="Pistola per olio motore"/>
+        <text name="ads_skid_gun_utto" text="Pistola per olio UTTO"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="Pistola per olio idraulico"/>
+        <text name="ads_skid_gun_coolant" text="Pistola per refrigerante"/>
+        <text name="ads_skid_gun_diesel" text="Pistola per gasolio"/>
+        <text name="ads_skid_gun_tank_empty" text="Il serbatoio della stazione è vuoto"/>
+        <text name="ads_skid_gun_refuel" text="Rifornisci"/>
+        <text name="ads_skid_gun_refueling" text="Rifornimento…"/>
         <text name="ads_oil_gun_name" text="Pistola distributrice"/>
         <text name="ads_oil_gun_range_warning" text="Il tubo è troppo corto! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Fusto di olio motore"/>

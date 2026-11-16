@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="NU"/>
         <text name="ads_ws_overview_data_ago" text="%s geleden"/>
         <text name="ads_ws_inspection_button" text="Inspectie"/>
+        <text name="ads_ws_self_inspection_help" text="Een inspectie op eigen hand doe je bij het voertuig, niet in dit venster.&#10;&#10;1. Zet de motor af en neem de slagmoersleutel in je handen.&#10;2. Richt op de voertuigmarkering: het wiel van de slagmoersleutel klapt open.&#10;3. Kies de inspectiediepte (LMB): &quot;Visueel&quot;, &quot;Standaard&quot; of &quot;Volledige defectoscopie&quot;. Voor &quot;Volledige defectoscopie&quot; is een diagnosebank in je eigen werkplaats nodig.&#10;4. Op het voertuig verschijnen inspectiepunten en onderdeelzones. Richt op een zone en druk op LMB: de onderdelen worden een voor een gecontroleerd. Elk resultaat wordt direct opgeslagen, dus je kunt weglopen en later verdergaan.&#10;5. Vloeistoffen, filters, de accu en smeerpunten controleer je op hun eigen punten, zoals bij de handmatige inspectie voor de dienst.&#10;&#10;De resultaten verschijnen in dit venster."/>
         <text name="ads_ws_data_warning" text="Let op! De gegevens zijn %s geleden voor het laatst bevestigd. Herhaal de inspectie om ze bij te werken."/>
         <text name="ads_ws_status_overline" text="Gegevensstatus"/>
         <text name="ads_ws_status_outdated_title" text="Gegevens verouderd"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Vervuiling radiateur en luchtinlaat"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="De radiateur en luchtinlaten van je voertuig lijken zwaar verstopt.&#10;&#10;Een vuile radiateur kan warmte niet goed afvoeren, en verstopte luchtinlaten kunnen de luchttoevoer naar de motor beperken. Dit verlaagt het vermogen en verhoogt het brandstofverbruik.&#10;&#10;Je kunt ze schoonmaken bij een wasplaats of met het blaaspistool van de luchtcompressor uit de winkel.&#10;&#10;Je kunt de staat van de radiateur en luchtinlaten controleren via een inspectie: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="De radiateur en luchtinlaten van je voertuig lijken zwaar verstopt.&#10;&#10;Een vuile radiateur kan warmte niet goed afvoeren, en verstopte luchtinlaten kunnen de luchttoevoer naar de motor beperken. Dit verlaagt het vermogen en verhoogt het brandstofverbruik.&#10;&#10;Je kunt ze schoonmaken bij een wasplaats of met het blaaspistool van de luchtcompressor uit de winkel. Het mobiele servicestation heeft ook een luchtpistool.&#10;&#10;Je kunt de staat van de radiateur en luchtinlaten controleren via een inspectie: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Binnenkort smering nodig"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Je %s moet binnenkort gesmeerd worden.&#10;&#10;In ADS neemt het smeerniveau van diverse onderdelen gestaag af, vooral wanneer het betreffende onderdeel zwaar wordt gebruikt en bij nat weer.&#10;&#10;Koop een Vetspuit in de winkel en smeer je machines regelmatig.&#10;&#10;Je kunt het smeerniveau controleren via een inspectie: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringend smering nodig"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Draagbare koffer met acht universele plekken voor gereedschap en onderhoudsartikelen"/>
         <text name="ads_field_service_skid_name" text="Mobiel ADS-servicestation"/>
-        <text name="ads_field_service_skid_function" text="Draagbaar servicestation met sjorpunten voor transport"/>
+        <text name="ads_field_service_skid_function" text="Verplaatsbaar station om vloeistoffen bij te vullen, diesel te tanken, met lucht te reinigen en accu’s op te laden. Met spanbanden vast te zetten voor transport."/>
         <text name="ads_field_service_skid_locker_store" text="In de kast van het station leggen (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Inhoud"/>
         <text name="ads_tool_case_empty" text="Leeg"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="Te ver van de gereedschapskist! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="De kabels zijn te kort! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Te ver van de acculader (maximaal %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="Motoroliepistool"/>
+        <text name="ads_skid_gun_utto" text="UTTO-oliepistool"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="Hydrauliekoliepistool"/>
+        <text name="ads_skid_gun_coolant" text="Koelvloeistofpistool"/>
+        <text name="ads_skid_gun_diesel" text="Dieseltankpistool"/>
+        <text name="ads_skid_gun_tank_empty" text="De tank van het station is leeg"/>
+        <text name="ads_skid_gun_refuel" text="Tanken"/>
+        <text name="ads_skid_gun_refueling" text="Bezig met tanken…"/>
         <text name="ads_oil_gun_name" text="Tappistool"/>
         <text name="ads_oil_gun_range_warning" text="De slang is te kort! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Vat motorolie"/>

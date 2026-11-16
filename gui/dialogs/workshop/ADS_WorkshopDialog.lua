@@ -5614,6 +5614,14 @@ function ADS_WorkshopDialog:onClickParts()
 end
 
 function ADS_WorkshopDialog:onClickInspection()
+    -- The player inspects with the impact wrench at the vehicle (its wheel and
+    -- zones, ADS_ServicePointHud); the window only explains how, so there is
+    -- no second way to run a self-service inspection.
+    if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
+        InfoDialog.show(getLocalizedText("ads_ws_self_inspection_help",
+            "A do-it-yourself inspection is done at the vehicle with the impact wrench, not in this window."))
+        return
+    end
     if not getIsWorkshopOpen(self) or self.inspectionInProgress
         or getRunningWorkOrder(self.vehicle) ~= nil then
         return

@@ -1171,6 +1171,7 @@
         <text name="ads_ws_overview_data_now" text="JETZT"/>
         <text name="ads_ws_overview_data_ago" text="vor %s"/>
         <text name="ads_ws_inspection_button" text="Inspektion"/>
+        <text name="ads_ws_self_inspection_help" text="Die Inspektion in Eigenregie findet am Fahrzeug statt, nicht in diesem Fenster.&#10;&#10;1. Stelle den Motor ab und nimm den Schlagschrauber in die Hand.&#10;2. Ziele auf die Fahrzeugmarkierung: Das Rad des Schlagschraubers klappt auf.&#10;3. Wähle die Inspektionstiefe (LMT): „Visuell“, „Standard“ oder „Komplettdiagnose“. Für „Komplettdiagnose“ wird ein Diagnosestand in der eigenen Werkstatt benötigt.&#10;4. Am Fahrzeug erscheinen Inspektionspunkte und Baugruppenzonen. Ziele auf eine Zone und drücke LMT: Ihre Baugruppen werden nacheinander geprüft. Jedes Ergebnis wird sofort gespeichert, du kannst also weggehen und später weitermachen.&#10;5. Flüssigkeiten, Filter, Batterie und Schmierstellen werden an ihren eigenen Punkten geprüft, wie bei der manuellen Inspektion vor Schichtbeginn.&#10;&#10;Die Ergebnisse erscheinen in diesem Fenster."/>
         <text name="ads_ws_data_warning" text="Achtung! Die Daten wurden zuletzt vor %s bestätigt. Wiederholen Sie die Inspektion, um sie zu aktualisieren."/>
         <text name="ads_ws_status_overline" text="Datenstatus"/>
         <text name="ads_ws_status_outdated_title" text="Daten veraltet"/>
@@ -1728,7 +1729,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Kühler und Lufteinlässe verschmutzt"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Der Kühler und die Lufteinlässe Ihres Fahrzeugs scheinen stark verschmutzt zu sein.&#10;&#10;Ein verschmutzter Kühler kann Wärme schlechter abführen, und zugesetzte Lufteinlässe können die Luftzufuhr zum Motor einschränken. Das reduziert die Leistung und erhöht den Kraftstoffverbrauch.&#10;&#10;Reinigen können Sie beides an einer Waschstation oder mit der Ausblaspistole des Luftkompressors aus dem Shop.&#10;&#10;Den Zustand von Kühler und Lufteinlässen können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Der Kühler und die Lufteinlässe Ihres Fahrzeugs scheinen stark verschmutzt zu sein.&#10;&#10;Ein verschmutzter Kühler kann Wärme schlechter abführen, und zugesetzte Lufteinlässe können die Luftzufuhr zum Motor einschränken. Das reduziert die Leistung und erhöht den Kraftstoffverbrauch.&#10;&#10;Reinigen können Sie beides an einer Waschstation oder mit der Ausblaspistole des Luftkompressors aus dem Shop. Auch die Feldservicestation hat eine Ausblaspistole.&#10;&#10;Den Zustand von Kühler und Lufteinlässen können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Schmierung bald erforderlich"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Ihr %s benötigt bald eine Schmierung.&#10;&#10;In ADS sinkt der Schmierzustand verschiedener Bauteile mit der Zeit, besonders wenn das betreffende Bauteil stark beansprucht wird und bei nassem Wetter.&#10;&#10;Kaufen Sie im Shop eine Fettpresse und schmieren Sie Ihre Maschine regelmäßig.&#10;&#10;Den Schmierzustand können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringendes Schmieren erforderlich"/>
@@ -1898,7 +1899,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Tragbarer Koffer mit acht universellen Plätzen für Werkzeuge und Wartungsbedarf"/>
         <text name="ads_field_service_skid_name" text="ADS-Feldservicestation"/>
-        <text name="ads_field_service_skid_function" text="Tragbare Feldservicestation mit Zurrpunkten für den Transport"/>
+        <text name="ads_field_service_skid_function" text="Transportable Station zum Nachfüllen von Betriebsflüssigkeiten, Tanken, Ausblasen und Laden von Batterien. Zur Beförderung mit Gurten sichern."/>
         <text name="ads_field_service_skid_locker_store" text="In den Stationsschrank legen (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Ausstattung"/>
         <text name="ads_tool_case_empty" text="Leer"/>
@@ -1922,6 +1923,14 @@
         <text name="ads_impact_wrench_range_warning" text="Zu weit vom Werkzeugkasten entfernt! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Die Kabel sind zu kurz! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Zu weit vom Ladegerät entfernt (maximal %g m)"/>
+        <text name="ads_skid_gun_motor_oil" text="Motorölpistole"/>
+        <text name="ads_skid_gun_utto" text="UTTO-Pistole"/>
+        <text name="ads_skid_gun_hydraulic_oil" text="Hydraulikölpistole"/>
+        <text name="ads_skid_gun_coolant" text="Kühlmittelpistole"/>
+        <text name="ads_skid_gun_diesel" text="Dieselzapfpistole"/>
+        <text name="ads_skid_gun_tank_empty" text="Der Tank der Station ist leer"/>
+        <text name="ads_skid_gun_refuel" text="Tanken"/>
+        <text name="ads_skid_gun_refueling" text="Tankvorgang läuft …"/>
         <text name="ads_oil_gun_name" text="Zapfpistole"/>
         <text name="ads_oil_gun_range_warning" text="Der Schlauch ist zu kurz! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Motoröl-Fass"/>

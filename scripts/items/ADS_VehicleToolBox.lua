@@ -835,6 +835,8 @@ local function resolvePending(dt)
                 state.pendingMs = state.pendingMs + dt
                 local remaining = {}
                 local changed = false
+                local count = M.getSlotCount(vehicle)
+                local isStationLocker = isStation(vehicle)
                 for _, entry in ipairs(state.pending) do
                     local item = byUniqueId[entry.uniqueId]
                     if item ~= nil and storedBy[item] == nil and state.slots[entry.slot] == nil
@@ -846,9 +848,16 @@ local function resolvePending(dt)
                         if not ADS_Canisters.isStored(item) then
                             ADS_Canisters.parkStoredServer(item)
                         end
-                        setSlot(vehicle, entry.slot, item)
-                        placeAtFallback(vehicle, item, entry.slot, M.getSlotCount(vehicle))
-                        changed = true
+                        if isStationLocker and entry.slot > count then
+                            -- Older stations had 16 slots. Make their excess
+                            -- items available in the world at the saved station.
+                            local x, y, z, rotY = getFallbackPose(vehicle, entry.slot, M.MAX_SLOTS)
+                            ADS_Canisters.unparkStoredServer(item, x, y, z, rotY)
+                        else
+                            setSlot(vehicle, entry.slot, item)
+                            placeAtFallback(vehicle, item, entry.slot, count)
+                            changed = true
+                        end
                     elseif (item == nil or storedBy[item] ~= nil) and state.pendingMs < config().RESOLVE_TIMEOUT_MS then
                         -- Not loaded yet, or still held by the vehicle this one replaces (reset).
                         table.insert(remaining, entry)

@@ -82,7 +82,8 @@ M.GUN_FEEDBACK = {
     ENGINE_RUNNING = 7,
     CONTRACT_LOCKED = 8,
     SHARED_HYDRAULIC = 9,
-    OVERFLOW = 10
+    OVERFLOW = 10,
+    SKID_TANK_EMPTY = 11
 }
 
 local GUN_FEEDBACK_TEXT_KEYS = {
@@ -95,7 +96,8 @@ local GUN_FEEDBACK_TEXT_KEYS = {
     [M.GUN_FEEDBACK.ENGINE_RUNNING] = "ads_canister_pour_engine_running",
     [M.GUN_FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized",
     [M.GUN_FEEDBACK.SHARED_HYDRAULIC] = "ads_canister_pour_shared_hydraulic",
-    [M.GUN_FEEDBACK.OVERFLOW] = "ads_canister_pour_overflow"
+    [M.GUN_FEEDBACK.OVERFLOW] = "ads_canister_pour_overflow",
+    [M.GUN_FEEDBACK.SKID_TANK_EMPTY] = "ads_skid_gun_tank_empty"
 }
 
 local DEFAULT_GUN_POUR_LITERS_PER_SECOND = 1.5
@@ -754,6 +756,22 @@ function M.getGunTrolley(gun)
     return nil
 end
 
+--- Fill type, litres, fluid info, source, fill-unit index and capacity.
+function M.getGunFluid(gun)
+    local station, _, tank, diesel
+    if ADS_FieldServiceSkid ~= nil then station, _, tank, diesel = ADS_FieldServiceSkid.getToolSupply(gun) end
+    if station ~= nil then
+        if tank == nil then return nil, 0, nil, station end
+        local fillType = station:getFillUnitFillType(tank)
+        local info = not diesel and ADS_Canisters.getFluidInfo(fillType) or nil
+        return fillType, station:getFillUnitFillLevel(tank), info, station, tank, station:getFillUnitCapacity(tank), diesel
+    end
+    local trolley = M.getGunTrolley(gun)
+    local fillType, liters, info = M.getTrolleyFluid(trolley)
+    local index = trolley ~= nil and trolley[M.DISPENSER_SPEC].fillUnitIndex or nil
+    return fillType, liters, info, trolley, index, M.LITERS_PER_BARREL
+end
+
 -- Pump rate per fluid (l/s); thin fluids flow faster than engine oil.
 local function getGunPourRate(consumableKey)
     local rates = getHandToolSetting("OIL_GUN_POUR_LITERS_PER_SECOND", nil)
@@ -787,16 +805,24 @@ local function getGunFeedback(reason)
     return M.GUN_FEEDBACK.NOT_APPLICABLE
 end
 
-function M.getGunPourBlockReason(gun, vehicle)
-    local trolley = M.getGunTrolley(gun)
-    local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
-    if liters < EPSILON then return M.GUN_FEEDBACK.NO_BARREL end
-    if vehicle == nil then return getGunFeedback(ADS_Canisters.getMissingPourTargetReason(gun)) end
-    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle) then
-        local _, reason = ADS_FieldServiceSkid.getGunFillInfo(vehicle, gun:getCarryingPlayer(), trolley, fillTypeIndex)
-        return reason
+local function getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, verifyReach)
+    local skid = ADS_FieldServiceSkid
+    local isSkidSource = skid ~= nil and skid.isStation(source)
+    if liters < EPSILON then return nil, isSkidSource and M.GUN_FEEDBACK.SKID_TANK_EMPTY or M.GUN_FEEDBACK.NO_BARREL end
+    if isSkidSource and not skid.canUseSupply(source, player) then return nil, M.GUN_FEEDBACK.NOT_APPLICABLE end
+    if diesel then return skid.getDieselFillInfo(vehicle, player) end
+    if skid ~= nil and skid.isStation(vehicle) then return skid.getGunFillInfo(vehicle, player, source, fillType) end
+    if verifyReach then
+        return nil, getGunFeedback(ADS_Canisters.getPourPointBlockReason(fillType, liters, vehicle, player))
     end
-    return getGunFeedback(ADS_Canisters.getPourBlockReason(fillTypeIndex, liters, vehicle))
+    if vehicle == nil then return nil, getGunFeedback(ADS_Canisters.getMissingPourTargetReason(gun)) end
+    return nil, getGunFeedback(ADS_Canisters.getPourBlockReason(fillType, liters, vehicle))
+end
+
+function M.getGunPourBlockReason(gun, vehicle)
+    local fillType, liters, _, source, _, _, diesel = M.getGunFluid(gun)
+    local _, reason = getGunTargetTank(gun, vehicle, gun:getCarryingPlayer(), fillType, liters, source, diesel, false)
+    return reason
 end
 
 function M.showGunFeedback(feedback)
@@ -823,8 +849,8 @@ end
 -- ----------------------------------------------------------
 
 local function refreshGunPourDisplay(spec)
-    if spec.pourSkidTank ~= nil then
-        local tank = spec.pourSkidTank
+    if spec.pourSkidTank ~= nil or spec.pourDieselTank ~= nil then
+        local tank = spec.pourSkidTank or spec.pourDieselTank
         spec.pourCapacity = spec.pourVehicle:getFillUnitCapacity(tank)
         spec.pourLevel = spec.pourVehicle:getFillUnitFillLevelPercentage(tank)
     elseif spec.pourVehicle ~= nil and spec.pourConsumableKey ~= nil then
@@ -848,18 +874,10 @@ function M.startGunPourServer(player, gun, vehicle, connection)
     end
     player = player or gun:getCarryingPlayer()
 
-    local trolley = M.getGunTrolley(gun)
-    local fillTypeIndex, liters, info = M.getTrolleyFluid(trolley)
-    local tank, reason
-    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle) then
-        if liters < EPSILON or info == nil then
-            reason = M.GUN_FEEDBACK.NO_BARREL
-        else
-            tank, reason = ADS_FieldServiceSkid.getGunFillInfo(vehicle, player, trolley, fillTypeIndex)
-        end
-    else
-        reason = getGunFeedback(ADS_Canisters.getPourPointBlockReason(fillTypeIndex, liters, vehicle, player))
-    end
+    if player == nil then return false end
+    local fillType, liters, info, source, _, _, diesel = M.getGunFluid(gun)
+    local tank, reason = getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, true)
+    if reason == nil and not diesel and info == nil then reason = M.GUN_FEEDBACK.NOT_APPLICABLE end
 
     if reason ~= nil then
         sendGunFeedback(player, connection, reason)
@@ -870,10 +888,13 @@ function M.startGunPourServer(player, gun, vehicle, connection)
     spec.pourVehicle = vehicle
     spec.pourPlayer = player
     spec.pourConnection = connection
-    spec.pourSkidTank = tank
-    spec.pourConsumableKey = info.consumableKey
-    spec.pourTier = info.tier
-    local state = tank == nil and ADS_Consumables.getConsumableState(vehicle, info.consumableKey) or nil
+    spec.pourStationSource = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
+    spec.pourStepMs = 0
+    spec.pourSkidTank = not diesel and tank or nil
+    spec.pourDieselTank = diesel and tank or nil
+    spec.pourConsumableKey = diesel and "diesel" or info.consumableKey
+    spec.pourTier = info ~= nil and info.tier or nil
+    local state = tank == nil and ADS_Consumables.getConsumableState(vehicle, spec.pourConsumableKey) or nil
     spec.pourIsReplacement = state ~= nil and state.manualReplacementPending == true
     spec.pourLogEntry = nil
     spec.pourSyncTimer = 0
@@ -892,7 +913,7 @@ function M.stopGunPourServer(gun, feedback)
         return
     end
 
-    if spec.pourSkidTank == nil then
+    if spec.pourSkidTank == nil and spec.pourDieselTank == nil then
         ADS_Canisters.syncPourLog(spec)
         local vehicle = spec.pourVehicle
         if vehicle ~= nil and not vehicle.isDeleted then
@@ -908,7 +929,8 @@ function M.stopGunPourServer(gun, feedback)
     spec.pourVehicle = nil
     spec.pourPlayer = nil
     spec.pourConnection = nil
-    spec.pourSkidTank = nil
+    spec.pourSkidTank, spec.pourDieselTank = nil, nil
+    spec.pourStationSource, spec.pourStepMs = nil, nil
     spec.pourConsumableKey = nil
     spec.pourTier = nil
     spec.pourIsReplacement = nil
@@ -950,7 +972,32 @@ local function updateSkidPour(gun, spec, trolley, dt)
     end
 end
 
---- Server, every frame of the gun while pouring: pumps fluid from the trolley's
+local function updateDieselPour(gun, spec, station, tank, available, dt)
+    local target = spec.pourVehicle
+    local index, reason = ADS_FieldServiceSkid.getDieselFillInfo(target, spec.pourPlayer)
+    if index ~= spec.pourDieselTank then
+        M.stopGunPourServer(gun, reason or M.GUN_FEEDBACK.NOT_APPLICABLE)
+        return
+    end
+    local room = target:getFillUnitFreeCapacity(index, FillType.DIESEL)
+    local limits = ADS_Config.FIELD_SERVICE_SKID
+    local amount = math.min(room, available, limits.DIESEL_POUR_LITERS_PER_SECOND * dt * 0.001)
+    if amount > 0 and ADS_FieldServiceSkid.pourDiesel(station, tank, target, index, amount) <= 0 then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.NOT_APPLICABLE)
+        return
+    end
+    refreshGunPourDisplay(spec)
+    gun:raiseDirtyFlags(spec.dirtyFlag)
+    if target:getFillUnitFreeCapacity(index, FillType.DIESEL) < EPSILON then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.REACHED_MAX)
+    elseif station:getFillUnitFillLevel(tank) < EPSILON then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.SKID_TANK_EMPTY)
+    else
+        gun:raiseActive()
+    end
+end
+
+--- Server, while the gun is pouring: pumps fluid from the trolley's
 --- drum into the vehicle (above MAX up to the overfill ceiling, then the rest
 --- spills) and ends the pour when the drum runs dry (the empty drum then
 --- disappears from the trolley).
@@ -960,11 +1007,18 @@ function M.updateGunPourServer(gun, dt)
         return
     end
 
-    local trolley = M.getGunTrolley(gun)
+    if spec.pourStationSource then
+        local elapsed = spec.pourStepMs + dt
+        local step = ADS_Config.FIELD_SERVICE_SKID.POUR_INTERVAL_MS
+        spec.pourStepMs = elapsed % step
+        dt = elapsed - spec.pourStepMs
+        if dt == 0 then return end
+    end
+    local fillTypeIndex, available, fluid, source, sourceIndex = M.getGunFluid(gun)
     local target = spec.pourVehicle
     local player = spec.pourPlayer
-    if trolley == nil or target == nil or target.isDeleted
-        or (spec.pourSkidTank == nil and target.spec_AdvancedDamageSystem == nil) then
+    if sourceIndex == nil or target == nil or target.isDeleted
+        or (spec.pourSkidTank == nil and spec.pourDieselTank == nil and target.spec_AdvancedDamageSystem == nil) then
         M.stopGunPourServer(gun, nil)
         return
     end
@@ -974,8 +1028,23 @@ function M.updateGunPourServer(gun, dt)
         return
     end
 
+    local skid = ADS_FieldServiceSkid
+    local isSkidSource = skid ~= nil and skid.isStation(source)
+    if isSkidSource and not skid.canUseSupply(source, player) then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.NOT_APPLICABLE)
+        return
+    end
+    local emptyFeedback = isSkidSource and M.GUN_FEEDBACK.SKID_TANK_EMPTY or M.GUN_FEEDBACK.BARREL_EMPTIED
+    if available < EPSILON then
+        M.stopGunPourServer(gun, emptyFeedback)
+        return
+    end
+    if spec.pourDieselTank ~= nil then
+        updateDieselPour(gun, spec, source, sourceIndex, available, dt)
+        return
+    end
     if spec.pourSkidTank ~= nil then
-        updateSkidPour(gun, spec, trolley, dt)
+        updateSkidPour(gun, spec, source, dt)
         return
     end
     local block = ADS_Canisters.getPourAccessBlockReason(target, spec.pourConsumableKey, player)
@@ -989,17 +1058,15 @@ function M.updateGunPourServer(gun, dt)
         return
     end
 
-    local fillTypeIndex, drumLiters, fluid = M.getTrolleyFluid(trolley)
-    if drumLiters > EPSILON and (fluid == nil or fluid.consumableKey ~= spec.pourConsumableKey
-        or fluid.tier ~= spec.pourTier) then
+    if fluid == nil or fluid.consumableKey ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier then
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.NOT_APPLICABLE)
         return
     end
-    local liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, drumLiters)
+    local liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, available)
 
     if liters > 0 then
-        ADS_Canisters.pourIntoVehicle(spec, trolley, trolley[M.DISPENSER_SPEC].fillUnitIndex, fillTypeIndex,
-            target, liters, drumLiters)
+        local materialLiters = isSkidSource and skid.getMaterialLiters(source) or available
+        ADS_Canisters.pourIntoVehicle(spec, source, sourceIndex, fillTypeIndex, target, liters, materialLiters)
     end
 
     refreshGunPourDisplay(spec)
@@ -1014,9 +1081,8 @@ function M.updateGunPourServer(gun, dt)
         ADS_Consumables.raiseDirty(target)
     end
 
-    local _, remaining = M.getTrolleyFluid(trolley)
-    if remaining < EPSILON then
-        M.stopGunPourServer(gun, M.GUN_FEEDBACK.BARREL_EMPTIED)
+    if source:getFillUnitFillLevel(sourceIndex) < EPSILON then
+        M.stopGunPourServer(gun, emptyFeedback)
     end
 end
 
@@ -1122,7 +1188,10 @@ function M.getGunPourHint(gun)
         return g_i18n:getText("ads_ws_detail_top_up"), "images/icons/workshop/workshop_fluid_top_up.dds"
     end
 
-    local _, _, info = M.getTrolleyFluid(M.getGunTrolley(gun))
+    local _, _, info, _, _, _, diesel = M.getGunFluid(gun)
+    if diesel then
+        return g_i18n:getText("ads_skid_gun_refuel"), "images/icons/hud/hud_fuel_level.dds"
+    end
     return ADS_Canisters.getPourHintText(info ~= nil and info.consumableKey or nil, vehicle)
 end
 
@@ -1144,16 +1213,16 @@ function M.getLocalPourDisplay()
         return nil
     end
 
-    -- The drum is the trolley's vanilla fill unit, synchronized by the game.
-    local _, drumLiters = M.getTrolleyFluid(M.getGunTrolley(handTool))
+    local _, sourceLiters, _, source, _, sourceCapacity = M.getGunFluid(handTool)
+    local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
     return {
         consumableKey = spec.pourConsumableKey,
         level = spec.pourLevel or 0,
         capacity = spec.pourCapacity,
         liters = (spec.pourLevel or 0) * spec.pourCapacity,
-        sourceKind = "dispenser",
-        sourceLiters = drumLiters or 0,
-        sourceCapacity = M.LITERS_PER_BARREL
+        sourceKind = isSkid and "fieldServiceSkid" or "dispenser",
+        sourceLiters = sourceLiters or 0,
+        sourceCapacity = sourceCapacity
     }
 end
 

@@ -36,7 +36,8 @@ local POUR_SOUND_IDS = {
     motorOil = "tool.canister.pourOil",
     transmissionHydraulicOil = "tool.canister.pourOil",
     hydraulicOil = "tool.canister.pourOil",
-    coolant = "tool.canister.pourCoolant"
+    coolant = "tool.canister.pourCoolant",
+    diesel = "tool.canister.pourCoolant"
 }
 
 -- Dispenser pump loop of the trolley, played under the fluid sound while the
@@ -105,6 +106,9 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
         trolley = ADS_OilBarrels.getGunTrolley(handTool)
         local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
         startNode = dispenser ~= nil and dispenser.hoseNode or nil
+        if trolley == nil and ADS_FieldServiceSkid ~= nil then
+            trolley, startNode = ADS_FieldServiceSkid.getToolSupply(handTool)
+        end
     end
     local isHeld = handTool:getIsHeld()
     -- Dispenser gun hanging in its boot: no stowed mesh, so the hose stays.
@@ -209,7 +213,7 @@ local function updateMeter(handTool, dt, cart)
     if cart ~= nil then
         _, drumLiters = ADS_OilDrainCart.getWasteFluid(cart)
     else
-        _, drumLiters = ADS_OilBarrels.getTrolleyFluid(trolley)
+        _, drumLiters = ADS_OilBarrels.getGunFluid(handTool)
     end
     drumLiters = drumLiters or 0
     -- count from the drum level at the start of the pour; keep the last count
@@ -558,7 +562,7 @@ end
 -- ==========================================================
 
 -- Append-only: the index travels in the update stream.
-local CONSUMABLE_KEYS = { "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil" }
+local CONSUMABLE_KEYS = { "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil", "diesel" }
 local CONSUMABLE_KEY_BITS = 3
 
 local function getConsumableKeyIndex(key)
@@ -695,20 +699,28 @@ function M:onDraw()
     end
     if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         local spec = getSpec(self)
-        local key = cart ~= nil and "ads_waste_pump_action" or "ads_canister_pour"
+        local diesel
+        if ADS_FieldServiceSkid ~= nil then
+            local _, _, _, isDiesel = ADS_FieldServiceSkid.getToolSupply(self)
+            diesel = isDiesel
+        end
+        local key = cart ~= nil and "ads_waste_pump_action" or (diesel and "ads_skid_gun_refuel" or "ads_canister_pour")
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
             g_i18n:getText(key), cart ~= nil)
     end
 
-    local fillTypeIndex, liters, capacity
+    local fillTypeIndex, liters, capacity, source
     if cart ~= nil then
         fillTypeIndex, liters, capacity = ADS_OilDrainCart.getWasteFluid(cart)
     else
-        fillTypeIndex, liters = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(self))
-        capacity = ADS_OilBarrels.LITERS_PER_BARREL
+        local info, index
+        fillTypeIndex, liters, info, source, index, capacity = ADS_OilBarrels.getGunFluid(self)
     end
     if liters < 0.01 then
-        if cart == nil then g_currentMission:addExtraPrintText(g_i18n:getText("ads_oil_gun_no_barrel")) end
+        if cart == nil then
+            local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
+            g_currentMission:addExtraPrintText(g_i18n:getText(isSkid and "ads_skid_gun_tank_empty" or "ads_oil_gun_no_barrel"))
+        end
         return
     end
 
