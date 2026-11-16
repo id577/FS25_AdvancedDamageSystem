@@ -3,13 +3,16 @@
   <Files>
     <File fileId="1" filename="puddleOil.dds"/>
     <File fileId="2" filename="puddleCoolant.dds"/>
+    <File fileId="3" filename="adsPuddleShader.xml"/>
   </Files>
   <Materials>
-    <Material name="adsPuddleOil" materialId="1" alphaBlending="true" specularColor="0.35 0.7 0">
+    <Material name="adsPuddleOil" materialId="1" alphaBlending="true" specularColor="0.35 0.7 0" customShaderId="3">
       <Texture fileId="1"/>
+      <CustomParameter name="fadeAlpha" value="1 0 0 0"/>
     </Material>
-    <Material name="adsPuddleCoolant" materialId="2" alphaBlending="true" specularColor="0.35 0.7 0">
+    <Material name="adsPuddleCoolant" materialId="2" alphaBlending="true" specularColor="0.35 0.7 0" customShaderId="3">
       <Texture fileId="2"/>
+      <CustomParameter name="fadeAlpha" value="1 0 0 0"/>
     </Material>
   </Materials>
   <Shapes>

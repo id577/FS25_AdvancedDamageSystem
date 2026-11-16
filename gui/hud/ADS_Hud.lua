@@ -283,6 +283,13 @@ function ADS_Hud.getIndicatorHasReading(indicatorId)
     return true
 end
 
+-- A lamp or gauge is fitted to machines built after its introduction year.
+-- An unknown production year (no store or catalog year) does not hide it:
+-- the profile's fallback year is a placeholder, not evidence.
+function ADS_Hud.getIsIndicatorFitted(indicator, spec)
+    return spec.isYearKnown == false or indicator.year < spec.year
+end
+
 -- Retained for callers of the previous layout. Instrument icons now always
 -- stay beside their readings, including while their warning lamp is unlit.
 function ADS_Hud.getIndicatorShowsCompactReading(indicatorId, isReadingVisible, isLampLit)
@@ -441,7 +448,10 @@ function ADS_Hud:new()
         transmission = {
             name = 'transmission',
             icon = g_overlayManager:createOverlay("ads_DashboardHud.transmission", 0, 0, 0, 0),
-            year = 2000,
+            -- Manual gearboxes are excluded separately; power shift tractors
+            -- carried a transmission oil temperature gauge from the 1960s
+            -- (e.g. John Deere 2510 Power Shift operator's manual).
+            year = 1960,
         },
         brakes = {
             name = 'brakes',
@@ -2449,8 +2459,15 @@ function ADS_Hud:drawDashboard()
 
     local isElectric = AdvancedDamageSystem.getIsElectricVehicle(vehicle)
     -- A plain manual gearbox has no transmission oil lamp or temperature gauge.
-    local hasTransmissionLamp = self.indicators.transmission.year < spec.year
+    local hasTransmissionLamp = ADS_Hud.getIsIndicatorFitted(self.indicators.transmission, spec)
         and ADS_VehicleProfile.getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL
+    -- The engine lamp and its load reading come with an engine control unit and only with it.
+    local hasEngineLamp
+    if ADS_VehicleProfile.getHasElectronicEngineControl ~= nil then
+        hasEngineLamp = ADS_VehicleProfile.getHasElectronicEngineControl(vehicle) == true
+    else
+        hasEngineLamp = ADS_Hud.getIsIndicatorFitted(self.indicators.engine, spec)
+    end
 
     g_currentMission.hud.speedMeter.speedTextSize = self:scalePixelToScreenHeight(43)
     local speedBgX, speedBgY = g_currentMission.hud.speedMeter.speedBg:getPosition()
@@ -2463,12 +2480,12 @@ function ADS_Hud:drawDashboard()
     -- readings stay even when the lamp is too new for the vehicle.
     local isReadingVisible = {}
     if not isElectric then
-        isReadingVisible.engine = self.indicators.engine.year < spec.year and ADS_Hud.getIndicatorHasReading("engine")
+        isReadingVisible.engine = hasEngineLamp and ADS_Hud.getIndicatorHasReading("engine")
         isReadingVisible.coolant = true
         isReadingVisible.battery = true
         isReadingVisible.transmission = hasTransmissionLamp
     end
-    local hasServiceInterval = maintenanceInterval > 0 and self.indicators.service.year < spec.year
+    local hasServiceInterval = maintenanceInterval > 0 and ADS_Hud.getIsIndicatorFitted(self.indicators.service, spec)
     local fanReversalColor = self:updateFanReversalLamp(vehicle)
     local status = ADS_Hud.DASHBOARD_STATUS
     local sharedId = fanReversalColor ~= nil and "fanReversal" or "warning"
@@ -2483,12 +2500,14 @@ function ADS_Hud:drawDashboard()
     for hudIndicatorId, hudIndicatorData in pairs(self.indicators) do
         local icon = hudIndicatorData.icon
         local targetColor = calculateIndicatorTargetColor(hudIndicatorId, true)
-        local isIndicatorVisible = hudIndicatorData.year < spec.year
+        local isIndicatorVisible = ADS_Hud.getIsIndicatorFitted(hudIndicatorData, spec)
 
         if hudIndicatorId == self.indicators.coolant.name then
             isIndicatorVisible = isIndicatorVisible and not isElectric
         elseif hudIndicatorId == self.indicators.transmission.name then
             isIndicatorVisible = hasTransmissionLamp
+        elseif hudIndicatorId == self.indicators.engine.name then
+            isIndicatorVisible = hasEngineLamp
         end
 
         icon:setPosition(posX + hudIndicatorData.offsetX, posY + hudIndicatorData.offsetY)

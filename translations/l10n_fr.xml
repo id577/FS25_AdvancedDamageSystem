@@ -316,6 +316,9 @@
         <text name="ads_exhaustSmoke_tooltip" text="Active ou désactive la fumée d’échappement ADS. Si désactivée, l’échappement standard du véhicule reste actif."/>
         <text name="ads_usedFluids_label" text="Collecter les fluides vidangés"/>
         <text name="ads_usedFluids_tooltip" text="Gère la collecte automatique des fluides vidangés depuis le menu et lors de l’entretien."/>
+        <text name="ads_puddleFadeSpeed_label" text="Disparition des taches de fluides"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Vitesse de disparition des taches d'huile et de liquide de refroidissement au sol. La durée normale dépend de la surface et suit le temps de jeu : sur béton et asphalte, l'huile reste des jours, sur gravier et herbe des heures, un champ travaillé l'absorbe en une heure. Le liquide de refroidissement sèche plus vite. La dernière option efface les taches en 10 secondes environ."/>
+        <text name="ads_puddleFadeSpeed_instant" text="Presque instantané"/>
         <text name="ads_manualDrain_label" text="Vidange manuelle des fluides"/>
         <text name="ads_manualDrain_tooltip" text="Vidange par les bouchons et réutilisation des fûts achetés après la remise. Une fois désactivée, la vidange se fait depuis le menu et le concessionnaire emporte les fûts achetés."/>
         <text name="ads_smokeSettings_title" text="Réglages de fumée"/>
@@ -502,7 +505,7 @@
         <text name="ads_ws_overview_critical" text="Recommandations critiques"/>
         <text name="ads_ws_overview_recommended" text="Travaux recommandés"/>
         <text name="ads_ws_consumable_motor_oil" text="Huile moteur"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Huile de transmission / hydraulique"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Huile de transmission / hydraulique (UTTO)"/>
         <text name="ads_ws_consumable_coolant" text="Liquide de refroidissement"/>
         <text name="ads_ws_consumable_oil_filter" text="Filtre à huile"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtre trans./hydr."/>
@@ -1531,9 +1534,9 @@
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="Huile moteur"/>
         <text name="ads_inspection_coolant" text="Liq. refroid."/>
-        <text name="ads_inspection_hydraulic_fluid" text="Fluide hydr."/>
-        <text name="ads_inspection_hydraulic_oil" text="Huile hydr. (HVLP)"/>
-        <text name="ads_inspection_transmission_fluid" text="Fluide de transmission"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Huile transm./hydr. (UTTO)"/>
+        <text name="ads_inspection_hydraulic_oil" text="Huile hydr. (HVLP 46)"/>
+        <text name="ads_inspection_transmission_fluid" text="Huile de transm. (UTTO)"/>
         <text name="ads_inspection_radiator" text="Radiateur"/>
         <text name="ads_inspection_air_duct" text="Conduit d'air"/>
         <text name="ads_inspection_air_filter" text="Filtre à air"/>
@@ -1707,11 +1710,13 @@
         <text name="ads_service_point_drain_utto" text="Vidanger l’UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Vidanger l’huile de transmission"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Vidanger l’huile hydraulique"/>
+        <text name="ads_service_point_close_drain" text="Revisser le bouchon de vidange"/>
         <text name="ads_service_point_park_and_stop" text="Immobilisez le véhicule et coupez le moteur."/>
         <text name="ads_field_filter_remove" text="Dévisser le filtre"/>
         <text name="ads_field_filter_install" text="Installer le filtre"/>
         <text name="ads_field_filter_remove_first" text="Le filtre doit d’abord être démonté avec la pince à filtre"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Ce filtre ne convient pas à ce véhicule"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Ce filtre ne convient pas à ce véhicule"/>
+        <text name="ads_field_filter_removed_nearby" text="Le filtre a été retiré et se trouve à côté de vous"/>
         <text name="ads_engine_start_missing_filter" text="Impossible de démarrer le moteur. Pièce manquante : %s."/>
         <text name="ads_service_point_unavailable" text="Ce point d’entretien n’est plus disponible."/>
 
@@ -1892,6 +1897,9 @@
         <text name="ads_mobile_charger_function" text="Chargeur de batterie et démarreur d&apos;appoint sur roues"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Mallette portable avec huit emplacements polyvalents pour les outils et fournitures d’entretien"/>
+        <text name="ads_field_service_skid_name" text="Station de service mobile ADS"/>
+        <text name="ads_field_service_skid_function" text="Station de service transportable avec points d’arrimage"/>
+        <text name="ads_field_service_skid_locker_store" text="Ranger dans le casier de la station (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Contenu"/>
         <text name="ads_tool_case_empty" text="Vide"/>
         <text name="ads_tool_case_with_tools" text="Avec outils"/>
@@ -1918,7 +1926,7 @@
         <text name="ads_oil_gun_range_warning" text="Le tuyau est trop court ! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Fût d&apos;huile moteur"/>
         <text name="ads_barrel_pallet_utto_oil" text="Fût d&apos;huile UTTO"/>
-        <text name="ads_barrel_pallet_hydraulic_oil" text="Fût d&apos;huile hydraulique"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="Fût d&apos;huile hydraulique HVLP 46"/>
         <text name="ads_barrel_pallet_coolant" text="Fût de liquide de refroidissement"/>
         <text name="ads_barrel_pallet_function" text="Fluide de service en fûts de 200 l sur palette, pour le chariot distributeur d&apos;huile"/>
         <text name="ads_barrel_pallet_used_oil" text="Fût d'huile usagée"/>
@@ -1968,7 +1976,7 @@
         <text name="ads_shop_category_maintenance" text="Entretien des véhicules"/>
         <text name="ads_canister_motor_oil_30" text="Bidon d&apos;huile moteur (30 l)"/>
         <text name="ads_canister_utto_oil_30" text="Bidon d&apos;huile UTTO (30 l)"/>
-        <text name="ads_canister_hydraulic_oil_30" text="Bidon d&apos;huile hydraulique (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="Bidon d&apos;huile hydraulique HVLP 46 (30 l)"/>
         <text name="ads_canister_coolant_30" text="Bidon de liquide de refroidissement (30 l)"/>
         <text name="ads_canister_pallet_function" text="Plusieurs bidons sont livrés fixés sur une palette. Retirez-les un par un."/>
         <text name="ads_canister_function_30" text="Fluide de service en bidon de 30 l"/>
@@ -1984,16 +1992,22 @@
         <text name="ads_canister_utto_oil_lizard" text="Bidon d&apos;huile UTTO (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="Bidon d&apos;huile UTTO (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="Bidon d&apos;huile UTTO (Premium)"/>
-        <text name="ads_canister_hydraulic_oil" text="Bidon d&apos;huile hydraulique"/>
-        <text name="ads_canister_hydraulic_oil_lizard" text="Bidon d&apos;huile hydraulique (Lizard)"/>
-        <text name="ads_canister_hydraulic_oil_original" text="Bidon d&apos;huile hydraulique (Original)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="Bidon d&apos;huile hydraulique (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="Bidon d&apos;huile hydraulique HVLP 46"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="Bidon d&apos;huile hydraulique HVLP 46 (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="Bidon d&apos;huile hydraulique HVLP 46 (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="Bidon d&apos;huile hydraulique HVLP 46 (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="Fût d&apos;huile UTTO (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="Fût d&apos;huile UTTO (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="Fût d&apos;huile UTTO (Premium)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Fût d&apos;huile hydraulique (Lizard)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Fût d&apos;huile hydraulique (Original)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Fût d&apos;huile hydraulique (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Fût d&apos;huile hydraulique HVLP 46 (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Fût d&apos;huile hydraulique HVLP 46 (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Fût d&apos;huile hydraulique HVLP 46 (Premium)"/>
+        <text name="ads_fillType_utto_oil_lizard" text="Huile UTTO (Lizard)"/>
+        <text name="ads_fillType_utto_oil_original" text="Huile UTTO (Original)"/>
+        <text name="ads_fillType_utto_oil_premium" text="Huile UTTO (Premium)"/>
+        <text name="ads_fillType_hydraulic_oil_lizard" text="Huile hydraulique HVLP 46 (Lizard)"/>
+        <text name="ads_fillType_hydraulic_oil_original" text="Huile hydraulique HVLP 46 (Original)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="Huile hydraulique HVLP 46 (Premium)"/>
         <text name="ads_canister_coolant" text="Bidon de liquide de refroidissement"/>
         <text name="ads_canister_coolant_lizard" text="Bidon de liquide de refroidissement (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Bidon de liquide de refroidissement (Original)"/>
@@ -2080,6 +2094,7 @@
         <text name="ads_canister_pour_shared_hydraulic" text="L&apos;hydraulique de cette machine utilise l&apos;huile de transmission (circuit commun) – utilisez de l&apos;UTTO"/>
         <text name="ads_canister_pour_already_max" text="Le niveau est déjà au MAX"/>
         <text name="ads_canister_pour_reached_max" text="Le niveau a atteint le MAX"/>
+        <text name="ads_canister_pour_overflow" text="Trop-plein : l'excédent déborde"/>
         <text name="ads_canister_pour_emptied" text="Le bidon est vide et a été jeté"/>
         <text name="ads_canister_pour_engine_running" text="Arrêtez le moteur avant de compléter"/>
         <text name="ads_barrel_load_action" text="Mettre un fût sur le chariot"/>
@@ -2448,6 +2463,7 @@
         <text name="ads_spec_hydraulic_protection" text="Protection hydraulique : la commande a été annulée après un maintien contre le limiteur de pression. Allégez la charge ou donnez une nouvelle commande."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Débit hydraulique critique : l'entraînement de l'outil tourne à la vitesse de travail minimale. Augmentez le régime moteur."/>
         <text name="ads_spec_overheat_transmission_message" text="Attention ! Surchauffe de la transmission."/>
+        <text name="ads_spec_air_filter_missing_message" text="Filtre à air non installé ! L&apos;air non filtré use le moteur !"/>
         <text name="ads_spec_this_month" text="Ce mois-ci"/>
         <text name="ads_spec_never" text="Jamais"/>
         <text name="ads_spec_op_hours_short" text="h"/>
@@ -2686,7 +2702,7 @@
         <text name="ads_vehicle_toolbox" text="Caisse à outils"/>
         <text name="ads_vehicle_toolbox_title" text="Caisse à outils : %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Prendre : %s"/>
-        <text name="ads_vehicle_toolbox_store" text="Ranger dans le véhicule (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="Ranger dans la caisse à outils du véhicule (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Emplacement vide %d sur %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s sur %s"/>
         <text name="ads_vehicle_toolbox_full" text="La caisse à outils du véhicule est pleine"/>
@@ -2696,6 +2712,96 @@
         <text name="ads_vehicle_toolbox_reserved" text="La boîte est réservée pour un ordre de travail"/>
         <text name="ads_vehicle_toolbox_too_far" text="Approchez-vous du véhicule"/>
         <text name="ads_vehicle_toolbox_unavailable" text="La caisse à outils du véhicule est indisponible"/>
+        <text name="ads_vs_title" text="Configuration du véhicule"/>
+        <text name="ads_vs_radial" text="Configuration du véhicule"/>
+        <text name="ads_vs_note" text="Les valeurs s'appliquent à toutes les machines de ce modèle dans cette sauvegarde. Il s'agit d'un réglage, pas d'une mécanique de jeu : utilisez-le une fois pour corriger des données irréalistes."/>
+        <text name="ads_vs_warning_text" text="La configuration du véhicule n'est pas une mécanique de jeu. Elle permet à un administrateur de corriger une fois les données de construction d'un modèle qu'ADS a prises dans son catalogue ou estimées : année, composants, transmission, hydraulique, capacités des fluides. Les modifications sont gratuites, s'appliquent à toutes les machines du modèle et sont enregistrées avec la sauvegarde. Ne l'utilisez que si les données sont clairement irréalistes."/>
+        <text name="ads_vs_button_close" text="Fermer"/>
+        <text name="ads_vs_tab_general" text="Général"/>
+        <text name="ads_vs_tab_engine" text="Moteur"/>
+        <text name="ads_vs_tab_transmission" text="Transmission et châssis"/>
+        <text name="ads_vs_tab_hydraulics" text="Hydraulique"/>
+        <text name="ads_vs_tab_electrical" text="Électricité"/>
+        <text name="ads_vs_tab_pneumatics" text="Pneumatique"/>
+        <text name="ads_vs_tab_fluids" text="Fluides et filtres"/>
+        <text name="ads_vs_tab_harvest" text="Récolte"/>
+        <text name="ads_vs_column_parameter" text="Paramètre"/>
+        <text name="ads_vs_column_value" text="Valeur"/>
+        <text name="ads_vs_column_default" text="Par défaut"/>
+        <text name="ads_vs_column_source" text="Source"/>
+        <text name="ads_vs_section_parameters" text="Paramètres"/>
+        <text name="ads_vs_section_components" text="Composants (retrait uniquement)"/>
+        <text name="ads_vs_source_player" text="Modifié"/>
+        <text name="ads_vs_source_catalog" text="Catalogue"/>
+        <text name="ads_vs_source_xml" text="XML du mod"/>
+        <text name="ads_vs_source_game" text="Jeu"/>
+        <text name="ads_vs_source_estimate" text="Estimation"/>
+        <text name="ads_vs_source_default" text="Par défaut"/>
+        <text name="ads_vs_source_constraint" text="Impossible"/>
+        <text name="ads_vs_source_pending" text="Non appliqué"/>
+        <text name="ads_vs_result_ok" text="La configuration a été appliquée."/>
+        <text name="ads_vs_result_noAccess" text="Seul un administrateur peut modifier la configuration du véhicule."/>
+        <text name="ads_vs_result_noVehicle" text="Le véhicule n'est pas disponible."/>
+        <text name="ads_vs_result_engineRunning" text="Coupez d'abord le moteur."/>
+        <text name="ads_vs_result_unknownModel" text="Ce modèle de véhicule ne peut pas être identifié, sa configuration ne peut donc pas être enregistrée."/>
+        <text name="ads_vs_result_invalidValue" text="Certaines valeurs sont hors de la plage autorisée. Rien n'a été modifié."/>
+        <text name="ads_vs_result_modelInService" text="Une machine de ce modèle est à l'atelier. Attendez la fin des travaux."/>
+        <text name="ads_vs_unit_lpm" text="l/min"/>
+        <text name="ads_vs_unit_bar" text="bar"/>
+        <text name="ads_vs_unit_rpm" text="tr/min"/>
+        <text name="ads_vs_unit_kg" text="kg"/>
+        <text name="ads_vs_unit_l" text="l"/>
+        <text name="ads_vs_value_true" text="Oui"/>
+        <text name="ads_vs_value_false" text="Non"/>
+        <text name="ads_vs_value_diesel" text="Diesel"/>
+        <text name="ads_vs_value_petrol" text="Essence"/>
+        <text name="ads_vs_value_methane" text="Gaz"/>
+        <text name="ads_vs_value_electric" text="Électrique"/>
+        <text name="ads_vs_value_unknown" text="Inconnu"/>
+        <text name="ads_vs_value_mechanical" text="Mécanique"/>
+        <text name="ads_vs_value_electronic" text="Électronique"/>
+        <text name="ads_vs_value_direct" text="Direct"/>
+        <text name="ads_vs_value_thermostatic" text="Viscocoupleur"/>
+        <text name="ads_vs_value_manual" text="Manuelle"/>
+        <text name="ads_vs_value_manual_powershift" text="Manuelle + powershift"/>
+        <text name="ads_vs_value_powershift" text="Powershift"/>
+        <text name="ads_vs_value_automatic" text="Automatique"/>
+        <text name="ads_vs_value_variable" text="Variation continue"/>
+        <text name="ads_vs_value_gear" text="À engrenages (centre ouvert)"/>
+        <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_field_year" text="Année de fabrication"/>
+        <text name="ads_vs_field_reliability" text="Facteur de fiabilité"/>
+        <text name="ads_vs_field_maintainability" text="Facteur de maintenabilité"/>
+        <text name="ads_vs_field_engine_turbocharger" text="Turbocompresseur"/>
+        <text name="ads_vs_field_engine_electronicControl" text="Gestion électronique du moteur"/>
+        <text name="ads_vs_field_engine_fuelType" text="Carburant (fumée d'échappement)"/>
+        <text name="ads_vs_field_cooling_thermostatType" text="Thermostat"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="Entraînement du ventilateur"/>
+        <text name="ads_vs_field_transmission_type" text="Type de transmission"/>
+        <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Pont avant moteur"/>
+        <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydraulique présente"/>
+        <text name="ads_vs_field_hydraulics_pumpType" text="Type de pompe"/>
+        <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Débit de la pompe"/>
+        <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Pression du limiteur"/>
+        <text name="ads_vs_field_hydraulics_ratedRpm" text="Régime nominal du moteur"/>
+        <text name="ads_vs_field_hydraulics_sharedTransmissionCircuit" text="Hydraulique sur l'huile de transmission"/>
+        <text name="ads_vs_field_hydraulics_powerSteering" text="Direction assistée"/>
+        <text name="ads_vs_field_hydraulics_separateSteeringPump" text="Pompe de direction séparée"/>
+        <text name="ads_vs_field_hydraulics_steeringFlowLpm" text="Débit de direction"/>
+        <text name="ads_vs_field_hydraulics_rearLiftCapacityKg" text="Capacité de levage arrière"/>
+        <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Capacité de levage avant"/>
+        <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Capacité de levage du bras"/>
+        <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Débit du bras"/>
+        <text name="ads_vs_field_equipment_hasThreePointHitch" text="Attelage trois points"/>
+        <text name="ads_vs_field_equipment_hasWorkEquipment" text="Équipement de travail propre (bras)"/>
+        <text name="ads_vs_field_consumableGrades_battery" text="Taille de la batterie"/>
+        <text name="ads_vs_field_equipment_hasAirCompressor" text="Compresseur embarqué"/>
+        <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Capacité d'huile moteur"/>
+        <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Capacité d'huile de transmission"/>
+        <text name="ads_vs_field_fluidCapacities_hydraulicOilLiters" text="Capacité d'huile hydraulique (réservoir séparé)"/>
+        <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Capacité de liquide de refroidissement"/>
+        <text name="ads_vs_field_consumableGrades_airFilter" text="Taille du filtre à air"/>
+        <text name="ads_vs_field_capabilities_requiresBlowOut" text="Le radiateur doit être soufflé"/>
     </texts>
 </l10n>
 

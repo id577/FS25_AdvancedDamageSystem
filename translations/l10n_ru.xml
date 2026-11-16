@@ -316,6 +316,9 @@
         <text name="ads_exhaustSmoke_tooltip" text="Включает или отключает дым из выхлопной трубы ADS. При отключении остаётся стандартный выхлоп техники."/>
         <text name="ads_usedFluids_label" text="Сбор слитых жидкостей"/>
         <text name="ads_usedFluids_tooltip" text="Управляет автоматическим сбором отработки при сливе через меню и при обслуживании."/>
+        <text name="ads_puddleFadeSpeed_label" text="Исчезновение пятен жидкостей"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Как быстро исчезают пятна масла и ОЖ на земле. Обычный срок зависит от поверхности и идёт по игровому времени: на бетоне и асфальте масло держится днями, на гравии и траве — часами, вспаханное поле впитывает его за час. ОЖ высыхает быстрее. Последний пункт убирает пятна примерно за 10 секунд."/>
+        <text name="ads_puddleFadeSpeed_instant" text="Почти мгновенно"/>
         <text name="ads_manualDrain_label" text="Ручной слив жидкостей"/>
         <text name="ads_manualDrain_tooltip" text="Сливайте через пробки и используйте купленные бочки повторно. Если выключить настройку, слив доступен через меню, а дилер забирает купленные бочки."/>
         <text name="ads_smokeSettings_title" text="Настройка дыма"/>
@@ -502,7 +505,7 @@
         <text name="ads_ws_overview_critical" text="Критические рекомендации"/>
         <text name="ads_ws_overview_recommended" text="Желательные работы"/>
         <text name="ads_ws_consumable_motor_oil" text="Моторное масло"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Трансмиссионное / гидравлическое масло"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Трансмиссионное / гидравлическое масло (UTTO)"/>
         <text name="ads_ws_consumable_coolant" text="Охлаждающая жидкость"/>
         <text name="ads_ws_consumable_oil_filter" text="Масляный фильтр"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Трансм./гидр. фильтр"/>
@@ -1531,9 +1534,9 @@
         <text name="ads_inspection_not_applicable" text="Не требуется"/>
         <text name="ads_inspection_engine_oil" text="Моторное масло"/>
         <text name="ads_inspection_coolant" text="Охл. жидкость"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Гидр. жидкость"/>
-        <text name="ads_inspection_hydraulic_oil" text="Гидр. масло (HVLP)"/>
-        <text name="ads_inspection_transmission_fluid" text="Трансм. жидкость"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Трансм./гидр. масло (UTTO)"/>
+        <text name="ads_inspection_hydraulic_oil" text="Гидр. масло (HVLP 46)"/>
+        <text name="ads_inspection_transmission_fluid" text="Трансм. масло (UTTO)"/>
         <text name="ads_inspection_radiator" text="Радиатор"/>
         <text name="ads_inspection_air_duct" text="Воздушный тракт"/>
         <text name="ads_inspection_air_filter" text="Возд. фильтр"/>
@@ -1707,11 +1710,13 @@
         <text name="ads_service_point_drain_utto" text="Слить UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Слить трансмиссионное масло"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Слить гидравлическое масло"/>
+        <text name="ads_service_point_close_drain" text="Закрутить пробку слива"/>
         <text name="ads_service_point_park_and_stop" text="Остановите технику и заглушите двигатель."/>
         <text name="ads_field_filter_remove" text="Открутить фильтр"/>
         <text name="ads_field_filter_install" text="Установить фильтр"/>
         <text name="ads_field_filter_remove_first" text="Необходимо демонтировать фильтр с помощью съёмника фильтров"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Этот фильтр не подходит для этой техники"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Этот фильтр не подходит для этой техники"/>
+        <text name="ads_field_filter_removed_nearby" text="Фильтр снят и лежит возле вас"/>
         <text name="ads_engine_start_missing_filter" text="Запуск невозможен. Отсутствует: %s."/>
         <text name="ads_service_point_unavailable" text="Точка обслуживания больше недоступна."/>
 
@@ -1892,6 +1897,9 @@
         <text name="ads_mobile_charger_function" text="Передвижное пуско-зарядное устройство для аккумуляторов техники"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Переносной чемодан с восемью универсальными слотами для инструментов и сервисных предметов"/>
+        <text name="ads_field_service_skid_name" text="Выездная сервисная станция ADS"/>
+        <text name="ads_field_service_skid_function" text="Переносная сервисная станция с креплением ремнями при перевозке"/>
+        <text name="ads_field_service_skid_locker_store" text="Убрать в шкафчик станции (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Комплектация"/>
         <text name="ads_tool_case_empty" text="Пустой"/>
         <text name="ads_tool_case_with_tools" text="С инструментами"/>
@@ -1918,7 +1926,7 @@
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягивается! (%d м)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Бочка моторного масла"/>
         <text name="ads_barrel_pallet_utto_oil" text="Бочка масла UTTO"/>
-        <text name="ads_barrel_pallet_hydraulic_oil" text="Бочка гидравлического масла"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="Бочка гидравлического масла HVLP 46"/>
         <text name="ads_barrel_pallet_coolant" text="Бочка антифриза"/>
         <text name="ads_barrel_pallet_function" text="Сервисная жидкость в бочках 200 л на паллете, для раздаточной тележки"/>
         <text name="ads_barrel_pallet_used_oil" text="Бочка отработанного масла"/>
@@ -1968,7 +1976,7 @@
         <text name="ads_shop_category_maintenance" text="Обслуживание техники"/>
         <text name="ads_canister_motor_oil_30" text="Канистра моторного масла (30 л)"/>
         <text name="ads_canister_utto_oil_30" text="Канистра масла UTTO (30 л)"/>
-        <text name="ads_canister_hydraulic_oil_30" text="Канистра гидравлического масла (30 л)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="Канистра гидравлического масла HVLP 46 (30 л)"/>
         <text name="ads_canister_coolant_30" text="Канистра антифриза (30 л)"/>
         <text name="ads_canister_pallet_function" text="Несколько канистр поставляются закреплёнными на палете. Снимайте их по одной."/>
         <text name="ads_canister_function_30" text="Сервисная жидкость в канистре 30 л"/>
@@ -1984,16 +1992,22 @@
         <text name="ads_canister_utto_oil_lizard" text="Канистра масла UTTO (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="Канистра масла UTTO (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="Канистра масла UTTO (Премиум)"/>
-        <text name="ads_canister_hydraulic_oil" text="Канистра гидравлического масла"/>
-        <text name="ads_canister_hydraulic_oil_lizard" text="Канистра гидравлического масла (Lizard)"/>
-        <text name="ads_canister_hydraulic_oil_original" text="Канистра гидравлического масла (Original)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="Канистра гидравлического масла (Премиум)"/>
+        <text name="ads_canister_hydraulic_oil" text="Канистра гидравлического масла HVLP 46"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="Канистра гидравлического масла HVLP 46 (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="Канистра гидравлического масла HVLP 46 (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="Канистра гидравлического масла HVLP 46 (Премиум)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="Бочка масла UTTO (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="Бочка масла UTTO (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="Бочка масла UTTO (Премиум)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Бочка гидравлического масла (Lizard)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Бочка гидравлического масла (Original)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Бочка гидравлического масла (Премиум)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Бочка гидравлического масла HVLP 46 (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Бочка гидравлического масла HVLP 46 (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Бочка гидравлического масла HVLP 46 (Премиум)"/>
+        <text name="ads_fillType_utto_oil_lizard" text="Масло UTTO (Lizard)"/>
+        <text name="ads_fillType_utto_oil_original" text="Масло UTTO (Original)"/>
+        <text name="ads_fillType_utto_oil_premium" text="Масло UTTO (Премиум)"/>
+        <text name="ads_fillType_hydraulic_oil_lizard" text="Гидравлическое масло HVLP 46 (Lizard)"/>
+        <text name="ads_fillType_hydraulic_oil_original" text="Гидравлическое масло HVLP 46 (Original)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="Гидравлическое масло HVLP 46 (Премиум)"/>
         <text name="ads_canister_coolant" text="Канистра антифриза"/>
         <text name="ads_canister_coolant_lizard" text="Канистра антифриза (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Канистра антифриза (Original)"/>
@@ -2080,6 +2094,7 @@
         <text name="ads_canister_pour_shared_hydraulic" text="Гидравлика этой техники работает на трансмиссионном масле (общий контур) – заливайте UTTO"/>
         <text name="ads_canister_pour_already_max" text="Уровень уже на отметке MAX"/>
         <text name="ads_canister_pour_reached_max" text="Уровень достиг отметки MAX"/>
+        <text name="ads_canister_pour_overflow" text="Перелив: лишнее проливается"/>
         <text name="ads_canister_pour_emptied" text="Канистра опустела и выброшена"/>
         <text name="ads_canister_pour_engine_running" text="Заглушите двигатель перед доливкой"/>
         <text name="ads_barrel_load_action" text="Поставить бочку на тележку"/>
@@ -2448,6 +2463,7 @@
         <text name="ads_spec_hydraulic_protection" text="Защита гидравлики: команда отменена из-за долгой работы в упоре клапана. Уменьшите груз или дайте новую команду."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Критически низкий поток гидравлики: привод орудия на минимальной рабочей скорости. Поднимите обороты двигателя."/>
         <text name="ads_spec_overheat_transmission_message" text="Внимание! Перегрев трансмиссии."/>
+        <text name="ads_spec_air_filter_missing_message" text="Воздушный фильтр не установлен! Нефильтрованный воздух изнашивает двигатель!"/>
         <text name="ads_spec_this_month" text="В этом месяце"/>
         <text name="ads_spec_never" text="Никогда"/>
         <text name="ads_spec_op_hours_short" text="м/ч"/>
@@ -2686,7 +2702,7 @@
         <text name="ads_vehicle_toolbox" text="Ящик с инструментами"/>
         <text name="ads_vehicle_toolbox_title" text="Ящик с инструментами: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Взять: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="Положить в технику (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="Убрать в ящик для инструментов техники (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Пустое место %d из %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s из %s"/>
         <text name="ads_vehicle_toolbox_full" text="В ящике техники нет места"/>
@@ -2696,6 +2712,96 @@
         <text name="ads_vehicle_toolbox_reserved" text="Коробка закреплена за заказом"/>
         <text name="ads_vehicle_toolbox_too_far" text="Подойдите ближе к технике"/>
         <text name="ads_vehicle_toolbox_unavailable" text="Ящик техники недоступен"/>
+        <text name="ads_vs_title" text="Настройка техники"/>
+        <text name="ads_vs_radial" text="Настройка техники"/>
+        <text name="ads_vs_note" text="Значения действуют на все машины этой модели в этом сохранении. Это настройка, а не игровая механика: используйте её, чтобы один раз исправить нереалистичные данные."/>
+        <text name="ads_vs_warning_text" text="Настройка техники — не игровая механика. Она позволяет администратору один раз исправить конструктивные данные модели, которые ADS взял из каталога или оценил сам: год, состав компонентов, трансмиссию, гидравлику, объёмы жидкостей. Изменения бесплатны, действуют на все машины этой модели и сохраняются в сохранении игры. Пользуйтесь ей, только если данные явно нереалистичны."/>
+        <text name="ads_vs_button_close" text="Закрыть"/>
+        <text name="ads_vs_tab_general" text="Общее"/>
+        <text name="ads_vs_tab_engine" text="Двигатель"/>
+        <text name="ads_vs_tab_transmission" text="Трансмиссия и ходовая"/>
+        <text name="ads_vs_tab_hydraulics" text="Гидравлика"/>
+        <text name="ads_vs_tab_electrical" text="Электрика"/>
+        <text name="ads_vs_tab_pneumatics" text="Пневматика"/>
+        <text name="ads_vs_tab_fluids" text="Жидкости и фильтры"/>
+        <text name="ads_vs_tab_harvest" text="Уборка"/>
+        <text name="ads_vs_column_parameter" text="Параметр"/>
+        <text name="ads_vs_column_value" text="Значение"/>
+        <text name="ads_vs_column_default" text="По умолчанию"/>
+        <text name="ads_vs_column_source" text="Источник"/>
+        <text name="ads_vs_section_parameters" text="Параметры"/>
+        <text name="ads_vs_section_components" text="Компоненты (только удаление)"/>
+        <text name="ads_vs_source_player" text="Изменено"/>
+        <text name="ads_vs_source_catalog" text="Каталог"/>
+        <text name="ads_vs_source_xml" text="XML мода"/>
+        <text name="ads_vs_source_game" text="Игра"/>
+        <text name="ads_vs_source_estimate" text="Оценка"/>
+        <text name="ads_vs_source_default" text="Умолчание"/>
+        <text name="ads_vs_source_constraint" text="Невозможно"/>
+        <text name="ads_vs_source_pending" text="Не применено"/>
+        <text name="ads_vs_result_ok" text="Настройка применена."/>
+        <text name="ads_vs_result_noAccess" text="Изменять настройку техники может только администратор."/>
+        <text name="ads_vs_result_noVehicle" text="Машина недоступна."/>
+        <text name="ads_vs_result_engineRunning" text="Сначала заглушите двигатель."/>
+        <text name="ads_vs_result_unknownModel" text="Модель машины не удалось определить, поэтому её настройку нельзя сохранить."/>
+        <text name="ads_vs_result_invalidValue" text="Некоторые значения вне допустимого диапазона. Ничего не изменено."/>
+        <text name="ads_vs_result_modelInService" text="Машина этой модели находится в мастерской. Дождитесь окончания работ."/>
+        <text name="ads_vs_unit_lpm" text="л/мин"/>
+        <text name="ads_vs_unit_bar" text="бар"/>
+        <text name="ads_vs_unit_rpm" text="об/мин"/>
+        <text name="ads_vs_unit_kg" text="кг"/>
+        <text name="ads_vs_unit_l" text="л"/>
+        <text name="ads_vs_value_true" text="Да"/>
+        <text name="ads_vs_value_false" text="Нет"/>
+        <text name="ads_vs_value_diesel" text="Дизель"/>
+        <text name="ads_vs_value_petrol" text="Бензин"/>
+        <text name="ads_vs_value_methane" text="Газ"/>
+        <text name="ads_vs_value_electric" text="Электро"/>
+        <text name="ads_vs_value_unknown" text="Неизвестно"/>
+        <text name="ads_vs_value_mechanical" text="Механический"/>
+        <text name="ads_vs_value_electronic" text="Электронный"/>
+        <text name="ads_vs_value_direct" text="Прямой"/>
+        <text name="ads_vs_value_thermostatic" text="Термомуфта"/>
+        <text name="ads_vs_value_manual" text="Механика"/>
+        <text name="ads_vs_value_manual_powershift" text="Механика + powershift"/>
+        <text name="ads_vs_value_powershift" text="Powershift"/>
+        <text name="ads_vs_value_automatic" text="Автомат"/>
+        <text name="ads_vs_value_variable" text="Вариатор"/>
+        <text name="ads_vs_value_gear" text="Шестерённый (открытый центр)"/>
+        <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_field_year" text="Год выпуска"/>
+        <text name="ads_vs_field_reliability" text="Коэффициент надёжности"/>
+        <text name="ads_vs_field_maintainability" text="Коэффициент ремонтопригодности"/>
+        <text name="ads_vs_field_engine_turbocharger" text="Турбокомпрессор"/>
+        <text name="ads_vs_field_engine_electronicControl" text="Электронное управление двигателем"/>
+        <text name="ads_vs_field_engine_fuelType" text="Топливо (дым выхлопа)"/>
+        <text name="ads_vs_field_cooling_thermostatType" text="Термостат"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="Привод вентилятора"/>
+        <text name="ads_vs_field_transmission_type" text="Тип трансмиссии"/>
+        <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Передний ведущий мост"/>
+        <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Гидравлика установлена"/>
+        <text name="ads_vs_field_hydraulics_pumpType" text="Тип насоса"/>
+        <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Подача насоса"/>
+        <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Давление предохранительного клапана"/>
+        <text name="ads_vs_field_hydraulics_ratedRpm" text="Номинальные обороты двигателя"/>
+        <text name="ads_vs_field_hydraulics_sharedTransmissionCircuit" text="Гидравлика на масле трансмиссии"/>
+        <text name="ads_vs_field_hydraulics_powerSteering" text="Гидроусилитель руля"/>
+        <text name="ads_vs_field_hydraulics_separateSteeringPump" text="Отдельный насос рулевого"/>
+        <text name="ads_vs_field_hydraulics_steeringFlowLpm" text="Расход на рулевое"/>
+        <text name="ads_vs_field_hydraulics_rearLiftCapacityKg" text="Грузоподъёмность задней навески"/>
+        <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Грузоподъёмность передней навески"/>
+        <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Грузоподъёмность стрелы"/>
+        <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Расход стрелы"/>
+        <text name="ads_vs_field_equipment_hasThreePointHitch" text="Трёхточечная навеска"/>
+        <text name="ads_vs_field_equipment_hasWorkEquipment" text="Собственное рабочее оборудование (стрела)"/>
+        <text name="ads_vs_field_consumableGrades_battery" text="Размер АКБ"/>
+        <text name="ads_vs_field_equipment_hasAirCompressor" text="Бортовой компрессор"/>
+        <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Объём моторного масла"/>
+        <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Объём трансмиссионного масла"/>
+        <text name="ads_vs_field_fluidCapacities_hydraulicOilLiters" text="Объём гидромасла (отдельный бак)"/>
+        <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Объём охлаждающей жидкости"/>
+        <text name="ads_vs_field_consumableGrades_airFilter" text="Размер воздушного фильтра"/>
+        <text name="ads_vs_field_capabilities_requiresBlowOut" text="Нужна продувка радиатора"/>
     </texts>
 </l10n>
 

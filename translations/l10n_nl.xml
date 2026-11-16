@@ -316,6 +316,9 @@
         <text name="ads_exhaustSmoke_tooltip" text="Schakelt ADS-uitlaatrook in of uit. Bij uitschakeling blijft de standaarduitlaat van het voertuig actief."/>
         <text name="ads_usedFluids_label" text="Afgetapte vloeistoffen opvangen"/>
         <text name="ads_usedFluids_tooltip" text="Bepaalt of afval automatisch wordt opgevangen bij aftappen via het menu en bij onderhoud."/>
+        <text name="ads_puddleFadeSpeed_label" text="Verdwijnen van vloeistofvlekken"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Hoe snel olie- en koelvloeistofvlekken op de grond verdwijnen. De normale duur hangt af van de ondergrond en loopt in speltijd: op beton en asfalt blijft olie dagen liggen, op grind en gras uren, een bewerkt veld neemt het binnen een uur op. Koelvloeistof droogt sneller. De laatste optie verwijdert vlekken in ongeveer 10 seconden."/>
+        <text name="ads_puddleFadeSpeed_instant" text="Bijna direct"/>
         <text name="ads_manualDrain_label" text="Vloeistoffen handmatig aftappen"/>
         <text name="ads_manualDrain_tooltip" text="Tap af via de pluggen en hergebruik gekochte vaten na inlevering. Uitgeschakeld kun je via het menu aftappen en neemt de dealer de gekochte vaten mee."/>
         <text name="ads_smokeSettings_title" text="Rookinstellingen"/>
@@ -502,7 +505,7 @@
         <text name="ads_ws_overview_critical" text="Kritieke aanbevelingen"/>
         <text name="ads_ws_overview_recommended" text="Aanbevolen werk"/>
         <text name="ads_ws_consumable_motor_oil" text="Motorolie"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Transmissie-/hydraulische olie"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Transmissie-/hydraulische olie (UTTO)"/>
         <text name="ads_ws_consumable_coolant" text="Koelvloeistof"/>
         <text name="ads_ws_consumable_oil_filter" text="Oliefilter"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Transm./hydr. filter"/>
@@ -1531,9 +1534,9 @@
         <text name="ads_inspection_not_applicable" text="n.v.t."/>
         <text name="ads_inspection_engine_oil" text="Motorolie"/>
         <text name="ads_inspection_coolant" text="Koelvloeistof"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Hydrauliekolie"/>
-        <text name="ads_inspection_hydraulic_oil" text="Hydrauliekolie (HVLP)"/>
-        <text name="ads_inspection_transmission_fluid" text="Transmissieolie"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Transm./hydr. olie (UTTO)"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hydrauliekolie (HVLP 46)"/>
+        <text name="ads_inspection_transmission_fluid" text="Transmissieolie (UTTO)"/>
         <text name="ads_inspection_radiator" text="Radiateur"/>
         <text name="ads_inspection_air_duct" text="Luchtinlaatkanaal"/>
         <text name="ads_inspection_air_filter" text="Luchtfilter"/>
@@ -1707,11 +1710,13 @@
         <text name="ads_service_point_drain_utto" text="UTTO aftappen"/>
         <text name="ads_service_point_drain_transmission_oil" text="Transmissieolie aftappen"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Hydrauliekolie aftappen"/>
+        <text name="ads_service_point_close_drain" text="Aftapplug weer indraaien"/>
         <text name="ads_service_point_park_and_stop" text="Parkeer het voertuig en zet de motor uit."/>
         <text name="ads_field_filter_remove" text="Filter losschroeven"/>
         <text name="ads_field_filter_install" text="Filter monteren"/>
         <text name="ads_field_filter_remove_first" text="Het filter moet eerst met de filtertang worden gedemonteerd"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Dit filter past niet op dit voertuig"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Dit filter past niet op dit voertuig"/>
+        <text name="ads_field_filter_removed_nearby" text="Het filter is verwijderd en ligt naast je"/>
         <text name="ads_engine_start_missing_filter" text="De motor kan niet starten. Ontbreekt: %s."/>
         <text name="ads_service_point_unavailable" text="Dit onderhoudspunt is niet meer beschikbaar."/>
 
@@ -1892,6 +1897,9 @@
         <text name="ads_mobile_charger_function" text="Acculader en starthulp op wielen"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Draagbare koffer met acht universele plekken voor gereedschap en onderhoudsartikelen"/>
+        <text name="ads_field_service_skid_name" text="Mobiel ADS-servicestation"/>
+        <text name="ads_field_service_skid_function" text="Draagbaar servicestation met sjorpunten voor transport"/>
+        <text name="ads_field_service_skid_locker_store" text="In de kast van het station leggen (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Inhoud"/>
         <text name="ads_tool_case_empty" text="Leeg"/>
         <text name="ads_tool_case_with_tools" text="Met gereedschap"/>
@@ -1918,7 +1926,7 @@
         <text name="ads_oil_gun_range_warning" text="De slang is te kort! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Vat motorolie"/>
         <text name="ads_barrel_pallet_utto_oil" text="Vat UTTO-olie"/>
-        <text name="ads_barrel_pallet_hydraulic_oil" text="Vat hydraulische olie"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="Vat hydraulische olie HVLP 46"/>
         <text name="ads_barrel_pallet_coolant" text="Vat koelvloeistof"/>
         <text name="ads_barrel_pallet_function" text="Onderhoudsvloeistof in vaten van 200 l op een pallet, voor de olieverdeelwagen"/>
         <text name="ads_barrel_pallet_used_oil" text="Vat afgewerkte olie"/>
@@ -1968,7 +1976,7 @@
         <text name="ads_shop_category_maintenance" text="Voertuigonderhoud"/>
         <text name="ads_canister_motor_oil_30" text="Jerrycan motorolie (30 l)"/>
         <text name="ads_canister_utto_oil_30" text="Jerrycan UTTO-olie (30 l)"/>
-        <text name="ads_canister_hydraulic_oil_30" text="Jerrycan hydraulische olie (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="Jerrycan hydraulische olie HVLP 46 (30 l)"/>
         <text name="ads_canister_coolant_30" text="Jerrycan koelvloeistof (30 l)"/>
         <text name="ads_canister_pallet_function" text="Meerdere jerrycans worden vast op een pallet geleverd. Neem ze één voor één af."/>
         <text name="ads_canister_function_30" text="Onderhoudsvloeistof in een jerrycan van 30 l"/>
@@ -1984,16 +1992,22 @@
         <text name="ads_canister_utto_oil_lizard" text="Jerrycan UTTO-olie (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="Jerrycan UTTO-olie (Origineel)"/>
         <text name="ads_canister_utto_oil_premium" text="Jerrycan UTTO-olie (Premium)"/>
-        <text name="ads_canister_hydraulic_oil" text="Jerrycan hydraulische olie"/>
-        <text name="ads_canister_hydraulic_oil_lizard" text="Jerrycan hydraulische olie (Lizard)"/>
-        <text name="ads_canister_hydraulic_oil_original" text="Jerrycan hydraulische olie (Origineel)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="Jerrycan hydraulische olie (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="Jerrycan hydraulische olie HVLP 46"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="Jerrycan hydraulische olie HVLP 46 (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="Jerrycan hydraulische olie HVLP 46 (Origineel)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="Jerrycan hydraulische olie HVLP 46 (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="Vat UTTO-olie (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="Vat UTTO-olie (Origineel)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="Vat UTTO-olie (Premium)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Vat hydraulische olie (Lizard)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Vat hydraulische olie (Origineel)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Vat hydraulische olie (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Vat hydraulische olie HVLP 46 (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Vat hydraulische olie HVLP 46 (Origineel)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Vat hydraulische olie HVLP 46 (Premium)"/>
+        <text name="ads_fillType_utto_oil_lizard" text="UTTO-olie (Lizard)"/>
+        <text name="ads_fillType_utto_oil_original" text="UTTO-olie (Origineel)"/>
+        <text name="ads_fillType_utto_oil_premium" text="UTTO-olie (Premium)"/>
+        <text name="ads_fillType_hydraulic_oil_lizard" text="Hydraulische olie HVLP 46 (Lizard)"/>
+        <text name="ads_fillType_hydraulic_oil_original" text="Hydraulische olie HVLP 46 (Origineel)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="Hydraulische olie HVLP 46 (Premium)"/>
         <text name="ads_canister_coolant" text="Jerrycan koelvloeistof"/>
         <text name="ads_canister_coolant_lizard" text="Jerrycan koelvloeistof (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Jerrycan koelvloeistof (Origineel)"/>
@@ -2080,6 +2094,7 @@
         <text name="ads_canister_pour_shared_hydraulic" text="De hydrauliek van deze machine werkt op transmissieolie (gedeeld circuit) – gebruik UTTO"/>
         <text name="ads_canister_pour_already_max" text="Het peil staat al op MAX"/>
         <text name="ads_canister_pour_reached_max" text="Het peil heeft MAX bereikt"/>
+        <text name="ads_canister_pour_overflow" text="Overvuld: het overschot loopt over"/>
         <text name="ads_canister_pour_emptied" text="De jerrycan is leeg en weggegooid"/>
         <text name="ads_canister_pour_engine_running" text="Zet de motor uit voordat je bijvult"/>
         <text name="ads_barrel_load_action" text="Vat op de wagen zetten"/>
@@ -2448,6 +2463,7 @@
         <text name="ads_spec_hydraulic_protection" text="Hydrauliekbeveiliging: de opdracht is geannuleerd na drukken tegen het overdrukventiel. Verlicht de last of geef een nieuwe opdracht."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Kritieke hydraulische doorstroming: de werktuigaandrijving draait op minimale werksnelheid. Verhoog het motortoerental."/>
         <text name="ads_spec_overheat_transmission_message" text="Waarschuwing! Transmissie raakt oververhit."/>
+        <text name="ads_spec_air_filter_missing_message" text="Luchtfilter niet geplaatst! Ongefilterde lucht slijt de motor!"/>
         <text name="ads_spec_this_month" text="Deze maand"/>
         <text name="ads_spec_never" text="Nooit"/>
         <text name="ads_spec_op_hours_short" text="bu"/>
@@ -2686,7 +2702,7 @@
         <text name="ads_vehicle_toolbox" text="Gereedschapskist"/>
         <text name="ads_vehicle_toolbox_title" text="Gereedschapskist: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Pakken: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="In het voertuig leggen (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="In de gereedschapskist van het voertuig leggen (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Lege plek %d van %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s van %s"/>
         <text name="ads_vehicle_toolbox_full" text="De gereedschapskist van het voertuig is vol"/>
@@ -2696,5 +2712,95 @@
         <text name="ads_vehicle_toolbox_reserved" text="De doos is gereserveerd voor een werkorder"/>
         <text name="ads_vehicle_toolbox_too_far" text="Ga dichter bij het voertuig staan"/>
         <text name="ads_vehicle_toolbox_unavailable" text="De gereedschapskist van het voertuig is niet beschikbaar"/>
+        <text name="ads_vs_title" text="Voertuiginstellingen"/>
+        <text name="ads_vs_radial" text="Voertuiginstellingen"/>
+        <text name="ads_vs_note" text="De waarden gelden voor elke machine van dit model in deze savegame. Dit is een instelling, geen spelmechaniek: gebruik het eenmalig om onrealistische gegevens te corrigeren."/>
+        <text name="ads_vs_warning_text" text="De voertuiginstellingen zijn geen spelmechaniek. Een beheerder kan hiermee eenmalig de constructiegegevens van een model corrigeren die ADS uit zijn catalogus heeft gehaald of heeft geschat: bouwjaar, onderdelen, transmissie, hydrauliek, vloeistofinhouden. Wijzigingen zijn gratis, gelden voor elke machine van het model en worden met de savegame opgeslagen. Gebruik het alleen als de gegevens duidelijk onrealistisch zijn."/>
+        <text name="ads_vs_button_close" text="Sluiten"/>
+        <text name="ads_vs_tab_general" text="Algemeen"/>
+        <text name="ads_vs_tab_engine" text="Motor"/>
+        <text name="ads_vs_tab_transmission" text="Transmissie en onderstel"/>
+        <text name="ads_vs_tab_hydraulics" text="Hydrauliek"/>
+        <text name="ads_vs_tab_electrical" text="Elektrisch"/>
+        <text name="ads_vs_tab_pneumatics" text="Perslucht"/>
+        <text name="ads_vs_tab_fluids" text="Vloeistoffen en filters"/>
+        <text name="ads_vs_tab_harvest" text="Oogst"/>
+        <text name="ads_vs_column_parameter" text="Parameter"/>
+        <text name="ads_vs_column_value" text="Waarde"/>
+        <text name="ads_vs_column_default" text="Standaard"/>
+        <text name="ads_vs_column_source" text="Bron"/>
+        <text name="ads_vs_section_parameters" text="Parameters"/>
+        <text name="ads_vs_section_components" text="Onderdelen (alleen verwijderen)"/>
+        <text name="ads_vs_source_player" text="Gewijzigd"/>
+        <text name="ads_vs_source_catalog" text="Catalogus"/>
+        <text name="ads_vs_source_xml" text="Mod-XML"/>
+        <text name="ads_vs_source_game" text="Spel"/>
+        <text name="ads_vs_source_estimate" text="Schatting"/>
+        <text name="ads_vs_source_default" text="Standaard"/>
+        <text name="ads_vs_source_constraint" text="Niet mogelijk"/>
+        <text name="ads_vs_source_pending" text="Niet toegepast"/>
+        <text name="ads_vs_result_ok" text="De instellingen zijn toegepast."/>
+        <text name="ads_vs_result_noAccess" text="Alleen een beheerder kan de voertuiginstellingen wijzigen."/>
+        <text name="ads_vs_result_noVehicle" text="Het voertuig is niet beschikbaar."/>
+        <text name="ads_vs_result_engineRunning" text="Zet eerst de motor af."/>
+        <text name="ads_vs_result_unknownModel" text="Dit voertuigmodel kan niet worden herkend, daarom kunnen de instellingen niet worden opgeslagen."/>
+        <text name="ads_vs_result_invalidValue" text="Sommige waarden liggen buiten het toegestane bereik. Er is niets gewijzigd."/>
+        <text name="ads_vs_result_modelInService" text="Een machine van dit model staat in de werkplaats. Wacht tot de werkzaamheden klaar zijn."/>
+        <text name="ads_vs_unit_lpm" text="l/min"/>
+        <text name="ads_vs_unit_bar" text="bar"/>
+        <text name="ads_vs_unit_rpm" text="tpm"/>
+        <text name="ads_vs_unit_kg" text="kg"/>
+        <text name="ads_vs_unit_l" text="l"/>
+        <text name="ads_vs_value_true" text="Ja"/>
+        <text name="ads_vs_value_false" text="Nee"/>
+        <text name="ads_vs_value_diesel" text="Diesel"/>
+        <text name="ads_vs_value_petrol" text="Benzine"/>
+        <text name="ads_vs_value_methane" text="Gas"/>
+        <text name="ads_vs_value_electric" text="Elektrisch"/>
+        <text name="ads_vs_value_unknown" text="Onbekend"/>
+        <text name="ads_vs_value_mechanical" text="Mechanisch"/>
+        <text name="ads_vs_value_electronic" text="Elektronisch"/>
+        <text name="ads_vs_value_direct" text="Direct"/>
+        <text name="ads_vs_value_thermostatic" text="Viscokoppeling"/>
+        <text name="ads_vs_value_manual" text="Handgeschakeld"/>
+        <text name="ads_vs_value_manual_powershift" text="Handgeschakeld + powershift"/>
+        <text name="ads_vs_value_powershift" text="Powershift"/>
+        <text name="ads_vs_value_automatic" text="Automaat"/>
+        <text name="ads_vs_value_variable" text="Traploos"/>
+        <text name="ads_vs_value_gear" text="Tandwielpomp (open centrum)"/>
+        <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_field_year" text="Bouwjaar"/>
+        <text name="ads_vs_field_reliability" text="Betrouwbaarheidsfactor"/>
+        <text name="ads_vs_field_maintainability" text="Onderhoudbaarheidsfactor"/>
+        <text name="ads_vs_field_engine_turbocharger" text="Turbo"/>
+        <text name="ads_vs_field_engine_electronicControl" text="Elektronisch motormanagement"/>
+        <text name="ads_vs_field_engine_fuelType" text="Brandstof (uitlaatrook)"/>
+        <text name="ads_vs_field_cooling_thermostatType" text="Thermostaat"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="Ventilatoraandrijving"/>
+        <text name="ads_vs_field_transmission_type" text="Transmissietype"/>
+        <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Aangedreven vooras"/>
+        <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydrauliek aanwezig"/>
+        <text name="ads_vs_field_hydraulics_pumpType" text="Pomptype"/>
+        <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Pompopbrengst"/>
+        <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Druk van het overdrukventiel"/>
+        <text name="ads_vs_field_hydraulics_ratedRpm" text="Nominaal motortoerental"/>
+        <text name="ads_vs_field_hydraulics_sharedTransmissionCircuit" text="Hydrauliek op transmissieolie"/>
+        <text name="ads_vs_field_hydraulics_powerSteering" text="Stuurbekrachtiging"/>
+        <text name="ads_vs_field_hydraulics_separateSteeringPump" text="Aparte stuurpomp"/>
+        <text name="ads_vs_field_hydraulics_steeringFlowLpm" text="Stuurdebiet"/>
+        <text name="ads_vs_field_hydraulics_rearLiftCapacityKg" text="Hefvermogen achterhef"/>
+        <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Hefvermogen fronthef"/>
+        <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Hefvermogen van de giek"/>
+        <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Debiet van de giek"/>
+        <text name="ads_vs_field_equipment_hasThreePointHitch" text="Driepuntshef"/>
+        <text name="ads_vs_field_equipment_hasWorkEquipment" text="Eigen werkuitrusting (giek)"/>
+        <text name="ads_vs_field_consumableGrades_battery" text="Accugrootte"/>
+        <text name="ads_vs_field_equipment_hasAirCompressor" text="Boordcompressor"/>
+        <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Inhoud motorolie"/>
+        <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Inhoud transmissieolie"/>
+        <text name="ads_vs_field_fluidCapacities_hydraulicOilLiters" text="Inhoud hydraulische olie (aparte tank)"/>
+        <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Inhoud koelvloeistof"/>
+        <text name="ads_vs_field_consumableGrades_airFilter" text="Grootte luchtfilter"/>
+        <text name="ads_vs_field_capabilities_requiresBlowOut" text="Radiateur moet worden uitgeblazen"/>
     </texts>
 </l10n>

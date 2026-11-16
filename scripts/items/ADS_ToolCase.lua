@@ -8,6 +8,8 @@
 -- selected trim color in the lower drawer. The shop configuration adds the three
 -- main tools; cases from before physical tools get them once (no #contents).
 -- Guns from older saves occupy slots 5–7 until taken for the first time.
+-- The same wheel serves the field service station locker (ADS_FieldServiceSkid):
+-- the functions used by the wheel pass a station on to its storage rules.
 
 ADS_ToolCase = ADS_ToolCase or {}
 
@@ -51,6 +53,10 @@ end
 
 function M.getSlotCount()
     return config().SLOTS
+end
+
+local function isStation(object)
+    return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(object)
 end
 
 local function hasFreeHands(player)
@@ -161,6 +167,28 @@ local function markChanged(case, spec)
     case:raiseActive()
 end
 
+-- Like the tractor jack: the open case is a kinematic body, so neither the
+-- player nor a dropped item can shove it; closing makes it dynamic again.
+local function setAnchored(case, anchored)
+    if not case.isServer then return end
+    local spec = case[SPEC]
+    local component = case.components ~= nil and case.components[1] or nil
+    if spec.anchored == anchored or component == nil or component.node == nil then return end
+    spec.anchored = anchored
+    local inPhysics = case.isAddedToPhysics
+    if inPhysics then case:removeFromPhysics() end
+    setRigidBodyType(component.node, anchored and RigidBodyType.KINEMATIC or RigidBodyType.DYNAMIC)
+    component.isKinematic = anchored
+    component.isDynamic = not anchored
+    if inPhysics then case:addToPhysics() end
+end
+
+--- Open, opening or closing: the case cannot be lifted (also with super strength).
+function M.blocksPickup(case)
+    local spec = getSpec(case)
+    return spec ~= nil and (spec.open or (spec.progress or 0) > 0)
+end
+
 local function onGreaseGunLoaded(case, vehicles, loadingState, args)
     local spec = getSpec(case)
     local gun = vehicles ~= nil and vehicles[1] or nil
@@ -205,6 +233,7 @@ function M.requestServer(case, player, action, connection, releasedItem)
     if action == M.ACTION.TOGGLE then
         if not spec.open and isCarried(case) then return false end
         spec.open = not spec.open
+        setAnchored(case, spec.open)
         markChanged(case, spec)
         return true
     end
@@ -225,6 +254,7 @@ end
 -- ==========================================================
 
 function M.request(case, action)
+    if isStation(case) then return ADS_VehicleToolBox.request(case, action) end
     if g_server ~= nil then
         return M.requestServer(case, g_localPlayer, action)
     end
@@ -233,13 +263,12 @@ function M.request(case, action)
     return true
 end
 
-function M.getAimedCase(player)
-    if player == nil or not player.isControlled or player.targeter == nil or g_currentMission == nil then return nil end
+local function getTargetedCase(player)
     local node = player.targeter:getClosestTargetedNodeFromType(PlayerInputComponent)
     while node ~= nil and node ~= 0 and entityExists(node) do
         local object = g_currentMission:getNodeObject(node)
         if object ~= nil then
-            return canUse(object, player) and object or nil
+            return getSpec(object) ~= nil and canUse(object, player) and object or nil
         end
         local parent = getParent(node)
         if parent == node then break end
@@ -247,10 +276,22 @@ function M.getAimedCase(player)
     end
 end
 
+--- The case the player aims at, else a field service station whose locker
+--- marker is within reach (the HUD then checks the aim at that marker).
+function M.getAimedCase(player)
+    if player == nil or not player.isControlled or player.targeter == nil or g_currentMission == nil then return nil end
+    local case = getTargetedCase(player)
+    if case == nil and ADS_FieldServiceSkid ~= nil then
+        case = ADS_FieldServiceSkid.getNearStorage(player)
+    end
+    return case
+end
+
 function M.getLookAction(player)
     -- The wheel may extend beyond the collision shape of the case.
     local case = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getOpenCase(player) or M.getAimedCase(player)
-    if case ~= nil then
+    -- Only the case opens and closes; the station's locker has no lid.
+    if case ~= nil and getSpec(case) ~= nil then
         return case, case[SPEC].open and "ads_tool_case_close" or "ads_tool_case_open"
     end
 end
@@ -272,6 +313,7 @@ function lookActivatable:run()
 end
 
 function M.getMarker(case, player)
+    if isStation(case) then return ADS_FieldServiceSkid.getStorageMarker(case, player) end
     local spec = getSpec(case)
     if spec ~= nil and spec.open and spec.progress == 1 and canUse(case, player) then
         return spec.point
@@ -289,17 +331,20 @@ function M.getReturnChoice(case, player)
     for slot = 1, count do
         if items[slot] ~= nil or M.hasLegacyGun(case, slot) then used = used + 1 end
     end
-    return M.ACTION.STORE,
-        string.format(g_i18n:getText("ads_tool_case_return"), math.min(used + 1, count), count), item
+    -- A station is stored through ADS_VehicleToolBox directly (its action 0).
+    local station = isStation(case)
+    return station and ADS_VehicleToolBox.ACTION_STORE or M.ACTION.STORE,
+        string.format(g_i18n:getText(station and "ads_field_service_skid_locker_store" or "ads_tool_case_return"),
+            math.min(used + 1, count), count), item
 end
 
 function M.hasTakenItem(case, player, slot)
-    return getSpec(case) ~= nil and not hasFreeHands(player) and not M.hasLegacyGun(case, slot)
+    return (getSpec(case) ~= nil or isStation(case)) and not hasFreeHands(player) and not M.hasLegacyGun(case, slot)
         and ADS_VehicleToolBox.getSlots(case)[slot] == nil
 end
 
 function M.hasReturnedItem(case, player, item)
-    if getSpec(case) == nil or not hasFreeHands(player) then return false end
+    if (getSpec(case) == nil and not isStation(case)) or not hasFreeHands(player) then return false end
     for _, stored in pairs(ADS_VehicleToolBox.getSlots(case)) do
         if stored == item then return true end
     end
@@ -310,7 +355,7 @@ function M.getMenuOptions(case, player)
     if M.getMarker(case, player) == nil or not hasFreeHands(player) then return nil end
     local spec = case[SPEC]
     local options = ADS_VehicleToolBox.getMenuOptions(case, player)
-    for i, item in pairs(spec.guns) do
+    for i, item in pairs(spec ~= nil and spec.guns or {}) do
         local amount = string.format(g_i18n:getText("ads_activity_source_grams"), math.floor(item.grams + 0.5))
         local tier = item.grams > 0 and ADS_Consumables.GREASE_FILL_TYPES[item.fillType] or nil
         if tier ~= nil then
@@ -596,8 +641,7 @@ function M:getCanBeReset(superFunc, ...)
 end
 
 function M:getCanBePickedUp(superFunc, player)
-    local spec = getSpec(self)
-    if spec ~= nil and (spec.open or (spec.progress or 0) > 0) then return false end
+    if M.blocksPickup(self) then return false end
     return superFunc(self, player)
 end
 

@@ -276,6 +276,75 @@ local function sanitizeNumber(value, fallback, minValue, maxValue)
     return sanitized
 end
 
+local MANUAL_FLUID_SET = {}
+for _, consumableKey in ipairs(MANUAL_FLUID_KEYS) do
+    MANUAL_FLUID_SET[consumableKey] = true
+end
+
+--- Highest level a fluid system can hold. 1.0 is the MAX mark; refillable
+--- fluids (oils, coolant) can be overfilled up to FLUID_OVERFILL_MAX_LEVEL,
+--- anything poured beyond that spills. Grease points stop at 1.0.
+function M.getFluidLevelCeiling(consumableKey)
+    if MANUAL_FLUID_SET[consumableKey] ~= true then
+        return 1.0
+    end
+    local config = ADS_Config ~= nil and ADS_Config.CONSUMABLES or nil
+    return sanitizeNumber(config ~= nil and config.FLUID_OVERFILL_MAX_LEVEL, 1.25, 1.0, 2.0)
+end
+
+local getFluidLevelCeiling = M.getFluidLevelCeiling
+
+--- 0 at startLevel (above MAX) .. 1 at the overfill ceiling of a fluid.
+function M.getOverfillProgress(state, consumableKey, startLevel)
+    if state == nil then return 0 end
+    startLevel = sanitizeNumber(startLevel, 1.05, 1.0)
+    local span = getFluidLevelCeiling(consumableKey) - startLevel
+    if span <= 0 then return 0 end
+    return math.min(math.max((sanitizeNumber(state.level, 1.0, 0) - startLevel) / span, 0), 1)
+end
+
+local function getTransmissionOverfillConfig()
+    return ADS_Config.RUNTIME_STATES ~= nil and ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL or nil
+end
+
+--- Overfilled oil foams or aerates: its lubrication level drops quadratically
+--- above the overfill config's START_LEVEL by up to LUBRICATION_LOSS.
+local function applyOverfillLubrication(lubricationLevel, oil, consumableKey, overfill)
+    if overfill == nil then return lubricationLevel end
+    local progress = M.getOverfillProgress(oil, consumableKey, overfill.START_LEVEL)
+    if progress <= 0 then return lubricationLevel end
+    return math.clamp(lubricationLevel - sanitizeNumber(overfill.LUBRICATION_LOSS, 0.3, 0, 1) * progress * progress,
+        0.01, 1.0)
+end
+
+local function getSharedOverfillConfig()
+    return ADS_Config.RUNTIME_STATES ~= nil and ADS_Config.RUNTIME_STATES.SHARED_OIL_OVERFILL or nil
+end
+
+--- UTTO overfill of a vehicle: the transmission set alone beside separate
+--- hydraulics; on a shared circuit the hydraulic set joins (SHARED_OIL_OVERFILL).
+--- Returns the overfill config, the hydraulic config (shared circuit only).
+local function getUttoOverfillConfigs(vehicle)
+    local transmission = getTransmissionOverfillConfig()
+    if transmission == nil or vehicle == nil or M.hasSeparateHydraulicOil(vehicle) then return transmission, nil end
+    local shared, hydraulic = getSharedOverfillConfig(), ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
+    if shared == nil or hydraulic == nil then return transmission, nil end
+    return {
+        START_LEVEL = shared.START_LEVEL,
+        EXPULSION_RATE = transmission.EXPULSION_RATE,
+        LUBRICATION_LOSS = math.max(sanitizeNumber(transmission.LUBRICATION_LOSS, 0, 0, 1),
+            sanitizeNumber(hydraulic.LUBRICATION_LOSS, 0, 0, 1))
+    }, hydraulic
+end
+
+local function applyTransmissionOverfillLubrication(lubricationLevel, oil, vehicle)
+    return applyOverfillLubrication(lubricationLevel, oil, "transmissionHydraulicOil", (getUttoOverfillConfigs(vehicle)))
+end
+
+local function applyHydraulicOverfillLubrication(lubricationLevel, oil)
+    return applyOverfillLubrication(lubricationLevel, oil, "hydraulicOil", ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL)
+end
+
 --- Shared by installed and loose air filters. Keep the existing clogging field
 --- as max(current, permanent), including legacy states with only that field.
 function M.normalizeAirFilterState(state)
@@ -728,7 +797,10 @@ local function updateDerivedOilState(vehicle)
     )
     spec.transmissionHydraulicLubricationLevel =
         calculateTransmissionHydraulicLubricationLevel(consumables.transmissionHydraulicOil)
-    spec.hydraulicLubricationLevel = calculateHvlpLubricationLevel(consumables.hydraulicOil)
+    spec.transmissionHydraulicLubricationLevel = applyTransmissionOverfillLubrication(
+        spec.transmissionHydraulicLubricationLevel, consumables.transmissionHydraulicOil, vehicle)
+    spec.hydraulicLubricationLevel = applyHydraulicOverfillLubrication(
+        calculateHvlpLubricationLevel(consumables.hydraulicOil), consumables.hydraulicOil)
 
     local dbg = spec.debugData ~= nil and spec.debugData.engineConsumables or nil
     if dbg ~= nil then
@@ -1294,7 +1366,7 @@ function M.normalizeState(vehicle)
         consumables[key] = consumables[key] or defaultState
         local state = consumables[key]
         if defaultState.level ~= nil then
-            state.level = sanitizeNumber(state.level, defaultState.level, 0, 1)
+            state.level = sanitizeNumber(state.level, defaultState.level, 0, getFluidLevelCeiling(key))
         end
         if defaultState.quality ~= nil then
             state.quality = sanitizeNumber(state.quality, defaultState.quality, 0, 1)
@@ -1363,6 +1435,16 @@ local function migrateHydraulicOil(vehicle, spec)
     filter.lastReplacementOperatingHours = sourceFilter.lastReplacementOperatingHours
     filter.lastReplacementDate = sourceFilter.lastReplacementDate
     filter.installed = true
+end
+
+--- The work hydraulics just got their own circuit (ADS_VehicleSetup): they keep
+--- the oil and filter they had in the shared UTTO, so the change goes unnoticed.
+function M.adoptHydraulicOilFromTransmission(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or spec.consumables == nil then return false end
+    spec.hydraulicOilMigrationPending = true
+    migrateHydraulicOil(vehicle, spec)
+    return true
 end
 
 function M.finalizeLoadedState(vehicle)
@@ -1791,7 +1873,8 @@ function M.topUpFluid(vehicle, consumableKey, tier)
 end
 
 --- Liters that still fit below the MAX mark (level 1.0) of a fluid system,
---- plus its capacity and current level. Manual refills stop at MAX.
+--- plus its capacity and current level. The level may stand above 1.0 when
+--- the system is overfilled (see getFluidLevelCeiling); the room is then 0.
 function M.getFluidRoomLiters(vehicle, consumableKey)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil or state.level == nil or M.FLUID_KEYS[consumableKey] ~= true
@@ -1804,9 +1887,16 @@ function M.getFluidRoomLiters(vehicle, consumableKey)
         and ADS_VehicleProfile.getFluidCapacity(vehicle, consumableKey)
         or 0
     capacity = sanitizeNumber(capacity, 0, 0)
-    local level = sanitizeNumber(state.level, 1.0, 0.0, 1.0)
+    local level = sanitizeNumber(state.level, 1.0, 0.0, getFluidLevelCeiling(consumableKey))
 
     return math.max(capacity * (1 - level), 0), capacity, level
+end
+
+--- Liters a manual refill can still put in: up to the overfill ceiling, above
+--- MAX. Whatever is poured beyond that spills.
+function M.getFluidOverfillRoomLiters(vehicle, consumableKey)
+    local _, capacity, level = M.getFluidRoomLiters(vehicle, consumableKey)
+    return math.max(capacity * (getFluidLevelCeiling(consumableKey) - level), 0), capacity, level
 end
 
 local function recordReplacementTime(vehicle, state)
@@ -1822,8 +1912,10 @@ local function recordReplacementTime(vehicle, state)
 end
 
 --- Server: adds a volume of fresh fluid (manual refill from a canister).
---- Quality mixes by volume, the tier follows the weakest-part rule. Returns
---- the liters actually added. skipDirty lets a continuous pour batch syncs.
+--- Quality mixes by volume, the tier follows the weakest-part rule. The level
+--- may go above MAX up to the overfill ceiling. Returns the liters actually
+--- added; the caller treats the rest as spilled. skipDirty lets a continuous
+--- pour batch syncs.
 function M.addFluidVolume(vehicle, consumableKey, liters, tier, skipDirty)
     if vehicle == nil or not vehicle.isServer then
         return 0
@@ -1836,7 +1928,7 @@ function M.addFluidVolume(vehicle, consumableKey, liters, tier, skipDirty)
         return 0
     end
 
-    local room, capacity, oldLevel = M.getFluidRoomLiters(vehicle, consumableKey)
+    local room, capacity, oldLevel = M.getFluidOverfillRoomLiters(vehicle, consumableKey)
     local addedLiters = math.min(sanitizeNumber(liters, 0, 0), room)
     if capacity <= 0 or addedLiters <= 0 then
         return 0
@@ -1844,7 +1936,7 @@ function M.addFluidVolume(vehicle, consumableKey, liters, tier, skipDirty)
 
     local state = M.getConsumableState(vehicle, consumableKey)
     local addedLevel = addedLiters / capacity
-    local newLevel = math.min(oldLevel + addedLevel, 1.0)
+    local newLevel = math.min(oldLevel + addedLevel, getFluidLevelCeiling(consumableKey))
 
     if state.quality ~= nil and newLevel > 0 then
         local oldQuality = sanitizeNumber(state.quality, 1.0, 0.0, 1.0)
@@ -1943,7 +2035,7 @@ function M.setFluidLevel(vehicle, consumableKey, level)
         return false
     end
 
-    state.level = sanitizeNumber(level, state.level, 0.0, 1.0)
+    state.level = sanitizeNumber(level, state.level, 0.0, getFluidLevelCeiling(consumableKey))
     updateDerivedOilState(vehicle)
     return true
 end
@@ -2463,7 +2555,7 @@ function M.saveState(vehicle, xmlFile, key)
             )
         end
     end
-    xmlFile:setValue(consumablesKey .. ".motorOil#level", sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
+    xmlFile:setValue(consumablesKey .. ".motorOil#level", sanitizeNumber(motorOil.level, 1.0, 0.0, getFluidLevelCeiling("motorOil")))
     xmlFile:setValue(consumablesKey .. ".motorOil#quality", sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".motorOil#tier", motorOil.tier or "ORIGINAL")
     if xmlFile.removeProperty ~= nil then
@@ -2477,7 +2569,7 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(consumablesKey .. ".oilFilter#tier", consumables.oilFilter.tier or "ORIGINAL")
     xmlFile:setValue(
         consumablesKey .. ".transmissionHydraulicOil#level",
-        sanitizeNumber(transmissionHydraulicOil.level, 1.0, 0.0, 1.0)
+        sanitizeNumber(transmissionHydraulicOil.level, 1.0, 0.0, getFluidLevelCeiling("transmissionHydraulicOil"))
     )
     xmlFile:setValue(
         consumablesKey .. ".transmissionHydraulicOil#quality",
@@ -2501,7 +2593,7 @@ function M.saveState(vehicle, xmlFile, key)
     -- Only machines with separate hydraulics keep the hydraulic oil.
     if M.isConsumableApplicable(vehicle, "hydraulicOil") then
         local hydraulicOil, hydraulicOilFilter = consumables.hydraulicOil, consumables.hydraulicOilFilter
-        xmlFile:setValue(consumablesKey .. ".hydraulicOil#level", sanitizeNumber(hydraulicOil.level, 1.0, 0.0, 1.0))
+        xmlFile:setValue(consumablesKey .. ".hydraulicOil#level", sanitizeNumber(hydraulicOil.level, 1.0, 0.0, getFluidLevelCeiling("hydraulicOil")))
         xmlFile:setValue(consumablesKey .. ".hydraulicOil#quality", sanitizeNumber(hydraulicOil.quality, 1.0, 0.0, 1.0))
         xmlFile:setValue(consumablesKey .. ".hydraulicOil#tier", hydraulicOil.tier or "ORIGINAL")
         xmlFile:setValue(consumablesKey .. ".hydraulicOilFilter#clogging",
@@ -2519,7 +2611,7 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".fuelFilter#clogging", sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".fuelFilter#tier", consumables.fuelFilter.tier or "ORIGINAL")
-    xmlFile:setValue(consumablesKey .. ".coolant#level", sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
+    xmlFile:setValue(consumablesKey .. ".coolant#level", sanitizeNumber(coolant.level, 1.0, 0.0, getFluidLevelCeiling("coolant")))
     xmlFile:setValue(consumablesKey .. ".coolant#quality", sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".coolant#tier", coolant.tier or "ORIGINAL")
     xmlFile:setValue(consumablesKey .. ".battery#health", sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
@@ -2605,7 +2697,7 @@ function M.loadState(vehicle, xmlFile, key)
         xmlFile:getValue(consumablesKey .. ".motorOil#level", consumables.motorOil.level),
         1.0,
         0.0,
-        1.0
+        getFluidLevelCeiling("motorOil")
     )
     consumables.motorOil.quality = loadOilQuality(
         xmlFile,
@@ -2635,7 +2727,7 @@ function M.loadState(vehicle, xmlFile, key)
         xmlFile:getValue(consumablesKey .. ".transmissionHydraulicOil#level", consumables.transmissionHydraulicOil.level),
         1.0,
         0.0,
-        1.0
+        getFluidLevelCeiling("transmissionHydraulicOil")
     )
     consumables.transmissionHydraulicOil.quality = loadOilQuality(
         xmlFile,
@@ -2667,7 +2759,7 @@ function M.loadState(vehicle, xmlFile, key)
     local hydraulicOilLevel = xmlFile:getValue(consumablesKey .. ".hydraulicOil#level")
     if hydraulicOilLevel ~= nil then
         local hydraulicOil, hydraulicOilFilter = consumables.hydraulicOil, consumables.hydraulicOilFilter
-        hydraulicOil.level = sanitizeNumber(hydraulicOilLevel, 1.0, 0.0, 1.0)
+        hydraulicOil.level = sanitizeNumber(hydraulicOilLevel, 1.0, 0.0, getFluidLevelCeiling("hydraulicOil"))
         hydraulicOil.quality = sanitizeNumber(
             xmlFile:getValue(consumablesKey .. ".hydraulicOil#quality", hydraulicOil.quality), 1.0, 0.0, 1.0)
         hydraulicOil.tier = normalizeOilTier(xmlFile:getValue(consumablesKey .. ".hydraulicOil#tier", hydraulicOil.tier))
@@ -2721,7 +2813,7 @@ function M.loadState(vehicle, xmlFile, key)
         xmlFile:getValue(consumablesKey .. ".coolant#level", consumables.coolant.level),
         M.DEFAULTS.LEVEL,
         0.0,
-        1.0
+        getFluidLevelCeiling("coolant")
     )
     consumables.coolant.quality = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".coolant#quality", consumables.coolant.quality),
@@ -2809,7 +2901,7 @@ function M.writeStream(vehicle, streamId)
             streamWriteFloat32(streamId, shares[greaseType])
         end
     end
-    streamWriteFloat32(streamId, sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(motorOil.level, 1.0, 0.0, getFluidLevelCeiling("motorOil")))
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[motorOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.engineDeposits.level, 0.0, 0.0, 1.0))
@@ -2820,7 +2912,7 @@ function M.writeStream(vehicle, streamId)
         sanitizeNumber(consumables.airFilter.permanentClogging, consumables.airFilter.clogging, 0, 1))
     streamWriteUInt8(streamId, M.OIL_TIERS[consumables.airFilter.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
-    streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.level, 1.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.level, 1.0, 0.0, getFluidLevelCeiling("transmissionHydraulicOil")))
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[transmissionHydraulicOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.transmissionHydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
@@ -2829,11 +2921,11 @@ function M.writeStream(vehicle, streamId)
     writeFieldFilterTier(streamId, consumables.fuelFilter)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[consumables.battery.tier or "ORIGINAL"] or 2)
-    streamWriteFloat32(streamId, sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(coolant.level, 1.0, 0.0, getFluidLevelCeiling("coolant")))
     streamWriteFloat32(streamId, sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[coolant.tier or "ORIGINAL"] or 2)
     local hydraulicOil, hydraulicOilFilter = consumables.hydraulicOil, consumables.hydraulicOilFilter
-    streamWriteFloat32(streamId, sanitizeNumber(hydraulicOil.level, 1.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(hydraulicOil.level, 1.0, 0.0, getFluidLevelCeiling("hydraulicOil")))
     streamWriteFloat32(streamId, sanitizeNumber(hydraulicOil.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[hydraulicOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(hydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
@@ -2867,7 +2959,7 @@ function M.readStream(vehicle, streamId)
         end
         setGreaseShares(consumables[consumableKey], shares)
     end
-    consumables.motorOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    consumables.motorOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, getFluidLevelCeiling("motorOil"))
     consumables.motorOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     local tierIndex = streamReadUInt8(streamId)
     consumables.motorOil.tier = M.OIL_TIERS[tierIndex] or "ORIGINAL"
@@ -2880,7 +2972,7 @@ function M.readStream(vehicle, streamId)
     local airFilterTierIndex = streamReadUInt8(streamId)
     consumables.airFilter.tier = M.OIL_TIERS[airFilterTierIndex] or "ORIGINAL"
     spec.engineAirSupplyLevel = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-    consumables.transmissionHydraulicOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    consumables.transmissionHydraulicOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, getFluidLevelCeiling("transmissionHydraulicOil"))
     consumables.transmissionHydraulicOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     local transmissionTierIndex = streamReadUInt8(streamId)
     consumables.transmissionHydraulicOil.tier = M.OIL_TIERS[transmissionTierIndex] or "ORIGINAL"
@@ -2891,11 +2983,11 @@ function M.readStream(vehicle, streamId)
     consumables.battery.health = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0001, 1.0)
     local batteryTierIndex = streamReadUInt8(streamId)
     consumables.battery.tier = M.OIL_TIERS[batteryTierIndex] or "ORIGINAL"
-    consumables.coolant.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    consumables.coolant.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, getFluidLevelCeiling("coolant"))
     consumables.coolant.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     local coolantTierIndex = streamReadUInt8(streamId)
     consumables.coolant.tier = M.OIL_TIERS[coolantTierIndex] or "ORIGINAL"
-    consumables.hydraulicOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    consumables.hydraulicOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, getFluidLevelCeiling("hydraulicOil"))
     consumables.hydraulicOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.hydraulicOil.tier = M.OIL_TIERS[streamReadUInt8(streamId)] or "ORIGINAL"
     consumables.hydraulicOilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
@@ -3693,6 +3785,21 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     local unfilteredQualityToReduce = generatedQualityLoss - capturedContamination
     local qualityToReduce = baseQualityToReduce + unfilteredQualityToReduce
 
+    -- Overfilled: the excess is pushed out through the breather and seals; on a
+    -- shared circuit the oil returning from the cylinders throws out more.
+    local overfill, hydraulicOverfill = getUttoOverfillConfigs(vehicle)
+    if overfill ~= nil then
+        local progress = M.getOverfillProgress(oil, "transmissionHydraulicOil", overfill.START_LEVEL)
+        local expulsionRate = sanitizeNumber(overfill.EXPULSION_RATE, 0, 0)
+        if hydraulicOverfill ~= nil and progress > 0 then
+            local pressureRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getWorkPressureRatio ~= nil
+                and ADS_Hydraulic.getWorkPressureRatio(vehicle) or 0
+            expulsionRate = expulsionRate
+                + sanitizeNumber(hydraulicOverfill.EXPULSION_RATE, 0, 0) * sanitizeNumber(pressureRatio, 0, 0, 1)
+        end
+        levelToReduce = levelToReduce + expulsionRate * progress * progress * dtMultiplier
+    end
+
     oil.level = math.max(oil.level - levelToReduce, 0.0)
     oil.quality = math.max(oil.quality - qualityToReduce, 0.0)
     oilFilter.clogging = math.min(oilFilter.clogging + filterCloggingToAdd, 1.0)
@@ -3700,6 +3807,8 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     local levelState, qualityState
     spec.transmissionHydraulicLubricationLevel, levelState, qualityState =
         calculateTransmissionHydraulicLubricationLevel(oil)
+    spec.transmissionHydraulicLubricationLevel =
+        applyTransmissionOverfillLubrication(spec.transmissionHydraulicLubricationLevel, oil, vehicle)
 
     local dbg = spec.debugData.transmissionHydraulicConsumables
     dbg.oilTier = oilTierName
@@ -3825,12 +3934,22 @@ local function updateHydraulicOilLubState(vehicle, spec, pressureRatio, oilTempe
     local unfilteredQualityToReduce = generatedQualityLoss - capturedContamination
     local qualityToReduce = baseQualityToReduce + unfilteredQualityToReduce
 
+    -- Overfilled: oil returning from the cylinders throws the excess out of the
+    -- full tank, so it leaves with the work of the hydraulics.
+    local overfill = C.HVLP_OIL_OVERFILL
+    if overfill ~= nil then
+        local progress = M.getOverfillProgress(oil, "hydraulicOil", overfill.START_LEVEL)
+        levelToReduce = levelToReduce + sanitizeNumber(overfill.EXPULSION_RATE, 0, 0)
+            * progress * progress * math.min(pressureRatio, 1) * dtMultiplier
+    end
+
     oil.level = math.max(oil.level - levelToReduce, 0.0)
     oil.quality = math.max(oil.quality - qualityToReduce, 0.0)
     oilFilter.clogging = math.min(oilFilter.clogging + filterCloggingToAdd, 1.0)
 
     local levelState, qualityState
     spec.hydraulicLubricationLevel, levelState, qualityState = calculateHvlpLubricationLevel(oil)
+    spec.hydraulicLubricationLevel = applyHydraulicOverfillLubrication(spec.hydraulicLubricationLevel, oil)
 
     local dbg = spec.debugData.hydraulicConsumables
     dbg.oilTier = oilTierName
@@ -3994,7 +4113,17 @@ function M.updateCoolantConsumable(self, dt)
         0
     ) * tierQualityMultiplier * qualityMultiplier * dtMultiplier
 
-    coolant.level = math.max(sanitizeNumber(coolant.level, M.DEFAULTS.LEVEL, 0, 1) - levelToReduce, 0.0)
+    coolant.level = math.max(sanitizeNumber(coolant.level, M.DEFAULTS.LEVEL, 0, getFluidLevelCeiling("coolant")) - levelToReduce, 0.0)
+    -- Overfilled: the warm coolant expands and the cap vents the excess down to MAX.
+    local overfill = C.COOLANT_OVERFILL
+    if overfill ~= nil and coolant.level > 1.0 then
+        local startTemperature = sanitizeNumber(overfill.VENT_START_TEMPERATURE, 60)
+        local span = math.max(sanitizeNumber(overfill.VENT_FULL_TEMPERATURE, 85) - startTemperature, 0.1)
+        local warmth = math.min(math.max((engineTemperature - startTemperature) / span, 0), 1)
+        local settleSeconds = math.max(sanitizeNumber(overfill.SETTLE_SECONDS, 300, 0), 0.001)
+        local seconds = math.max(tonumber(dt) or 0, 0) / 1000
+        coolant.level = 1.0 + (coolant.level - 1.0) * math.exp(-warmth * seconds / settleSeconds)
+    end
     coolant.quality = math.max(sanitizeNumber(coolant.quality, M.DEFAULTS.LEVEL, 0, 1) - qualityToReduce, 0.0)
     ensureDebugData(spec)
     local dbg = spec.debugData.coolant
@@ -5615,9 +5744,11 @@ function M.applyHydraulicBurstLoss(vehicle, dt)
     if rate <= 0 or vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
         return
     end
-    local oil = M.getConsumableState(vehicle, (M.getHydraulicOilKey(vehicle)))
+    local oilKey = M.getHydraulicOilKey(vehicle)
+    local oil = M.getConsumableState(vehicle, oilKey)
     if oil ~= nil then
-        oil.level = math.max(sanitizeNumber(oil.level, 1.0, 0.0, 1.0) - rate * (tonumber(dt) or 0) / 1000, 0)
+        oil.level = math.max(sanitizeNumber(oil.level, 1.0, 0.0, getFluidLevelCeiling(oilKey))
+            - rate * (tonumber(dt) or 0) / 1000, 0)
     end
 end
 

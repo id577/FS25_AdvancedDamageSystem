@@ -254,6 +254,9 @@ end
 
 local function getDipstickBarPosition(value)
     value = math.max(tonumber(value) or 0, 0)
+    -- The bar ends at the overfill ceiling, so an overfilled system shows above MAX.
+    local displayMaxLevel = math.max(tonumber(ADS_Config.CONSUMABLES.FLUID_OVERFILL_MAX_LEVEL)
+        or DIPSTICK_DISPLAY_MAX_LEVEL, DIPSTICK_MAX_LEVEL + 0.01)
 
     if value <= DIPSTICK_MIN_LEVEL then
         return DIPSTICK_MIN_POSITION * value / DIPSTICK_MIN_LEVEL
@@ -268,7 +271,7 @@ local function getDipstickBarPosition(value)
         + (1 - DIPSTICK_MAX_POSITION)
             * math.min(
                 (value - DIPSTICK_MAX_LEVEL)
-                    / (DIPSTICK_DISPLAY_MAX_LEVEL - DIPSTICK_MAX_LEVEL),
+                    / (displayMaxLevel - DIPSTICK_MAX_LEVEL),
                 1
             )
 end

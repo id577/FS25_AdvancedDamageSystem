@@ -27,6 +27,7 @@ source(modDirectory .. "scripts/items/ADS_Canisters.lua")
 source(modDirectory .. "scripts/items/ADS_VehicleToolBox.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
 source(modDirectory .. "scripts/core/ADS_ServicePoints.lua")
+source(modDirectory .. "scripts/core/ADS_Puddles.lua")
 source(modDirectory .. "scripts/core/ADS_FieldDrain.lua")
 source(modDirectory .. "scripts/core/ADS_FieldFilters.lua")
 source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
@@ -50,6 +51,7 @@ source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ReplacementHoursDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_SmokeSettingsDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_VehicleSetupDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_PartsDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_DisposalDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_InspectionSetupDialog.lua")
@@ -89,7 +91,9 @@ source(modDirectory .. "scripts/events/ADS_ServiceIntervalEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ConsumableActionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PartsPurchaseEvent.lua")
 source(modDirectory .. "scripts/events/ADS_SettingsSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_VehicleSetupEvent.lua")
 source(modDirectory .. "scripts/events/ADS_EffectSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_PuddleEvent.lua")
 source(modDirectory .. "scripts/events/ADS_LogEntrySyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_InspectionZoneEvent.lua")
 source(modDirectory .. "scripts/events/ADS_WorkshopStateSyncEvent.lua")
@@ -106,6 +110,7 @@ source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_BatteryTesterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_TractorJackEvent.lua")
+source(modDirectory .. "scripts/events/ADS_FieldServiceSkidEvent.lua")
 source(modDirectory .. "scripts/events/ADS_OilDrainCartEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ToolCaseEvent.lua")
 source(modDirectory .. "scripts/events/ADS_VehicleToolBoxEvent.lua")
@@ -599,6 +604,11 @@ function M.processAttributeData(self, storeItem, vehicle, saleItem)
 end
 
 function M.setStatusBarValue(screenInstance, superFunc, bar, value)
+    -- Other mods (e.g. Shared Market) call WorkshopScreen.setStatusBarValue with their
+    -- own screen as self, which has no vehicle list: keep the vanilla bar there.
+    if type(screenInstance) ~= "table" or type(screenInstance.vehicles) ~= "table" then
+        return superFunc(screenInstance, bar, value)
+    end
     local vehicle = nil
 
     for _, v in screenInstance.vehicles do
@@ -1042,6 +1052,7 @@ end
 
 function M:update(dt)
     ADS_Canisters.updateFillTypeWarning()
+    if g_client ~= nil and ADS_FieldServiceSkid ~= nil then ADS_FieldServiceSkid.updateDriverAction() end
     ADS_Cables.update(dt)
     ADS_VehicleToolBox.update(dt)
     -- Workshop state changes of the previous frame travel as one batch.
@@ -1232,6 +1243,8 @@ local function installHooks()
             if ADS_WorkshopState ~= nil then
                 ADS_WorkshopState.saveToXMLFile()
             end
+            ADS_VehicleSetup.saveToXMLFile()
+            ADS_Puddles.saveToXMLFile()
         end
     )
     Mission00.loadMission00Finished = Utils.appendedFunction(
@@ -1244,6 +1257,7 @@ local function installHooks()
             if ADS_WorkshopState ~= nil then
                 ADS_WorkshopState.loadFromXMLFile()
             end
+            ADS_Puddles.loadFromXMLFile()
         end
     )
     FSBaseMission.sendInitialClientState = Utils.appendedFunction(
@@ -1255,6 +1269,8 @@ local function installHooks()
                     ADS_WorkshopState.synchronize(connection)
                 end
                 ADS_VehicleToolBox.synchronize(connection)
+                ADS_VehicleSetup.synchronize(connection)
+                ADS_Puddles.synchronize(connection)
             end
         end
     )

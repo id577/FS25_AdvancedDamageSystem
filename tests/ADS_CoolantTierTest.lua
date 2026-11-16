@@ -101,4 +101,24 @@ assertTrue(hours.heavy.LIZARD / hours.light.LIZARD < 0.55,
 assertTrue(hours.heavy.PREMIUM / hours.light.PREMIUM > 0.95,
     "premium coolant hardly reacts to heavy work")
 
+-- Overfill: a cold engine keeps the excess, a warm one vents it back to MAX.
+do
+    local function makeOverfilled(engineTemperature)
+        local spec = {
+            engineTemperature = engineTemperature,
+            consumables = {coolant = {level = M.getFluidLevelCeiling("coolant"), quality = 1.0, tier = "ORIGINAL"}}
+        }
+        return {isServer = true, spec_AdvancedDamageSystem = spec, getIsMotorStarted = function() return true end}
+    end
+    local cold, warm = makeOverfilled(40), makeOverfilled(90)
+    for _ = 1, 15 do
+        M.updateCoolantConsumable(cold, 60 * 1000)
+        M.updateCoolantConsumable(warm, 60 * 1000)
+    end
+    assertNear(cold.spec_AdvancedDamageSystem.consumables.coolant.level, M.getFluidLevelCeiling("coolant"), 0.0001,
+        "a cold engine keeps the overfill")
+    local warmLevel = warm.spec_AdvancedDamageSystem.consumables.coolant.level
+    assertTrue(warmLevel > 1.0 and warmLevel < 1.015, "a warm engine vents the excess almost back to MAX in 15 min")
+end
+
 print("ADS_CoolantTierTest: PASS")

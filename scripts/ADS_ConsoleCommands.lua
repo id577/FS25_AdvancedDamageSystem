@@ -1071,6 +1071,99 @@ function AdvancedDamageSystem.ConsoleCommands:vehicleProfileInfo()
     for _, warning in ipairs(profile.warnings or {}) do print("  Warning: " .. warning) end
 end
 
+-- Vehicle setup (ADS_VehicleSetup) of the current vehicle's model. info and
+-- list run locally; set/reset go through the same request as the setup window
+-- (admin, engine off), so a client asks the server.
+local function formatSetupValue(value)
+    if type(value) == "number" then return string.format("%.6g", value) end
+    return tostring(value)
+end
+
+local function parseSetupValue(field, rawValue)
+    if field == nil or rawValue == nil then return nil end
+    if field.kind == "boolean" then
+        local lower = string.lower(tostring(rawValue))
+        if lower == "true" then return true elseif lower == "false" then return false end
+        return nil
+    elseif field.kind == "number" then
+        return tonumber(rawValue)
+    end
+    return tostring(rawValue)
+end
+
+function AdvancedDamageSystem.ConsoleCommands:vehicleSetup(action, path, rawValue)
+    action = string.lower(tostring(action or "info"))
+    if action == "list" then
+        local keys = ADS_VehicleSetup.getModelKeys()
+        print(string.format("ADS VehicleSetup: %d model(s) with player values", #keys))
+        for _, key in ipairs(keys) do
+            local paths = {}
+            for fieldPath, value in pairs(ADS_VehicleSetup.getOverrides(key) or {}) do
+                paths[#paths + 1] = fieldPath .. "=" .. formatSetupValue(value)
+            end
+            table.sort(paths)
+            print("  " .. key .. ": " .. table.concat(paths, ", "))
+        end
+        return
+    end
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+
+    if action == "open" then
+        ADS_VehicleSetupDialog.open(vehicle)
+        return
+    end
+    if action == "info" then
+        local states, key = ADS_VehicleSetup.getFieldStates(vehicle)
+        if states == nil then
+            print("ADS VehicleSetup: the construction of this vehicle is not resolved")
+            return
+        end
+        print(string.format("ADS VehicleSetup: %s | key=%s", vehicle:getFullName(), tostring(key)))
+        for _, state in ipairs(states) do
+            if path == nil or state.tab == path or state.path:find(path, 1, true) ~= nil then
+                print(string.format("  %s%-13s %s = %s [%s] | default %s [%s]",
+                    state.playerValue ~= nil and "*" or " ", state.tab, state.path,
+                    formatSetupValue(state.value), tostring(state.source),
+                    formatSetupValue(state.defaultValue), tostring(state.defaultSource)))
+            end
+        end
+        print("  * = player value; 'ads_vehicleSetup info <tab|text>' filters")
+        return
+    end
+
+    local result
+    if action == "reset" then
+        result = ADS_VehicleSetup.requestModelValues(vehicle, {})
+    elseif action == "set" then
+        if path == nil or not ADS_VehicleSetup.isEditablePath(path) then
+            print("ADS VehicleSetup: unknown field '" .. tostring(path) .. "'; see ads_vehicleSetup info")
+            return
+        end
+        local value
+        if rawValue ~= nil and string.lower(tostring(rawValue)) ~= "clear" then
+            local field = ADS_VehicleSetup.FIELDS_BY_PATH[path] or {kind = "boolean"}
+            value = parseSetupValue(field, rawValue)
+            if value == nil or not ADS_VehicleSetup.isValidValue(path, value) then
+                local hint = field.kind == "number" and string.format(" (%s..%s)", formatSetupValue(field.minimum),
+                    formatSetupValue(field.maximum)) or field.values ~= nil and " (" .. table.concat(field.values, "|") .. ")"
+                    or " (true|false)"
+                print("ADS VehicleSetup: invalid value '" .. tostring(rawValue) .. "' for " .. path .. hint)
+                return
+            end
+        end
+        result = ADS_VehicleSetup.requestValue(vehicle, path, value)
+    else
+        print("Usage: ads_vehicleSetup [open | info [tab|text] | set <field> <value|clear> | reset | list]")
+        return
+    end
+    if result == nil then
+        print("ADS VehicleSetup: request sent to the server")
+    elseif result == ADS_VehicleSetup.RESULTS.OK then
+        print("ADS VehicleSetup: applied to the model; check with ads_vehicleSetup info")
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     local args = parseArguments(rawArgs)
     local vehicle = self:getTargetVehicle()
@@ -3528,6 +3621,7 @@ addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state v
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reinitializeVehicle", "Generates ownership history and resets the log. Usage: ads_reinitializeVehicle [random|normal|careful|economical|neglected] [seed]", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_vehicleSetup", "Vehicle setup of the current vehicle's model: default and effective construction values with sources; set/reset change the model (admin, engine off). Usage: ads_vehicleSetup [open | info [tab|text] | set <field> <value|clear> | reset | list]", "vehicleSetup", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_vehicleProfileInfo", "Prints construction features, catalog identity, configurations and resolution sources.", "vehicleProfileInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_harvestInfo", "Prints harvest profile and cached drive/crop/unloading activity on the host.", "harvestInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_hydraulicInfo", "Prints implement hydraulic strokes, their command source, the stroke guard and hydraulic heat on the host.", "hydraulicInfo", AdvancedDamageSystem.ConsoleCommands)

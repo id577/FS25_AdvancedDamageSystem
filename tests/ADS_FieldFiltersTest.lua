@@ -59,12 +59,8 @@ player = {
     getHeldHandTool = function() return tool end
 }
 local pliers = {typeName = "ADS.adsFilterPliers", [ADS_Canisters.HAND_TOOL_SPEC_NAME] = {}}
-ADS_Canisters.releaseServer = function(owner, held)
-    equal(owner, player, "the player puts down the pliers")
-    equal(held, pliers, "the pliers are the tool being put down")
-    dropped, tool = held, nil
-    return true
-end
+ADS_Canisters.releaseServer = function() error("the pliers stay in the hands after a removal") end
+local dropPosition
 ADS_SparePartsBox = {
     isLooseFilter = function(item) return item ~= nil and not item.isDeleted end,
     isReserved = function() return false end,
@@ -72,6 +68,7 @@ ADS_SparePartsBox = {
     getVehicleModelKey = function(target) return target.model end,
     spawnBox = function(target, targetKey, tier, options)
         assert(loadFilter == nil, "only one loose item can load per vehicle")
+        dropPosition = options.position
         local item = {state = {
             componentId = targetKey, vehicleModel = target.model, tier = tier,
             resource = options.partState.resource, isUsed = options.isUsed
@@ -84,8 +81,8 @@ ADS_SparePartsBox = {
         return true
     end
 }
-ADS_Canisters.gripServer = function(_, item)
-    equal(tool, nil, "pliers are on the ground before gripping")
+ADS_Canisters.gripServer = function() error("the removed filter is not put into the hands") end
+local function pickUp(item)
     tool = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {vehicle = item, filterGripNode = 3},
         getCarryingPlayer = function() return player end}
 end
@@ -111,7 +108,15 @@ equal(field.requestServer(vehicle, key, player, true), true, "retry removal")
 g_time = g_time + cfg.REMOVE_MS
 equal(field.requestServer(vehicle, key, player, false), true, "finish removal")
 local filter = loadFilter(true)
-equal(dropped, pliers, "pliers are put down")
+equal(tool, pliers, "pliers stay in the hands")
+do
+    local fx, _, fz = ADS_ServicePoints.getOffsetPosition(vehicle, ADS_ServicePoints.getFilterOffset(vehicle, key))
+    local dx, dz = dropPosition[1], dropPosition[3]
+    local reach = math.sqrt(cfg.DROP_BACK_METERS^2 + cfg.DROP_SIDE_METERS^2)
+    assert(math.abs(math.sqrt(dx * dx + dz * dz) - reach) < 1e-6, "filter lies beside the player")
+    assert((dx - fx)^2 + (dz - fz)^2 > fx * fx + fz * fz, "filter lies away from the service point")
+    equal(dropPosition[2], cfg.DROP_HEIGHT_METERS, "filter is dropped just above the ground")
+end
 equal(removed, key, "removal broadcast")
 equal(parts.getMissingFieldFilter(vehicle), key, "engine sees missing filter")
 equal(installed.installed, false, "slot is empty")
@@ -119,6 +124,7 @@ equal(parts.getVisualConditionKey(key, installed), "ads_inspection_status_disman
     "inspection window shows the removed filter as dismantled")
 equal(filter.state.tier, "PREMIUM", "removed filter retains quality")
 equal(filter.state.resource, 0.64, "removed filter retains condition")
+pickUp(filter)
 equal(#field.getPointKeys(tool), 1, "handheld filter has one point")
 equal(field.getPointKeys(tool)[1], key, "handheld filter only matches its own slot")
 installed.installed = true
@@ -198,4 +204,20 @@ equal(installed.clogging, 0.36, "reinstallation retains clogging")
 equal(installed.lastReplacementOperatingHours, 120, "reinstallation does not reset the replacement interval")
 ADS_VehiclePerformance.startMotor(vehicle, nativeStart, false, true)
 equal(nativeCalls, 1, "normal starter resumes")
+-- Client removal: the pliers stay, the remover hears where the filter went.
+tool = pliers
+pliers.i3dMappings, pliers.firstPersonNode = {filterPivot = 6}, 4
+g_currentMission.showBlinkingWarning = function(_, message) warning = message end
+g_i18n.getText = function(_, name) return name end
+warning = nil
+equal(field.startClient(vehicle, key, player, tool), true, "begin client removal")
+equal(played, "player.servicePoint.filterUnscrew", "removal requests the unscrew sample")
+g_time = g_time + cfg.REMOVE_MS
+field.updateClient()
+equal(warning, nil, "no message before the server confirms")
+loadFilter(true)
+equal(tool, pliers, "pliers stay in the hands after a client removal")
+g_time = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
+field.updateClient()
+equal(warning, "ads_field_filter_removed_nearby", "remover is told the filter lies nearby")
 print("ADS_FieldFiltersTest: PASS")

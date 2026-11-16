@@ -122,6 +122,14 @@ local function getDemand(vehicle, state, configuration, dt)
             vehicle:getAccelerationAxis(), 0, -1, 1
         )))
     end
+    -- The pedal is computed by server physics and never streamed, and the
+    -- input axis stays at zero under cruise control or for another player's
+    -- vehicle. Remote clients use the synchronized motor load instead.
+    if not vehicle.isServer and vehicle.getMotorLoadPercentage ~= nil then
+        throttle = math.max(throttle, AdvancedDamageSystem.sanitizeNumber(
+            vehicle:getMotorLoadPercentage(), 0, 0, 1
+        ))
+    end
     throttle = math.clamp((throttle - configuration.THROTTLE_DEADZONE)
         / (1 - configuration.THROTTLE_DEADZONE), 0, 1)
     local dtMs = math.max(dt, 1)

@@ -316,6 +316,9 @@
         <text name="ads_exhaustSmoke_tooltip" text="ADS egzoz dumanını açar veya kapatır. Kapatıldığında aracın standart egzozu etkin kalır."/>
         <text name="ads_usedFluids_label" text="Boşaltılan sıvıları topla"/>
         <text name="ads_usedFluids_tooltip" text="Menüden boşaltırken ve bakım sırasında atıkların otomatik toplanmasını yönetir."/>
+        <text name="ads_puddleFadeSpeed_label" text="Sıvı lekelerinin kaybolması"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Yerdeki yağ ve antifriz lekelerinin ne kadar hızlı kaybolacağı. Normal süre zemine bağlıdır ve oyun zamanıyla işler: beton ve asfaltta yağ günlerce, çakıl ve çimde saatlerce kalır, işlenmiş tarla onu bir saatte emer. Antifriz daha hızlı kurur. Son seçenek lekeleri yaklaşık 10 saniyede temizler."/>
+        <text name="ads_puddleFadeSpeed_instant" text="Neredeyse anında"/>
         <text name="ads_manualDrain_label" text="Sıvıları elle boşaltma"/>
         <text name="ads_manualDrain_tooltip" text="Sıvıları tahliye tapalarından boşaltın ve teslimattan sonra satın alınan varilleri yeniden kullanın. Kapalıyken menüden boşaltabilirsiniz ve bayi satın alınan varilleri alır."/>
         <text name="ads_smokeSettings_title" text="Duman Ayarları"/>
@@ -502,7 +505,7 @@
         <text name="ads_ws_overview_critical" text="Kritik öneriler"/>
         <text name="ads_ws_overview_recommended" text="Önerilen işler"/>
         <text name="ads_ws_consumable_motor_oil" text="Motor yağı"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Şanzıman / hidrolik yağı"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Şanzıman / hidrolik yağı (UTTO)"/>
         <text name="ads_ws_consumable_coolant" text="Soğutma sıvısı"/>
         <text name="ads_ws_consumable_oil_filter" text="Yağ filtresi"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Şanz./hidr. filtresi"/>
@@ -1531,9 +1534,9 @@
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="Motor Yağı"/>
         <text name="ads_inspection_coolant" text="Soğutma sıvısı"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Hidrolik Yağı"/>
-        <text name="ads_inspection_hydraulic_oil" text="Hidrolik yağı (HVLP)"/>
-        <text name="ads_inspection_transmission_fluid" text="Şanzıman yağı"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Şanz./hidr. yağı (UTTO)"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hidrolik yağı (HVLP 46)"/>
+        <text name="ads_inspection_transmission_fluid" text="Şanzıman yağı (UTTO)"/>
         <text name="ads_inspection_radiator" text="Radyatör"/>
         <text name="ads_inspection_air_duct" text="Hava Giriş Kanalı"/>
         <text name="ads_inspection_air_filter" text="Hava Filtresi"/>
@@ -1707,11 +1710,13 @@
         <text name="ads_service_point_drain_utto" text="UTTO’yu boşalt"/>
         <text name="ads_service_point_drain_transmission_oil" text="Şanzıman yağını boşalt"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Hidrolik yağı boşalt"/>
+        <text name="ads_service_point_close_drain" text="Boşaltma tapasını geri sık"/>
         <text name="ads_service_point_park_and_stop" text="Aracı park et ve motoru durdur."/>
         <text name="ads_field_filter_remove" text="Filtreyi sök"/>
         <text name="ads_field_filter_install" text="Filtreyi tak"/>
         <text name="ads_field_filter_remove_first" text="Önce filtre, filtre pensesi ile sökülmelidir"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Bu filtre bu araca uymuyor"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Bu filtre bu araca uymuyor"/>
+        <text name="ads_field_filter_removed_nearby" text="Filtre söküldü ve yanınızda duruyor"/>
         <text name="ads_engine_start_missing_filter" text="Motor çalıştırılamıyor. Eksik parça: %s."/>
         <text name="ads_service_point_unavailable" text="Bu bakım noktası artık kullanılamıyor."/>
 
@@ -1892,6 +1897,9 @@
         <text name="ads_mobile_charger_function" text="Tekerlekli akü şarj cihazı ve marş yardımı"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Aletler ve bakım malzemeleri için sekiz ortak yuvalı taşınabilir çanta"/>
+        <text name="ads_field_service_skid_name" text="ADS Mobil Servis İstasyonu"/>
+        <text name="ads_field_service_skid_function" text="Taşıma için bağlama noktaları bulunan taşınabilir servis istasyonu"/>
+        <text name="ads_field_service_skid_locker_store" text="İstasyon dolabına koy (%d/%d)"/>
         <text name="ads_tool_case_contents" text="İçerik"/>
         <text name="ads_tool_case_empty" text="Boş"/>
         <text name="ads_tool_case_with_tools" text="Aletlerle birlikte"/>
@@ -1918,7 +1926,7 @@
         <text name="ads_oil_gun_range_warning" text="Hortum çok kısa! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Motor Yağı Varili"/>
         <text name="ads_barrel_pallet_utto_oil" text="UTTO Yağ Varili"/>
-        <text name="ads_barrel_pallet_hydraulic_oil" text="Hidrolik Yağ Varili"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="HVLP 46 Hidrolik Yağ Varili"/>
         <text name="ads_barrel_pallet_coolant" text="Soğutma Sıvısı Varili"/>
         <text name="ads_barrel_pallet_function" text="Palet üzerinde 200 l varillerde servis sıvısı; yağ dağıtım arabası için"/>
         <text name="ads_barrel_pallet_used_oil" text="Atık Yağ Varili"/>
@@ -1968,7 +1976,7 @@
         <text name="ads_shop_category_maintenance" text="Araç Bakımı"/>
         <text name="ads_canister_motor_oil_30" text="Motor Yağı Bidonu (30 l)"/>
         <text name="ads_canister_utto_oil_30" text="UTTO Yağ Bidonu (30 l)"/>
-        <text name="ads_canister_hydraulic_oil_30" text="Hidrolik Yağ Bidonu (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="HVLP 46 Hidrolik Yağ Bidonu (30 l)"/>
         <text name="ads_canister_coolant_30" text="Soğutma Sıvısı Bidonu (30 l)"/>
         <text name="ads_canister_pallet_function" text="Birden fazla bidon palete sabitlenmiş olarak teslim edilir. Tek tek alın."/>
         <text name="ads_canister_function_30" text="30 l bidonda servis sıvısı"/>
@@ -1984,16 +1992,22 @@
         <text name="ads_canister_utto_oil_lizard" text="UTTO Yağ Bidonu (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="UTTO Yağ Bidonu (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="UTTO Yağ Bidonu (Premium)"/>
-        <text name="ads_canister_hydraulic_oil" text="Hidrolik Yağ Bidonu"/>
-        <text name="ads_canister_hydraulic_oil_lizard" text="Hidrolik Yağ Bidonu (Lizard)"/>
-        <text name="ads_canister_hydraulic_oil_original" text="Hidrolik Yağ Bidonu (Original)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="Hidrolik Yağ Bidonu (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="HVLP 46 Hidrolik Yağ Bidonu"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="HVLP 46 Hidrolik Yağ Bidonu (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="HVLP 46 Hidrolik Yağ Bidonu (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="HVLP 46 Hidrolik Yağ Bidonu (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO Yağ Varili (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="UTTO Yağ Varili (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO Yağ Varili (Premium)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Hidrolik Yağ Varili (Lizard)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Hidrolik Yağ Varili (Original)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Hidrolik Yağ Varili (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP 46 Hidrolik Yağ Varili (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP 46 Hidrolik Yağ Varili (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP 46 Hidrolik Yağ Varili (Premium)"/>
+        <text name="ads_fillType_utto_oil_lizard" text="UTTO Yağı (Lizard)"/>
+        <text name="ads_fillType_utto_oil_original" text="UTTO Yağı (Original)"/>
+        <text name="ads_fillType_utto_oil_premium" text="UTTO Yağı (Premium)"/>
+        <text name="ads_fillType_hydraulic_oil_lizard" text="HVLP 46 Hidrolik Yağı (Lizard)"/>
+        <text name="ads_fillType_hydraulic_oil_original" text="HVLP 46 Hidrolik Yağı (Original)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="HVLP 46 Hidrolik Yağı (Premium)"/>
         <text name="ads_canister_coolant" text="Soğutma Sıvısı Bidonu"/>
         <text name="ads_canister_coolant_lizard" text="Soğutma Sıvısı Bidonu (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Soğutma Sıvısı Bidonu (Original)"/>
@@ -2080,6 +2094,7 @@
         <text name="ads_canister_pour_shared_hydraulic" text="Bu makinenin hidroliği şanzıman yağıyla çalışır (ortak devre) – UTTO kullanın"/>
         <text name="ads_canister_pour_already_max" text="Seviye zaten MAX"/>
         <text name="ads_canister_pour_reached_max" text="Seviye MAX&apos;a ulaştı"/>
+        <text name="ads_canister_pour_overflow" text="Aşırı dolum: fazlası taşıyor"/>
         <text name="ads_canister_pour_emptied" text="Bidon boş ve atıldı"/>
         <text name="ads_canister_pour_engine_running" text="Tamamlamadan önce motoru durdurun"/>
         <text name="ads_barrel_load_action" text="Varili arabaya koy"/>
@@ -2448,6 +2463,7 @@
         <text name="ads_spec_hydraulic_protection" text="Hidrolik koruma: emniyet valfine dayanma nedeniyle komut iptal edildi. Yükü azaltın veya yeni komut verin."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Hidrolik debisi kritik: ekipman tahriki minimum çalışma hızında. Motor devrini yükseltin."/>
         <text name="ads_spec_overheat_transmission_message" text="Uyarı! Şanzıman aşırı ısınıyor."/>
+        <text name="ads_spec_air_filter_missing_message" text="Hava filtresi takılı değil! Filtrelenmemiş hava motoru aşındırır!"/>
         <text name="ads_spec_this_month" text="Bu ay"/>
         <text name="ads_spec_never" text="Yapılmadı"/>
         <text name="ads_spec_op_hours_short" text="sa"/>
@@ -2686,7 +2702,7 @@
         <text name="ads_vehicle_toolbox" text="Alet kutusu"/>
         <text name="ads_vehicle_toolbox_title" text="Alet kutusu: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Al: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="Araca koy (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="Aracın alet kutusuna koy (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Boş yer %d / %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s / %s"/>
         <text name="ads_vehicle_toolbox_full" text="Aracın alet kutusu dolu"/>
@@ -2696,6 +2712,96 @@
         <text name="ads_vehicle_toolbox_reserved" text="Kutu bir iş emri için ayrılmış"/>
         <text name="ads_vehicle_toolbox_too_far" text="Araca yaklaşın"/>
         <text name="ads_vehicle_toolbox_unavailable" text="Aracın alet kutusu kullanılamıyor"/>
+        <text name="ads_vs_title" text="Araç ayarları"/>
+        <text name="ads_vs_radial" text="Araç ayarları"/>
+        <text name="ads_vs_note" text="Değerler bu kayıttaki bu modelin tüm makineleri için geçerlidir. Bu bir ayardır, oyun mekaniği değildir: gerçekçi olmayan verileri bir kez düzeltmek için kullanın."/>
+        <text name="ads_vs_warning_text" text="Araç ayarları bir oyun mekaniği değildir. Bir yöneticinin, ADS'nin kataloğundan aldığı veya tahmin ettiği bir modelin yapı verilerini bir kez düzeltmesini sağlar: yıl, bileşenler, şanzıman, hidrolik, sıvı kapasiteleri. Değişiklikler ücretsizdir, modelin tüm makineleri için geçerlidir ve kayıtla birlikte saklanır. Yalnızca veriler açıkça gerçekçi değilse kullanın."/>
+        <text name="ads_vs_button_close" text="Kapat"/>
+        <text name="ads_vs_tab_general" text="Genel"/>
+        <text name="ads_vs_tab_engine" text="Motor"/>
+        <text name="ads_vs_tab_transmission" text="Şanzıman ve şasi"/>
+        <text name="ads_vs_tab_hydraulics" text="Hidrolik"/>
+        <text name="ads_vs_tab_electrical" text="Elektrik"/>
+        <text name="ads_vs_tab_pneumatics" text="Pnömatik"/>
+        <text name="ads_vs_tab_fluids" text="Sıvılar ve filtreler"/>
+        <text name="ads_vs_tab_harvest" text="Hasat"/>
+        <text name="ads_vs_column_parameter" text="Parametre"/>
+        <text name="ads_vs_column_value" text="Değer"/>
+        <text name="ads_vs_column_default" text="Varsayılan"/>
+        <text name="ads_vs_column_source" text="Kaynak"/>
+        <text name="ads_vs_section_parameters" text="Parametreler"/>
+        <text name="ads_vs_section_components" text="Bileşenler (yalnızca kaldırma)"/>
+        <text name="ads_vs_source_player" text="Değiştirildi"/>
+        <text name="ads_vs_source_catalog" text="Katalog"/>
+        <text name="ads_vs_source_xml" text="Mod XML"/>
+        <text name="ads_vs_source_game" text="Oyun"/>
+        <text name="ads_vs_source_estimate" text="Tahmin"/>
+        <text name="ads_vs_source_default" text="Varsayılan"/>
+        <text name="ads_vs_source_constraint" text="Mümkün değil"/>
+        <text name="ads_vs_source_pending" text="Uygulanmadı"/>
+        <text name="ads_vs_result_ok" text="Ayarlar uygulandı."/>
+        <text name="ads_vs_result_noAccess" text="Araç ayarlarını yalnızca bir yönetici değiştirebilir."/>
+        <text name="ads_vs_result_noVehicle" text="Araç kullanılamıyor."/>
+        <text name="ads_vs_result_engineRunning" text="Önce motoru durdurun."/>
+        <text name="ads_vs_result_unknownModel" text="Bu araç modeli tanımlanamadığı için ayarları kaydedilemiyor."/>
+        <text name="ads_vs_result_invalidValue" text="Bazı değerler izin verilen aralığın dışında. Hiçbir şey değiştirilmedi."/>
+        <text name="ads_vs_result_modelInService" text="Bu modelin bir makinesi atölyede. Çalışmalar bitene kadar bekleyin."/>
+        <text name="ads_vs_unit_lpm" text="l/dk"/>
+        <text name="ads_vs_unit_bar" text="bar"/>
+        <text name="ads_vs_unit_rpm" text="d/dk"/>
+        <text name="ads_vs_unit_kg" text="kg"/>
+        <text name="ads_vs_unit_l" text="l"/>
+        <text name="ads_vs_value_true" text="Evet"/>
+        <text name="ads_vs_value_false" text="Hayır"/>
+        <text name="ads_vs_value_diesel" text="Dizel"/>
+        <text name="ads_vs_value_petrol" text="Benzin"/>
+        <text name="ads_vs_value_methane" text="Gaz"/>
+        <text name="ads_vs_value_electric" text="Elektrikli"/>
+        <text name="ads_vs_value_unknown" text="Bilinmiyor"/>
+        <text name="ads_vs_value_mechanical" text="Mekanik"/>
+        <text name="ads_vs_value_electronic" text="Elektronik"/>
+        <text name="ads_vs_value_direct" text="Doğrudan"/>
+        <text name="ads_vs_value_thermostatic" text="Viskoz kavrama"/>
+        <text name="ads_vs_value_manual" text="Manuel"/>
+        <text name="ads_vs_value_manual_powershift" text="Manuel + powershift"/>
+        <text name="ads_vs_value_powershift" text="Powershift"/>
+        <text name="ads_vs_value_automatic" text="Otomatik"/>
+        <text name="ads_vs_value_variable" text="Kademesiz"/>
+        <text name="ads_vs_value_gear" text="Dişli (açık merkez)"/>
+        <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_field_year" text="Üretim yılı"/>
+        <text name="ads_vs_field_reliability" text="Güvenilirlik katsayısı"/>
+        <text name="ads_vs_field_maintainability" text="Bakım kolaylığı katsayısı"/>
+        <text name="ads_vs_field_engine_turbocharger" text="Turboşarj"/>
+        <text name="ads_vs_field_engine_electronicControl" text="Elektronik motor kontrolü"/>
+        <text name="ads_vs_field_engine_fuelType" text="Yakıt (egzoz dumanı)"/>
+        <text name="ads_vs_field_cooling_thermostatType" text="Termostat"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="Fan tahriki"/>
+        <text name="ads_vs_field_transmission_type" text="Şanzıman tipi"/>
+        <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Tahrikli ön aks"/>
+        <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hidrolik mevcut"/>
+        <text name="ads_vs_field_hydraulics_pumpType" text="Pompa tipi"/>
+        <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Pompa debisi"/>
+        <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Emniyet valfi basıncı"/>
+        <text name="ads_vs_field_hydraulics_ratedRpm" text="Nominal motor devri"/>
+        <text name="ads_vs_field_hydraulics_sharedTransmissionCircuit" text="Hidrolik şanzıman yağıyla çalışır"/>
+        <text name="ads_vs_field_hydraulics_powerSteering" text="Hidrolik direksiyon"/>
+        <text name="ads_vs_field_hydraulics_separateSteeringPump" text="Ayrı direksiyon pompası"/>
+        <text name="ads_vs_field_hydraulics_steeringFlowLpm" text="Direksiyon debisi"/>
+        <text name="ads_vs_field_hydraulics_rearLiftCapacityKg" text="Arka askı kaldırma kapasitesi"/>
+        <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Ön askı kaldırma kapasitesi"/>
+        <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Bom kaldırma kapasitesi"/>
+        <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Bom debisi"/>
+        <text name="ads_vs_field_equipment_hasThreePointHitch" text="Üç nokta askı"/>
+        <text name="ads_vs_field_equipment_hasWorkEquipment" text="Kendi iş ekipmanı (bom)"/>
+        <text name="ads_vs_field_consumableGrades_battery" text="Akü boyutu"/>
+        <text name="ads_vs_field_equipment_hasAirCompressor" text="Araç kompresörü"/>
+        <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Motor yağı kapasitesi"/>
+        <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Şanzıman yağı kapasitesi"/>
+        <text name="ads_vs_field_fluidCapacities_hydraulicOilLiters" text="Hidrolik yağ kapasitesi (ayrı depo)"/>
+        <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Soğutma sıvısı kapasitesi"/>
+        <text name="ads_vs_field_consumableGrades_airFilter" text="Hava filtresi boyutu"/>
+        <text name="ads_vs_field_capabilities_requiresBlowOut" text="Radyatörün üflenmesi gerekir"/>
     </texts>
 </l10n>
 

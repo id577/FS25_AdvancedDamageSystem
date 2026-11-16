@@ -2264,7 +2264,8 @@ function M.getDrainBlockKey(vehicle, player, key)
     if not M.isDrainWithinReach(vehicle, drain, px, py, pz) then
         return "ads_service_point_unavailable"
     end
-    if ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle, key) then return "ads_ws_work_status_active" end
+    -- An open plug: the ratchet screws it back in (ADS_FieldDrain.beginPlugServer).
+    if ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle, key) then return nil end
     local blockKey = M.getDrainVehicleBlockKey(vehicle, key)
     if blockKey ~= nil then return blockKey end
     local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, key)

@@ -32,12 +32,18 @@ M.STORE_CATEGORY_NAME = "adsVehicleMaintenance"
 -- vehicle HUD through g_i18n:convertText without customEnv), so they must also
 -- exist in the global text table. Inside a mod, g_i18n is the mod's own i18n
 -- chained to the engine's one; its setText stays in the mod table.
--- The fill type titles of the grease types are read by the engine as well.
+-- The fill type titles of the grease, UTTO and hydraulic oil types are read by the engine as well.
 M.GLOBAL_TEXT_KEYS = {
     "ads_unit_gram_short",
     "ads_grease_type_lizard",
     "ads_grease_type_original",
-    "ads_grease_type_premium"
+    "ads_grease_type_premium",
+    "ads_fillType_utto_oil_lizard",
+    "ads_fillType_utto_oil_original",
+    "ads_fillType_utto_oil_premium",
+    "ads_fillType_hydraulic_oil_lizard",
+    "ads_fillType_hydraulic_oil_original",
+    "ads_fillType_hydraulic_oil_premium"
 }
 
 --- Every i18n object reachable from the mod's g_i18n: the mod table itself,
@@ -129,6 +135,8 @@ M.FEEDBACK = {
     CONTRACT_LOCKED = 17,
     -- HVLP hydraulic oil at a machine whose work hydraulics run on the UTTO.
     POUR_SHARED_HYDRAULIC = 18,
+    -- The system is at the overfill ceiling: the pour goes on, the rest spills.
+    POUR_OVERFLOW = 19,
     -- The install block reasons travel as INSTALL_BLOCK_BASE +
     -- ADS_Consumables.PART_BLOCK_REASONS (21..31 with 5 feedback bits). The
     -- range stays above every plain code, so a new block reason never lands
@@ -154,7 +162,8 @@ local FEEDBACK_TEXT_KEYS = {
     [M.FEEDBACK.TOOL_HANDS_FULL] = "ads_tool_hands_full",
     [M.FEEDBACK.FOR_SALE] = "ads_ws_error_vehicleForSale",
     [M.FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized",
-    [M.FEEDBACK.POUR_SHARED_HYDRAULIC] = "ads_canister_pour_shared_hydraulic"
+    [M.FEEDBACK.POUR_SHARED_HYDRAULIC] = "ads_canister_pour_shared_hydraulic",
+    [M.FEEDBACK.POUR_OVERFLOW] = "ads_canister_pour_overflow"
 }
 
 -- Below this many liters a canister counts as empty and a system as full.
@@ -1171,6 +1180,41 @@ function M.recordPourUse(spec, source, addedLiters, sourceLiters)
     spec.pourLogEntry = entry
 end
 
+--- Server: one pour step from a source fill unit (canister, oil gun drum)
+--- into the vehicle. What no longer fits above the overfill ceiling spills:
+--- it leaves the source with its share of the material cost, makes a stain
+--- under the filler, and the player is told once per pour. Returns the liters
+--- that went into the vehicle.
+function M.pourIntoVehicle(spec, source, fillUnitIndex, fillTypeIndex, target, liters, sourceLiters)
+    local added = ADS_Consumables.addFluidVolume(target, spec.pourConsumableKey, liters, spec.pourTier, true)
+    if added > 0 then
+        M.recordPourUse(spec, source, added, sourceLiters)
+    end
+    local spilled = math.max(liters - added, 0)
+    if spilled > 0 then
+        ADS_ServiceMaterial.consumeCost(source, spilled, math.max(sourceLiters - added, spilled))
+        if ADS_FieldDrain ~= nil and ADS_FieldDrain.addOverflowSpillServer ~= nil then
+            ADS_FieldDrain.addOverflowSpillServer(target, spec.pourConsumableKey, spilled)
+        end
+        if not spec.pourOverflowNotified and spilled > LITERS_EPSILON then
+            spec.pourOverflowNotified = true
+            M.sendPourOverflowFeedback(spec)
+        end
+    end
+    source:addFillUnitFillLevel(source:getOwnerFarmId(), fillUnitIndex, -liters, fillTypeIndex, ToolType.UNDEFINED, nil)
+    return added
+end
+
+--- Overridable per pour source: the oil gun shows the same text through its
+--- own feedback event.
+function M.sendPourOverflowFeedback(spec)
+    if spec.sendOverflowFeedback ~= nil then
+        spec.sendOverflowFeedback(spec)
+        return
+    end
+    M.sendFeedback(spec.pourPlayer, spec.pourConnection, M.FEEDBACK.POUR_OVERFLOW)
+end
+
 function M.syncPourLog(spec)
     if spec.pourVehicle ~= nil and not spec.pourVehicle.isDeleted and spec.pourLogEntry ~= nil then
         ADS_Maintenance.syncManualServiceEntry(spec.pourVehicle, spec.pourLogEntry)
@@ -1225,6 +1269,35 @@ function M.applyParkLocal(vehicle, isParked, x, y, z, rotY)
     end
 
     log_dbg("Unparked canister", vehicle.rootNode)
+end
+
+--- Client: hide a locally parked item again if the game has shown it or put
+--- it back into physics. A joining client can park an item whose object is
+--- registered but still loading; finishing the load then shows it and adds
+--- it to physics while the parked flag stays set (a "ghost" only that client
+--- sees). Called from the tool box client poll for stored items only.
+function M.enforceParkedLocal(vehicle)
+    if vehicle == nil or vehicle.isDeleted or not localParked[vehicle] then
+        return false
+    end
+
+    local isVisible = false
+    for _, component in ipairs(vehicle.components or {}) do
+        if component.node ~= nil and getVisibility(component.node) then
+            isVisible = true
+            break
+        end
+    end
+    if not isVisible and not vehicle.isAddedToPhysics then
+        return false
+    end
+
+    if vehicle.isAddedToPhysics then
+        vehicle:removeFromPhysics()
+    end
+    vehicle:setVisibility(false)
+    log_dbg("Re-hid parked canister", vehicle.rootNode)
+    return true
 end
 
 local function unparkServer(vehicle, x, y, z, rotY)
@@ -1894,13 +1967,11 @@ function M.getPourBlockReason(fillTypeIndex, canisterLiters, vehicle)
         return getNotApplicableReason(info, vehicle)
     end
 
-    local room, capacity = ADS_Consumables.getFluidRoomLiters(vehicle, info.consumableKey)
+    -- MAX does not stop a refill: the system can be overfilled and, past the
+    -- overfill ceiling, the fluid spills (see ADS_Consumables.addFluidVolume).
+    local _, capacity = ADS_Consumables.getFluidRoomLiters(vehicle, info.consumableKey)
     if capacity <= 0 then
         return M.FEEDBACK.POUR_NOT_APPLICABLE
-    end
-
-    if room <= LITERS_EPSILON then
-        return M.FEEDBACK.POUR_ALREADY_MAX
     end
 
     if isEngineRunning(vehicle) then
@@ -2063,6 +2134,7 @@ function M.startPourServer(player, handTool, vehicle, connection)
     spec.pourIsReplacement = state.manualReplacementPending == true
     spec.pourLogEntry = nil
     spec.pourSyncTimer = 0
+    spec.pourOverflowNotified = false
     refreshPourDisplay(spec)
 
     handTool:raiseDirtyFlags(spec.dirtyFlag)
@@ -2101,7 +2173,8 @@ function M.stopPourServer(handTool, feedback)
 end
 
 --- Server, every frame of the proxy while pouring: moves fluid from the
---- canister into the vehicle and ends the pour at MAX or when empty.
+--- canister into the vehicle (above MAX up to the overfill ceiling, then the
+--- rest spills) and ends the pour when the canister is empty.
 function M.updatePourServer(handTool, dt)
     local spec = handTool[M.HAND_TOOL_SPEC_NAME]
     if not spec.isPouring then
@@ -2134,15 +2207,10 @@ function M.updatePourServer(handTool, dt)
         M.stopPourServer(handTool, M.FEEDBACK.POUR_NOT_APPLICABLE)
         return
     end
-    local room = ADS_Consumables.getFluidRoomLiters(target, spec.pourConsumableKey)
-    local liters = math.min(rate * dt * 0.001, canisterLiters or 0, room)
+    local liters = math.min(rate * dt * 0.001, canisterLiters or 0)
 
     if liters > 0 then
-        local added = ADS_Consumables.addFluidVolume(target, spec.pourConsumableKey, liters, spec.pourTier, true)
-        if added > 0 then
-            M.recordPourUse(spec, canister, added, canisterLiters)
-            canister:addFillUnitFillLevel(canister:getOwnerFarmId(), M.FILL_UNIT_INDEX, -added, fillTypeIndex, ToolType.UNDEFINED, nil)
-        end
+        M.pourIntoVehicle(spec, canister, M.FILL_UNIT_INDEX, fillTypeIndex, target, liters, canisterLiters)
     end
 
     local _, remainingLiters = M.getCanisterFluid(canister)
@@ -2166,8 +2234,6 @@ function M.updatePourServer(handTool, dt)
         spec.isReleased = true
         canister:delete()
         M.deleteProxyDeferred(handTool)
-    elseif ADS_Consumables.getFluidRoomLiters(target, spec.pourConsumableKey) <= LITERS_EPSILON then
-        M.stopPourServer(handTool, M.FEEDBACK.POUR_REACHED_MAX)
     end
 end
 

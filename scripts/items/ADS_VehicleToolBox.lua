@@ -3,7 +3,7 @@
 -- ==========================================================
 -- Every self-propelled ADS vehicle carries a tool box. It is opened from the
 -- third sector of the bare-hand inspection wheel and filled from the
--- "put into the vehicle" marker shown while something is held.
+-- vehicle toolbox storage marker shown while something is held.
 --
 -- Only small service items fit: a 10 l canister, any filter (loose oil, fuel
 -- and hydraulic filters, the air filter), a battery, a small (S) spare parts
@@ -13,8 +13,9 @@
 -- slot holds one item.
 --
 -- The same storage keeps the tools of the field service case
--- (ADS_ToolCase): a container is either a vehicle tool box or a case; the
--- case has its own capacity and access rule.
+-- (ADS_ToolCase) and the locker of the field service station
+-- (ADS_FieldServiceSkid): a container is a vehicle tool box, a case or a
+-- station; the case and the station have their own capacity and access rule.
 --
 -- A stored item stays the same world object, parked by ADS_Canisters
 -- (hidden, out of physics, skipped by every parked-aware scan), so its whole
@@ -113,6 +114,10 @@ local function isCase(vehicle)
     return ADS_ToolCase ~= nil and ADS_ToolCase.isCase(vehicle)
 end
 
+local function isStation(vehicle)
+    return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle)
+end
+
 --- Self-propelled ADS vehicles have a tool box.
 function M.isEligible(vehicle)
     return vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystem ~= nil
@@ -120,13 +125,14 @@ function M.isEligible(vehicle)
         and vehicle.getIsADSExcluded ~= nil and not vehicle:getIsADSExcluded()
 end
 
---- A vehicle tool box or a field service case.
+--- A vehicle tool box, a field service case or a field service station locker.
 function M.isContainer(vehicle)
-    return isCase(vehicle) or M.isEligible(vehicle)
+    return isCase(vehicle) or isStation(vehicle) or M.isEligible(vehicle)
 end
 
 function M.getSlotCount(vehicle)
     if isCase(vehicle) then return ADS_ToolCase.getSlotCount() end
+    if isStation(vehicle) then return ADS_FieldServiceSkid.getStorageSlotCount() end
     local cfg = config()
     local grade
     if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getConsumableGrade ~= nil then
@@ -147,6 +153,9 @@ end
 function M.getAccessBlock(vehicle, player, tolerance)
     if isCase(vehicle) then
         return ADS_ToolCase.getStorageBlock(vehicle, player)
+    end
+    if isStation(vehicle) then
+        return ADS_FieldServiceSkid.getStorageBlock(vehicle, player, tolerance)
     end
     if not M.isEligible(vehicle) or player == nil or player.isDeleted == true or player.rootNode == nil
         or player:getIsInVehicle() then
@@ -439,7 +448,7 @@ function M.getMenuOptions(vehicle, player)
     return options
 end
 
---- The "put into the vehicle" marker: enabled, label text and optional warning. A nil text hides
+--- The vehicle toolbox storage marker: enabled, label text and optional warning. A nil text hides
 --- the marker: something that never goes into a tool box (another tool, a
 --- 30 l canister, a large box, a reserved box, another farm's item)
 --- gets no marker at all, as if the hands were empty. Only an item that fits
@@ -907,8 +916,14 @@ local function updateClient(dt)
         for _, id in pairs(state.ids) do
             if id ~= 0 then
                 local item = NetworkUtil.getObject(id)
-                if item ~= nil and not item.isDeleted and not ADS_Canisters.isParked(item) then
-                    ADS_Canisters.applyParkLocal(item, true)
+                if item ~= nil and not item.isDeleted then
+                    if not ADS_Canisters.isParked(item) then
+                        ADS_Canisters.applyParkLocal(item, true)
+                    else
+                        -- An item parked while it was still loading comes back
+                        -- visible and physical once loaded; hide it again.
+                        ADS_Canisters.enforceParkedLocal(item)
+                    end
                 end
             end
         end

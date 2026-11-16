@@ -249,4 +249,29 @@ assertNear(componentFactorWear("LIZARD", 1.0, "cylinderPistonCranktrain"),
     componentFactorWear("PREMIUM", 1.0, "cylinderPistonCranktrain"), 0.000001,
     "engine components ignore the transmission oil tier")
 
+-- ----------------------------------------------------------
+--                        OVERFILL
+-- ----------------------------------------------------------
+
+-- Above START_LEVEL the excess is pushed out through the breather and the
+-- foamed oil lubricates worse, both quadratic up to the overfill ceiling.
+do
+    local vehicle = makeVehicle("ORIGINAL", 1.0)
+    local spec = applyCondition(vehicle, CONDITIONS.light)
+    local oil = spec.consumables[OIL]
+    oil.level = M.getFluidLevelCeiling(OIL)
+    M.updateTransmissionHydraulicConsumables(vehicle, 1)
+    assert(spec.transmissionHydraulicLubricationLevel <= 1.0 - ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.LUBRICATION_LOSS + 0.01,
+        "fully overfilled oil foams and lubricates worse")
+    local stepMs, elapsedMs = 60 * 1000, 0
+    while oil.level > 1.15 and elapsedMs < 10 * 3600 * 1000 do
+        M.updateTransmissionHydraulicConsumables(vehicle, stepMs)
+        elapsedMs = elapsedMs + stepMs
+    end
+    assertNear(elapsedMs / 3600000, 1.0, 0.25, "the excess falls from the ceiling to 1.15 in about an engine hour")
+    oil.level, oil.quality = 1.04, 1.0
+    M.updateTransmissionHydraulicConsumables(vehicle, 1)
+    assertNear(spec.transmissionHydraulicLubricationLevel, 1.0, 0.0001, "a level just above MAX has no effect")
+end
+
 print("ADS_TransmissionOilTierTest: PASS")

@@ -316,6 +316,9 @@
         <text name="ads_exhaustSmoke_tooltip" text="Aktiviert oder deaktiviert den ADS-Abgasrauch. Bei Deaktivierung bleibt der normale Fahrzeugauspuff aktiv."/>
         <text name="ads_usedFluids_label" text="Abgelassene Flüssigkeiten sammeln"/>
         <text name="ads_usedFluids_tooltip" text="Steuert die automatische Sammlung beim Ablassen über das Menü und bei der Wartung."/>
+        <text name="ads_puddleFadeSpeed_label" text="Verblassen von Flüssigkeitsflecken"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Wie schnell Öl- und Kühlmittelflecken am Boden verschwinden. Die normale Dauer hängt vom Untergrund ab und läuft in Spielzeit: auf Beton und Asphalt bleibt Öl tagelang, auf Schotter und Gras stundenlang, ein bearbeitetes Feld saugt es in einer Stunde auf. Kühlmittel trocknet schneller. Die letzte Option entfernt Flecken in etwa 10 Sekunden."/>
+        <text name="ads_puddleFadeSpeed_instant" text="Fast sofort"/>
         <text name="ads_manualDrain_label" text="Flüssigkeiten manuell ablassen"/>
         <text name="ads_manualDrain_tooltip" text="Flüssigkeiten über Ablassschrauben ablassen und gekaufte Fässer nach der Abgabe wiederverwenden. Ausgeschaltet ist der Ablass im Menü verfügbar und der Händler nimmt die gekauften Fässer mit."/>
         <text name="ads_smokeSettings_title" text="Raucheinstellungen"/>
@@ -502,7 +505,7 @@
         <text name="ads_ws_overview_critical" text="Kritische Empfehlungen"/>
         <text name="ads_ws_overview_recommended" text="Empfohlene Arbeiten"/>
         <text name="ads_ws_consumable_motor_oil" text="Motoröl"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Getriebe- / Hydrauliköl"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Getriebe- / Hydrauliköl (UTTO)"/>
         <text name="ads_ws_consumable_coolant" text="Kühlmittel"/>
         <text name="ads_ws_consumable_oil_filter" text="Ölfilter"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Getr./Hydr.-Filter"/>
@@ -1531,9 +1534,9 @@
         <text name="ads_inspection_not_applicable" text="entfällt"/>
         <text name="ads_inspection_engine_oil" text="Motoröl"/>
         <text name="ads_inspection_coolant" text="Kühlmittel"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Hydrauliköl"/>
-        <text name="ads_inspection_hydraulic_oil" text="Hydrauliköl (HVLP)"/>
-        <text name="ads_inspection_transmission_fluid" text="Getriebeöl"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Getriebe-/Hydrauliköl (UTTO)"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hydrauliköl (HVLP 46)"/>
+        <text name="ads_inspection_transmission_fluid" text="Getriebeöl (UTTO)"/>
         <text name="ads_inspection_radiator" text="Kühler"/>
         <text name="ads_inspection_air_duct" text="Lufttrakt"/>
         <text name="ads_inspection_air_filter" text="Luftfilter"/>
@@ -1707,11 +1710,13 @@
         <text name="ads_service_point_drain_utto" text="UTTO ablassen"/>
         <text name="ads_service_point_drain_transmission_oil" text="Getriebeöl ablassen"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Hydrauliköl ablassen"/>
+        <text name="ads_service_point_close_drain" text="Ablassschraube wieder eindrehen"/>
         <text name="ads_service_point_park_and_stop" text="Fahrzeug abstellen und Motor ausschalten."/>
         <text name="ads_field_filter_remove" text="Filter abschrauben"/>
         <text name="ads_field_filter_install" text="Filter montieren"/>
         <text name="ads_field_filter_remove_first" text="Der Filter muss zuerst mit der Filterzange ausgebaut werden"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Dieser Filter passt nicht zu diesem Fahrzeug"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Dieser Filter passt nicht zu diesem Fahrzeug"/>
+        <text name="ads_field_filter_removed_nearby" text="Der Filter wurde ausgebaut und liegt neben dir"/>
         <text name="ads_engine_start_missing_filter" text="Motorstart nicht möglich. Es fehlt: %s."/>
         <text name="ads_service_point_unavailable" text="Dieser Wartungspunkt ist nicht mehr verfügbar."/>
 
@@ -1892,6 +1897,9 @@
         <text name="ads_mobile_charger_function" text="Fahrbares Batterieladegerät mit Starthilfefunktion"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Tragbarer Koffer mit acht universellen Plätzen für Werkzeuge und Wartungsbedarf"/>
+        <text name="ads_field_service_skid_name" text="ADS-Feldservicestation"/>
+        <text name="ads_field_service_skid_function" text="Tragbare Feldservicestation mit Zurrpunkten für den Transport"/>
+        <text name="ads_field_service_skid_locker_store" text="In den Stationsschrank legen (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Ausstattung"/>
         <text name="ads_tool_case_empty" text="Leer"/>
         <text name="ads_tool_case_with_tools" text="Mit Werkzeugen"/>
@@ -1918,7 +1926,7 @@
         <text name="ads_oil_gun_range_warning" text="Der Schlauch ist zu kurz! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Motoröl-Fass"/>
         <text name="ads_barrel_pallet_utto_oil" text="UTTO-Öl-Fass"/>
-        <text name="ads_barrel_pallet_hydraulic_oil" text="Hydrauliköl-Fass"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="HVLP-46-Hydrauliköl-Fass"/>
         <text name="ads_barrel_pallet_coolant" text="Kühlmittel-Fass"/>
         <text name="ads_barrel_pallet_function" text="Betriebsflüssigkeit in 200-l-Fässern auf Palette, für den Ölausgabewagen"/>
         <text name="ads_barrel_pallet_used_oil" text="Altöl-Fass"/>
@@ -1968,7 +1976,7 @@
         <text name="ads_shop_category_maintenance" text="Fahrzeugwartung"/>
         <text name="ads_canister_motor_oil_30" text="Motoröl-Kanister (30 l)"/>
         <text name="ads_canister_utto_oil_30" text="UTTO-Öl-Kanister (30 l)"/>
-        <text name="ads_canister_hydraulic_oil_30" text="Hydrauliköl-Kanister (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="HVLP-46-Hydrauliköl-Kanister (30 l)"/>
         <text name="ads_canister_coolant_30" text="Kühlmittel-Kanister (30 l)"/>
         <text name="ads_canister_pallet_function" text="Mehrere Kanister werden fest auf einer Palette geliefert. Einzeln entnehmen."/>
         <text name="ads_canister_function_30" text="Betriebsflüssigkeit im 30-l-Kanister"/>
@@ -1984,16 +1992,22 @@
         <text name="ads_canister_utto_oil_lizard" text="UTTO-Öl-Kanister (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="UTTO-Öl-Kanister (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="UTTO-Öl-Kanister (Premium)"/>
-        <text name="ads_canister_hydraulic_oil" text="Hydrauliköl-Kanister"/>
-        <text name="ads_canister_hydraulic_oil_lizard" text="Hydrauliköl-Kanister (Lizard)"/>
-        <text name="ads_canister_hydraulic_oil_original" text="Hydrauliköl-Kanister (Original)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="Hydrauliköl-Kanister (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="HVLP-46-Hydrauliköl-Kanister"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="HVLP-46-Hydrauliköl-Kanister (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="HVLP-46-Hydrauliköl-Kanister (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="HVLP-46-Hydrauliköl-Kanister (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO-Öl-Fass (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="UTTO-Öl-Fass (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO-Öl-Fass (Premium)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Hydrauliköl-Fass (Lizard)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Hydrauliköl-Fass (Original)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Hydrauliköl-Fass (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP-46-Hydrauliköl-Fass (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP-46-Hydrauliköl-Fass (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP-46-Hydrauliköl-Fass (Premium)"/>
+        <text name="ads_fillType_utto_oil_lizard" text="UTTO-Öl (Lizard)"/>
+        <text name="ads_fillType_utto_oil_original" text="UTTO-Öl (Original)"/>
+        <text name="ads_fillType_utto_oil_premium" text="UTTO-Öl (Premium)"/>
+        <text name="ads_fillType_hydraulic_oil_lizard" text="HVLP-46-Hydrauliköl (Lizard)"/>
+        <text name="ads_fillType_hydraulic_oil_original" text="HVLP-46-Hydrauliköl (Original)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="HVLP-46-Hydrauliköl (Premium)"/>
         <text name="ads_canister_coolant" text="Kühlmittel-Kanister"/>
         <text name="ads_canister_coolant_lizard" text="Kühlmittel-Kanister (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Kühlmittel-Kanister (Original)"/>
@@ -2080,6 +2094,7 @@
         <text name="ads_canister_pour_shared_hydraulic" text="Die Hydraulik dieser Maschine läuft mit Getriebeöl (gemeinsamer Kreislauf) – UTTO verwenden"/>
         <text name="ads_canister_pour_already_max" text="Der Füllstand ist bereits auf MAX"/>
         <text name="ads_canister_pour_reached_max" text="Der Füllstand hat MAX erreicht"/>
+        <text name="ads_canister_pour_overflow" text="Überfüllt: der Überschuss läuft über"/>
         <text name="ads_canister_pour_emptied" text="Der Kanister ist leer und wurde entsorgt"/>
         <text name="ads_canister_pour_engine_running" text="Motor vor dem Auffüllen abstellen"/>
         <text name="ads_barrel_load_action" text="Fass auf den Wagen stellen"/>
@@ -2448,6 +2463,7 @@
         <text name="ads_spec_hydraulic_protection" text="Hydraulikschutz: der Befehl wurde nach Halten gegen das Druckbegrenzungsventil abgebrochen. Last verringern oder neu befehlen."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Hydraulikfluss kritisch: der Geräteantrieb läuft mit minimaler Arbeitsgeschwindigkeit. Motordrehzahl erhöhen."/>
         <text name="ads_spec_overheat_transmission_message" text="Warnung! Getriebe überhitzt."/>
+        <text name="ads_spec_air_filter_missing_message" text="Luftfilter nicht eingebaut! Ungefilterte Luft verschleißt den Motor!"/>
         <text name="ads_spec_this_month" text="Diesen Monat"/>
         <text name="ads_spec_never" text="Nie"/>
         <text name="ads_spec_op_hours_short" text="Bst."/>
@@ -2686,7 +2702,7 @@
         <text name="ads_vehicle_toolbox" text="Werkzeugkiste"/>
         <text name="ads_vehicle_toolbox_title" text="Werkzeugkiste: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Nehmen: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="Ins Fahrzeug legen (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="In die Werkzeugkiste des Fahrzeugs legen (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Leerer Platz %d von %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s von %s"/>
         <text name="ads_vehicle_toolbox_full" text="Die Werkzeugkiste des Fahrzeugs ist voll"/>
@@ -2696,6 +2712,96 @@
         <text name="ads_vehicle_toolbox_reserved" text="Die Kiste ist für einen Auftrag reserviert"/>
         <text name="ads_vehicle_toolbox_too_far" text="Geh näher an das Fahrzeug"/>
         <text name="ads_vehicle_toolbox_unavailable" text="Die Werkzeugkiste des Fahrzeugs ist nicht verfügbar"/>
+        <text name="ads_vs_title" text="Fahrzeug-Setup"/>
+        <text name="ads_vs_radial" text="Fahrzeug-Setup"/>
+        <text name="ads_vs_note" text="Die Werte gelten für jede Maschine dieses Modells in diesem Spielstand. Dies ist eine Einstellung, keine Spielmechanik: Nutze sie einmalig, um unrealistische Daten zu korrigieren."/>
+        <text name="ads_vs_warning_text" text="Das Fahrzeug-Setup ist keine Spielmechanik. Ein Administrator kann damit einmalig die Konstruktionsdaten eines Modells korrigieren, die ADS aus seinem Katalog übernommen oder geschätzt hat: Baujahr, Komponenten, Getriebe, Hydraulik, Füllmengen. Änderungen sind kostenlos, gelten für jede Maschine des Modells und werden mit dem Spielstand gespeichert. Nutze es nur, wenn die Daten eindeutig unrealistisch sind."/>
+        <text name="ads_vs_button_close" text="Schließen"/>
+        <text name="ads_vs_tab_general" text="Allgemein"/>
+        <text name="ads_vs_tab_engine" text="Motor"/>
+        <text name="ads_vs_tab_transmission" text="Getriebe und Fahrwerk"/>
+        <text name="ads_vs_tab_hydraulics" text="Hydraulik"/>
+        <text name="ads_vs_tab_electrical" text="Elektrik"/>
+        <text name="ads_vs_tab_pneumatics" text="Druckluft"/>
+        <text name="ads_vs_tab_fluids" text="Flüssigkeiten und Filter"/>
+        <text name="ads_vs_tab_harvest" text="Ernte"/>
+        <text name="ads_vs_column_parameter" text="Parameter"/>
+        <text name="ads_vs_column_value" text="Wert"/>
+        <text name="ads_vs_column_default" text="Standard"/>
+        <text name="ads_vs_column_source" text="Quelle"/>
+        <text name="ads_vs_section_parameters" text="Parameter"/>
+        <text name="ads_vs_section_components" text="Komponenten (nur Entfernen)"/>
+        <text name="ads_vs_source_player" text="Geändert"/>
+        <text name="ads_vs_source_catalog" text="Katalog"/>
+        <text name="ads_vs_source_xml" text="Mod-XML"/>
+        <text name="ads_vs_source_game" text="Spiel"/>
+        <text name="ads_vs_source_estimate" text="Schätzung"/>
+        <text name="ads_vs_source_default" text="Standard"/>
+        <text name="ads_vs_source_constraint" text="Nicht möglich"/>
+        <text name="ads_vs_source_pending" text="Nicht übernommen"/>
+        <text name="ads_vs_result_ok" text="Das Setup wurde übernommen."/>
+        <text name="ads_vs_result_noAccess" text="Nur ein Administrator kann das Fahrzeug-Setup ändern."/>
+        <text name="ads_vs_result_noVehicle" text="Das Fahrzeug ist nicht verfügbar."/>
+        <text name="ads_vs_result_engineRunning" text="Stelle zuerst den Motor ab."/>
+        <text name="ads_vs_result_unknownModel" text="Dieses Fahrzeugmodell kann nicht erkannt werden, daher kann sein Setup nicht gespeichert werden."/>
+        <text name="ads_vs_result_invalidValue" text="Einige Werte liegen außerhalb des zulässigen Bereichs. Es wurde nichts geändert."/>
+        <text name="ads_vs_result_modelInService" text="Eine Maschine dieses Modells ist in der Werkstatt. Warte, bis die Arbeiten abgeschlossen sind."/>
+        <text name="ads_vs_unit_lpm" text="l/min"/>
+        <text name="ads_vs_unit_bar" text="bar"/>
+        <text name="ads_vs_unit_rpm" text="U/min"/>
+        <text name="ads_vs_unit_kg" text="kg"/>
+        <text name="ads_vs_unit_l" text="l"/>
+        <text name="ads_vs_value_true" text="Ja"/>
+        <text name="ads_vs_value_false" text="Nein"/>
+        <text name="ads_vs_value_diesel" text="Diesel"/>
+        <text name="ads_vs_value_petrol" text="Benzin"/>
+        <text name="ads_vs_value_methane" text="Gas"/>
+        <text name="ads_vs_value_electric" text="Elektrisch"/>
+        <text name="ads_vs_value_unknown" text="Unbekannt"/>
+        <text name="ads_vs_value_mechanical" text="Mechanisch"/>
+        <text name="ads_vs_value_electronic" text="Elektronisch"/>
+        <text name="ads_vs_value_direct" text="Direkt"/>
+        <text name="ads_vs_value_thermostatic" text="Visko-Kupplung"/>
+        <text name="ads_vs_value_manual" text="Manuell"/>
+        <text name="ads_vs_value_manual_powershift" text="Manuell + Lastschaltung"/>
+        <text name="ads_vs_value_powershift" text="Lastschaltung"/>
+        <text name="ads_vs_value_automatic" text="Automatik"/>
+        <text name="ads_vs_value_variable" text="Stufenlos"/>
+        <text name="ads_vs_value_gear" text="Zahnradpumpe (Konstantstrom)"/>
+        <text name="ads_vs_value_loadSensing" text="Load Sensing"/>
+        <text name="ads_vs_field_year" text="Baujahr"/>
+        <text name="ads_vs_field_reliability" text="Zuverlässigkeitsfaktor"/>
+        <text name="ads_vs_field_maintainability" text="Wartungsfreundlichkeitsfaktor"/>
+        <text name="ads_vs_field_engine_turbocharger" text="Turbolader"/>
+        <text name="ads_vs_field_engine_electronicControl" text="Elektronische Motorsteuerung"/>
+        <text name="ads_vs_field_engine_fuelType" text="Kraftstoff (Abgasrauch)"/>
+        <text name="ads_vs_field_cooling_thermostatType" text="Thermostat"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="Lüfterantrieb"/>
+        <text name="ads_vs_field_transmission_type" text="Getriebeart"/>
+        <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Angetriebene Vorderachse"/>
+        <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydraulik vorhanden"/>
+        <text name="ads_vs_field_hydraulics_pumpType" text="Pumpenart"/>
+        <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Pumpenfördermenge"/>
+        <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Druck des Überdruckventils"/>
+        <text name="ads_vs_field_hydraulics_ratedRpm" text="Nenndrehzahl des Motors"/>
+        <text name="ads_vs_field_hydraulics_sharedTransmissionCircuit" text="Hydraulik mit Getriebeöl"/>
+        <text name="ads_vs_field_hydraulics_powerSteering" text="Servolenkung"/>
+        <text name="ads_vs_field_hydraulics_separateSteeringPump" text="Separate Lenkpumpe"/>
+        <text name="ads_vs_field_hydraulics_steeringFlowLpm" text="Lenkungsdurchfluss"/>
+        <text name="ads_vs_field_hydraulics_rearLiftCapacityKg" text="Hubkraft Heckkraftheber"/>
+        <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Hubkraft Frontkraftheber"/>
+        <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Hubkraft des Auslegers"/>
+        <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Durchfluss des Auslegers"/>
+        <text name="ads_vs_field_equipment_hasThreePointHitch" text="Dreipunktaufhängung"/>
+        <text name="ads_vs_field_equipment_hasWorkEquipment" text="Eigene Arbeitsausrüstung (Ausleger)"/>
+        <text name="ads_vs_field_consumableGrades_battery" text="Batteriegröße"/>
+        <text name="ads_vs_field_equipment_hasAirCompressor" text="Bordkompressor"/>
+        <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Motorölmenge"/>
+        <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Getriebeölmenge"/>
+        <text name="ads_vs_field_fluidCapacities_hydraulicOilLiters" text="Hydraulikölmenge (separater Tank)"/>
+        <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Kühlmittelmenge"/>
+        <text name="ads_vs_field_consumableGrades_airFilter" text="Luftfiltergröße"/>
+        <text name="ads_vs_field_capabilities_requiresBlowOut" text="Kühler muss ausgeblasen werden"/>
     </texts>
 </l10n>
 

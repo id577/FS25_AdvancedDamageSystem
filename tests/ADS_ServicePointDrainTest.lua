@@ -269,6 +269,25 @@ ADS_FieldDrain.updateServer(config.MAX_DURATION_MS)
 assert(level == 0 and not ADS_FieldDrain.isActive(vehicle), "uninterrupted flow drains the circuit completely")
 assert(snapshots[#snapshots][3] < 0 and math.abs(snapshots[#snapshots][2] - partial * 20) < 0.000001)
 
+-- The ratchet screws an open plug back in with a short turn: the drain stops part-way.
+level = 1
+openPlug()
+ADS_FieldDrain.updateServer(config.UPDATE_MS * 3)
+assert(level < 1 and ADS_FieldDrain.isActive(vehicle, key), "the plug drains")
+assert(ADS_ServicePoints.getDrainBlockKey(vehicle, player, key) == nil, "the ratchet can reach an open plug")
+local closeDuration = ADS_Config.getRatchetCloseDurationMs()
+request(-1, key, begin)
+g_time = g_time + closeDuration - 1
+request(-1, key, spill)
+assert(ADS_FieldDrain.isActive(vehicle, key), "the plug is not closed before the short turn ends")
+g_time = g_time + 1
+ADS_FieldDrain.updateServer(1)
+local closedLevel = level
+assert(closedLevel > 0 and closedLevel < 1 and not ADS_FieldDrain.isActive(vehicle, key),
+    "screwing the plug back in stops the drain with fluid left")
+ADS_FieldDrain.updateServer(config.MAX_DURATION_MS)
+assert(level == closedLevel, "a closed plug keeps the rest")
+
 local cart, hasReceiver, room = {}, true, 3
 ADS_OilDrainCart = {
     findStreamReceiver = function(x, y, z)
@@ -428,6 +447,41 @@ do
     ADS_FieldDrain.reset()
     assert(deleted == created and not ADS_FieldDrain.isActive(vehicle),
         "reset releases every concurrent stream")
+end
+
+-- Fluid run over a filler neck leaves a stain below the filler: one spill per
+-- uninterrupted run, synced with growing volume and closed after a pause.
+do
+    local sends = {}
+    local oldSend, oldClient = ADS_EffectSyncEvent.send, g_client
+    ADS_EffectSyncEvent.send = function(target, id, fluid, liters, token)
+        sends[#sends + 1] = {id = id, fluid = fluid, liters = liters, token = token}
+    end
+    g_client = nil
+    ADS_FieldDrain.addOverflowSpillServer(vehicle, "motorOil", 0.2)
+    ADS_FieldDrain.addOverflowSpillServer(vehicle, "motorOil", 0.3)
+    assert(#sends == 1 and sends[1].id == "OVERFILL_SPILL" and sends[1].token > 0,
+        "a new overfill spill is announced once")
+    ADS_FieldDrain.updateServer(config.SYNC_MS)
+    assert(#sends == 2 and math.abs(sends[2].liters - 0.5) < 0.000001, "the spill syncs its growing volume")
+    ADS_FieldDrain.updateServer(config.SPILL_IDLE_MS)
+    local last = sends[#sends]
+    assert(last.token == -sends[1].token and math.abs(last.liters - 0.5) < 0.000001,
+        "a pause in the pour closes the spill with its total volume")
+    ADS_FieldDrain.addOverflowSpillServer(vehicle, "motorOil", 0.1)
+    assert(sends[#sends].token > sends[1].token, "the next run over the neck starts a new stain")
+    ADS_FieldDrain.updateServer(config.SPILL_IDLE_MS)
+
+    local oldFiller = ADS_ServicePoints.getFluidAccessOffset
+    ADS_ServicePoints.getFluidAccessOffset = function() return {0, 1.2, 1} end
+    ADS_FieldDrain.receiveSpill(vehicle, "motorOil", 0.4, 500)
+    assert(not ADS_FieldDrain.isActive(vehicle) and not ADS_FieldDrain.isActive(vehicle, "motorOil"),
+        "a filler spill never reads as an open drain")
+    ADS_FieldDrain.receiveSpill(vehicle, "motorOil", 0.4, -500)
+    ADS_FieldDrain.updateClient(16)
+    ADS_FieldDrain.reset()
+    ADS_ServicePoints.getFluidAccessOffset = oldFiller
+    ADS_EffectSyncEvent.send, g_client = oldSend, oldClient
 end
 
 ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false

@@ -64,7 +64,8 @@ local SETTINGS_SCHEMA = {
     { "exhaustSmokeRate", "float", { "VEHICLE_PERFORMANCE", "EXHAUST_SMOKE", "RATE" } },
     { "usedFluidsEnabled", "bool", { "USED_FLUIDS", "ENABLED" } },
     { "ownWorkshopContractorStaff", "bool", { "MAINTENANCE", "OWN_WORKSHOP", "CONTRACTOR_STAFF_ENABLED" } },
-    { "manualDrainEnabled", "bool", { "USED_FLUIDS", "MANUAL_DRAIN_ENABLED" } }
+    { "manualDrainEnabled", "bool", { "USED_FLUIDS", "MANUAL_DRAIN_ENABLED" } },
+    { "puddleFadeSpeed", "float", { "SERVICE_POINTS", "FIELD_DRAIN", "PUDDLE_FADE_SPEED" } }
 }
 
 local STREAM_WRITERS = {
@@ -152,6 +153,7 @@ local function applyReceivedConfig(event)
         receivedConfig[definition[1]] = event[definition[1]]
     end
     receivedConfig.temperatureChangeSpeed = math.clamp(receivedConfig.temperatureChangeSpeed, 0.5, 2.0)
+    receivedConfig.puddleFadeSpeed = math.clamp(tonumber(receivedConfig.puddleFadeSpeed) or 1, 0, 10)
     ADS_SettingsSyncEvent.applyConfigValues(receivedConfig)
 
     ADS_SettingsPage.applyPendingConfigSideEffects(oldConfig, {

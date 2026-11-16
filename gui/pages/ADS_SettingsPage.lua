@@ -242,6 +242,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_smokeSettings", "exhaustSmoke"},
     {"ads_manualDrain"},
     {"ads_usedFluids"},
+    {"ads_puddleFadeSpeed"},
     {"ads_workshopOpenHour", "dealerSchedule"},
     {"ads_workshopCloseHour", "dealerSchedule"},
 }
@@ -547,6 +548,12 @@ function M:initializeSettingsPageControls(targetPage)
         "onUsedFluidsChanged",
         g_i18n:getText("ads_usedFluids_label"),
         g_i18n:getText("ads_usedFluids_tooltip")
+    )
+    page.ads_puddleFadeSpeed = M:addMultiTextOption(
+        page, "onPuddleFadeSpeedChanged",
+        M.steps.puddleFadeSpeed.texts,
+        g_i18n:getText("ads_puddleFadeSpeed_label"),
+        g_i18n:getText("ads_puddleFadeSpeed_tooltip")
     )
 
     -- ----------------------------------------------------------
@@ -994,6 +1001,9 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_coolingSlowdownPower, steps.thermalPower.values, pending.coolingSlowdownPower)
     setIndex(currentPage.ads_cloggingSpeed, steps.cloggingSpeed.values, pending.cloggingSpeed)
     setIndex(currentPage.ads_lubricationDryingSpeed, steps.lubricationDryingSpeed.values, pending.lubricationDryingSpeed)
+    if currentPage.ads_puddleFadeSpeed ~= nil then
+        setIndex(currentPage.ads_puddleFadeSpeed, steps.puddleFadeSpeed.values, pending.puddleFadeSpeed)
+    end
     setIndex(currentPage.ads_fieldInspectionDuration, steps.fieldInspectionDuration.values, pending.fieldInspectionDuration)
     setIndex(currentPage.ads_aiWorkerTargetStress, steps.aiWorkerTargetStress.values, pending.aiWorkerTargetStress)
     setIndex(currentPage.ads_aiWorkerMinSpeed, steps.aiWorkerMinSpeed.values, pending.aiWorkerMinSpeed)
@@ -1316,6 +1326,10 @@ end
 
 function M:onLubricationDryingSpeedChanged(state)
     setPendingValue("lubricationDryingSpeed", M.steps.lubricationDryingSpeed.values[state])
+end
+
+function M:onPuddleFadeSpeedChanged(state)
+    setPendingValue("puddleFadeSpeed", M.steps.puddleFadeSpeed.values[state])
 end
 
 function M:onFieldInspectionDurationChanged(state)
@@ -1730,6 +1744,19 @@ function M:generateAllSteps()
     self.steps.lubricationDryingSpeed = createSteps(0.1, 30, 0.1, function(v)
         return string.format("%.0f%%", v * 100)
     end)
+
+    do
+        -- Fluid stain lifetime speed-up; the last entry (0) clears stains in seconds.
+        local data = { values = {0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 5, 7.5, 10, 0}, texts = {} }
+        for _, value in ipairs(data.values) do
+            if value == 0 then
+                table.insert(data.texts, g_i18n:getText("ads_puddleFadeSpeed_instant"))
+            else
+                table.insert(data.texts, string.format("x%s", tostring(value)))
+            end
+        end
+        self.steps.puddleFadeSpeed = data
+    end
 
     self.steps.fieldInspectionDuration = createSteps(1000, 30, 1000, function(v)
         return string.format("%d s", v / 1000)

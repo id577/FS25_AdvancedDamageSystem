@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<handTool type="adsOilGun" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- ADS: dispensing gun of the ADS field service station. Spawned by the trolley's hand tool holder,
+         tethered to it by the hose; never sold or saved on its own.
+         pourPivot carries every visual part through the client pour animation. -->
+    <storeData>
+        <name>$l10n_ads_oil_gun_name</name>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base canCrouch="true" runMultiplier="0" mustBeHeld="true" canBeSaved="false">
+        <typeDesc>$l10n_ads_oil_gun_name</typeDesc>
+        <filename>objects/fieldServiceSkid/skidGunHydraulic.i3d</filename>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <storable>
+        <holderType type="ADSSKIDGUN_HYDRAULIC" node="holderNode"/>
+    </storable>
+
+    <tethered warningText="$l10n_ads_oil_gun_range_warning" actionRange="4" range="6"/>
+
+    <i3dMappings>
+        <i3dMapping id="oilGun" node="0>"/>
+        <i3dMapping id="firstPersonNode" node="0>0"/>
+        <i3dMapping id="graphics" node="0>1"/>
+        <i3dMapping id="pourPivot" node="0>1|0"/>
+        <i3dMapping id="pourVisuals" node="0>1|0|0"/>
+        <i3dMapping id="gun_body" node="0>1|0|0|0"/>
+        <i3dMapping id="trigger" node="0>1|0|0|0|0"/>
+        <i3dMapping id="gunDisplay" node="0>1|0|0|1"/>
+        <i3dMapping id="hoseEnd" node="0>1|0|0|2"/>
+        <i3dMapping id="pourSpout" node="0>1|0|0|3"/>
+        <i3dMapping id="handNode" node="0>2"/>
+        <i3dMapping id="holderNode" node="0>3"/>
+        <i3dMapping id="leftHandRef" node="0>4"/>
+        <i3dMapping id="raycast" node="0>5"/>
+    </i3dMappings>
+</handTool>

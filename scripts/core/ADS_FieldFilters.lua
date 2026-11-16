@@ -1,8 +1,9 @@
 -- ==========================================================
 --                      FIELD FILTER SERVICE
 -- ==========================================================
--- The selected tool determines the usable points. The server times the work
--- and transfers the physical filter using the existing loose-part hand proxy.
+-- The selected tool determines the usable points. The server times the work;
+-- a removed filter is put down beside the player as a loose part, an installed
+-- one comes from the loose-part hand proxy.
 
 ADS_FieldFilters = ADS_FieldFilters or {}
 local M = ADS_FieldFilters
@@ -13,7 +14,7 @@ local tierToPart = {ORIGINAL = "OEM", LIZARD = "AFTERMARKET", PREMIUM = "PREMIUM
 local tierToConsumable = {OEM = "ORIGINAL", AFTERMARKET = "LIZARD", PREMIUM = "PREMIUM"}
 local installPointKeys = {}
 local pending, removing = {}, {}
-local animation, nextServerCheck
+local animation, nextServerCheck, removalNotice
 
 local function config()
     return ADS_Config.SERVICE_POINTS.FIELD_FILTER
@@ -74,9 +75,8 @@ local function fitsVehicle(vehicle, tool)
         and state.vehicleModel == ADS_SparePartsBox.getVehicleModelKey(vehicle)
 end
 
--- The pliers are a physical tool in a firm grip (ADS_Canisters proxy). After
--- a removal they are put down at the player's feet and the old filter takes
--- their place in the hands.
+-- The pliers are a physical tool in a firm grip (ADS_Canisters proxy). They
+-- stay in the hands after a removal; the old filter is put down beside the player.
 local function isPliersInHand(tool)
     local spec = tool ~= nil and not tool.isDeleted and tool[ADS_Canisters.HAND_TOOL_SPEC_NAME] or nil
     return spec ~= nil and not spec.isReleased and not spec.releaseRequested
@@ -115,16 +115,38 @@ end
 --                         SERVER WORK
 -- ==========================================================
 
+-- Beside the player, on the side away from the filter point, so the loose
+-- filter neither lands inside the vehicle nor inside the player's capsule.
+local function getDropPosition(vehicle, key, player)
+    local cfg = config()
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    local dx, dz = 0, 1
+    local offset = ADS_ServicePoints.getFilterOffset(vehicle, key)
+    if offset ~= nil then
+        local fx, _, fz = ADS_ServicePoints.getOffsetPosition(vehicle, offset)
+        local length = math.sqrt((px - fx)^2 + (pz - fz)^2)
+        if length > 0.01 then dx, dz = (px - fx) / length, (pz - fz) / length end
+    end
+    -- Back from the point and to the player's side: dz, -dx is perpendicular.
+    local back, side = cfg.DROP_BACK_METERS, cfg.DROP_SIDE_METERS
+    local x, z = px + dx * back + dz * side, pz + dz * back - dx * side
+    local y = py + cfg.DROP_HEIGHT_METERS
+    if g_terrainNode ~= nil then
+        y = math.max(y, getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z) + cfg.DROP_HEIGHT_METERS)
+    end
+    return x, y, z
+end
+
 local function removeFilter(work, player)
     local vehicle, key, tool = work.vehicle, work.key, work.tool
     if removing[vehicle] ~= nil then return false end
     local state = ADS_Consumables.extractPartState(vehicle, key)
     if state == nil then return false end
 
-    local x, y, z = getWorldTranslation(player.rootNode)
+    local x, y, z = getDropPosition(vehicle, key, player)
     removing[vehicle] = work
     local started = ADS_SparePartsBox.spawnBox(vehicle, key, tierToPart[state.quality] or "OEM", {
-        position = {x, y + 0.2, z},
+        position = {x, y, z},
         farmId = vehicle:getOwnerFarmId(),
         isUsed = true,
         partState = {resource = 1 - state.clogging, stress = 0},
@@ -144,10 +166,8 @@ local function removeFilter(work, player)
 
             ADS_ConsumableActionEvent.broadcastRemoval(vehicle, key)
             ADS_ConsumableActionEvent.refreshDialogs(vehicle)
-            -- The pliers go down at the player's feet, the old filter into the hands.
-            -- If the hand proxy cannot load, the same filter stays on the ground.
-            ADS_Canisters.releaseServer(player, tool)
-            ADS_Canisters.gripServer(player, filter, work.connection)
+            -- The pliers stay in the hands; the old filter waits beside the player.
+            -- The remover's client sees the slot empty and shows the message.
         end
     })
     if not started then removing[vehicle] = nil end
@@ -241,7 +261,23 @@ function M.stopClient()
     end
 end
 
+-- After the finish request the remover waits for the slot to empty (server
+-- confirmation, also for a host) and is then told where the filter went.
+-- Checked on the occlusion interval, only while a removal is unconfirmed.
+local function updateRemovalNotice()
+    local notice = removalNotice
+    if notice == nil or g_time < notice.checkAt then return end
+    notice.checkAt = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
+    if notice.vehicle.isDeleted or g_time > notice.expiresAt then
+        removalNotice = nil
+    elseif not ADS_Consumables.isConsumableInstalled(notice.vehicle, notice.key) then
+        removalNotice = nil
+        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_field_filter_removed_nearby"), config().REMOVED_MESSAGE_MS)
+    end
+end
+
 function M.updateClient()
+    updateRemovalNotice()
     local work = animation
     if work == nil then return end
     if work.player.isDeleted or work.player:getHeldHandTool() ~= work.tool or work.tool.isDeleted
@@ -263,7 +299,10 @@ function M.updateClient()
     if wallTime >= work.duration and work.elapsed >= work.duration then
         M.stopClient()
         local request = ADS_ConsumableActionRequestEvent
-        request.send(work.vehicle, work.key, request.FINISH_FILTER)
+        if request.send(work.vehicle, work.key, request.FINISH_FILTER) and work.removing then
+            removalNotice = {vehicle = work.vehicle, key = work.key, checkAt = g_time,
+                expiresAt = g_time + config().REMOVED_NOTICE_TIMEOUT_MS}
+        end
         return
     end
 
@@ -288,5 +327,5 @@ end
 function M.reset()
     M.stopClient()
     pending, removing = {}, {}
-    nextServerCheck = nil
+    nextServerCheck, removalNotice = nil, nil
 end

@@ -381,8 +381,18 @@ local function getOilCondition(vehicle, spec)
         oilKey, filterKey = ADS_Consumables.getHydraulicOilKey(vehicle)
     end
     local oil, filter = consumables[oilKey], consumables[filterKey]
+    -- Oil above MAX aerates: separate hydraulic oil in its full tank
+    -- (CONSUMABLES.HVLP_OIL_OVERFILL), the shared UTTO whipped by the gears
+    -- (RUNTIME_STATES.SHARED_OIL_OVERFILL); both use the HVLP fill and aeration.
+    local overfill = 0
+    local overfillConfig = oilKey == "hydraulicOil" and ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
+        or ADS_Config.RUNTIME_STATES.SHARED_OIL_OVERFILL
+    if oil ~= nil and overfillConfig ~= nil and ADS_Consumables ~= nil
+        and ADS_Consumables.getOverfillProgress ~= nil then
+        overfill = ADS_Consumables.getOverfillProgress(oil, oilKey, overfillConfig.START_LEVEL)
+    end
     return oil ~= nil and number(oil.level, 1, 0, 1) or 1, oil ~= nil and number(oil.quality, 1, 0, 1) or 1,
-        filter ~= nil and number(filter.clogging, 0, 0, 1) or 0
+        filter ~= nil and number(filter.clogging, 0, 0, 1) or 0, overfill
 end
 
 local function getPumpWear(vehicle)
@@ -1097,7 +1107,7 @@ end
 
 -- Pure calculation: pump data, consumers and operating point in, state out.
 -- operating = {rpm, oilTemperature, viscosityMultiplier, pumpWear (display), pumpLeakage,
--- deliveryLoss, valveLeakage, oil level/quality, filter clogging}
+-- deliveryLoss, valveLeakage, oil level/quality, oil overfill (0..1), filter clogging}
 function M.solve(pump, consumers, operating)
     local C = config()
     local viscosityRatio = M.getViscosityRatio(operating.oilTemperature, operating.viscosityMultiplier)
@@ -1170,6 +1180,15 @@ function M.solve(pump, consumers, operating)
     state.coldFill = M.getSuctionFill(viscosityRatio, rpmRatio)
     state.airFill, state.filterFill, state.aeration = M.getOilSupplyFill(state.oilLevel, state.filterClogging,
         viscosityRatio, rpmRatio)
+    -- An overfilled tank aerates the oil like a low level does: the pump fills
+    -- less and compressing the air heats the oil (quadratic, HVLP_OIL_OVERFILL).
+    local overfill = number(operating.oilOverfill, 0, 0, 1)
+    if overfill > 0 then
+        local O = ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
+        local foam = overfill * overfill
+        state.airFill = state.airFill * (1 - number(O.FILL_LOSS, 0, 0, 1) * foam)
+        state.aeration = math.max(state.aeration, number(O.AERATION, 0, 0, 1) * foam)
+    end
     state.suctionFill = math.max(state.coldFill * state.airFill * state.filterFill, C.OIL.MIN_TOTAL_FILL)
     local available = pump.maxFlow * rpmRatio * state.volumetricEfficiency * state.suctionFill
         * (1 - state.deliveryLoss)
@@ -1628,7 +1647,7 @@ function M.update(vehicle, dt)
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
     local rpm = isRunning and motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
         and motor:getLastModulatedMotorRpm() or 0
-    local oilLevel, oilQuality, filterClogging = getOilCondition(vehicle, spec)
+    local oilLevel, oilQuality, filterClogging, oilOverfill = getOilCondition(vehicle, spec)
     local oilTemperature, hasOwnOil = M.getOilTemperature(vehicle, pump)
     local pumpLeakage, deliveryLoss = getPumpCondition(vehicle)
     local viscosityMultiplier = ADS_Consumables ~= nil and ADS_Consumables.getHydraulicOilViscosityMultiplier ~= nil
@@ -1641,7 +1660,7 @@ function M.update(vehicle, dt)
         boomCylinderLeakage = getCylinderLeakage(vehicle, "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT"),
         hoseLeakage = getCylinderLeakage(vehicle, "HYDRAULIC_HOSE_LEAKAGE_EFFECT"),
         valveOpeningLoss = getCylinderLeakage(vehicle, "HYDRAULIC_VALVE_OPENING_LOSS"),
-        oilLevel = oilLevel, oilQuality = oilQuality,
+        oilLevel = oilLevel, oilQuality = oilQuality, oilOverfill = oilOverfill,
         filterClogging = filterClogging})
     state.pump, state.isRunning, state.hasOwnOilTemperature = pump, isRunning, hasOwnOil
 

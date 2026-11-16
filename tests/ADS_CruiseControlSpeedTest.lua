@@ -173,12 +173,67 @@ noCruiseVehicle.spec_drivable = nil
 installTransport(noCruiseVehicle)
 near(noCruiseVehicle:getMotor().maxForwardSpeed * 3.6, 50, "vehicles without cruise keep motor fade")
 
+-- A joining client reads Drivable's presets before ADS rebuilds the effects,
+-- so the native setter clamps a tuned preset to the factory ceiling. The ADS
+-- stream carries the presets again and restores them after reconciliation.
+local stream = {}
+function streamWriteBool(_, value) stream[#stream + 1] = value == true end
+function streamWriteUInt8(_, value)
+    assert(value == math.floor(value) and value >= 0 and value <= 255, "UInt8 range")
+    stream[#stream + 1] = value
+end
+local function popStream() return table.remove(stream, 1) end
+streamReadBool, streamReadUInt8 = popStream, popStream
+
+local hostVehicle, _, hostCruise = newVehicle(50)
+installTransport(hostVehicle)
+hostVehicle:setCruiseControlMaxSpeed(54, 9)
+M.writeCruiseControlStream(hostVehicle, 1)
+local joiningVehicle, _, joiningCruise = newVehicle(50)
+joiningVehicle.isServer = false
+-- Native Drivable:onReadStream: the setter clamps, speedSent keeps the raw value.
+joiningVehicle:setCruiseControlMaxSpeed(hostCruise.speed, hostCruise.speedReverse)
+joiningCruise.speedSent, joiningCruise.speedReverseSent = hostCruise.speed, hostCruise.speedReverse
+near(joiningCruise.speed, 50, "native join stream reproduces the factory clamp")
+local streamedSpeed, streamedReverse = M.readCruiseControlStream(joiningVehicle, 1)
+near(#stream, 0, "cruise stream reads exactly what was written")
+installTransport(joiningVehicle)
+M.restoreStreamedCruiseControlSpeed(joiningVehicle, streamedSpeed, streamedReverse)
+near(joiningCruise.speed, 54, "joining client restores the tuned preset")
+near(joiningCruise.speedReverse, 9, "joining client keeps the reverse preset")
+near(joiningCruise.speedSent, 54, "restored preset is not resent as a client change")
+
+local plainHost = newVehicle(50)
+M.writeCruiseControlStream(plainHost, 1)
+local plainClient, _, plainCruise = newVehicle(50)
+plainClient.isServer = false
+local plainCalls = plainClient.setterCalls or 0
+M.restoreStreamedCruiseControlSpeed(plainClient, M.readCruiseControlStream(plainClient, 1))
+near(plainClient.setterCalls or 0, plainCalls, "untuned clients keep the native preset untouched")
+near(plainCruise.speed, 50, "untuned client preset stays native")
+
+local noDrivableHost = newVehicle(50)
+noDrivableHost.spec_drivable = nil
+M.writeCruiseControlStream(noDrivableHost, 1)
+near(#stream, 1, "vehicles without cruise control write only the presence flag")
+local missingSpeed = M.readCruiseControlStream(noDrivableHost, 1)
+assertions = assertions + 1
+assert(missingSpeed == nil and #stream == 0, "missing presets read back as nil")
+M.restoreStreamedCruiseControlSpeed(joiningVehicle, nil, nil)
+near(joiningCruise.speed, 54, "a missing streamed preset changes nothing")
+
+local serverReceiver, _, serverReceiverCruise = newVehicle(50)
+installTransport(serverReceiver)
+M.restoreStreamedCruiseControlSpeed(serverReceiver, 54, 7)
+near(serverReceiverCruise.speed, 50, "the server never applies streamed presets")
+
 -- Run the production post-load coordinator and performance save/load, with
 -- unrelated subsystem owners stubbed. Native Drivable loads its presets first.
 dofile("scripts/ADS_Utils.lua")
 local function noop() end
 for _, name in ipairs({"ADS_VehicleProfile", "ADS_UsedVehicles", "ADS_Factors", "ADS_Components",
-    "ADS_VehicleState", "ADS_Thermal", "ADS_Electrical", "ADS_Consumables", "ADS_Maintenance", "ADS_AIWorker"}) do
+    "ADS_VehicleState", "ADS_Thermal", "ADS_Electrical", "ADS_Consumables", "ADS_Maintenance", "ADS_AIWorker",
+    "ADS_VehicleToolBox"}) do
     _G[name] = setmetatable({}, {__index = function() return noop end})
 end
 AdvancedDamageSystem = {
@@ -264,5 +319,19 @@ savedValues[drivableKey .. "#cruiseControl"] = 44
 savedValues[adsKey .. "#isExcludedByPlayer"] = true
 local _, excludedCruise = load(savedValues)
 near(excludedCruise.speed, 40, "excluded vehicles do not restore unavailable tuned speeds")
+
+local writeStart = assert(source:find("function AdvancedDamageSystem:onWriteStream(", 1, true))
+local writeBody = source:sub(writeStart, assert(source:find("\nend", writeStart, true)))
+local readStart = assert(source:find("function AdvancedDamageSystem:onReadStream(", 1, true))
+local readBody = source:sub(readStart, assert(source:find("\nend", readStart, true)))
+local pedalWrite = assert(writeBody:find("spec.acceleratorPedalLimit", 1, true))
+local cruiseWrite = assert(writeBody:find("writeCruiseControlStream", 1, true))
+local pedalRead = assert(readBody:find("streamReadFloat32", 1, true))
+local cruiseRead = assert(readBody:find("readCruiseControlStream", 1, true))
+local reconcile = assert(readBody:find("reconcileEffectLifecycle", 1, true))
+local restore = assert(readBody:find("restoreStreamedCruiseControlSpeed", 1, true))
+assertions = assertions + 1
+assert(cruiseWrite > pedalWrite and cruiseRead > pedalRead and restore > reconcile,
+    "cruise presets are streamed last on both sides and restored after the effects")
 
 print("ADS cruise-control speed tests passed: " .. assertions .. " assertions")

@@ -4,14 +4,20 @@
 -- The server meters fluid through the plug and sends any fluid that reaches
 -- a tray into its fill unit. Client snapshots drive the gravity stream and
 -- floor stain. Consumable and cart levels use their existing sync and saving;
--- open drains and stains are transient. Each vehicle's points drain independently.
+-- open drains are transient. Each vehicle's points drain independently.
+-- Fluid spilled over a filler neck (manual refill past the overfill ceiling)
+-- leaves the same stain on the floor below the filler. A finished stain becomes
+-- a persistent ADS_Puddles stain (surface, game-time fade, savegame, MP sync).
 
 ADS_FieldDrain = ADS_FieldDrain or {}
 local M = ADS_FieldDrain
 local EFFECT_ID = "FIELD_DRAIN"
+local SPILL_EFFECT_ID = "OVERFILL_SPILL"
+local SPILL_SLOT_PREFIX = "spill:"
 local PUDDLE_ASSET = "effects/fieldDrain/puddle.i3d"
 local modDirectory = g_currentModDirectory
-local serverFlows, pendingPlugs, clientFlows, puddles = {}, {}, {}, {}
+local serverFlows, pendingPlugs, clientFlows = {}, {}, {}
+local serverSpills = {}
 local serial = 0
 local puddleAsset, puddleRequest
 
@@ -23,21 +29,44 @@ local floorProbe = {}
 
 function floorProbe:hit(actorId, x, y, z, distance, nx, ny, nz)
     if distance > 0 and distance < self.distance and ny > 0.25 then
-        self.distance, self.y, self.nx, self.ny, self.nz = distance, y, nx, ny, nz
+        self.distance, self.y, self.nx, self.ny, self.nz, self.object = distance, y, nx, ny, nz, actorId
     end
     return true
 end
 
+--- Floor height and normal below a point, and the object hit (the terrain node
+--- for the terrain): the surface ADS_Puddles classifies.
 local function findFloor(x, y, z)
     local drop = getConfig().MAX_DROP_METERS
-    floorProbe.distance = math.huge
+    floorProbe.distance, floorProbe.object = math.huge, nil
     local mask = CollisionFlag.TERRAIN + CollisionFlag.STATIC_OBJECT + CollisionFlag.BUILDING + CollisionFlag.ROAD
     raycastAll(x, y, z, 0, -1, 0, drop, "hit", floorProbe, mask, false, true)
     if floorProbe.distance < math.huge then
-        return floorProbe.y, floorProbe.nx, floorProbe.ny, floorProbe.nz
+        return floorProbe.y, floorProbe.nx, floorProbe.ny, floorProbe.nz, floorProbe.object
     end
     local terrainY = getTerrainHeightAtWorldPos(g_terrainNode, x, y, z)
-    if y > terrainY and y - terrainY <= drop then return terrainY, 0, 1, 0 end
+    if y > terrainY and y - terrainY <= drop then return terrainY, 0, 1, 0, g_terrainNode end
+end
+
+--- Where the stain of fluid falling from x, y, z lies: the floor below, or,
+--- when a drain cart caught the stream (cartDrop > 0) and overflowed, the floor
+--- below the cart's lip. Returns x, floorY, z, nx, ny, nz, hit object.
+local function getStainPlacement(x, y, z, cartDrop)
+    if x == nil then return nil end
+    local floorY, nx, ny, nz, object = findFloor(x, y, z)
+    local stainX, stainZ = x, z
+    if (cartDrop or 0) > 0 and ADS_OilDrainCart ~= nil then
+        local cart = ADS_OilDrainCart.findStreamReceiver(x, y, z, getConfig().MAX_DROP_METERS)
+        if cart ~= nil then
+            local lipX, lipY, lipZ = ADS_OilDrainCart.getStreamOverflowPosition(cart, x, y - cartDrop, z)
+            local surfaceY, surfaceNX, surfaceNY, surfaceNZ, surfaceObject = findFloor(lipX, lipY, lipZ)
+            if surfaceY ~= nil then
+                stainX, stainZ, floorY, nx, ny, nz, object = lipX, lipZ, surfaceY, surfaceNX, surfaceNY, surfaceNZ, surfaceObject
+            end
+        end
+    end
+    if floorY == nil then return nil end
+    return stainX, floorY, stainZ, nx, ny, nz, object
 end
 
 function M.isActive(vehicle, key)
@@ -49,7 +78,7 @@ function M.isActive(vehicle, key)
     if flows ~= nil then return true end
     if visuals ~= nil then
         for _, flow in pairs(visuals) do
-            if flow.active then return true end
+            if flow.active and not flow.spill then return true end
         end
     end
     return false
@@ -135,8 +164,10 @@ function M.beginPlugServer(vehicle, key, player)
     if vehicle == nil or not vehicle.isServer or getConfig().LITERS_PER_SECOND[key] == nil
         or ADS_ServicePoints.getDrainBlockKey(vehicle, player, key) ~= nil then return false end
     local config = ADS_Config.SERVICE_POINTS.RATCHET
-    local readyAt = g_time + config.DURATION_MS
-    pendingPlugs[player] = {vehicle = vehicle, key = key, tool = player:getHeldHandTool(),
+    -- An open plug is screwed back in (a short turn) instead of opened.
+    local closing = serverFlows[vehicle] ~= nil and serverFlows[vehicle][key] ~= nil
+    local readyAt = g_time + (closing and ADS_Config.getRatchetCloseDurationMs() or config.DURATION_MS)
+    pendingPlugs[player] = {vehicle = vehicle, key = key, tool = player:getHeldHandTool(), closing = closing,
         readyAt = readyAt, expiresAt = readyAt + config.FINISH_GRACE_MS, nextCheck = g_time}
     return true
 end
@@ -158,7 +189,16 @@ function M.finishPlugServer(vehicle, key, player)
         return true
     end
     pendingPlugs[player] = nil
+    if pending.closing then return M.closeFlowServer(vehicle, key) end
     return startFlow(vehicle, key, player)
+end
+
+local function leaveStainServer(key, liters, flowSerial, x, y, z, cartDrop)
+    if ADS_Puddles == nil or liters < getConfig().PUDDLE_MIN_LITERS then return end
+    local stainX, floorY, stainZ, nx, ny, nz, object = getStainPlacement(x, y, z, cartDrop)
+    if stainX ~= nil then
+        ADS_Puddles.addServer(key, stainX, floorY, stainZ, nx, ny, nz, object, liters, flowSerial)
+    end
 end
 
 local function finishFlow(vehicle, flow)
@@ -169,6 +209,17 @@ local function finishFlow(vehicle, flow)
         syncFlow(vehicle, flow, false)
         ADS_ConsumableActionEvent.refreshDialogs(vehicle)
     end
+    leaveStainServer(flow.key, flow.spilled, flow.serial, flow.x, flow.y, flow.z, flow.cartDrop)
+end
+
+--- Server: the plug was screwed back in - the drain stops with what has run
+--- out so far (its stain stays, the rest of the fluid stays in the machine).
+function M.closeFlowServer(vehicle, key)
+    local flows = serverFlows[vehicle]
+    local flow = flows ~= nil and flows[key] or nil
+    if flow == nil then return false end
+    finishFlow(vehicle, flow)
+    return true
 end
 
 local function stepFlow(vehicle, flow, config)
@@ -192,7 +243,66 @@ local function stepFlow(vehicle, flow, config)
     return not emptying and flow.remaining > 0.000001
 end
 
+-- ==========================================================
+--                   SERVER OVERFILL SPILL
+-- ==========================================================
+
+local function syncSpill(vehicle, spill, active)
+    local token = active and spill.serial or -spill.serial
+    if g_client ~= nil then M.receiveSpill(vehicle, spill.key, spill.spilled, token) end
+    ADS_EffectSyncEvent.send(vehicle, SPILL_EFFECT_ID, spill.key, spill.spilled, token, 0)
+end
+
+--- Server: fluid ran over the filler neck of a vehicle (see
+--- ADS_Canisters.pourIntoVehicle). One spill lasts while fluid keeps running
+--- over; a pause longer than SPILL_IDLE_MS starts a new stain next time.
+function M.addOverflowSpillServer(vehicle, key, liters)
+    liters = tonumber(liters) or 0
+    if vehicle == nil or vehicle.isDeleted or not vehicle.isServer or liters <= 0 then return end
+    local spills = serverSpills[vehicle]
+    if spills == nil then
+        spills = {}
+        serverSpills[vehicle] = spills
+    end
+    local spill = spills[key]
+    local isNew = spill == nil
+    if isNew then
+        serial = serial + 1
+        spill = {key = key, serial = serial, spilled = 0, idle = 0, syncElapsed = 0}
+        spills[key] = spill
+    end
+    spill.spilled = spill.spilled + liters
+    spill.idle = 0
+    if isNew then syncSpill(vehicle, spill, true) end
+end
+
+local function updateServerSpills(dt, config)
+    for vehicle, spills in pairs(serverSpills) do
+        for key, spill in pairs(spills) do
+            spill.idle = spill.idle + dt
+            spill.syncElapsed = spill.syncElapsed + dt
+            if vehicle.isDeleted or spill.idle >= config.SPILL_IDLE_MS then
+                spills[key] = nil
+                if not vehicle.isDeleted then
+                    syncSpill(vehicle, spill, false)
+                    local filler = ADS_ServicePoints.getFluidAccessOffset(vehicle, key)
+                    if filler ~= nil then
+                        local x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, filler)
+                        leaveStainServer(key, spill.spilled, spill.serial, x, y, z, 0)
+                    end
+                end
+            elseif spill.syncElapsed >= config.SYNC_MS then
+                spill.syncElapsed = spill.syncElapsed % config.SYNC_MS
+                syncSpill(vehicle, spill, true)
+            end
+        end
+        if next(spills) == nil then serverSpills[vehicle] = nil end
+    end
+end
+
 function M.updateServer(dt)
+    if ADS_Puddles ~= nil then ADS_Puddles.updateServer(dt) end
+    if next(serverSpills) ~= nil then updateServerSpills(dt, getConfig()) end
     if next(serverFlows) == nil and next(pendingPlugs) == nil then return end
     local config = getConfig()
     for vehicle, flows in pairs(serverFlows) do
@@ -240,51 +350,83 @@ local function getPuddleTemplate(key)
     return getChildAt(puddleAsset, key == "coolant" and 1 or 0)
 end
 
-local function addPuddle(flow)
-    local x, z, floorY, nx, ny, nz = flow.x, flow.z, flow.floorY, flow.nx, flow.ny, flow.nz
-    if flow.cartDrop > 0 and ADS_OilDrainCart ~= nil then
-        local cart = ADS_OilDrainCart.findStreamReceiver(flow.x, flow.y, flow.z, getConfig().MAX_DROP_METERS)
-        if cart ~= nil then
-            local lipX, lipY, lipZ = ADS_OilDrainCart.getStreamOverflowPosition(cart, flow.x, flow.impactY, flow.z)
-            local surfaceY, surfaceNX, surfaceNY, surfaceNZ = findFloor(lipX, lipY, lipZ)
-            if surfaceY ~= nil then
-                x, z, floorY, nx, ny, nz = lipX, lipZ, surfaceY, surfaceNX, surfaceNY, surfaceNZ
-            end
-        end
+local function setPuddleAlpha(node, alpha)
+    -- fadeAlpha is a per-instance parameter of effects/fieldDrain/adsPuddleShader.xml.
+    if getHasShaderParameter == nil or getHasShaderParameter(node, "fadeAlpha") then
+        setShaderParameter(node, "fadeAlpha", alpha, 0, 0, 0, false)
     end
-    if floorY == nil then return end
-    local template = getPuddleTemplate(flow.key)
-    if template == nil or template == 0 then return end
+end
+
+--- Stain radius in meters for a volume of fluid.
+function M.getStainRadius(liters)
+    local config = getConfig()
+    return math.min(config.PUDDLE_MAX_RADIUS,
+        config.PUDDLE_MIN_RADIUS + math.sqrt(math.max(tonumber(liters) or 0, 0)) * config.PUDDLE_RADIUS_PER_ROOT_LITER)
+end
+
+--- Client: a stain node lying on the floor at x, floorY, z (surface normal nx, ny, nz).
+function M.createStainNode(key, x, floorY, z, nx, ny, nz)
+    local template = getPuddleTemplate(key)
+    if template == nil or template == 0 then return nil end
     local node = clone(template, false, false, false)
-    if node == nil or node == 0 then return end
+    if node == nil or node == 0 then return nil end
     link(getRootNode(), node)
     local offset = getConfig().PUDDLE_SURFACE_OFFSET
     setTranslation(node, x + nx * offset, floorY + ny * offset, z + nz * offset)
     -- Local Y follows the surface normal; local Z lies along the surface.
     setDirection(node, -nx * nz, -ny * nz, 1 - nz * nz, nx, ny, nz)
     setVisibility(node, true)
-    flow.puddle = node
+    setPuddleAlpha(node, 1)
+    return node
+end
+
+function M.setStainSize(node, liters)
+    if node == nil then return end
+    local radius = M.getStainRadius(liters)
+    setScale(node, radius, 1, radius * 0.82)
+end
+
+function M.setStainAlpha(node, alpha)
+    if node ~= nil then setPuddleAlpha(node, alpha) end
+end
+
+--- Client: whether a live stream or overflow of this serial still shows.
+function M.hasClientFlow(flowSerial)
+    for _, flows in pairs(clientFlows) do
+        for _, flow in pairs(flows) do
+            if flow.serial == flowSerial then return true end
+        end
+    end
+    return false
+end
+
+local function addPuddle(flow)
+    flow.puddleTried = true
+    local x, floorY, z, nx, ny, nz = getStainPlacement(flow.x, flow.y, flow.z, flow.cartDrop)
+    if x == nil then return end
+    flow.puddle = M.createStainNode(flow.key, x, floorY, z, nx, ny, nz)
 end
 
 local function sizePuddle(flow, config)
-    if flow.puddle == nil then return end
-    local radius = math.min(config.PUDDLE_MAX_RADIUS,
-        config.PUDDLE_MIN_RADIUS + math.sqrt(flow.visibleLiters) * config.PUDDLE_RADIUS_PER_ROOT_LITER)
-    setScale(flow.puddle, radius, 1, radius * 0.82)
+    M.setStainSize(flow.puddle, flow.visibleLiters)
 end
 
 local function finishVisual(vehicle, flow)
     if flow.stream ~= nil then adsCanisterHandTool.deletePourStream(flow.stream) end
     if flow.spout ~= nil then delete(flow.spout) end
     if flow.puddle ~= nil then
-        local config = getConfig()
         flow.visibleLiters = flow.liters
-        sizePuddle(flow, config)
-        if #puddles >= config.PUDDLE_LIMIT then delete(table.remove(puddles, 1).node) end
-        puddles[#puddles + 1] = {node = flow.puddle, expires = g_time + config.PUDDLE_LIFETIME_MS}
+        sizePuddle(flow, getConfig())
     end
+    -- The persistent stain of this flow takes the node over (or it goes away).
+    if ADS_Puddles ~= nil then
+        ADS_Puddles.onFlowFinished(flow.serial, flow.puddle)
+    elseif flow.puddle ~= nil then
+        delete(flow.puddle)
+    end
+    flow.puddle = nil
     local flows = clientFlows[vehicle]
-    flows[flow.key] = nil
+    flows[flow.slot or flow.key] = nil
     if next(flows) == nil then clientFlows[vehicle] = nil end
 end
 
@@ -323,8 +465,37 @@ function M.receive(vehicle, key, liters, token, cartDrop)
     end
 end
 
+--- Client: snapshot of an overfill spill. The stain grows on the floor below
+--- the filler; there is no visible stream, the fluid runs down the machine.
+function M.receiveSpill(vehicle, key, liters, token)
+    if vehicle == nil or vehicle.isDeleted then return end
+    local active, sequence = token > 0, math.abs(token)
+    local slot = SPILL_SLOT_PREFIX .. tostring(key)
+    local flows = clientFlows[vehicle]
+    local flow = flows ~= nil and flows[slot] or nil
+    if flow ~= nil and flow.serial ~= sequence then
+        finishVisual(vehicle, flow)
+        flows, flow = clientFlows[vehicle], nil
+    end
+    if flow == nil then
+        if not active and liters <= 0 then return end
+        local filler = ADS_ServicePoints.getFluidAccessOffset(vehicle, key)
+        if filler == nil then return end
+        flow = {key = key, slot = slot, spill = true, serial = sequence, visibleLiters = 0, cartDrop = 0,
+            outlet = filler}
+        updateOutlet(vehicle, flow)
+        flow.floorY, flow.nx, flow.ny, flow.nz = findFloor(flow.x, flow.y, flow.z)
+        flow.impactY = flow.floorY
+        if flows == nil then flows = {} end
+        flows[slot] = flow
+        clientFlows[vehicle] = flows
+    end
+    flow.active, flow.liters, flow.lastSync = active, liters, g_time
+end
+
 function M.updateClient(dt)
-    if next(clientFlows) == nil and #puddles == 0 then return end
+    if ADS_Puddles ~= nil then ADS_Puddles.updateClient(dt) end
+    if next(clientFlows) == nil then return end
     local config = getConfig()
     for vehicle, flows in pairs(clientFlows) do
         for _, flow in pairs(flows) do
@@ -336,15 +507,12 @@ function M.updateClient(dt)
             local flowing = drop ~= nil and flow.stream ~= nil and adsCanisterHandTool.updatePourStream(
                 flow.stream, flow.active, flow.key, config.STREAM_RADIUS, 0, dt, false, drop)
             if flow.x ~= nil and flow.liters > 0.000001 and (not flowing or flow.stream.head >= drop) then
-                if flow.puddle == nil then addPuddle(flow) end
+                if flow.puddle == nil and not flow.puddleTried then addPuddle(flow) end
                 flow.visibleLiters = flow.visibleLiters + (flow.liters - flow.visibleLiters) * math.min(dt / config.SYNC_MS, 1)
                 sizePuddle(flow, config)
             end
             if not flow.active and not flowing then finishVisual(vehicle, flow) end
         end
-    end
-    while puddles[1] ~= nil and g_time >= puddles[1].expires do
-        delete(table.remove(puddles, 1).node)
     end
 end
 
@@ -352,9 +520,10 @@ function M.reset()
     for vehicle, flows in pairs(clientFlows) do
         for _, flow in pairs(flows) do finishVisual(vehicle, flow) end
     end
-    for _, puddle in ipairs(puddles) do delete(puddle.node) end
+    if ADS_Puddles ~= nil then ADS_Puddles.reset() end
     if puddleAsset ~= nil and puddleAsset ~= 0 then delete(puddleAsset) end
     if puddleRequest ~= nil then g_i3DManager:releaseSharedI3DFile(puddleRequest) end
-    serverFlows, pendingPlugs, clientFlows, puddles = {}, {}, {}, {}
+    serverFlows, pendingPlugs, clientFlows = {}, {}, {}
+    serverSpills = {}
     puddleAsset, puddleRequest, serial = nil, nil, 0
 end

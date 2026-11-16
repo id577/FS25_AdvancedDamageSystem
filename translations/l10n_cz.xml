@@ -316,6 +316,9 @@
         <text name="ads_exhaustSmoke_tooltip" text="Zapíná nebo vypíná výfukový kouř ADS. Po vypnutí zůstane aktivní standardní výfuk vozidla."/>
         <text name="ads_usedFluids_label" text="Sbírat vypuštěné kapaliny"/>
         <text name="ads_usedFluids_tooltip" text="Řídí automatický sběr odpadu při vypouštění v nabídce a při servisu."/>
+        <text name="ads_puddleFadeSpeed_label" text="Mizení skvrn kapalin"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Jak rychle mizí skvrny oleje a chladicí kapaliny na zemi. Běžná doba závisí na povrchu a běží v herním čase: na betonu a asfaltu vydrží olej dny, na štěrku a trávě hodiny, zpracované pole ho vsákne za hodinu. Chladicí kapalina vysychá rychleji. Poslední volba odstraní skvrny zhruba za 10 sekund."/>
+        <text name="ads_puddleFadeSpeed_instant" text="Téměř okamžitě"/>
         <text name="ads_manualDrain_label" text="Ruční vypouštění kapalin"/>
         <text name="ads_manualDrain_tooltip" text="Vypouštějte přes zátky a po odevzdání znovu použijte koupené sudy. Po vypnutí lze vypouštět v nabídce a prodejce si koupené sudy odveze."/>
         <text name="ads_smokeSettings_title" text="Nastavení kouře"/>
@@ -502,7 +505,7 @@
         <text name="ads_ws_overview_critical" text="Kritická doporučení"/>
         <text name="ads_ws_overview_recommended" text="Doporučené práce"/>
         <text name="ads_ws_consumable_motor_oil" text="Motorový olej"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Převodový / hydraulický olej"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Převodový / hydraulický olej (UTTO)"/>
         <text name="ads_ws_consumable_coolant" text="Chladicí kapalina"/>
         <text name="ads_ws_consumable_oil_filter" text="Olejový filtr"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtr přev./hydr."/>
@@ -1531,9 +1534,9 @@
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="Motorový olej"/>
         <text name="ads_inspection_coolant" text="Chladicí kapalina"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Hydr. kapalina"/>
-        <text name="ads_inspection_hydraulic_oil" text="Hydr. olej (HVLP)"/>
-        <text name="ads_inspection_transmission_fluid" text="Převodová kapalina"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Převod./hydr. olej (UTTO)"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hydr. olej (HVLP 46)"/>
+        <text name="ads_inspection_transmission_fluid" text="Převodový olej (UTTO)"/>
         <text name="ads_inspection_radiator" text="Chladič"/>
         <text name="ads_inspection_air_duct" text="Sací potrubí"/>
         <text name="ads_inspection_air_filter" text="Vzduchový filtr"/>
@@ -1707,11 +1710,13 @@
         <text name="ads_service_point_drain_utto" text="Vypustit UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Vypustit převodový olej"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Vypustit hydraulický olej"/>
+        <text name="ads_service_point_close_drain" text="Zašroubovat vypouštěcí zátku"/>
         <text name="ads_service_point_park_and_stop" text="Zaparkujte vozidlo a vypněte motor."/>
         <text name="ads_field_filter_remove" text="Odšroubovat filtr"/>
         <text name="ads_field_filter_install" text="Namontovat filtr"/>
         <text name="ads_field_filter_remove_first" text="Nejprve demontujte filtr kleštěmi na filtry"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Tento filtr se nehodí pro tento stroj"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Tento filtr se nehodí pro tento stroj"/>
+        <text name="ads_field_filter_removed_nearby" text="Filtr byl vyšroubován a leží vedle vás"/>
         <text name="ads_engine_start_missing_filter" text="Motor nelze nastartovat. Chybí %s."/>
         <text name="ads_service_point_unavailable" text="Toto servisní místo již není dostupné."/>
 
@@ -1892,6 +1897,9 @@
         <text name="ads_mobile_charger_function" text="Pojízdná nabíječka baterií se startovacím zařízením"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Přenosný kufr s osmi univerzálními přihrádkami na nástroje a servisní potřeby"/>
+        <text name="ads_field_service_skid_name" text="Mobilní servisní stanice ADS"/>
+        <text name="ads_field_service_skid_function" text="Přenosná servisní stanice s upevňovacími body pro přepravu"/>
+        <text name="ads_field_service_skid_locker_store" text="Uložit do skříňky stanice (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Výbava"/>
         <text name="ads_tool_case_empty" text="Prázdný"/>
         <text name="ads_tool_case_with_tools" text="S nářadím"/>
@@ -1918,7 +1926,7 @@
         <text name="ads_oil_gun_range_warning" text="Hadice je příliš krátká! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Sud s motorovým olejem"/>
         <text name="ads_barrel_pallet_utto_oil" text="Sud s olejem UTTO"/>
-        <text name="ads_barrel_pallet_hydraulic_oil" text="Sud s hydraulickým olejem"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="Sud s hydraulickým olejem HVLP 46"/>
         <text name="ads_barrel_pallet_coolant" text="Sud s chladicí kapalinou"/>
         <text name="ads_barrel_pallet_function" text="Servisní kapalina v sudech 200 l na paletě, pro pojízdný výdejník oleje"/>
         <text name="ads_barrel_pallet_used_oil" text="Sud upotřebeného oleje"/>
@@ -1968,7 +1976,7 @@
         <text name="ads_shop_category_maintenance" text="Údržba techniky"/>
         <text name="ads_canister_motor_oil_30" text="Kanystr s motorovým olejem (30 l)"/>
         <text name="ads_canister_utto_oil_30" text="Kanystr s olejem UTTO (30 l)"/>
-        <text name="ads_canister_hydraulic_oil_30" text="Kanystr s hydraulickým olejem (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="Kanystr s hydraulickým olejem HVLP 46 (30 l)"/>
         <text name="ads_canister_coolant_30" text="Kanystr s chladicí kapalinou (30 l)"/>
         <text name="ads_canister_pallet_function" text="Více kanystrů je dodáno pevně na paletě. Odebírejte je po jednom."/>
         <text name="ads_canister_function_30" text="Servisní kapalina v kanystru 30 l"/>
@@ -1984,16 +1992,22 @@
         <text name="ads_canister_utto_oil_lizard" text="Kanystr s olejem UTTO (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="Kanystr s olejem UTTO (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="Kanystr s olejem UTTO (Premium)"/>
-        <text name="ads_canister_hydraulic_oil" text="Kanystr s hydraulickým olejem"/>
-        <text name="ads_canister_hydraulic_oil_lizard" text="Kanystr s hydraulickým olejem (Lizard)"/>
-        <text name="ads_canister_hydraulic_oil_original" text="Kanystr s hydraulickým olejem (Original)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="Kanystr s hydraulickým olejem (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="Kanystr s hydraulickým olejem HVLP 46"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="Kanystr s hydraulickým olejem HVLP 46 (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="Kanystr s hydraulickým olejem HVLP 46 (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="Kanystr s hydraulickým olejem HVLP 46 (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="Sud s olejem UTTO (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="Sud s olejem UTTO (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="Sud s olejem UTTO (Premium)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Sud s hydraulickým olejem (Lizard)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Sud s hydraulickým olejem (Original)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Sud s hydraulickým olejem (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Sud s hydraulickým olejem HVLP 46 (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Sud s hydraulickým olejem HVLP 46 (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Sud s hydraulickým olejem HVLP 46 (Premium)"/>
+        <text name="ads_fillType_utto_oil_lizard" text="Olej UTTO (Lizard)"/>
+        <text name="ads_fillType_utto_oil_original" text="Olej UTTO (Original)"/>
+        <text name="ads_fillType_utto_oil_premium" text="Olej UTTO (Premium)"/>
+        <text name="ads_fillType_hydraulic_oil_lizard" text="Hydraulický olej HVLP 46 (Lizard)"/>
+        <text name="ads_fillType_hydraulic_oil_original" text="Hydraulický olej HVLP 46 (Original)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="Hydraulický olej HVLP 46 (Premium)"/>
         <text name="ads_canister_coolant" text="Kanystr s chladicí kapalinou"/>
         <text name="ads_canister_coolant_lizard" text="Kanystr s chladicí kapalinou (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Kanystr s chladicí kapalinou (Original)"/>
@@ -2080,6 +2094,7 @@
         <text name="ads_canister_pour_shared_hydraulic" text="Hydraulika tohoto stroje pracuje s převodovým olejem (společný okruh) – použijte UTTO"/>
         <text name="ads_canister_pour_already_max" text="Hladina už je na MAX"/>
         <text name="ads_canister_pour_reached_max" text="Hladina dosáhla MAX"/>
+        <text name="ads_canister_pour_overflow" text="Přeplněno: přebytek vytéká"/>
         <text name="ads_canister_pour_emptied" text="Kanystr je prázdný a byl odložen"/>
         <text name="ads_canister_pour_engine_running" text="Před dolitím zastavte motor"/>
         <text name="ads_barrel_load_action" text="Naložit sud na vozík"/>
@@ -2448,6 +2463,7 @@
         <text name="ads_spec_hydraulic_protection" text="Ochrana hydrauliky: příkaz byl zrušen po práci na pojistném ventilu. Snižte zátěž nebo dejte nový příkaz."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Kriticky nízký průtok hydrauliky: pohon nářadí běží na minimální pracovní rychlost. Zvyšte otáčky motoru."/>
         <text name="ads_spec_overheat_transmission_message" text="Varování! Přehřívání převodovky."/>
+        <text name="ads_spec_air_filter_missing_message" text="Vzduchový filtr není namontován! Nefiltrovaný vzduch opotřebovává motor!"/>
         <text name="ads_spec_this_month" text="Tento měsíc"/>
         <text name="ads_spec_never" text="Nikdy"/>
         <text name="ads_spec_op_hours_short" text="mth"/>
@@ -2686,7 +2702,7 @@
         <text name="ads_vehicle_toolbox" text="Bedna na nářadí"/>
         <text name="ads_vehicle_toolbox_title" text="Bedna na nářadí: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Vzít: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="Uložit do stroje (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="Uložit do bedny na nářadí stroje (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Prázdné místo %d z %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s z %s"/>
         <text name="ads_vehicle_toolbox_full" text="Bedna na nářadí stroje je plná"/>
@@ -2696,6 +2712,96 @@
         <text name="ads_vehicle_toolbox_reserved" text="Krabice je rezervována pro zakázku"/>
         <text name="ads_vehicle_toolbox_too_far" text="Přistupte blíž ke stroji"/>
         <text name="ads_vehicle_toolbox_unavailable" text="Bedna na nářadí stroje není dostupná"/>
+        <text name="ads_vs_title" text="Nastavení stroje"/>
+        <text name="ads_vs_radial" text="Nastavení stroje"/>
+        <text name="ads_vs_note" text="Hodnoty platí pro všechny stroje tohoto modelu v této uložené hře. Jde o nastavení, ne o herní mechaniku: použijte ho jednou k opravě nerealistických údajů."/>
+        <text name="ads_vs_warning_text" text="Nastavení stroje není herní mechanika. Umožňuje správci jednou opravit konstrukční údaje modelu, které ADS převzal ze svého katalogu nebo odhadl: rok, komponenty, převodovku, hydrauliku, objemy kapalin. Změny jsou zdarma, platí pro všechny stroje modelu a ukládají se s uloženou hrou. Používejte ho jen tehdy, když jsou údaje zjevně nerealistické."/>
+        <text name="ads_vs_button_close" text="Zavřít"/>
+        <text name="ads_vs_tab_general" text="Obecné"/>
+        <text name="ads_vs_tab_engine" text="Motor"/>
+        <text name="ads_vs_tab_transmission" text="Převodovka a podvozek"/>
+        <text name="ads_vs_tab_hydraulics" text="Hydraulika"/>
+        <text name="ads_vs_tab_electrical" text="Elektrika"/>
+        <text name="ads_vs_tab_pneumatics" text="Pneumatika"/>
+        <text name="ads_vs_tab_fluids" text="Kapaliny a filtry"/>
+        <text name="ads_vs_tab_harvest" text="Sklizeň"/>
+        <text name="ads_vs_column_parameter" text="Parametr"/>
+        <text name="ads_vs_column_value" text="Hodnota"/>
+        <text name="ads_vs_column_default" text="Výchozí"/>
+        <text name="ads_vs_column_source" text="Zdroj"/>
+        <text name="ads_vs_section_parameters" text="Parametry"/>
+        <text name="ads_vs_section_components" text="Komponenty (pouze odebrání)"/>
+        <text name="ads_vs_source_player" text="Změněno"/>
+        <text name="ads_vs_source_catalog" text="Katalog"/>
+        <text name="ads_vs_source_xml" text="XML módu"/>
+        <text name="ads_vs_source_game" text="Hra"/>
+        <text name="ads_vs_source_estimate" text="Odhad"/>
+        <text name="ads_vs_source_default" text="Výchozí"/>
+        <text name="ads_vs_source_constraint" text="Nelze"/>
+        <text name="ads_vs_source_pending" text="Nepoužito"/>
+        <text name="ads_vs_result_ok" text="Nastavení bylo použito."/>
+        <text name="ads_vs_result_noAccess" text="Nastavení stroje může měnit pouze správce."/>
+        <text name="ads_vs_result_noVehicle" text="Stroj není k dispozici."/>
+        <text name="ads_vs_result_engineRunning" text="Nejprve vypněte motor."/>
+        <text name="ads_vs_result_unknownModel" text="Model stroje nelze určit, proto jeho nastavení nelze uložit."/>
+        <text name="ads_vs_result_invalidValue" text="Některé hodnoty jsou mimo povolený rozsah. Nic nebylo změněno."/>
+        <text name="ads_vs_result_modelInService" text="Stroj tohoto modelu je v dílně. Počkejte na dokončení prací."/>
+        <text name="ads_vs_unit_lpm" text="l/min"/>
+        <text name="ads_vs_unit_bar" text="bar"/>
+        <text name="ads_vs_unit_rpm" text="ot/min"/>
+        <text name="ads_vs_unit_kg" text="kg"/>
+        <text name="ads_vs_unit_l" text="l"/>
+        <text name="ads_vs_value_true" text="Ano"/>
+        <text name="ads_vs_value_false" text="Ne"/>
+        <text name="ads_vs_value_diesel" text="Nafta"/>
+        <text name="ads_vs_value_petrol" text="Benzín"/>
+        <text name="ads_vs_value_methane" text="Plyn"/>
+        <text name="ads_vs_value_electric" text="Elektrický"/>
+        <text name="ads_vs_value_unknown" text="Neznámé"/>
+        <text name="ads_vs_value_mechanical" text="Mechanický"/>
+        <text name="ads_vs_value_electronic" text="Elektronický"/>
+        <text name="ads_vs_value_direct" text="Přímý"/>
+        <text name="ads_vs_value_thermostatic" text="Viskózní spojka"/>
+        <text name="ads_vs_value_manual" text="Manuální"/>
+        <text name="ads_vs_value_manual_powershift" text="Manuální + powershift"/>
+        <text name="ads_vs_value_powershift" text="Powershift"/>
+        <text name="ads_vs_value_automatic" text="Automatická"/>
+        <text name="ads_vs_value_variable" text="Plynulá"/>
+        <text name="ads_vs_value_gear" text="Zubové (otevřený střed)"/>
+        <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_field_year" text="Rok výroby"/>
+        <text name="ads_vs_field_reliability" text="Koeficient spolehlivosti"/>
+        <text name="ads_vs_field_maintainability" text="Koeficient opravitelnosti"/>
+        <text name="ads_vs_field_engine_turbocharger" text="Turbodmychadlo"/>
+        <text name="ads_vs_field_engine_electronicControl" text="Elektronické řízení motoru"/>
+        <text name="ads_vs_field_engine_fuelType" text="Palivo (kouř z výfuku)"/>
+        <text name="ads_vs_field_cooling_thermostatType" text="Termostat"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="Pohon ventilátoru"/>
+        <text name="ads_vs_field_transmission_type" text="Typ převodovky"/>
+        <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Poháněná přední náprava"/>
+        <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydraulika osazena"/>
+        <text name="ads_vs_field_hydraulics_pumpType" text="Typ čerpadla"/>
+        <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Průtok čerpadla"/>
+        <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Tlak pojistného ventilu"/>
+        <text name="ads_vs_field_hydraulics_ratedRpm" text="Jmenovité otáčky motoru"/>
+        <text name="ads_vs_field_hydraulics_sharedTransmissionCircuit" text="Hydraulika na oleji převodovky"/>
+        <text name="ads_vs_field_hydraulics_powerSteering" text="Posilovač řízení"/>
+        <text name="ads_vs_field_hydraulics_separateSteeringPump" text="Samostatné čerpadlo řízení"/>
+        <text name="ads_vs_field_hydraulics_steeringFlowLpm" text="Průtok řízení"/>
+        <text name="ads_vs_field_hydraulics_rearLiftCapacityKg" text="Nosnost zadního tříbodového závěsu"/>
+        <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Nosnost předního tříbodového závěsu"/>
+        <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Nosnost výložníku"/>
+        <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Průtok výložníku"/>
+        <text name="ads_vs_field_equipment_hasThreePointHitch" text="Tříbodový závěs"/>
+        <text name="ads_vs_field_equipment_hasWorkEquipment" text="Vlastní pracovní zařízení (výložník)"/>
+        <text name="ads_vs_field_consumableGrades_battery" text="Velikost baterie"/>
+        <text name="ads_vs_field_equipment_hasAirCompressor" text="Palubní kompresor"/>
+        <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Objem motorového oleje"/>
+        <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Objem převodového oleje"/>
+        <text name="ads_vs_field_fluidCapacities_hydraulicOilLiters" text="Objem hydraulického oleje (samostatná nádrž)"/>
+        <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Objem chladicí kapaliny"/>
+        <text name="ads_vs_field_consumableGrades_airFilter" text="Velikost vzduchového filtru"/>
+        <text name="ads_vs_field_capabilities_requiresBlowOut" text="Chladič je třeba vyfoukat"/>
     </texts>
 </l10n>
 

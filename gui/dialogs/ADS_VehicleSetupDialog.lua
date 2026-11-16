@@ -1,0 +1,488 @@
+-- ==========================================================
+--                    VEHICLE SETUP DIALOG
+-- ==========================================================
+-- The admin's window for the per-model construction values of ADS_VehicleSetup.
+-- Tabs on the left (workshop navigation style), the fields of the tab on the
+-- right: the value to choose, the default (catalog, game data or estimate)
+-- and where the shown value comes from. Edits are a draft for the whole
+-- model; Apply sends it, "Defaults" empties it, Back discards it. A value set
+-- back to its default is no player value. Components can only be removed.
+-- The first opening on this profile explains that this is a one-time
+-- correction, not a game mechanic (HUD.VEHICLE_SETUP_WARNING_SEEN).
+ADS_VehicleSetupDialog = ADS_VehicleSetupDialog or {}
+local M = ADS_VehicleSetupDialog
+local dialogMt = Class(M, MessageDialog)
+local modDirectory = g_currentModDirectory
+
+local ICON_DIRECTORY = "images/icons/workshop/"
+local TAB_ICONS = {
+    general = ICON_DIRECTORY .. "workshop_vehicle_reliability.dds",
+    engine = ICON_DIRECTORY .. "workshop_performance_engine_power.dds",
+    transmission = ICON_DIRECTORY .. "workshop_performance_transmission.dds",
+    hydraulics = ICON_DIRECTORY .. "workshop_performance_hydraulics.dds",
+    electrical = ICON_DIRECTORY .. "workshop_performance_battery_capacity.dds",
+    pneumatics = "images/icons/service/radial/airBlower.dds",
+    fluids = ICON_DIRECTORY .. "workshop_fluid_replacement.dds",
+    harvest = ICON_DIRECTORY .. "workshop_performance_harvest.dds"
+}
+local MAX_TABS = 8
+-- White undo arrow (128 px, DXT5), tinted red by its profile.
+local RESET_ICON = ICON_DIRECTORY .. "vehicle_setup_undo.dds"
+
+-- Ladder of numeric choices for wide ranges: about -75 %..+290 % of the
+-- default in 5 % steps, rounded to the field's step.
+local FULL_LIST_MAX = 121
+local LADDER_FACTOR, LADDER_STEPS = 1.05, 28
+
+-- Badge colors follow ADS_Utils.VALUE_BADGE_COLORS (deep fill, white label).
+local SOURCE_KINDS = {
+    player = {textKey = "ads_vs_source_player", color = {0.26, 0.12, 0.02, 1}},
+    catalog = {textKey = "ads_vs_source_catalog", color = {0.06, 0.20, 0.06, 1}},
+    xml = {textKey = "ads_vs_source_xml", color = {0.07, 0.16, 0.34, 1}},
+    game = {textKey = "ads_vs_source_game", color = {0.07, 0.16, 0.34, 1}},
+    estimate = {textKey = "ads_vs_source_estimate", color = {0.13, 0.13, 0.15, 1}},
+    default = {textKey = "ads_vs_source_default", color = {0.13, 0.13, 0.15, 1}},
+    constraint = {textKey = "ads_vs_source_constraint", color = {0.24, 0.05, 0.04, 1}},
+    pending = {textKey = "ads_vs_source_pending", color = {0.24, 0.18, 0.03, 1}}
+}
+
+-- Sources that read the machine itself (game XML, store data, construction).
+local GAME_SOURCES = {
+    store = true, construction = true, outputJoint = true, noImplementJoint = true, noOutputJoints = true,
+    noMovingTools = true, notMotorized = true, blowOffValveSample = true, noCombustionEngine = true,
+    electric = true, forkliftMast = true, vehicleType = true, typeAndCategory = true, outsideScope = true,
+    typeAndConstruction = true, game = true
+}
+
+local UNIT_KEYS = {["l/min"] = "ads_vs_unit_lpm", bar = "ads_vs_unit_bar", rpm = "ads_vs_unit_rpm",
+    kg = "ads_vs_unit_kg", l = "ads_vs_unit_l"}
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+local function getText(key, fallback)
+    if g_i18n ~= nil and g_i18n:hasText(key) then return g_i18n:getText(key) end
+    return fallback or key
+end
+
+local function getSourceKind(source)
+    source = tostring(source or "default")
+    if source == ADS_VehicleProfile.PLAYER_SOURCE then return "player" end
+    local prefix = source:match("^([^:]+):") or source
+    if prefix == "catalog" then return "catalog" end
+    if prefix == "constraint" or prefix == "disabled" then return "constraint" end
+    if prefix == "xml" or prefix == "declared" or source == "xmlOrConstruction" or source == "xmlOrModel" then
+        return "xml"
+    end
+    if GAME_SOURCES[prefix] then return "game" end
+    if source == "default" then return "default" end
+    return "estimate"
+end
+
+local function sameValue(field, a, b)
+    if a == nil or b == nil then return a == b end
+    if field.kind == "number" and type(a) == "number" and type(b) == "number" then
+        return math.abs(a - b) < (field.step or 1) * 0.5
+    end
+    return a == b
+end
+
+local function roundToStep(value, step)
+    return math.floor(value / step + 0.5) * step
+end
+
+local function formatNumber(field, value)
+    local step = field.step or 1
+    local decimals = step < 0.1 and 2 or (step < 1 and 1 or 0)
+    local text = string.format("%." .. decimals .. "f", value)
+    if field.unit ~= nil then text = text .. " " .. getText(UNIT_KEYS[field.unit], field.unit) end
+    return text
+end
+
+local function formatValue(field, value)
+    if value == nil then return "-" end
+    if field.kind == "boolean" then
+        return getText(value == true and "ads_vs_value_true" or "ads_vs_value_false")
+    elseif field.kind == "number" and type(value) == "number" then
+        return formatNumber(field, value)
+    end
+    return getText("ads_vs_value_" .. tostring(value), tostring(value))
+end
+
+local function sortedUnique(field, values)
+    table.sort(values)
+    local result = {}
+    for _, value in ipairs(values) do
+        if #result == 0 or not sameValue(field, result[#result], value) then result[#result + 1] = value end
+    end
+    return result
+end
+
+-- Values the option offers; always contains the default and the shown value.
+local function getChoices(field, defaultValue, shownValue)
+    if field.kind == "boolean" then return {false, true} end
+    if field.kind == "enum" then
+        local values = {}
+        for _, value in ipairs(field.values) do values[#values + 1] = value end
+        return values
+    end
+    local step, values = field.step or 1, {}
+    local count = math.floor((field.maximum - field.minimum) / step + 0.5) + 1
+    if count <= FULL_LIST_MAX then
+        for index = 0, count - 1 do values[#values + 1] = roundToStep(field.minimum + index * step, step) end
+    else
+        local base = tonumber(defaultValue) or tonumber(shownValue) or field.minimum
+        for index = -LADDER_STEPS, LADDER_STEPS do
+            local value = roundToStep(base * LADDER_FACTOR ^ index, step)
+            if value >= field.minimum and value <= field.maximum then values[#values + 1] = value end
+        end
+    end
+    if type(defaultValue) == "number" then values[#values + 1] = defaultValue end
+    if type(shownValue) == "number" then values[#values + 1] = shownValue end
+    return sortedUnique(field, values)
+end
+
+local function findChoice(field, choices, value)
+    for index, choice in ipairs(choices) do
+        if sameValue(field, choice, value) then return index end
+    end
+    return 1
+end
+
+local function copyTable(values)
+    local result = {}
+    for key, value in pairs(values or {}) do result[key] = value end
+    return result
+end
+
+-- The host and single player are always the admin.
+local function isLocalAdmin()
+    if g_currentMission == nil then return false end
+    if g_currentMission.getIsServer ~= nil and g_currentMission:getIsServer() then return true end
+    return g_currentMission.isMasterUser == true
+end
+
+--- Whether the local player may open the window (the radial menu offers it only then).
+M.isLocalAdmin = isLocalAdmin
+
+-- ==========================================================
+--                         LIFECYCLE
+-- ==========================================================
+
+function M.new(target, customMt)
+    local self = MessageDialog.new(target, customMt or dialogMt)
+    self.draft, self.states, self.tabs, self.sections = {}, {}, {}, {}
+    return self
+end
+
+function M.register()
+    local dialog = M.new()
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_VehicleSetupDialog.xml", "ADS_VehicleSetupDialog", dialog)
+    M.INSTANCE = dialog
+end
+
+--- Why the local player cannot open the setup of this vehicle now (a
+--- ADS_VehicleSetup.RESULTS value) or nil. The server checks again on Apply.
+function M.getBlockReason(vehicle)
+    if not isLocalAdmin() then return ADS_VehicleSetup.RESULTS.NO_ACCESS end
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then return ADS_VehicleSetup.RESULTS.NO_VEHICLE end
+    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+        return ADS_VehicleSetup.RESULTS.ENGINE_RUNNING
+    end
+    if ADS_VehicleProfile.getCatalogKey(vehicle) == nil then return ADS_VehicleSetup.RESULTS.UNKNOWN_MODEL end
+    return nil
+end
+
+function M.getResultText(result)
+    return getText("ads_vs_result_" .. tostring(result), tostring(result))
+end
+
+local function showDialog(vehicle)
+    if rawget(M, "INSTANCE") == nil then M.register() end
+    local dialog = M.INSTANCE
+    if not dialog:setVehicle(vehicle) then return false end
+    g_gui:showDialog("ADS_VehicleSetupDialog")
+    return true
+end
+
+--- Opens the window for a vehicle; the first time on this profile after the
+--- explanation that the window is not a game mechanic.
+function M.open(vehicle)
+    local block = M.getBlockReason(vehicle)
+    if block ~= nil then
+        InfoDialog.show(M.getResultText(block))
+        return false
+    end
+    local hud = ADS_Config.HUD
+    if hud ~= nil and hud.VEHICLE_SETUP_WARNING_SEEN ~= true then
+        hud.VEHICLE_SETUP_WARNING_SEEN = true
+        if ADS_Config.saveHudSettings ~= nil then ADS_Config.saveHudSettings() end
+        InfoDialog.show(getText("ads_vs_warning_text"), function() showDialog(vehicle) end)
+        return true
+    end
+    return showDialog(vehicle)
+end
+
+function M:onOpen()
+    M:superClass().onOpen(self)
+    self.adsVsOpen = true
+    if self.fieldList ~= nil then
+        self.fieldList:setDataSource(self)
+        self.fieldList:setDelegate(self)
+    end
+    self:updateTabs()
+    self:reloadFields()
+end
+
+function M:onClose()
+    self.adsVsOpen = false
+    self.vehicle, self.states, self.draft, self.sections = nil, {}, {}, {}
+    M:superClass().onClose(self)
+end
+
+-- ==========================================================
+--                           DATA
+-- ==========================================================
+
+-- Reads the field states of the vehicle and starts the draft from the stored values.
+function M:setVehicle(vehicle)
+    local states, key = ADS_VehicleSetup.getFieldStates(vehicle)
+    if states == nil then return false end
+    self.vehicle, self.modelKey, self.states = vehicle, key, states
+    self.stored = copyTable(ADS_VehicleSetup.getOverrides(key))
+    self.draft = copyTable(self.stored)
+    self.tabs = {}
+    local used = {}
+    for _, state in ipairs(states) do used[state.tab] = true end
+    for _, tab in ipairs(ADS_VehicleSetup.TABS) do
+        if used[tab] and #self.tabs < MAX_TABS then self.tabs[#self.tabs + 1] = tab end
+    end
+    if self.activeTab == nil or not used[self.activeTab] then self.activeTab = self.tabs[1] end
+    if self.titleText ~= nil then
+        self.titleText:setText(getText("ads_vs_title") .. ": " .. vehicle:getFullName())
+    end
+    if self.modelText ~= nil then self.modelText:setText(tostring(key)) end
+    return true
+end
+
+-- Value shown in the row and its source kind: the draft value where the
+-- player set one (pending until applied), the resolved value otherwise.
+local function getShown(self, state)
+    local field = state.field
+    local draftValue = self.draft[state.path]
+    if draftValue ~= nil then
+        if sameValue(field, draftValue, self.stored[state.path]) then
+            -- Applied: the construction may still refuse it (hardware).
+            local kind = getSourceKind(state.source)
+            return state.value, kind == "constraint" and kind or "player"
+        end
+        return draftValue, "pending"
+    end
+    if self.stored[state.path] ~= nil then return state.defaultValue, "pending" end
+    return state.defaultValue, getSourceKind(state.defaultSource)
+end
+
+local function findState(self, path)
+    for _, state in ipairs(self.states) do
+        if state.path == path then return state end
+    end
+    return nil
+end
+
+local HYDRAULICS_SWITCH = "capabilities.hydraulicsEnabled"
+
+-- With the hydraulics switched off (shown value) the other rows of its tab stay
+-- visible but cannot be changed.
+local function isFieldLocked(self, state)
+    if state.tab ~= "hydraulics" or state.path == HYDRAULICS_SWITCH then return false end
+    local switch = findState(self, HYDRAULICS_SWITCH)
+    return switch ~= nil and getShown(self, switch) ~= true
+end
+
+function M:reloadFields()
+    local params, parts = {}, {}
+    for _, state in ipairs(self.states) do
+        if state.tab == self.activeTab then
+            if state.field.componentId ~= nil then parts[#parts + 1] = state else params[#params + 1] = state end
+        end
+    end
+    self.sections = {}
+    if #params > 0 then self.sections[#self.sections + 1] = {title = getText("ads_vs_section_parameters"), items = params} end
+    if #parts > 0 then self.sections[#self.sections + 1] = {title = getText("ads_vs_section_components"), items = parts} end
+    if self.tabTitleText ~= nil then self.tabTitleText:setText(getText("ads_vs_tab_" .. tostring(self.activeTab))) end
+    if self.fieldList ~= nil then self.fieldList:reloadData(true) end
+end
+
+function M:updateTabs()
+    for index = 1, MAX_TABS do
+        local tab = self.tabs[index]
+        local button = self["tabButton" .. index]
+        if button ~= nil then
+            button:setVisible(tab ~= nil)
+            button.adsTab = tab
+            if tab ~= nil then
+                self["tabText" .. index]:setText(getText("ads_vs_tab_" .. tab))
+                self["tabIcon" .. index]:setImageFilename(modDirectory .. TAB_ICONS[tab])
+                self["tabSelection" .. index]:setVisible(tab == self.activeTab)
+            end
+        end
+    end
+end
+
+-- ==========================================================
+--                          LIST
+-- ==========================================================
+
+function M:getNumberOfSections()
+    return #self.sections
+end
+
+function M:getTitleForSectionHeader(list, section)
+    local data = self.sections[section]
+    return data ~= nil and data.title or nil
+end
+
+function M:getNumberOfItemsInSection(list, section)
+    local data = self.sections[section]
+    return data ~= nil and #data.items or 0
+end
+
+function M:populateSectionHeader(list, section, cell)
+    local data = self.sections[section]
+    local title = cell ~= nil and cell:getAttribute("sectionTitle") or nil
+    if title ~= nil then title:setText(data ~= nil and data.title or "") end
+end
+
+function M:getCellTypeForItemInSection()
+    return "fieldRowTemplate"
+end
+
+local function applySourceBadge(cell, kind)
+    local badge, text = cell:getAttribute("sourceBadge"), cell:getAttribute("sourceBadgeText")
+    local definition = SOURCE_KINDS[kind] or SOURCE_KINDS.default
+    if badge ~= nil then
+        local color = definition.color
+        badge.color, badge.colorDisabled, badge.colorFocused = color, color, color
+        badge.colorHighlighted, badge.colorSelected, badge.colorPressed = color, color, color
+    end
+    if text ~= nil then text:setText(getText(definition.textKey)) end
+end
+
+function M:populateCellForItemInSection(list, section, index, cell)
+    local data = self.sections[section]
+    local state = data ~= nil and data.items[index] or nil
+    if state == nil then return end
+    local field = state.field
+    local value, kind = getShown(self, state)
+
+    local name = cell:getAttribute("fieldName")
+    if name ~= nil then
+        local key = field.componentId ~= nil and field.name or "ads_vs_field_" .. state.path:gsub("%.", "_")
+        name:setText(getText(key, state.path))
+    end
+    local defaultText = cell:getAttribute("fieldDefault")
+    if defaultText ~= nil then defaultText:setText(formatValue(field, state.defaultValue)) end
+
+    local option = cell:getAttribute("fieldValue")
+    if option ~= nil then
+        local choices = getChoices(field, state.defaultValue, value)
+        -- Components can only be removed: a present part offers yes/no, an
+        -- absent default part is not offered at all (see getFieldStates).
+        local texts = {}
+        for choiceIndex, choice in ipairs(choices) do texts[choiceIndex] = formatValue(field, choice) end
+        option.adsPath, option.adsChoices = state.path, choices
+        option:setTexts(texts)
+        option:setState(findChoice(field, choices, value))
+        option:setDisabled(isFieldLocked(self, state))
+    end
+
+    local reset = cell:getAttribute("fieldReset")
+    if reset ~= nil then
+        reset.adsPath = state.path
+        reset:setVisible(self.draft[state.path] ~= nil and not isFieldLocked(self, state))
+        local icon = cell:getAttribute("fieldResetIcon")
+        if icon ~= nil and cell.adsVsResetIcon ~= true then
+            icon:setImageFilename(modDirectory .. RESET_ICON)
+            cell.adsVsResetIcon = true
+        end
+    end
+    applySourceBadge(cell, kind)
+end
+
+-- ==========================================================
+--                         CALLBACKS
+-- ==========================================================
+
+function M:onClickValue(choiceIndex, option)
+    local path = option ~= nil and option.adsPath or nil
+    local state = path ~= nil and findState(self, path) or nil
+    local choices = option ~= nil and option.adsChoices or nil
+    if state == nil or choices == nil or choices[choiceIndex] == nil or isFieldLocked(self, state) then return end
+    local value = choices[choiceIndex]
+    -- The default needs no player value: the model keeps following its data.
+    if sameValue(state.field, value, state.defaultValue) then
+        self.draft[path] = nil
+    else
+        self.draft[path] = value
+    end
+    self:refreshRows()
+end
+
+function M:refreshRows()
+    self.fieldList:reloadData()
+end
+
+function M:onClickReset(button)
+    local path = button ~= nil and button.adsPath or nil
+    local state = path ~= nil and findState(self, path) or nil
+    if state == nil or isFieldLocked(self, state) then return end
+    self.draft[path] = nil
+    self:refreshRows()
+end
+
+function M:onClickTab(button)
+    local tab = button ~= nil and button.adsTab or nil
+    if tab == nil or tab == self.activeTab then return end
+    self.activeTab = tab
+    self:updateTabs()
+    self:reloadFields()
+end
+
+function M:onClickDefaults()
+    self.draft = {}
+    self:reloadFields()
+end
+
+function M:onClickApply()
+    local vehicle = self.vehicle
+    local block = M.getBlockReason(vehicle)
+    if block ~= nil then
+        InfoDialog.show(M.getResultText(block))
+        return
+    end
+    -- The window stays open; it shows the applied values once the answer comes.
+    ADS_VehicleSetup.requestModelValues(vehicle, self.draft)
+end
+
+function M:onClickClose()
+    self:close()
+end
+
+-- Re-reads the machine after an applied change; tab and list position stay.
+function M:refreshAfterApply()
+    if self.vehicle == nil or not self:setVehicle(self.vehicle) then return end
+    self:updateTabs()
+    self:reloadFields()
+end
+
+--- Answer of the server (or the host) to an Apply of this player. The server
+--- broadcasts the model before it answers, so the values are already here.
+function M.onRequestResult(result)
+    if result ~= ADS_VehicleSetup.RESULTS.OK then
+        InfoDialog.show(M.getResultText(result))
+        return
+    end
+    local dialog = rawget(M, "INSTANCE")
+    if dialog ~= nil and dialog.adsVsOpen and dialog.vehicle ~= nil then dialog:refreshAfterApply() end
+end

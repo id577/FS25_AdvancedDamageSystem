@@ -1,0 +1,397 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="fieldServiceSkid" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0" />
+  </Asset>
+  <Files>
+    <File fileId="17" filename="$data/shaders/vehicleShader.xml" />
+    <File fileId="19" filename="$data/shared/default_normal.dds" />
+    <File fileId="20" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds" />
+    <File fileId="18" filename="$data/shared/detailLibrary/metallic/clear_specular.dds" />
+    <File fileId="38" filename="../../images/textures/oilGun/oilGun_diffuse.dds" />
+    <File fileId="36" filename="../../images/textures/oilGun/oilGun_normal.dds" />
+    <File fileId="37" filename="../../images/textures/oilGun/oilGun_specular.dds" />
+    <File fileId="44" filename="coolantGun.dds" />
+    <File fileId="55" filename="dieselGun.dds" />
+    <File fileId="42" filename="hydraulicGun.dds" />
+    <File fileId="35" filename="motorOilGun.dds" />
+    <File fileId="40" filename="uttoGun.dds" />
+  </Files>
+  <Materials>
+    <Material name="ADS | bone-white ink.001" materialId="38" diffuseColor="0.870588 0.886275 0.886275 1" specularColor="0.529412 1 0">
+    </Material>
+    <Material name="ADS | Paintable panels" materialId="9" specularColor="0.658824 1 0.419608" customShaderId="17">
+      <Custommap name="detailSpecular" fileId="18" />
+      <Custommap name="detailNormal" fileId="19" />
+      <Custommap name="detailDiffuse" fileId="20" />
+      <CustomParameter name="colorScale" value="0.059 0.064 0.078" />
+      <CustomParameter name="smoothnessScale" value="0.66" />
+      <CustomParameter name="metalnessScale" value="0.42" />
+    </Material>
+    <Material name="ADS | signal red.001" materialId="34" diffuseColor="0.545098 0.0392157 0.0352941 1" specularColor="0.658824 1 0.101961">
+    </Material>
+    <Material name="ADS | slate ink.001" materialId="35" diffuseColor="0.419608 0.478431 0.52549 1" specularColor="0.478431 1 0.0196078">
+    </Material>
+    <Material name="Air instruments | anti-glare cover" materialId="39" diffuseColor="0.631373 0.678431 0.670588 1" specularColor="0.709804 1 0">
+    </Material>
+    <Material name="Aluminium | tanks" materialId="23" diffuseColor="0.25098 0.329412 0.380392 1" specularColor="0.619608 1 0.560784">
+    </Material>
+    <Material name="Amber | edge marks" materialId="8" diffuseColor="0.811765 0.341176 0.0313726 1" specularColor="0.639216 1 0.258824">
+    </Material>
+    <Material name="Anthracite | satin panel.001" materialId="37" diffuseColor="0.0235294 0.0313726 0.0431373 1" specularColor="0.588235 1 0.290196">
+    </Material>
+    <Material name="Black | e-coated steel" materialId="7" diffuseColor="0.0156863 0.0235294 0.027451 1" specularColor="0.639216 1 0.45098">
+    </Material>
+    <Material name="Black | moulded polymer" materialId="10" diffuseColor="0.0235294 0.027451 0.0313726 1" specularColor="0.611765 1 0.0509804">
+    </Material>
+    <Material name="Black | recesses.001" materialId="32" diffuseColor="0.00392157 0.00784314 0.0117647 1" specularColor="0.490196 1 0.0313726">
+    </Material>
+    <Material name="Brass | couplings" materialId="12" diffuseColor="0.541176 0.341176 0.121569 1" specularColor="0.639216 1 0.658824">
+    </Material>
+    <Material name="Brushed stainless.001" materialId="29" diffuseColor="0.427451 0.490196 0.545098 1" specularColor="0.729412 1 0.8">
+    </Material>
+    <Material name="Canopy lamps | frosted lens" materialId="45" diffuseColor="0.639216 0.709804 0.74902 1" emissiveColor="0.278431 0.341176 0.419608 1" specularColor="0.741176 1 0">
+    </Material>
+    <Material name="Carbon black | tire rubber.001" materialId="36" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.341176 1 0">
+    </Material>
+    <Material name="Carbon | molded edges.001" materialId="31" diffuseColor="0.0352941 0.0470588 0.0627451 1" specularColor="0.65098 1 0.121569">
+    </Material>
+    <Material name="Carbon | textured nylon.001" materialId="33" diffuseColor="0.0196078 0.027451 0.0352941 1" specularColor="0.568627 1 0.0509804">
+    </Material>
+    <Material name="Charger | LCD characters" materialId="26" diffuseColor="0.4 0.811765 0.788235 1" emissiveColor="0.219608 0.54902 0.509804 1" specularColor="0.690196 1 0">
+    </Material>
+    <Material name="Charger | smoked display lens" materialId="25" diffuseColor="0.0196078 0.054902 0.0705882 1" specularColor="0.839216 1 0.188235">
+    </Material>
+    <Material name="collision" materialId="1" diffuseColor="0.501961 0.501961 0.501961 1" specularColor="0.501961 1 0">
+    </Material>
+    <Material name="Coolant | ADS textured gun housing" materialId="22">
+      <Texture fileId="44" />
+      <Normalmap fileId="36" />
+      <Glossmap fileId="37" />
+    </Material>
+    <Material name="Coolant | Canister housing colour" materialId="21" diffuseColor="0.0117647 0.145098 0.392157 1" specularColor="0.690196 1 0.341176">
+    </Material>
+    <Material name="Diesel | ADS textured gun housing" materialId="28">
+      <Texture fileId="55" />
+      <Normalmap fileId="36" />
+      <Glossmap fileId="37" />
+    </Material>
+    <Material name="Diesel | Green housing" materialId="27" diffuseColor="0.0666667 0.262745 0.0862745 1" specularColor="0.690196 1 0.341176">
+    </Material>
+    <Material name="Engine oil | ADS textured gun housing" materialId="15">
+      <Texture fileId="35" />
+      <Normalmap fileId="36" />
+      <Glossmap fileId="37" />
+    </Material>
+    <Material name="Engine oil | Canister housing colour" materialId="11" diffuseColor="0.0117647 0.0117647 0.0117647 1" specularColor="0.690196 1 0.341176">
+    </Material>
+    <Material name="Graphite | powder coat" materialId="3" diffuseColor="0.0431373 0.054902 0.0627451 1" specularColor="0.639216 1 0.45098">
+    </Material>
+    <Material name="Hose rubber" materialId="2" diffuseColor="0.0117647 0.0156863 0.0156863 1" specularColor="0.541176 1 0.0313726">
+    </Material>
+    <Material name="Hydraulic fluid | ADS textured gun housing" materialId="20">
+      <Texture fileId="42" />
+      <Normalmap fileId="36" />
+      <Glossmap fileId="37" />
+    </Material>
+    <Material name="Hydraulic fluid | Canister housing colour" materialId="19" diffuseColor="0.419608 0.439216 0.470588 1" specularColor="0.690196 1 0.341176">
+    </Material>
+    <Material name="og_low" materialId="16">
+      <Texture fileId="38" />
+      <Normalmap fileId="36" />
+      <Glossmap fileId="37" />
+    </Material>
+    <Material name="Recovery tank | graphite enamel" materialId="40" diffuseColor="0.0666667 0.0784314 0.0823529 1" specularColor="0.611765 1 0.2">
+    </Material>
+    <Material name="Red | positive terminal" materialId="24" diffuseColor="0.478431 0.0392157 0.027451 1" specularColor="0.639216 1 0.160784">
+    </Material>
+    <Material name="Reel red | industrial enamel" materialId="14" diffuseColor="0.54902 0.0352941 0.0235294 1" specularColor="0.721569 1 0.4">
+    </Material>
+    <Material name="Satin 304 stainless | brushed" materialId="6" diffuseColor="0.4 0.431373 0.439216 1" specularColor="0.670588 1 0.780392">
+    </Material>
+    <Material name="Stainless | satin" materialId="5" diffuseColor="0.419608 0.45098 0.458824 1" specularColor="0.709804 1 0.709804">
+    </Material>
+    <Material name="Tank levels | low-reflection dial" materialId="49" diffuseColor="0.0156863 0.0235294 0.027451 1" specularColor="0.580392 1 0">
+    </Material>
+    <Material name="Tank levels | pale green segments" materialId="47" diffuseColor="0.045 0.065 0.047 1" specularColor="0.42 1 0">
+    </Material>
+    <Material name="Tank levels | smoked window" materialId="46" diffuseColor="0.42 0.47 0.40 1" specularColor="0.59 1 0.07">
+    </Material>
+    <Material name="Tank levels | unlit segments" materialId="48" diffuseColor="0.33 0.37 0.31 1" specularColor="0.42 1 0">
+    </Material>
+    <Material name="TPE | grip and hose.001" materialId="30" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.431373 1 0">
+    </Material>
+    <Material name="UTTO | ADS textured gun housing" materialId="18">
+      <Texture fileId="40" />
+      <Normalmap fileId="36" />
+      <Glossmap fileId="37" />
+    </Material>
+    <Material name="UTTO | Canister housing colour" materialId="17" diffuseColor="0.196078 0.0117647 0.0117647 1" specularColor="0.690196 1 0.341176">
+    </Material>
+    <Material name="Waste coolant | cyan identification" materialId="42" diffuseColor="0.027451 0.321569 0.490196 1" specularColor="0.611765 1 0.2">
+    </Material>
+    <Material name="Waste oil | amber identification" materialId="41" diffuseColor="0.529412 0.25098 0.0235294 1" specularColor="0.611765 1 0.2">
+    </Material>
+    <Material name="White | markings" materialId="13" diffuseColor="0.819608 0.890196 0.901961 1" specularColor="0.639216 1 0.0509804">
+    </Material>
+    <Material name="Work light | clear satin lens" materialId="43" diffuseColor="0.168627 0.231373 0.258824 1" specularColor="0.780392 1 0.2">
+    </Material>
+    <Material name="Work light | LED chips" materialId="44" diffuseColor="0.780392 0.870588 0.909804 1" emissiveColor="0.780392 0.870588 0.909804 1" specularColor="0.611765 1 0.2">
+    </Material>
+    <Material name="Zinc plated hardware" materialId="4" diffuseColor="0.521569 0.541176 0.478431 1" specularColor="0.701961 1 0.74902">
+    </Material>
+  </Materials>
+  <Shapes externalShapesFile="fieldServiceSkid.i3d.shapes">
+  </Shapes>
+  <Scene>
+    <Shape name="fieldServiceSkid" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" nodeId="112" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <Shape name="rightRunner" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="113" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="dieselTank" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="114" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="workingDeck" shapeId="4" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="115" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="leftRunner" shapeId="5" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="116" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="reservoirBank" shapeId="6" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="117" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="powerCabinet" shapeId="7" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="118" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="dieselReel" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="119" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="recoveryRack" shapeId="9" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="120" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <TransformGroup name="beltHulls" nodeId="121">
+        <Shape name="beltCabinet" shapeId="10" nodeId="122" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+        <Shape name="beltTankBank" shapeId="11" nodeId="123" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+        <Shape name="beltDeck" shapeId="12" nodeId="124" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+        <Shape name="beltLocker" nodeId="299" shapeId="69" materialIds="1" nonRenderable="true" castsShadows="false" receiveShadows="false" />
+      </TransformGroup>
+      <TransformGroup name="visuals" nodeId="125">
+        <Shape name="mesh_10_0" shapeId="13" nodeId="300" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="10" />
+        <Shape name="mesh_10_1" shapeId="14" nodeId="301" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="10" />
+        <Shape name="mesh_11_0" shapeId="15" nodeId="302" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="11" />
+        <Shape name="mesh_12_0" shapeId="16" nodeId="303" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="12" />
+        <Shape name="mesh_14_0" shapeId="18" nodeId="305" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="14" />
+        <Shape name="mesh_17_0" shapeId="21" nodeId="308" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="17" />
+        <Shape name="mesh_19_0" shapeId="23" nodeId="310" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="19" />
+        <Shape name="mesh_2_0" shapeId="24" nodeId="311" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
+        <Shape name="mesh_2_1" shapeId="25" nodeId="312" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
+        <Shape name="mesh_2_2" shapeId="26" nodeId="313" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
+        <Shape name="mesh_2_3" shapeId="27" nodeId="314" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
+        <Shape name="mesh_21_0" shapeId="29" nodeId="316" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="21" />
+        <Shape name="mesh_23_0" shapeId="31" nodeId="318" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="23" />
+        <Shape name="mesh_24_0" shapeId="32" nodeId="319" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="24" />
+        <Shape name="mesh_25_0" shapeId="33" nodeId="320" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="25" />
+        <Shape name="mesh_26_0" shapeId="34" nodeId="321" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="26" />
+        <Shape name="mesh_39_0" shapeId="48" nodeId="335" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="39" />
+        <Shape name="mesh_4_0" shapeId="49" nodeId="336" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="4" />
+        <Shape name="mesh_4_1" shapeId="50" nodeId="337" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="4" />
+        <Shape name="mesh_40_0" shapeId="51" nodeId="338" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="40" />
+        <Shape name="mesh_41_0" shapeId="52" nodeId="339" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="41" />
+        <Shape name="mesh_42_0" shapeId="53" nodeId="340" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="42" />
+        <Shape name="mesh_43_0" shapeId="54" nodeId="341" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="43" />
+        <Shape name="mesh_44_0" shapeId="55" nodeId="342" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="44" />
+        <Shape name="mesh_45_0" shapeId="56" nodeId="343" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="45" />
+        <Shape name="mesh_46_0" shapeId="57" nodeId="344" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="46" />
+        <Shape name="mesh_5_0" shapeId="60" nodeId="347" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="5" />
+        <Shape name="mesh_5_1" shapeId="61" nodeId="348" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="5" />
+        <Shape name="mesh_7_0" shapeId="63" nodeId="350" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="7" />
+        <Shape name="mesh_8_0" shapeId="64" nodeId="351" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="8" />
+        <Shape shapeId="500" nodeId="1005" clipDistance="100" materialIds="13" name="mesh_13_0" castsShadows="true" receiveShadows="true" />
+        <Shape shapeId="501" nodeId="1006" clipDistance="100" materialIds="3" name="mesh_3_0" castsShadows="true" receiveShadows="true" />
+        <Shape shapeId="502" nodeId="1007" clipDistance="100" materialIds="3" name="mesh_3_1" castsShadows="true" receiveShadows="true" />
+        <Shape shapeId="503" nodeId="1008" clipDistance="100" materialIds="47" name="mesh_47_0" castsShadows="true" receiveShadows="true" />
+        <Shape shapeId="504" nodeId="1009" clipDistance="100" materialIds="6" name="mesh_6_0" castsShadows="true" receiveShadows="true" />
+        <Shape shapeId="505" nodeId="1010" clipDistance="100" materialIds="9" name="mesh_9_0" castsShadows="true" receiveShadows="true" />
+      </TransformGroup>
+      <TransformGroup name="skidLockerDoorLeft" nodeId="198" translation="-0.654 .872 -.933">
+        <Shape name="skidLockerDoorLeft_13_0" shapeId="66" nodeId="353" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="13" />
+        <Shape name="skidLockerDoorLeft_3_0" shapeId="67" nodeId="354" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="3" />
+        <Shape name="skidLockerDoorLeft_5_0" shapeId="68" nodeId="355" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="5" />
+        <Shape name="skidLockerDoorLeft_9_0" shapeId="70" nodeId="356" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="9" />
+      </TransformGroup>
+      <TransformGroup name="skidLockerDoorRight" nodeId="199" translation="0.654 .872 -.933">
+        <Shape name="skidLockerDoorRight_13_0" shapeId="71" nodeId="357" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="13" />
+        <Shape name="skidLockerDoorRight_3_0" shapeId="72" nodeId="358" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="3" />
+        <Shape name="skidLockerDoorRight_5_0" shapeId="73" nodeId="359" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="5" />
+        <Shape name="skidLockerDoorRight_9_0" shapeId="74" nodeId="360" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="9" />
+      </TransformGroup>
+      <TransformGroup name="skidLockerInteractionLeft" nodeId="200" translation="-0.682 .875 -.81" />
+      <TransformGroup name="skidLockerInteractionRight" nodeId="201" translation="0.682 .875 -.81" />
+      <TransformGroup name="skidFillMotorOil" nodeId="202" translation="-.5868 1.114 -.0284" />
+      <TransformGroup name="skidFillUtto" nodeId="203" translation="-.3135 1.114 -.0284" />
+      <TransformGroup name="skidFillHydraulic" nodeId="204" translation=".0983 1.114 -.0284" />
+      <TransformGroup name="skidFillCoolant" nodeId="205" translation=".4228 1.114 -.0284" />
+      <TransformGroup name="skidFillDiesel" nodeId="206" translation=".715 .417 .310" />
+      <Shape name="lockerCollision" nodeId="266" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" shapeId="69" materialIds="1" nonRenderable="true" castsShadows="false" receiveShadows="false" />
+      <Shape name="skidDieselFillRoot" nodeId="361" compoundChild="true" collisionFilterGroup="0x40000000" collisionFilterMask="0x20000000" density="0.0001" shapeId="3" materialIds="1" nonRenderable="true" castsShadows="false" receiveShadows="false" />
+      <TransformGroup name="skidDisplayMotorOil" nodeId="1000">
+        <Shape shapeId="596" nodeId="1101" clipDistance="100" materialIds="47" name="digit1_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="597" nodeId="1102" clipDistance="100" materialIds="47" name="digit1_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="598" nodeId="1103" clipDistance="100" materialIds="47" name="digit1_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="599" nodeId="1104" clipDistance="100" materialIds="47" name="digit1_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="600" nodeId="1105" clipDistance="100" materialIds="47" name="digit1_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="601" nodeId="1106" clipDistance="100" materialIds="47" name="digit1_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="602" nodeId="1107" clipDistance="100" materialIds="47" name="digit1_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="603" nodeId="1108" clipDistance="100" materialIds="47" name="digit1_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="604" nodeId="1109" clipDistance="100" materialIds="47" name="digit1_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="605" nodeId="1110" clipDistance="100" materialIds="47" name="digit1_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="606" nodeId="1111" clipDistance="100" materialIds="47" name="digit2_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="607" nodeId="1112" clipDistance="100" materialIds="47" name="digit2_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="608" nodeId="1113" clipDistance="100" materialIds="47" name="digit2_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="609" nodeId="1114" clipDistance="100" materialIds="47" name="digit2_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="610" nodeId="1115" clipDistance="100" materialIds="47" name="digit2_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="611" nodeId="1116" clipDistance="100" materialIds="47" name="digit2_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="612" nodeId="1117" clipDistance="100" materialIds="47" name="digit2_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="613" nodeId="1118" clipDistance="100" materialIds="47" name="digit2_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="614" nodeId="1119" clipDistance="100" materialIds="47" name="digit2_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="615" nodeId="1120" clipDistance="100" materialIds="47" name="digit2_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="616" nodeId="1121" clipDistance="100" materialIds="47" name="digit3_0" castsShadows="false" receiveShadows="false" visibility="true" />
+        <Shape shapeId="617" nodeId="1122" clipDistance="100" materialIds="47" name="digit3_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="618" nodeId="1123" clipDistance="100" materialIds="47" name="digit3_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="619" nodeId="1124" clipDistance="100" materialIds="47" name="digit3_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="620" nodeId="1125" clipDistance="100" materialIds="47" name="digit3_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="621" nodeId="1126" clipDistance="100" materialIds="47" name="digit3_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="622" nodeId="1127" clipDistance="100" materialIds="47" name="digit3_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="623" nodeId="1128" clipDistance="100" materialIds="47" name="digit3_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="624" nodeId="1129" clipDistance="100" materialIds="47" name="digit3_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="625" nodeId="1130" clipDistance="100" materialIds="47" name="digit3_9" castsShadows="false" receiveShadows="false" visibility="false" />
+      </TransformGroup>
+      <TransformGroup name="skidDisplayUtto" nodeId="1001">
+        <Shape shapeId="626" nodeId="1131" clipDistance="100" materialIds="47" name="digit1_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="627" nodeId="1132" clipDistance="100" materialIds="47" name="digit1_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="628" nodeId="1133" clipDistance="100" materialIds="47" name="digit1_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="629" nodeId="1134" clipDistance="100" materialIds="47" name="digit1_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="630" nodeId="1135" clipDistance="100" materialIds="47" name="digit1_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="631" nodeId="1136" clipDistance="100" materialIds="47" name="digit1_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="632" nodeId="1137" clipDistance="100" materialIds="47" name="digit1_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="633" nodeId="1138" clipDistance="100" materialIds="47" name="digit1_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="634" nodeId="1139" clipDistance="100" materialIds="47" name="digit1_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="635" nodeId="1140" clipDistance="100" materialIds="47" name="digit1_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="636" nodeId="1141" clipDistance="100" materialIds="47" name="digit2_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="637" nodeId="1142" clipDistance="100" materialIds="47" name="digit2_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="638" nodeId="1143" clipDistance="100" materialIds="47" name="digit2_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="639" nodeId="1144" clipDistance="100" materialIds="47" name="digit2_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="640" nodeId="1145" clipDistance="100" materialIds="47" name="digit2_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="641" nodeId="1146" clipDistance="100" materialIds="47" name="digit2_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="642" nodeId="1147" clipDistance="100" materialIds="47" name="digit2_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="643" nodeId="1148" clipDistance="100" materialIds="47" name="digit2_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="644" nodeId="1149" clipDistance="100" materialIds="47" name="digit2_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="645" nodeId="1150" clipDistance="100" materialIds="47" name="digit2_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="646" nodeId="1151" clipDistance="100" materialIds="47" name="digit3_0" castsShadows="false" receiveShadows="false" visibility="true" />
+        <Shape shapeId="647" nodeId="1152" clipDistance="100" materialIds="47" name="digit3_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="648" nodeId="1153" clipDistance="100" materialIds="47" name="digit3_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="649" nodeId="1154" clipDistance="100" materialIds="47" name="digit3_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="650" nodeId="1155" clipDistance="100" materialIds="47" name="digit3_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="651" nodeId="1156" clipDistance="100" materialIds="47" name="digit3_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="652" nodeId="1157" clipDistance="100" materialIds="47" name="digit3_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="653" nodeId="1158" clipDistance="100" materialIds="47" name="digit3_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="654" nodeId="1159" clipDistance="100" materialIds="47" name="digit3_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="655" nodeId="1160" clipDistance="100" materialIds="47" name="digit3_9" castsShadows="false" receiveShadows="false" visibility="false" />
+      </TransformGroup>
+      <TransformGroup name="skidDisplayHydraulic" nodeId="1002">
+        <Shape shapeId="566" nodeId="1071" clipDistance="100" materialIds="47" name="digit1_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="567" nodeId="1072" clipDistance="100" materialIds="47" name="digit1_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="568" nodeId="1073" clipDistance="100" materialIds="47" name="digit1_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="569" nodeId="1074" clipDistance="100" materialIds="47" name="digit1_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="570" nodeId="1075" clipDistance="100" materialIds="47" name="digit1_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="571" nodeId="1076" clipDistance="100" materialIds="47" name="digit1_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="572" nodeId="1077" clipDistance="100" materialIds="47" name="digit1_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="573" nodeId="1078" clipDistance="100" materialIds="47" name="digit1_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="574" nodeId="1079" clipDistance="100" materialIds="47" name="digit1_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="575" nodeId="1080" clipDistance="100" materialIds="47" name="digit1_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="576" nodeId="1081" clipDistance="100" materialIds="47" name="digit2_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="577" nodeId="1082" clipDistance="100" materialIds="47" name="digit2_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="578" nodeId="1083" clipDistance="100" materialIds="47" name="digit2_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="579" nodeId="1084" clipDistance="100" materialIds="47" name="digit2_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="580" nodeId="1085" clipDistance="100" materialIds="47" name="digit2_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="581" nodeId="1086" clipDistance="100" materialIds="47" name="digit2_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="582" nodeId="1087" clipDistance="100" materialIds="47" name="digit2_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="583" nodeId="1088" clipDistance="100" materialIds="47" name="digit2_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="584" nodeId="1089" clipDistance="100" materialIds="47" name="digit2_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="585" nodeId="1090" clipDistance="100" materialIds="47" name="digit2_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="586" nodeId="1091" clipDistance="100" materialIds="47" name="digit3_0" castsShadows="false" receiveShadows="false" visibility="true" />
+        <Shape shapeId="587" nodeId="1092" clipDistance="100" materialIds="47" name="digit3_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="588" nodeId="1093" clipDistance="100" materialIds="47" name="digit3_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="589" nodeId="1094" clipDistance="100" materialIds="47" name="digit3_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="590" nodeId="1095" clipDistance="100" materialIds="47" name="digit3_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="591" nodeId="1096" clipDistance="100" materialIds="47" name="digit3_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="592" nodeId="1097" clipDistance="100" materialIds="47" name="digit3_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="593" nodeId="1098" clipDistance="100" materialIds="47" name="digit3_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="594" nodeId="1099" clipDistance="100" materialIds="47" name="digit3_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="595" nodeId="1100" clipDistance="100" materialIds="47" name="digit3_9" castsShadows="false" receiveShadows="false" visibility="false" />
+      </TransformGroup>
+      <TransformGroup name="skidDisplayCoolant" nodeId="1003">
+        <Shape shapeId="506" nodeId="1011" clipDistance="100" materialIds="47" name="digit1_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="507" nodeId="1012" clipDistance="100" materialIds="47" name="digit1_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="508" nodeId="1013" clipDistance="100" materialIds="47" name="digit1_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="509" nodeId="1014" clipDistance="100" materialIds="47" name="digit1_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="510" nodeId="1015" clipDistance="100" materialIds="47" name="digit1_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="511" nodeId="1016" clipDistance="100" materialIds="47" name="digit1_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="512" nodeId="1017" clipDistance="100" materialIds="47" name="digit1_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="513" nodeId="1018" clipDistance="100" materialIds="47" name="digit1_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="514" nodeId="1019" clipDistance="100" materialIds="47" name="digit1_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="515" nodeId="1020" clipDistance="100" materialIds="47" name="digit1_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="516" nodeId="1021" clipDistance="100" materialIds="47" name="digit2_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="517" nodeId="1022" clipDistance="100" materialIds="47" name="digit2_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="518" nodeId="1023" clipDistance="100" materialIds="47" name="digit2_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="519" nodeId="1024" clipDistance="100" materialIds="47" name="digit2_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="520" nodeId="1025" clipDistance="100" materialIds="47" name="digit2_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="521" nodeId="1026" clipDistance="100" materialIds="47" name="digit2_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="522" nodeId="1027" clipDistance="100" materialIds="47" name="digit2_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="523" nodeId="1028" clipDistance="100" materialIds="47" name="digit2_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="524" nodeId="1029" clipDistance="100" materialIds="47" name="digit2_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="525" nodeId="1030" clipDistance="100" materialIds="47" name="digit2_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="526" nodeId="1031" clipDistance="100" materialIds="47" name="digit3_0" castsShadows="false" receiveShadows="false" visibility="true" />
+        <Shape shapeId="527" nodeId="1032" clipDistance="100" materialIds="47" name="digit3_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="528" nodeId="1033" clipDistance="100" materialIds="47" name="digit3_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="529" nodeId="1034" clipDistance="100" materialIds="47" name="digit3_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="530" nodeId="1035" clipDistance="100" materialIds="47" name="digit3_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="531" nodeId="1036" clipDistance="100" materialIds="47" name="digit3_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="532" nodeId="1037" clipDistance="100" materialIds="47" name="digit3_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="533" nodeId="1038" clipDistance="100" materialIds="47" name="digit3_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="534" nodeId="1039" clipDistance="100" materialIds="47" name="digit3_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="535" nodeId="1040" clipDistance="100" materialIds="47" name="digit3_9" castsShadows="false" receiveShadows="false" visibility="false" />
+      </TransformGroup>
+      <TransformGroup name="skidDisplayDiesel" nodeId="1004">
+        <Shape shapeId="536" nodeId="1041" clipDistance="100" materialIds="47" name="digit1_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="537" nodeId="1042" clipDistance="100" materialIds="47" name="digit1_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="538" nodeId="1043" clipDistance="100" materialIds="47" name="digit1_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="539" nodeId="1044" clipDistance="100" materialIds="47" name="digit1_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="540" nodeId="1045" clipDistance="100" materialIds="47" name="digit1_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="541" nodeId="1046" clipDistance="100" materialIds="47" name="digit1_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="542" nodeId="1047" clipDistance="100" materialIds="47" name="digit1_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="543" nodeId="1048" clipDistance="100" materialIds="47" name="digit1_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="544" nodeId="1049" clipDistance="100" materialIds="47" name="digit1_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="545" nodeId="1050" clipDistance="100" materialIds="47" name="digit1_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="546" nodeId="1051" clipDistance="100" materialIds="47" name="digit2_0" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="547" nodeId="1052" clipDistance="100" materialIds="47" name="digit2_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="548" nodeId="1053" clipDistance="100" materialIds="47" name="digit2_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="549" nodeId="1054" clipDistance="100" materialIds="47" name="digit2_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="550" nodeId="1055" clipDistance="100" materialIds="47" name="digit2_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="551" nodeId="1056" clipDistance="100" materialIds="47" name="digit2_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="552" nodeId="1057" clipDistance="100" materialIds="47" name="digit2_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="553" nodeId="1058" clipDistance="100" materialIds="47" name="digit2_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="554" nodeId="1059" clipDistance="100" materialIds="47" name="digit2_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="555" nodeId="1060" clipDistance="100" materialIds="47" name="digit2_9" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="556" nodeId="1061" clipDistance="100" materialIds="47" name="digit3_0" castsShadows="false" receiveShadows="false" visibility="true" />
+        <Shape shapeId="557" nodeId="1062" clipDistance="100" materialIds="47" name="digit3_1" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="558" nodeId="1063" clipDistance="100" materialIds="47" name="digit3_2" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="559" nodeId="1064" clipDistance="100" materialIds="47" name="digit3_3" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="560" nodeId="1065" clipDistance="100" materialIds="47" name="digit3_4" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="561" nodeId="1066" clipDistance="100" materialIds="47" name="digit3_5" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="562" nodeId="1067" clipDistance="100" materialIds="47" name="digit3_6" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="563" nodeId="1068" clipDistance="100" materialIds="47" name="digit3_7" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="564" nodeId="1069" clipDistance="100" materialIds="47" name="digit3_8" castsShadows="false" receiveShadows="false" visibility="false" />
+        <Shape shapeId="565" nodeId="1070" clipDistance="100" materialIds="47" name="digit3_9" castsShadows="false" receiveShadows="false" visibility="false" />
+      </TransformGroup>
+      <TransformGroup name="skidHolderMotorOil" nodeId="1161" translation="-0.375 0.8320001 0.92" rotation="90 0 180" />
+      <TransformGroup name="skidHolderUtto" nodeId="1162" translation="-0.049 0.8320001 0.92" rotation="90 0 180" />
+      <TransformGroup name="skidHolderHydraulic" nodeId="1163" translation="0.277 0.8320001 0.92" rotation="90 0 180" />
+      <TransformGroup name="skidHolderCoolant" nodeId="1164" translation="0.603 0.8320001 0.92" rotation="90 0 180" />
+      <TransformGroup name="skidHolderDiesel" nodeId="1165" translation="0.27 0.2917757 0.928" rotation="90 0 180" scale="0.86 0.86 0.86" />
+      <TransformGroup name="skidHolderAirGun" nodeId="1166" translation="-0.6496376 0.8075721 -0.267" rotation="180 0 -121.2" />
+      <TransformGroup name="skidHolderCables" nodeId="1167" translation="0.6965687 0.699039 -0.3711821" rotation="70 90 0" />
+      <TransformGroup name="skidHoseMotorOil" nodeId="1168" translation="-0.5824375 0.774 0.754" rotation="67.40863 -2.158927e-06 35.42939" />
+      <TransformGroup name="skidHoseUtto" nodeId="1169" translation="-0.2564375 0.774 0.754" rotation="67.40863 -1.961919e-06 35.4294" />
+      <TransformGroup name="skidHoseHydraulic" nodeId="1170" translation="0.0695625 0.774 0.754" rotation="67.40863 1.448562e-06 35.42939" />
+      <TransformGroup name="skidHoseCoolant" nodeId="1171" translation="0.3955625 0.774 0.754" rotation="67.40863 -2.158927e-06 35.42939" />
+      <TransformGroup name="skidHoseDiesel" nodeId="1172" translation="-0.092 0.355 0.858" rotation="21.70354 -3.481707e-06 137.1211" />
+      <TransformGroup name="skidHoseAirGun" nodeId="1173" translation="-0.741 0.853 -0.556" rotation="0 -90 0" />
+      <TransformGroup name="skidCablesStart" nodeId="1174" translation="0.724 0.859 -0.3595" rotation="0 90 0" />
+    </Shape>
+  </Scene>
+</i3D>

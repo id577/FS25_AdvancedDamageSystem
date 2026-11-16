@@ -123,7 +123,7 @@ RenderText = {ALIGN_CENTER = 1, ALIGN_LEFT = 0}
 getTextWidth = function() return 0.1 end
 setTextAlignment, setTextColor, renderText = function() end, function() end, function() end
 setTextBold = function() end
-drawFilledRect = function() end -- pill buttons (Back, Put into the vehicle)
+drawFilledRect = function() end -- pill buttons (Back, Stow in Vehicle Toolbox)
 dofile("gui/hud/ADS_ServicePointHud.lua")
 dofile("scripts/input/ADS_PlayerInput.lua")
 local input = {player = player}

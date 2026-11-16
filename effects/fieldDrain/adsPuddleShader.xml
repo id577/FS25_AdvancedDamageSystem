@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ADS puddle shader: a copy of the vanilla $data/shaders/decalShader.xml (FS25)
+    without its reflector / fakeY variations, plus one per-instance parameter:
+    fadeAlpha scales the stain's opacity so a puddle can fade out smoothly.
+    Like the vanilla decal, reflections are scaled by alpha, so the fully
+    transparent part of the plane stays invisible (no light square around it).
+-->
+<CustomShader version="5">
+    <Parameters>
+        <Parameter name = "fadeAlpha" target = "fadeAlpha" type = "float"  group="base" defaultValue = "1.0"         minValue = "0.0"            maxValue = "1.0" description="X - opacity scale of the whole stain (1 - as painted, 0 - gone)"/>
+        <Parameter name = "colorTint" target = "colorTint" type = "float3" group="base" defaultValue = "0.0 0.0 0.0" minValue = "-1.0 -1.0 -1.0" maxValue = "1.0 1.0 1.0" description="saturate(diffuseColor + XYZ) - makes diffuseColor darker or brighter, XYZ - can be negative"/>
+    </Parameters>
+    <UvUsages/>
+    <LodLevel startDistance="0">
+        <CodeInjections>
+            <CodeInjection position="CONFIG_DEFINES">
+<![CDATA[
+    #if !defined(ALLOW_PCSS)
+        #define ALLOW_PCSS
+    #endif
+]]>
+            </CodeInjection>
+            <CodeInjection position = "OBJECT_PARAMETERS">
+<![CDATA[
+    float  fadeAlpha;
+    float3 colorTint;
+]]>
+            </CodeInjection>
+            <CodeInjection position="LIB_FUNCTION">
+<![CDATA[
+// Custom pixel/vertex functions
+#include "$data/shaders/sharedFunctions.gsl"
+]]>
+            </CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_VS">
+<![CDATA[
+// Custom vertex functions
+#include "$data/shaders/sharedFunctions_vs.gsl"
+]]>
+            </CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_FS">
+<![CDATA[
+// Custom vertex functions
+#include "$data/shaders/sharedFunctions_fs.gsl"
+]]>
+            </CodeInjection>
+            <CodeInjection position = "POST_DIFFUSE_COLOR_FS">
+<![CDATA[
+    diffuseColor = saturate(diffuseColor + object.colorTint);
+]]>
+            </CodeInjection>
+            <CodeInjection position="ALPHA_FS">
+<![CDATA[
+#if defined(ALPHA_BLENDED)
+    alpha *= saturate(object.fadeAlpha);
+    reflectingLightingScale = alpha;
+#endif
+]]>
+            </CodeInjection>
+        </CodeInjections>
+    </LodLevel>
+</CustomShader>

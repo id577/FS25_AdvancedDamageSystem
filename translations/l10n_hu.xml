@@ -316,6 +316,9 @@
         <text name="ads_exhaustSmoke_tooltip" text="Be- vagy kikapcsolja az ADS kipufogófüstöt. Kikapcsolva a jármű alapértelmezett kipufogója marad aktív."/>
         <text name="ads_usedFluids_label" text="Leeresztett folyadékok gyűjtése"/>
         <text name="ads_usedFluids_tooltip" text="A menüs leeresztés és a szerviz során keletkező hulladék automatikus gyűjtését vezérli."/>
+        <text name="ads_puddleFadeSpeed_label" text="Folyadékfoltok eltűnése"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Milyen gyorsan tűnnek el az olaj- és hűtőfolyadékfoltok a talajon. A szokásos idő a felülettől függ és játékidőben telik: betonon és aszfalton az olaj napokig marad, kavicson és füvön órákig, a megművelt föld egy óra alatt beszívja. A hűtőfolyadék gyorsabban szárad. Az utolsó lehetőség kb. 10 másodperc alatt eltünteti a foltokat."/>
+        <text name="ads_puddleFadeSpeed_instant" text="Szinte azonnal"/>
         <text name="ads_manualDrain_label" text="Folyadékok kézi leeresztése"/>
         <text name="ads_manualDrain_tooltip" text="A folyadék a leeresztőcsavaron át távozik, a vásárolt hordók leadás után újra használhatók. Kikapcsolva a menüből is leereszthetsz, a kereskedő pedig elviszi a vásárolt hordókat."/>
         <text name="ads_smokeSettings_title" text="Füstbeállítások"/>
@@ -502,7 +505,7 @@
         <text name="ads_ws_overview_critical" text="Kritikus ajánlások"/>
         <text name="ads_ws_overview_recommended" text="Ajánlott munkák"/>
         <text name="ads_ws_consumable_motor_oil" text="Motorolaj"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Váltó- / hidraulikaolaj"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Váltó- / hidraulikaolaj (UTTO)"/>
         <text name="ads_ws_consumable_coolant" text="Hűtőfolyadék"/>
         <text name="ads_ws_consumable_oil_filter" text="Olajszűrő"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Váltó-/hidr. szűrő"/>
@@ -1531,9 +1534,9 @@
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="Motorolaj"/>
         <text name="ads_inspection_coolant" text="Hűtőfolyadék"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Hidraulikaolaj"/>
-        <text name="ads_inspection_hydraulic_oil" text="Hidr. olaj (HVLP)"/>
-        <text name="ads_inspection_transmission_fluid" text="Sebességváltó-olaj"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Váltó-/hidr. olaj (UTTO)"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hidr. olaj (HVLP 46)"/>
+        <text name="ads_inspection_transmission_fluid" text="Váltóolaj (UTTO)"/>
         <text name="ads_inspection_radiator" text="Hűtő"/>
         <text name="ads_inspection_air_duct" text="Levegőbeömlő csatorna"/>
         <text name="ads_inspection_air_filter" text="Légszűrő"/>
@@ -1707,11 +1710,13 @@
         <text name="ads_service_point_drain_utto" text="UTTO leeresztése"/>
         <text name="ads_service_point_drain_transmission_oil" text="Hajtóműolaj leeresztése"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Hidraulikaolaj leeresztése"/>
+        <text name="ads_service_point_close_drain" text="Leeresztőcsavar visszacsavarása"/>
         <text name="ads_service_point_park_and_stop" text="Állj meg a járművel, és állítsd le a motort."/>
         <text name="ads_field_filter_remove" text="Szűrő lecsavarása"/>
         <text name="ads_field_filter_install" text="Szűrő beszerelése"/>
         <text name="ads_field_filter_remove_first" text="A szűrőt előbb ki kell szerelni a szűrőfogóval"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Ez a szűrő nem illik ehhez a járműhöz"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Ez a szűrő nem illik ehhez a járműhöz"/>
+        <text name="ads_field_filter_removed_nearby" text="A szűrőt kiszerelted, melletted fekszik"/>
         <text name="ads_engine_start_missing_filter" text="A motor nem indítható. Hiányzik: %s."/>
         <text name="ads_service_point_unavailable" text="Ez a szervizpont már nem érhető el."/>
 
@@ -1892,6 +1897,9 @@
         <text name="ads_mobile_charger_function" text="Kerekes akkumulátortöltő és indító-segédberendezés"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Hordozható koffer nyolc univerzális hellyel szerszámok és karbantartási kellékek számára"/>
+        <text name="ads_field_service_skid_name" text="ADS mobil szervizállomás"/>
+        <text name="ads_field_service_skid_function" text="Hordozható szervizállomás rögzítési pontokkal a szállításhoz"/>
+        <text name="ads_field_service_skid_locker_store" text="Berakás az állomás szekrényébe (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Felszereltség"/>
         <text name="ads_tool_case_empty" text="Üres"/>
         <text name="ads_tool_case_with_tools" text="Szerszámokkal"/>
@@ -1918,7 +1926,7 @@
         <text name="ads_oil_gun_range_warning" text="A tömlő túl rövid! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Motorolaj hordó"/>
         <text name="ads_barrel_pallet_utto_oil" text="UTTO-olaj hordó"/>
-        <text name="ads_barrel_pallet_hydraulic_oil" text="Hidraulikaolaj hordó"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="HVLP 46 hidraulikaolaj hordó"/>
         <text name="ads_barrel_pallet_coolant" text="Hűtőfolyadék hordó"/>
         <text name="ads_barrel_pallet_function" text="Szervizfolyadék 200 l-es hordókban, raklapon, az olajadagoló kocsihoz"/>
         <text name="ads_barrel_pallet_used_oil" text="Fáradtolajos hordó"/>
@@ -1968,7 +1976,7 @@
         <text name="ads_shop_category_maintenance" text="Gépkarbantartás"/>
         <text name="ads_canister_motor_oil_30" text="Motorolaj kanna (30 l)"/>
         <text name="ads_canister_utto_oil_30" text="UTTO-olaj kanna (30 l)"/>
-        <text name="ads_canister_hydraulic_oil_30" text="Hidraulikaolaj kanna (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="HVLP 46 hidraulikaolaj kanna (30 l)"/>
         <text name="ads_canister_coolant_30" text="Hűtőfolyadék kanna (30 l)"/>
         <text name="ads_canister_pallet_function" text="Több kanna rögzítve érkezik a raklapon. Egyenként vehetők le."/>
         <text name="ads_canister_function_30" text="Szervizfolyadék 30 l-es kannában"/>
@@ -1984,16 +1992,22 @@
         <text name="ads_canister_utto_oil_lizard" text="UTTO-olaj kanna (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="UTTO-olaj kanna (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="UTTO-olaj kanna (Premium)"/>
-        <text name="ads_canister_hydraulic_oil" text="Hidraulikaolaj kanna"/>
-        <text name="ads_canister_hydraulic_oil_lizard" text="Hidraulikaolaj kanna (Lizard)"/>
-        <text name="ads_canister_hydraulic_oil_original" text="Hidraulikaolaj kanna (Original)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="Hidraulikaolaj kanna (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="HVLP 46 hidraulikaolaj kanna"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="HVLP 46 hidraulikaolaj kanna (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="HVLP 46 hidraulikaolaj kanna (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="HVLP 46 hidraulikaolaj kanna (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO-olaj hordó (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="UTTO-olaj hordó (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO-olaj hordó (Premium)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Hidraulikaolaj hordó (Lizard)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Hidraulikaolaj hordó (Original)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Hidraulikaolaj hordó (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP 46 hidraulikaolaj hordó (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP 46 hidraulikaolaj hordó (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP 46 hidraulikaolaj hordó (Premium)"/>
+        <text name="ads_fillType_utto_oil_lizard" text="UTTO-olaj (Lizard)"/>
+        <text name="ads_fillType_utto_oil_original" text="UTTO-olaj (Original)"/>
+        <text name="ads_fillType_utto_oil_premium" text="UTTO-olaj (Premium)"/>
+        <text name="ads_fillType_hydraulic_oil_lizard" text="HVLP 46 hidraulikaolaj (Lizard)"/>
+        <text name="ads_fillType_hydraulic_oil_original" text="HVLP 46 hidraulikaolaj (Original)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="HVLP 46 hidraulikaolaj (Premium)"/>
         <text name="ads_canister_coolant" text="Hűtőfolyadék kanna"/>
         <text name="ads_canister_coolant_lizard" text="Hűtőfolyadék kanna (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Hűtőfolyadék kanna (Original)"/>
@@ -2080,6 +2094,7 @@
         <text name="ads_canister_pour_shared_hydraulic" text="Ennek a gépnek a hidraulikája váltóolajjal működik (közös kör) – UTTO-t használj"/>
         <text name="ads_canister_pour_already_max" text="A szint már a MAX-on van"/>
         <text name="ads_canister_pour_reached_max" text="A szint elérte a MAX-ot"/>
+        <text name="ads_canister_pour_overflow" text="Túltöltés: a felesleg kifolyik"/>
         <text name="ads_canister_pour_emptied" text="A kanna üres, és meg lett semmisítve"/>
         <text name="ads_canister_pour_engine_running" text="Állítsd le a motort utántöltés előtt"/>
         <text name="ads_barrel_load_action" text="Hordó felhelyezése a kocsira"/>
@@ -2448,6 +2463,7 @@
         <text name="ads_spec_hydraulic_protection" text="Hidraulika védelem: a parancs megszakadt a nyomáshatároló szelepen való tartás után. Csökkentse a terhet vagy adjon új parancsot."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Kritikus hidraulikaáram: a munkagép hajtása minimális munkasebességen jár. Növelje a motor fordulatszámát."/>
         <text name="ads_spec_overheat_transmission_message" text="Figyelem! A váltó túlmelegszik."/>
+        <text name="ads_spec_air_filter_missing_message" text="Nincs beszerelve légszűrő! A szűretlen levegő koptatja a motort!"/>
         <text name="ads_spec_this_month" text="Ebben a hónapban"/>
         <text name="ads_spec_never" text="Soha"/>
         <text name="ads_spec_op_hours_short" text="üó"/>
@@ -2686,7 +2702,7 @@
         <text name="ads_vehicle_toolbox" text="Szerszámláda"/>
         <text name="ads_vehicle_toolbox_title" text="Szerszámláda: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Elvesz: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="Berakás a járműbe (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="Berakás a jármű szerszámládájába (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Üres hely %d / %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s / %s"/>
         <text name="ads_vehicle_toolbox_full" text="A jármű szerszámládája tele van"/>
@@ -2696,6 +2712,96 @@
         <text name="ads_vehicle_toolbox_reserved" text="A doboz egy munkalaphoz van foglalva"/>
         <text name="ads_vehicle_toolbox_too_far" text="Menjen közelebb a járműhöz"/>
         <text name="ads_vehicle_toolbox_unavailable" text="A jármű szerszámládája nem érhető el"/>
+        <text name="ads_vs_title" text="Jármű beállítása"/>
+        <text name="ads_vs_radial" text="Jármű beállítása"/>
+        <text name="ads_vs_note" text="Az értékek ennek a modellnek minden gépére érvényesek ebben a mentésben. Ez egy beállítás, nem játékmechanika: egyszer használd a valószerűtlen adatok javítására."/>
+        <text name="ads_vs_warning_text" text="A jármű beállítása nem játékmechanika. Lehetővé teszi, hogy egy adminisztrátor egyszer kijavítsa egy modell szerkezeti adatait, amelyeket az ADS a katalógusából vett vagy becsült: évjárat, alkatrészek, sebességváltó, hidraulika, folyadéktérfogatok. A módosítások ingyenesek, a modell minden gépére érvényesek, és a mentéssel együtt tárolódnak. Csak akkor használd, ha az adatok egyértelműen valószerűtlenek."/>
+        <text name="ads_vs_button_close" text="Bezárás"/>
+        <text name="ads_vs_tab_general" text="Általános"/>
+        <text name="ads_vs_tab_engine" text="Motor"/>
+        <text name="ads_vs_tab_transmission" text="Erőátvitel és futómű"/>
+        <text name="ads_vs_tab_hydraulics" text="Hidraulika"/>
+        <text name="ads_vs_tab_electrical" text="Elektromos rendszer"/>
+        <text name="ads_vs_tab_pneumatics" text="Pneumatika"/>
+        <text name="ads_vs_tab_fluids" text="Folyadékok és szűrők"/>
+        <text name="ads_vs_tab_harvest" text="Betakarítás"/>
+        <text name="ads_vs_column_parameter" text="Paraméter"/>
+        <text name="ads_vs_column_value" text="Érték"/>
+        <text name="ads_vs_column_default" text="Alapértelmezett"/>
+        <text name="ads_vs_column_source" text="Forrás"/>
+        <text name="ads_vs_section_parameters" text="Paraméterek"/>
+        <text name="ads_vs_section_components" text="Alkatrészek (csak eltávolítás)"/>
+        <text name="ads_vs_source_player" text="Módosítva"/>
+        <text name="ads_vs_source_catalog" text="Katalógus"/>
+        <text name="ads_vs_source_xml" text="Mod XML"/>
+        <text name="ads_vs_source_game" text="Játék"/>
+        <text name="ads_vs_source_estimate" text="Becslés"/>
+        <text name="ads_vs_source_default" text="Alapértelmezett"/>
+        <text name="ads_vs_source_constraint" text="Nem lehetséges"/>
+        <text name="ads_vs_source_pending" text="Nincs alkalmazva"/>
+        <text name="ads_vs_result_ok" text="A beállítás alkalmazva."/>
+        <text name="ads_vs_result_noAccess" text="A jármű beállítását csak adminisztrátor módosíthatja."/>
+        <text name="ads_vs_result_noVehicle" text="A jármű nem érhető el."/>
+        <text name="ads_vs_result_engineRunning" text="Először állítsd le a motort."/>
+        <text name="ads_vs_result_unknownModel" text="A járműmodell nem azonosítható, ezért a beállítása nem menthető."/>
+        <text name="ads_vs_result_invalidValue" text="Néhány érték kívül esik a megengedett tartományon. Semmi sem változott."/>
+        <text name="ads_vs_result_modelInService" text="Ennek a modellnek egy gépe a műhelyben van. Várd meg a munka végét."/>
+        <text name="ads_vs_unit_lpm" text="l/perc"/>
+        <text name="ads_vs_unit_bar" text="bar"/>
+        <text name="ads_vs_unit_rpm" text="f/perc"/>
+        <text name="ads_vs_unit_kg" text="kg"/>
+        <text name="ads_vs_unit_l" text="l"/>
+        <text name="ads_vs_value_true" text="Igen"/>
+        <text name="ads_vs_value_false" text="Nem"/>
+        <text name="ads_vs_value_diesel" text="Dízel"/>
+        <text name="ads_vs_value_petrol" text="Benzin"/>
+        <text name="ads_vs_value_methane" text="Gáz"/>
+        <text name="ads_vs_value_electric" text="Elektromos"/>
+        <text name="ads_vs_value_unknown" text="Ismeretlen"/>
+        <text name="ads_vs_value_mechanical" text="Mechanikus"/>
+        <text name="ads_vs_value_electronic" text="Elektronikus"/>
+        <text name="ads_vs_value_direct" text="Közvetlen"/>
+        <text name="ads_vs_value_thermostatic" text="Viszkokuplung"/>
+        <text name="ads_vs_value_manual" text="Kézi"/>
+        <text name="ads_vs_value_manual_powershift" text="Kézi + powershift"/>
+        <text name="ads_vs_value_powershift" text="Powershift"/>
+        <text name="ads_vs_value_automatic" text="Automata"/>
+        <text name="ads_vs_value_variable" text="Fokozatmentes"/>
+        <text name="ads_vs_value_gear" text="Fogaskerekes (nyitott központ)"/>
+        <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_field_year" text="Gyártási év"/>
+        <text name="ads_vs_field_reliability" text="Megbízhatósági tényező"/>
+        <text name="ads_vs_field_maintainability" text="Javíthatósági tényező"/>
+        <text name="ads_vs_field_engine_turbocharger" text="Turbófeltöltő"/>
+        <text name="ads_vs_field_engine_electronicControl" text="Elektronikus motorvezérlés"/>
+        <text name="ads_vs_field_engine_fuelType" text="Üzemanyag (kipufogófüst)"/>
+        <text name="ads_vs_field_cooling_thermostatType" text="Termosztát"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="Ventilátorhajtás"/>
+        <text name="ads_vs_field_transmission_type" text="Sebességváltó típusa"/>
+        <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Hajtott első tengely"/>
+        <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hidraulika beépítve"/>
+        <text name="ads_vs_field_hydraulics_pumpType" text="Szivattyú típusa"/>
+        <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Szivattyú szállítása"/>
+        <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Biztonsági szelep nyomása"/>
+        <text name="ads_vs_field_hydraulics_ratedRpm" text="Motor névleges fordulatszáma"/>
+        <text name="ads_vs_field_hydraulics_sharedTransmissionCircuit" text="Hidraulika a váltóolajon"/>
+        <text name="ads_vs_field_hydraulics_powerSteering" text="Szervokormány"/>
+        <text name="ads_vs_field_hydraulics_separateSteeringPump" text="Külön kormányszivattyú"/>
+        <text name="ads_vs_field_hydraulics_steeringFlowLpm" text="Kormány átfolyása"/>
+        <text name="ads_vs_field_hydraulics_rearLiftCapacityKg" text="Hátsó függesztő emelőképessége"/>
+        <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Első függesztő emelőképessége"/>
+        <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Gém emelőképessége"/>
+        <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Gém átfolyása"/>
+        <text name="ads_vs_field_equipment_hasThreePointHitch" text="Hárompontos függesztő"/>
+        <text name="ads_vs_field_equipment_hasWorkEquipment" text="Saját munkaeszköz (gém)"/>
+        <text name="ads_vs_field_consumableGrades_battery" text="Akkumulátor mérete"/>
+        <text name="ads_vs_field_equipment_hasAirCompressor" text="Fedélzeti kompresszor"/>
+        <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Motorolaj mennyisége"/>
+        <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Váltóolaj mennyisége"/>
+        <text name="ads_vs_field_fluidCapacities_hydraulicOilLiters" text="Hidraulikaolaj mennyisége (külön tartály)"/>
+        <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Hűtőfolyadék mennyisége"/>
+        <text name="ads_vs_field_consumableGrades_airFilter" text="Légszűrő mérete"/>
+        <text name="ads_vs_field_capabilities_requiresBlowOut" text="A hűtőt ki kell fújni"/>
     </texts>
 </l10n>
 

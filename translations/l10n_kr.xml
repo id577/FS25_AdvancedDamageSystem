@@ -316,6 +316,9 @@
         <text name="ads_exhaustSmoke_tooltip" text="ADS 배기 연기를 켜거나 끕니다. 끄면 차량의 기본 배기 효과가 유지됩니다."/>
         <text name="ads_usedFluids_label" text="배출 유체 수거"/>
         <text name="ads_usedFluids_tooltip" text="메뉴에서 배출하거나 정비할 때 폐액을 자동으로 수거할지 설정합니다."/>
+        <text name="ads_puddleFadeSpeed_label" text="액체 얼룩 사라짐 속도"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="바닥의 오일 및 냉각수 얼룩이 사라지는 속도입니다. 기본 지속 시간은 표면에 따라 다르며 게임 시간 기준입니다: 콘크리트와 아스팔트에서는 오일이 며칠, 자갈과 잔디에서는 몇 시간 남고, 경작한 밭은 한 시간 안에 흡수합니다. 냉각수는 더 빨리 마릅니다. 마지막 옵션은 약 10초 만에 얼룩을 지웁니다."/>
+        <text name="ads_puddleFadeSpeed_instant" text="거의 즉시"/>
         <text name="ads_manualDrain_label" text="수동 유체 배출"/>
         <text name="ads_manualDrain_tooltip" text="배출 플러그로 유체를 빼고 수거 후 구입한 드럼을 재사용합니다. 끄면 메뉴에서 배출할 수 있고 판매점이 구입한 드럼을 가져갑니다."/>
         <text name="ads_smokeSettings_title" text="연기 설정"/>
@@ -502,7 +505,7 @@
         <text name="ads_ws_overview_critical" text="중요 권장 사항"/>
         <text name="ads_ws_overview_recommended" text="권장 작업"/>
         <text name="ads_ws_consumable_motor_oil" text="엔진오일"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="변속기 / 유압 오일"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="변속기 / 유압 오일 (UTTO)"/>
         <text name="ads_ws_consumable_coolant" text="냉각수"/>
         <text name="ads_ws_consumable_oil_filter" text="오일 필터"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="변속/유압 필터"/>
@@ -1531,9 +1534,9 @@
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="엔진 오일"/>
         <text name="ads_inspection_coolant" text="냉각수"/>
-        <text name="ads_inspection_hydraulic_fluid" text="유압유"/>
-        <text name="ads_inspection_hydraulic_oil" text="유압유 (HVLP)"/>
-        <text name="ads_inspection_transmission_fluid" text="변속기 오일"/>
+        <text name="ads_inspection_hydraulic_fluid" text="변속기/유압 오일 (UTTO)"/>
+        <text name="ads_inspection_hydraulic_oil" text="유압유 (HVLP 46)"/>
+        <text name="ads_inspection_transmission_fluid" text="변속기 오일 (UTTO)"/>
         <text name="ads_inspection_radiator" text="라디에이터"/>
         <text name="ads_inspection_air_duct" text="흡기 덕트"/>
         <text name="ads_inspection_air_filter" text="에어 필터"/>
@@ -1707,11 +1710,13 @@
         <text name="ads_service_point_drain_utto" text="UTTO 배출"/>
         <text name="ads_service_point_drain_transmission_oil" text="변속기 오일 배출"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="유압 오일 배출"/>
+        <text name="ads_service_point_close_drain" text="배출 플러그 다시 잠그기"/>
         <text name="ads_service_point_park_and_stop" text="차량을 세우고 엔진을 끄세요."/>
         <text name="ads_field_filter_remove" text="필터 풀기"/>
         <text name="ads_field_filter_install" text="필터 설치"/>
         <text name="ads_field_filter_remove_first" text="먼저 필터 플라이어로 필터를 분리해야 합니다"/>
-        <text name="ads_field_filter_wrong_vehicle" text="이 필터는 이 차량에 맞지 않습니다"/>
+        <text name="ads_field_filter_wrong_vehicle" text="이 필터는 이 차량에 맞지 않습니다"/>
+        <text name="ads_field_filter_removed_nearby" text="필터를 분리했습니다. 옆에 놓여 있습니다"/>
         <text name="ads_engine_start_missing_filter" text="엔진을 시동할 수 없습니다. 누락된 부품: %s."/>
         <text name="ads_service_point_unavailable" text="이 정비 지점은 더 이상 사용할 수 없습니다."/>
 
@@ -1892,6 +1897,9 @@
         <text name="ads_mobile_charger_function" text="바퀴 달린 배터리 충전기 및 시동 보조기"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="공구와 정비 용품을 보관할 수 있는 범용 슬롯 8개가 달린 휴대용 공구함"/>
+        <text name="ads_field_service_skid_name" text="ADS 이동식 정비 스테이션"/>
+        <text name="ads_field_service_skid_function" text="운송용 고정 지점이 있는 이동식 정비 스테이션"/>
+        <text name="ads_field_service_skid_locker_store" text="스테이션 보관함에 넣기 (%d/%d)"/>
         <text name="ads_tool_case_contents" text="구성"/>
         <text name="ads_tool_case_empty" text="빈 케이스"/>
         <text name="ads_tool_case_with_tools" text="공구 포함"/>
@@ -1918,7 +1926,7 @@
         <text name="ads_oil_gun_range_warning" text="호스가 너무 짧습니다! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="엔진오일 드럼"/>
         <text name="ads_barrel_pallet_utto_oil" text="UTTO 오일 드럼"/>
-        <text name="ads_barrel_pallet_hydraulic_oil" text="유압유 드럼"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="HVLP 46 유압유 드럼"/>
         <text name="ads_barrel_pallet_coolant" text="냉각수 드럼"/>
         <text name="ads_barrel_pallet_function" text="팔레트에 담긴 200 l 드럼의 정비 유체, 오일 분배 카트용"/>
         <text name="ads_barrel_pallet_used_oil" text="폐유 드럼"/>
@@ -1968,7 +1976,7 @@
         <text name="ads_shop_category_maintenance" text="차량 정비"/>
         <text name="ads_canister_motor_oil_30" text="엔진오일 캐니스터 (30 l)"/>
         <text name="ads_canister_utto_oil_30" text="UTTO 오일 캐니스터 (30 l)"/>
-        <text name="ads_canister_hydraulic_oil_30" text="유압유 캐니스터 (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="HVLP 46 유압유 캐니스터 (30 l)"/>
         <text name="ads_canister_coolant_30" text="냉각수 캐니스터 (30 l)"/>
         <text name="ads_canister_pallet_function" text="여러 개의 용기는 팔레트에 고정되어 배송됩니다. 하나씩 꺼내세요."/>
         <text name="ads_canister_function_30" text="30 l 캐니스터의 정비 유체"/>
@@ -1984,16 +1992,22 @@
         <text name="ads_canister_utto_oil_lizard" text="UTTO 오일 캐니스터 (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="UTTO 오일 캐니스터 (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="UTTO 오일 캐니스터 (Premium)"/>
-        <text name="ads_canister_hydraulic_oil" text="유압유 캐니스터"/>
-        <text name="ads_canister_hydraulic_oil_lizard" text="유압유 캐니스터 (Lizard)"/>
-        <text name="ads_canister_hydraulic_oil_original" text="유압유 캐니스터 (Original)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="유압유 캐니스터 (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="HVLP 46 유압유 캐니스터"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="HVLP 46 유압유 캐니스터 (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="HVLP 46 유압유 캐니스터 (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="HVLP 46 유압유 캐니스터 (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO 오일 드럼 (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="UTTO 오일 드럼 (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO 오일 드럼 (Premium)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="유압유 드럼 (Lizard)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_original" text="유압유 드럼 (Original)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="유압유 드럼 (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP 46 유압유 드럼 (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP 46 유압유 드럼 (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP 46 유압유 드럼 (Premium)"/>
+        <text name="ads_fillType_utto_oil_lizard" text="UTTO 오일 (Lizard)"/>
+        <text name="ads_fillType_utto_oil_original" text="UTTO 오일 (Original)"/>
+        <text name="ads_fillType_utto_oil_premium" text="UTTO 오일 (Premium)"/>
+        <text name="ads_fillType_hydraulic_oil_lizard" text="HVLP 46 유압유 (Lizard)"/>
+        <text name="ads_fillType_hydraulic_oil_original" text="HVLP 46 유압유 (Original)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="HVLP 46 유압유 (Premium)"/>
         <text name="ads_canister_coolant" text="냉각수 캐니스터"/>
         <text name="ads_canister_coolant_lizard" text="냉각수 캐니스터 (Lizard)"/>
         <text name="ads_canister_coolant_original" text="냉각수 캐니스터 (Original)"/>
@@ -2080,6 +2094,7 @@
         <text name="ads_canister_pour_shared_hydraulic" text="이 장비의 유압 장치는 변속기 오일을 사용합니다 (공용 회로) – UTTO를 사용하세요"/>
         <text name="ads_canister_pour_already_max" text="수준이 이미 MAX입니다"/>
         <text name="ads_canister_pour_reached_max" text="수준이 MAX에 도달했습니다"/>
+        <text name="ads_canister_pour_overflow" text="과충전: 넘친 양이 흘러내립니다"/>
         <text name="ads_canister_pour_emptied" text="캐니스터가 비어 폐기되었습니다"/>
         <text name="ads_canister_pour_engine_running" text="보충하기 전에 엔진을 정지하세요"/>
         <text name="ads_barrel_load_action" text="드럼을 카트에 올리기"/>
@@ -2448,6 +2463,7 @@
         <text name="ads_spec_hydraulic_protection" text="유압 보호: 릴리프 밸브에 걸린 상태가 지속되어 명령이 취소되었습니다. 하중을 줄이거나 새 명령을 내리세요."/>
         <text name="ads_spec_hydraulic_flow_critical" text="유압 유량 심각: 작업기 구동이 최소 작업 속도로 작동합니다. 엔진 회전수를 높이세요."/>
         <text name="ads_spec_overheat_transmission_message" text="경고! 변속기 과열 중."/>
+        <text name="ads_spec_air_filter_missing_message" text="에어 필터가 장착되지 않았습니다! 여과되지 않은 공기는 엔진을 마모시킵니다!"/>
         <text name="ads_spec_this_month" text="이번 달"/>
         <text name="ads_spec_never" text="기록 없음"/>
         <text name="ads_spec_op_hours_short" text="시간"/>
@@ -2686,7 +2702,7 @@
         <text name="ads_vehicle_toolbox" text="공구함"/>
         <text name="ads_vehicle_toolbox_title" text="공구함: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="꺼내기: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="차량에 넣기 (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="차량 공구함에 보관하기 (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="빈 칸 %d / %d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s / %s"/>
         <text name="ads_vehicle_toolbox_full" text="차량 공구함이 가득 찼습니다"/>
@@ -2696,6 +2712,96 @@
         <text name="ads_vehicle_toolbox_reserved" text="이 상자는 작업 지시에 예약되어 있습니다"/>
         <text name="ads_vehicle_toolbox_too_far" text="차량에 더 가까이 가세요"/>
         <text name="ads_vehicle_toolbox_unavailable" text="차량 공구함을 사용할 수 없습니다"/>
+        <text name="ads_vs_title" text="차량 설정"/>
+        <text name="ads_vs_radial" text="차량 설정"/>
+        <text name="ads_vs_note" text="값은 이 저장 게임에서 이 모델의 모든 기계에 적용됩니다. 이것은 게임 메커니즘이 아니라 설정입니다. 비현실적인 데이터를 한 번 바로잡는 데 사용하세요."/>
+        <text name="ads_vs_warning_text" text="차량 설정은 게임 메커니즘이 아닙니다. 관리자가 ADS가 카탈로그에서 가져오거나 추정한 모델의 구조 데이터(연식, 부품, 변속기, 유압, 유체 용량)를 한 번 바로잡을 수 있게 해 줍니다. 변경은 무료이며 해당 모델의 모든 기계에 적용되고 저장 게임에 함께 저장됩니다. 데이터가 명백히 비현실적일 때만 사용하세요."/>
+        <text name="ads_vs_button_close" text="닫기"/>
+        <text name="ads_vs_tab_general" text="일반"/>
+        <text name="ads_vs_tab_engine" text="엔진"/>
+        <text name="ads_vs_tab_transmission" text="변속기 및 섀시"/>
+        <text name="ads_vs_tab_hydraulics" text="유압"/>
+        <text name="ads_vs_tab_electrical" text="전기"/>
+        <text name="ads_vs_tab_pneumatics" text="공압"/>
+        <text name="ads_vs_tab_fluids" text="유체 및 필터"/>
+        <text name="ads_vs_tab_harvest" text="수확"/>
+        <text name="ads_vs_column_parameter" text="항목"/>
+        <text name="ads_vs_column_value" text="값"/>
+        <text name="ads_vs_column_default" text="기본값"/>
+        <text name="ads_vs_column_source" text="출처"/>
+        <text name="ads_vs_section_parameters" text="항목"/>
+        <text name="ads_vs_section_components" text="부품 (제거만 가능)"/>
+        <text name="ads_vs_source_player" text="변경됨"/>
+        <text name="ads_vs_source_catalog" text="카탈로그"/>
+        <text name="ads_vs_source_xml" text="모드 XML"/>
+        <text name="ads_vs_source_game" text="게임"/>
+        <text name="ads_vs_source_estimate" text="추정"/>
+        <text name="ads_vs_source_default" text="기본값"/>
+        <text name="ads_vs_source_constraint" text="불가"/>
+        <text name="ads_vs_source_pending" text="적용 안 됨"/>
+        <text name="ads_vs_result_ok" text="설정이 적용되었습니다."/>
+        <text name="ads_vs_result_noAccess" text="관리자만 차량 설정을 변경할 수 있습니다."/>
+        <text name="ads_vs_result_noVehicle" text="차량을 사용할 수 없습니다."/>
+        <text name="ads_vs_result_engineRunning" text="먼저 엔진을 끄세요."/>
+        <text name="ads_vs_result_unknownModel" text="이 차량 모델을 식별할 수 없어 설정을 저장할 수 없습니다."/>
+        <text name="ads_vs_result_invalidValue" text="일부 값이 허용 범위를 벗어났습니다. 아무것도 변경되지 않았습니다."/>
+        <text name="ads_vs_result_modelInService" text="이 모델의 기계가 정비소에 있습니다. 작업이 끝날 때까지 기다리세요."/>
+        <text name="ads_vs_unit_lpm" text="L/분"/>
+        <text name="ads_vs_unit_bar" text="bar"/>
+        <text name="ads_vs_unit_rpm" text="rpm"/>
+        <text name="ads_vs_unit_kg" text="kg"/>
+        <text name="ads_vs_unit_l" text="L"/>
+        <text name="ads_vs_value_true" text="예"/>
+        <text name="ads_vs_value_false" text="아니요"/>
+        <text name="ads_vs_value_diesel" text="디젤"/>
+        <text name="ads_vs_value_petrol" text="가솔린"/>
+        <text name="ads_vs_value_methane" text="가스"/>
+        <text name="ads_vs_value_electric" text="전기"/>
+        <text name="ads_vs_value_unknown" text="알 수 없음"/>
+        <text name="ads_vs_value_mechanical" text="기계식"/>
+        <text name="ads_vs_value_electronic" text="전자식"/>
+        <text name="ads_vs_value_direct" text="직결"/>
+        <text name="ads_vs_value_thermostatic" text="점성 클러치"/>
+        <text name="ads_vs_value_manual" text="수동"/>
+        <text name="ads_vs_value_manual_powershift" text="수동 + 파워시프트"/>
+        <text name="ads_vs_value_powershift" text="파워시프트"/>
+        <text name="ads_vs_value_automatic" text="자동"/>
+        <text name="ads_vs_value_variable" text="무단변속"/>
+        <text name="ads_vs_value_gear" text="기어식 (오픈 센터)"/>
+        <text name="ads_vs_value_loadSensing" text="로드 센싱"/>
+        <text name="ads_vs_field_year" text="제조 연도"/>
+        <text name="ads_vs_field_reliability" text="신뢰성 계수"/>
+        <text name="ads_vs_field_maintainability" text="정비성 계수"/>
+        <text name="ads_vs_field_engine_turbocharger" text="터보차저"/>
+        <text name="ads_vs_field_engine_electronicControl" text="전자식 엔진 제어"/>
+        <text name="ads_vs_field_engine_fuelType" text="연료 (배기 연기)"/>
+        <text name="ads_vs_field_cooling_thermostatType" text="서모스탯"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="냉각 팬 구동"/>
+        <text name="ads_vs_field_transmission_type" text="변속기 유형"/>
+        <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="전륜 구동 차축"/>
+        <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="유압 장착"/>
+        <text name="ads_vs_field_hydraulics_pumpType" text="펌프 유형"/>
+        <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="펌프 유량"/>
+        <text name="ads_vs_field_hydraulics_reliefPressureBar" text="릴리프 밸브 압력"/>
+        <text name="ads_vs_field_hydraulics_ratedRpm" text="엔진 정격 회전수"/>
+        <text name="ads_vs_field_hydraulics_sharedTransmissionCircuit" text="유압이 변속기 오일 공유"/>
+        <text name="ads_vs_field_hydraulics_powerSteering" text="파워 스티어링"/>
+        <text name="ads_vs_field_hydraulics_separateSteeringPump" text="별도 조향 펌프"/>
+        <text name="ads_vs_field_hydraulics_steeringFlowLpm" text="조향 유량"/>
+        <text name="ads_vs_field_hydraulics_rearLiftCapacityKg" text="후방 히치 인양 능력"/>
+        <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="전방 히치 인양 능력"/>
+        <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="붐 인양 능력"/>
+        <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="붐 유량"/>
+        <text name="ads_vs_field_equipment_hasThreePointHitch" text="3점 히치"/>
+        <text name="ads_vs_field_equipment_hasWorkEquipment" text="자체 작업 장비 (붐)"/>
+        <text name="ads_vs_field_consumableGrades_battery" text="배터리 크기"/>
+        <text name="ads_vs_field_equipment_hasAirCompressor" text="탑재 압축기"/>
+        <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="엔진 오일 용량"/>
+        <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="변속기 오일 용량"/>
+        <text name="ads_vs_field_fluidCapacities_hydraulicOilLiters" text="유압 오일 용량 (별도 탱크)"/>
+        <text name="ads_vs_field_fluidCapacities_coolantLiters" text="냉각수 용량"/>
+        <text name="ads_vs_field_consumableGrades_airFilter" text="에어 필터 크기"/>
+        <text name="ads_vs_field_capabilities_requiresBlowOut" text="라디에이터 블로잉 필요"/>
     </texts>
 </l10n>
 

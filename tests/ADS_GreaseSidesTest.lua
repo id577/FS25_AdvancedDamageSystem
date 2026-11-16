@@ -270,11 +270,12 @@ assert(not legacy:applyGreaseServer(tractor, FRONT, nil))
 assert(near(tractorConsumables.chassisLubrication.level, levelBeforeLegacyStroke),
   "retired tool cannot change lubrication before deletion")
 
--- out of reach
+-- out of reach: the point itself decides
 tractorConsumables.chassisLubrication.level = 0.2
-tractor.getDistanceToNode = function() return 10 end
+local pointReach = ADS_ServicePoints.isLubricationPointWithinReach
+ADS_ServicePoints.isLubricationPointWithinReach = function() return false end
 assert(not gun:applyGreaseServer(tractor, FRONT, nil))
-tractor.getDistanceToNode = function() return 2 end
+ADS_ServicePoints.isLubricationPointWithinReach = pointReach
 
 -- stream: counter and level are written and read symmetrically; a new count
 -- is one stroke on the remote client
@@ -308,5 +309,12 @@ assert(tractorConsumables.chassisLubrication.level == 1 and tractorConsumables.c
 assert(C.lubricatePoint(tractor, "chassisLubrication", nil))
 assert(tractorConsumables.chassisLubrication.greaseShares.ORIGINAL == 1 and tractorConsumables.chassisLubrication.tier == "ORIGINAL")
 assert(C.lubricatePoint(tractor, "chassisLubrication", "LIZARD") and tractorConsumables.chassisLubrication.tier == "LIZARD")
+
+-- far from the cab door (Enterable returns math.huge outside interactionRadius,
+-- e.g. a ROPA Tiger front axle): a point within reach still takes grease
+tractorConsumables.chassisLubrication.level = 0.2
+tractor.getDistanceToNode = function() return math.huge end
+assert(gun:applyGreaseServer(tractor, FRONT, nil), "door distance must not block a reachable point")
+assert(tractorConsumables.chassisLubrication.level > 0.2)
 
 print("ADS_GreaseSidesTest: PASS")

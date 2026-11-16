@@ -413,6 +413,10 @@ function M.installToolBoxColorHooks()
                     and g_currentMission:getNodeObject(node) or nil
                 if ADS_MobileCharger.getIsConnected(object) then return false end
                 if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.getIsMoving(object) then return false end
+                -- An open (or opening/closing) tool case stays on the ground, super strength included.
+                if ADS_ToolCase ~= nil and ADS_ToolCase.blocksPickup ~= nil and ADS_ToolCase.blocksPickup(object) then
+                    return false
+                end
                 return superFunc(hands, node)
             end)
     end
@@ -2300,10 +2304,13 @@ local function getPlayerWorldPosition(player)
     return nil
 end
 
+-- Reach is measured to the lubrication point itself (isLubricationPointWithinReach).
+-- Vehicle.getDistanceToNode is not a physical distance: Enterable returns the distance
+-- to the cab door only inside its interactionRadius, and math.huge otherwise (and for
+-- every non-enterable vehicle), so a point far from the door on a big machine
+-- (ROPA Tiger front axle) was refused although the player stood right at it.
 local function isGreaseVehicleInReach(vehicle, player)
     return vehicle ~= nil and not vehicle.isDeleted and player ~= nil and player.rootNode ~= nil
-        and vehicle.getDistanceToNode ~= nil
-        and vehicle:getDistanceToNode(player.rootNode) <= getGreaseSetting("GREASE_MAX_VEHICLE_DISTANCE", 6.0)
 end
 
 --- Server: the player behind a request, or nil when it does not carry the tool.

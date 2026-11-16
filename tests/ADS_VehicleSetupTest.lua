@@ -1,0 +1,309 @@
+-- Vehicle setup: player layer precedence and constraints, defaults vs effective
+-- values, runtime component reconciliation, request rules, savegame and stream symmetry.
+-- Run: python tests/run_tests.py ADS_VehicleSetupTest.lua
+local checks = 0
+local function equal(actual, expected, label)
+    checks = checks + 1
+    assert(actual == expected, label .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
+end
+local function contains(values, value)
+    for _, candidate in ipairs(values) do if candidate == value then return true end end
+    return false
+end
+math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
+source = dofile
+addModEventListener = function() end
+addConsoleCommand = function() end
+g_currentModDirectory = ""
+g_currentModName = "FS25_AdvancedDamageSystem"
+g_modsDirectory = "C:/Mods/"
+g_baseDirectory = "C:/Game/"
+FillType = {ELECTRICCHARGE = 777, DIESEL = 1, METHANE = 2, DEF = 3, PETROL = 4, GASOLINE = 5}
+VehicleMotor = {TRANSMISSION_TYPE = {POWERSHIFT = 1}}
+AttacherJoints = {JOINTTYPE_IMPLEMENT = 1}
+Logging = {warning = function() end}
+g_brandManager = {getBrandByIndex = function() return {name = "LIZARD"} end}
+
+-- In-memory XML files for the savegame round trip.
+local files = {}
+local function newXml(data)
+    local xml = {data = data}
+    function xml:hasProperty(path)
+        for key in pairs(self.data) do
+            if key == path or key:sub(1, #path + 1) == path .. "." or key:sub(1, #path + 1) == path .. "#" then
+                return true
+            end
+        end
+        return false
+    end
+    function xml:getString(path) return self.data[path] end
+    function xml:getBool(path) return self.data[path] end
+    function xml:getFloat(path) return self.data[path] end
+    function xml:setString(path, value) self.data[path] = value end
+    xml.setBool, xml.setFloat, xml.setInt = xml.setString, xml.setString, xml.setString
+    function xml:save() end
+    function xml:delete() end
+    return xml
+end
+XMLFile = {
+    create = function(_, path) files[path] = {}; return newXml(files[path]) end,
+    loadIfExists = function(_, path) return files[path] ~= nil and newXml(files[path]) or nil end
+}
+fileExists = function(path) return files[path] ~= nil end
+
+local isServerMission = true
+local missionVehicles = {}
+g_currentMission = {time = 0, missionInfo = {savegameDirectory = "C:/save1"},
+    getIsServer = function() return isServerMission end,
+    vehicleSystem = {vehicles = missionVehicles}}
+
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_Specialization.lua")
+local P, S = ADS_VehicleProfile, ADS_VehicleSetup
+local items = {}
+g_storeManager = {getItemByXMLFilename = function(_, filename) return items[filename] end}
+local key = "basegame:data/vehicles/test/fixture.xml"
+ADS_VehicleCatalog.vehicles = {[key] = {features = {year = 2010, hydraulics = {pumpFlowLpm = 110}}}}
+ADS_Main = {vehicles = {}}
+
+local nextId = 0
+local function makeVehicle(extra)
+    local motor = {peakMotorPower = 180 / 1.36, forwardGears = {{ratio = 1}}}
+    nextId = nextId + 1
+    local vehicle = {
+        uniqueId = "vehicle" .. nextId,
+        configFileName = "data/vehicles/test/fixture.xml", configurations = {motor = 1, design = 1},
+        type = {name = "tractor"}, spec_AdvancedDamageSystem = {},
+        spec_motorized = {}, spec_wheels = {wheels = {{}}},
+        spec_attacherJoints = {attacherJoints = {{jointType = 1}}},
+        getMotor = function() return motor end,
+        getName = function() return "Setup fixture" end,
+        getFullName = function() return "Setup fixture" end,
+        getBrand = function() return 1 end,
+        getTotalMass = function() return 8 end,
+        getOperatingTime = function() return 0 end,
+        getIsMotorStarted = function(self) return self.motorStarted == true end,
+        isServer = false
+    }
+    for field, value in pairs(extra or {}) do vehicle[field] = value end
+    items[vehicle.configFileName] = {categoryName = "tractorsM", specs = {
+        year = 2005, weight = 8000, power = 180, transmission = {"Manual"}
+    }}
+    P.initializeState(vehicle)
+    AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
+    P.finalizeLoadedState(vehicle)
+    missionVehicles[#missionVehicles + 1] = vehicle
+    return vehicle
+end
+local function spec(vehicle) return vehicle.spec_AdvancedDamageSystem end
+local function profile(vehicle) return spec(vehicle).vehicleProfile end
+local function componentIds(vehicle)
+    local ids = {}
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do ids[#ids + 1] = definition.id end
+    return ids
+end
+local function stateByPath(states, path)
+    for _, state in ipairs(states) do if state.path == path then return state end end
+    return nil
+end
+
+-- The store loads lazily on the server and starts empty.
+local vehicle = makeVehicle()
+equal(S.getOverrides(key), nil, "no player values without a file")
+equal(spec(vehicle).year, 2010, "catalog year")
+equal(P.getTransmissionType(vehicle), "manual", "game transmission")
+
+-- Validation: editable paths, profile rules and window ranges.
+equal(S.isValidValue("year", 1995), true, "valid year")
+equal(S.isValidValue("year", 1995.5), false, "integer year")
+equal(S.isValidValue("year", 1800), false, "year range")
+equal(S.isValidValue("transmission.type", "variable"), true, "enum value")
+equal(S.isValidValue("transmission.type", "magic"), false, "unknown enum value")
+equal(S.isValidValue("hydraulics.pumpFlowLpm", 2), false, "pump flow below the window range")
+equal(S.isValidValue("servicePoints.motorOilDrain", {0, 0, 0}), false, "service points are not editable")
+equal(S.isValidValue("components.thermostat", false), true, "component presence")
+equal(S.isValidValue("components.noSuchPart", false), false, "unknown component")
+
+-- The player layer wins over catalog, game data and estimates, per model.
+local other = makeVehicle()
+S.applyModelValues(key, {year = 1995, ["transmission.type"] = "variable", ["hydraulics.pumpFlowLpm"] = 95,
+    ["consumableGrades.battery"] = "L", bogus = 1})
+equal(S.getOverrides(key).bogus, nil, "invalid entries are not stored")
+for _, machine in ipairs({vehicle, other}) do
+    equal(spec(machine).year, 1995, "player year on every machine of the model")
+    equal(profile(machine).catalogSources.year, P.PLAYER_SOURCE, "player source")
+    equal(P.getTransmissionType(machine), "variable", "player transmission")
+    equal(spec(machine).consumableGrades.battery, "L", "player battery grade")
+    local pump = ADS_Hydraulic.resolvePump(machine)
+    equal(pump.maxFlow, 95, "player pump flow over catalog")
+    equal(pump.sources.maxFlow, P.PLAYER_SOURCE, "pump flow source")
+end
+
+-- Window data: defaults without the player layer, effective values with it.
+local states, statesKey = S.getFieldStates(vehicle)
+equal(statesKey, key, "field states of the model")
+local year = stateByPath(states, "year")
+equal(year.value, 1995, "effective year")
+equal(year.defaultValue, 2010, "default year from catalog")
+equal(year.defaultSource, "catalog:vehicle", "default year source")
+equal(year.playerValue, 1995, "player value marked")
+local transmission = stateByPath(states, "transmission.type")
+equal(transmission.defaultValue, "manual", "default transmission from game data")
+equal(transmission.value, "variable", "effective transmission")
+local flow = stateByPath(states, "hydraulics.pumpFlowLpm")
+equal(flow.defaultValue, 110, "default pump flow from catalog")
+equal(flow.value, 95, "effective pump flow")
+equal(stateByPath(states, "hydraulics.ratedRpm").defaultSource, "estimate", "estimated field source")
+equal(stateByPath(states, "components.thermostat").value, true, "installed part listed")
+equal(stateByPath(states, "components.thermostat").tab, "engine", "part on its system tab")
+equal(stateByPath(states, "components.cvtVariator"), nil, "incompatible parts are not offered")
+equal(spec(vehicle).year, 1995, "field states leave the player values resolved")
+equal(profile(vehicle).playerLayerSuppressed, nil, "suppression cleared")
+for _, state in ipairs(states) do
+    equal(type(state.tab), "string", "tab of " .. state.path)
+    if state.kind == "number" then equal(type(state.defaultValue), "number", "numeric default of " .. state.path) end
+end
+
+-- Hardware constraints apply to player values like to the catalog.
+S.applyModelValues(key, {["components.cvtVariator"] = true})
+equal(contains(componentIds(vehicle), "cvtVariator"), false, "player cannot force an incompatible part")
+
+-- Removing and restoring a part on the server keeps the other parts and
+-- gives a returning part the machine's condition.
+local server = makeVehicle({isServer = true})
+ADS_Main.vehicles[server.uniqueId] = server
+S.applyModelValues(key, nil)
+ADS_Components.initializeState(server)
+ADS_Components.finalizeLoadedState(server)
+for _, state in pairs(spec(server).components) do state.resource = 0.6 end
+equal(spec(server).components.thermostat ~= nil, true, "thermostat installed")
+S.applyModelValues(key, {["components.thermostat"] = false})
+equal(spec(server).components.thermostat, nil, "removed part leaves the server state")
+equal(contains(componentIds(vehicle), "thermostat"), false, "client profile follows")
+S.applyModelValues(key, {})
+local returned = spec(server).components.thermostat
+equal(returned ~= nil, true, "restored part is installed again")
+equal(math.abs(returned.resource - ADS_Components.getConditionLevel(server)) < 1e-6, true,
+    "restored part starts at the machine condition")
+equal(S.getOverrides(key), nil, "restore defaults clears the model")
+equal(spec(vehicle).year, 2010, "defaults resolved again")
+
+-- Separate hydraulics take over the UTTO's oil and filter; the battery keeps
+-- its state of charge on the new capacity; levels stay shares.
+ADS_Consumables.initializeState(server)
+ADS_Electrical.initializeState(server)
+ADS_Consumables.finalizeLoadedState(server)
+local consumables = spec(server).consumables
+equal(ADS_Hydraulic.hasSeparateCircuit(server), false, "tractor shares the transmission oil")
+consumables.transmissionHydraulicOil.level, consumables.transmissionHydraulicOil.quality = 0.83, 0.61
+consumables.transmissionHydraulicOil.tier = "BUDGET"
+consumables.transmissionHydraulicOilFilter.clogging = 0.37
+consumables.hydraulicOil.level, consumables.hydraulicOil.quality = 1, 1
+consumables.motorOil.level = 0.7
+spec(server).batterySoc = 0.55
+ADS_Electrical.rescaleBatteryChargeFromSoc(server)
+local smallAh = spec(server).batteryCapacityAh
+local smallCharge = spec(server).batteryChargeAh
+S.applyModelValues(key, {["hydraulics.sharedTransmissionCircuit"] = false, ["consumableGrades.battery"] = "L",
+    ["fluidCapacities.motorOilLiters"] = 30})
+equal(ADS_Hydraulic.hasSeparateCircuit(server), true, "player separates the circuit")
+equal(ADS_Consumables.getHydraulicOilKey(server), "hydraulicOil", "hydraulics use their own oil")
+equal(consumables.hydraulicOil.level, 0.83, "hydraulic oil level carried over")
+equal(consumables.hydraulicOil.quality, 0.61, "hydraulic oil quality carried over")
+equal(consumables.hydraulicOil.tier, "BUDGET", "hydraulic oil tier carried over")
+equal(consumables.hydraulicOilFilter.clogging, 0.37, "hydraulic filter carried over")
+equal(consumables.transmissionHydraulicOil.level, 0.83, "UTTO unchanged")
+equal(spec(server).batteryCapacityAh > smallAh, true, "larger battery")
+equal(spec(server).batterySoc, 0.55, "state of charge kept")
+equal(spec(server).batteryChargeAh > smallCharge, true, "charge follows the capacity")
+equal(spec(server).fluidCapacities.motorOilLiters, 30, "player capacity")
+equal(consumables.motorOil.level, 0.7, "level stays a share of the capacity")
+consumables.hydraulicOil.quality = 0.9
+S.applyModelValues(key, {["hydraulics.sharedTransmissionCircuit"] = false, ["consumableGrades.battery"] = "L"})
+equal(consumables.hydraulicOil.quality, 0.9, "separate oil not copied again while it stays separate")
+S.applyModelValues(key, {})
+equal(ADS_Hydraulic.hasSeparateCircuit(server), false, "shared again")
+equal(consumables.transmissionHydraulicOil.quality, 0.61, "UTTO untouched when sharing again")
+
+-- Requests: admin only, engine off, model from the vehicle.
+local broadcasts = {}
+ADS_VehicleSetupEvent = {broadcastModel = function(model, values) broadcasts[#broadcasts + 1] = {model, values} end}
+equal(S.handleRequest(vehicle, {year = 2001}, false), S.RESULTS.NO_ACCESS, "non-admin refused")
+vehicle.motorStarted = true
+equal(S.handleRequest(vehicle, {year = 2001}, true), S.RESULTS.ENGINE_RUNNING, "running engine refused")
+vehicle.motorStarted = false
+equal(S.handleRequest(vehicle, {year = 1800}, true), S.RESULTS.INVALID_VALUE, "invalid value refused")
+equal(S.handleRequest(nil, {year = 2001}, true), S.RESULTS.NO_VEHICLE, "missing vehicle refused")
+server.isUnderService = function() return true end
+equal(S.handleRequest(vehicle, {year = 2001}, true), S.RESULTS.MODEL_IN_SERVICE, "machine of the model in service")
+server.isUnderService = function() return false end
+equal(#broadcasts, 0, "nothing broadcast for refused requests")
+equal(S.handleRequest(vehicle, {year = 2001, ["engine.turbocharger"] = false}, true), S.RESULTS.OK, "admin request")
+equal(#broadcasts, 1, "applied model broadcast")
+equal(broadcasts[1][1], key, "broadcast model key")
+equal(broadcasts[1][2].year, 2001, "broadcast values")
+equal(spec(other).year, 2001, "server machines follow")
+equal(S.requestValue(vehicle, "year", nil), S.RESULTS.OK, "host request of one value")
+equal(S.getOverrides(key).year, nil, "single value cleared")
+equal(S.getOverrides(key)["engine.turbocharger"], false, "other values kept")
+
+-- Savegame round trip; another mission reloads from its own file.
+S.applyModelValues(key, {year = 1999, ["hydraulics.reliefPressureBar"] = 190,
+    ["engine.fuelType"] = "petrol", ["components.thermostat"] = false})
+S.applyModelValues("fs25_mod:vehicles/other.xml", {["consumableGrades.airFilter"] = "S"})
+equal(S.saveToXMLFile(), true, "saved")
+g_currentMission = {time = 0, missionInfo = {savegameDirectory = "C:/save1"},
+    getIsServer = function() return true end, vehicleSystem = {vehicles = {}}}
+local loaded = S.getOverrides(key)
+equal(loaded.year, 1999, "loaded number")
+equal(loaded["hydraulics.reliefPressureBar"], 190, "loaded hydraulic value")
+equal(loaded["engine.fuelType"], "petrol", "loaded string")
+equal(loaded["components.thermostat"], false, "loaded component presence")
+equal(S.getOverrides("fs25_mod:vehicles/other.xml")["consumableGrades.airFilter"], "S", "models not in the mission kept")
+g_currentMission = {time = 0, missionInfo = {savegameDirectory = "C:/save2"},
+    getIsServer = function() return true end, vehicleSystem = {vehicles = {}}}
+equal(S.getOverrides(key), nil, "another savegame starts empty")
+g_currentMission = {time = 0, missionInfo = {savegameDirectory = "C:/save1"},
+    getIsServer = function() return false end, vehicleSystem = {vehicles = {}}}
+equal(S.getOverrides(key), nil, "clients never read the file")
+
+-- Stream symmetry of every event kind.
+local stream = {}
+local function push(value) stream[#stream + 1] = value end
+local function pop() return table.remove(stream, 1) end
+streamWriteUIntN, streamReadUIntN = function(_, value) push(value) end, function() return pop() end
+streamWriteString, streamReadString = streamWriteUIntN, streamReadUIntN
+streamWriteBool, streamReadBool = streamWriteUIntN, streamReadUIntN
+streamWriteFloat32, streamReadFloat32 = streamWriteUIntN, streamReadUIntN
+NetworkUtil = {writeNodeObject = function(_, object) push(object) end, readNodeObject = function() return pop() end}
+Class = function() return {} end
+InitEventClass = function() end
+Event = {new = function() return {} end}
+ADS_VehicleSetupEvent = nil
+dofile("scripts/events/ADS_VehicleSetupEvent.lua")
+local E = ADS_VehicleSetupEvent
+setmetatable(E, nil)
+local function roundTrip(event)
+    stream = {}
+    E.writeStream(event, 1)
+    local copy = {}
+    copy.run = function() end
+    E.readStream(setmetatable(copy, {__index = E}), 1, {})
+    equal(#stream, 0, "stream fully read")
+    return copy
+end
+local values = {year = 1999, ["engine.turbocharger"] = true, ["transmission.type"] = "powershift"}
+local request = roundTrip(E.newRequest(vehicle, values))
+equal(request.kind, E.KINDS.REQUEST, "request kind")
+equal(request.vehicle, vehicle, "request vehicle")
+equal(request.values.year, 1999, "request number")
+equal(request.values["engine.turbocharger"], true, "request boolean")
+equal(request.values["transmission.type"], "powershift", "request string")
+local model = roundTrip(E.newModel(key, values))
+equal(model.key, key, "model key")
+equal(model.values["transmission.type"], "powershift", "model values")
+equal(next(roundTrip(E.newModel(key, nil)).values), nil, "empty model clears")
+equal(roundTrip(E.newResult(S.RESULTS.ENGINE_RUNNING)).result, S.RESULTS.ENGINE_RUNNING, "result")
+
+print("ADS_VehicleSetupTest: PASS (" .. checks .. " checks)")

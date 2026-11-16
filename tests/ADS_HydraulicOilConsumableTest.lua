@@ -261,4 +261,61 @@ end
 equal(M.getConsumableState(client, "hydraulicOilFilter").tier, M.getConsumableState(old, "hydraulicOilFilter").tier,
     "a missing filter still carries its quality tier")
 
+-- ----------------------------------------------------------
+--                        OVERFILL
+-- ----------------------------------------------------------
+
+-- The excess leaves with the work of the hydraulics; the aerated oil lubricates worse.
+do
+    local overfill = C.HVLP_OIL_OVERFILL
+    local working, idle = makeVehicle(true), makeVehicle(true)
+    working.pressure, idle.pressure = 1.0, 0.0
+    local ceiling = M.getFluidLevelCeiling("hydraulicOil")
+    working.spec_AdvancedDamageSystem.consumables.hydraulicOil.level = ceiling
+    idle.spec_AdvancedDamageSystem.consumables.hydraulicOil.level = ceiling
+    M.updateHydraulicConsumables(working, 1)
+    near(working.spec_AdvancedDamageSystem.hydraulicLubricationLevel, 1 - overfill.LUBRICATION_LOSS, 0.01,
+        "a full overfill lowers the hydraulic lubrication")
+    local stepMs, elapsedMs = 60 * 1000, 0
+    while working.spec_AdvancedDamageSystem.consumables.hydraulicOil.level > 1.10 and elapsedMs < 10 * 3600 * 1000 do
+        M.updateHydraulicConsumables(working, stepMs)
+        M.updateHydraulicConsumables(idle, stepMs)
+        elapsedMs = elapsedMs + stepMs
+    end
+    near(elapsedMs / 3600000, 0.5, 0.15, "full work pressure throws the excess out to 1.10 in about 30 min")
+    check(idle.spec_AdvancedDamageSystem.consumables.hydraulicOil.level > ceiling - 0.01,
+        "without hydraulic work the excess stays")
+    working.spec_AdvancedDamageSystem.consumables.hydraulicOil.level = 1.04
+    working.spec_AdvancedDamageSystem.consumables.hydraulicOil.quality = 1.0
+    M.updateHydraulicConsumables(working, 1)
+    near(working.spec_AdvancedDamageSystem.hydraulicLubricationLevel, 1.0, 0.0001, "a level just above MAX has no effect")
+end
+
+-- Shared circuit: the UTTO overfill brings the hydraulic set too - the cylinders'
+-- return flow throws out more of the excess while the hydraulics work.
+do
+    local function hoursTo110(pressure)
+        local vehicle = makeVehicle(false)
+        vehicle.pressure = pressure
+        local oil = vehicle.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil
+        oil.level = M.getFluidLevelCeiling("transmissionHydraulicOil")
+        local stepMs, elapsedMs = 60 * 1000, 0
+        while oil.level > 1.10 and elapsedMs < 20 * 3600 * 1000 do
+            M.updateTransmissionHydraulicConsumables(vehicle, stepMs)
+            elapsedMs = elapsedMs + stepMs
+        end
+        return elapsedMs / 3600000, vehicle
+    end
+    local idleHours, idle = hoursTo110(0)
+    local workHours = hoursTo110(1)
+    check(workHours < idleHours * 0.5, "hydraulic work throws the shared excess out faster")
+    near(idleHours, 3.0, 0.6, "without hydraulic work the transmission expulsion alone remains")
+    local oil = idle.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil
+    oil.level, oil.quality = M.getFluidLevelCeiling("transmissionHydraulicOil"), 1.0
+    M.updateTransmissionHydraulicConsumables(idle, 1)
+    near(idle.spec_AdvancedDamageSystem.transmissionHydraulicLubricationLevel,
+        1 - math.max(ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.LUBRICATION_LOSS, C.HVLP_OIL_OVERFILL.LUBRICATION_LOSS),
+        0.01, "the shared oil loses the larger lubrication share")
+end
+
 print(string.format("ADS_HydraulicOilConsumableTest: PASS (%d checks)", checks))

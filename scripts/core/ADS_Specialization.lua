@@ -679,6 +679,7 @@ source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Hydraulic.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_VehicleSetup.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_PartsShop.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_DealerWorkshop.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_MobileWorkshop.lua")
@@ -884,6 +885,7 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     ADS_Maintenance.writeLogStream(self, streamId)
 
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.acceleratorPedalLimit, 1.0, 0.0, 1.0))
+    ADS_VehiclePerformance.writeCruiseControlStream(self, streamId)
 end
 
 function AdvancedDamageSystem:onReadStream(streamId, connection)
@@ -910,8 +912,10 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     ADS_Consumables.refreshDerivedOilState(self)
 
     spec.acceleratorPedalLimit = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    local cruiseSpeed, cruiseSpeedReverse = ADS_VehiclePerformance.readCruiseControlStream(self, streamId)
 
     self:reconcileEffectLifecycle()
+    ADS_VehiclePerformance.restoreStreamedCruiseControlSpeed(self, cruiseSpeed, cruiseSpeedReverse)
 end
 
 function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMask)
@@ -1262,6 +1266,9 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
     if not self.isClient then
         return
     end
+    if ADS_FieldServiceSkid ~= nil then
+        ADS_FieldServiceSkid.registerDriverAction(self, isActiveForInputIgnoreSelection)
+    end
 
     local spec = self.spec_AdvancedDamageSystem
     local motorizedSpec = self.spec_motorized
@@ -1581,6 +1588,13 @@ local function syncBlinkingWarning(vehicle, dt)
                     candidateMessage = effectData.metadata.message
                 end
         end
+    end
+
+    -- A running engine without its air filter: warned like a critical breakdown, after them.
+    if candidateMessage == nil and isMotorStarted and isActiveForInput and not isUnderService
+        and ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
+        and not ADS_Consumables.isConsumableInstalled(vehicle, "airFilter") then
+        candidateMessage = 'ads_spec_air_filter_missing_message'
     end
 
     if candidateMessage ~= nil

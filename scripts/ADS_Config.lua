@@ -112,6 +112,10 @@ ADS_Config = {
         FINDING_SIDE_STEP = 0.30, -- m, then sideways (in the anchor's frame) if up/down is not enough
         RATCHET = {
             DURATION_MS = 3600,
+            -- Screwing an open drain plug back in stops the drain part-way: the
+            -- first CLOSE_STROKES strokes of the clip at normal speed
+            -- (ADS_Config.getRatchetCloseDurationMs: reach in, strokes, return).
+            CLOSE_STROKES = 1,
             RAISE_MS = 160,
             RETURN_MS = 180,
             FINISH_GRACE_MS = 2000,
@@ -131,7 +135,13 @@ ADS_Config = {
             PLIER_SWING_DEGREES = 40,
             FILTER_TURNS = 3,
             INSTALL_REACH_METERS = 0.045,
-            START_WARNING_MS = 2500
+            START_WARNING_MS = 2500,
+            -- A removed filter is put down beside the player: back from the point, to the side, above ground.
+            DROP_BACK_METERS = 0.55,
+            DROP_SIDE_METERS = 0.35,
+            DROP_HEIGHT_METERS = 0.2,
+            REMOVED_MESSAGE_MS = 3000,
+            REMOVED_NOTICE_TIMEOUT_MS = 6000
         },
         FIELD_DRAIN = {
             UPDATE_MS = 100,
@@ -143,12 +153,37 @@ ADS_Config = {
             MAX_MOVEMENT_METERS = 0.15,
             MAX_DROP_METERS = 6,
             STREAM_RADIUS = 0.010,
-            PUDDLE_LIFETIME_MS = 120000,
-            PUDDLE_LIMIT = 24,
+            -- Persistent stains (ADS_Puddles). Lifetime in GAME hours by the surface
+            -- under the stain (time scale and skipped time count): oil (all oils)
+            -- soaks in or is washed away slower than coolant, which evaporates.
+            -- HARD: concrete, asphalt (objects or painted terrain); DIRT: gravel and
+            -- ground off the field; GRASS: meadow, grass field; SOIL: worked field;
+            -- HEAP: a heap of material on the terrain.
+            PUDDLE_LIFETIME_HOURS = {
+                HARD = {OIL = 96, COOLANT = 24},
+                DIRT = {OIL = 6, COOLANT = 2},
+                GRASS = {OIL = 3, COOLANT = 1},
+                SOIL = {OIL = 1, COOLANT = 0.5},
+                HEAP = {OIL = 0.5, COOLANT = 0.25}
+            },
+            -- Share of the lifetime a stain stays as painted before it fades.
+            PUDDLE_FADE_HOLD = 0.25,
+            -- Setting: lifetime speed-up x0.1..x10; 0 = almost instant (PUDDLE_INSTANT_MS, real time).
+            PUDDLE_FADE_SPEED = 1.0,
+            PUDDLE_INSTANT_MS = 10000,
+            -- Less fluid than this leaves no persistent stain.
+            PUDDLE_MIN_LITERS = 0.02,
+            -- A stain of the same fluid closer than this (or half its radius) grows instead.
+            PUDDLE_MERGE_METERS = 0.35,
+            -- How long a client keeps a finished stream's stain waiting for its server stain.
+            PUDDLE_ORPHAN_MS = 5000,
+            PUDDLE_LIMIT = 64,
             PUDDLE_MIN_RADIUS = 0.07,
             PUDDLE_MAX_RADIUS = 0.85,
             PUDDLE_RADIUS_PER_ROOT_LITER = 0.10,
-            PUDDLE_SURFACE_OFFSET = 0.012
+            PUDDLE_SURFACE_OFFSET = 0.012,
+            -- An overfill spill (fluid run over a filler neck) ends after this pause in the pour.
+            SPILL_IDLE_MS = 600
         },
         TRACTOR_GEOMETRY = {
             MIN_WHEELBASE = 0.35,
@@ -1753,7 +1788,10 @@ ADS_Config = {
             OVERHEAT_PROTECTION = 0.3,
             LOW_ENGINE_LUBRICATION = 0.3,
             LOW_HYDRAULIC_LUBRICATION = 0.3,
-            LOW_SEPARATE_HYDRAULIC_LUBRICATION = 0.3
+            LOW_SEPARATE_HYDRAULIC_LUBRICATION = 0.3,
+            MOTOR_OIL_OVERFILL = 0.3,
+            TRANSMISSION_OIL_OVERFILL = 0.3,
+            SHARED_OIL_OVERFILL = 0.3
         },
         COLD_ENGINE = {
             ACTIVATION_TEMPERATURE = -10,
@@ -1809,6 +1847,54 @@ ADS_Config = {
         LOW_ENGINE_LUBRICATION = {
             -- Engine lubrication state below this value starts the state.
             LUBRICATION_THRESHOLD = 0.5
+        },
+        -- Motor oil above MAX: from START_LEVEL to the overfill ceiling every
+        -- effect grows quadratically to the value below (at the ceiling).
+        MOTOR_OIL_OVERFILL = {
+            START_LEVEL = 1.05,
+            -- Extra oil burn (+1000%): from the ceiling the excess burns off to
+            -- ~1.10 in about 2-3 engine hours of work at the default wear speed.
+            OIL_CONSUMPTION = 10.0,
+            -- Foamed oil: engine lubrication 1.0 -> 0.65 (the oil lamp stays off,
+            -- engine parts wear faster through the lubrication factor).
+            LUBRICATION_LOSS = -0.35,
+            TORQUE = -0.05,
+            FUEL_CONSUMPTION = 0.06,
+            -- Blue-grey smoke of burning oil, denser under load.
+            EXHAUST = {
+                INTENSITY = { min = 0.02, max = 0.55 },
+                COLOR = { min = 0.6, max = 0.9 },
+                LIFESPAN = { min = 1.4, max = 2.4 },
+                LOAD = { min = 0.2, max = 0.5 },
+                PROFILE = 2
+            }
+        },
+        -- Transmission (UTTO) oil above MAX: the gears whip the excess into foam.
+        -- From START_LEVEL to the overfill ceiling every effect grows
+        -- quadratically to the value below (at the ceiling).
+        TRANSMISSION_OIL_OVERFILL = {
+            START_LEVEL = 1.05,
+            -- Excess pushed out through the breather and seals, level per wear
+            -- interval at the ceiling (ADS_Consumables): from the ceiling to ~1.15
+            -- in about an engine hour, to ~1.10 in about three (default wear).
+            EXPULSION_RATE = 1.0,
+            -- Foamed oil: transmission lubrication 1.0 -> 0.7 (above the 0.5 of
+            -- LOW_HYDRAULIC_LUBRICATION, parts wear faster through the lubrication factor).
+            LUBRICATION_LOSS = 0.3,
+            -- Share of the transmission's bad-lubrication extra heat
+            -- (THERMAL.TRANSMISSION.*_BAD_LUBRICATION_EXTRA_HEAT).
+            HEAT_SHARE = 0.5,
+            TORQUE = -0.03,
+            FUEL_CONSUMPTION = 0.03
+        },
+        -- Shared circuit: the UTTO feeds the transmission and the work hydraulics,
+        -- so an overfill brings both sets of effects. Transmission part as
+        -- TRANSMISSION_OIL_OVERFILL (heat, power, fuel, expulsion), hydraulic part
+        -- as CONSUMABLES.HVLP_OIL_OVERFILL (aerated oil: slower hydraulics, heat;
+        -- extra expulsion with hydraulic work). One oil, one lubrication level:
+        -- it loses the larger of the two LUBRICATION_LOSS values.
+        SHARED_OIL_OVERFILL = {
+            START_LEVEL = 1.05
         },
         LOW_HYDRAULIC_LUBRICATION = {
             -- Transmission/hydraulic lubrication state below this value starts the state.
@@ -1891,6 +1977,10 @@ ADS_Config = {
     CONSUMABLES = {
         -- Workshop top-up is available only below this fluid level.
         FLUID_TOP_UP_MAX_LEVEL = 0.90,
+
+        -- 1.0 is the MAX mark. A manual refill (canister, oil gun) can overfill
+        -- oils and coolant up to this level; whatever is poured beyond it spills.
+        FLUID_OVERFILL_MAX_LEVEL = 1.25,
 
         -- A completed workshop fluid service settles in this band instead of
         -- exactly 1.0, so a serviced unit never reports a perfect level.
@@ -2198,6 +2288,24 @@ ADS_Config = {
         -- 0.6 of the UTTO rates. Load is the hydraulic working pressure share
         -- (relief = 1), heat the separate oil node temperature.
         HVLP_OIL_BURN_RATE = 0.008,
+        -- Separate hydraulic oil above MAX: the tank lacks the air space for the
+        -- oil returning from the cylinders and for its expansion. From START_LEVEL
+        -- to the overfill ceiling every effect grows quadratically to the value
+        -- below (at the ceiling).
+        HVLP_OIL_OVERFILL = {
+            START_LEVEL = 1.05,
+            -- Excess thrown out through the breather and cap, level per wear
+            -- interval at the ceiling and full work pressure (ADS_Consumables):
+            -- to ~1.10 in about 30 min at full pressure, 1 h at half; little when idle.
+            EXPULSION_RATE = 6.0,
+            -- Hydraulic lubrication 1.0 -> 0.8 (pump and valves wear faster).
+            LUBRICATION_LOSS = 0.2,
+            -- Aerated oil (ADS_Hydraulic): pump fill share lost (slower functions
+            -- when the pump is the limit) and the aeration share that turns
+            -- pump work into heat (OIL.AERATION.HEAT_FACTOR).
+            FILL_LOSS = 0.15,
+            AERATION = 0.3
+        },
         HVLP_OIL_QUALITY_DEGRADATION_RATE = 0.071,
         HVLP_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE = 0.13,
         HVLP_OIL_OVERLOAD_FACTOR = 0.5,
@@ -2337,6 +2445,16 @@ ADS_Config = {
         },
 
         COOLANT_LOSS_RATE = 0.00,
+        -- Coolant above MAX does no harm: the MAX mark is set for a cold engine,
+        -- the warming coolant expands and the cap's valve vents the excess, so the
+        -- level settles back at MAX. Venting starts at VENT_START_TEMPERATURE, is
+        -- full from VENT_FULL_TEMPERATURE; the excess then halves every
+        -- SETTLE_SECONDS * ln 2 of running (about 3.5 min, gone in ~15 min).
+        COOLANT_OVERFILL = {
+            VENT_START_TEMPERATURE = 60,
+            VENT_FULL_TEMPERATURE = 85,
+            SETTLE_SECONDS = 300
+        },
         -- Tuned so that Lizard coolant reaches the bad-quality threshold after
         -- about 20 hours (four intervals, the full service) of light work.
         COOLANT_QUALITY_DEGRADATION_RATE = 0.119,
@@ -4477,6 +4595,19 @@ ADS_Config = {
         LOWER_MS = 700
     },
 
+    FIELD_SERVICE_SKID = {
+        LOCKER_REACH = 2.2,
+        LOCKER_MAX_SPEED_KMH = 0.5,
+        FILL_REACH = 2.4,
+        FILL_AIM_RADIUS = 0.15,
+        BARREL_REACH = 3.5,
+        BARREL_SCAN_MS = 250,
+        -- Max distance from the driven vehicle to a skid filled at a fuel station.
+        FUEL_STATION_REACH = 12,
+        -- Locker slots, one storage reached from both sides (capped by ADS_VehicleToolBox.MAX_SLOTS).
+        STORAGE_SLOTS = 16,
+    },
+
     OIL_DRAIN_CART = {
         USE_DISTANCE = 2.6,
         INPUT_HOLD_MS = 600,
@@ -4751,8 +4882,6 @@ ADS_Config = {
         },
         GREASE_CARTRIDGE_REACH = 2.5,
         GREASE_CARTRIDGE_MARKER_DISTANCE = 1.5,
-        -- Server-side limit between the player and the greased vehicle (m).
-        GREASE_MAX_VEHICLE_DISTANCE = 6.0,
         JUMPER_CABLES_MAX_CONNECTION_DISTANCE = 12.0,
         MOBILE_CHARGER_MAX_CONNECTION_DISTANCE = 5.0,
 
@@ -5246,7 +5375,9 @@ ADS_Config.HUD = {
     -- always keeps the icon beside its reading; this preference is unused.
     READINGS_REPLACE_UNLIT_LAMPS = false,
     -- Service-point markers on vehicles (Shift+R): enabled initially; keep this player's last choice across sessions.
-    SHOW_SERVICE_POINTS = true
+    SHOW_SERVICE_POINTS = true,
+    -- The vehicle setup window explained once that it is a correction, not a game mechanic.
+    VEHICLE_SETUP_WARNING_SEEN = false
 }
 ADS_Config.HUD_DEFAULTS = {}
 for key, value in pairs(ADS_Config.HUD) do
@@ -5293,6 +5424,13 @@ end
 
 -- Effect parameters of one automatic smoke source: amount, color share,
 -- lifespan and load darkening, each interpolated by the source's progress.
+--- Time of the short ratchet turn that screws an open drain plug back in.
+function ADS_Config.getRatchetCloseDurationMs()
+    local config = ADS_Config.SERVICE_POINTS.RATCHET
+    local stroke = config.STROKES_MS[math.max(math.min(config.CLOSE_STROKES or 1, #config.STROKES_MS), 1)]
+    return config.RAISE_MS + stroke[3] + config.RETURN_MS
+end
+
 function ADS_Config.getExhaustSmokeParameters(entry)
     return {value = entry.INTENSITY, color = entry.COLOR, lifespan = entry.LIFESPAN, load = entry.LOAD}
 end
@@ -5369,6 +5507,8 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "IDLE_CURRENT_A", valueType = "float", configPath = "ELECTRICAL.IDLE_CURRENT_A" },
     { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
     { xmlKey = "LUBRICATION_DRYING_SPEED", valueType = "float", configPath = "CONSUMABLES.LUBRICATION_DRYING_SPEED" },
+    { xmlKey = "PUDDLE_FADE_SPEED", valueType = "float", configPath = "SERVICE_POINTS.FIELD_DRAIN.PUDDLE_FADE_SPEED",
+        normalize = function(value) return math.clamp(value, 0, 10) end },
     -- Saved files hold the former 6000 ms default; carry them to the current default.
     { xmlKey = "VISUAL_INSPECTION_DURATION", valueType = "float", configPath = "CONSUMABLES.VISUAL_INSPECTION_DURATION",
         normalize = function(value) return value == 6000 and 7500 or value end },
@@ -5559,7 +5699,8 @@ local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" },
     { xmlKey = "showLightSymbols", valueType = "bool", key = "SHOW_LIGHT_SYMBOLS" },
     { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" },
-    { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" }
+    { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" },
+    { xmlKey = "vehicleSetupWarningSeen", valueType = "bool", key = "VEHICLE_SETUP_WARNING_SEEN" }
 }
 
 function ADS_Config.getHudSettingsFilePath()

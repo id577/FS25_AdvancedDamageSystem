@@ -1648,7 +1648,7 @@ end)
 -- ----------------------------------------------------------
 
 local updateImpactWrenchAnimation
-local updateDrainRatchet
+local updateDrainRatchet, poseDrainRatchet
 
 local function getLocalPlayer()
     if g_localPlayer ~= nil then
@@ -2053,19 +2053,23 @@ local function resetImpactWrenchAnimation()
     wrenchAnimation = nil
 end
 
-function M.startDrainRatchet(vehicle, handTool, onComplete)
+--- durationMs: a shorter turn (screwing an open plug back in) plays the first
+--- strokes of the clip at normal speed and returns; nil is the full unscrewing.
+function M.startDrainRatchet(vehicle, handTool, onComplete, durationMs)
     if vehicle == nil or vehicle.isDeleted or drainRatchet ~= nil
         or M.isLocalWorking() or not ADS_ServicePoints.isDrainTool(handTool) then return false end
     local graphics = captureToolNode(handTool, "graphics")
     local pivot = captureToolNode(handTool, "drainPivot")
     if graphics == nil or pivot == nil then return false end
     drainRatchet = {vehicle = vehicle, handTool = handTool, elapsed = 0, graphics = graphics,
-        pivot = pivot, onComplete = onComplete, stroke = 1}
+        pivot = pivot, onComplete = onComplete, stroke = 1, durationMs = durationMs}
     return true
 end
 
 function M.getDrainRatchetProgress()
-    if drainRatchet ~= nil then return drainRatchet.elapsed / ADS_Config.SERVICE_POINTS.RATCHET.DURATION_MS end
+    if drainRatchet ~= nil then
+        return drainRatchet.elapsed / (drainRatchet.durationMs or ADS_Config.SERVICE_POINTS.RATCHET.DURATION_MS)
+    end
 end
 
 function M.stopDrainRatchet()
@@ -2095,7 +2099,13 @@ updateDrainRatchet = function(dt)
         return
     end
     local config = ADS_Config.SERVICE_POINTS.RATCHET
-    local clipEnd = config.DURATION_MS - config.RETURN_MS
+    local duration = animation.durationMs or config.DURATION_MS
+    if animation.durationMs ~= nil and animation.playing and animation.elapsed >= duration - config.RETURN_MS then
+        -- The short turn's strokes are done: cut the clip before its next stroke.
+        ADS_Audio.stop(nil, SOUND_DRAIN_RATCHET)
+        animation.playing = false
+    end
+    local clipEnd = duration - config.RETURN_MS
     local elapsed = animation.elapsed + math.max(dt or 0, 0)
     if animation.elapsed < config.RAISE_MS and elapsed >= config.RAISE_MS then
         -- The stroke cues start at the frame that starts the recording.
@@ -2108,11 +2118,16 @@ updateDrainRatchet = function(dt)
         end
     end
     animation.elapsed = elapsed
-    if elapsed >= config.DURATION_MS then
+    if elapsed >= duration then
         M.stopDrainRatchet()
         if animation.onComplete ~= nil then animation.onComplete() end
         return
     end
+    poseDrainRatchet(animation, config, elapsed, duration)
+end
+
+-- Ratchet pose at a time of the recorded clip: reach in, stroke, return.
+poseDrainRatchet = function(animation, config, elapsed, duration)
     local clipTime = elapsed - config.RAISE_MS
     local strokes = config.STROKES_MS
     while strokes[animation.stroke + 1] ~= nil and clipTime >= strokes[animation.stroke][3] do
@@ -2125,7 +2140,7 @@ updateDrainRatchet = function(dt)
     else
         swing = easeRatchet((stroke[3] - clipTime) / (stroke[3] - stroke[2]))
     end
-    local reach = easeRatchet(math.min(elapsed / config.RAISE_MS, (config.DURATION_MS - elapsed) / config.RETURN_MS))
+    local reach = easeRatchet(math.min(elapsed / config.RAISE_MS, (duration - elapsed) / config.RETURN_MS))
     local graphics, pivot = animation.graphics, animation.pivot
     setTranslation(graphics.node, graphics.x - config.REACH_METERS * reach, graphics.y + config.LIFT_METERS * reach, graphics.z)
     setRotation(pivot.node, pivot.rx, pivot.ry + math.rad(config.SWING_DEGREES) * swing, pivot.rz)

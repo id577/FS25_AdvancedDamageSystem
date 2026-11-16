@@ -14,6 +14,11 @@ local M = ADS_VehicleProfile
 -- consumers. Native DIESEL is provisional: it can also represent petrol.
 -- Implements without the ADS specialization resolve the same catalog (with
 -- variants) into a transient cache on the object; ADS_Hydraulic reads them.
+-- Player setup (ADS_VehicleSetup) is the topmost layer: per-model values an
+-- admin entered in game, source PLAYER_SOURCE. It is a declaration like the
+-- catalog ("catalog:" prefix), so hardware constraints apply to it as well.
+
+M.PLAYER_SOURCE = "catalog:player"
 
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
@@ -257,6 +262,10 @@ function M.addProfileWarning(vehicle, message)
     if profile.warningSet[message] then return end
     profile.warningSet[message] = true
     profile.warnings[#profile.warnings + 1] = message
+    -- Runtime re-resolution (ADS_VehicleSetup) repeats the same checks: log each once.
+    profile.printedWarnings = profile.printedWarnings or {}
+    if profile.printedWarnings[message] then return end
+    profile.printedWarnings[message] = true
     local text = string.format("[ADS VehicleProfile] %s: %s", tostring(profile.catalogKey or vehicle.configFileName), message)
     if Logging ~= nil and Logging.warning ~= nil then
         Logging.warning("%s", text)
@@ -729,10 +738,26 @@ local function matchVariant(vehicle, variant)
     return matches and specificity or nil
 end
 
--- Fills catalogValues/catalogSources/catalogVariants of a profile-like table.
-local function resolveCatalogInto(vehicle, profile)
-    profile.catalogValues, profile.catalogSources, profile.catalogVariants = {}, {}, {}
-    profile.catalogResolved, profile.catalogMatched = true, false
+--- Whether a value satisfies the declaration rules of a feature path (catalog
+--- and player setup share them). Unknown paths are invalid.
+function M.validateFeature(path, value)
+    local rule = type(path) == "string" and getFeatureRule(path) or nil
+    return rule ~= nil and validFeature(value, rule)
+end
+
+-- Player setup values of the model replace the catalog per field. Suppressed
+-- while ADS_VehicleSetup resolves the defaults for its window.
+local function applyPlayerLayer(profile)
+    if profile.playerLayerSuppressed == true or profile.catalogKey == nil
+        or ADS_VehicleSetup == nil or ADS_VehicleSetup.getOverrides == nil then
+        return
+    end
+    for path, value in pairs(ADS_VehicleSetup.getOverrides(profile.catalogKey) or {}) do
+        profile.catalogValues[path], profile.catalogSources[path] = value, M.PLAYER_SOURCE
+    end
+end
+
+local function resolveCatalogEntryInto(vehicle, profile)
     if profile.catalogKey == nil then return end
     local entry = getCatalogEntry(vehicle, profile.catalogKey)
     if entry == nil then return end
@@ -771,6 +796,14 @@ local function resolveCatalogInto(vehicle, profile)
             end
         end
     end
+end
+
+-- Fills catalogValues/catalogSources/catalogVariants of a profile-like table.
+local function resolveCatalogInto(vehicle, profile)
+    profile.catalogValues, profile.catalogSources, profile.catalogVariants = {}, {}, {}
+    profile.catalogResolved, profile.catalogMatched = true, false
+    resolveCatalogEntryInto(vehicle, profile)
+    applyPlayerLayer(profile)
 end
 
 function M.refreshCatalog(vehicle)
@@ -2262,7 +2295,11 @@ function M.refresh(vehicle, resolveTransmission)
     end
 
     if profile.catalogResolved ~= true then M.refreshCatalog(vehicle) end
-    profile.year = resolveVehicleYear(vehicle)
+    local yearSource
+    profile.year, yearSource = resolveVehicleYear(vehicle)
+    -- Without a store or catalog year the 2000 fallback is a placeholder,
+    -- not a fact: year-dependent instrument thresholds must not apply to it.
+    profile.isYearKnown = yearSource ~= "default"
     profile.reliability, profile.maintainability = M.getBrandReliability(vehicle)
     profile.transmissionName = nil
     profile.transmissionType = nil
@@ -2272,6 +2309,7 @@ function M.refresh(vehicle, resolveTransmission)
     profile.isTransmissionNameResolved = false
 
     spec.year = profile.year
+    spec.isYearKnown = profile.isYearKnown
     spec.reliability = profile.reliability
     spec.maintainability = profile.maintainability
     if resolveTransmission == true then

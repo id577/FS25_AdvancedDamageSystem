@@ -658,6 +658,27 @@ for _, slot in ipairs(v.spec_AdvancedDamageSystem.exhaustSmoke.active) do
 end
 P.release(v)
 
+-- Remote clients never receive the physics pedal and see no input axis under
+-- cruise control; the synchronized motor load drives their smoke instead.
+local function cruiseThrottle(authoritative, motorLoad)
+    local subject = vehicle(true)
+    subject.isServer = authoritative
+    subject.spec_motorized.motor.lastAcceleratorPedal = 0
+    subject.getAccelerationAxis = function() return 0 end
+    subject.getMotorLoadPercentage = function() return motorLoad end
+    handler.apply(subject)
+    drive(subject, 600, 100)
+    local throttle = subject.spec_AdvancedDamageSystem.exhaustSmoke.lastThrottle or 0
+    P.release(subject)
+    return throttle
+end
+local cruiseLoadThrottle = cruiseThrottle(false, 0.6)
+local expectedCruiseThrottle = (0.6 - cfg.THROTTLE_DEADZONE) / (1 - cfg.THROTTLE_DEADZONE)
+near(cruiseLoadThrottle, expectedCruiseThrottle, 1e-9, "remote cruise smoke follows the synchronized motor load")
+check(cruiseThrottle(false, 0) == 0, "remote idle smoke stays at idle without load")
+check(cruiseThrottle(true, 0.6) == 0, "the server keeps using its own physics pedal")
+check(cruiseThrottle(false, 0/0) == 0, "an invalid synchronized load falls back to idle")
+
 local poolLimit = cfg.POOL_LIMIT
 cfg.POOL_LIMIT = 16
 effect.metadata = {lifespan=0.5, rate=3}

@@ -316,6 +316,9 @@
         <text name="ads_exhaustSmoke_tooltip" text="Ottaa ADS-pakokaasusavun käyttöön tai poistaa sen käytöstä. Kun se on pois käytöstä, ajoneuvon tavallinen pakokaasu pysyy käytössä."/>
         <text name="ads_usedFluids_label" text="Kerää lasketut nesteet"/>
         <text name="ads_usedFluids_tooltip" text="Määrittää, kerätäänkö jäte automaattisesti valikkotyhjennyksessä ja huollossa."/>
+        <text name="ads_puddleFadeSpeed_label" text="Nestetahrojen häviäminen"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Kuinka nopeasti öljy- ja jäähdytysnestetahrat katoavat maasta. Normaali kesto riippuu alustasta ja kulkee pelin ajassa: betonilla ja asfaltilla öljy säilyy päiviä, soralla ja nurmella tunteja, muokattu pelto imee sen tunnissa. Jäähdytysneste kuivuu nopeammin. Viimeinen vaihtoehto poistaa tahrat noin 10 sekunnissa."/>
+        <text name="ads_puddleFadeSpeed_instant" text="Lähes heti"/>
         <text name="ads_manualDrain_label" text="Nesteiden tyhjennys käsin"/>
         <text name="ads_manualDrain_tooltip" text="Tyhjennä nesteet tulppien kautta ja käytä ostetut tynnyrit uudelleen luovutuksen jälkeen. Kun asetus on pois, tyhjennys onnistuu valikosta ja jälleenmyyjä vie ostetut tynnyrit."/>
         <text name="ads_smokeSettings_title" text="Savuasetukset"/>
@@ -502,7 +505,7 @@
         <text name="ads_ws_overview_critical" text="Kriittiset suositukset"/>
         <text name="ads_ws_overview_recommended" text="Suositellut työt"/>
         <text name="ads_ws_consumable_motor_oil" text="Moottoriöljy"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Vaihteisto- / hydrauliöljy"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Vaihteisto- / hydrauliöljy (UTTO)"/>
         <text name="ads_ws_consumable_coolant" text="Jäähdytysneste"/>
         <text name="ads_ws_consumable_oil_filter" text="Öljynsuodatin"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Vaiht./hydr. suod."/>
@@ -1531,9 +1534,9 @@
         <text name="ads_inspection_not_applicable" text="Ei koske"/>
         <text name="ads_inspection_engine_oil" text="Moottoriöljy"/>
         <text name="ads_inspection_coolant" text="Jäähdytysneste"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Hydraulineste"/>
-        <text name="ads_inspection_hydraulic_oil" text="Hydrauliöljy (HVLP)"/>
-        <text name="ads_inspection_transmission_fluid" text="Vaihteistoöljy"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Vaiht./hydr.öljy (UTTO)"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hydrauliöljy (HVLP 46)"/>
+        <text name="ads_inspection_transmission_fluid" text="Vaihteistoöljy (UTTO)"/>
         <text name="ads_inspection_radiator" text="Jäähdytin"/>
         <text name="ads_inspection_air_duct" text="Ilmanottoletkusto"/>
         <text name="ads_inspection_air_filter" text="Ilmasuodatin"/>
@@ -1707,11 +1710,13 @@
         <text name="ads_service_point_drain_utto" text="Tyhjennä UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Tyhjennä vaihteistoöljy"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Tyhjennä hydrauliöljy"/>
+        <text name="ads_service_point_close_drain" text="Kiristä tyhjennystulppa takaisin"/>
         <text name="ads_service_point_park_and_stop" text="Pysäköi ajoneuvo ja sammuta moottori."/>
         <text name="ads_field_filter_remove" text="Kierrä suodatin irti"/>
         <text name="ads_field_filter_install" text="Asenna suodatin"/>
         <text name="ads_field_filter_remove_first" text="Suodatin on ensin irrotettava suodatinpihdeillä"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Tämä suodatin ei sovi tähän ajoneuvoon"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Tämä suodatin ei sovi tähän ajoneuvoon"/>
+        <text name="ads_field_filter_removed_nearby" text="Suodatin on irrotettu ja on vieressäsi"/>
         <text name="ads_engine_start_missing_filter" text="Moottori ei käynnisty. Puuttuu: %s."/>
         <text name="ads_service_point_unavailable" text="Tämä huoltopiste ei ole enää käytettävissä."/>
 
@@ -1892,6 +1897,9 @@
         <text name="ads_mobile_charger_function" text="Pyörillä varustettu akunlaturi ja käynnistysavustin"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Kannettava laukku, jossa on kahdeksan yleiskäyttöistä paikkaa työkaluille ja huoltotarvikkeille"/>
+        <text name="ads_field_service_skid_name" text="ADS-kenttähuoltoasema"/>
+        <text name="ads_field_service_skid_function" text="Siirrettävä huoltoasema, jossa on sidontapisteet kuljetusta varten"/>
+        <text name="ads_field_service_skid_locker_store" text="Laita aseman kaappiin (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Sisältö"/>
         <text name="ads_tool_case_empty" text="Tyhjä"/>
         <text name="ads_tool_case_with_tools" text="Työkaluilla"/>
@@ -1918,7 +1926,7 @@
         <text name="ads_oil_gun_range_warning" text="Letku on liian lyhyt! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Moottoriöljytynnyri"/>
         <text name="ads_barrel_pallet_utto_oil" text="UTTO-öljytynnyri"/>
-        <text name="ads_barrel_pallet_hydraulic_oil" text="Hydrauliöljytynnyri"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="HVLP 46 -hydrauliöljytynnyri"/>
         <text name="ads_barrel_pallet_coolant" text="Jäähdytysnestetynnyri"/>
         <text name="ads_barrel_pallet_function" text="Huoltonestettä 200 litran tynnyreissä lavalla, öljynjakelukärryyn"/>
         <text name="ads_barrel_pallet_used_oil" text="Jäteöljytynnyri"/>
@@ -1968,7 +1976,7 @@
         <text name="ads_shop_category_maintenance" text="Kaluston huolto"/>
         <text name="ads_canister_motor_oil_30" text="Moottoriöljykanisteri (30 l)"/>
         <text name="ads_canister_utto_oil_30" text="UTTO-öljykanisteri (30 l)"/>
-        <text name="ads_canister_hydraulic_oil_30" text="Hydrauliöljykanisteri (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="HVLP 46 -hydrauliöljykanisteri (30 l)"/>
         <text name="ads_canister_coolant_30" text="Jäähdytysnestekanisteri (30 l)"/>
         <text name="ads_canister_pallet_function" text="Useat kanisterit toimitetaan kiinnitettyinä lavalle. Ota ne pois yksi kerrallaan."/>
         <text name="ads_canister_function_30" text="Huoltonestettä 30 litran kanisterissa"/>
@@ -1984,16 +1992,22 @@
         <text name="ads_canister_utto_oil_lizard" text="UTTO-öljykanisteri (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="UTTO-öljykanisteri (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="UTTO-öljykanisteri (Premium)"/>
-        <text name="ads_canister_hydraulic_oil" text="Hydrauliöljykanisteri"/>
-        <text name="ads_canister_hydraulic_oil_lizard" text="Hydrauliöljykanisteri (Lizard)"/>
-        <text name="ads_canister_hydraulic_oil_original" text="Hydrauliöljykanisteri (Original)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="Hydrauliöljykanisteri (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="HVLP 46 -hydrauliöljykanisteri"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="HVLP 46 -hydrauliöljykanisteri (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="HVLP 46 -hydrauliöljykanisteri (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="HVLP 46 -hydrauliöljykanisteri (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO-öljytynnyri (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="UTTO-öljytynnyri (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO-öljytynnyri (Premium)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Hydrauliöljytynnyri (Lizard)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Hydrauliöljytynnyri (Original)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Hydrauliöljytynnyri (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP 46 -hydrauliöljytynnyri (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP 46 -hydrauliöljytynnyri (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP 46 -hydrauliöljytynnyri (Premium)"/>
+        <text name="ads_fillType_utto_oil_lizard" text="UTTO-öljy (Lizard)"/>
+        <text name="ads_fillType_utto_oil_original" text="UTTO-öljy (Original)"/>
+        <text name="ads_fillType_utto_oil_premium" text="UTTO-öljy (Premium)"/>
+        <text name="ads_fillType_hydraulic_oil_lizard" text="HVLP 46 -hydrauliöljy (Lizard)"/>
+        <text name="ads_fillType_hydraulic_oil_original" text="HVLP 46 -hydrauliöljy (Original)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="HVLP 46 -hydrauliöljy (Premium)"/>
         <text name="ads_canister_coolant" text="Jäähdytysnestekanisteri"/>
         <text name="ads_canister_coolant_lizard" text="Jäähdytysnestekanisteri (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Jäähdytysnestekanisteri (Original)"/>
@@ -2080,6 +2094,7 @@
         <text name="ads_canister_pour_shared_hydraulic" text="Tämän koneen hydrauliikka käyttää vaihteistoöljyä (yhteinen piiri) – käytä UTTO-öljyä"/>
         <text name="ads_canister_pour_already_max" text="Taso on jo MAX"/>
         <text name="ads_canister_pour_reached_max" text="Taso on saavuttanut MAX"/>
+        <text name="ads_canister_pour_overflow" text="Ylitäyttö: ylimäärä valuu yli"/>
         <text name="ads_canister_pour_emptied" text="Kanisteri on tyhjä ja se on hävitetty"/>
         <text name="ads_canister_pour_engine_running" text="Sammuta moottori ennen täydennystä"/>
         <text name="ads_barrel_load_action" text="Laita tynnyri kärryyn"/>
@@ -2448,6 +2463,7 @@
         <text name="ads_spec_hydraulic_protection" text="Hydrauliikan suojaus: komento peruttiin varoventtiiliä vasten pitämisen jälkeen. Kevennä kuormaa tai anna uusi komento."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Kriittinen hydrauliikkavirtaus: työkalun käyttö toimii vähimmäistyönopeudella. Nosta moottorin kierroksia."/>
         <text name="ads_spec_overheat_transmission_message" text="Varoitus! Vaihteisto ylikuumenee."/>
+        <text name="ads_spec_air_filter_missing_message" text="Ilmansuodatinta ei ole asennettu! Suodattamaton ilma kuluttaa moottoria!"/>
         <text name="ads_spec_this_month" text="Tässä kuussa"/>
         <text name="ads_spec_never" text="Ei koskaan"/>
         <text name="ads_spec_op_hours_short" text="k/t"/>
@@ -2686,7 +2702,7 @@
         <text name="ads_vehicle_toolbox" text="Työkalulaatikko"/>
         <text name="ads_vehicle_toolbox_title" text="Työkalulaatikko: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Ota: %s"/>
-        <text name="ads_vehicle_toolbox_store" text="Laita ajoneuvoon (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_store" text="Laita ajoneuvon työkalulaatikkoon (%d/%d)"/>
         <text name="ads_vehicle_toolbox_empty_slot" text="Tyhjä paikka %d/%d"/>
         <text name="ads_vehicle_toolbox_canister" text="%s, %s / %s"/>
         <text name="ads_vehicle_toolbox_full" text="Ajoneuvon työkalulaatikko on täynnä"/>
@@ -2696,6 +2712,96 @@
         <text name="ads_vehicle_toolbox_reserved" text="Laatikko on varattu työtilaukselle"/>
         <text name="ads_vehicle_toolbox_too_far" text="Mene lähemmäs ajoneuvoa"/>
         <text name="ads_vehicle_toolbox_unavailable" text="Ajoneuvon työkalulaatikko ei ole käytettävissä"/>
+        <text name="ads_vs_title" text="Ajoneuvon asetukset"/>
+        <text name="ads_vs_radial" text="Ajoneuvon asetukset"/>
+        <text name="ads_vs_note" text="Arvot koskevat kaikkia tämän mallin koneita tässä tallennuksessa. Tämä on asetus, ei pelimekaniikka: käytä sitä kerran epärealististen tietojen korjaamiseen."/>
+        <text name="ads_vs_warning_text" text="Ajoneuvon asetukset eivät ole pelimekaniikka. Niillä ylläpitäjä voi kerran korjata mallin rakennetiedot, jotka ADS on ottanut luettelostaan tai arvioinut: vuosimalli, osat, vaihteisto, hydrauliikka, nestetilavuudet. Muutokset ovat maksuttomia, koskevat kaikkia mallin koneita ja tallentuvat pelitallennukseen. Käytä niitä vain, kun tiedot ovat selvästi epärealistisia."/>
+        <text name="ads_vs_button_close" text="Sulje"/>
+        <text name="ads_vs_tab_general" text="Yleiset"/>
+        <text name="ads_vs_tab_engine" text="Moottori"/>
+        <text name="ads_vs_tab_transmission" text="Voimansiirto ja alusta"/>
+        <text name="ads_vs_tab_hydraulics" text="Hydrauliikka"/>
+        <text name="ads_vs_tab_electrical" text="Sähköjärjestelmä"/>
+        <text name="ads_vs_tab_pneumatics" text="Paineilma"/>
+        <text name="ads_vs_tab_fluids" text="Nesteet ja suodattimet"/>
+        <text name="ads_vs_tab_harvest" text="Korjuu"/>
+        <text name="ads_vs_column_parameter" text="Parametri"/>
+        <text name="ads_vs_column_value" text="Arvo"/>
+        <text name="ads_vs_column_default" text="Oletus"/>
+        <text name="ads_vs_column_source" text="Lähde"/>
+        <text name="ads_vs_section_parameters" text="Parametrit"/>
+        <text name="ads_vs_section_components" text="Osat (vain poisto)"/>
+        <text name="ads_vs_source_player" text="Muutettu"/>
+        <text name="ads_vs_source_catalog" text="Luettelo"/>
+        <text name="ads_vs_source_xml" text="Modin XML"/>
+        <text name="ads_vs_source_game" text="Peli"/>
+        <text name="ads_vs_source_estimate" text="Arvio"/>
+        <text name="ads_vs_source_default" text="Oletus"/>
+        <text name="ads_vs_source_constraint" text="Ei mahdollinen"/>
+        <text name="ads_vs_source_pending" text="Ei käytössä"/>
+        <text name="ads_vs_result_ok" text="Asetukset otettiin käyttöön."/>
+        <text name="ads_vs_result_noAccess" text="Vain ylläpitäjä voi muuttaa ajoneuvon asetuksia."/>
+        <text name="ads_vs_result_noVehicle" text="Ajoneuvo ei ole käytettävissä."/>
+        <text name="ads_vs_result_engineRunning" text="Sammuta ensin moottori."/>
+        <text name="ads_vs_result_unknownModel" text="Ajoneuvomallia ei voida tunnistaa, joten sen asetuksia ei voi tallentaa."/>
+        <text name="ads_vs_result_invalidValue" text="Jotkin arvot ovat sallitun alueen ulkopuolella. Mitään ei muutettu."/>
+        <text name="ads_vs_result_modelInService" text="Tämän mallin kone on korjaamolla. Odota, kunnes työt ovat valmiit."/>
+        <text name="ads_vs_unit_lpm" text="l/min"/>
+        <text name="ads_vs_unit_bar" text="bar"/>
+        <text name="ads_vs_unit_rpm" text="r/min"/>
+        <text name="ads_vs_unit_kg" text="kg"/>
+        <text name="ads_vs_unit_l" text="l"/>
+        <text name="ads_vs_value_true" text="Kyllä"/>
+        <text name="ads_vs_value_false" text="Ei"/>
+        <text name="ads_vs_value_diesel" text="Diesel"/>
+        <text name="ads_vs_value_petrol" text="Bensiini"/>
+        <text name="ads_vs_value_methane" text="Kaasu"/>
+        <text name="ads_vs_value_electric" text="Sähkö"/>
+        <text name="ads_vs_value_unknown" text="Tuntematon"/>
+        <text name="ads_vs_value_mechanical" text="Mekaaninen"/>
+        <text name="ads_vs_value_electronic" text="Elektroninen"/>
+        <text name="ads_vs_value_direct" text="Suora"/>
+        <text name="ads_vs_value_thermostatic" text="Viskokytkin"/>
+        <text name="ads_vs_value_manual" text="Manuaali"/>
+        <text name="ads_vs_value_manual_powershift" text="Manuaali + powershift"/>
+        <text name="ads_vs_value_powershift" text="Powershift"/>
+        <text name="ads_vs_value_automatic" text="Automaatti"/>
+        <text name="ads_vs_value_variable" text="Portaaton"/>
+        <text name="ads_vs_value_gear" text="Hammaspyörä (avoin keskiö)"/>
+        <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_field_year" text="Valmistusvuosi"/>
+        <text name="ads_vs_field_reliability" text="Luotettavuuskerroin"/>
+        <text name="ads_vs_field_maintainability" text="Huollettavuuskerroin"/>
+        <text name="ads_vs_field_engine_turbocharger" text="Turboahdin"/>
+        <text name="ads_vs_field_engine_electronicControl" text="Elektroninen moottorinohjaus"/>
+        <text name="ads_vs_field_engine_fuelType" text="Polttoaine (pakokaasusavu)"/>
+        <text name="ads_vs_field_cooling_thermostatType" text="Termostaatti"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="Tuulettimen käyttö"/>
+        <text name="ads_vs_field_transmission_type" text="Vaihteiston tyyppi"/>
+        <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Vetävä etuakseli"/>
+        <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydrauliikka asennettu"/>
+        <text name="ads_vs_field_hydraulics_pumpType" text="Pumpun tyyppi"/>
+        <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Pumpun tuotto"/>
+        <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Varoventtiilin paine"/>
+        <text name="ads_vs_field_hydraulics_ratedRpm" text="Moottorin nimelliskierrosluku"/>
+        <text name="ads_vs_field_hydraulics_sharedTransmissionCircuit" text="Hydrauliikka vaihteistoöljyllä"/>
+        <text name="ads_vs_field_hydraulics_powerSteering" text="Ohjaustehostin"/>
+        <text name="ads_vs_field_hydraulics_separateSteeringPump" text="Erillinen ohjauspumppu"/>
+        <text name="ads_vs_field_hydraulics_steeringFlowLpm" text="Ohjauksen virtaus"/>
+        <text name="ads_vs_field_hydraulics_rearLiftCapacityKg" text="Takanostolaitteen nostokyky"/>
+        <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Etunostolaitteen nostokyky"/>
+        <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Puomin nostokyky"/>
+        <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Puomin virtaus"/>
+        <text name="ads_vs_field_equipment_hasThreePointHitch" text="Kolmipistenostolaite"/>
+        <text name="ads_vs_field_equipment_hasWorkEquipment" text="Oma työlaite (puomi)"/>
+        <text name="ads_vs_field_consumableGrades_battery" text="Akun koko"/>
+        <text name="ads_vs_field_equipment_hasAirCompressor" text="Ajoneuvon kompressori"/>
+        <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Moottoriöljyn määrä"/>
+        <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Vaihteistoöljyn määrä"/>
+        <text name="ads_vs_field_fluidCapacities_hydraulicOilLiters" text="Hydrauliöljyn määrä (erillinen säiliö)"/>
+        <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Jäähdytysnesteen määrä"/>
+        <text name="ads_vs_field_consumableGrades_airFilter" text="Ilmansuodattimen koko"/>
+        <text name="ads_vs_field_capabilities_requiresBlowOut" text="Jäähdytin on puhallettava"/>
     </texts>
 </l10n>
 

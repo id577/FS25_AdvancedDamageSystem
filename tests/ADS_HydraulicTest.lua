@@ -797,6 +797,15 @@ local aged = H.solve(gearPump, {consumer(150, 50)}, {rpm = 2200, oilTemperature 
 local agedFresh = H.solve(gearPump, {consumer(150, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
 check(aged.volumetricEfficiency < agedFresh.volumetricEfficiency, "aged oil lowers the pump efficiency")
 local everything = H.solve(gearPump, {}, {rpm = 2200, oilTemperature = -20, pumpWear = 0, oilLevel = 0, filterClogging = 1})
+-- Overfilled separate hydraulic oil aerates in the full tank: less pump fill, more heat.
+local overfill = ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
+local overfilled = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilOverfill = 1})
+near(overfilled.airFill, 1 - overfill.FILL_LOSS, 0.0001, "a full overfill costs FILL_LOSS of the pump fill")
+near(overfilled.aeration, overfill.AERATION, 0.0001, "a full overfill aerates the oil")
+check(overfilled.pumpLossHeatKw / overfilled.hydraulicPowerKw > fresh.pumpLossHeatKw / fresh.hydraulicPowerKw,
+    "aerated overfilled oil heats more")
+local halfOverfilled = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilOverfill = 0.5})
+near(halfOverfilled.airFill, 1 - overfill.FILL_LOSS * 0.25, 0.0001, "the overfill effects are quadratic")
 near(everything.suctionFill, OIL.MIN_TOTAL_FILL, 0.0001, "suction losses never fill below the floor")
 -- The update reads the consumables.
 local oilTractor = makeTractor("data/vehicles/test/oil.xml", 100, 5)

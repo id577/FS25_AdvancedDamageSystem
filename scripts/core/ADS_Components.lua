@@ -3685,6 +3685,22 @@ function M.finalizeLoadedState(vehicle)
     M.recalculateSystemResources(vehicle)
 end
 
+--- Construction changed at runtime (ADS_VehicleSetup) on the server: installed
+--- parts that still apply keep their state, new parts start at the machine's
+--- current condition (as for a savegame from before they existed), parts that
+--- no longer apply leave with their failures. Returns whether anything changed.
+function M.reconcileInstalledComponents(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or type(spec.components) ~= "table" then
+        return false
+    end
+    local before = computeStateHash(vehicle)
+    spec.components = reconcileApplicableState(vehicle, spec.components)
+    pruneOrphanedComponentFailures(vehicle)
+    M.recalculateSystemResources(vehicle)
+    return computeStateHash(vehicle) ~= before
+end
+
 function M.registerSavegameSchema(schema, baseKey)
     schema:register(XMLValueType.INT, baseKey .. "#componentStateVersion", "Component state version")
     schema:register(XMLValueType.STRING, baseKey .. "#componentsState", "Installed component state snapshot")

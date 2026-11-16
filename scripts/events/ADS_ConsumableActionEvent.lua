@@ -55,7 +55,8 @@ local function getDrainOperation(vehicle, consumableKey, operation, amount, play
         and ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED then return nil end
     if operation ~= OPERATION_FIELD_DRAIN then return operation end
     if amount ~= amount or math.abs(amount) == math.huge or (amount <= 0 and amount ~= -1)
-        or ADS_ServicePoints.getDrainBlockKey(vehicle, player, consumableKey) ~= nil then
+        or ADS_ServicePoints.getDrainBlockKey(vehicle, player, consumableKey) ~= nil
+        or (ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle, consumableKey)) then
         return nil
     end
     return OPERATION_DRAIN

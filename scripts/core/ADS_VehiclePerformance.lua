@@ -720,6 +720,121 @@ local function getTransmissionType(vehicle)
     return AdvancedDamageSystem.TRANSMISSION_TYPES.UNKNOWN
 end
 
+--- Effects of overfilled UTTO on the transmission: hotter gearbox (a share of
+--- its bad-lubrication heat), drag (less power, more fuel). Shared by the
+--- separate-hydraulics and the shared-circuit overfill states.
+function M.getTransmissionOverfillEffects()
+    return {
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.MANUAL_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.AUTOMATIC
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.CVT_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.TORQUE },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.FUEL_CONSUMPTION },
+            },
+        },
+    }
+end
+
+function M.isSharedHydraulicCircuit(vehicle)
+    return ADS_Consumables ~= nil and ADS_Consumables.hasSeparateHydraulicOil ~= nil
+        and not ADS_Consumables.hasSeparateHydraulicOil(vehicle)
+end
+
+function M.getUttoOverfillProgress(vehicle, startLevel)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local oil = spec ~= nil and spec.consumables ~= nil and spec.consumables.transmissionHydraulicOil or nil
+    if oil == nil or ADS_Consumables == nil or ADS_Consumables.getOverfillProgress == nil then
+        return 0.0
+    end
+    return ADS_Consumables.getOverfillProgress(oil, "transmissionHydraulicOil", startLevel)
+end
+
+
 local function isHydraulicSteppedTransmission(vehicle)
     local transmissionType = getTransmissionType(vehicle)
     return transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
@@ -2321,6 +2436,138 @@ M.ConditionRegistry = {
                 return getEngineLubricationDeficitProgress(vehicle) > 0.0
             end,
             calculateProgress = getEngineLubricationDeficitProgress
+        }
+    },
+
+    -- Motor oil above the MAX mark (manual overfill). The crankshaft whips the
+    -- excess into foam: worse lubrication, drag (less power, more fuel), and
+    -- crankcase pressure pushes oil mist through the breather into the intake,
+    -- where it burns - blue smoke and a high oil consumption that brings the
+    -- level back down by itself. Everything grows quadratically from START_LEVEL
+    -- to the overfill ceiling (ADS_Consumables.getFluidLevelCeiling).
+    MOTOR_OIL_OVERFILL ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            continuous = true,
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.EXHAUST),
+            metadata = {
+                profile = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.EXHAUST.PROFILE
+            }
+        },
+        {
+            id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.OIL_CONSUMPTION },
+            },
+        },
+        {
+            id = "ENGINE_LUBRICATION_LEVEL_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.LUBRICATION_LOSS },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.TORQUE },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.FUEL_CONSUMPTION },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.MOTOR_OIL_OVERFILL,
+            calculateProgress = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local motorOil = spec ~= nil and spec.consumables ~= nil and spec.consumables.motorOil or nil
+                if motorOil == nil or ADS_Consumables == nil or ADS_Consumables.getFluidLevelCeiling == nil then
+                    return 0.0
+                end
+                local startLevel = tonumber(ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.START_LEVEL) or 1.05
+                local span = ADS_Consumables.getFluidLevelCeiling("motorOil") - startLevel
+                if span <= 0 then return 0.0 end
+                return math.clamp(((tonumber(motorOil.level) or 0) - startLevel) / span, 0.0, 1.0)
+            end
+        }
+    },
+
+    -- Transmission (UTTO) oil above the MAX mark beside separate hydraulics. The
+    -- gears whip the excess into foam: the gearbox runs hotter and drags (less
+    -- power, more fuel). The lubrication loss and the expulsion of the excess
+    -- through the breather are in ADS_Consumables. Quadratic from START_LEVEL to
+    -- the overfill ceiling.
+    TRANSMISSION_OIL_OVERFILL ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = M.getTransmissionOverfillEffects(),
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return (ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil"))
+                    and not M.isSharedHydraulicCircuit(vehicle)
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.TRANSMISSION_OIL_OVERFILL,
+            calculateProgress = function(vehicle)
+                return M.getUttoOverfillProgress(vehicle, ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.START_LEVEL)
+            end
+        }
+    },
+
+    -- UTTO above the MAX mark on a shared circuit (the UTTO also feeds the work
+    -- hydraulics): the transmission effects above plus the hydraulic ones -
+    -- aerated oil slows the hydraulics and heats in ADS_Hydraulic, the cylinders'
+    -- return flow throws out more of the excess, the lubrication loses the larger
+    -- share (ADS_Consumables). Quadratic from START_LEVEL to the overfill ceiling.
+    SHARED_OIL_OVERFILL ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = M.getTransmissionOverfillEffects(),
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return (ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil"))
+                    and M.isSharedHydraulicCircuit(vehicle)
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.SHARED_OIL_OVERFILL,
+            calculateProgress = function(vehicle)
+                return M.getUttoOverfillProgress(vehicle, ADS_Config.RUNTIME_STATES.SHARED_OIL_OVERFILL.START_LEVEL)
+            end
         }
     },
 
@@ -5246,7 +5493,8 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     "VALVES_UNDERVOLTAGE", "STARTER_UNDERVOLTAGE",
     -- Append only: registry ids are part of the network protocol.
     "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP", "ANTI_THEFT_SYSTEM",
-    "LOW_SEPARATE_HYDRAULIC_LUBRICATION", "SERVICE_AIR_KIT"
+    "LOW_SEPARATE_HYDRAULIC_LUBRICATION", "SERVICE_AIR_KIT", "MOTOR_OIL_OVERFILL",
+    "TRANSMISSION_OIL_OVERFILL", "SHARED_OIL_OVERFILL"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}
@@ -10386,23 +10634,75 @@ function M.applyElectronicMaxSpeedLimit(vehicle)
     applyCruiseControlSpeedLift(vehicle, maximumLiftMps)
 end
 
-function M.restoreSavedCruiseControlSpeed(vehicle, savegame)
-    local drivableSpec = vehicle ~= nil and vehicle.spec_drivable or nil
-    local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
-    if vehicle == nil or not vehicle.isServer or savegame == nil
-        or cruiseControl == nil or vehicle.setCruiseControlMaxSpeed == nil
-        or (tonumber(cruiseControl.adsMaxSpeedLiftKph) or 0) <= 0 then
-        return
+-- The main chunk is at Lua's local-variable limit; keep these helpers scoped.
+do
+    -- Native Drivable applies saved and streamed presets before ADS effects exist,
+    -- so a tuned preset is clamped to the factory ceiling. Re-apply the original
+    -- preset once the effects have extended the ceiling.
+    local function getLiftedCruiseControl(vehicle)
+        local drivableSpec = vehicle ~= nil and vehicle.spec_drivable or nil
+        local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
+        if cruiseControl == nil or vehicle.setCruiseControlMaxSpeed == nil
+            or (tonumber(cruiseControl.adsMaxSpeedLiftKph) or 0) <= 0 then
+            return nil
+        end
+        return cruiseControl
     end
 
-    -- Drivable already saved both presets. Re-read them only after the loaded
-    -- effects extend its ceiling; the native setter still validates the range.
-    local key = savegame.key .. ".drivable"
-    local speed = savegame.xmlFile:getValue(key .. "#cruiseControl")
-    local speedReverse = savegame.xmlFile:getValue(key .. "#cruiseControlReverse")
-    vehicle:setCruiseControlMaxSpeed(speed, speedReverse)
-    cruiseControl.speedSent = cruiseControl.speed
-    cruiseControl.speedReverseSent = cruiseControl.speedReverse
+    local function reapplyCruiseControlPresets(vehicle, cruiseControl, speed, speedReverse)
+        -- The native setter still validates the range against the lifted ceiling.
+        vehicle:setCruiseControlMaxSpeed(speed, speedReverse)
+        cruiseControl.speedSent = cruiseControl.speed
+        cruiseControl.speedReverseSent = cruiseControl.speedReverse
+    end
+
+    function M.restoreSavedCruiseControlSpeed(vehicle, savegame)
+        if vehicle == nil or not vehicle.isServer or savegame == nil then
+            return
+        end
+        local cruiseControl = getLiftedCruiseControl(vehicle)
+        if cruiseControl == nil then
+            return
+        end
+
+        local key = savegame.key .. ".drivable"
+        reapplyCruiseControlPresets(vehicle, cruiseControl,
+            savegame.xmlFile:getValue(key .. "#cruiseControl"),
+            savegame.xmlFile:getValue(key .. "#cruiseControlReverse"))
+    end
+
+    -- Joining clients receive the presets in Drivable's stream, which is read
+    -- before ADS rebuilds the effects. ADS sends its own copy after its state so
+    -- the client can restore a tuned preset instead of keeping the factory clamp.
+    function M.writeCruiseControlStream(vehicle, streamId)
+        local drivableSpec = vehicle ~= nil and vehicle.spec_drivable or nil
+        local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
+        local hasPresets = cruiseControl ~= nil
+            and tonumber(cruiseControl.speed) ~= nil and tonumber(cruiseControl.speedReverse) ~= nil
+        streamWriteBool(streamId, hasPresets)
+        if hasPresets then
+            streamWriteUInt8(streamId, math.clamp(math.floor(cruiseControl.speed + 0.5), 0, 255))
+            streamWriteUInt8(streamId, math.clamp(math.floor(cruiseControl.speedReverse + 0.5), 0, 255))
+        end
+    end
+
+    function M.readCruiseControlStream(vehicle, streamId)
+        if not streamReadBool(streamId) then
+            return nil, nil
+        end
+        return streamReadUInt8(streamId), streamReadUInt8(streamId)
+    end
+
+    function M.restoreStreamedCruiseControlSpeed(vehicle, speed, speedReverse)
+        if vehicle == nil or vehicle.isServer or speed == nil then
+            return
+        end
+        local cruiseControl = getLiftedCruiseControl(vehicle)
+        if cruiseControl == nil then
+            return
+        end
+        reapplyCruiseControlPresets(vehicle, cruiseControl, speed, speedReverse)
+    end
 end
 
 M.EffectRegistry.TRANSMISSION_RATIO_MODIFIER.handler = {

@@ -487,6 +487,14 @@ electric = false; spec.hydraulicReadings = nil; draw()
 assert(#texts == 4, "missing hydraulic sample leaves no invented or stale readings")
 spec.hydraulicReadings = {}; draw()
 assert(#texts == 7 and pumpResolutions > resolutions, "a new hydraulic sample refreshes nominal scales")
+-- The profile's 2000 fallback is not a production year: no year threshold applies.
+spec.year, spec.isYearKnown = 2000, false; draw()
+assert(#texts == 7, "unknown production year keeps engine load and transmission temperature")
+spec.year, spec.isYearKnown = 1955, true; draw()
+assert(#texts == 5, "a known early year still hides engine load and transmission temperature")
+spec.year = 1965; draw()
+assert(#texts == 6, "power shift transmission temperature is fitted from 1960")
+spec.year, spec.isYearKnown = 2020, nil
 local C = ADS_VehiclePerformance.COLORS
 for _, id in ipairs({"oil", "brakes", "warning"}) do
     spec.activeIndicators[id] = {color = C.WARNING, switchOn = function() return true end, switchOff = function() return false end}
