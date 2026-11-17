@@ -536,9 +536,10 @@ local function drawRetractableHose(cable, dt, probe, cfg)
     local sx, sy, sz = hoseDirection(cable.getStartDirection, dx, dy, dz)
     local ex, ey, ez = hoseDirection(cable.getEndDirection, -dx, -dy, -dz)
     local lead = math.min(hoseConfig.LEAD_LENGTH, chord * 0.1)
+    local startLead = cable.startLeadLength > 0 and cable.startLeadLength or lead
     local bend = math.min(hoseConfig.BEND_LENGTH, chord * 0.15)
     local handle = bend * 3
-    local lx, ly, lz = ax + sx * lead, ay + sy * lead, az + sz * lead
+    local lx, ly, lz = ax + sx * startLead, ay + sy * startLead, az + sz * startLead
     local rx, ry, rz = bx + ex * lead, by + ey * lead, bz + ez * lead
     -- Separate the short port bends from the long hanging span. Otherwise a
     -- long span would pull a backwards-facing fitting into a very tight U-turn.
@@ -557,7 +558,8 @@ local function drawRetractableHose(cable, dt, probe, cfg)
     local vx, vy, vz = (qx - px) / 2, (qy - py) / 2, (qz - pz) / 2
     local mainTangent = MathUtil.vector3Length(vx, vy, vz)
     local spans = cable.spans
-    setHoseSpan(spans[1], ax, ay, az, lx, ly, lz, sx * lead, sy * lead, sz * lead, sx * lead, sy * lead, sz * lead)
+    setHoseSpan(spans[1], ax, ay, az, lx, ly, lz,
+        sx * startLead, sy * startLead, sz * startLead, sx * startLead, sy * startLead, sz * startLead)
     setHoseSpan(spans[2], lx, ly, lz, px, py, pz, sx * handle, sy * handle, sz * handle, dx * handle, dy * handle, dz * handle)
     setHoseSpan(spans[3], px, py, pz, mx, my, mz, dx * mainTangent, dy * mainTangent, dz * mainTangent, vx, vy, vz)
     setHoseSpan(spans[4], mx, my, mz, qx, qy, qz, vx, vy, vz, dx * mainTangent, dy * mainTangent, dz * mainTangent)

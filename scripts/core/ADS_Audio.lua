@@ -408,6 +408,8 @@ for _, entry in ipairs({
     -- One-shot drum handling on the dispenser trolley (ADS_OilDispenser), loaded with its rolling loop.
     {id = "tool.oilDispenser.barrel", xmlKey = "oilDispenserBarrel", toolKind = "tool.pushCart.oilDispenser"},
     {id = "tool.pushCart.airCompressor", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
+    {id = "tool.fieldServiceSkid.switchOn", xmlKey = "fieldServiceSkidSwitchOn", toolKind = "fieldServiceSkid"},
+    {id = "tool.fieldServiceSkid.switchOff", xmlKey = "fieldServiceSkidSwitchOff", toolKind = "fieldServiceSkid"},
     {id = "tool.airCompressor.motor", xmlKey = "airCompressorMotorTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.pushCart.oilDrainCart", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDrainCart"},
     {id = "tool.pushCart.mobileCharger", xmlKey = "mobileChargerRollingTool", linkNode = 0, toolKind = "tool.pushCart.mobileCharger"}

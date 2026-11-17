@@ -361,6 +361,45 @@ assert(drainGun[specName].hose == nil and nodes[stowedHose].visible == true and 
     "returning the drain gun restores its parked hose")
 M.onDelete(drainGun)
 
+-- The station switches the individual parked hose on holder transfer.
+local station = {}
+local stationGun = tool(true, g_localPlayer)
+stationGun.trolley = nil
+stationGun.held = false
+stationGun.getCarryingPlayer = function(self) return self.carrier end
+local dock = {parent = station, getHandTool = function(self) return self.stored end}
+stationGun.spec_tethered = {attachedHolder = dock}
+local parked = node("stationParkedHose")
+local reelOutlet = node("guideRollerOutlet", nil, -0.529, 0.727, 0.821)
+ADS_FieldServiceSkid = {getToolSupply = function(gun)
+    if gun == stationGun then return station, reelOutlet, 1, false, parked end
+end}
+ADS_OilBarrels.updateGunPourClient = function() end
+ADS_OilBarrels.requestGunPourStop = function() end
+ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED = true
+local function transferStationGun(self, target)
+    self.carrier = target ~= dock and target or nil
+    self.held = target ~= dock
+    dock.stored = target == dock and self or nil
+end
+M.setHolder(stationGun, transferStationGun, dock)
+update(stationGun)
+assert(nodes[parked].visible and stationGun[specName].hose == nil, "only the baked tail is visible when docked")
+M.setHolder(stationGun, transferStationGun, g_localPlayer)
+assert(not nodes[parked].visible, "taking the gun hides the parked tail before its live hose is created")
+M.onHeldStart(stationGun)
+update(stationGun)
+local liveHose = stationGun[specName].hose
+assert(liveHose ~= nil and math.abs(liveHose.radius - 0.0065) < 1e-5, "the hose fits between the guide rollers")
+local outletSpan = liveHose.spans[1]
+assert(outletSpan.ay == outletSpan.by and outletSpan.ax == outletSpan.bx and outletSpan.bz > 1.07,
+    "the hose runs horizontally past the drip pan before it bends")
+M.setHolder(stationGun, transferStationGun, dock)
+M.onHeldEnd(stationGun)
+assert(nodes[parked].visible and stationGun[specName].hose == nil, "docking restores the baked tail")
+M.onDelete(stationGun)
+ADS_FieldServiceSkid = nil
+
 -- Both specializations share local dock sounds, even if the native transfer
 -- clears the carrier before it calls the holder's storage callback.
 local sounds = {}

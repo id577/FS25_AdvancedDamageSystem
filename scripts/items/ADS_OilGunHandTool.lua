@@ -102,17 +102,20 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
         return
     end
 
+    local isSkid, skidDiesel = false, false
     if not isCart then
         trolley = ADS_OilBarrels.getGunTrolley(handTool)
         local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
         startNode = dispenser ~= nil and dispenser.hoseNode or nil
         if trolley == nil and ADS_FieldServiceSkid ~= nil then
-            trolley, startNode = ADS_FieldServiceSkid.getToolSupply(handTool)
+            local _
+            trolley, startNode, _, skidDiesel = ADS_FieldServiceSkid.getToolSupply(handTool)
+            isSkid = trolley ~= nil
         end
     end
     local isHeld = handTool:getIsHeld()
     -- Dispenser gun hanging in its boot: no stowed mesh, so the hose stays.
-    local isDocked = not isHeld and not isCart and trolley ~= nil
+    local isDocked = not isHeld and not isCart and not isSkid and trolley ~= nil
         and ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.SHOW_DOCKED == true
         and handTool:getCarryingPlayer() == nil
     if not isHeld and not isDocked then
@@ -146,10 +149,20 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
     local endNode = spec.hoseEndNode
     local config = ADS_Config.HAND_TOOLS.OIL_GUN_HOSE
     spec.hoseAttempted = true -- a failed asset load must not be retried every frame
+    local diameterScale, startLeadLength = config.DIAMETER_SCALE, nil
+    if isSkid then
+        local limits = ADS_Config.FIELD_SERVICE_SKID
+        if skidDiesel then
+            diameterScale = diameterScale * limits.HOSE_DIAMETER_MULTIPLIER
+        else
+            diameterScale, startLeadLength = limits.ROLLER_HOSE_DIAMETER_SCALE, limits.ROLLER_HOSE_START_LEAD
+        end
+    end
     spec.hose = ADS_Cables.createCable({
         kind = ADS_Cables.KIND.HOSE,
         retractable = true,
-        diameterScale = config.DIAMETER_SCALE,
+        startLeadLength = startLeadLength,
+        diameterScale = diameterScale,
         color = config.COLOR,
         getStartDirection = function()
             return localDirectionToWorld(startNode, 0, 0, 1)
@@ -744,7 +757,15 @@ function M:setHolder(superFunc, holder, noEventSend)
         and holder.getHeldHandTool == nil then
         return
     end
-    return adsHandTools.setTetheredToolHolder(self, superFunc, holder, noEventSend)
+    local result = adsHandTools.setTetheredToolHolder(self, superFunc, holder, noEventSend)
+    if self.isClient and ADS_FieldServiceSkid ~= nil then
+        local _, _, _, _, stowedHose = ADS_FieldServiceSkid.getToolSupply(self)
+        if stowedHose ~= nil then
+            local dock = self.spec_tethered.attachedHolder
+            setHoseVisibility(stowedHose, dock:getHandTool() == self)
+        end
+    end
+    return result
 end
 
 function M.registerOverwrittenFunctions(handToolType)

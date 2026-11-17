@@ -1266,10 +1266,6 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
     if not self.isClient then
         return
     end
-    if ADS_FieldServiceSkid ~= nil then
-        ADS_FieldServiceSkid.registerDriverAction(self, isActiveForInputIgnoreSelection)
-    end
-
     local spec = self.spec_AdvancedDamageSystem
     local motorizedSpec = self.spec_motorized
     if spec == nil or motorizedSpec == nil then

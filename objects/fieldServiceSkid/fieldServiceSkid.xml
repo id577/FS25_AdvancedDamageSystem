@@ -6,7 +6,7 @@
             <function>$l10n_ads_field_service_skid_function</function>
         </functions>
         <image>objects/fieldServiceSkid/fieldServiceSkid.dds</image>
-        <price>4500</price>
+        <price>24900</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>
         <lifetime>1000</lifetime>
@@ -209,5 +209,15 @@
         <i3dMapping id="skidHoseDiesel" node="0&gt;37"/>
         <i3dMapping id="skidHoseAirGun" node="0&gt;38"/>
         <i3dMapping id="skidCablesStart" node="0&gt;39"/>
+        <i3dMapping id="skidCablesStartNegative" node="0&gt;40"/>
+        <i3dMapping id="skidStowedHoseMotorOil" node="0&gt;9|36"/>
+        <i3dMapping id="skidStowedHoseUtto" node="0&gt;9|37"/>
+        <i3dMapping id="skidStowedHoseHydraulic" node="0&gt;9|38"/>
+        <i3dMapping id="skidStowedHoseCoolant" node="0&gt;9|39"/>
+        <i3dMapping id="skidStowedHoseDiesel" node="0&gt;9|40"/>
+        <i3dMapping id="skidLightSwitch" node="0&gt;41"/>
+        <i3dMapping id="skidWorkLights" node="0&gt;42"/>
+        <i3dMapping id="skidRearLightOff" node="0&gt;9|23"/>
+        <i3dMapping id="skidSideLightsOff" node="0&gt;9|24"/>
     </i3dMappings>
 </vehicle>

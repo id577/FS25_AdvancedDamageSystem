@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="Aletsiz etkileşim noktalarını göster"/>
         <text name="ads_service_points_hide" text="Aletsiz etkileşim noktalarını gizle"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Bildirimi kapat"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Servis istasyonunu varillerden doldur"/>
         <text name="input_ADS_FULL_THROTTLE" text="Tam gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaz sınırını ayarla (fare tekerleği)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radyatör üfleme (basılı tut)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="Dizel dolum tabancası"/>
         <text name="ads_skid_gun_tank_empty" text="İstasyonun deposu boş"/>
         <text name="ads_skid_gun_refuel" text="Yakıt doldur"/>
+        <text name="ads_skid_lights_on" text="Çalışma lambalarını aç"/>
+        <text name="ads_skid_lights_off" text="Çalışma lambalarını kapat"/>
         <text name="ads_skid_gun_refueling" text="Yakıt dolduruluyor…"/>
         <text name="ads_oil_gun_name" text="Dağıtım Tabancası"/>
         <text name="ads_oil_gun_range_warning" text="Hortum çok kısa! (%d m)"/>

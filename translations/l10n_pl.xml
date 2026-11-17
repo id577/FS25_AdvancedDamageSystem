@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="Pokaż punkty interakcji bez narzędzia"/>
         <text name="ads_service_points_hide" text="Ukryj punkty interakcji bez narzędzia"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Zamknij powiadomienie"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Napełnij stację serwisową z beczek"/>
         <text name="input_ADS_FULL_THROTTLE" text="Pełny gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regulacja ograniczenia gazu (kółko myszy)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Przedmuch chłodnicy (przytrzymaj)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="Pistolet do tankowania oleju napędowego"/>
         <text name="ads_skid_gun_tank_empty" text="Zbiornik stacji jest pusty"/>
         <text name="ads_skid_gun_refuel" text="Zatankuj"/>
+        <text name="ads_skid_lights_on" text="Włącz światła robocze"/>
+        <text name="ads_skid_lights_off" text="Wyłącz światła robocze"/>
         <text name="ads_skid_gun_refueling" text="Tankowanie…"/>
         <text name="ads_oil_gun_name" text="Pistolet dystrybucyjny"/>
         <text name="ads_oil_gun_range_warning" text="Wąż jest za krótki! (%d m)"/>

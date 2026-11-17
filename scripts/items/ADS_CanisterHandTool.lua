@@ -200,7 +200,8 @@ local POUR_STREAM_NODES = {
     motorOil = "streamMotorOil",
     transmissionHydraulicOil = "streamUtto",
     hydraulicOil = "streamHydraulic",
-    coolant = "streamCoolant"
+    coolant = "streamCoolant",
+    diesel = "streamDiesel"
 }
 local CAP_HIDDEN_MATERIAL_NODE = "capHidden"
 local GRAVITY = 9.81

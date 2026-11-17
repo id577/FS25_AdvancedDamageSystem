@@ -1110,6 +1110,8 @@ function M.requestGunPourStart(gun)
 
     spec.pourRequested = true
     spec.pourRequestVehicle = vehicle
+    -- Keep the local HUD style through the last server update after release.
+    spec.pourHudTargetIsSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle)
     spec.pourAcknowledged = false
     gun:raiseActive()
 
@@ -1220,6 +1222,7 @@ function M.getLocalPourDisplay()
         level = spec.pourLevel or 0,
         capacity = spec.pourCapacity,
         liters = (spec.pourLevel or 0) * spec.pourCapacity,
+        targetIsTank = spec.pourSkidTank ~= nil or spec.pourHudTargetIsSkid or spec.pourConsumableKey == "diesel",
         sourceKind = isSkid and "fieldServiceSkid" or "dispenser",
         sourceLiters = sourceLiters or 0,
         sourceCapacity = sourceCapacity
@@ -1255,11 +1258,11 @@ M.findChild = findChild
 
 --- Segment shapes below a display node (digit<i>_<v>, decimalPoint, unitL,
 --- bar1..5, ledPump, ledLow; missing ones are skipped).
-function M.collectMeter(root)
+function M.collectMeter(root, wholeLiters)
     if root == nil or root == 0 then
         return nil
     end
-    local meter = { digits = {}, bars = {}, shown = {} }
+    local meter = { digits = {}, bars = {}, shown = {}, wholeLiters = wholeLiters }
     for i = 1, 3 do
         meter.digits[i] = {}
         for v = 0, 9 do
@@ -1292,14 +1295,15 @@ function M.showMeter(meter, liters, drumShare, pumpOn, low)
     local values, point = {}, false
     if on then
         local value = math.max(liters, 0)
-        if value < 99.95 then
+        if not meter.wholeLiters and value < 99.95 then
             local tenths = math.floor(value * 10 + 0.5)
             local tens = math.floor(tenths / 100)
             values = { tens > 0 and tens or nil, math.floor(tenths / 10) % 10, tenths % 10 }
             point = true
         else
             local whole = math.min(math.floor(value + 0.5), 999)
-            values = { math.floor(whole / 100), math.floor(whole / 10) % 10, whole % 10 }
+            local hundreds, tens = math.floor(whole / 100), math.floor(whole / 10) % 10
+            values = { whole >= 100 and hundreds or nil, whole >= 10 and tens or nil, whole % 10 }
         end
     end
     for i = 1, 3 do

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.12.0.1</version>
+    <version>0.12.1.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,21 +12,15 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
-Changelog 0.12.0.1:
-- Added a portable field service station with a 12-slot locker, tie-down points and integrated tools taken and returned with a click. Use its tethered guns to top up four service fluids and refuel vehicles with diesel, the blow gun to clean machinery, and the leads to jump-start or charge batteries. Refill the station from nearby drums, with a dispenser gun or at a fuel station, depending on the tank.
-- Oils and coolant can be topped up above MAX with a canister or oil gun, up to +25%; beyond that the excess spills and leaves a puddle under the filler.
-- The item storage prompt now names the vehicle toolbox.
-- The dashboard shows transmission oil temperature on power shift and CVT machines from 1960 on, and no longer hides instruments by year when a machine's production year is unknown.
-- Vehicle setup (administrators, engine off, from the bare-hand radial menu): construction data of a model such as year, components, transmission, hydraulics, fluid capacities and battery size can be corrected once when unrealistic; values apply to every machine of the model, are saved with the savegame and the machines keep their condition.
-- Multiplayer: items stored in vehicle toolboxes no longer appear as frozen copies on the ground for players who joined later.
-- Fluid stains persist: they fade on game time (time scale counts) depending on the surface - days on concrete and asphalt, hours on gravel and grass, an hour on a worked field; saved with the game and synced in multiplayer. New Gameplay setting for stain fading speed (x0.1-x10 or almost instant).
-- Motor oil overfilled above +5% over MAX foams and burns: higher oil consumption (the excess burns off by itself), worse engine lubrication, blue-grey exhaust smoke, less power and more fuel - all growing quadratically up to the +25% limit.
-- Transmission (UTTO) oil overfilled above +5% over MAX foams: worse transmission lubrication, a hotter gearbox, less power and more fuel; the excess is slowly pushed out through the breather - all growing quadratically up to the +25% limit.
-- Separate hydraulic oil overfilled above +5% over MAX aerates in the full tank: slower hydraulics, hotter oil and worse hydraulic lubrication; the excess is thrown out while the hydraulics work - all growing quadratically up to the +25% limit.
-- On a shared circuit (UTTO also feeds the work hydraulics) an overfill combines both: the transmission effects plus aerated, slower and hotter hydraulics; the excess leaves faster while the hydraulics work.
-- Coolant overfilled above MAX does no harm: once the engine warms up, the expanding coolant is vented through the cap and the level settles back at MAX within about 15 minutes.
-- An open drain plug can be screwed back in with the ratchet (a 1-second turn) to stop the drain part-way, e.g. to drain off an overfill.
-- Self-service: the Inspection button in the workshop window no longer orders an inspection; it explains how to inspect the vehicle yourself with the impact wrench at the vehicle.
+Changelog 0.12.1.0:
+- Added a portable field service station with a 12-slot locker, tie-down points, tank displays and work lights. Integrated tools top up four fluids, refuel at 4 L/s, clean machinery and jump-start or charge batteries. Refill from barrels while seated, with a dispenser gun or at a fuel station.
+- Oils and coolant can be filled up to 25% above MAX before spilling. Oil foams above +5%, reducing lubrication and hurting engine, transmission or hydraulic performance, depending on the circuit. Excess coolant vents as the engine warms up. Use a ratchet to close the drain plug mid-drain and remove only the excess.
+- Administrators can correct vehicle model data from the bare-hand radial menu with the engine off. Changes apply to all vehicles of that model and persist in the savegame.
+- Fluid stains persist across saves and sync in multiplayer. They fade with in-game time at a configurable rate that depends on the surface.
+- The dashboard shows transmission oil temperature on powershift and CVT vehicles from 1960. When the model year is unknown, instruments stay visible regardless of year.
+- Adjusted shop prices for jumper cables, both hydraulic jacks, the 200 L fluid dispenser and the compressor.
+- Fixed ghost copies of items in vehicle toolboxes for players who join a multiplayer session in progress. The storage prompt now names the vehicle toolbox.
+- The self-service Inspection button now explains how to inspect the vehicle with an impact wrench on site.
 
 Changelog 0.12.0.0:
 - Updated the radial menu icons for pre-shift inspections, spare parts, repair and the workshop overview.
@@ -208,21 +202,15 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
-Changelog 0.12.0.1:
-- Transportable Feldservicestation mit 12 Schrankplätzen, Verzurrpunkten und integrierten Werkzeugen hinzugefügt. Werkzeuge per Klick nehmen und zurücklegen. Mit den Pistolen vier Betriebsflüssigkeiten nachfüllen und Diesel tanken, Maschinen ausblasen sowie Batterien über die Kabel laden oder Starthilfe geben. Die Station lässt sich je nach Tank aus Fässern, per Zapfpistole oder an einer Tankstelle befüllen.
-- Öle und Kühlmittel lassen sich mit Kanister oder Ölpistole über MAX hinaus auffüllen, bis +25 %; darüber läuft der Überschuss über und hinterlässt eine Pfütze unter dem Einfüllstutzen.
-- Die Aktion zum Verstauen von Gegenständen nennt jetzt die Werkzeugkiste des Fahrzeugs.
-- Das Armaturenbrett zeigt die Getriebeöltemperatur bei Lastschalt- und stufenlosen Getrieben ab Baujahr 1960 und blendet bei unbekanntem Baujahr keine Instrumente mehr nach Jahr aus.
-- Fahrzeug-Setup (Administratoren, Motor aus, über das Radialmenü ohne Werkzeug): Konstruktionsdaten eines Modells wie Baujahr, Komponenten, Getriebe, Hydraulik, Füllmengen und Batteriegröße lassen sich einmalig korrigieren, wenn sie unrealistisch sind; die Werte gelten für jede Maschine des Modells, werden mit dem Spielstand gespeichert und der Zustand der Maschinen bleibt erhalten.
-- Mehrspieler: In Fahrzeug-Werkzeugkisten verstaute Gegenstände erscheinen bei später beigetretenen Spielern nicht mehr als unbewegliche Kopien am Boden.
-- Flüssigkeitsflecken bleiben bestehen: Sie verblassen in Spielzeit (Zeitraffer zählt) je nach Untergrund - Tage auf Beton und Asphalt, Stunden auf Schotter und Gras, eine Stunde auf bearbeitetem Feld; werden gespeichert und im Mehrspieler synchronisiert. Neue Spieleinstellung für die Verblassgeschwindigkeit (x0,1-x10 oder fast sofort).
-- Motoröl mehr als 5 % über MAX schäumt und verbrennt: höherer Ölverbrauch (der Überschuss verbrennt von selbst), schlechtere Motorschmierung, blaugrauer Abgasrauch, weniger Leistung und mehr Kraftstoff - alles steigt quadratisch bis zur Grenze von +25 %.
-- Getriebeöl (UTTO) mehr als 5 % über MAX schäumt: schlechtere Getriebeschmierung, heißeres Getriebe, weniger Leistung und mehr Kraftstoff; der Überschuss wird langsam über die Entlüftung herausgedrückt - alles steigt quadratisch bis zur Grenze von +25 %.
-- Separates Hydrauliköl mehr als 5 % über MAX schäumt im vollen Tank auf: langsamere Hydraulik, heißeres Öl und schlechtere Schmierung; der Überschuss wird bei Hydraulikarbeit herausgedrückt - alles steigt quadratisch bis zur Grenze von +25 %.
-- Bei gemeinsamem Kreislauf (UTTO versorgt auch die Arbeitshydraulik) kombiniert eine Überfüllung beides: die Getriebeeffekte plus aufgeschäumte, langsamere und heißere Hydraulik; der Überschuss entweicht bei Hydraulikarbeit schneller.
-- Überfülltes Kühlmittel schadet nicht: Sobald der Motor warm ist, entweicht das sich ausdehnende Kühlmittel über den Deckel, und der Stand pendelt sich in etwa 15 Minuten wieder auf MAX ein.
-- Eine offene Ablassschraube lässt sich mit der Ratsche wieder eindrehen (1 Sekunde), um das Ablassen teilweise zu stoppen, z. B. bei Überfüllung.
-- Selbstwartung: Die Schaltfläche „Inspektion“ im Werkstattfenster beauftragt keine Inspektion mehr, sondern erklärt, wie man das Fahrzeug selbst mit dem Schlagschrauber am Fahrzeug inspiziert.
+Changelog 0.12.1.0:
+- Transportable Feldservicestation mit 12 Schrankplätzen, Verzurrpunkten, Tankanzeigen und Arbeitslicht hinzugefügt. Mit den integrierten Werkzeugen vier Betriebsflüssigkeiten nachfüllen, Diesel mit 4 l/s tanken, Maschinen ausblasen und Batterien laden oder Starthilfe geben. Die Station lässt sich vom Fahrersitz aus Fässern, per Zapfpistole oder an der Tankstelle befüllen.
+- Öle und Kühlmittel lassen sich bis zu 25 % über MAX auffüllen, bevor sie überlaufen. Ab mehr als 5 % über MAX schäumt Öl, schmiert schlechter und beeinträchtigt je nach Kreislauf Motor, Getriebe oder Hydraulik. Überschüssiges Kühlmittel entweicht beim Warmlaufen. Mit der Ratsche lässt sich die Ablassschraube beim Ablassen wieder schließen, um gezielt den Überschuss abzulassen.
+- Administratoren können Fahrzeugdaten bei ausgeschaltetem Motor über das Radialmenü ohne Werkzeug korrigieren. Die Änderungen gelten für alle Fahrzeuge des Modells und werden gespeichert.
+- Flüssigkeitsflecken bleiben im Spielstand erhalten und werden im Mehrspieler synchronisiert. Sie verblassen in Spielzeit je nach Untergrund mit einstellbarer Geschwindigkeit.
+- Das Armaturenbrett zeigt bei Lastschalt- und stufenlosen Getrieben ab Baujahr 1960 die Getriebeöltemperatur. Bei unbekanntem Baujahr entfällt der Baujahrfilter für Instrumente.
+- Shoppreise für Starthilfekabel, beide hydraulischen Wagenheber, den 200-l-Flüssigkeitsspender und den Kompressor angepasst.
+- Im Mehrspieler erscheinen für später beigetretene Spieler keine Geisterkopien mehr von Gegenständen in Fahrzeug-Werkzeugkisten. Der Aktionshinweis nennt jetzt die Fahrzeug-Werkzeugkiste.
+- Die Schaltfläche „Inspektion“ bei der Selbstwartung erklärt jetzt, wie man das Fahrzeug vor Ort mit dem Schlagschrauber inspiziert.
 
 Changelog 0.12.0.0:
 - Neue Symbole im Fahrzeug-Radialmenü für Inspektionen vor Schichtbeginn, Ersatzteile, Reparatur und die Werkstattübersicht.
@@ -397,21 +385,15 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
-Changelog 0.12.0.1:
-- Ajout d’une station de service transportable avec un casier de 12 places, des points d’arrimage et des outils intégrés à prendre et à remettre en place d’un clic. Les pistolets permettent de faire l’appoint de quatre fluides et de ravitailler en gazole, la soufflette de nettoyer les machines et les câbles de démarrer ou recharger les batteries. Selon le réservoir, la station se remplit depuis des fûts, au pistolet ou à une station-service.
-- Les huiles et le liquide de refroidissement peuvent être remplis au-delà de MAX au bidon ou au pistolet, jusqu'à +25 % ; au-delà, l'excédent déborde et laisse une flaque sous le bouchon de remplissage.
-- L’action de rangement indique désormais la caisse à outils du véhicule.
-- Le tableau de bord affiche la température d'huile de transmission des boîtes powershift et à variation continue à partir de 1960, et ne masque plus d'instruments selon l'année quand l'année de fabrication est inconnue.
-- Configuration du véhicule (administrateurs, moteur coupé, depuis le menu radial à mains nues) : les données de construction d'un modèle comme l'année, les composants, la transmission, l'hydraulique, les capacités des fluides et la taille de batterie peuvent être corrigées une fois si elles sont irréalistes ; les valeurs s'appliquent à toutes les machines du modèle, sont enregistrées avec la sauvegarde et les machines conservent leur état.
-- Multijoueur : les objets rangés dans les caisses à outils des véhicules n’apparaissent plus au sol sous forme de copies figées pour les joueurs arrivés ensuite.
-- Les taches de fluides persistent : elles s'estompent en temps de jeu (l'accélération compte) selon la surface - des jours sur béton et asphalte, des heures sur gravier et herbe, une heure sur champ travaillé ; sauvegardées et synchronisées en multijoueur. Nouveau réglage de jeu pour la vitesse de disparition (x0,1-x10 ou presque instantané).
-- L'huile moteur remplie à plus de 5 % au-dessus de MAX mousse et brûle : consommation d'huile accrue (l'excédent brûle de lui-même), lubrification moteur dégradée, fumée bleu-gris, moins de puissance et plus de carburant - le tout croissant de façon quadratique jusqu'à la limite de +25 %.
-- L'huile de transmission (UTTO) remplie à plus de 5 % au-dessus de MAX mousse : lubrification de la transmission dégradée, boîte plus chaude, moins de puissance et plus de carburant ; l'excédent est lentement expulsé par le reniflard - le tout croissant de façon quadratique jusqu'à la limite de +25 %.
-- L'huile hydraulique séparée remplie à plus de 5 % au-dessus de MAX s'émulsionne dans le réservoir plein : hydraulique plus lente, huile plus chaude et lubrification dégradée ; l'excédent est expulsé pendant le travail hydraulique - le tout croissant de façon quadratique jusqu'à la limite de +25 %.
-- Sur un circuit commun (l'UTTO alimente aussi l'hydraulique de travail), un sur-remplissage combine les deux : les effets sur la transmission plus une hydraulique émulsionnée, plus lente et plus chaude ; l'excédent part plus vite pendant le travail hydraulique.
-- Un liquide de refroidissement au-dessus de MAX est sans danger : une fois le moteur chaud, le liquide qui se dilate s'échappe par le bouchon et le niveau revient à MAX en 15 minutes environ.
-- Un bouchon de vidange ouvert peut être revissé à la clé à cliquet (1 seconde) pour arrêter la vidange en cours de route, par ex. après un sur-remplissage.
-- Libre-service : le bouton Inspection de la fenêtre d'atelier ne commande plus d'inspection ; il explique comment inspecter soi-même le véhicule à la clé à chocs, sur place.
+Changelog 0.12.1.0:
+- Ajout d’une station de service transportable avec un casier de 12 places, des points d’arrimage, des afficheurs de niveau et un éclairage de travail. Ses outils permettent de faire l’appoint de quatre fluides, de ravitailler en gazole à 4 l/s, de nettoyer les machines et de démarrer ou recharger les batteries. La station se remplit depuis des fûts en restant au volant, au pistolet ou à la station-service.
+- Les huiles et le liquide de refroidissement peuvent être remplis jusqu’à 25 % au-dessus de MAX avant de déborder. Au-delà de +5 %, l’huile mousse, lubrifie moins bien et perturbe le moteur, la transmission ou l’hydraulique selon le circuit. L’excédent de liquide de refroidissement s’évacue à la chauffe. Une clé à cliquet permet de refermer le bouchon en cours de vidange pour retirer seulement l’excédent.
+- Les administrateurs peuvent corriger les données d’un modèle depuis le menu radial à mains nues, moteur coupé. Les changements s’appliquent à tous les véhicules du modèle et sont sauvegardés.
+- Les taches de fluides sont sauvegardées et synchronisées en multijoueur. Elles s’estompent en temps de jeu à une vitesse réglable qui dépend de la surface.
+- Le tableau de bord affiche la température de l’huile de transmission des véhicules à boîte powershift ou à variation continue à partir de 1960. Si l’année est inconnue, les instruments restent visibles quel que soit le millésime.
+- Prix ajustés pour les câbles de démarrage, les deux crics hydrauliques, le distributeur de fluides de 200 l et le compresseur.
+- Correction des copies fantômes d’objets rangés dans les caisses à outils pour les joueurs qui rejoignent une partie en cours. L’action de rangement indique désormais la caisse à outils du véhicule.
+- Le bouton « Inspection » en libre-service explique désormais comment inspecter le véhicule sur place à la clé à chocs.
 
 Changelog 0.12.0.0:
 - Nouvelles icônes dans le menu radial du véhicule pour les inspections avant le travail, les pièces détachées, la réparation et l’accès à l’atelier.
@@ -806,6 +788,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <action name="ADS_TOOL_CASE_SELECT" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_ITEM_DESTROY" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_ITEM_HANDOVER" displayCategory="PLAYER_INTERACTIVE"/>
+        <action name="ADS_SKID_REFILL_FROM_BARREL" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_FULL_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_ADJUST_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_RADIATOR_FAN_REVERSAL" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
@@ -834,6 +817,9 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <actionBinding action="ADS_CLOSE_NOTIFICATION">
             <binding device="KB_MOUSE_DEFAULT" input="MOUSE_BUTTON_LEFT"/>
             <binding device="0_XINPUT_GAMEPAD" input="BUTTON_1"/>
+        </actionBinding>
+        <actionBinding action="ADS_SKID_REFILL_FROM_BARREL">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_lshift KEY_r"/>
         </actionBinding>
         <actionBinding action="ADS_FULL_THROTTLE">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_lctrl"/>

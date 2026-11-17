@@ -6,7 +6,7 @@
             <function>$l10n_ads_jumper_cables_function</function>
         </functions>
         <image>images/pictures/store/jumperCables.dds</image>
-        <price>10</price>
+        <price>45</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>
         <lifetime>1000</lifetime>

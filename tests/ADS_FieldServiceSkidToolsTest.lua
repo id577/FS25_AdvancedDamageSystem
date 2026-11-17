@@ -12,7 +12,7 @@ FillType = {DIESEL = 2, UNKNOWN = 0}
 ToolType = {UNDEFINED = 0}
 MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x * x + y * y + z * z) end}
 I3DUtil = {indexToObject = function(_, mapping) return mapping end}
-local position = {player = {0, 0, 0}, motor = {0, 1, 1}, filler = {0, 1, 2}, other = {1, 1, 1}}
+local position = {player = {0, 0, 0}, motor = {0, 1, 1}, filler = {0, 1, 2}, other = {1, 1, 1}, skidLightSwitch = {0.8, 1, 1.3}}
 function getWorldTranslation(node) return unpack(position[node]) end
 local access, speed, running, held = true, 0, false, nil
 g_time = 1
@@ -28,8 +28,34 @@ local player = {
     setCurrentHandTool = function(_, tool) held = tool end
 }
 g_localPlayer = player
+local lampVisibility = {}
+local lampUpdates = 0
+function setVisibility(node, on) lampVisibility[node] = on end
+local displays = {"skidDisplayMotorOil", "skidDisplayUtto", "skidDisplayHydraulic", "skidDisplayCoolant", "skidDisplayDiesel"}
+local displayChildren = {}
+for _, display in ipairs(displays) do
+    local children = {}
+    for i = 1, 3 do
+        for digit = 0, 9 do children[#children + 1] = display .. ":digit" .. i .. "_" .. digit end
+    end
+    displayChildren[display] = children
+end
+function getName(node) return node:match(":(.+)$") or node end
+function getNumOfChildren(node) return displayChildren[node] ~= nil and #displayChildren[node] or 0 end
+function getChildAt(node, index) return displayChildren[node][index + 1] end
+local function readDisplay(index)
+    local text = ""
+    for _, node in ipairs(displayChildren[displays[index]]) do
+        if lampVisibility[node] then text = text .. node:sub(-1) end
+    end
+    return text
+end
+g_i18n = {getText = function(_, key) return key end}
 local station = {
-    [specKey] = {}, isServer = true,
+    [specKey] = {}, isServer = true, isClient = true,
+    getNextDirtyFlag = function() return 8 end,
+    raiseDirtyFlags = function(_, flag) assert(flag == 8); lampUpdates = lampUpdates + 1 end,
+    raiseActive = function() end,
     getLastSpeed = function() return speed end,
     getOwnerFarmId = function() return 1 end,
     getFillUnits = function() return levels end,
@@ -70,6 +96,8 @@ local air, airGun = holder("ADSAIRGUN")
 local cables, cableTool = holder("ADSCHARGERCABLES")
 station.spec_handToolHolders = {handToolHolders = {diesel, air, motor, cables, utto, hydraulic, coolant}}
 Skid.onLoad(station)
+assert(lampVisibility.skidWorkLights == false and lampVisibility.skidRearLightOff == true
+    and lampVisibility.skidSideLightsOff == true, "the station loads with dark lights")
 local loaded = {}
 local function finish(_, dock) loaded[#loaded + 1] = dock end
 Skid.onHandToolHolderFinished(station, finish, diesel, {key = "vehicle.handToolHolders.handToolHolder(1)"})
@@ -77,6 +105,15 @@ assert(#loaded == 0, "an early completion waits for the earlier XML entry")
 Skid.onHandToolHolderFinished(station, finish, motor, {key = "vehicle.handToolHolders.handToolHolder(0)"})
 assert(loaded[1] == motor and loaded[2] == diesel, "native stream and save use XML order")
 Skid.onRegistered(station)
+for index, liters in ipairs(levels) do
+    assert(readDisplay(index) == tostring(liters), "initialize each display from its own tank")
+end
+levels[1], levels[5] = 9.2, 400
+Skid.onFillUnitFillLevelChanged(station, 1)
+Skid.onFillUnitFillLevelChanged(station, 5)
+assert(readDisplay(1) == "9" and readDisplay(5) == "400" and readDisplay(2) == "20",
+    "level changes redraw only the affected meters in whole liters")
+levels[1], levels[5] = 10, 7
 
 ADS_Canisters = {getFluidInfo = function(fillType) return {consumableKey = fillType, tier = 1} end}
 for index, tool in ipairs({motorGun, uttoGun, hydraulicGun, coolantGun, dieselGun}) do
@@ -87,7 +124,9 @@ end
 local source, outlet, tank = Skid.getToolSupply(airGun)
 assert(source == station and outlet == "skidHoseAirGun" and tank == nil)
 source, outlet = Skid.getToolSupply(cableTool)
-assert(source == station and outlet == "skidCablesStart" and Skid.getChargerMount(station) == cables)
+local cableHolder, leads = Skid.getChargerMount(station)
+assert(source == station and outlet == "skidCablesStart" and cableHolder == cables)
+assert(leads.outlets.pos == "skidCablesStart" and leads.outlets.neg == "skidCablesStartNegative")
 ADS_VehicleToolBox = {MAX_SLOTS = 16}
 assert(Skid.getStorageSlotCount() == 12)
 assert(Skid.getMaterialLiters(station) == 100, "material allocation excludes diesel")
@@ -159,6 +198,40 @@ motorGun.click(0)
 assert(held == nil and motor:getHandTool() == motorGun and unrelatedClicks == 0,
     "clicking a return point consumes the tool's own primary action")
 
+local switchSounds = {}
+ADS_Audio = {play = function(_, id) switchSounds[#switchSounds + 1] = id end}
+position.motor[1], position.skidLightSwitch[1] = 1, 0
+g_time = g_time + 1
+hands.click(1)
+hands.click(0)
+assert(lampVisibility.skidWorkLights and not lampVisibility.skidRearLightOff and not lampVisibility.skidSideLightsOff)
+assert(lampUpdates == 1 and unrelatedClicks == 0, "the switch consumes primary input and dirties the light state")
+assert(Skid.setWorkLightsServer(station, player, true) and lampUpdates == 1, "duplicate requests are idempotent")
+access = false
+assert(not Skid.setWorkLightsServer(station, player, false) and lampVisibility.skidWorkLights)
+access = true
+
+local wire = {}
+function streamWriteBool(_, value) wire[#wire + 1] = value; return value end
+function streamReadBool() return table.remove(wire, 1) end
+bit32 = {btest = function(mask, flag) return mask == flag end}
+local peer = {[specKey] = {workLightsDirtyFlag = 8}, isClient = true}
+Skid.onWriteStream(station, 1, nil)
+Skid.onReadStream(peer, 1, nil)
+assert(peer[specKey].workLightsOn == true and #wire == 0)
+assert(#switchSounds == 1 and switchSounds[1] == "tool.fieldServiceSkid.switchOn",
+    "the click plays once and initial synchronization stays silent")
+g_time = g_time + 1
+hands.click(1)
+hands.click(0)
+Skid.onWriteUpdateStream(station, 1, {getIsServer = function() return false end}, 8)
+Skid.onReadUpdateStream(peer, 1, 0, {getIsServer = function() return true end})
+assert(peer[specKey].workLightsOn == false and #wire == 0 and lampUpdates == 2)
+assert(#switchSounds == 3 and switchSounds[2] == "tool.fieldServiceSkid.switchOff"
+    and switchSounds[3] == "tool.fieldServiceSkid.switchOff", "switch-off plays on the host and connected peer")
+ADS_Audio = nil
+position.motor[1], position.skidLightSwitch[1] = 0, 0.8
+
 dofile("scripts/items/ADS_HandTools.lua")
 local visible = {}
 function setVisibility(node, state) visible[node] = state end
@@ -172,7 +245,7 @@ adsHandTools.onHandToolTaken(cables, cableTool)
 assert(visible[1] and visible[2], "both clamps are shown when taken")
 cables.stored = cableTool
 
-local fuel = 48
+local fuel = 44
 local tractor = {
     getOwnerFarmId = function() return 1 end,
     getConsumerFillUnitIndex = function(_, fillType) return fillType == FillType.DIESEL and 2 or nil end,
@@ -199,10 +272,13 @@ running = true
 assert(not Oil.startGunPourServer(player, dieselGun, tractor) and feedback == Oil.GUN_FEEDBACK.ENGINE_RUNNING)
 running = false
 assert(Oil.startGunPourServer(player, dieselGun, tractor))
+assert(Oil.getLocalPourDisplay().targetIsTank, "diesel uses a plain fill bar")
+Oil.updateGunPourServer(dieselGun, 1000)
+assert(fuel == 48 and levels[5] == 3, "refueling transfers four liters in one second")
 Oil.updateGunPourServer(dieselGun, 5000)
-assert(fuel == 50 and levels[5] == 5 and levels[1] == 10, "transfer stops at the recipient capacity")
+assert(fuel == 50 and levels[5] == 1 and levels[1] == 10, "transfer stops at the recipient capacity")
 assert(not dieselGun[Oil.GUN_SPEC].isPouring and feedback == Oil.GUN_FEEDBACK.REACHED_MAX)
-assert(Skid.pourDiesel(station, 5, tractor, 2, 1) == 0 and levels[5] == 5, "rejected fuel goes back to the station")
+assert(Skid.pourDiesel(station, 5, tractor, 2, 1) == 0 and levels[5] == 1, "rejected fuel goes back to the station")
 assert(Skid.transferHolderTool(station, player, 5, false))
 assert(Skid.transferHolderTool(station, player, 1, true))
 tractor.spec_AdvancedDamageSystem = {}
@@ -220,11 +296,75 @@ ADS_Canisters.pourIntoVehicle = function(_, supply, index, fillType, target, amo
 end
 assert(not Oil.startGunPourServer(player, motorGun, station), "oil cannot be poured back into any station")
 assert(Oil.startGunPourServer(player, motorGun, tractor))
+assert(not Oil.getLocalPourDisplay().targetIsTank, "vehicle maintenance keeps its fluid marks")
+motorGun[Oil.GUN_SPEC].pourHudTargetIsSkid = true
+assert(Oil.getLocalPourDisplay().targetIsTank, "the local barrel-gun request also identifies a station tank")
+motorGun[Oil.GUN_SPEC].pourHudTargetIsSkid = nil
 Oil.updateGunPourServer(motorGun, 55)
 assert(used == 0, "the station waits for the timed pour step")
 Oil.updateGunPourServer(motorGun, 65)
-assert(used > 0 and levels[1] == 10 - used and levels[5] == 5)
+assert(used > 0 and levels[1] == 10 - used and levels[5] == 1)
 assert(motorGun[Oil.GUN_SPEC].pourStepMs == 20, "the time remainder is retained")
+-- The root tractor has no belts, but the native mount query finds its cargo on the trailer.
+station.rootNode = "station"
+position.station, position.barrel = {0, 0, 0}, {0, 0, 2}
+station.getFillUnitFreeCapacity = function(_, index) return 100 - levels[index] end
+local onTrailer = true
+local carrier = {
+    getLastSpeed = function() return 0 end,
+    getHasObjectMounted = function(_, object) return onTrailer and object == station end
+}
+player.getCurrentVehicle = function() return carrier end
+player.isOwner = true
+MathUtil.vector2Length = function(x, y) return math.sqrt(x * x + y * y) end
+local barrelVolume = 40
+local pallet = {
+    [Oil.PALLET_SPEC] = {}, rootNode = "barrel",
+    getOwnerFarmId = function() return 1 end,
+    getFillUnitFillType = function() return 12 end,
+    getFillUnitFillLevel = function() return barrelVolume end,
+    addFillUnitFillLevel = function(_, _, index, amount, fillType)
+        assert(index == 1 and fillType == 12)
+        barrelVolume = barrelVolume + amount
+        return amount
+    end
+}
+Oil.pallets[pallet] = true
+local materialTransferred = 0
+ADS_ServiceMaterial = {transferCost = function(source, target, amount, available)
+    assert(source == pallet and target == station and available == 40)
+    materialTransferred = materialTransferred + amount
+end}
+Vehicle = {INPUT_CONTEXT_NAME = "vehicle"}
+InputAction.ADS_SKID_REFILL_FROM_BARREL = "skidRefill"
+GS_PRIO_HIGH = 2
+g_gui = {getIsGuiVisible = function() return false end}
+g_fillTypeManager = {getFillTypeTitleByIndex = function() return "UTTO" end}
+g_i18n.formatVolume = function(_, liters) return tostring(liters) end
+local active, click
+g_inputBinding = {
+    getContextName = function() return "vehicle" end,
+    registerActionEvent = function(_, action, target, callback, _, _, _, startActive)
+        assert(action == "skidRefill")
+        active = startActive
+        click = function() callback(target) end
+        return true, 1
+    end,
+    setActionEventActive = function(_, _, value) active = value end,
+    setActionEventTextVisibility = noop, setActionEventTextPriority = noop, setActionEventText = noop
+}
+PlayerInputComponent.registerGlobalPlayerActionEvents({player = player}, "vehicle")
+Skid.updateDriverAction()
+assert(active and click ~= nil, "the cab prompt is registered even when the station is on a trailer")
+onTrailer = false
+click()
+assert(barrelVolume == 40 and levels[2] == 20, "detach between prompt and click is rejected")
+onTrailer = true
+click()
+assert(barrelVolume == 0 and levels[2] == 60 and materialTransferred == 40)
+Skid.updateDriverAction()
+assert(not active, "the empty barrel no longer offers the cab action")
+
 -- Old slot IDs remain readable. Overflow objects must come back into the world.
 dofile("scripts/items/ADS_VehicleToolBox.lua")
 local items = {

@@ -7,7 +7,7 @@
             <function>$l10n_ads_tractor_jack_function</function>
         </functions>
         <image>images/pictures/store/tractorJack.dds</image>
-        <price>850</price>
+        <price>1600</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>
         <lifetime>1000</lifetime>

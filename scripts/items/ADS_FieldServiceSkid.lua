@@ -9,6 +9,7 @@
 -- at a vanilla fuel station with the station's own prompt.
 -- Native spawned holders own all tethered tools. ADS supplies the aim points
 -- and validates transfers before invoking the native possession methods.
+-- The side switch toggles the session's work lights through a server request.
 
 ADS_FieldServiceSkid = ADS_FieldServiceSkid or {}
 local M = ADS_FieldServiceSkid
@@ -22,16 +23,22 @@ local LOCKER_SIDES = {
 }
 local FILLERS = {"skidFillMotorOil", "skidFillUtto", "skidFillHydraulic", "skidFillCoolant", "skidFillDiesel"}
 local SERVICE_TANK_COUNT = 4
+local TANK_DISPLAYS = {"skidDisplayMotorOil", "skidDisplayUtto", "skidDisplayHydraulic", "skidDisplayCoolant"}
 local MIN_TRANSFER = 0.001
 local stations = {}
 local gunCandidates = {stations = {}}
 local driver = {}
 local toolMounts = {
-    {type = "ADSSKIDGUN_MOTOROIL", outlet = "skidHoseMotorOil", tank = 1},
-    {type = "ADSSKIDGUN_UTTO", outlet = "skidHoseUtto", tank = 2},
-    {type = "ADSSKIDGUN_HYDRAULIC", outlet = "skidHoseHydraulic", tank = 3},
-    {type = "ADSSKIDGUN_COOLANT", outlet = "skidHoseCoolant", tank = 4},
-    {type = "ADSSKIDGUN_DIESEL", outlet = "skidHoseDiesel", diesel = true},
+    {type = "ADSSKIDGUN_MOTOROIL", outlet = "skidHoseMotorOil", stowedHose = "skidStowedHoseMotorOil", tank = 1,
+        icon = "images/icons/service/fieldServiceSkid/motorOilGun.dds"},
+    {type = "ADSSKIDGUN_UTTO", outlet = "skidHoseUtto", stowedHose = "skidStowedHoseUtto", tank = 2,
+        icon = "images/icons/service/fieldServiceSkid/uttoGun.dds"},
+    {type = "ADSSKIDGUN_HYDRAULIC", outlet = "skidHoseHydraulic", stowedHose = "skidStowedHoseHydraulic", tank = 3,
+        icon = "images/icons/service/fieldServiceSkid/hydraulicOilGun.dds"},
+    {type = "ADSSKIDGUN_COOLANT", outlet = "skidHoseCoolant", stowedHose = "skidStowedHoseCoolant", tank = 4,
+        icon = "images/icons/service/fieldServiceSkid/coolantGun.dds"},
+    {type = "ADSSKIDGUN_DIESEL", outlet = "skidHoseDiesel", stowedHose = "skidStowedHoseDiesel", diesel = true,
+        icon = "images/icons/service/fieldServiceSkid/dieselGun.dds"},
     {type = "ADSAIRGUN", outlet = "skidHoseAirGun", icon = "images/icons/service/radial/airBlower.dds"},
     {type = "ADSCHARGERCABLES", outlet = "skidCablesStart", icon = "images/icons/service/jumperCables.dds"},
 }
@@ -39,7 +46,7 @@ local mountsByType = {}
 for index, mount in ipairs(toolMounts) do
     mountsByType[mount.type] = index
 end
-local holderCandidates = {}
+local holderCandidates, lightCandidates = {}, {}
 local nextHolderScan = 0
 local pendingEquip
 local dieselCandidates = {vehicles = {}}
@@ -126,9 +133,10 @@ function M.getToolSupply(tool)
     local index = mountsByType[holder.holderType]
     if index == nil then return nil end
     local spec = station[SPEC]
+    if spec.toolOutlets == nil then return nil end -- the native holder can finish during vehicle load
     local mount = toolMounts[index]
     local tank = mount.diesel and spec.fuelFillUnitIndex or mount.tank
-    return station, spec.toolOutlets[index], tank, mount.diesel
+    return station, spec.toolOutlets[index], tank, mount.diesel, spec.stowedHoses[index]
 end
 
 function M.getMaterialLiters(station)
@@ -212,7 +220,62 @@ local function getHolderPoint(holder, player)
     }
 end
 
+local function getLightSwitchPosition(station, player)
+    if not M.canUseSupply(station, player) or player:getAreHandsHoldingObject() then return nil end
+    local distance, x, y, z = getDistanceToNode(player, station[SPEC].lightSwitch)
+    if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH then return nil end
+    return distance, x, y, z
+end
+
+local function applyWorkLights(station, on, playSwitch)
+    local spec = station[SPEC]
+    local changed = spec.workLightsOn ~= on
+    spec.workLightsOn = on
+    if not station.isClient then return end
+    if spec.workLights ~= nil and spec.workLights ~= 0 then setVisibility(spec.workLights, on) end
+    if spec.rearLightOff ~= nil and spec.rearLightOff ~= 0 then setVisibility(spec.rearLightOff, not on) end
+    if spec.sideLightsOff ~= nil and spec.sideLightsOff ~= 0 then setVisibility(spec.sideLightsOff, not on) end
+    if playSwitch and changed and ADS_Audio ~= nil then
+        ADS_Audio.play(station, on and "tool.fieldServiceSkid.switchOn" or "tool.fieldServiceSkid.switchOff")
+    end
+end
+
+function M.setWorkLightsServer(station, player, on)
+    if not M.isStation(station) or not station.isServer or getLightSwitchPosition(station, player) == nil then
+        return false
+    end
+    local spec = station[SPEC]
+    if spec.workLightsOn ~= on then
+        applyWorkLights(station, on, true)
+        station:raiseDirtyFlags(spec.workLightsDirtyFlag)
+        station:raiseActive()
+    end
+    return true
+end
+
+local function getLightSwitchPoint(station, player, limits)
+    local distance, x, y, z = getLightSwitchPosition(station, player)
+    if distance == nil then return nil end
+    local offset = getAimOffset(player, x, y, z)
+    local on = station[SPEC].workLightsOn
+    return {
+        station = station, lightOn = on, distance = distance, x = x, y = y, z = z,
+        aimOffset = offset, aimed = offset <= limits.HOLDER_AIM_RADIUS,
+        icon = "images/icons/service/fieldServiceSkid/workLights.dds",
+        title = g_i18n:getText(on and "ads_skid_lights_off" or "ads_skid_lights_on"),
+    }
+end
+
 function M.activateHolderPoint(player, point)
+    if point.station ~= nil then
+        local on = not point.lightOn
+        if point.station.isServer then
+            M.setWorkLightsServer(point.station, player, on)
+        else
+            ADS_FieldServiceSkidLightsEvent.sendRequest(point.station, on)
+        end
+        return
+    end
     local holder = point.holder
     local station = holder.parent
     local tool, take, _, _, _, _, connected = getHolderAction(holder, player)
@@ -248,9 +311,12 @@ function M.getHolderPoints(player)
     local limits = ADS_Config.FIELD_SERVICE_SKID
     if g_time >= nextHolderScan then
         nextHolderScan = g_time + limits.BARREL_SCAN_MS
-        holderCandidates = {}
+        holderCandidates, lightCandidates = {}, {}
         for station in pairs(stations) do
             if M.canUseSupply(station, player) then
+                if getLightSwitchPosition(station, player) ~= nil then
+                    lightCandidates[#lightCandidates + 1] = station
+                end
                 for _, holder in pairs(station[SPEC].toolHolders) do
                     local distance = getDistanceToNode(player, holder.holderNode)
                     if distance ~= nil and distance <= limits.LOCKER_REACH then
@@ -265,6 +331,13 @@ function M.getHolderPoints(player)
         local point = getHolderPoint(holder, player)
         if point ~= nil then
             point.icon = toolMounts[mountsByType[holder.holderType]].icon
+            if point.aimed and (best == nil or point.aimOffset < best.aimOffset) then best = point end
+            points[#points + 1] = point
+        end
+    end
+    for _, station in ipairs(lightCandidates) do
+        local point = getLightSwitchPoint(station, player, limits)
+        if point ~= nil then
             if point.aimed and (best == nil or point.aimOffset < best.aimOffset) then best = point end
             points[#points + 1] = point
         end
@@ -383,10 +456,11 @@ local function scanDriver(player, carrier)
     return station, pallet, tank
 end
 
-local function onDriverRefill(vehicle)
-    local player = g_localPlayer
-    if getCarrier(player) ~= vehicle or g_gui:getIsGuiVisible() then return end
-    local station, pallet, index = scanDriver(player, vehicle)
+local function onDriverRefill(inputComponent)
+    local player = inputComponent.player
+    local carrier = getCarrier(player)
+    if carrier == nil or g_gui:getIsGuiVisible() then return end
+    local station, pallet, index = scanDriver(player, carrier)
     if station == nil then return end
     if station.isServer then
         M.fillFromBarrel(station, player, index, pallet)
@@ -396,44 +470,48 @@ local function onDriverRefill(vehicle)
     driver.nextScan = 0
 end
 
-function M.registerDriverAction(vehicle, active)
-    if (vehicle.rootVehicle ~= nil and vehicle.rootVehicle ~= vehicle) or vehicle.spec_tensionBelts == nil
-        or not vehicle.spec_tensionBelts.hasTensionBelts then return end
-    vehicle.adsSkidDriverActionEvents = vehicle.adsSkidDriverActionEvents or {}
-    vehicle:clearActionEventsTable(vehicle.adsSkidDriverActionEvents)
-    if driver.vehicle == vehicle then driver = {} end
-    if not active or InputAction.ACTIVATE_OBJECT == nil then return end
-    local _, eventId = vehicle:addActionEvent(vehicle.adsSkidDriverActionEvents, InputAction.ACTIVATE_OBJECT, vehicle,
-        onDriverRefill, false, true, false, true, nil)
-    if eventId == nil or eventId == "" then return end
-    driver = {vehicle = vehicle, eventId = eventId, nextScan = 0}
-    g_inputBinding:setActionEventActive(eventId, false)
+-- The vehicle context belongs to the driver, even when the station is
+-- belted to an implement rather than mounted directly on the root vehicle.
+function M.registerDriverAction(inputComponent, contextName)
+    if driver.inputComponent == inputComponent and driver.eventId ~= nil then
+        g_inputBinding:removeActionEvent(driver.eventId)
+    end
+    driver = {}
+    local action = InputAction.ADS_SKID_REFILL_FROM_BARREL
+    if contextName ~= Vehicle.INPUT_CONTEXT_NAME or action == nil then return end
+    local registered, eventId = g_inputBinding:registerActionEvent(action, inputComponent,
+        onDriverRefill, false, true, false, false, nil)
+    if not registered or eventId == nil then return end
+    driver = {inputComponent = inputComponent, eventId = eventId, nextScan = 0}
     g_inputBinding:setActionEventTextVisibility(eventId, false)
     g_inputBinding:setActionEventTextPriority(eventId, GS_PRIO_HIGH)
 end
 
 function M.updateDriverAction()
     if driver.eventId == nil then return end
-    if driver.vehicle.isDeleted or (g_inputBinding.events ~= nil and g_inputBinding.events[driver.eventId] == nil) then
-        driver = {}
-        return
-    end
     local player = g_localPlayer
-    local active = getCarrier(player) == driver.vehicle and not g_gui:getIsGuiVisible()
-    if active and g_time >= driver.nextScan then
-        driver.nextScan = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
-        driver.station, driver.pallet = scanDriver(player, driver.vehicle)
+    local carrier
+    if player == driver.inputComponent.player and g_inputBinding:getContextName() == Vehicle.INPUT_CONTEXT_NAME
+        and not g_gui:getIsGuiVisible() then
+        carrier = getCarrier(player)
     end
-    local station, pallet = driver.station, driver.pallet
-    local text, details
-    if active and station ~= nil and canRefillFromCab(station, player, driver.vehicle) then
-        local x, _, z = getWorldTranslation(station.rootNode)
-        local index, liters, fluid = getBarrelTransfer(station, player, pallet, x, z)
-        if index ~= nil then
-            text = g_i18n:getText("ads_ws_detail_top_up")
-            details = g_fillTypeManager:getFillTypeTitleByIndex(fluid) .. " (" .. g_i18n:formatVolume(liters, 1) .. ")"
+    if carrier ~= driver.carrier then
+        driver.carrier, driver.nextScan, driver.details = carrier, 0, nil
+    end
+    if carrier ~= nil and g_time >= driver.nextScan then
+        driver.nextScan = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
+        local station, pallet = scanDriver(player, carrier)
+        driver.details = nil
+        if station ~= nil then
+            local x, _, z = getWorldTranslation(station.rootNode)
+            local _, liters, fillType = getBarrelTransfer(station, player, pallet, x, z)
+            if liters ~= nil then
+                driver.details = g_fillTypeManager:getFillTypeTitleByIndex(fillType)
+                    .. " (" .. g_i18n:formatVolume(liters, 1) .. ")"
+            end
         end
     end
+    local text = driver.details ~= nil and g_i18n:getText("input_ADS_SKID_REFILL_FROM_BARREL") or nil
     if driver.text ~= text then
         g_inputBinding:setActionEventActive(driver.eventId, text ~= nil)
         g_inputBinding:setActionEventTextVisibility(driver.eventId, text ~= nil)
@@ -441,9 +519,9 @@ function M.updateDriverAction()
         driver.text = text
     end
     local hud = g_currentMission.hud
-    if details ~= nil and hud ~= nil and hud.contextActionDisplay ~= nil then
-        hud.contextActionDisplay:setContext(InputAction.ACTIVATE_OBJECT, ContextActionDisplay.CONTEXT_ICON.ATTACH,
-            details, HUD.CONTEXT_PRIORITY.MEDIUM, text)
+    if driver.details ~= nil and hud ~= nil and hud.contextActionDisplay ~= nil then
+        hud.contextActionDisplay:setContext(InputAction.ADS_SKID_REFILL_FROM_BARREL, ContextActionDisplay.CONTEXT_ICON.ATTACH,
+            driver.details, HUD.CONTEXT_PRIORITY.MEDIUM, text)
     end
 end
 
@@ -745,8 +823,22 @@ function M.registerOverwrittenFunctions(vehicleType)
         M.getAllowLoadTriggerActivation)
 end
 
+local function updateTankDisplay(station, index)
+    local displays = station[SPEC].tankDisplays
+    local display = displays ~= nil and displays[index] or nil
+    if display ~= nil then
+        ADS_OilBarrels.showMeter(display, station:getFillUnitFillLevel(index))
+    end
+end
+
+function M:onFillUnitFillLevelChanged(fillUnitIndex)
+    updateTankDisplay(self, fillUnitIndex)
+end
+
 function M.registerEventListeners(vehicleType)
-    for _, event in ipairs({"onLoad", "onPostLoad", "onRegistered", "onUpdate", "onDelete", "saveToXMLFile"}) do
+    for _, event in ipairs({"onLoad", "onPostLoad", "onRegistered", "onUpdate", "onDelete", "saveToXMLFile",
+        "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream",
+        "onFillUnitFillLevelChanged"}) do
         SpecializationUtil.registerEventListener(vehicleType, event, M)
     end
 end
@@ -760,14 +852,25 @@ function M:onLoad()
             outward = definition.outward,
         }
     end
-    spec.toolHolders, spec.toolOutlets = {}, {}
+    spec.lightSwitch = I3DUtil.indexToObject(self.components, "skidLightSwitch", self.i3dMappings)
+    spec.workLights = I3DUtil.indexToObject(self.components, "skidWorkLights", self.i3dMappings)
+    spec.rearLightOff = I3DUtil.indexToObject(self.components, "skidRearLightOff", self.i3dMappings)
+    spec.sideLightsOff = I3DUtil.indexToObject(self.components, "skidSideLightsOff", self.i3dMappings)
+    spec.workLightsDirtyFlag = self:getNextDirtyFlag()
+    applyWorkLights(self, false)
+    spec.toolHolders, spec.toolOutlets, spec.stowedHoses = {}, {}, {}
     for index, mount in ipairs(toolMounts) do
         spec.toolOutlets[index] = I3DUtil.indexToObject(self.components, mount.outlet, self.i3dMappings)
+        if mount.stowedHose ~= nil then
+            spec.stowedHoses[index] = I3DUtil.indexToObject(self.components, mount.stowedHose, self.i3dMappings)
+        end
     end
-    local cablesStart = spec.toolOutlets[mountsByType.ADSCHARGERCABLES]
-    spec.chargerLeads = {outlets = {pos = cablesStart, neg = cablesStart}}
+    spec.chargerLeads = {outlets = {
+        pos = spec.toolOutlets[mountsByType.ADSCHARGERCABLES],
+        neg = I3DUtil.indexToObject(self.components, "skidCablesStartNegative", self.i3dMappings)
+    }}
     if self.isClient and ADS_Audio ~= nil then
-        self.adsAudioToolKind = "tool.pushCart.airCompressor"
+        self.adsAudioToolKind = {["tool.pushCart.airCompressor"] = true, fieldServiceSkid = true}
         ADS_Audio.loadToolSamples(self)
     end
     spec.fillers = {}
@@ -783,6 +886,17 @@ function M:onLoad()
             end
         end
     end
+    if self.isClient then
+        spec.tankDisplays = {}
+        for index, mapping in ipairs(TANK_DISPLAYS) do
+            spec.tankDisplays[index] = ADS_OilBarrels.collectMeter(
+                I3DUtil.indexToObject(self.components, mapping, self.i3dMappings), true)
+        end
+        if spec.fuelFillUnitIndex ~= nil then
+            spec.tankDisplays[spec.fuelFillUnitIndex] = ADS_OilBarrels.collectMeter(
+                I3DUtil.indexToObject(self.components, "skidDisplayDiesel", self.i3dMappings), true)
+        end
+    end
 end
 
 function M:onPostLoad(savegame)
@@ -794,6 +908,9 @@ end
 
 function M:onRegistered()
     local spec = self[SPEC]
+    for index in pairs(spec.tankDisplays or {}) do
+        updateTankDisplay(self, index)
+    end
     spec.pendingToolHolders, spec.nextToolHolderIndex = nil, nil
     for _, holder in ipairs(self.spec_handToolHolders.handToolHolders) do
         local index = mountsByType[holder.holderType]
@@ -815,7 +932,7 @@ end
 function M:onDelete()
     stations[self] = nil
     gunCandidates.stations[self] = nil
-    holderCandidates, nextHolderScan = {}, 0
+    holderCandidates, lightCandidates, nextHolderScan = {}, {}, 0
     ADS_MobileCharger.removeCables(self, self[SPEC].chargerLeads)
     if self.isClient and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
     -- Stored items are put beside the skid (sold, reset or removed).
@@ -824,4 +941,25 @@ end
 
 function M:saveToXMLFile(xml, key)
     ADS_VehicleToolBox.saveState(self, xml, key)
+end
+
+-- The switch state is shared for this session. A loaded station starts dark.
+function M:onWriteStream(streamId, connection)
+    streamWriteBool(streamId, self[SPEC].workLightsOn)
+end
+
+function M:onReadStream(streamId, connection)
+    applyWorkLights(self, streamReadBool(streamId))
+end
+
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then return end
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, self[SPEC].workLightsDirtyFlag)) then
+        M.onWriteStream(self, streamId, connection)
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if not connection:getIsServer() then return end
+    if streamReadBool(streamId) then applyWorkLights(self, streamReadBool(streamId), true) end
 end

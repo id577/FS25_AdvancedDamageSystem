@@ -158,7 +158,8 @@ local function adsOnSkidPrimary(player, inputValue)
     adsSkidClickTime = g_time
     local point = adsGetSkidPoint(player)
     if point ~= nil and point.holder == pressed.holder and point.take == pressed.take
-        and point.connected == pressed.connected then
+        and point.connected == pressed.connected and point.station == pressed.station
+        and point.lightOn == pressed.lightOn then
         ADS_FieldServiceSkid.activateHolderPoint(player, point)
     end
     return true
@@ -1051,6 +1052,10 @@ local function adsOnPlayerInputComponentRegisterGlobalActionEvents(inputComponen
     local newContextName = contextName or currentContextName
     if currentContextName ~= newContextName then
         g_inputBinding:beginActionEventsModification(newContextName)
+    end
+
+    if ADS_FieldServiceSkid ~= nil then
+        ADS_FieldServiceSkid.registerDriverAction(inputComponent, newContextName)
     end
 
     if currentContextName ~= newContextName then

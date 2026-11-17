@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="Näytä vuorovaikutuspisteet ilman työkalua"/>
         <text name="ads_service_points_hide" text="Piilota vuorovaikutuspisteet ilman työkalua"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Sulje ilmoitus"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Täytä huoltoasema tynnyreistä"/>
         <text name="input_ADS_FULL_THROTTLE" text="Täysi kaasu"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Säädä kaasurajoitusta (hiiren rulla)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Jäähdyttimen puhallus (pidä pohjassa)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="Dieselpistooli"/>
         <text name="ads_skid_gun_tank_empty" text="Huoltoaseman säiliö on tyhjä"/>
         <text name="ads_skid_gun_refuel" text="Tankkaa"/>
+        <text name="ads_skid_lights_on" text="Sytytä työvalot"/>
+        <text name="ads_skid_lights_off" text="Sammuta työvalot"/>
         <text name="ads_skid_gun_refueling" text="Tankataan…"/>
         <text name="ads_oil_gun_name" text="Jakelupistooli"/>
         <text name="ads_oil_gun_range_warning" text="Letku on liian lyhyt! (%d m)"/>

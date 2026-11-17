@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="Zobrazit interakční body bez nástroje"/>
         <text name="ads_service_points_hide" text="Skrýt interakční body bez nástroje"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Zavřít oznámení"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Doplnit servisní stanici ze sudů"/>
         <text name="input_ADS_FULL_THROTTLE" text="Maximální plyn"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Nastavit omezení plynu (kolečko myši)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Profouknutí chladiče (podržet)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="Tankovací pistole na naftu"/>
         <text name="ads_skid_gun_tank_empty" text="Nádrž stanice je prázdná"/>
         <text name="ads_skid_gun_refuel" text="Natankovat"/>
+        <text name="ads_skid_lights_on" text="Zapnout pracovní světla"/>
+        <text name="ads_skid_lights_off" text="Vypnout pracovní světla"/>
         <text name="ads_skid_gun_refueling" text="Tankování…"/>
         <text name="ads_oil_gun_name" text="Výdejní pistole"/>
         <text name="ads_oil_gun_range_warning" text="Hadice je příliš krátká! (%d m)"/>

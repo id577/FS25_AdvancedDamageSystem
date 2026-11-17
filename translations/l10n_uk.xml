@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="Показати точки взаємодії без інструмента"/>
         <text name="ads_service_points_hide" text="Сховати точки взаємодії без інструмента"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Закрити сповіщення"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Поповнити сервісну станцію з бочок"/>
         <text name="input_ADS_FULL_THROTTLE" text="Повний газ"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Регулювання обмеження газу (коліщатко миші)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продування радіатора (утримувати)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="Дизельний заправний пістолет"/>
         <text name="ads_skid_gun_tank_empty" text="Бак станції порожній"/>
         <text name="ads_skid_gun_refuel" text="Заправити"/>
+        <text name="ads_skid_lights_on" text="Увімкнути робоче освітлення"/>
+        <text name="ads_skid_lights_off" text="Вимкнути робоче освітлення"/>
         <text name="ads_skid_gun_refueling" text="Заправлення…"/>
         <text name="ads_oil_gun_name" text="Роздавальний пістолет"/>
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягується! (%d м)"/>

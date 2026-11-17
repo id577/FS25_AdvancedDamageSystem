@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="맨손 상호작용 지점 표시"/>
         <text name="ads_service_points_hide" text="맨손 상호작용 지점 숨기기"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="알림 닫기"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="드럼에서 정비 스테이션 보충"/>
         <text name="input_ADS_FULL_THROTTLE" text="최대 가속"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="가속 제한 조정 (마우스 휠)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="라디에이터 역송풍 (길게 누르기)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="디젤 주유기"/>
         <text name="ads_skid_gun_tank_empty" text="정비 스테이션의 탱크가 비어 있습니다"/>
         <text name="ads_skid_gun_refuel" text="주유"/>
+        <text name="ads_skid_lights_on" text="작업등 켜기"/>
+        <text name="ads_skid_lights_off" text="작업등 끄기"/>
         <text name="ads_skid_gun_refueling" text="주유 중…"/>
         <text name="ads_oil_gun_name" text="분배건"/>
         <text name="ads_oil_gun_range_warning" text="호스가 너무 짧습니다! (%d m)"/>

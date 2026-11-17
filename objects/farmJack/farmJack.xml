@@ -7,7 +7,7 @@
             <function>$l10n_ads_farm_jack_function</function>
         </functions>
         <image>images/pictures/store/farmJack.dds</image>
-        <price>1450</price>
+        <price>1900</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>
         <lifetime>1000</lifetime>

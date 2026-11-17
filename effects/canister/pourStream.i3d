@@ -33,6 +33,7 @@
     <Material name="ads_pour_coolant" materialId="4" specularColor="0.5 1 0">
       <Texture fileId="4"/>
     </Material>
+    <Material name="ads_pour_diesel" materialId="6" diffuseColor="0.85 0.73 0.43 1" specularColor="0.5 1 0"/>
     <Material name="ads_cap_hidden" materialId="5" alphaBlending="true" diffuseColor="0 0 0 0" specularColor="0 1 0">
       <Texture fileId="5"/>
     </Material>
@@ -90,6 +91,18 @@
         <Shape name="segment7" shapeId="1" clipDistance="40" nodeId="51" castsShadows="false" receiveShadows="true" materialIds="4"/>
         <Shape name="segment8" shapeId="1" clipDistance="40" nodeId="52" castsShadows="false" receiveShadows="true" materialIds="4"/>
         <Shape name="segment9" shapeId="1" clipDistance="40" nodeId="53" castsShadows="false" receiveShadows="true" materialIds="4"/>
+      </TransformGroup>
+      <TransformGroup name="streamDiesel" visibility="false" nodeId="54">
+        <Shape name="segment0" shapeId="1" clipDistance="40" nodeId="55" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment1" shapeId="1" clipDistance="40" nodeId="56" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment2" shapeId="1" clipDistance="40" nodeId="57" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment3" shapeId="1" clipDistance="40" nodeId="58" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment4" shapeId="1" clipDistance="40" nodeId="59" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment5" shapeId="1" clipDistance="40" nodeId="60" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment6" shapeId="1" clipDistance="40" nodeId="61" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment7" shapeId="1" clipDistance="40" nodeId="62" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment8" shapeId="1" clipDistance="40" nodeId="63" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment9" shapeId="1" clipDistance="40" nodeId="64" castsShadows="false" receiveShadows="true" materialIds="6"/>
       </TransformGroup>
       <Shape name="capHidden" shapeId="1" visibility="false" nonRenderable="true" nodeId="2" castsShadows="false" receiveShadows="false" materialIds="5"/>
     </TransformGroup>

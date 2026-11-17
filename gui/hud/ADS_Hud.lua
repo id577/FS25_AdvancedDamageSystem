@@ -1277,8 +1277,8 @@ end
 local function buildPourDetails(display)
     local capacity = math.max(tonumber(display.capacity) or 0, 0)
     -- Coloured by the level like the dipstick of the pre-shift inspection.
-    local fillColor = ADS_InspectionDialog ~= nil and ADS_InspectionDialog.getDipstickBarColor ~= nil
-        and ADS_InspectionDialog.getDipstickBarColor(display.level) or nil
+    local fillColor = not display.targetIsTank and ADS_InspectionDialog ~= nil
+        and ADS_InspectionDialog.getDipstickBarColor ~= nil and ADS_InspectionDialog.getDipstickBarColor(display.level) or nil
     local details = {
         valueText = string.format(g_i18n:getText("ads_activity_amount_liters"),
             display.level * capacity, capacity),
@@ -1345,8 +1345,8 @@ function ADS_Hud:drawCanisterPour()
     display.details = display.details or buildPourDetails(display)
     local isWastePump = display.sourceKind == "drainCart"
     local titleKey = isWastePump and "ads_waste_pump_progress" or POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
-    self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON, not isWastePump,
-        display.details.fillColor, display.details)
+    self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON,
+        not isWastePump and not display.targetIsTank, display.details.fillColor, display.details)
 end
 
 -- =====================================================================================

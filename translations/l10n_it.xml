@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="Mostra punti di interazione a mani vuote"/>
         <text name="ads_service_points_hide" text="Nascondi punti di interazione a mani vuote"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Chiudi notifica"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Riempire la stazione di servizio dai fusti"/>
         <text name="input_ADS_FULL_THROTTLE" text="Accelerazione massima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regola limite acceleratore (rotellina del mouse)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Soffiaggio radiatore (tenere premuto)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="Pistola per gasolio"/>
         <text name="ads_skid_gun_tank_empty" text="Il serbatoio della stazione è vuoto"/>
         <text name="ads_skid_gun_refuel" text="Rifornisci"/>
+        <text name="ads_skid_lights_on" text="Accendi le luci di lavoro"/>
+        <text name="ads_skid_lights_off" text="Spegni le luci di lavoro"/>
         <text name="ads_skid_gun_refueling" text="Rifornimento…"/>
         <text name="ads_oil_gun_name" text="Pistola distributrice"/>
         <text name="ads_oil_gun_range_warning" text="Il tubo è troppo corto! (%d m)"/>

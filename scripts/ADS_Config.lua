@@ -4596,6 +4596,9 @@ ADS_Config = {
     },
 
     FIELD_SERVICE_SKID = {
+        HOSE_DIAMETER_MULTIPLIER = 1.15,
+        ROLLER_HOSE_DIAMETER_SCALE = 0.65, -- 13 mm through the 14 mm gap between the guide rollers
+        ROLLER_HOSE_START_LEAD = 0.27, -- clear the front lip of the drip pan before bending
         LOCKER_REACH = 2.2,
         LOCKER_MAX_SPEED_KMH = 0.5,
         FILL_REACH = 2.4,
@@ -4605,7 +4608,7 @@ ADS_Config = {
         POUR_INTERVAL_MS = 100,
         DIESEL_FILL_REACH = 2.6,
         DIESEL_FILL_AIM_RADIUS = 0.22,
-        DIESEL_POUR_LITERS_PER_SECOND = 1.0,
+        DIESEL_POUR_LITERS_PER_SECOND = 4.0,
         BARREL_REACH = 3.5,
         BARREL_SCAN_MS = 250,
         -- Max distance from the driven vehicle to a skid filled at a fuel station.
@@ -5001,7 +5004,8 @@ ADS_Config = {
                 motorOil = 0.0045,
                 transmissionHydraulicOil = 0.0045,
                 hydraulicOil = 0.0045,
-                coolant = 0.0045
+                coolant = 0.0045,
+                diesel = 0.0045
             }
         },
         -- Client-only delivery hose; automatically pays out and retracts.

@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="Eszköz nélküli interakciós pontok megjelenítése"/>
         <text name="ads_service_points_hide" text="Eszköz nélküli interakciós pontok elrejtése"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Értesítés bezárása"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Szervizállomás feltöltése hordókból"/>
         <text name="input_ADS_FULL_THROTTLE" text="Teljes gáz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gázkorlát beállítása (egérgörgő)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Hűtő kifúvása (nyomva tartás)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="Dízel töltőpisztoly"/>
         <text name="ads_skid_gun_tank_empty" text="A szervizállomás tartálya üres"/>
         <text name="ads_skid_gun_refuel" text="Tankolás"/>
+        <text name="ads_skid_lights_on" text="Munkalámpák bekapcsolása"/>
+        <text name="ads_skid_lights_off" text="Munkalámpák kikapcsolása"/>
         <text name="ads_skid_gun_refueling" text="Tankolás folyamatban…"/>
         <text name="ads_oil_gun_name" text="Adagolópisztoly"/>
         <text name="ads_oil_gun_range_warning" text="A tömlő túl rövid! (%d m)"/>

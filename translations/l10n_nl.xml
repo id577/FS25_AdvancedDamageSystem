@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="Interactiepunten zonder gereedschap tonen"/>
         <text name="ads_service_points_hide" text="Interactiepunten zonder gereedschap verbergen"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Melding sluiten"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Servicestation bijvullen uit vaten"/>
         <text name="input_ADS_FULL_THROTTLE" text="Volgas forceren"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaslimiet aanpassen (muiswiel)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiateur uitblazen (ingedrukt houden)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="Dieseltankpistool"/>
         <text name="ads_skid_gun_tank_empty" text="De tank van het station is leeg"/>
         <text name="ads_skid_gun_refuel" text="Tanken"/>
+        <text name="ads_skid_lights_on" text="Werklampen inschakelen"/>
+        <text name="ads_skid_lights_off" text="Werklampen uitschakelen"/>
         <text name="ads_skid_gun_refueling" text="Bezig met tanken…"/>
         <text name="ads_oil_gun_name" text="Tappistool"/>
         <text name="ads_oil_gun_range_warning" text="De slang is te kort! (%d m)"/>

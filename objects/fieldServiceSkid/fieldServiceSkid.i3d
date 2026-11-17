@@ -140,6 +140,8 @@
     </Material>
     <Material name="Zinc plated hardware" materialId="4" diffuseColor="0.521569 0.541176 0.478431 1" specularColor="0.701961 1 0.74902">
     </Material>
+    <Material name="Work light | unlit LED chips" materialId="60" diffuseColor="0.4 0.45 0.47 1" specularColor="0.61 1 0.2" />
+    <Material name="Canopy lamps | unlit frosted lens" materialId="61" diffuseColor="0.38 0.42 0.45 1" specularColor="0.74 1 0" />
   </Materials>
   <Shapes externalShapesFile="fieldServiceSkid.i3d.shapes">
   </Shapes>
@@ -183,8 +185,8 @@
         <Shape name="mesh_41_0" shapeId="52" nodeId="339" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="41" />
         <Shape name="mesh_42_0" shapeId="53" nodeId="340" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="42" />
         <Shape name="mesh_43_0" shapeId="54" nodeId="341" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="43" />
-        <Shape name="mesh_44_0" shapeId="55" nodeId="342" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="44" />
-        <Shape name="mesh_45_0" shapeId="56" nodeId="343" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="45" />
+        <Shape name="skidRearLightOff" shapeId="55" nodeId="342" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="60" />
+        <Shape name="skidSideLightsOff" shapeId="56" nodeId="343" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="61" />
         <Shape name="mesh_46_0" shapeId="57" nodeId="344" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="46" />
         <Shape name="mesh_5_0" shapeId="60" nodeId="347" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="5" />
         <Shape name="mesh_5_1" shapeId="61" nodeId="348" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="5" />
@@ -196,6 +198,11 @@
         <Shape shapeId="503" nodeId="1008" clipDistance="100" materialIds="47" name="mesh_47_0" castsShadows="true" receiveShadows="true" />
         <Shape shapeId="504" nodeId="1009" clipDistance="100" materialIds="6" name="mesh_6_0" castsShadows="true" receiveShadows="true" />
         <Shape shapeId="505" nodeId="1010" clipDistance="100" materialIds="9" name="mesh_9_0" castsShadows="true" receiveShadows="true" />
+        <Shape name="skidStowedHoseMotorOil" shapeId="800" nodeId="1176" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
+        <Shape name="skidStowedHoseUtto" shapeId="801" nodeId="1177" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
+        <Shape name="skidStowedHoseHydraulic" shapeId="802" nodeId="1178" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
+        <Shape name="skidStowedHoseCoolant" shapeId="803" nodeId="1179" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
+        <Shape name="skidStowedHoseDiesel" shapeId="804" nodeId="1180" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
       </TransformGroup>
       <TransformGroup name="skidLockerDoorLeft" nodeId="198" translation="-0.654 .872 -.933">
         <Shape name="skidLockerDoorLeft_13_0" shapeId="66" nodeId="353" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="13" />
@@ -385,13 +392,27 @@
       <TransformGroup name="skidHolderDiesel" nodeId="1165" translation="0.27 0.2917757 0.928" rotation="90 0 180" scale="0.86 0.86 0.86" />
       <TransformGroup name="skidHolderAirGun" nodeId="1166" translation="-0.6496376 0.8075721 -0.267" rotation="180 0 -121.2" />
       <TransformGroup name="skidHolderCables" nodeId="1167" translation="0.6965687 0.699039 -0.3711821" rotation="70 90 0" />
-      <TransformGroup name="skidHoseMotorOil" nodeId="1168" translation="-0.5824375 0.774 0.754" rotation="67.40863 -2.158927e-06 35.42939" />
-      <TransformGroup name="skidHoseUtto" nodeId="1169" translation="-0.2564375 0.774 0.754" rotation="67.40863 -1.961919e-06 35.4294" />
-      <TransformGroup name="skidHoseHydraulic" nodeId="1170" translation="0.0695625 0.774 0.754" rotation="67.40863 1.448562e-06 35.42939" />
-      <TransformGroup name="skidHoseCoolant" nodeId="1171" translation="0.3955625 0.774 0.754" rotation="67.40863 -2.158927e-06 35.42939" />
-      <TransformGroup name="skidHoseDiesel" nodeId="1172" translation="-0.092 0.355 0.858" rotation="21.70354 -3.481707e-06 137.1211" />
+      <TransformGroup name="skidHoseMotorOil" nodeId="1168" translation="-0.529 0.727 0.821" />
+      <TransformGroup name="skidHoseUtto" nodeId="1169" translation="-0.203 0.727 0.821" />
+      <TransformGroup name="skidHoseHydraulic" nodeId="1170" translation="0.123 0.727 0.821" />
+      <TransformGroup name="skidHoseCoolant" nodeId="1171" translation="0.449 0.727 0.821" />
+      <TransformGroup name="skidHoseDiesel" nodeId="1172" translation="-0.06 0.37 0.962" />
       <TransformGroup name="skidHoseAirGun" nodeId="1173" translation="-0.741 0.853 -0.556" rotation="0 -90 0" />
-      <TransformGroup name="skidCablesStart" nodeId="1174" translation="0.724 0.859 -0.3595" rotation="0 90 0" />
+      <TransformGroup name="skidCablesStart" nodeId="1174" translation="0.734 0.859 -0.305" rotation="0 90 0" />
+      <TransformGroup name="skidCablesStartNegative" nodeId="1175" translation="0.734 0.859 -0.414" rotation="0 90 0" />
+      <TransformGroup name="skidLightSwitch" nodeId="1181" translation="0.717 0.774 0.637" />
+      <TransformGroup name="skidWorkLights" nodeId="1182" visibility="false">
+        <Shape name="skidRearLightLit" shapeId="55" nodeId="1183" clipDistance="100" materialIds="44" />
+        <Shape name="skidSideLightsLit" shapeId="56" nodeId="1184" clipDistance="100" materialIds="45" />
+        <Light name="skidRearWorkLight" translation="0 1.089 1.006" rotation="-26 180 0" type="spot" color="0.92 0.96 1" emitDiffuse="true" emitSpecular="true" range="12" coneAngle="95" dropOff="2" clipDistance="75" nodeId="1185" />
+        <Light name="skidChargerWorkLight" translation="0.749 1.076 -0.398" rotation="-42 -90 0" type="spot" color="0.64 0.72 0.8" emitDiffuse="true" emitSpecular="true" range="4" coneAngle="100" dropOff="2" clipDistance="50" nodeId="1186" />
+        <Light name="skidCompressorWorkLight" translation="-0.729 1.093 -0.398" rotation="-42 90 0" type="spot" color="0.64 0.72 0.8" emitDiffuse="true" emitSpecular="true" range="4" coneAngle="100" dropOff="2" clipDistance="50" nodeId="1187" />
+      </TransformGroup>
+      <Shape name="skidReelFeedMotorOil" nodeId="1188" shapeId="805" clipDistance="100" materialIds="2" castsShadows="true" receiveShadows="true" />
+      <Shape name="skidReelFeedUtto" nodeId="1189" shapeId="806" clipDistance="100" materialIds="2" castsShadows="true" receiveShadows="true" />
+      <Shape name="skidReelFeedHydraulic" nodeId="1190" shapeId="807" clipDistance="100" materialIds="2" castsShadows="true" receiveShadows="true" />
+      <Shape name="skidReelFeedCoolant" nodeId="1191" shapeId="808" clipDistance="100" materialIds="2" castsShadows="true" receiveShadows="true" />
+      <Shape name="skidReelFeedDiesel" nodeId="1192" shapeId="809" clipDistance="100" materialIds="2" castsShadows="true" receiveShadows="true" />
     </Shape>
   </Scene>
 </i3D>

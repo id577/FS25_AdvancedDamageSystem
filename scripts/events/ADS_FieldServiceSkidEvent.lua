@@ -56,3 +56,28 @@ function HolderEvent.sendRequest(station, index, take)
     event.station, event.index, event.take = station, index, take
     g_client:getServerConnection():sendEvent(event)
 end
+
+ADS_FieldServiceSkidLightsEvent = {}
+local LightsEvent = ADS_FieldServiceSkidLightsEvent
+local lightsEventMt = Class(LightsEvent, Event)
+InitEventClass(LightsEvent, "ADS_FieldServiceSkidLightsEvent")
+
+function LightsEvent:writeStream(streamId)
+    NetworkUtil.writeNodeObject(streamId, self.station)
+    streamWriteBool(streamId, self.on)
+end
+
+function LightsEvent:readStream(streamId, connection)
+    local station = NetworkUtil.readNodeObject(streamId)
+    local on = streamReadBool(streamId)
+    if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
+        and station:getIsSynchronized() then
+        ADS_FieldServiceSkid.setWorkLightsServer(station, g_currentMission.connectionsToPlayer[connection], on)
+    end
+end
+
+function LightsEvent.sendRequest(station, on)
+    local event = Event.new(lightsEventMt)
+    event.station, event.on = station, on
+    g_client:getServerConnection():sendEvent(event)
+end

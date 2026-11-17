@@ -225,6 +225,7 @@
         <text name="ads_service_points_show" text="Show bare-hand interaction points"/>
         <text name="ads_service_points_hide" text="Hide bare-hand interaction points"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Close notification"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Refill service station from drums"/>
         <text name="input_ADS_FULL_THROTTLE" text="Full throttle override"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Adjust throttle limit (mouse wheel)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiator blow-out (hold)"/>
@@ -1930,6 +1931,8 @@
         <text name="ads_skid_gun_diesel" text="Diesel nozzle"/>
         <text name="ads_skid_gun_tank_empty" text="The station tank is empty"/>
         <text name="ads_skid_gun_refuel" text="Refuel"/>
+        <text name="ads_skid_lights_on" text="Switch on work lights"/>
+        <text name="ads_skid_lights_off" text="Switch off work lights"/>
         <text name="ads_skid_gun_refueling" text="Refueling…"/>
         <text name="ads_oil_gun_name" text="Dispensing Gun"/>
         <text name="ads_oil_gun_range_warning" text="The hose is too short! (%d m)"/>

@@ -98,6 +98,7 @@ local STYLE = {
     PING_PERIOD_MS = 1300, PING_GROWTH = 0.85, PING_ALPHA = 0.9,
     -- The vehicle (inspection) marker: larger than service points, fixed size, with an outer ring.
     MAIN_DIAMETER = 0.046,
+    SKID_MARKER_DIAMETER = 0.039,
     MAIN_RING_SCALE = 1.28,
     MAIN_RING_ALPHA = 0.40,
     -- Wrench inspection zones look like the vehicle marker: a little larger, with the outer ring.
@@ -127,6 +128,12 @@ local CASE_ATLAS_SIZE = {512, 256}
 local CASE_MARKER_DIAMETER, CASE_WHEEL_DIAMETER, CASE_WHEEL_RADIUS = 0.055, 0.268, 0.092
 local CASE_SECTOR_INNER, CASE_SECTOR_OUTER = 55 / MASK_SIZE, 120 / MASK_SIZE
 local caseWheel, caseIcons, wheelLayouts = {}, {}, {}
+
+function STYLE.getCaseMarkerDiameter(target)
+    return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(target)
+        and STYLE.SKID_MARKER_DIAMETER or CASE_MARKER_DIAMETER
+end
+
 local pendingTransfer
 -- Vehicle tool box: the box wheel at the inspection marker, the store marker
 -- while something is held and the transfer awaiting the server.
@@ -1539,7 +1546,7 @@ function M.updateCase(player)
         aimedAtMarker = math.abs(dx) <= caseWheel.pillHalfWidth * g_screenAspectRatio
             and math.abs(dy) <= caseWheel.pillHeight * 0.5
     else
-        aimedAtMarker = radius <= CASE_MARKER_DIAMETER * 0.5
+        aimedAtMarker = radius <= STYLE.getCaseMarkerDiameter(target) * 0.5
     end
     local canExpand = held == nil and pendingTransfer == nil
         and (aimedAtMarker or (caseWheel.expanded == true and radius <= CASE_WHEEL_DIAMETER * 0.55))
@@ -2630,9 +2637,11 @@ local function drawCase()
                 caseWheel.returnFocused, alpha)
         else
             caseWheel.pillHalfWidth, caseWheel.pillHeight = nil, nil
-            drawCentered(background, x, y, CASE_MARKER_DIAMETER, MARKER_BACKGROUND_AIMED, 0.98 * alpha)
-            drawCentered(outline, x, y, CASE_MARKER_DIAMETER, MARKER_ACCENT, alpha)
-            drawCentered(getCaseIcon(0), x, y, CASE_MARKER_DIAMETER * 0.68, CREAM, alpha)
+            local diameter = STYLE.getCaseMarkerDiameter(caseWheel.target)
+            local iconScale = diameter == STYLE.SKID_MARKER_DIAMETER and 0.59 or 0.68
+            drawCentered(background, x, y, diameter, MARKER_BACKGROUND_AIMED, 0.98 * alpha)
+            drawCentered(outline, x, y, diameter, MARKER_ACCENT, alpha)
+            drawCentered(getCaseIcon(0), x, y, diameter * iconScale, CREAM, alpha)
         end
     end
     if progress == 0 or caseWheel.options == nil or #caseWheel.options == 0 then return end
@@ -3062,7 +3071,7 @@ function M.drawSkidHolderPoints(player)
         if x > 0 and x < 1 and y > 0 and y < 1 and depth >= 0 and depth <= 1 then
             ensureMarkerOverlays()
             local focused = mount == selected
-            local diameter = getMarkerDiameter({fade = 1}, focused)
+            local diameter = focused and STYLE.SKID_MARKER_DIAMETER * STYLE.FOCUS_SCALE or STYLE.SKID_MARKER_DIAMETER
             local accent = focused and MARKER_ACCENT_AIMED or MARKER_ACCENT
             local fill = focused and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND
             drawCentered(background, x, y, diameter, fill, 0.98)

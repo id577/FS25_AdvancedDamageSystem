@@ -7,7 +7,7 @@
             <function>$l10n_ads_air_blower_function</function>
         </functions>
         <image>images/pictures/store/airCompressor.dds</image>
-        <price>50</price>
+        <price>300</price>
         <lifetime>600</lifetime>
         <dailyUpkeep>0</dailyUpkeep>
         <rotation>0</rotation>

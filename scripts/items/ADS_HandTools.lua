@@ -1794,7 +1794,8 @@ local function updateAirBlowerHose(handTool, spec)
     local compressor = getAirCompressor(handTool)
     local startNode = resolveMappedNode(compressor, "hoseStart")
     local stowed = resolveMappedNode(compressor, "stowedHose")
-    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(compressor) then
+    local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(compressor)
+    if isSkid then
         local _, outlet = ADS_FieldServiceSkid.getToolSupply(handTool)
         startNode = outlet
     elseif stowed == nil then
@@ -1804,6 +1805,8 @@ local function updateAirBlowerHose(handTool, spec)
 
     local endNode = spec.airHoseEnd
     local cfg = ADS_Config.HAND_TOOLS.AIR_GUN
+    local diameterScale = cfg.HOSE_DIAMETER_SCALE
+    if isSkid then diameterScale = diameterScale * ADS_Config.FIELD_SERVICE_SKID.HOSE_DIAMETER_MULTIPLIER end
     spec.airHoseStowed, spec.airHoseAttempted = stowed, true
     if stowed ~= nil then setVisibility(stowed, false) end
     spec.airHose = ADS_Cables.createCable({
@@ -1811,7 +1814,7 @@ local function updateAirBlowerHose(handTool, spec)
         adaptive = true,
         startLeadLength = cfg.HOSE_START_LEAD_LENGTH,
         endLeadLength = cfg.HOSE_END_LEAD_LENGTH,
-        diameterScale = cfg.HOSE_DIAMETER_SCALE,
+        diameterScale = diameterScale,
         color = {1, 1, 1}, -- use the black rubber from the hose atlas
         getFloorIgnoreObjects = function() return compressor end,
         getStartDirection = function() return localDirectionToWorld(startNode, 0, 0, 1) end,

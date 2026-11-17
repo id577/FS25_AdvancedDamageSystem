@@ -58,7 +58,7 @@ g_i3DManager = {
         assert(filename == ADS_Config.HAND_TOOLS.POUR_STREAM.FILENAME)
         local root = node("root")
         local stream = node("stream", root)
-        for _, name in ipairs({"streamMotorOil", "streamUtto", "streamHydraulic", "streamCoolant"}) do
+        for _, name in ipairs({"streamMotorOil", "streamUtto", "streamHydraulic", "streamCoolant", "streamDiesel"}) do
             local group = node(name, stream)
             for i = 1, 10 do node("segment" .. i, group) end
         end
@@ -126,5 +126,10 @@ for _, segment in ipairs(stream.segments.coolant) do
 end
 assert(length > 0 and length <= ADS_Config.HAND_TOOLS.POUR_STREAM.FALL_SPEED * 0.016 + 0.01,
     "held canister preserves the progressive startup")
+adsCanisterHandTool.resetPourStream(stream)
+local gunEffect = ADS_Config.HAND_TOOLS.OIL_GUN_POUR_EFFECT
+assert(adsCanisterHandTool.updatePourStream(stream, true, "diesel", gunEffect.STREAM_RADIUS.diesel, gunEffect.EXIT_SPEED, 100))
+assert(stream.activeKey == "diesel" and nodes[stream.groups.diesel].visible
+    and nodes[stream.segments.diesel[1]].visible, "the diesel nozzle activates its own stream")
 adsCanisterHandTool.deletePourStream(stream)
 print("ADS_DrainStreamGeometryTest: PASS")
