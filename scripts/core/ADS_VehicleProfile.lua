@@ -1023,9 +1023,36 @@ local function hasStoreCategory(capabilities, fragments)
     return false
 end
 
+-- Returns the family and why it was chosen (shown in the debug panel).
 local function resolveFluidCapacityFamily(vehicle, horsepower, massTons)
     local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle) or {}
     local vehicleType = capabilities.resolvedVehicleType or capabilities.baseVehicleType or ""
+    local family, reason = M.resolveFamilyWithReason(vehicle, capabilities, vehicleType, horsepower, massTons)
+    return family, reason
+end
+
+-- The own tool coupling (wheel loader, telehandler, skid steer) wins over the
+-- XML vehicle type: mod loaders are often declared as "tractor".
+function M.resolveFamilyWithReason(vehicle, capabilities, vehicleType, horsepower, massTons)
+    if vehicleType == "truck" or containsAny(vehicleType, {"truck", "lorry"})
+        or hasStoreCategory(capabilities, {"trucks"}) then
+        return "truck", "vehicle type or store category"
+    end
+    if containsAny(vehicleType, {"car", "pickup", "motorbike", "motorcycle"}) then
+        return "light", "vehicle type"
+    end
+    local coupling = ADS_Hydraulic ~= nil and ADS_Hydraulic.getBoomCoupling ~= nil
+        and ADS_Hydraulic.getBoomCoupling(vehicle) or false
+    if coupling == "telehandler" then return "telehandler", "tool coupling telehandler" end
+    if coupling == "skidSteer" then return "skidSteer", "tool coupling skidSteer" end
+    if coupling == "wheelLoader" then
+        return massTons < 8 and "compactLoader" or "loader", "tool coupling wheelLoader"
+    end
+    local family = M.resolveFamilyByType(capabilities, vehicleType, horsepower, massTons)
+    return family, family == "agricultural" and "default (no matching type)" or "vehicle type or store category"
+end
+
+function M.resolveFamilyByType(capabilities, vehicleType, horsepower, massTons)
 
     if vehicleType == "truck" or containsAny(vehicleType, {"truck", "lorry"})
         or hasStoreCategory(capabilities, {"trucks"}) then
@@ -1512,7 +1539,8 @@ function M.resolveFluidCapacities(vehicle)
 
     -- Re-evaluate after the family-specific power fallback; this matters for a
     -- malformed heavy vehicle whose motor does not expose peakMotorPower.
-    family = resolveFluidCapacityFamily(vehicle, horsepower, massTons)
+    local familyReason
+    family, familyReason = resolveFluidCapacityFamily(vehicle, horsepower, massTons)
     local transmissionType = M.getTransmissionType(vehicle)
     local motorOil, transmissionHydraulicOil, coolant = calculateRawFluidCapacities(
         family,
@@ -1566,6 +1594,7 @@ function M.resolveFluidCapacities(vehicle)
     profile.fluidCapacities = spec.fluidCapacities
     profile.fluidCapacityCalculation = {
         family = family,
+        familyReason = familyReason,
         horsepower = horsepower,
         horsepowerSource = horsepowerSource,
         ownMassTons = massTons,

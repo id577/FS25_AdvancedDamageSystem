@@ -1997,6 +1997,45 @@ function M.getState(vehicle)
     return spec ~= nil and spec.hydraulicState or nil
 end
 
+-- Developer summary of the machine type and the hydraulic rules applied to it
+-- (debug panel OVERALL). Two lines; reads cached answers and the last state.
+function M.getRulesSummary(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem or {}
+    local profile = spec.vehicleProfile or {}
+    local calc = profile.fluidCapacityCalculation or {}
+    local capabilities = spec.adsVehicleCapabilities or {}
+    local typeLine = string.format("Type: %s (%s) | XML type: %s | %.0f hp (%s), %.1f t",
+        tostring(calc.family or "?"), tostring(calc.familyReason or "?"),
+        tostring(capabilities.resolvedVehicleType or capabilities.baseVehicleType or "?"),
+        number(calc.horsepower, 0), tostring(calc.horsepowerSource or "?"), number(calc.ownMassTons, 0))
+    if capabilities.hydraulicsEnabled ~= true then
+        return typeLine, "Hydraulics: none"
+    end
+    local shared, sharedSource = M.resolveSharedCircuit(vehicle, calc.family)
+    local coupling = M.getBoomCoupling(vehicle)
+    local capacity = config().LIFT_CAPACITY_PER_MASS
+    local boomShare = (capacity.BOOM_BY_COUPLING or {})[coupling or ""] or capacity.BOOM
+    local axle = M.getSteeredAxle(vehicle)
+    local state = M.getState(vehicle)
+    local pump = state ~= nil and state.pump or nil
+    local ownTools = {"dedicated couplings"}
+    if calc.family ~= nil and SELF_PROPELLED_FAMILIES[calc.family] then ownTools[#ownTools + 1] = "all tools (self-propelled)" end
+    if vehicle.customEnvironment ~= nil and vehicle.customEnvironment ~= "" then
+        ownTools[#ownTools + 1] = "same mod " .. vehicle.customEnvironment
+    end
+    local rulesLine = string.format(
+        "Hydraulics: circuit %s (%s) | pump %s, %s | boom x%.2f (%s) | steered axle %s (%s, own %.0f%%)%s | own tools: %s",
+        shared == true and "shared UTTO" or "separate HVLP", tostring(sharedSource),
+        pump ~= nil and string.format("%s %.0f l/min (%s)", tostring(pump.type), number(pump.maxFlow, 0),
+            tostring((pump.sources or {}).maxFlow)) or "-",
+        coupling == "wheelLoader" and "wheel loader flow" or "tractor flow",
+        boomShare, coupling and ("coupling " .. coupling) or "default",
+        tostring(axle.position), tostring(axle.source), number(axle.share, 0) * 100,
+        vehicle.spec_articulatedAxis ~= nil and ", articulated" or "",
+        table.concat(ownTools, ", "))
+    return typeLine, rulesLine
+end
+
 -- Oil temperature of the work hydraulics. A shared circuit is the transmission
 -- oil; a separate circuit uses its own node (ADS_Thermal fills
 -- spec.hydraulicOilTemperature), the transmission one until it exists.

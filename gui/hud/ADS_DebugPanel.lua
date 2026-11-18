@@ -3844,6 +3844,13 @@ function M.drawActiveVehicleHUD(self)
         asPercent(paintState)
     ), {1, 1, 1, 1}, 0.95)
 
+    -- Which type ADS takes the machine for and which hydraulic rules follow from it.
+    if ADS_Hydraulic ~= nil and ADS_Hydraulic.getRulesSummary ~= nil then
+        local typeLine, rulesLine = ADS_Hydraulic.getRulesSummary(vehicle)
+        addLine(overviewLines, typeLine, {0.8, 0.9, 1, 1}, 0.95)
+        addLine(overviewLines, rulesLine, {0.8, 0.9, 1, 1}, 0.95)
+    end
+
     if isSectionExpanded("overview") then
         local appraisal = ADS_Components.getVehicleAppraisal(vehicle)
         local _, vanillaPrice = ADS_Components.getVanillaSellPriceCondition(vehicle)
