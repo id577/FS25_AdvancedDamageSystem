@@ -664,4 +664,15 @@
         <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </hydraulicPumpStrain>
+    <!-- Starving pump: low oil makes it draw air, a dry pickup leaves it whining.
+         Gear-mesh whine around 420 Hz with cavitation crackle at 1-5 kHz, above the
+         diesel's range so it is heard over the engine. Volume and pitch are set by
+         ADS_Hydraulic.updateSound (HYDRAULICS.SIMULATION.SOUND.STARVATION). -->
+    <hydraulicPumpStarving file="sounds/hydraulicPumpCavitation.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" loops="0" fadeIn="0.3" fadeOut="0.4" >
+        <volume indoor="0.9" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </hydraulicPumpStarving>
 </sounds>

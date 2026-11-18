@@ -1059,9 +1059,9 @@
         <text name="ads_ws_tip_fluid_states_note" text="Si el nivel y la calidad empeoran a la vez, solo se muestra una recomendación. La sustitución tiene prioridad: revisa ambos valores en la fila desplegada."/>
         <text name="ads_ws_tip_motorOil_topUp" text="La falta de aceite perjudica la lubricación del motor y aumenta el desgaste."/>
         <text name="ads_ws_tip_motorOil_replace" text="El aceite protege menos las piezas del motor bajo carga."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="La falta de aceite perjudica el funcionamiento y la lubricación del sistema hidráulico."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="La falta de aceite perjudica el funcionamiento y la lubricación del sistema hidráulico. Sin aceite, la hidráulica deja de funcionar y la bomba se avería en pocos minutos."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="El aceite protege menos las piezas del sistema hidráulico bajo carga."/>
-        <text name="ads_ws_tip_hvlpOil_topUp" text="La falta de aceite hace la hidráulica más lenta y caliente y daña la bomba."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="La falta de aceite hace la hidráulica más lenta y caliente y daña la bomba. Sin aceite, la hidráulica deja de funcionar y la bomba se avería en pocos minutos."/>
         <text name="ads_ws_tip_hvlpOil_replace" text="El aceite gastado protege peor la bomba, los cilindros y las válvulas."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="La falta de aceite perjudica la lubricación de la transmisión y aumenta el desgaste."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="El aceite protege menos las piezas de la transmisión bajo carga."/>
@@ -1703,11 +1703,11 @@
         <text name="ads_drain_remaining" text="Restante tras vaciar: %s"/>
         <text name="ads_drain_nothing" text="No hay nada que vaciar."/>
         <text name="ads_drain_not_applicable" text="Este vehículo no tiene ese sistema de fluidos."/>
-        <text name="ads_drain_manual_instructions" text="Coloca la bandeja bajo el tapón. Saca la carraca del maletín, apunta al tapón e inicia el drenaje. Bombea los residuos con la pistola a un bidón comprado. Para drenar desde este menú, desactiva Drenaje manual de fluidos en los ajustes de juego."/>
+        <text name="ads_drain_manual_instructions" text="Coloca la bandeja bajo el tapón. Saca la carraca del maletín, apunta al tapón e inicia el drenaje. Bombea los residuos del carro a un bidón comprado. Entrega el contenido de la bandeja portátil al concesionario. Para drenar desde este menú, desactiva Drenaje manual de fluidos en los ajustes de juego."/>
         <text name="ads_service_point_drain_oil" text="Drenar el aceite del motor"/>
         <text name="ads_drain_forecast_spill" text="Se derramará en el suelo"/>
-        <text name="ads_drain_forecast_no_room" text="Poco espacio en el carro: %s libres de %s"/>
-        <text name="ads_drain_forecast_cart" text="Se vaciará en el carro"/>
+        <text name="ads_drain_forecast_no_room" text="Falta espacio en el recipiente: %s libres de %s"/>
+        <text name="ads_drain_forecast_cart" text="Se vaciará en el recipiente"/>
         <text name="ads_service_point_drain_coolant" text="Drenar el refrigerante"/>
         <text name="ads_service_point_drain_utto" text="Drenar el UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Drenar el aceite de transmisión"/>
@@ -1772,11 +1772,11 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_title" text="El nivel de aceite UTTO está bajo"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_message" text="El nivel de tu aceite de transmisión e hidráulico (UTTO) está bajando. Rellénalo por tu cuenta o en un taller antes de que la falta se vuelva seria. Este aceite lubrica la transmisión y la reductora final y acciona la hidráulica; con poco, estos sistemas trabajan más calientes y se desgastan más rápido.&#10;&#10;Puedes comprobar el nivel actual en la ventana de inspección preoperativa: mantén pulsada la tecla R mientras miras el vehículo."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_title" text="El nivel de aceite UTTO es críticamente bajo"/>
-        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Queda muy poco aceite de transmisión e hidráulico (UTTO). No retrases el rellenado: la lubricación insuficiente acelera el desgaste de la transmisión y la reductora final y perjudica la hidráulica. La transmisión también puede trabajar más caliente bajo carga.&#10;&#10;Comprueba el nivel en la ventana de inspección preoperativa: mantén pulsada la tecla R mientras miras el vehículo. Puedes rellenar el aceite por tu cuenta o en un taller."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Queda muy poco aceite de transmisión e hidráulico (UTTO). No retrases el rellenado: la lubricación insuficiente acelera el desgaste de la transmisión y la reductora final y perjudica la hidráulica. La transmisión también puede trabajar más caliente bajo carga. Sin aceite, la hidráulica deja de funcionar y la bomba se avería en pocos minutos.&#10;&#10;Comprueba el nivel en la ventana de inspección preoperativa: mantén pulsada la tecla R mientras miras el vehículo. Puedes rellenar el aceite por tu cuenta o en un taller."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="La calidad del aceite UTTO está bajando"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Tu aceite de transmisión e hidráulico (UTTO) va perdiendo sus propiedades protectoras. Programa un cambio de aceite: a medida que baja su calidad, protege peor la transmisión, la reductora final y la hidráulica frente al desgaste y el sobrecalentamiento.&#10;&#10;Puedes comprobar la calidad actual del aceite en la ventana de inspección preoperativa: mantén pulsada la tecla R mientras miras el vehículo."/>
         <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Nivel de aceite hidráulico críticamente bajo"/>
-        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Queda muy poco aceite en la hidráulica de trabajo independiente (HVLP). Rellénalo sin demora: la bomba aspira aire, la hidráulica se vuelve lenta y se calienta, y la bomba y los cilindros se desgastan rápido. Usa solo aceite hidráulico: el UTTO va en la transmisión.&#10;&#10;Mantén pulsada R mirando el vehículo para abrir la inspección previa."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Queda muy poco aceite en la hidráulica de trabajo independiente (HVLP). Rellénalo sin demora: la bomba aspira aire, la hidráulica se vuelve lenta y se calienta, y la bomba y los cilindros se desgastan rápido. Usa solo aceite hidráulico: el UTTO va en la transmisión. Sin aceite, la hidráulica deja de funcionar y la bomba se avería en pocos minutos.&#10;&#10;Mantén pulsada R mirando el vehículo para abrir la inspección previa."/>
         <text name="ads_tutorial_hydraulic_oil_level_title" text="Nivel de aceite hidráulico bajo"/>
         <text name="ads_tutorial_hydraulic_oil_level_message" text="El nivel de aceite de la hidráulica de trabajo independiente (HVLP) está bajando. Rellénalo tú mismo o en un taller antes de que la falta sea grave: con poco aceite la hidráulica se vuelve lenta, se calienta más y se desgasta antes.&#10;&#10;Mantén pulsada R mirando el vehículo para abrir la inspección previa."/>
         <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Calidad del aceite hidráulico críticamente baja"/>
@@ -1870,6 +1870,7 @@
         <text name="ads_grease_box5_name" text="Cartuchos de grasa, caja de 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartuchos para la engrasadora de palanca. La engrasadora se carga directamente de la caja"/>
         <text name="ads_air_blower_name" text="Soplador de Aire"/>
+        <text name="ads_drain_pan_name" text="Bandeja de drenaje portátil"/>
         <text name="ads_oil_drain_cart_name" text="Bandeja móvil para drenaje de líquidos"/>
         <text name="ads_oil_drain_cart_insert" text="Introducir la bandeja de drenaje" />
         <text name="ads_oil_drain_cart_retract" text="Retirar la bandeja y levantar el asa" />

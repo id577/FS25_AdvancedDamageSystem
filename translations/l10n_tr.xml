@@ -1059,9 +1059,9 @@
         <text name="ads_ws_tip_fluid_states_note" text="Seviye ve kalite aynı anda kötüleşirse yalnızca bir öneri gösterilir. Değişim önceliklidir — genişletilmiş satırda her iki değeri de kontrol edin."/>
         <text name="ads_ws_tip_motorOil_topUp" text="Yetersiz yağ motorun yağlanmasını bozar ve aşınmayı artırır."/>
         <text name="ads_ws_tip_motorOil_replace" text="Yağ, yük altında motor parçalarını daha az korur."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="Yetersiz yağ hidrolik sistemin çalışmasını ve yağlanmasını bozar."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Yetersiz yağ hidrolik sistemin çalışmasını ve yağlanmasını bozar. Yağ olmadan hidrolik çalışmaz ve pompa birkaç dakika içinde arızalanır."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="Yağ, yük altında hidrolik sistem parçalarını daha az korur."/>
-        <text name="ads_ws_tip_hvlpOil_topUp" text="Az yağ iş hidroliğini yavaşlatır, ısıtır ve pompaya zarar verir."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Az yağ iş hidroliğini yavaşlatır, ısıtır ve pompaya zarar verir. Yağ olmadan hidrolik çalışmaz ve pompa birkaç dakika içinde arızalanır."/>
         <text name="ads_ws_tip_hvlpOil_replace" text="Yıpranmış yağ pompayı, silindirleri ve valfleri daha az korur."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Yetersiz yağ şanzımanın yağlanmasını bozar ve aşınmayı artırır."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="Yağ, yük altında şanzıman parçalarını daha az korur."/>
@@ -1703,11 +1703,11 @@
         <text name="ads_drain_remaining" text="Boşaltmadan sonra kalan: %s"/>
         <text name="ads_drain_nothing" text="Boşaltılacak bir şey yok."/>
         <text name="ads_drain_not_applicable" text="Bu araçta böyle bir sıvı sistemi yok."/>
-        <text name="ads_drain_manual_instructions" text="Tahliye teknesini tapanın altına koyun. Cırcır anahtarını çantadan alın, tapaya doğrultun ve tahliyeyi başlatın. Toplanan sıvıyı tabancayla satın alınan varile pompalayın. Bu menüden boşaltmak için oyun ayarlarında Sıvıları elle boşaltma seçeneğini kapatın."/>
+        <text name="ads_drain_manual_instructions" text="Tahliye teknesini tapanın altına koyun. Cırcır anahtarını çantadan alın, tapaya doğrultun ve tahliyeyi başlatın. Arabadaki atığı satın alınan varile pompalayın. Taşınabilir teknenin içindekileri bayiye teslim edin. Bu menüden boşaltmak için oyun ayarlarında Sıvıları elle boşaltma seçeneğini kapatın."/>
         <text name="ads_service_point_drain_oil" text="Motor yağını boşalt"/>
         <text name="ads_drain_forecast_spill" text="Yere dökülecek"/>
-        <text name="ads_drain_forecast_no_room" text="Arabada yer az: %s boş, gereken %s"/>
-        <text name="ads_drain_forecast_cart" text="Arabaya boşalacak"/>
+        <text name="ads_drain_forecast_no_room" text="Kapta yer az: %s boş, gereken %s"/>
+        <text name="ads_drain_forecast_cart" text="Kaba boşalacak"/>
         <text name="ads_service_point_drain_coolant" text="Soğutma sıvısını boşalt"/>
         <text name="ads_service_point_drain_utto" text="UTTO’yu boşalt"/>
         <text name="ads_service_point_drain_transmission_oil" text="Şanzıman yağını boşalt"/>
@@ -1772,11 +1772,11 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_title" text="UTTO Yağ Seviyesi Düşük"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_message" text="Şanzıman ve hidrolik yağı (UTTO) seviyeniz düşüyor. Eksiklik ciddileşmeden yağı kendiniz veya bir serviste tamamlayın. Bu yağ şanzımanı ve son tahriki yağlar, hidroliği çalıştırır; az olduğunda bu sistemler daha sıcak çalışır ve daha hızlı aşınır.&#10;&#10;Mevcut seviyeyi vardiya öncesi denetim penceresinde kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_title" text="UTTO Yağ Seviyesi Kritik Düzeyde Düşük"/>
-        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Şanzıman ve hidrolik yağından (UTTO) çok az kaldı. Tamamlamayı geciktirmeyin: yetersiz yağlama şanzıman ve son tahrik aşınmasını hızlandırır ve hidroliğe zarar verir. Şanzıman yük altında daha sıcak da çalışabilir.&#10;&#10;Seviyeyi vardiya öncesi denetim penceresinde, araca bakarken R tuşuna basılı tutarak kontrol edin. Yağı kendiniz veya bir serviste tamamlayabilirsiniz."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Şanzıman ve hidrolik yağından (UTTO) çok az kaldı. Tamamlamayı geciktirmeyin: yetersiz yağlama şanzıman ve son tahrik aşınmasını hızlandırır ve hidroliğe zarar verir. Şanzıman yük altında daha sıcak da çalışabilir. Yağ olmadan hidrolik çalışmaz ve pompa birkaç dakika içinde arızalanır.&#10;&#10;Seviyeyi vardiya öncesi denetim penceresinde, araca bakarken R tuşuna basılı tutarak kontrol edin. Yağı kendiniz veya bir serviste tamamlayabilirsiniz."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="UTTO Yağ Kalitesi Düşüyor"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Şanzıman ve hidrolik yağınız (UTTO) koruyucu özelliklerini yavaş yavaş kaybediyor. Yağ değişimi planlayın: kalite düştükçe şanzımanı, son tahriki ve hidroliği aşınma ve aşırı ısınmaya karşı daha az korur.&#10;&#10;Yağın mevcut kalitesini vardiya öncesi denetim penceresinde kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Hidrolik yağı seviyesi kritik düşük"/>
-        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Ayrı iş hidroliğinde (HVLP) çok az yağ kaldı. Vakit kaybetmeden tamamlayın: pompa hava emer, hidrolik yavaşlar ve ısınır, pompa ile silindirler hızla aşınır. Yalnızca hidrolik yağı kullanın — UTTO şanzımana konur.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Ayrı iş hidroliğinde (HVLP) çok az yağ kaldı. Vakit kaybetmeden tamamlayın: pompa hava emer, hidrolik yavaşlar ve ısınır, pompa ile silindirler hızla aşınır. Yalnızca hidrolik yağı kullanın — UTTO şanzımana konur. Yağ olmadan hidrolik çalışmaz ve pompa birkaç dakika içinde arızalanır.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
         <text name="ads_tutorial_hydraulic_oil_level_title" text="Hidrolik yağı seviyesi düşük"/>
         <text name="ads_tutorial_hydraulic_oil_level_message" text="Ayrı iş hidroliğindeki (HVLP) yağ seviyesi düşüyor. Eksiklik ciddileşmeden kendiniz ya da atölyede tamamlayın: yağ azken hidrolik yavaşlar, daha çok ısınır ve daha hızlı aşınır.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
         <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Hidrolik yağı kalitesi kritik düşük"/>
@@ -1870,6 +1870,7 @@
         <text name="ads_grease_box5_name" text="Gres Kartuşları, 5 × 400 g kutu"/>
         <text name="ads_grease_box5_function" text="Kollu gres tabancası için 5 kartuş. Tabanca doğrudan kutudan doldurulur"/>
         <text name="ads_air_blower_name" text="Hava Üfleyici"/>
+        <text name="ads_drain_pan_name" text="Taşınabilir tahliye teknesi"/>
         <text name="ads_oil_drain_cart_name" text="Tekerlekli sıvı tahliye teknesi"/>
         <text name="ads_oil_drain_cart_insert" text="Tahliye teknesini ileri it" />
         <text name="ads_oil_drain_cart_retract" text="Tekneyi geri çek ve kolu kaldır" />

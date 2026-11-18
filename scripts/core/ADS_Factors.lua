@@ -45,6 +45,7 @@ M.DEFINITIONS = {
     { id = "heavyLift",                             abbreviation = "lift",    group = "hydraulics",  debugName = "Hydraulic pressure" },
     { id = "hydraulicShock",                        abbreviation = "hShk",    group = "hydraulics",  debugName = "Hydraulic shock" },
     { id = "hydraulicCavitation",                   abbreviation = "hCav",    group = "hydraulics",  debugName = "Pump cavitation" },
+    { id = "hydraulicDryRun",                       abbreviation = "hDry",    group = "hydraulics",  debugName = "Pump running dry" },
     { id = "hydraulicOverheat",                     abbreviation = "hHot",    group = "hydraulics",  debugName = "Hydraulic oil heat" },
     { id = "vibration",                             abbreviation = "vib",     group = "chassis",     debugName = "Vibration" },
     { id = "ptoSharpAngle",                         abbreviation = "ptoAng",  group = "drivetrain",  debugName = "PTO angle" },
@@ -90,6 +91,7 @@ M.DIAGNOSTIC_FORMULAS = {
     heavyLift = "I = quadraticAbove(work pressure / relief pressure); without the simulation quadraticAbove(lifted mass / vehicle mass)",
     hydraulicOverheat = "I = min(quadraticAbove(hydraulic oil temperature, circuit thresholds), 1) x max(work pressure / relief, minimum)",
     hydraulicCavitation = "I = linearAbove(pump suction loss from air and filter) x pump displacement share",
+    hydraulicDryRun = "I = (oil level below the empty level, 0..1 to the dry level)^2 x max(RPM ratio, minimum)",
     hydraulicShock = "I = quadraticAbove(smoothed vibration) x linearAbove(held load / lifting capacity), zero under automation",
     vibration = "I = quadraticAbove(smoothed vibration) x field multiplier",
     ptoSharpAngle = "I = PTO-angle severity x combined load/RPM influence",
@@ -356,8 +358,12 @@ local function buildContext(vehicle, dt)
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
     local dynamicMotorLoad = sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 2)
     local cavitationLoss, cavitationShare = nil, 0
+    local dryness, dryRpmRatio = nil, 0
     local hydraulicState = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(vehicle) or nil
     if ADS_Hydraulic ~= nil then cavitationLoss, cavitationShare = ADS_Hydraulic.getCavitation(vehicle) end
+    if ADS_Hydraulic ~= nil and ADS_Hydraulic.getDryRun ~= nil then
+        dryness, dryRpmRatio = ADS_Hydraulic.getDryRun(vehicle)
+    end
     local lastRpm = motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
         and sanitizeNumber(motor:getLastModulatedMotorRpm(), 0, 0)
         or 0
@@ -426,6 +432,8 @@ local function buildContext(vehicle, dt)
         hydraulicOilTemperature = hydraulicState ~= nil and hydraulicState.oilTemperature or nil,
         hasOwnHydraulicOil = hydraulicState ~= nil and hydraulicState.hasOwnOilTemperature == true,
         hydraulicDisplacedShare = cavitationShare or 0,
+        hydraulicDryness = dryness or 0,
+        hydraulicPumpRpmRatio = dryRpmRatio or 0,
         operatingMass = sanitizeNumber(spec.operatingMass, 0, 0),
         isPtoActive = spec.isPtoActive == true,
         ptoLoad = sanitizeNumber(ptoLoadData.load, 0, 0),
@@ -511,6 +519,7 @@ local function buildDiagnostics(context, runtime)
         vibration = string.format("sig%.3f x fld%.2f", context.vibration, context.vibrationFieldMultiplier),
         hydraulicShock = string.format("sig%.3f x H%.2f", context.vibration, context.hydraulicHeldLoadRatio),
         hydraulicCavitation = string.format("loss%.2f x D%.2f", context.hydraulicSuctionLoss, context.hydraulicDisplacedShare),
+        hydraulicDryRun = string.format("dry%.2f x R%.2f", context.hydraulicDryness, context.hydraulicPumpRpmRatio),
         hydraulicOverheat = string.format("T%.0f%s x P%.2f", context.hydraulicOilTemperature or 0,
             context.hasOwnHydraulicOil and "s" or "t", context.hydraulicPressureRatio or 0),
         ptoSharpAngle = string.format("A%.0f L%.2f R%.2f", context.ptoAngleDeg, context.dynamicMotorLoad, context.rpmRatio),
@@ -1109,6 +1118,17 @@ local function evaluateHydraulicFactors(frame, context, runtime)
     local lossSeverity = math.clamp((context.hydraulicSuctionLoss - lossThreshold)
         / math.max(sanitizeNumber(cavitationC.FULL_EFFECT_LOSS, 0.4) - lossThreshold, 0.001), 0, 1)
     setFactor(frame, "hydraulicCavitation", lossSeverity * context.hydraulicDisplacedShare)
+
+    -- Pump running dry: with the pickup out of the oil the pump turns with the
+    -- engine without the lubrication and cooling of the oil it should pump,
+    -- whether or not a function is in use. A matter of maintenance, so
+    -- automation does not exempt it.
+    if context.hydraulicDryness > 0 then
+        local dryRunC = F.HYDRAULIC_DRY_RUN or {}
+        local rpmInfluence = math.max(context.hydraulicPumpRpmRatio,
+            sanitizeNumber(dryRunC.MIN_RPM_INFLUENCE, 0.3, 0, 1))
+        setFactor(frame, "hydraulicDryRun", context.hydraulicDryness * context.hydraulicDryness * rpmInfluence)
+    end
 
     -- Hydraulic shock: bumps while a raised hitch or a boom holds a heavy load
     -- drive pressure peaks above the relief into the cylinders. The vibration

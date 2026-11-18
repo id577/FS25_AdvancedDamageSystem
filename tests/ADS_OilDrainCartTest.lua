@@ -32,7 +32,7 @@ function worldToLocal(root, x, y, z)
         local cartX, _, cartZ = getWorldTranslation(n.parent)
         local dx, dz = x - cartX, z - cartZ
         if n.sideways then dx, dz = -dz, dx end
-        return dx / 0.3, y - n.y, dz / 0.645
+        return dx / (n.halfX or 0.3), y - n.y, dz / (n.halfZ or 0.645)
     end
     return x, y, z - n.z
 end
@@ -486,4 +486,42 @@ assert(M.collectStreamServer(receiver, "coolant", 10) == 0 and wasteType == oil,
     "coolant that overflows a full oil cart does not change its contents")
 assert(M.collectStreamServer(client, "coolant", 10) == 0, "only the server can collect fluid")
 M.onDelete(receiver)
+
+-- The portable pan registers the same intake lifecycle with a circular opening.
+dofile("scripts/items/ADS_DrainPan.lua")
+local pan = {isAddedToPhysics = true, isServer = true, ["spec_ADS.adsDrainPan"] = {}}
+nodes.panRoot = {x = 0, z = 0}
+nodes.panIntake = {isCatchArea = true, parent = "panRoot", y = 0.115, z = 0, halfX = 0.228, halfZ = 0.228}
+nodes.panSpout = {x = -0.311535, z = 0}
+I3DUtil.indexToObject = function(_, name) return name == "oilCatchArea" and "panIntake" or "panSpout" end
+ADS_OilBarrels = {pallets = {}}
+ADS_OilBarrels.register = function(list, object) list[object] = true end
+ADS_OilBarrels.unregister = function(list, object) list[object] = nil end
+ADS_DrainPan.onRegistered(pan)
+assert(ADS_OilBarrels.pallets[pan] and ADS_DrainPan.isPan(pan))
+local caught, panDrop = M.findStreamReceiver(0.06, 0.6, 0.06, 1)
+assert(caught == pan and close(panDrop, 0.485))
+assert(M.findStreamReceiver(0.205, 0.6, 0.205, 1) == nil, "corners of the pan's bounding box miss")
+assert(M.findStreamReceiver(0.06, 0.1, 0.06, 1) == nil, "the plug must be above the pan")
+assert(close(M.getStreamOverflowPosition(pan, 0, 0, 0), -0.311535), "overflow exits at the spout")
+
+waste, wasteType = 0, FillType.UNKNOWN
+pan.getOwnerFarmId = receiver.getOwnerFarmId
+pan.getFillUnitFillType = receiver.getFillUnitFillType
+pan.getFillUnitSupportsToolTypeAndFillType = receiver.getFillUnitSupportsToolTypeAndFillType
+pan.setFillUnitFillType = receiver.setFillUnitFillType
+function pan:getFillUnitFreeCapacity(index)
+    assert(index == 1)
+    return 20 - waste
+end
+function pan:addFillUnitFillLevel(farm, index, liters, fillType, tool)
+    return receiver.addFillUnitFillLevel(self, farm, index, math.min(liters, 20 - waste), fillType, tool)
+end
+assert(M.collectStreamServer(pan, "motorOil", 14) == 14)
+assert(M.getStreamRoom(pan, "coolant") == 6)
+assert(M.collectStreamServer(pan, "coolant", 15) == 6 and waste == 20 and wasteType == fluids)
+assert(M.collectStreamServer(pan, "motorOil", 1) == 0)
+ADS_DrainPan.onDelete(pan)
+assert(not ADS_OilBarrels.pallets[pan] and M.findStreamReceiver(0, 0.6, 0, 1) == nil)
+
 print("ADS_OilDrainCartTest: PASS")

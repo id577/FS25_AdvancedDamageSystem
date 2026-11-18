@@ -156,9 +156,13 @@ function M.getPalletStream(vehicle)
     return nil
 end
 
---- A used fluids pallet (of the given stream, or of any when stream is nil).
+local function isDrainPan(vehicle)
+    return ADS_DrainPan ~= nil and ADS_DrainPan.isPan(vehicle)
+end
+
+--- A waste container for handover, or an automatic drum of the requested stream.
 function M.isPallet(vehicle, stream)
-    if M.isPurchasedPallet(vehicle) then return stream == nil end
+    if M.isPurchasedPallet(vehicle) or isDrainPan(vehicle) then return stream == nil end
     local palletStream = M.getPalletStream(vehicle)
     return palletStream ~= nil and (stream == nil or palletStream == stream)
 end
@@ -699,7 +703,7 @@ local function getPalletLiters(pallet, fillUnitIndex)
     return ADS_Utils.toFloat32(liters)
 end
 
-local function getPurchasedDrums(pallet)
+local function getWasteContents(pallet)
     local drums = {}
     for index in ipairs(pallet:getFillUnits()) do
         local liters = getPalletLiters(pallet, index)
@@ -796,7 +800,11 @@ local function addQuoteLine(quote, stream, liters, palletCount, dealerRate, item
         dealerAmount = roundMoney(liters * dealerRate), items = items})
 end
 
-local function addPurchasedPalletLine(quote, pallet, drums, rates, isDelivery)
+local function keepsWasteContainer(quote, vehicle)
+    return isDrainPan(vehicle) or (quote.keepPurchasedDrums and M.isPurchasedPallet(vehicle))
+end
+
+local function addReusableContainerLine(quote, pallet, drums, rates, isDelivery)
     local line = {wastePallet = pallet, drums = drums, amount = 0, dealerAmount = 0, income = 0, expense = 0}
     for _, drum in ipairs(drums) do
         local dealerRate = tonumber(rates[drum.stream]) or 0
@@ -865,14 +873,15 @@ local function getHandoverQuote(pallet, selection, isDelivery)
         local stream = M.getPalletStream(candidate)
         local liters = getPalletLiters(candidate)
         local selected = wanted == nil or wanted[candidate] == true
-        local drums = selected and M.isPurchasedPallet(candidate) and getPurchasedDrums(candidate) or nil
+        local drums = selected and (M.isPurchasedPallet(candidate) or isDrainPan(candidate))
+            and getWasteContents(candidate) or nil
         if selected and ((stream ~= nil and liters >= EPSILON) or (drums ~= nil and #drums > 0))
             and candidate:getOwnerFarmId() == farmId
             and isInCollectionArea(candidate) then
             table.insert(quote.pallets, candidate)
             matchedCount = matchedCount + 1
             if drums ~= nil then
-                addPurchasedPalletLine(quote, candidate, drums, rates, isDelivery)
+                addReusableContainerLine(quote, candidate, drums, rates, isDelivery)
             else
                 litersByStream[stream] = (litersByStream[stream] or 0) + liters
                 itemsByStream[stream] = itemsByStream[stream] or {}
@@ -922,7 +931,7 @@ function M.getQuoteSignature(quote)
             or object.uniqueId or object)
     end
     for _, pallet in ipairs(quote.pallets) do
-        if not M.isPurchasedPallet(pallet) then
+        if not M.isPurchasedPallet(pallet) and not isDrainPan(pallet) then
             fields[#fields + 1] = "fluid:" .. objectKey(pallet) .. ":" .. string.format("%.3f", getPalletLiters(pallet))
         end
     end
@@ -933,7 +942,7 @@ function M.getQuoteSignature(quote)
         elseif line.wastePallet ~= nil then
             for _, drum in ipairs(line.drums) do
                 fields[#fields + 1] = table.concat({"drum", objectKey(line.wastePallet), tostring(drum.index),
-                    drum.stream, string.format("%.3f", drum.liters), quote.keepPurchasedDrums and "keep" or "take"}, ":")
+                    drum.stream, string.format("%.3f", drum.liters), keepsWasteContainer(quote, line.wastePallet) and "keep" or "take"}, ":")
             end
         end
     end
@@ -941,11 +950,11 @@ function M.getQuoteSignature(quote)
     return table.concat(fields, "|")
 end
 
---- What the pallet offers to the player standing at it: delivery inside a
+--- What the waste container offers to the player standing at it: delivery inside a
 --- dealer zone, pickup elsewhere, nil for an empty or other pallet.
 function M.getPalletAction(pallet)
-    if M.isPurchasedPallet(pallet) then
-        if #getPurchasedDrums(pallet) == 0 then return nil end
+    if M.isPurchasedPallet(pallet) or isDrainPan(pallet) then
+        if #getWasteContents(pallet) == 0 then return nil end
     elseif M.getPalletStream(pallet) == nil or getPalletLiters(pallet) < EPSILON then return nil end
     return M.getDealerSite(pallet) ~= nil and M.ACTION_DELIVER or M.ACTION_PICKUP
 end
@@ -969,10 +978,10 @@ local function changeBalance(farmId, amount)
     return ADS_Workshop.changeFarmBalance(farmId, amount, moneyType)
 end
 
-local function emptyPurchasedDrums(quote, farmId, drained)
+local function emptyRetainedContainers(quote, farmId, drained)
     for _, line in ipairs(quote.lines) do
         local pallet = line.wastePallet
-        if pallet ~= nil then
+        if pallet ~= nil and keepsWasteContainer(quote, pallet) then
             if not isValidVehicle(pallet) then return false end
             for _, drum in ipairs(line.drums) do
                 local index = drum.index
@@ -991,7 +1000,7 @@ end
 local function settleQuote(quote, farmId)
     local drained = {}
     -- Empty first so a fill unit that refuses removal cannot still pay out.
-    if (quote.keepPurchasedDrums and not emptyPurchasedDrums(quote, farmId, drained))
+    if not emptyRetainedContainers(quote, farmId, drained)
         or not changeBalance(farmId, quote.total) then
         for _, drum in ipairs(drained) do
             drum.pallet:addFillUnitFillLevel(farmId, drum.index, drum.liters, drum.fillType, ToolType.UNDEFINED, nil)
@@ -999,7 +1008,7 @@ local function settleQuote(quote, farmId)
         return false
     end
     for _, pallet in ipairs(quote.pallets) do
-        if isValidVehicle(pallet) and not (quote.keepPurchasedDrums and M.isPurchasedPallet(pallet)) then
+        if isValidVehicle(pallet) and not keepsWasteContainer(quote, pallet) then
             pallet:delete()
         end
     end
@@ -1154,7 +1163,8 @@ local function buildCatalogRows(quote)
                 name = name, detail = detail, price = formatSignedMoney(line.amount)})
         elseif line.wastePallet ~= nil then
             local first, second = line.drums[1], line.drums[2]
-            local icon = second ~= nil and "images/icons/workshop/badge_used_fluids.dds" or STREAM_ICONS[first.stream]
+            local icon = isDrainPan(line.wastePallet) and "images/pictures/store/drainPan.dds"
+                or (second ~= nil and "images/icons/workshop/badge_used_fluids.dds" or STREAM_ICONS[first.stream])
             local detail = second ~= nil and formatWasteVolume(second.stream, second.liters) or formatRate(first.rate)
             table.insert(rows, {object = line.wastePallet, kind = "fluids", icon = MODULE_DIRECTORY .. icon,
                 name = formatWasteVolume(first.stream, first.liters), detail = detail, price = formatSignedMoney(line.amount)})

@@ -1,5 +1,15 @@
 -- The holder and FillUnit APIs stand in for the native vehicle and player.
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
+local function noop() end
+Utils = {
+    overwrittenFunction = function(original, wrapper)
+        return function(self, ...) return wrapper(self, original, ...) end
+    end,
+    appendedFunction = function(original, after)
+        return function(...) original(...); return after(...) end
+    end
+}
+LoadTrigger = {loadTriggerCallback = noop}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/items/ADS_FieldServiceSkid.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
@@ -9,6 +19,11 @@ local specKey = "spec_ADS_TEST.adsFieldServiceSkid"
 local fillTypes = {11, 12, 13, 14, 2}
 local levels = {10, 20, 30, 40, 7}
 FillType = {DIESEL = 2, UNKNOWN = 0}
+local function allowsFillType(vehicle, index, fillType)
+    return vehicle:getFillUnitSupportsFillType(index, fillType)
+        and (vehicle:getFillUnitFillType(index) == fillType
+            or vehicle:getFillUnitFillLevel(index) <= vehicle:getFillUnitCapacity(index) * 0.05)
+end
 ToolType = {UNDEFINED = 0}
 MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x * x + y * y + z * z) end}
 I3DUtil = {indexToObject = function(_, mapping) return mapping end}
@@ -53,6 +68,7 @@ end
 g_i18n = {getText = function(_, key) return key end}
 local station = {
     [specKey] = {}, isServer = true, isClient = true,
+    supportedFuels = {[FillType.DIESEL] = true},
     getNextDirtyFlag = function() return 8 end,
     raiseDirtyFlags = function(_, flag) assert(flag == 8); lampUpdates = lampUpdates + 1 end,
     raiseActive = function() end,
@@ -60,7 +76,17 @@ local station = {
     getOwnerFarmId = function() return 1 end,
     getFillUnits = function() return levels end,
     getFillUnitExactFillRootNode = function(_, index) return index == 5 and "skidDieselFillRoot" or nil end,
-    getFillUnitSupportsFillType = function(_, index, fillType) return fillTypes[index] == fillType end,
+    getFillUnitSupportedFillTypes = function(self, index)
+        assert(index == 5)
+        return self.supportedFuels
+    end,
+    getFillUnitSupportsFillType = function(self, index, fillType)
+        if index == 5 then return self.supportedFuels[fillType] == true end
+        return fillTypes[index] == fillType
+    end,
+    getFillUnitAllowsFillType = Utils.overwrittenFunction(allowsFillType, Skid.getFillUnitAllowsFillType),
+    addDeleteListener = noop,
+    removeDeleteListener = noop,
     getFillUnitFillType = function(_, index) return fillTypes[index] end,
     getFillUnitFillLevel = function(_, index) return levels[index] end,
     getFillUnitCapacity = function(_, index) return 100 * index end,
@@ -96,6 +122,8 @@ local air, airGun = holder("ADSAIRGUN")
 local cables, cableTool = holder("ADSCHARGERCABLES")
 station.spec_handToolHolders = {handToolHolders = {diesel, air, motor, cables, utto, hydraulic, coolant}}
 Skid.onLoad(station)
+assert(station[specKey].fuelFillUnitIndex == 5 and station.supportedFuels[FillType.DIESEL]
+    and next(station.supportedFuels, FillType.DIESEL) == nil, "without Red Diesel only regular diesel is registered")
 assert(lampVisibility.skidWorkLights == false and lampVisibility.skidRearLightOff == true
     and lampVisibility.skidSideLightsOff == true, "the station loads with dark lights")
 local loaded = {}
@@ -154,15 +182,6 @@ assert(not Skid.transferHolderTool(station, player, 1, true))
 position.player[3] = 0
 
 -- Exercise the registered primary action in both empty and occupied hands.
-local function noop() end
-Utils = {
-    overwrittenFunction = function(original, wrapper)
-        return function(self, ...) return wrapper(self, original, ...) end
-    end,
-    appendedFunction = function(original, after)
-        return function(...) original(...); return after(...) end
-    end
-}
 PlayerInputComponent = {update = noop, registerActionEvents = noop, registerGlobalPlayerActionEvents = noop}
 InputAction = {ACTIVATE_HANDTOOL = "click"}
 HandTool = {
@@ -245,18 +264,22 @@ adsHandTools.onHandToolTaken(cables, cableTool)
 assert(visible[1] and visible[2], "both clamps are shown when taken")
 cables.stored = cableTool
 
-local fuel = 44
+local fuel, engineFuel = 44, FillType.DIESEL
 local tractor = {
     getOwnerFarmId = function() return 1 end,
-    getConsumerFillUnitIndex = function(_, fillType) return fillType == FillType.DIESEL and 2 or nil end,
+    getConsumerFillUnitIndex = function(_, fillType) return fillType == engineFuel and 2 or nil end,
+    getFillUnitAllowsFillType = function(_, index, fillType) return index == 2 and fillType == engineFuel end,
     getFillUnitExactFillRootNode = function() return "filler" end,
     getFillUnitCapacity = function() return 50 end,
-    getFillUnitFreeCapacity = function() return 50 - fuel end,
+    getFillUnitFreeCapacity = function(_, index, fillType)
+        assert(index == 2 and fillType == engineFuel)
+        return 50 - fuel
+    end,
     getFillUnitFillLevelPercentage = function() return fuel / 50 end,
     getLastSpeed = function() return 0 end,
     getIsMotorStarted = function() return running end,
     addFillUnitFillLevel = function(_, _, index, delta, fillType)
-        assert(index == 2 and fillType == FillType.DIESEL)
+        assert(index == 2 and fillType == engineFuel)
         local accepted = math.min(delta, 50 - fuel)
         fuel = fuel + accepted
         return accepted
@@ -279,6 +302,63 @@ Oil.updateGunPourServer(dieselGun, 5000)
 assert(fuel == 50 and levels[5] == 1 and levels[1] == 10, "transfer stops at the recipient capacity")
 assert(not dieselGun[Oil.GUN_SPEC].isPouring and feedback == Oil.GUN_FEEDBACK.REACHED_MAX)
 assert(Skid.pourDiesel(station, 5, tractor, 2, 1) == 0 and levels[5] == 1, "rejected fuel goes back to the station")
+
+-- Exercise the same load and pour paths with the optional fill type registered.
+local redDiesel = 3
+FillType.RED_DIESEL = redDiesel
+local redSkid = setmetatable({
+    [specKey] = {}, isClient = false,
+    supportedFuels = {[FillType.DIESEL] = true}
+}, {__index = station})
+Skid.onLoad(redSkid)
+assert(redSkid:getFillUnitSupportsFillType(5, redDiesel) and redSkid:getFillUnitSupportsFillType(5, FillType.DIESEL))
+assert(not redSkid:getFillUnitSupportsFillType(1, redDiesel))
+Skid.onRegistered(redSkid)
+assert(not redSkid:getFillUnitAllowsFillType(5, redDiesel), "a diesel residue cannot be overwritten")
+
+local carrier = {
+    getRootVehicle = function(self) return self end,
+    getHasObjectMounted = function(_, object) return object == redSkid end
+}
+function entityExists() return true end
+CollisionFlag = {FILLABLE = 1, getHasGroupFlagSet = function() return true end}
+g_currentMission.getNodeObject = function() return carrier end
+local redTrigger = {
+    fillableObjects = {},
+    source = {getSupportedFillTypes = function() return {[redDiesel] = true} end},
+    fillTypes = {[redDiesel] = true}
+}
+LoadTrigger.loadTriggerCallback(redTrigger, 1, 2, true, false)
+assert(next(redTrigger.fillableObjects) == nil, "a loaded skid cannot switch at a red-only trigger")
+levels[5], fillTypes[5] = 0, FillType.UNKNOWN
+redTrigger.fillTypes = {[FillType.DIESEL] = true}
+LoadTrigger.loadTriggerCallback(redTrigger, 1, 2, true, false)
+assert(next(redTrigger.fillableObjects) == nil, "the carried skid respects trigger fuel filters")
+redTrigger.fillTypes = {[redDiesel] = true}
+LoadTrigger.loadTriggerCallback(redTrigger, 1, 2, true, false)
+local entry = redTrigger.fillableObjects.skidDieselFillRoot
+assert(entry.object == redSkid and entry.fillUnitIndex == 5, "an empty carried skid registers at a red-only trigger")
+LoadTrigger.loadTriggerCallback(redTrigger, 1, 2, false, true)
+assert(next(redTrigger.fillableObjects) == nil, "leaving the trigger removes the skid")
+
+diesel.parent = redSkid
+fuel, levels[5], fillTypes[5] = 40, 7, redDiesel
+assert(not Oil.startGunPourServer(player, dieselGun, tractor) and feedback == Oil.GUN_FEEDBACK.NOT_APPLICABLE,
+    "red diesel is rejected by a regular diesel engine")
+engineFuel = redDiesel
+g_time = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
+local redPoint = Skid.getDieselPoint(dieselGun, true)
+assert(redPoint.vehicle == tractor and redPoint.fillType == redDiesel, "red-only tractors expose a refueling point")
+assert(Oil.startGunPourServer(player, dieselGun, tractor))
+Oil.updateGunPourServer(dieselGun, 1000)
+assert(fuel == 44 and levels[5] == 3, "red diesel uses the regular nozzle and pour rate")
+levels[5], fillTypes[5] = 1, FillType.DIESEL
+Oil.updateGunPourServer(dieselGun, 1000)
+assert(not dieselGun[Oil.GUN_SPEC].isPouring and feedback == Oil.GUN_FEEDBACK.NOT_APPLICABLE
+    and fuel == 44 and levels[5] == 1, "the server checks the fuel type throughout the pour")
+assert(not Oil.startGunPourServer(player, dieselGun, tractor) and feedback == Oil.GUN_FEEDBACK.NOT_APPLICABLE,
+    "regular diesel is rejected by a red diesel engine")
+diesel.parent = station
 assert(Skid.transferHolderTool(station, player, 5, false))
 assert(Skid.transferHolderTool(station, player, 1, true))
 tractor.spec_AdvancedDamageSystem = {}

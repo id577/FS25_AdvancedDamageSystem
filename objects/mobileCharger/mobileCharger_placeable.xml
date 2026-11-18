@@ -10,7 +10,7 @@
         <price>950</price>
         <lifetime>600</lifetime>
         <rotation>0</rotation>
-        <brand>LIZARD</brand>
+        <brand>NONE</brand>
         <species>PLACEABLE</species>
         <category>placeableMisc</category>
         <brush>

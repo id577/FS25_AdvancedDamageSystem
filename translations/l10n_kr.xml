@@ -1059,9 +1059,9 @@
         <text name="ads_ws_tip_fluid_states_note" text="유체의 양과 품질이 동시에 악화되면 하나의 권장 사항만 표시됩니다. 교체가 우선하므로 펼친 행에서 두 수치를 모두 확인하세요."/>
         <text name="ads_ws_tip_motorOil_topUp" text="오일 부족은 엔진 윤활을 저해하고 마모를 증가시킵니다."/>
         <text name="ads_ws_tip_motorOil_replace" text="부하가 걸릴 때 오일의 엔진 부품 보호 성능이 떨어집니다."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="오일 부족은 유압 시스템의 작동과 윤활을 저해합니다."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="오일 부족은 유압 시스템의 작동과 윤활을 저해합니다. 오일이 없으면 유압이 작동하지 않으며 펌프는 몇 분 안에 고장 납니다."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="부하가 걸릴 때 오일의 유압 시스템 부품 보호 성능이 떨어집니다."/>
-        <text name="ads_ws_tip_hvlpOil_topUp" text="오일이 부족하면 작업 유압이 느려지고 뜨거워지며 펌프가 손상됩니다."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="오일이 부족하면 작업 유압이 느려지고 뜨거워지며 펌프가 손상됩니다. 오일이 없으면 유압이 작동하지 않으며 펌프는 몇 분 안에 고장 납니다."/>
         <text name="ads_ws_tip_hvlpOil_replace" text="노화된 오일은 펌프, 실린더, 밸브를 덜 보호합니다."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="오일 부족은 변속기 윤활을 저해하고 마모를 증가시킵니다."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="부하가 걸릴 때 오일의 변속기 부품 보호 성능이 떨어집니다."/>
@@ -1703,11 +1703,11 @@
         <text name="ads_drain_remaining" text="배출 후 잔량: %s"/>
         <text name="ads_drain_nothing" text="배출할 것이 없습니다."/>
         <text name="ads_drain_not_applicable" text="이 차량에는 그러한 유체 시스템이 없습니다."/>
-        <text name="ads_drain_manual_instructions" text="배출 플러그 아래에 받이를 놓으세요. 공구함에서 래칫을 꺼내 플러그를 조준하고 배출을 시작하세요. 주입건으로 폐액을 구입한 드럼에 옮기세요. 이 메뉴에서 배출하려면 게임 플레이 설정에서 수동 유체 배출을 끄세요."/>
+        <text name="ads_drain_manual_instructions" text="배출 플러그 아래에 받이를 놓으세요. 공구함에서 래칫을 꺼내 플러그를 조준하고 배출을 시작하세요. 카트의 폐액은 구입한 드럼으로 펌핑하세요. 휴대용 받이의 내용물은 대리점에 인계하세요. 이 메뉴에서 배출하려면 게임 플레이 설정에서 수동 유체 배출을 끄세요."/>
         <text name="ads_service_point_drain_oil" text="엔진 오일 배출"/>
         <text name="ads_drain_forecast_spill" text="바닥에 쏟아집니다"/>
-        <text name="ads_drain_forecast_no_room" text="카트 공간 부족: %s 비어 있음 / 필요 %s"/>
-        <text name="ads_drain_forecast_cart" text="카트로 배출됩니다"/>
+        <text name="ads_drain_forecast_no_room" text="용기 공간 부족: %s 비어 있음 / 필요 %s"/>
+        <text name="ads_drain_forecast_cart" text="용기로 배출됩니다"/>
         <text name="ads_service_point_drain_coolant" text="냉각수 배출"/>
         <text name="ads_service_point_drain_utto" text="UTTO 배출"/>
         <text name="ads_service_point_drain_transmission_oil" text="변속기 오일 배출"/>
@@ -1772,11 +1772,11 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_title" text="UTTO 오일 수준이 낮음"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_message" text="변속기/유압 오일(UTTO) 수준이 떨어지고 있습니다. 부족이 심각해지기 전에 직접 또는 작업장에서 보충하세요. 이 오일은 변속기와 최종 감속기를 윤활하고 유압을 작동합니다. 부족하면 이 시스템들이 더 뜨겁게 작동하고 빨리 마모됩니다.&#10;&#10;현재 수준은 작업 전 점검 창에서 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_title" text="UTTO 오일 수준이 위험 수준으로 낮음"/>
-        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="변속기/유압 오일(UTTO)이 거의 남지 않았습니다. 보충을 미루지 마세요. 윤활 부족은 변속기와 최종 감속기의 마모를 가속하고 유압에 해를 끼칩니다. 변속기는 부하 시 더 뜨겁게 작동할 수도 있습니다.&#10;&#10;작업 전 점검 창에서 차량을 바라보며 R 키를 눌러 수준을 확인하세요. 오일은 직접 또는 작업장에서 보충할 수 있습니다."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="변속기/유압 오일(UTTO)이 거의 남지 않았습니다. 보충을 미루지 마세요. 윤활 부족은 변속기와 최종 감속기의 마모를 가속하고 유압에 해를 끼칩니다. 변속기는 부하 시 더 뜨겁게 작동할 수도 있습니다. 오일이 없으면 유압이 작동하지 않으며 펌프는 몇 분 안에 고장 납니다.&#10;&#10;작업 전 점검 창에서 차량을 바라보며 R 키를 눌러 수준을 확인하세요. 오일은 직접 또는 작업장에서 보충할 수 있습니다."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="UTTO 오일 품질이 저하 중"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="변속기/유압 오일(UTTO)이 서서히 보호 성능을 잃고 있습니다. 오일 교체를 계획하세요. 품질이 떨어지면 마모와 과열로부터 변속기, 최종 감속기, 유압을 보호하는 능력이 떨어집니다.&#10;&#10;현재 오일 품질은 작업 전 점검 창에서 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="유압유 레벨 위험 수준"/>
-        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="별도 작업 유압(HVLP)의 오일이 거의 남지 않았습니다. 즉시 보충하세요. 펌프가 공기를 흡입하고 유압이 느려지며 뜨거워지고 펌프와 실린더가 빠르게 마모됩니다. 유압유만 사용하세요. UTTO는 변속기에 넣습니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="별도 작업 유압(HVLP)의 오일이 거의 남지 않았습니다. 즉시 보충하세요. 펌프가 공기를 흡입하고 유압이 느려지며 뜨거워지고 펌프와 실린더가 빠르게 마모됩니다. 유압유만 사용하세요. UTTO는 변속기에 넣습니다. 오일이 없으면 유압이 작동하지 않으며 펌프는 몇 분 안에 고장 납니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
         <text name="ads_tutorial_hydraulic_oil_level_title" text="유압유 레벨 낮음"/>
         <text name="ads_tutorial_hydraulic_oil_level_message" text="별도 작업 유압(HVLP)의 오일 레벨이 떨어지고 있습니다. 부족이 심해지기 전에 직접 또는 정비소에서 보충하세요. 오일이 부족하면 유압이 느려지고 더 뜨거워지며 더 빨리 마모됩니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
         <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="유압유 품질 위험 수준"/>
@@ -1870,6 +1870,7 @@
         <text name="ads_grease_box5_name" text="그리스 카트리지, 5개입 × 400 g"/>
         <text name="ads_grease_box5_function" text="레버식 그리스건용 카트리지 5개. 그리스건은 상자에서 바로 충전됩니다"/>
         <text name="ads_air_blower_name" text="에어 블로워"/>
+        <text name="ads_drain_pan_name" text="휴대용 폐액 받이"/>
         <text name="ads_oil_drain_cart_name" text="이동식 폐액 받이"/>
         <text name="ads_oil_drain_cart_insert" text="폐액 받이 밀어 넣기" />
         <text name="ads_oil_drain_cart_retract" text="받이 빼내고 손잡이 올리기" />

@@ -2439,6 +2439,10 @@ M.REGISTRY = {
                 stressMultiplier = 14.00,
                 wearFactors = {
                     hydraulicCavitation = 8.00,
+                    -- Dry running at rated rpm and default lifespan: a pump at
+                    -- 80 % resource reaches its stress ceiling in about 7 min,
+                    -- the failure then completes in about 6 min (idle: ~3x longer).
+                    hydraulicDryRun = 40.00,
                     hydraulicOverheat = 60.00,
                     coldHydraulicOil = 48.00,
                     heavyLift = 0.70
@@ -3962,12 +3966,14 @@ local LUBRICATION_FACTOR_OILS = {
     transmissionLubricationStress = "transmissionHydraulicOil",
     finalDriveLubricationStress = "transmissionHydraulicOil",
     hydraulicLubricationDeficit = "transmissionHydraulicOil",
-    hydraulicCavitation = "transmissionHydraulicOil"
+    hydraulicCavitation = "transmissionHydraulicOil",
+    hydraulicDryRun = "transmissionHydraulicOil"
 }
 
 -- Factors of the work hydraulics: beside a separate hydraulic oil these
 -- components are lubricated by it instead of the UTTO.
-local HYDRAULIC_LUBRICATION_FACTORS = {hydraulicLubricationDeficit = true, hydraulicCavitation = true}
+local HYDRAULIC_LUBRICATION_FACTORS = {hydraulicLubricationDeficit = true, hydraulicCavitation = true,
+    hydraulicDryRun = true}
 
 local function getLubricatingOilKey(vehicle, definition)
     local wearFactors = definition.wearFactors

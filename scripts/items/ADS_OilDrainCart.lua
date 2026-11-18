@@ -7,7 +7,7 @@
 -- chassis, while this specialization streams the handle transition.
 -- Scripted travel controls the chassis pose only between the start and
 -- stop of a slide. At rest the cart uses its normal wheel physics.
--- The intake follows the tray; captured oil and coolant share a native fill unit.
+-- The cart and portable drain pan share stream interception and FillUnit collection.
 -- The tethered gun pumps that fill unit into the aimed purchased waste drum.
 
 ADS_OilDrainCart = ADS_OilDrainCart or {}
@@ -18,7 +18,7 @@ local IDLE, LOWER, INSERT, RETRACT, RAISE = 0, 1, 2, 3, 4
 local POSITION_TOLERANCE = 0.002 -- scene transforms use single precision
 local WASTE_FILL_UNIT = 1
 local lookActivatable, lookSystem, clientCarts = {activateText = ""}, nil, {}
-local registeredCarts = {}
+local streamReceivers = {}
 
 local function config()
     return ADS_Config.OIL_DRAIN_CART
@@ -32,45 +32,59 @@ end
 --                       FLUID INTAKE
 -- ----------------------------------------------------------
 
+--- The cart has a rectangular tray; the round pan overflows through its spout.
+function M.registerStreamReceiver(vehicle, area, spout)
+    if area == nil or area == 0 then return end
+    streamReceivers[vehicle] = {area = area, spout = spout}
+end
+
+function M.unregisterStreamReceiver(vehicle)
+    streamReceivers[vehicle] = nil
+end
+
 function M.findStreamReceiver(x, y, z, maxDrop)
     local receiver, nearest = nil, maxDrop
-    for cart in pairs(registeredCarts) do
-        local spec = getSpec(cart)
-        if spec ~= nil and spec.catchArea ~= nil and cart.isAddedToPhysics then
-            local px, py, pz = worldToLocal(spec.catchArea, x, y, z)
-            local bx, by, bz = worldToLocal(spec.catchArea, x, y - 1, z)
+    for vehicle, intake in pairs(streamReceivers) do
+        if vehicle.isAddedToPhysics and not vehicle.isDeleted and not vehicle.isDeleting then
+            local px, py, pz = worldToLocal(intake.area, x, y, z)
+            local bx, by, bz = worldToLocal(intake.area, x, y - 1, z)
             if py > 0 and by < py then
                 local drop = py / (py - by)
-                if drop < nearest and math.abs(px + (bx - px) * drop) <= 1
-                    and math.abs(pz + (bz - pz) * drop) <= 1 then
-                    receiver, nearest = cart, drop
+                local lx, lz = px + (bx - px) * drop, pz + (bz - pz) * drop
+                local hit
+                if intake.spout ~= nil and intake.spout ~= 0 then
+                    hit = lx * lx + lz * lz <= 1
+                else
+                    hit = math.abs(lx) <= 1 and math.abs(lz) <= 1
                 end
+                if drop < nearest and hit then receiver, nearest = vehicle, drop end
             end
         end
     end
     return receiver, receiver ~= nil and nearest or 0
 end
 
-function M.getStreamOverflowPosition(cart, x, y, z)
-    local area = cart[SPEC].catchArea
-    local lx, _, lz = worldToLocal(area, x, y, z)
+function M.getStreamOverflowPosition(vehicle, x, y, z)
+    local intake = streamReceivers[vehicle]
+    if intake.spout ~= nil and intake.spout ~= 0 then return getWorldTranslation(intake.spout) end
+    local lx, _, lz = worldToLocal(intake.area, x, y, z)
     -- Spill outside the nearest long side, clear of the steel lip.
-    return localToWorld(area, lx < 0 and -1.2 or 1.2, 0, math.clamp(lz, -1, 1))
+    return localToWorld(intake.area, lx < 0 and -1.2 or 1.2, 0, math.clamp(lz, -1, 1))
 end
 
---- Liters the cart can still take from this consumable's drain (client-safe, from synced fill levels).
-function M.getStreamRoom(cart, key)
-    if getSpec(cart) == nil then return 0 end
+--- Litres the receiver can still take (client-safe, from the synced fill unit).
+function M.getStreamRoom(vehicle, key)
+    if streamReceivers[vehicle] == nil then return 0 end
     local stream = ADS_UsedFluids.getStreamForConsumable(key)
     local fillType = stream ~= nil and ADS_UsedFluids.getFillTypeIndex(stream) or nil
     if fillType == nil then return 0 end
-    return math.max(cart:getFillUnitFreeCapacity(WASTE_FILL_UNIT, fillType) or 0, 0)
+    return math.max(vehicle:getFillUnitFreeCapacity(WASTE_FILL_UNIT, fillType) or 0, 0)
 end
 
-function M.collectStreamServer(cart, key, liters)
-    if getSpec(cart) == nil then return 0 end
+function M.collectStreamServer(vehicle, key, liters)
+    if streamReceivers[vehicle] == nil then return 0 end
     local stream = ADS_UsedFluids.getStreamForConsumable(key)
-    return ADS_UsedFluids.addWasteToFillUnitServer(cart, WASTE_FILL_UNIT, ADS_UsedFluids.getFillTypeIndex(stream), liters)
+    return ADS_UsedFluids.addWasteToFillUnitServer(vehicle, WASTE_FILL_UNIT, ADS_UsedFluids.getFillTypeIndex(stream), liters)
 end
 
 -- ----------------------------------------------------------
@@ -772,7 +786,7 @@ end
 
 function M:onRegistered()
     local spec = self[SPEC]
-    if spec.catchArea ~= nil and spec.catchArea ~= 0 then registeredCarts[self] = true end
+    M.registerStreamReceiver(self, spec.catchArea)
     if self.isServer and spec.lowered then rememberPosition(self, spec) end
     local system = self.isClient and g_currentMission ~= nil and g_currentMission.activatableObjectsSystem or nil
     if system ~= nil then
@@ -785,7 +799,7 @@ function M:onRegistered()
 end
 
 function M:onDelete()
-    registeredCarts[self] = nil
+    M.unregisterStreamReceiver(self)
     if clientCarts[self] == nil then return end
     clientCarts[self] = nil
     if next(clientCarts) == nil then

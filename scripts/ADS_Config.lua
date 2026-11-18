@@ -1190,6 +1190,14 @@ ADS_Config = {
             FULL_EFFECT_LOSS = 0.4
         },
 
+        -- Pump running dry: below OIL.AERATION.EMPTY_LEVEL the pump has neither
+        -- lubrication nor cooling from the oil it should pump. Severity grows
+        -- quadratically from 0 at EMPTY_LEVEL to 1 at DRY_LEVEL, times the shaft
+        -- speed (rpm ratio, never below MIN_RPM_INFLUENCE while the engine runs).
+        HYDRAULIC_DRY_RUN = {
+            MIN_RPM_INFLUENCE = 0.3
+        },
+
         -- Hydraulic shock: smoothed chassis vibration (same signal as VIBRATION,
         -- speed included) x the share of lifting capacity a raised hitch or boom
         -- holds, from LOAD_THRESHOLD up to full at FULL_EFFECT_LOAD.
@@ -3217,12 +3225,13 @@ ADS_Config = {
                 motorOil = {"engineLubricationDeficit"},
                 oilFilter = {"engineLubricationDeficit"},
                 transmissionHydraulicOil = {"transmissionLubricationStress",
-                    "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation",
+                    "hydraulicDryRun"},
                 transmissionHydraulicOilFilter = {"transmissionLubricationStress",
                     "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
                 -- Separate work hydraulics: their factors move from the UTTO to
                 -- this oil (ADS_Consumables.getMaintenanceFactorIds).
-                hydraulicOil = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
+                hydraulicOil = {"hydraulicLubricationDeficit", "hydraulicCavitation", "hydraulicDryRun"},
                 hydraulicOilFilter = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
                 airFilter = {"airRestriction"},
                 fuelFilter = {"fuelFilterRestriction"},
@@ -3243,12 +3252,13 @@ ADS_Config = {
                 motorOil = {"engineLubricationDeficit"},
                 oilFilter = {"engineLubricationDeficit"},
                 transmissionHydraulicOil = {"transmissionLubricationStress",
-                    "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation",
+                    "hydraulicDryRun"},
                 transmissionHydraulicOilFilter = {"transmissionLubricationStress",
                     "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
                 -- Separate work hydraulics: their factors move from the UTTO to
                 -- this oil (ADS_Consumables.getMaintenanceFactorIds).
-                hydraulicOil = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
+                hydraulicOil = {"hydraulicLubricationDeficit", "hydraulicCavitation", "hydraulicDryRun"},
                 hydraulicOilFilter = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
                 airFilter = {"airRestriction"},
                 fuelFilter = {"fuelFilterRestriction"},
@@ -4089,12 +4099,23 @@ ADS_Config = {
             LOAD_SENSING_MIN_HP = 120,
             FLOW_BASE_LPM = 25,
             FLOW_PER_HP_LPM = 0.55,
+            -- A wheel loader's pump is sized for its boom (at least this per hp).
+            WHEEL_LOADER_FLOW_PER_HP_LPM = 1.6,
             FLOW_MIN_LPM = 30,
             FLOW_MAX_LPM = 260,
             RELIEF_PRESSURE_BAR = { gear = 190, loadSensing = 200 },
             MAX_RPM_RATIO = 1.1,
             -- Fallback lifting capacity as a share of the carrying object's own mass.
-            LIFT_CAPACITY_PER_MASS = { REAR = 0.9, FRONT = 0.45, BOOM = 0.4, IMPLEMENT = 3.0 },
+            -- BOOM_BY_COUPLING: the own boom by its tool coupling (ADS_Hydraulic.getBoomCoupling);
+            -- BOOM for every other boom (excavator, crane, forwarder).
+            LIFT_CAPACITY_PER_MASS = { REAR = 0.9, FRONT = 0.45, BOOM = 0.4, IMPLEMENT = 3.0,
+                BOOM_BY_COUPLING = { wheelLoader = 0.65, telehandler = 0.5, skidSteer = 0.55 } },
+            -- An estimated lift capacity is raised to the tool's load x this when the
+            -- joint was built for that tool (ADS_Hydraulic.isDesignedTool: dedicated
+            -- coupling, self-propelled machine, implement from the same mod).
+            DESIGNED_TOOL_MARGIN = 1.25,
+            -- A boom's own tool counts full of material this dense (kg per litre).
+            DESIGNED_TOOL_DENSITY = 1.8,
             STANDBY_PRESSURE_BAR = 25,
             LOAD_SENSING_MARGIN_BAR = 20,
             OPEN_CENTER_CIRCULATION_BAR = 8,
@@ -4116,17 +4137,21 @@ ADS_Config = {
                 FLOW_PER_TONNE_LPM = 2.4,
                 FLOW_MIN_LPM = 10,
                 FLOW_MAX_LPM = 45,
-                -- Front axle load: own mass x FRONT_AXLE_SHARE, + front loads (hitch,
-                -- loader, boom) x FRONT_LOAD_LEVER, - raised rear loads x REAR_LOAD_LEVER,
+                -- Steered axle (ADS_Hydraulic.getSteeredAxle: from the wheels, front or
+                -- rear): own mass x its share (centre of mass between the axles, within
+                -- STEERED_AXLE_SHARE_LIMITS; FRONT_AXLE_SHARE without wheel data), front
+                -- loads (hitch, loader, boom) x FRONT_LOAD_LEVER, raised rear loads x
+                -- REAR_LOAD_LEVER, each with the opposite sign on a rear steered axle;
                 -- never below MIN_FRONT_AXLE_SHARE of the own share. Rated axle load is
                 -- own mass x FRONT_AXLE_RATED_SHARE; turning it at standstill takes
-                -- RATED_PRESSURE_BAR, just under the relief.
+                -- RATED_PRESSURE_BAR, with room under the relief for a heavier axle.
                 FRONT_AXLE_SHARE = 0.45,
+                STEERED_AXLE_SHARE_LIMITS = {0.15, 0.85},
                 FRONT_AXLE_RATED_SHARE = 0.85,
                 FRONT_LOAD_LEVER = 1.2,
                 REAR_LOAD_LEVER = 0.35,
                 MIN_FRONT_AXLE_SHARE = 0.5,
-                RATED_PRESSURE_BAR = 160,
+                RATED_PRESSURE_BAR = 140,
                 -- Turning at standstill scrubs the tyres: moving pressure is the standstill
                 -- one / STANDSTILL_FACTOR from FULL_SPEED_KPH on.
                 STANDSTILL_FACTOR = 2.5,
@@ -4211,16 +4236,21 @@ ADS_Config = {
                     MIN_FILL = 0.45,
                     WARNING_FILL = 0.85
                 },
-                -- Shared transmission/hydraulic oil (consumables). Below START_LEVEL the
+                -- Oil of the work hydraulics (consumables). Below START_LEVEL the
                 -- pump draws air: fill falls to MIN_FILL at EMPTY_LEVEL and the foaming oil
                 -- turns HEAT_FACTOR of the hydraulic power into extra heat at full aeration.
-                AERATION = { START_LEVEL = 0.80, EMPTY_LEVEL = 0.30, MIN_FILL = 0.35, HEAT_FACTOR = 0.5 },
+                -- Below EMPTY_LEVEL the suction pickup lies mostly dry: the fill falls on
+                -- to 0 at DRY_LEVEL, where the pump delivers nothing and runs dry.
+                AERATION = { START_LEVEL = 0.80, EMPTY_LEVEL = 0.30, DRY_LEVEL = 0.10, MIN_FILL = 0.35,
+                    HEAT_FACTOR = 0.5 },
                 -- Suction filter clogged above START_CLOGGING starves the pump, by up to
                 -- MAX_FILL_LOSS at full clogging, rated rpm and reference viscosity.
                 FILTER = { START_CLOGGING = 0.5, MAX_FILL_LOSS = 0.4 },
                 -- Aged oil below START_QUALITY leaks more inside the pump, up to MAX_LEAKAGE_FACTOR.
                 QUALITY = { START_QUALITY = 0.6, MAX_LEAKAGE_FACTOR = 2.5 },
-                -- All suction losses together never fill less than this.
+                -- Cold oil and the suction filter together never fill less than this
+                -- (thick oil and the filter bypass still pass oil). Missing oil is not
+                -- floored: the air fill multiplies the result and reaches 0 when dry.
                 MIN_TOTAL_FILL = 0.25
             },
             -- Internal leakage at relief pressure and reference viscosity; pump wear adds to it.
@@ -4239,7 +4269,16 @@ ADS_Config = {
             ARM_JOINT_TYPES = { "attachableFrontloader", "frontloader", "telehandler", "wheelLoader", "skidSteer" },
             -- Overload loop (relief valve / pump at cut-off): starts at START_VOLUME and
             -- reaches full volume and PITCH_RISE higher pitch after RISE_SECONDS in the stall.
-            SOUND = { START_VOLUME = 0.7, PITCH_RISE = 0.06, RISE_SECONDS = 5 },
+            SOUND = { START_VOLUME = 0.7, PITCH_RISE = 0.06, RISE_SECONDS = 5,
+                -- Starving pump (low oil, dry pickup, clogged suction filter), every client.
+                -- Audible from START_LOSS of the pump fill, full at FULL_LOSS (about 30 % oil).
+                -- Volume x (IDLE_VOLUME .. 1 with the rpm ratio); drawn air wavers the
+                -- volume by up to WAVER_DEPTH (two slow sines), a dry pump not at all.
+                -- Pitch offset RPM_PITCH x (rpm ratio - 1) + DRY_PITCH x dryness.
+                -- OVERLOAD_DUCK while the overload sound plays; below MIN_VOLUME it stops.
+                STARVATION = { START_LOSS = 0.05, FULL_LOSS = 0.65, IDLE_VOLUME = 0.5,
+                    WAVER_DEPTH = 0.45, WAVER_HZ_A = 1.3, WAVER_HZ_B = 0.47,
+                    RPM_PITCH = 0.2, DRY_PITCH = 0.12, OVERLOAD_DUCK = 0.3, MIN_VOLUME = 0.03 } },
             -- Pump flow limits the speed of the actuators: ratio = delivered / demanded flow.
             FLOW_SPEED = {
                 -- A starved stroke still creeps instead of freezing; a load above the

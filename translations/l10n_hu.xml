@@ -1059,9 +1059,9 @@
         <text name="ads_ws_tip_fluid_states_note" text="Ha a szint és a minőség egyszerre romlik, csak egy ajánlás jelenik meg. A csere elsőbbséget élvez — ellenőrizd mindkét értéket a kibontott sorban."/>
         <text name="ads_ws_tip_motorOil_topUp" text="A kevés olaj rontja a motor kenését és fokozza a kopást."/>
         <text name="ads_ws_tip_motorOil_replace" text="Az olaj kevésbé védi a motor alkatrészeit terhelés alatt."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="A kevés olaj rontja a hidraulikarendszer működését és kenését."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="A kevés olaj rontja a hidraulikarendszer működését és kenését. Olaj nélkül a hidraulika leáll, a szivattyú pedig néhány perc alatt tönkremegy."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="Az olaj kevésbé védi a hidraulikarendszer alkatrészeit terhelés alatt."/>
-        <text name="ads_ws_tip_hvlpOil_topUp" text="A kevés olaj lassítja és melegíti a munkahidraulikát, és károsítja a szivattyút."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="A kevés olaj lassítja és melegíti a munkahidraulikát, és károsítja a szivattyút. Olaj nélkül a hidraulika leáll, a szivattyú pedig néhány perc alatt tönkremegy."/>
         <text name="ads_ws_tip_hvlpOil_replace" text="Az elhasznált olaj gyengébben védi a szivattyút, a hengereket és a szelepeket."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="A kevés olaj rontja a sebességváltó kenését és fokozza a kopást."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="Az olaj kevésbé védi a sebességváltó alkatrészeit terhelés alatt."/>
@@ -1703,11 +1703,11 @@
         <text name="ads_drain_remaining" text="Leeresztés után marad: %s"/>
         <text name="ads_drain_nothing" text="Nincs mit leereszteni."/>
         <text name="ads_drain_not_applicable" text="Ehhez a járműhöz nincs ilyen folyadékrendszer."/>
-        <text name="ads_drain_manual_instructions" text="Állítsd a tálcát a csavar alá. Vedd elő a racsnit a szerszámos táskából, célozz a csavarra, és indítsd el a leeresztést. A pisztollyal szivattyúzd a folyadékot vásárolt hordóba. A menüből való leeresztéshez kapcsold ki a Folyadékok kézi leeresztése beállítást."/>
+        <text name="ads_drain_manual_instructions" text="Állítsd a tálcát a csavar alá. Vedd elő a racsnit a szerszámos táskából, célozz a csavarra, és indítsd el a leeresztést. Szivattyúzd a kocsi tartalmát vásárolt hordóba. A hordozható tálca tartalmát add le a kereskedőnél. A menüből való leeresztéshez kapcsold ki a Folyadékok kézi leeresztése beállítást."/>
         <text name="ads_service_point_drain_oil" text="Motorolaj leeresztése"/>
         <text name="ads_drain_forecast_spill" text="A földre folyik"/>
-        <text name="ads_drain_forecast_no_room" text="Kevés a hely a kocsiban: %s szabad a(z) %s-ből"/>
-        <text name="ads_drain_forecast_cart" text="A kocsiba folyik"/>
+        <text name="ads_drain_forecast_no_room" text="Kevés a hely az edényben: %s szabad a(z) %s-ből"/>
+        <text name="ads_drain_forecast_cart" text="Az edénybe folyik"/>
         <text name="ads_service_point_drain_coolant" text="Hűtőfolyadék leeresztése"/>
         <text name="ads_service_point_drain_utto" text="UTTO leeresztése"/>
         <text name="ads_service_point_drain_transmission_oil" text="Hajtóműolaj leeresztése"/>
@@ -1772,11 +1772,11 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_title" text="Alacsony az UTTO-olaj szintje"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_message" text="Csökken a váltó- és hidraulikaolaj (UTTO) szintje. Töltsd fel magad vagy a műhelyben, mielőtt a hiány súlyossá válna. Ez az olaj keni a sebességváltót és a végáttételt, és működteti a hidraulikát; ha kevés, ezek a rendszerek melegebben járnak és gyorsabban kopnak.&#10;&#10;Az aktuális szintet a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_title" text="Kritikusan alacsony az UTTO-olaj szintje"/>
-        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Nagyon kevés váltó- és hidraulikaolaj (UTTO) maradt. Ne halogasd az utántöltést: az elégtelen kenés gyorsítja a sebességváltó és a végáttétel kopását, és árt a hidraulikának. A sebességváltó terhelés alatt melegebben is járhat.&#10;&#10;A szintet a műszak előtti átvizsgálás ablakában ellenőrizheted, az R billentyűt lenyomva tartva, miközben a járművet nézed. Az olajat magad is utántöltheted vagy a műhelyben."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Nagyon kevés váltó- és hidraulikaolaj (UTTO) maradt. Ne halogasd az utántöltést: az elégtelen kenés gyorsítja a sebességváltó és a végáttétel kopását, és árt a hidraulikának. A sebességváltó terhelés alatt melegebben is járhat. Olaj nélkül a hidraulika leáll, a szivattyú pedig néhány perc alatt tönkremegy.&#10;&#10;A szintet a műszak előtti átvizsgálás ablakában ellenőrizheted, az R billentyűt lenyomva tartva, miközben a járművet nézed. Az olajat magad is utántöltheted vagy a műhelyben."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="Romlik az UTTO-olaj minősége"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="A váltó- és hidraulikaolaj (UTTO) fokozatosan elveszíti védő tulajdonságait. Időzítsd be az olajcserét: ahogy romlik a minősége, kevésbé védi a sebességváltót, a végáttételt és a hidraulikát a kopástól és a túlmelegedéstől.&#10;&#10;Az olaj aktuális minőségét a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Kritikusan alacsony hidraulikaolaj-szint"/>
-        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="A különálló munkahidraulikában (HVLP) nagyon kevés olaj maradt. Ne halogasd az utántöltést: a szivattyú levegőt szív, a hidraulika lelassul és melegszik, a szivattyú és a hengerek gyorsan kopnak. Csak hidraulikaolajat tölts — az UTTO a sebességváltóba való.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="A különálló munkahidraulikában (HVLP) nagyon kevés olaj maradt. Ne halogasd az utántöltést: a szivattyú levegőt szív, a hidraulika lelassul és melegszik, a szivattyú és a hengerek gyorsan kopnak. Csak hidraulikaolajat tölts — az UTTO a sebességváltóba való. Olaj nélkül a hidraulika leáll, a szivattyú pedig néhány perc alatt tönkremegy.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
         <text name="ads_tutorial_hydraulic_oil_level_title" text="Alacsony hidraulikaolaj-szint"/>
         <text name="ads_tutorial_hydraulic_oil_level_message" text="A különálló munkahidraulika (HVLP) olajszintje csökken. Töltsd után magad vagy műhelyben, mielőtt a hiány komoly lesz: kevés olajjal a hidraulika lassul, jobban melegszik és gyorsabban kopik.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
         <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Kritikusan rossz hidraulikaolaj-minőség"/>
@@ -1870,6 +1870,7 @@
         <text name="ads_grease_box5_name" text="Zsírpatronok, doboz 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 patron a karral működtetett zsírozóhoz. A zsírozó közvetlenül a dobozból tölthető"/>
         <text name="ads_air_blower_name" text="Légfúvó"/>
+        <text name="ads_drain_pan_name" text="Hordozható leeresztőtálca"/>
         <text name="ads_oil_drain_cart_name" text="Gurulós folyadékleeresztő tálca"/>
         <text name="ads_oil_drain_cart_insert" text="Folyadékleeresztő tálca betolása" />
         <text name="ads_oil_drain_cart_retract" text="Tálca kihúzása és a fogantyú felemelése" />

@@ -15,7 +15,7 @@
         <showInStore>false</showInStore>
         <canBeSold>true</canBeSold>
         <rotation>0</rotation>
-        <brand>LIZARD</brand>
+        <brand>NONE</brand>
         <category>pallets</category>
         <financeCategory>OTHER</financeCategory>
         <shopHeight>0.7</shopHeight>

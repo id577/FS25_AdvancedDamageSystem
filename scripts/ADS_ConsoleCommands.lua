@@ -991,6 +991,7 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
     print(string.format("oil: level %.0f%% | quality %.0f%% (leakage x%.2f) | filter clogging %.0f%% | fill: cold x%.2f, air x%.2f, filter x%.2f",
         (state.oilLevel or 1) * 100, (state.oilQuality or 1) * 100, state.leakageFactor or 1,
         (state.filterClogging or 0) * 100, state.coldFill or 1, state.airFill or 1, state.filterFill or 1))
+    if ADS_Hydraulic.getStarvationSoundDebug ~= nil then print(ADS_Hydraulic.getStarvationSoundDebug(vehicle)) end
     print(string.format("circuit: %.1f bar | pump %.1f l/min | available %.1f | demand %.1f | delivered %.1f | relief %s %.1f s, %.1f l/min | power %.2f kW, heat %.2f kW",
         state.pressure, state.pumpFlow, state.availableFlow, state.demandFlow, state.deliveredFlow,
         state.isReliefOpen and "OPEN" or "closed", state.reliefSeconds, state.reliefFlow,
@@ -1020,6 +1021,10 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
     print(string.format("steering: %.0f l/min at fast steering | asked %.2f axis/s | %.0f / %.0f bar | speed %s%s",
         steering.fullFlow or 0, steering.rate or 0, steering.pressure or 0, steering.relief or 0,
         tostring(steering.mode or "free"), steering.maxRate ~= nil and string.format(" (max %.2f axis/s)", steering.maxRate) or ""))
+    local steeredAxle = ADS_Hydraulic.getSteeredAxle ~= nil and ADS_Hydraulic.getSteeredAxle(vehicle) or {}
+    print(string.format("steered axle: %s (%s) | own mass share %.0f%% | load %.0f / %.0f kg rated",
+        tostring(steeredAxle.position or "front"), tostring(steeredAxle.source or "estimate"),
+        (steeredAxle.share or 0) * 100, steering.axleKg or 0, steering.ratedKg or 0))
     local ratios = state.flowRatios or {}
     print(string.format("speed from flow: lift %.0f%% | folding %.0f%% | turnover %.0f%% | cylinders %.0f%% | tipping %.0f%% | auxiliary %.0f%% | motor %.0f%% (max working speed x%.2f)",
         (ratios.lift or 1) * 100, (ratios.fold or 1) * 100, (ratios.plowRotation or 1) * 100,

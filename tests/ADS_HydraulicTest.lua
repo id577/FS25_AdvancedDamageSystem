@@ -552,6 +552,86 @@ steerTractor.spec_articulatedAxis = {}
 near(H.getSteeringPressure(steerTractor, {}, 0), ownShare * SC.ARTICULATED_FACTOR, 0.001, "articulated frame steers harder")
 steerTractor.spec_articulatedAxis = nil
 
+-- Steered axle from the wheels (scoped: the main chunk is near the local limit).
+do
+local windrower = makeTractor("data/vehicles/test/windrower.xml", 100, 6)
+windrower.components = {{node = {z = 0.5}}}
+windrower.spec_wheels = {wheels = {
+    {physics = {rotMax = 0, rotMin = 0}, driveNode = {z = 1.5}}, {physics = {rotMax = 0, rotMin = 0}, driveNode = {z = 1.5}},
+    {physics = {rotMax = 0.6, rotMin = -0.6}, driveNode = {z = -2}}, {physics = {rotMax = 0.6, rotMin = -0.6}, driveNode = {z = -2}}}}
+local axle = H.getSteeredAxle(windrower)
+equal(axle.position, "rear", "rear wheels with a steering angle are the steered axle")
+equal(axle.share, SC.FRONT_AXLE_SHARE, "without a centre of mass the default share stays")
+local originalCenterOfMass = getCenterOfMass
+getCenterOfMass = function() return 0, 0, 0 end
+windrower.adsSteeredAxle = nil
+near(H.getSteeredAxle(windrower).share, (0.5 - 1.5) / (-2 - 1.5), 0.0001, "the centre of mass sets the own share")
+getCenterOfMass = originalCenterOfMass
+local header = {isFrontLoad = true, functionId = "lift", isHolding = true, loadKg = 2000}
+local bare = H.getFrontAxleLoad(windrower, {})
+check(H.getFrontAxleLoad(windrower, {header}) < bare, "a raised header unloads a rear steered axle")
+local lowered = {isFrontLoad = true, functionId = "lift", restsOnGround = true, loadKg = 2000}
+equal(H.getFrontAxleLoad(windrower, {lowered}), bare, "a header on its skids loads no axle")
+local rearWeight = {functionId = "lift", isHolding = true, loadKg = 800}
+check(H.getFrontAxleLoad(windrower, {rearWeight}) > bare, "a raised rear load adds to a rear steered axle")
+local _, _, position = H.getFrontAxleLoad(windrower, {})
+equal(position, "rear", "the axle load reports the steered axle")
+-- Without usable wheel data the front axle steers, as before.
+equal(H.getSteeredAxle(steerTractor).position, "front", "no wheel data keeps the front steered axle")
+local frontTractor = makeTractor("data/vehicles/test/frontSteer.xml", 100, 6)
+frontTractor.spec_wheels = {wheels = {{physics = {rotMax = 0.6}, driveNode = {z = 1.4}}, {physics = {}, driveNode = {z = -1.2}}}}
+equal(H.getSteeredAxle(frontTractor).position, "front", "front wheels with a steering angle steer")
+check(H.getFrontAxleLoad(frontTractor, {header}) > H.getFrontAxleLoad(frontTractor, {}),
+    "a raised front load adds to a front steered axle")
+end
+
+-- Wheel loader: boom estimate and pump flow by its coupling, the own bucket
+-- full of standard material always lifts and steers (scoped locals).
+do
+AttacherJoints = {JOINTTYPE_IMPLEMENT = 1, JOINTTYPE_WHEELLOADER = 12, JOINTTYPE_TELEHANDLER = 13}
+local loader = makeTractor("data/vehicles/test/wheelLoader.xml", 100, 10)
+local bucketJoint = {jointType = 12}
+loader.spec_attacherJoints = {attacherJoints = {bucketJoint}}
+local bucket = {getDefaultMass = function() return 0.8 end, getFillUnits = function() return {{capacity = 2000}} end}
+loader.getAttachedImplements = function() return {{object = bucket, jointDescIndex = 1}} end
+equal(H.getBoomCoupling(loader), "wheelLoader", "the tool coupling tells a wheel loader")
+local loaderPump = H.resolvePump(loader)
+near(loaderPump.boomLift, 10000 * C.LIFT_CAPACITY_PER_MASS.BOOM_BY_COUPLING.wheelLoader, 0.01,
+    "a wheel loader boom lifts its share of the machine")
+near(loaderPump.maxFlow, math.max(C.FLOW_BASE_LPM + C.FLOW_PER_HP_LPM * 100, C.WHEEL_LOADER_FLOW_PER_HP_LPM * 100),
+    0.01, "a wheel loader pump is sized for its boom")
+near(H.getDesignedBoomLoadKg(loader), 800 + 2000 * C.DESIGNED_TOOL_DENSITY, 0.01,
+    "the own bucket counts full of standard material")
+local _, loaderRated = H.getFrontAxleLoad(loader, {})
+near(loaderRated, 10000 * SC.FRONT_AXLE_RATED_SHARE + H.getDesignedBoomLoadKg(loader) * SC.FRONT_LOAD_LEVER, 0.01,
+    "the full own bucket belongs to the loader's axle rating")
+local fullBucket = {isFrontLoad = true, loadKg = H.getDesignedBoomLoadKg(loader)}
+check(H.getSteeringPressure(loader, {fullBucket}, 0) < SC.RELIEF_BAR, "a loader steers its full own bucket")
+local tele = makeTractor("data/vehicles/test/teleCoupling.xml", 100, 8)
+tele.spec_attacherJoints = {attacherJoints = {{jointType = 13}}}
+near(H.resolvePump(tele).boomLift, 8000 * C.LIFT_CAPACITY_PER_MASS.BOOM_BY_COUPLING.telehandler, 0.01,
+    "a telehandler boom keeps its own share")
+near(H.resolvePump(tele).maxFlow, C.FLOW_BASE_LPM + C.FLOW_PER_HP_LPM * 100, 0.01, "a telehandler keeps the tractor flow")
+local noJoints = makeTractor("data/vehicles/test/noJoints.xml", 100, 8)
+equal(H.getBoomCoupling(noJoints), false, "no joints loaded yet: no coupling")
+equal(noJoints.adsBoomCoupling, nil, "nothing is kept before the joints are loaded")
+AttacherJoints = nil
+end
+
+-- Own tool: an estimate never stops what the joint was built for.
+do
+local originalFamily = ADS_VehicleProfile.getFluidCapacityFamily
+local family = "tractor"
+ADS_VehicleProfile.getFluidCapacityFamily = function() return family end
+local machine = {customEnvironment = "FS25_e303_pack"}
+check(H.isDesignedTool(machine, {customEnvironment = "FS25_e303_pack"}, {}), "an implement from the machine's mod is its own tool")
+check(not H.isDesignedTool(machine, {customEnvironment = "FS25_otherPlough"}, {}), "another mod's implement on a tractor is not")
+check(not H.isDesignedTool({}, {}, {}), "base game pairings are not implied")
+family = "harvester"
+check(H.isDesignedTool({}, {}, {}), "a self-propelled machine carries its own tools")
+ADS_VehicleProfile.getFluidCapacityFamily = originalFamily
+end
+
 -- Input filter: free without a limit, rate-limited with one, AI untouched.
 local steerSpec = steerTractor.spec_AdvancedDamageSystem
 equal(H.filterSteeringInput(steerTractor, 0, 16), 0, "first frame starts at the input")
@@ -780,6 +860,19 @@ airFill = H.getOilSupplyFill(OIL.AERATION.START_LEVEL, 0, 1, 1)
 equal(airFill, 1, "no air down to the start level")
 airFill = H.getOilSupplyFill(OIL.AERATION.EMPTY_LEVEL, 0, 1, 1)
 near(airFill, OIL.AERATION.MIN_FILL, 0.0001, "almost empty tank draws air")
+-- Dry pickup below the empty level (scoped: the main chunk is near the local limit).
+do
+local dryFill, _, _, dryness = H.getOilSupplyFill(OIL.AERATION.DRY_LEVEL, 0, 1, 1)
+equal(dryFill, 0, "a dry pickup fills nothing")
+equal(dryness, 1, "the pump runs fully dry at the dry level")
+local emptyDryness = select(4, H.getOilSupplyFill(0, 0, 1, 1))
+equal(emptyDryness, 1, "an empty tank stays fully dry")
+local halfDryLevel = (OIL.AERATION.EMPTY_LEVEL + OIL.AERATION.DRY_LEVEL) / 2
+local halfDryFill, _, _, halfDryness = H.getOilSupplyFill(halfDryLevel, 0, 1, 1)
+near(halfDryFill, OIL.AERATION.MIN_FILL * 0.5, 0.0001, "the fill falls on linearly below the empty level")
+near(halfDryness, 0.5, 0.0001, "dryness grows linearly below the empty level")
+equal(select(4, H.getOilSupplyFill(OIL.AERATION.EMPTY_LEVEL, 0, 1, 1)), 0, "no dry running at the empty level")
+end
 local _, cloggedFast = H.getOilSupplyFill(1, 1, 1, 1)
 local _, cloggedSlow = H.getOilSupplyFill(1, 1, 1, 0.4)
 near(cloggedFast, 1 - OIL.FILTER.MAX_FILL_LOSS, 0.0001, "clogged filter starves the pump at rated rpm")
@@ -796,7 +889,37 @@ equal(low.isColdLimited, false, "low level is not a cold oil warning")
 local aged = H.solve(gearPump, {consumer(150, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilQuality = 0})
 local agedFresh = H.solve(gearPump, {consumer(150, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
 check(aged.volumetricEfficiency < agedFresh.volumetricEfficiency, "aged oil lowers the pump efficiency")
-local everything = H.solve(gearPump, {}, {rpm = 2200, oilTemperature = -20, pumpWear = 0, oilLevel = 0, filterClogging = 1})
+local everything = H.solve(gearPump, {}, {rpm = 2200, oilTemperature = -20, pumpWear = 0,
+    oilLevel = OIL.AERATION.EMPTY_LEVEL, filterClogging = 1})
+-- No oil: nothing to pump, no floor, the raising stroke stops instead of creeping.
+do
+local dry = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilLevel = 0})
+equal(dry.suctionFill, 0, "a dry pump fills nothing despite the suction floor")
+equal(dry.availableFlow, 0, "a dry pump delivers no oil")
+equal(dry.flowRatios.lift, 0, "without oil a raising stroke does not creep")
+local dryLower = H.solve(gearPump, {consumer(100, 50, "down", 60)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0,
+    oilLevel = 0})
+check(dryLower.flowRatios.lift > 0, "the load still lowers on the oil in its cylinders")
+-- A lift stopped by the dry pump turns idle; its raise command must keep it
+-- stopped, or it creeps in steps. An idle lowering command may still lower.
+local idleRaise = consumer(100, 50)
+idleRaise.isActive, idleRaise.commandKey = false, "up"
+local dryIdle = H.solve(gearPump, {idleRaise}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilLevel = 0})
+equal(dryIdle.flowRatios.lift, 0, "a held raise command on a dry pump does not creep")
+local idleLower = consumer(100, 50)
+idleLower.isActive, idleLower.commandKey = false, "down"
+local dryIdleLower = H.solve(gearPump, {idleLower}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilLevel = 0})
+check(dryIdleLower.flowRatios.lift > 0, "an idle lowering command can still start on a dry pump")
+local wetRaise = consumer(100, 50)
+wetRaise.isActive, wetRaise.commandKey = false, "up"
+local wetIdle = H.solve(gearPump, {wetRaise}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
+check(wetIdle.flowRatios.lift > 0, "with oil an idle raise command starts as before")
+local starved = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0,
+    oilLevel = OIL.AERATION.DRY_LEVEL + 0.02})
+check(starved.availableFlow > 0 and starved.flowRatios.lift == ADS_Config.HYDRAULICS.SIMULATION.FLOW_SPEED.MIN_RATIO,
+    "a nearly dry pump still creeps at the minimum speed")
+check(starved.dryness > 0 and starved.dryness < 1, "the solve reports how dry the pump runs")
+end
 -- Overfilled separate hydraulic oil aerates in the full tank: less pump fill, more heat.
 local overfill = ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
 local overfilled = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilOverfill = 1})
@@ -806,7 +929,9 @@ check(overfilled.pumpLossHeatKw / overfilled.hydraulicPowerKw > fresh.pumpLossHe
     "aerated overfilled oil heats more")
 local halfOverfilled = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilOverfill = 0.5})
 near(halfOverfilled.airFill, 1 - overfill.FILL_LOSS * 0.25, 0.0001, "the overfill effects are quadratic")
-near(everything.suctionFill, OIL.MIN_TOTAL_FILL, 0.0001, "suction losses never fill below the floor")
+near(everything.suctionFill, math.max(everything.coldFill * everything.filterFill, OIL.MIN_TOTAL_FILL)
+    * everything.airFill, 0.0001, "the floor holds cold oil and the filter, the missing oil scales below it")
+check(everything.suctionFill < OIL.MIN_TOTAL_FILL, "a low level is not lifted to the floor")
 -- The update reads the consumables.
 local oilTractor = makeTractor("data/vehicles/test/oil.xml", 100, 5)
 oilTractor.spec_AdvancedDamageSystem.consumables = {transmissionHydraulicOil = {level = 0.5, quality = 0.3},
@@ -819,6 +944,11 @@ check(oilState.airFill < 1 and oilState.filterFill < 1 and oilState.leakageFacto
 local cavitationLoss, displacedShare = H.getCavitation(oilTractor)
 near(cavitationLoss, 1 - oilState.airFill * oilState.filterFill, 0.0001, "cavitation takes the air and filter losses")
 check(displacedShare > 0 and displacedShare <= 1, "cavitation weighs the displacement in use")
+do
+local dryness0, dryRpm = H.getDryRun(oilTractor)
+equal(dryness0, 0, "half a tank does not run the pump dry")
+check(dryRpm >= 0 and dryRpm <= 1, "dry running reports the pump speed")
+end
 -- Valve block: spool leakage grows with the function's pressure.
 local lightLift = consumer(40, 30)
 local heavyLift = consumer(170, 30)
@@ -1111,6 +1241,32 @@ lsTractor.isClient = true
 lsTractor.spec_AdvancedDamageSystem.hydraulicOverloaded = true
 H.updateSound(lsTractor, 100)
 equal(loops[#loops].id, "vehicle.hydraulicPumpStrain", "load-sensing pump strains instead of squealing")
+-- Starving pump: low oil makes the pump whine with the engine running, even idle.
+do
+local function starving(level, rpm)
+    local tractor = makeTractor("data/vehicles/test/starving.xml", 100, 4)
+    tractor.isClient = true
+    tractor.motor.rpm = rpm or 2200
+    tractor.spec_AdvancedDamageSystem.consumables = {transmissionHydraulicOil = {level = level, quality = 1},
+        transmissionHydraulicOilFilter = {clogging = 0}}
+    loops = {}
+    H.updateSound(tractor, 100)
+    return tractor, loops[#loops]
+end
+local _, full = starving(1)
+equal(full, nil, "a full tank makes no starvation noise")
+local lowTractor, low = starving(0.4)
+equal(low.id, "vehicle.hydraulicPumpStarving", "a low tank makes the pump whine")
+check(low.options.volumeScale > 0, "the whine is audible")
+local _, lowIdle = starving(0.4, 800)
+check(lowIdle.options.volumeScale < low.options.volumeScale, "the whine is quieter at idle")
+check(lowIdle.options.pitch < low.options.pitch, "the whine is lower at idle")
+local _, dry = starving(0)
+check(dry.options.pitch > low.options.pitch, "a dry pump whines higher")
+lowTractor.motorStarted = false
+H.updateSound(lowTractor, 100)
+equal(loops[#loops].options.active, false, "the whine stops with the engine")
+end
 ADS_Audio = nil
 
 print(string.format("ADS_HydraulicTest: PASS (%d checks)", checks))

@@ -413,6 +413,11 @@ function M.findCandidate()
                                 mode = M.MODE_REMOVE
                             end
                         end
+                    elseif ADS_DrainPan ~= nil and ADS_DrainPan.isPan(pallet) then
+                        if pallet == lookTarget and hasFreeHands(player) and ADS_UsedFluids ~= nil
+                            and ADS_UsedFluids.getPalletAction(pallet) ~= nil then
+                            mode = M.MODE_USED_FLUIDS
+                        end
                     elseif pallet == lookTarget and hasFreeHands(player)
                         and ADS_UsedFluids ~= nil and ADS_UsedFluids.getPartAction(pallet) ~= nil then
                         mode = M.MODE_PART
@@ -810,7 +815,7 @@ local function getGunTargetTank(gun, vehicle, player, fillType, liters, source, 
     local isSkidSource = skid ~= nil and skid.isStation(source)
     if liters < EPSILON then return nil, isSkidSource and M.GUN_FEEDBACK.SKID_TANK_EMPTY or M.GUN_FEEDBACK.NO_BARREL end
     if isSkidSource and not skid.canUseSupply(source, player) then return nil, M.GUN_FEEDBACK.NOT_APPLICABLE end
-    if diesel then return skid.getDieselFillInfo(vehicle, player) end
+    if diesel then return skid.getDieselFillInfo(vehicle, player, fillType) end
     if skid ~= nil and skid.isStation(vehicle) then return skid.getGunFillInfo(vehicle, player, source, fillType) end
     if verifyReach then
         return nil, getGunFeedback(ADS_Canisters.getPourPointBlockReason(fillType, liters, vehicle, player))
@@ -972,14 +977,14 @@ local function updateSkidPour(gun, spec, trolley, dt)
     end
 end
 
-local function updateDieselPour(gun, spec, station, tank, available, dt)
+local function updateDieselPour(gun, spec, station, tank, fillType, available, dt)
     local target = spec.pourVehicle
-    local index, reason = ADS_FieldServiceSkid.getDieselFillInfo(target, spec.pourPlayer)
+    local index, reason = ADS_FieldServiceSkid.getDieselFillInfo(target, spec.pourPlayer, fillType)
     if index ~= spec.pourDieselTank then
         M.stopGunPourServer(gun, reason or M.GUN_FEEDBACK.NOT_APPLICABLE)
         return
     end
-    local room = target:getFillUnitFreeCapacity(index, FillType.DIESEL)
+    local room = target:getFillUnitFreeCapacity(index, fillType)
     local limits = ADS_Config.FIELD_SERVICE_SKID
     local amount = math.min(room, available, limits.DIESEL_POUR_LITERS_PER_SECOND * dt * 0.001)
     if amount > 0 and ADS_FieldServiceSkid.pourDiesel(station, tank, target, index, amount) <= 0 then
@@ -988,7 +993,7 @@ local function updateDieselPour(gun, spec, station, tank, available, dt)
     end
     refreshGunPourDisplay(spec)
     gun:raiseDirtyFlags(spec.dirtyFlag)
-    if target:getFillUnitFreeCapacity(index, FillType.DIESEL) < EPSILON then
+    if target:getFillUnitFreeCapacity(index, fillType) < EPSILON then
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.REACHED_MAX)
     elseif station:getFillUnitFillLevel(tank) < EPSILON then
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.SKID_TANK_EMPTY)
@@ -1040,7 +1045,7 @@ function M.updateGunPourServer(gun, dt)
         return
     end
     if spec.pourDieselTank ~= nil then
-        updateDieselPour(gun, spec, source, sourceIndex, available, dt)
+        updateDieselPour(gun, spec, source, sourceIndex, fillTypeIndex, available, dt)
         return
     end
     if spec.pourSkidTank ~= nil then

@@ -10,7 +10,7 @@
         <canBeSold>true</canBeSold>
         <showInStore>false</showInStore>
         <rotation>0</rotation>
-        <brand>LIZARD</brand>
+        <brand>NONE</brand>
         <category>adsVehicleMaintenance</category>
         <financeCategory>OTHER</financeCategory>
     </storeData>

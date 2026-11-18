@@ -1059,9 +1059,9 @@
         <text name="ads_ws_tip_fluid_states_note" text="Si le niveau et la qualité se dégradent simultanément, une seule recommandation s’affiche. Le remplacement est prioritaire — vérifiez les deux valeurs dans la ligne dépliée."/>
         <text name="ads_ws_tip_motorOil_topUp" text="Un manque d’huile réduit la lubrification du moteur et augmente l’usure."/>
         <text name="ads_ws_tip_motorOil_replace" text="L’huile protège moins efficacement les pièces du moteur sous charge."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="Un manque d’huile nuit au fonctionnement et à la lubrification du système hydraulique."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Un manque d’huile nuit au fonctionnement et à la lubrification du système hydraulique. Sans huile, l&apos;hydraulique cesse de fonctionner et la pompe est détruite en quelques minutes."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="L’huile protège moins efficacement les pièces hydrauliques sous charge."/>
-        <text name="ads_ws_tip_hvlpOil_topUp" text="Un manque d&apos;huile ralentit et fait chauffer l&apos;hydraulique de travail et abîme la pompe."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Un manque d&apos;huile ralentit et fait chauffer l&apos;hydraulique de travail et abîme la pompe. Sans huile, l&apos;hydraulique cesse de fonctionner et la pompe est détruite en quelques minutes."/>
         <text name="ads_ws_tip_hvlpOil_replace" text="Une huile usée protège moins bien la pompe, les vérins et les distributeurs."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Un manque d’huile réduit la lubrification de la transmission et augmente l’usure."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="L’huile protège moins efficacement les pièces de la transmission sous charge."/>
@@ -1703,11 +1703,11 @@
         <text name="ads_drain_remaining" text="Restant après vidange : %s"/>
         <text name="ads_drain_nothing" text="Il n&apos;y a rien à vidanger."/>
         <text name="ads_drain_not_applicable" text="Ce véhicule n&apos;a pas un tel système de fluides."/>
-        <text name="ads_drain_manual_instructions" text="Placez le bac sous le bouchon. Prenez le cliquet dans la mallette, visez le bouchon et lancez la vidange. Pompez les fluides récupérés dans un fût acheté avec le pistolet. Pour vidanger depuis ce menu, désactivez Vidange manuelle des fluides dans les paramètres de jeu."/>
+        <text name="ads_drain_manual_instructions" text="Placez le bac sous le bouchon. Prenez le cliquet dans la mallette, visez le bouchon et lancez la vidange. Pompez le contenu du chariot dans un fût acheté. Remettez le contenu du bac portable au concessionnaire. Pour vidanger depuis ce menu, désactivez Vidange manuelle des fluides dans les paramètres de jeu."/>
         <text name="ads_service_point_drain_oil" text="Vidanger l’huile moteur"/>
         <text name="ads_drain_forecast_spill" text="Va couler sur le sol"/>
-        <text name="ads_drain_forecast_no_room" text="Pas assez de place dans le bac : %s libres sur %s"/>
-        <text name="ads_drain_forecast_cart" text="S’écoulera dans le bac"/>
+        <text name="ads_drain_forecast_no_room" text="Pas assez de place dans le récipient : %s libres sur %s"/>
+        <text name="ads_drain_forecast_cart" text="S’écoulera dans le récipient"/>
         <text name="ads_service_point_drain_coolant" text="Vidanger le liquide de refroidissement"/>
         <text name="ads_service_point_drain_utto" text="Vidanger l’UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Vidanger l’huile de transmission"/>
@@ -1772,11 +1772,11 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_title" text="Niveau d&apos;huile UTTO bas"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_message" text="Le niveau de votre huile de transmission et hydraulique (UTTO) baisse. Complétez-la vous-même ou à l&apos;atelier avant que le manque ne devienne sérieux. Cette huile lubrifie la transmission et le réducteur final et actionne l&apos;hydraulique ; en trop faible quantité, ces systèmes chauffent davantage et s&apos;usent plus vite.&#10;&#10;Vous pouvez vérifier le niveau actuel dans la fenêtre d&apos;inspection avant prise de service : maintenez la touche R en regardant le véhicule."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_title" text="Niveau d&apos;huile UTTO très bas"/>
-        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Il reste très peu d&apos;huile de transmission et hydraulique (UTTO). Ne tardez pas à compléter : une lubrification insuffisante accélère l&apos;usure de la transmission et du réducteur final et nuit à l&apos;hydraulique. La transmission peut aussi chauffer davantage sous charge.&#10;&#10;Vérifiez le niveau dans la fenêtre d&apos;inspection avant prise de service en maintenant R en regardant le véhicule. Vous pouvez compléter l&apos;huile vous-même ou à l&apos;atelier."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Il reste très peu d&apos;huile de transmission et hydraulique (UTTO). Ne tardez pas à compléter : une lubrification insuffisante accélère l&apos;usure de la transmission et du réducteur final et nuit à l&apos;hydraulique. La transmission peut aussi chauffer davantage sous charge. Sans huile, l&apos;hydraulique cesse de fonctionner et la pompe est détruite en quelques minutes.&#10;&#10;Vérifiez le niveau dans la fenêtre d&apos;inspection avant prise de service en maintenant R en regardant le véhicule. Vous pouvez compléter l&apos;huile vous-même ou à l&apos;atelier."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="Qualité de l&apos;huile UTTO en baisse"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Votre huile de transmission et hydraulique (UTTO) perd progressivement ses propriétés protectrices. Planifiez une vidange : à mesure que sa qualité baisse, elle protège moins bien la transmission, le réducteur final et l&apos;hydraulique contre l&apos;usure et la surchauffe.&#10;&#10;Vous pouvez vérifier la qualité actuelle de l&apos;huile dans la fenêtre d&apos;inspection avant prise de service : maintenez la touche R en regardant le véhicule."/>
         <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Niveau d&apos;huile hydraulique critique"/>
-        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Il reste très peu d&apos;huile dans l&apos;hydraulique de travail séparée (HVLP). Faites l&apos;appoint sans tarder : la pompe aspire de l&apos;air, l&apos;hydraulique ralentit et chauffe, la pompe et les vérins s&apos;usent vite. Utilisez uniquement de l&apos;huile hydraulique — l&apos;UTTO va dans la transmission.&#10;&#10;Maintenez R en regardant le véhicule pour ouvrir l&apos;inspection avant travail."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Il reste très peu d&apos;huile dans l&apos;hydraulique de travail séparée (HVLP). Faites l&apos;appoint sans tarder : la pompe aspire de l&apos;air, l&apos;hydraulique ralentit et chauffe, la pompe et les vérins s&apos;usent vite. Utilisez uniquement de l&apos;huile hydraulique — l&apos;UTTO va dans la transmission. Sans huile, l&apos;hydraulique cesse de fonctionner et la pompe est détruite en quelques minutes.&#10;&#10;Maintenez R en regardant le véhicule pour ouvrir l&apos;inspection avant travail."/>
         <text name="ads_tutorial_hydraulic_oil_level_title" text="Niveau d&apos;huile hydraulique bas"/>
         <text name="ads_tutorial_hydraulic_oil_level_message" text="Le niveau d&apos;huile de l&apos;hydraulique de travail séparée (HVLP) baisse. Faites l&apos;appoint vous-même ou à l&apos;atelier avant que le manque devienne grave : avec trop peu d&apos;huile, l&apos;hydraulique ralentit, chauffe davantage et s&apos;use plus vite.&#10;&#10;Maintenez R en regardant le véhicule pour ouvrir l&apos;inspection avant travail."/>
         <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Qualité de l&apos;huile hydraulique critique"/>
@@ -1870,6 +1870,7 @@
         <text name="ads_grease_box5_name" text="Cartouches de graisse, boîte de 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartouches pour la graisseuse à levier. La graisseuse se charge directement depuis la boîte"/>
         <text name="ads_air_blower_name" text="Souffleur d'air comprimé"/>
+        <text name="ads_drain_pan_name" text="Bac de vidange portable"/>
         <text name="ads_oil_drain_cart_name" text="Bac mobile de vidange des fluides"/>
         <text name="ads_oil_drain_cart_insert" text="Avancer le bac de vidange" />
         <text name="ads_oil_drain_cart_retract" text="Retirer le bac et relever la poignée" />

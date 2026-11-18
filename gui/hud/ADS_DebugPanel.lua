@@ -3145,7 +3145,9 @@ local function buildHydraulicsDebugView(vehicle)
         and string.format(text("steer_none_format"), (steering.effort or 0) * 100)
         or string.format(text("steer_format"), steering.fullFlow or 0, steering.pressure or 0, steering.relief or 0)
     metrics(text("steer"), steerValue, text("steer_speed"), steerSpeed)
-    metrics(text("steer_axle"), loadText({loadKg = steering.axleKg or 0, capacityKg = steering.ratedKg or 0}))
+    -- Developer view: which axle steers (wheel data) next to its load.
+    metrics(text("steer_axle"), loadText({loadKg = steering.axleKg or 0, capacityKg = steering.ratedKg or 0})
+        .. " | " .. tostring(steering.axlePosition or "front"))
 
     -- Pump output and demand share one l/min scale (0..max(nominal flow, demand)): the demand bar's tick shows
     -- the flow available right now, the output bar's tick the nominal flow.

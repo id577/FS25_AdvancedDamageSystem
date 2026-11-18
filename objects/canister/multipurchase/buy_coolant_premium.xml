@@ -14,7 +14,7 @@
         <allowLeasing>false</allowLeasing>
         <canBeSold>false</canBeSold>
         <rotation>0</rotation>
-        <brand>LIZARD</brand>
+        <brand>NONE</brand>
         <category>pallets</category>
         <showInStore>true</showInStore>
         <financeCategory>OTHER</financeCategory>

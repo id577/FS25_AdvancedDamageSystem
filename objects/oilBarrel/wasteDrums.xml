@@ -9,7 +9,7 @@
         <price>100</price>
         <allowLeasing>false</allowLeasing>
         <rotation>0</rotation>
-        <brand>LIZARD</brand>
+        <brand>NONE</brand>
         <category>adsVehicleMaintenance</category>
         <financeCategory>OTHER</financeCategory>
         <storeIconRendering>

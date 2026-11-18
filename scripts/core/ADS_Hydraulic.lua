@@ -271,6 +271,39 @@ function M.resolvePowerSteering(vehicle)
     return resolve(vehicle, "powerSteering", M.getPowerSteeringEstimate(vehicle))
 end
 
+-- The machine's own tool coupling (ARM_JOINT_TYPES of a self-propelled loader):
+-- "wheelLoader", "telehandler", "skidSteer" or false. It sets the boom estimate
+-- (LIFT_CAPACITY_PER_MASS.BOOM_BY_COUPLING) and, for a wheel loader, the pump
+-- flow. Joints never change after loading, so the answer is kept on the vehicle;
+-- before the joints are loaded nothing is kept.
+local BOOM_COUPLINGS = {"wheelLoader", "telehandler", "skidSteer"}
+function M.getBoomCoupling(vehicle)
+    if vehicle.adsBoomCoupling ~= nil then return vehicle.adsBoomCoupling end
+    local spec, joints = vehicle.spec_attacherJoints, AttacherJoints
+    if spec == nil or spec.attacherJoints == nil or joints == nil then return false end
+    local found = false
+    for _, name in ipairs(BOOM_COUPLINGS) do
+        local jointType = joints["JOINTTYPE_" .. string.upper(name)]
+        for _, jointDesc in ipairs(spec.attacherJoints) do
+            if jointType ~= nil and jointDesc.jointType == jointType then found = name break end
+        end
+        if found then break end
+    end
+    vehicle.adsBoomCoupling = found
+    return found
+end
+
+-- Estimated pump flow: tractors from FLOW_BASE_LPM + FLOW_PER_HP_LPM; a wheel
+-- loader's pump is sized for its boom, WHEEL_LOADER_FLOW_PER_HP_LPM per hp.
+local function estimatePumpFlow(vehicle, horsepower)
+    local C = config()
+    local flow = C.FLOW_BASE_LPM + C.FLOW_PER_HP_LPM * horsepower
+    if M.getBoomCoupling(vehicle) == "wheelLoader" then
+        flow = math.max(flow, number(C.WHEEL_LOADER_FLOW_PER_HP_LPM, 0, 0) * horsepower)
+    end
+    return number(flow, 0, C.FLOW_MIN_LPM, C.FLOW_MAX_LPM)
+end
+
 function M.resolvePump(vehicle)
     local C = config()
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
@@ -282,8 +315,7 @@ function M.resolvePump(vehicle)
 
     pump.type, sources.type = resolve(vehicle, "pumpType",
         horsepower >= C.LOAD_SENSING_MIN_HP and M.PUMP_TYPES.LOAD_SENSING or M.PUMP_TYPES.GEAR)
-    pump.maxFlow, sources.maxFlow = resolve(vehicle, "pumpFlowLpm",
-        number(C.FLOW_BASE_LPM + C.FLOW_PER_HP_LPM * horsepower, 0, C.FLOW_MIN_LPM, C.FLOW_MAX_LPM))
+    pump.maxFlow, sources.maxFlow = resolve(vehicle, "pumpFlowLpm", estimatePumpFlow(vehicle, horsepower))
     pump.relief, sources.relief = resolve(vehicle, "reliefPressureBar", C.RELIEF_PRESSURE_BAR[pump.type])
     pump.ratedRpm, sources.ratedRpm = resolve(vehicle, "ratedRpm",
         motor ~= nil and number(motor.maxRpm, 2200, 1) or 2200)
@@ -293,11 +325,11 @@ function M.resolvePump(vehicle)
     pump.sharedTransmissionCircuit, sources.sharedTransmissionCircuit = M.resolveSharedCircuit(vehicle)
     pump.rearLift, sources.rearLift = resolve(vehicle, "rearLiftCapacityKg", massKg * capacity.REAR)
     pump.frontLift, sources.frontLift = resolve(vehicle, "frontLiftCapacityKg", massKg * capacity.FRONT)
-    pump.boomLift, sources.boomLift = resolve(vehicle, "boomLiftCapacityKg", massKg * capacity.BOOM)
+    local boomShare = (capacity.BOOM_BY_COUPLING or {})[M.getBoomCoupling(vehicle) or ""] or capacity.BOOM
+    pump.boomLift, sources.boomLift = resolve(vehicle, "boomLiftCapacityKg", massKg * boomShare)
     -- The boom is sized for the machine's nominal pump: a console pump override
     -- must starve it, not shrink its demand along with the pump.
-    local nominalFlow = M.getDataValue(vehicle, "pumpFlowLpm", true)
-        or number(C.FLOW_BASE_LPM + C.FLOW_PER_HP_LPM * horsepower, 0, C.FLOW_MIN_LPM, C.FLOW_MAX_LPM)
+    local nominalFlow = M.getDataValue(vehicle, "pumpFlowLpm", true) or estimatePumpFlow(vehicle, horsepower)
     pump.boomFlow, sources.boomFlow = resolve(vehicle, "strokeFlowLpm", nominalFlow * C.BOOM_DEMAND_SHARE)
     pump.steeringFlow, sources.steeringFlow = resolve(vehicle, "steeringFlowLpm",
         number(C.STEERING.FLOW_BASE_LPM + C.STEERING.FLOW_PER_TONNE_LPM * massKg / 1000, 0,
@@ -314,8 +346,7 @@ function M.getNominalPumpPowerKw(vehicle)
     local horsepower = motor ~= nil and number(motor.peakMotorPower, 0, 0) * 1.36 or 0
     local pumpType = M.getDataValue(vehicle, "pumpType", true)
         or (horsepower >= C.LOAD_SENSING_MIN_HP and M.PUMP_TYPES.LOAD_SENSING or M.PUMP_TYPES.GEAR)
-    local flow = M.getDataValue(vehicle, "pumpFlowLpm", true)
-        or number(C.FLOW_BASE_LPM + C.FLOW_PER_HP_LPM * horsepower, 0, C.FLOW_MIN_LPM, C.FLOW_MAX_LPM)
+    local flow = M.getDataValue(vehicle, "pumpFlowLpm", true) or estimatePumpFlow(vehicle, horsepower)
     local relief = M.getDataValue(vehicle, "reliefPressureBar", true)
         or C.RELIEF_PRESSURE_BAR[pumpType] or C.RELIEF_PRESSURE_BAR.gear
     return number(flow, 0, 0) * number(relief, 0, 0) / 600
@@ -344,16 +375,22 @@ function M.getSuctionFill(viscosityRatio, rpmRatio)
 end
 
 -- Share the pump still fills with a low oil level (air) and through a clogged
--- suction filter (restriction grows with flow and viscosity). Returns air, filter.
+-- suction filter (restriction grows with flow and viscosity). Below EMPTY_LEVEL
+-- the pickup lies mostly dry: the air fill falls on from MIN_FILL to 0 at
+-- DRY_LEVEL. Returns air fill, filter fill, aeration (0..1) and dryness
+-- (0 at EMPTY_LEVEL, 1 at DRY_LEVEL and below).
 function M.getOilSupplyFill(oilLevel, filterClogging, viscosityRatio, rpmRatio)
     local A, F = config().OIL.AERATION, config().OIL.FILTER
+    local level = number(oilLevel, 1, 0, 1)
     local span = math.max(A.START_LEVEL - A.EMPTY_LEVEL, 0.001)
-    local air = number((A.START_LEVEL - number(oilLevel, 1, 0, 1)) / span, 0, 0, 1)
-    local airFill = 1 - (1 - A.MIN_FILL) * air
+    local air = number((A.START_LEVEL - level) / span, 0, 0, 1)
+    local dryLevel = number(A.DRY_LEVEL, 0, 0, A.EMPTY_LEVEL)
+    local dryness = number((A.EMPTY_LEVEL - level) / math.max(A.EMPTY_LEVEL - dryLevel, 0.001), 0, 0, 1)
+    local airFill = (1 - (1 - A.MIN_FILL) * air) * (1 - dryness)
     local clog = number((number(filterClogging, 0, 0, 1) - F.START_CLOGGING) / math.max(1 - F.START_CLOGGING, 0.001), 0, 0, 1)
     local restriction = number(rpmRatio, 1, 0, 1) * math.sqrt(number(viscosityRatio, 1, 0.01, 4))
     local filterFill = 1 - F.MAX_FILL_LOSS * clog * number(restriction, 0, 0, 1)
-    return airFill, filterFill, air
+    return airFill, filterFill, air, dryness
 end
 
 -- Internal leakage factor of aged oil (1 for fresh oil).
@@ -637,10 +674,75 @@ local function getMassKg(massTonnes)
     return number(massTonnes, 0, 0) * 1000
 end
 
+-- Self-propelled families (ADS_VehicleProfile): their couplings carry the tools
+-- built for them. Tractors, light vehicles and the unknown "agricultural" family
+-- have universal hitches, where an implement can be too heavy.
+local SELF_PROPELLED_FAMILIES = {harvester = true, telehandler = true, loader = true, compactLoader = true,
+    skidSteer = true, truck = true}
+
+-- The implement this joint was built for: a dedicated work-unit coupling (header,
+-- pick-up: any joint type but the 3-point hitch), a self-propelled machine, or
+-- an implement from the same mod as the machine. Such a joint lifts its tool.
+function M.isDesignedTool(machine, object, jointDesc)
+    if machine == nil or object == nil then return false end
+    local joints = AttacherJoints
+    if joints ~= nil and jointDesc ~= nil and jointDesc.jointType ~= nil
+        and jointDesc.jointType ~= joints.JOINTTYPE_IMPLEMENT then
+        return true
+    end
+    local family = ADS_VehicleProfile.getFluidCapacityFamily ~= nil
+        and ADS_VehicleProfile.getFluidCapacityFamily(machine) or nil
+    if family ~= nil and SELF_PROPELLED_FAMILIES[family] then return true end
+    -- Base game vehicles have no mod environment: their pairings are not implied.
+    local environment = machine.customEnvironment
+    return environment ~= nil and environment ~= "" and object.customEnvironment == environment
+end
+
+-- An estimated capacity never stops the tool the joint was built for: it is
+-- raised to the load x DESIGNED_TOOL_MARGIN. Data (catalog, XML, console) stays.
+local function fitDesignedTool(machine, object, jointDesc, loadKg, capacityKg, source)
+    if source ~= "estimate" then return capacityKg, source end
+    local floorKg = number(loadKg, 0, 0) * number(config().DESIGNED_TOOL_MARGIN, 1.25, 1)
+    if capacityKg >= floorKg or not M.isDesignedTool(machine, object, jointDesc) then
+        return capacityKg, source
+    end
+    return floorKg, "estimate, fitted to own tool"
+end
+
+-- Rated load of the tools on the machine's own boom that were built for it
+-- (isDesignedTool): empty mass plus every fill unit full of material at
+-- DESIGNED_TOOL_DENSITY (kg per litre). 0 without such a tool.
+function M.getDesignedBoomLoadKg(vehicle)
+    local spec, joints = vehicle.spec_attacherJoints, AttacherJoints
+    if spec == nil or joints == nil or vehicle.getAttachedImplements == nil then return 0 end
+    local couplings = {}
+    for _, name in ipairs(BOOM_COUPLINGS) do
+        local jointType = joints["JOINTTYPE_" .. string.upper(name)]
+        if jointType ~= nil then couplings[jointType] = true end
+    end
+    local density = number(config().DESIGNED_TOOL_DENSITY, 1.8, 0)
+    local totalKg = 0
+    for _, implement in ipairs(vehicle:getAttachedImplements() or {}) do
+        local object = implement.object
+        local jointDesc = (spec.attacherJoints or {})[implement.jointDescIndex]
+        if object ~= nil and jointDesc ~= nil and couplings[jointDesc.jointType]
+            and M.isDesignedTool(vehicle, object, jointDesc) then
+            local emptyKg = object.getDefaultMass ~= nil and number(object:getDefaultMass(), 0, 0) * 1000
+                or getOwnMassKg(object)
+            local liters = 0
+            for _, fillUnit in ipairs(object.getFillUnits ~= nil and object:getFillUnits() or {}) do
+                liters = liters + number(fillUnit.capacity, 0, 0)
+            end
+            totalKg = totalKg + emptyKg + liters * density
+        end
+    end
+    return totalKg
+end
+
 -- Every lowerable joint is a lift consumer, read from the native joint state
 -- and not from the 500 ms stroke snapshot: an overloaded hitch stands still but
 -- its raise command (isMoving) stays, so it stays stalled instead of creeping.
-local function addLiftConsumer(context, row, parent, jointDesc, isControlled)
+local function addLiftConsumer(context, row, parent, jointDesc, isControlled, object)
     local C, pump, vehicle = config(), context.pump, context.vehicle
     if jointDesc == nil then return end
     local direction, moved = getJointDirection(context.cache, jointDesc)
@@ -657,6 +759,7 @@ local function addLiftConsumer(context, row, parent, jointDesc, isControlled)
             getOwnMassKg(parent) * C.LIFT_CAPACITY_PER_MASS.IMPLEMENT)
     end
     local loadKg = getMassKg(row.supportWheelCount == 0 and row.mass or number(row.mass, 0) / 2)
+    capacityKg, capacitySource = fitDesignedTool(parent, object, jointDesc, loadKg, capacityKg, capacitySource)
     applyLoadPressure(consumer, pump, loadKg, capacityKg)
     consumer.capacitySource = capacitySource
     -- The carrier's lifting cylinders: volume from its capacity, time from the joint.
@@ -675,6 +778,10 @@ local function addLiftConsumer(context, row, parent, jointDesc, isControlled)
     consumer.jointParent = parent
     -- Held on the cylinders: raised and carried without own wheels (hydraulic shock).
     consumer.isHolding = jointDesc.moveDown ~= true and number(row.supportWheelCount, 0) == 0
+    -- Lowered to work, a tool with work areas (header, mower) rides on the ground
+    -- on its skids, not on the axle. A lowered weight still hangs on the hitch.
+    local workAreas = object ~= nil and object.spec_workArea ~= nil and object.spec_workArea.workAreas or nil
+    consumer.restsOnGround = jointDesc.moveDown == true and workAreas ~= nil and #workAreas > 0
     table.insert(context.consumers, consumer)
 end
 
@@ -713,6 +820,13 @@ local function addCylinderConsumer(context, row, object, parent)
         -- Own boom: payload and attached tools, never the machine's chassis.
         loadKg = getMassKg(ADS_VehicleState.getWorkEquipmentLoadMass(vehicle))
         capacityKg, consumer.capacitySource = pump.boomLift, pump.sources.boomLift
+        -- An estimate never stops the boom's own tool full of standard material.
+        if consumer.capacitySource == "estimate" then
+            local floorKg = M.getDesignedBoomLoadKg(vehicle) * number(C.DESIGNED_TOOL_MARGIN, 1.25, 1)
+            if floorKg > capacityKg then
+                capacityKg, consumer.capacitySource = floorKg, "estimate, fitted to own tool"
+            end
+        end
         consumer.demand, consumer.flowSource = pump.boomFlow, pump.sources.boomFlow
     else
         -- Implement arm (front loader, crane): everything it holds. A rated lift
@@ -911,33 +1025,94 @@ local function addAnimationConsumers(context, row, object)
     end
 end
 
--- Front axle load: the machine's own share, front loads (hitch, loader, boom)
--- ahead of the axle with their lever, minus raised rear loads that lift the
--- front over the rear axle. Returns the load and the axle's rated load.
+-- Which axle steers and how much of the machine's own mass it carries, from the
+-- wheel data: wheels with a steering angle are the steered axle, the others the
+-- fixed one; the centre of mass between them gives the share. Wheels and mass
+-- distribution do not change after loading, so the answer is kept on the
+-- vehicle. Without both axles (articulated frame, all-wheel steering, tracks)
+-- the front axle steers with FRONT_AXLE_SHARE, as before.
+function M.getSteeredAxle(vehicle)
+    if vehicle.adsSteeredAxle ~= nil then return vehicle.adsSteeredAxle end
+    local C = config().STEERING
+    local axle = {position = "front", share = C.FRONT_AXLE_SHARE, source = "estimate"}
+    local root = vehicle.rootNode or ((vehicle.components or {})[1] or {}).node
+    local wheels = vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or nil
+    if root ~= nil and wheels ~= nil and localToLocal ~= nil then
+        local steerSum, steerCount, fixedSum, fixedCount = 0, 0, 0, 0
+        for _, wheel in ipairs(wheels) do
+            local physics = wheel.physics or wheel
+            local node = wheel.driveNode or wheel.repr or wheel.node
+            if node ~= nil then
+                local _, _, z = localToLocal(node, root, 0, 0, 0)
+                z = number(z, 0)
+                if math.abs(number(physics.rotMax, 0)) > 0.01 or math.abs(number(physics.rotMin, 0)) > 0.01 then
+                    steerSum, steerCount = steerSum + z, steerCount + 1
+                else
+                    fixedSum, fixedCount = fixedSum + z, fixedCount + 1
+                end
+            end
+        end
+        if steerCount > 0 and fixedCount > 0 then
+            local steerZ, fixedZ = steerSum / steerCount, fixedSum / fixedCount
+            if math.abs(steerZ - fixedZ) > 0.2 then
+                axle.position = steerZ > fixedZ and "front" or "rear"
+                axle.source = "wheels"
+                local component = (vehicle.components or {})[1]
+                if component ~= nil and component.node ~= nil and getCenterOfMass ~= nil then
+                    local cx, cy, cz = getCenterOfMass(component.node)
+                    local _, _, comZ = localToLocal(component.node, root, number(cx, 0), number(cy, 0), number(cz, 0))
+                    local limits = C.STEERED_AXLE_SHARE_LIMITS
+                    axle.share = number((number(comZ, 0) - fixedZ) / (steerZ - fixedZ), C.FRONT_AXLE_SHARE,
+                        limits[1], limits[2])
+                    axle.source = "wheels, centre of mass"
+                end
+            end
+        end
+    end
+    vehicle.adsSteeredAxle = axle
+    return axle
+end
+
+-- Steered axle load: the machine's own share, plus loads ahead of the front axle
+-- (hitch, loader, boom) and raised rear loads, each with its lever over the other
+-- axle: ahead of a front steered axle a load adds FRONT_LOAD_LEVER of itself and
+-- takes FRONT_LOAD_LEVER - 1 off the rear one; a raised rear load the other way
+-- round with REAR_LOAD_LEVER. A tool lowered on its skids loads neither. Returns
+-- the load, the axle's rated load and the steered axle ("front"/"rear").
 function M.getFrontAxleLoad(vehicle, consumers)
     local C = config().STEERING
     local ownKg = getOwnMassKg(vehicle)
-    local baseKg = ownKg * C.FRONT_AXLE_SHARE
+    local axle = M.getSteeredAxle(vehicle)
+    local frontSteers = axle.position ~= "rear"
+    local baseKg = ownKg * axle.share
     local loadKg = baseKg
     for _, consumer in ipairs(consumers or {}) do
-        if consumer.isFrontLoad then
-            loadKg = loadKg + number(consumer.axleLoadKg or consumer.loadKg, 0, 0) * C.FRONT_LOAD_LEVER
-        elseif consumer.functionId == M.FUNCTIONS.LIFT and consumer.isHolding == true then
-            loadKg = loadKg - number(consumer.loadKg, 0, 0) * C.REAR_LOAD_LEVER
+        if consumer.isFrontLoad and consumer.restsOnGround ~= true then
+            local kg = number(consumer.axleLoadKg or consumer.loadKg, 0, 0)
+            loadKg = loadKg + kg * (frontSteers and C.FRONT_LOAD_LEVER or -(C.FRONT_LOAD_LEVER - 1))
+        elseif not consumer.isFrontLoad and consumer.functionId == M.FUNCTIONS.LIFT and consumer.isHolding == true then
+            local kg = number(consumer.loadKg, 0, 0)
+            loadKg = loadKg + kg * (frontSteers and -C.REAR_LOAD_LEVER or (1 + C.REAR_LOAD_LEVER))
         end
     end
-    return math.max(loadKg, baseKg * C.MIN_FRONT_AXLE_SHARE), math.max(ownKg * C.FRONT_AXLE_RATED_SHARE, 1)
+    -- A loader is built to steer with its own tool full: that load ahead of the
+    -- front axle belongs to the axle's rating.
+    local ratedKg = ownKg * C.FRONT_AXLE_RATED_SHARE
+    if frontSteers and M.getBoomCoupling(vehicle) then
+        ratedKg = ratedKg + M.getDesignedBoomLoadKg(vehicle) * C.FRONT_LOAD_LEVER
+    end
+    return math.max(loadKg, baseKg * C.MIN_FRONT_AXLE_SHARE), math.max(ratedKg, 1), axle.position
 end
 
--- Steering pressure from the front axle load against its rating: RATED_PRESSURE_BAR
+-- Steering pressure from the steered axle load against its rating: RATED_PRESSURE_BAR
 -- turning the rated load at standstill; moving divides it by STANDSTILL_FACTOR.
 function M.getSteeringPressure(vehicle, consumers, speedKph)
     local C = config().STEERING
-    local loadKg, ratedKg = M.getFrontAxleLoad(vehicle, consumers)
+    local loadKg, ratedKg, position = M.getFrontAxleLoad(vehicle, consumers)
     local moving = number(number(speedKph, 0, 0) / math.max(C.FULL_SPEED_KPH, 0.1), 0, 0, 1)
     local speedFactor = 1 / (1 + (C.STANDSTILL_FACTOR - 1) * moving)
     local frameFactor = vehicle.spec_articulatedAxis ~= nil and C.ARTICULATED_FACTOR or 1
-    return C.RATED_PRESSURE_BAR * loadKg / ratedKg * speedFactor * frameFactor, loadKg, ratedKg
+    return C.RATED_PRESSURE_BAR * loadKg / ratedKg * speedFactor * frameFactor, loadKg, ratedKg, position
 end
 
 -- The steering rate the driver asked for since the last update (axis units / s).
@@ -953,11 +1128,11 @@ local function addSteeringConsumer(context)
     local C, pump, vehicle = config().STEERING, context.pump, context.vehicle
     local rate = number(context.steeringRate, 0, 0, C.FULL_RATE)
     local speed = vehicle.getLastSpeed ~= nil and number(vehicle:getLastSpeed(), 0, 0) or 0
-    local pressure, axleKg, ratedKg = M.getSteeringPressure(vehicle, context.consumers, speed)
+    local pressure, axleKg, ratedKg, axlePosition = M.getSteeringPressure(vehicle, context.consumers, speed)
     -- The priority valve feeds the steering ahead of the valve block.
     local relief = math.min(C.RELIEF_BAR, ratedRelief(pump))
     context.steering = {fullFlow = pump.steeringFlow, pressure = pressure, relief = relief, rate = rate,
-        axleKg = axleKg, ratedKg = ratedKg}
+        axleKg = axleKg, ratedKg = ratedKg, axlePosition = axlePosition}
     if pump.powerSteering == false then
         -- By hand: no oil; the effort limits wheels that steer, not crawler tracks.
         local steering = context.steering
@@ -1027,7 +1202,8 @@ function M.collectConsumers(context)
             local isControlled = row.workSource == "jointControl"
             if jointDesc ~= nil and (jointDesc.allowsLowering ~= false or isControlled)
                 and not isArmJoint(jointDesc, object) then
-                addLiftConsumer(context, row, (context.spec.implementParents or {})[index], jointDesc, isControlled)
+                addLiftConsumer(context, row, (context.spec.implementParents or {})[index], jointDesc, isControlled,
+                    (context.spec.implementObjects or {})[index])
             end
             -- The machine's own boom (telehandler, loader, excavator): the stroke
             -- snapshot only marks implement arms, so the head is checked here.
@@ -1069,9 +1245,16 @@ end
 -- the flow left after the priority steering over the combined demand. A
 -- function that is idle asks for its largest actuator, so a command starts at
 -- the speed it will get. A stalled moving stroke only creeps.
-local function computeFlowRatios(consumers, remaining)
+-- hasFlow: the pump finds oil to deliver. Without it (dry tank) a starved
+-- stroke no longer creeps at MIN_RATIO; only lowering, which the load drives
+-- with the oil already in the cylinders, keeps it. Idle consumers count by
+-- their command when none of the function moves: a lift joint only counts as
+-- active while it moves, so a held raise command must stop it here too, or
+-- it would creep in steps (stopped -> idle -> MIN_RATIO -> moves -> stopped).
+local function computeFlowRatios(consumers, remaining, hasFlow)
     local C = config().FLOW_SPEED
     local activeByFunction, largest, stalled, valveLoss, activeTotal = {}, {}, {}, {}, 0
+    local raising, idleRaising = {}, {}
     for _, consumer in ipairs(consumers) do
         if not consumer.isPriority then
             local id = consumer.functionId
@@ -1079,6 +1262,9 @@ local function computeFlowRatios(consumers, remaining)
             if consumer.isActive ~= false then
                 activeByFunction[id] = (activeByFunction[id] or 0) + consumer.demand
                 activeTotal = activeTotal + consumer.demand
+                if consumer.direction ~= M.DIRECTIONS.DOWN then raising[id] = true end
+            elseif consumer.commandKey ~= "down" then
+                idleRaising[id] = true
             end
             if (consumer.isStalled and consumer.isActive ~= false) or consumer.isBlocked or consumer.isDisabled then
                 stalled[id] = true
@@ -1095,7 +1281,9 @@ local function computeFlowRatios(consumers, remaining)
         local ratio = total > 0 and math.min(remaining / total, 1) or 1
         -- Oil leaking through worn spools never reaches the cylinder.
         ratio = ratio * (1 - (valveLoss[id] or 0))
-        if stalled[id] then
+        -- Moving consumers decide; with none moving, the commands of the idle ones.
+        local isRaising = raising[id] or (activeByFunction[id] == nil and idleRaising[id])
+        if stalled[id] or (hasFlow == false and isRaising) then
             ratio = 0
         elseif id ~= M.FUNCTIONS.MOTOR then
             ratio = math.max(ratio, C.MIN_RATIO)
@@ -1178,8 +1366,8 @@ function M.solve(pump, consumers, operating)
     state.volumetricEfficiency = M.getVolumetricEfficiency(estimatedPressure / relief,
         viscosityRatio, state.pumpLeakage, state.leakageFactor)
     state.coldFill = M.getSuctionFill(viscosityRatio, rpmRatio)
-    state.airFill, state.filterFill, state.aeration = M.getOilSupplyFill(state.oilLevel, state.filterClogging,
-        viscosityRatio, rpmRatio)
+    state.airFill, state.filterFill, state.aeration, state.dryness = M.getOilSupplyFill(state.oilLevel,
+        state.filterClogging, viscosityRatio, rpmRatio)
     -- An overfilled tank aerates the oil like a low level does: the pump fills
     -- less and compressing the air heats the oil (quadratic, HVLP_OIL_OVERFILL).
     local overfill = number(operating.oilOverfill, 0, 0, 1)
@@ -1189,7 +1377,9 @@ function M.solve(pump, consumers, operating)
         state.airFill = state.airFill * (1 - number(O.FILL_LOSS, 0, 0, 1) * foam)
         state.aeration = math.max(state.aeration, number(O.AERATION, 0, 0, 1) * foam)
     end
-    state.suctionFill = math.max(state.coldFill * state.airFill * state.filterFill, C.OIL.MIN_TOTAL_FILL)
+    -- The floor covers thick oil and the filter (both still pass oil); oil that
+    -- is not there cannot be pumped, so the air fill stays outside it.
+    state.suctionFill = math.max(state.coldFill * state.filterFill, C.OIL.MIN_TOTAL_FILL) * state.airFill
     local available = pump.maxFlow * rpmRatio * state.volumetricEfficiency * state.suctionFill
         * (1 - state.deliveryLoss)
     state.availableFlow = available
@@ -1232,7 +1422,8 @@ function M.solve(pump, consumers, operating)
                 + kilowatts(consumer.loadPressure, consumer.returnFlow or consumer.delivered)
         end
     end
-    state.flowRatios = computeFlowRatios(consumers, remaining)
+    -- Only a dry tank stops the creep; a failed pump keeps it as before.
+    state.flowRatios = computeFlowRatios(consumers, remaining, number(state.dryness, 0, 0, 1) < 1)
     -- Overload warning: a function in use holds against the relief valve.
     state.isOverloaded, state.isProtected = false, false
     for _, consumer in ipairs(working) do
@@ -1562,34 +1753,124 @@ end
 --                          SOUND
 -- ----------------------------------------------------------
 
--- Overload loop on every client from the synchronized flag: the relief valve
--- squeal of an open-centre pump or the strained hiss of a load-sensing pump at
--- cut-off. It grows a little louder and higher the longer the load is held.
--- Runs in the specialization timer (100 ms).
+-- Starving pump on every client: low oil makes the pump draw air (an uneven
+-- whine that comes and goes), a dry pickup a steady harsh one, a clogged suction
+-- filter adds to it. Read from the synchronized consumables and the engine
+-- speed, so it needs no extra network data and also sounds when nothing is
+-- used: the pump turns with the engine. 0..1 intensity.
+function M.getStarvationNoise(vehicle, rpmRatio)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local S = config().SOUND.STARVATION
+    local level, _, clogging, overfill = getOilCondition(vehicle, spec)
+    -- Reference viscosity: the temperature is not needed to hear the air.
+    local airFill, filterFill, _, dryness = M.getOilSupplyFill(level, clogging, 1, rpmRatio)
+    if overfill > 0 then
+        local O = ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
+        airFill = airFill * (1 - number(O.FILL_LOSS, 0, 0, 1) * overfill * overfill)
+    end
+    local loss = 1 - airFill * filterFill
+    local intensity = number((loss - S.START_LOSS) / math.max(S.FULL_LOSS - S.START_LOSS, 0.001), 0, 0, 1)
+    return intensity, dryness
+end
+
+local function getPumpSoundData(vehicle, spec)
+    -- A script reload in a running game leaves the old cache (the pump type
+    -- string) behind; rebuild it then.
+    if type(spec.hydraulicSoundPump) ~= "table" then
+        -- Read once: catalog and XML data are the same on every machine.
+        local pump = M.resolvePump(vehicle)
+        spec.hydraulicSoundPump = {type = pump.type, ratedRpm = number(pump.ratedRpm, 2200, 1),
+            hasPump = ADS_Config.HYDRAULICS.SIMULATION.ENABLED == true
+                and AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
+                and ADS_Components.hasComponent(vehicle, "mainHydraulicPump")}
+    end
+    return spec.hydraulicSoundPump
+end
+
+local function stopLoop(vehicle, id, timeKey, idKey)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec[timeKey] ~= nil then
+        ADS_Audio.updateLoop(vehicle, spec[idKey] or id, {active = false})
+        spec[timeKey], spec[idKey] = nil, nil
+    end
+end
+
+-- Runs in the specialization timer (100 ms) on every client.
 function M.updateSound(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isClient or ADS_Audio == nil or ADS_Audio.updateLoop == nil then return end
     local C = config().SOUND
-    local active = M.getIsOverloaded(vehicle) and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
-    if spec.hydraulicSoundPump == nil then
-        -- Read once: catalog and XML data are the same on every machine.
-        spec.hydraulicSoundPump = M.resolvePump(vehicle).type
-    end
-    local id = spec.hydraulicSoundPump == M.PUMP_TYPES.LOAD_SENSING and "vehicle.hydraulicPumpStrain"
+    local seconds = number(dt, 0, 0) / 1000
+    local pumpData = getPumpSoundData(vehicle, spec)
+    local isRunning = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
+
+    -- Overload: the relief valve squeal of an open-centre pump or the strained
+    -- hiss of a load-sensing pump at cut-off, a little louder and higher the
+    -- longer the load is held.
+    local overloaded = M.getIsOverloaded(vehicle) and isRunning
+    local id = pumpData.type == M.PUMP_TYPES.LOAD_SENSING and "vehicle.hydraulicPumpStrain"
         or "vehicle.hydraulicReliefValve"
-    if not active then
-        if spec.hydraulicSoundTime ~= nil then
-            ADS_Audio.updateLoop(vehicle, spec.hydraulicSoundId or id, {active = false})
-            spec.hydraulicSoundTime, spec.hydraulicSoundId = nil, nil
+    if not overloaded then
+        stopLoop(vehicle, id, "hydraulicSoundTime", "hydraulicSoundId")
+    else
+        spec.hydraulicSoundTime = (spec.hydraulicSoundTime or 0) + seconds
+        spec.hydraulicSoundId = id
+        local rise = number(spec.hydraulicSoundTime / math.max(C.RISE_SECONDS, 0.1), 0, 0, 1)
+        ADS_Audio.updateLoop(vehicle, id, {loops = 0,
+            volumeScale = C.START_VOLUME + (1 - C.START_VOLUME) * rise,
+            pitch = C.PITCH_RISE * rise})
+    end
+
+    -- Starving pump: louder with the air it draws and the engine speed, higher
+    -- with the speed and when dry. Drawn air comes and goes, so the volume
+    -- wavers; a dry pump whines steadily. The overload sound takes precedence.
+    local S, starveId = C.STARVATION, "vehicle.hydraulicPumpStarving"
+    local base, volume, pitch = 0, 0, 0
+    local debug = spec.hydraulicStarveDebug or {}
+    spec.hydraulicStarveDebug = debug
+    debug.isRunning, debug.hasPump, debug.rpmRatio, debug.intensity, debug.dryness =
+        isRunning == true, pumpData.hasPump == true, 0, 0, 0
+    if isRunning and pumpData.hasPump then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local rpm = motor ~= nil and motor.getLastModulatedMotorRpm ~= nil and motor:getLastModulatedMotorRpm() or 0
+        local rpmRatio = number(number(rpm, 0, 0) / pumpData.ratedRpm, 0, 0, 1)
+        local intensity, dryness = M.getStarvationNoise(vehicle, rpmRatio)
+        debug.rpmRatio, debug.intensity, debug.dryness = rpmRatio, intensity, dryness
+        if intensity > 0 then
+            local t = (spec.hydraulicStarveTime or 0) + seconds
+            spec.hydraulicStarveTime = t
+            local wave = 0.5 + 0.5 * math.sin(t * S.WAVER_HZ_A * 2 * math.pi) * math.sin(t * S.WAVER_HZ_B * 2 * math.pi)
+            local waver = 1 - S.WAVER_DEPTH * (1 - dryness) * wave
+            base = intensity * (S.IDLE_VOLUME + (1 - S.IDLE_VOLUME) * rpmRatio)
+                * (overloaded and S.OVERLOAD_DUCK or 1)
+            volume = base * waver
+            pitch = S.RPM_PITCH * (rpmRatio - 1) + S.DRY_PITCH * dryness
+        end
+    end
+    debug.base, debug.volume, debug.pitch = base, volume, pitch
+    -- On/off from the steady level: the waver must not restart the loop.
+    if base < S.MIN_VOLUME then
+        if spec.hydraulicStarveTime ~= nil then
+            ADS_Audio.updateLoop(vehicle, starveId, {active = false})
+            spec.hydraulicStarveTime = nil
         end
         return
     end
-    spec.hydraulicSoundTime = (spec.hydraulicSoundTime or 0) + number(dt, 0, 0) / 1000
-    spec.hydraulicSoundId = id
-    local rise = number(spec.hydraulicSoundTime / math.max(C.RISE_SECONDS, 0.1), 0, 0, 1)
-    ADS_Audio.updateLoop(vehicle, id, {loops = 0,
-        volumeScale = C.START_VOLUME + (1 - C.START_VOLUME) * rise,
-        pitch = C.PITCH_RISE * rise})
+    ADS_Audio.updateLoop(vehicle, starveId, {loops = 0, volumeScale = volume, pitch = pitch})
+end
+
+-- One console line on the starving-pump sound of this client (ads_hydraulicSim).
+function M.getStarvationSoundDebug(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local d = spec ~= nil and spec.hydraulicStarveDebug or nil
+    if not vehicle.isClient then return "starving-pump sound: not a client" end
+    if d == nil then return "starving-pump sound: not updated yet" end
+    local loaded = spec.samples ~= nil and spec.samples.hydraulicPumpStarving ~= nil
+    local playing = ADS_Audio ~= nil and ADS_Audio.isPlaying ~= nil
+        and ADS_Audio.isPlaying(vehicle, "vehicle.hydraulicPumpStarving") == true
+    return string.format("starving-pump sound: engine %s | pump %s | rpm %.0f%% | intensity %.2f | dry %.2f | base %.2f, volume %.2f, pitch %+.2f | sample %s, playing %s",
+        tostring(d.isRunning), tostring(d.hasPump), (d.rpmRatio or 0) * 100, d.intensity or 0, d.dryness or 0,
+        d.base or 0, d.volume or 0, d.pitch or 0, loaded and "loaded" or "MISSING", tostring(playing))
 end
 
 -- Localization key of the flow warning to show the driver, or nil. An overload
@@ -1741,6 +2022,16 @@ function M.getCavitation(vehicle)
     local maxFlow = number(state.pump ~= nil and state.pump.maxFlow, 0, 0)
     local share = maxFlow > 0 and number(state.displacedFlow, 0, 0) / maxFlow or 0
     return loss, math.min(share, 1)
+end
+
+-- Dry running: how dry the pump runs (0 at OIL.AERATION.EMPTY_LEVEL, 1 at
+-- DRY_LEVEL and below) and its shaft speed as rpm ratio (0..1). The pump turns
+-- with the engine whether or not it finds oil. Nil without a simulation state.
+function M.getDryRun(vehicle)
+    local state = M.getState(vehicle)
+    if state == nil then return nil, 0 end
+    if not state.isRunning then return 0, 0 end
+    return number(state.dryness, 0, 0, 1), number(state.rpmRatio, 0, 0, 1)
 end
 
 -- Share of its lifting capacity that the most loaded raised hitch or boom

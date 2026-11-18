@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="drainPan" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ADS | Graphite plastic" materialId="1" diffuseColor="0.0431373 0.0470588 0.0509804 1" specularColor="0.541176 1 0">
+    </Material>
+    <Material name="ADS | Secondary silkscreen" materialId="2" diffuseColor="0.458824 0.509804 0.54902 1" specularColor="0.521569 1 0">
+    </Material>
+    <Material name="ADS | Waste oil surface" materialId="4" diffuseColor="0.0745098 0.0313726 0.0117647 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="ADS | White silkscreen" materialId="3" diffuseColor="0.721569 0.760784 0.780392 1" specularColor="0.521569 1 0">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="drainPan.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="drainPan" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="15" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <Shape name="drainPan_body" shapeId="2" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1">
+        <Shape name="drainPan_ads_capacity" shapeId="3" nodeId="17" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="drainPan_ads_name" shapeId="4" nodeId="18" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="drainPan_ads_rule" shapeId="5" nodeId="19" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="drainPan_ads_wordmark" shapeId="6" nodeId="20" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <TransformGroup name="drainPan_streamOutlet" translation="-0.311535 0.11223 0" rotation="96.8428 -90 0" nodeId="21"/>
+        <Shape name="drainPan_tab" shapeId="7" nodeId="22" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <Shape name="drainPan_tab.001" shapeId="8" nodeId="23" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </Shape>
+      <Shape name="fluidSurface" translation="0 0.012 0" scale="0.196 1 0.196" shapeId="9" visibility="false" clipDistance="25" nodeId="24" castsShadows="false" receiveShadows="true" materialIds="4"/>
+      <TransformGroup name="oilCatchArea" translation="0 0.115 0" scale="0.228 1 0.228" nodeId="25"/>
+    </Shape>
+  </Scene>
+
+</i3D>

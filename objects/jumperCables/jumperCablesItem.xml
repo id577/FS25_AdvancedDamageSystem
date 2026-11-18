@@ -12,7 +12,7 @@
         <lifetime>1000</lifetime>
         <dailyUpkeep>0</dailyUpkeep>
         <rotation>0</rotation>
-        <brand>LIZARD</brand>
+        <brand>NONE</brand>
         <category>adsVehicleMaintenance</category>
         <financeCategory>OTHER</financeCategory>
         <shopHeight>0.13</shopHeight>

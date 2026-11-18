@@ -5,8 +5,9 @@
 -- (ADS_VehicleToolBox slots, shown with the tool case wheel at the marker on
 -- the player's side); it follows the skid, including under tension belts.
 -- The driver fills from a nearby pallet. On foot, the oil gun feeds the
--- matching filler using the same native fill units. The diesel tank is filled
--- at a vanilla fuel station with the station's own prompt.
+-- matching filler using the same native fill units. The diesel tank uses the
+-- native fuel station flow and accepts one diesel type at a time, including
+-- RED_DIESEL when registered. The nozzle delivers the fuel in the tank.
 -- Native spawned holders own all tethered tools. ADS supplies the aim points
 -- and validates transfers before invoking the native possession methods.
 -- The side switch toggles the session's work lights through a server request.
@@ -554,22 +555,34 @@ function M:getAllowLoadTriggerActivation(superFunc, rootVehicle)
     return MathUtil.vector3Length(x - cx, y - cy, z - cz) <= ADS_Config.FIELD_SERVICE_SKID.FUEL_STATION_REACH
 end
 
-local function getTriggerSupportsDiesel(trigger)
-    local source = trigger.source
-    if FillType.DIESEL == nil or source == nil or source.getSupportedFillTypes == nil
-        or (trigger.fillTypes ~= nil and not trigger.fillTypes[FillType.DIESEL]) then
-        return false
+function M:getFillUnitAllowsFillType(superFunc, index, fillType)
+    if index ~= nil and index == getFuelFillUnit(self)
+        and self:getFillUnitFillLevel(index) > 0 and self:getFillUnitFillType(index) ~= fillType then
+        return false -- Keep existing fuel even below the native overwrite threshold.
     end
-    local fillTypes = source:getSupportedFillTypes()
-    return fillTypes ~= nil and fillTypes[FillType.DIESEL] == true
+    return superFunc(self, index, fillType)
+end
+
+local function canLoadFuel(trigger, fillTypes, station, index)
+    for fillType in pairs(station:getFillUnitSupportedFillTypes(index)) do
+        if fillTypes[fillType] and (trigger.fillTypes == nil or trigger.fillTypes[fillType])
+            and station:getFillUnitAllowsFillType(index, fillType) then
+            return true
+        end
+    end
+    return false
 end
 
 local function addCarriedSkids(trigger, object, otherId)
     local carrier = object.rootVehicle or object
-    if carrier.getHasObjectMounted == nil or not getTriggerSupportsDiesel(trigger) then return end
+    local source = trigger.source
+    if carrier.getHasObjectMounted == nil or source == nil or source.getSupportedFillTypes == nil then return end
+    local fillTypes = source:getSupportedFillTypes()
+    if fillTypes == nil or not (fillTypes[FillType.DIESEL] or fillTypes[FillType.RED_DIESEL]) then return end
     for station in pairs(stations) do
         local index, node = getFuelFillUnit(station)
-        if node ~= nil and station ~= object and M.isStation(station) and carrier:getHasObjectMounted(station) then
+        if node ~= nil and station ~= object and M.isStation(station)
+            and carrier:getHasObjectMounted(station) and canLoadFuel(trigger, fillTypes, station, index) then
             trigger.adsSkidEntries = trigger.adsSkidEntries or {}
             local entry = trigger.adsSkidEntries[node]
             if entry == nil then
@@ -692,14 +705,20 @@ end
 function M.getDieselTank(vehicle)
     if vehicle == nil or vehicle.isDeleted or vehicle.isDeleting or M.isStation(vehicle)
         or vehicle.getConsumerFillUnitIndex == nil then return nil end
-    local index = vehicle:getConsumerFillUnitIndex(FillType.DIESEL)
+    local redDiesel = FillType.RED_DIESEL
+    local index = redDiesel ~= nil and vehicle:getConsumerFillUnitIndex(redDiesel) or nil
+    local fillType = redDiesel
+    if index == nil then
+        fillType = FillType.DIESEL
+        index = vehicle:getConsumerFillUnitIndex(fillType)
+    end
     if index == nil then return nil end
     local node = vehicle:getFillUnitExactFillRootNode(index)
-    if node ~= nil and node ~= 0 then return index, node end
+    if node ~= nil and node ~= 0 then return index, node, fillType end
 end
 
 function M.getDieselPoint(gun, aimOnly)
-    local _, _, tank, diesel = M.getToolSupply(gun)
+    local station, _, tank, diesel = M.getToolSupply(gun)
     if not diesel or tank == nil then return nil end
     local player = gun:getCarryingPlayer()
     if player == nil or player.targeter == nil or player:getIsInVehicle() then return nil end
@@ -717,6 +736,7 @@ function M.getDieselPoint(gun, aimOnly)
             end
         end
     end
+    local fillType = station:getFillUnitFillType(tank)
     local best, bestScore
     for vehicle, node in pairs(cache.vehicles) do
         if not vehicle.isDeleted and not vehicle.isDeleting then
@@ -727,7 +747,7 @@ function M.getDieselPoint(gun, aimOnly)
                 local score = aimed and offset or limits.DIESEL_FILL_REACH + distance
                 if (aimed or not aimOnly) and (bestScore == nil or score < bestScore) then
                     best, bestScore = {vehicle = vehicle, x = x, y = y, z = z, distance = distance,
-                        aimed = aimed, fillType = FillType.DIESEL}, score
+                        aimed = aimed, fillType = fillType}, score
                 end
             end
         end
@@ -735,9 +755,9 @@ function M.getDieselPoint(gun, aimOnly)
     return best
 end
 
-function M.getDieselFillInfo(vehicle, player)
+function M.getDieselFillInfo(vehicle, player, fillType)
     local feedback = ADS_OilBarrels.GUN_FEEDBACK
-    local index, node = M.getDieselTank(vehicle)
+    local index, node, requiredFuel = M.getDieselTank(vehicle)
     local distance = getDistanceToNode(player, node)
     if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_REACH or player:getIsInVehicle() then
         return nil, feedback.NO_VEHICLE
@@ -750,15 +770,18 @@ function M.getDieselFillInfo(vehicle, player)
     if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle) then
         return nil, feedback.CONTRACT_LOCKED
     end
+    if fillType ~= requiredFuel or not vehicle:getFillUnitAllowsFillType(index, fillType) then
+        return nil, feedback.NOT_APPLICABLE
+    end
     if vehicle:getIsMotorStarted() then return nil, feedback.ENGINE_RUNNING end
-    if vehicle:getFillUnitFreeCapacity(index, FillType.DIESEL) < MIN_TRANSFER then
+    if vehicle:getFillUnitFreeCapacity(index, fillType) < MIN_TRANSFER then
         return nil, feedback.ALREADY_MAX
     end
     return index
 end
 
 function M.pourDiesel(station, tank, vehicle, targetTank, liters)
-    return transfer(vehicle, targetTank, station, tank, FillType.DIESEL, liters)
+    return transfer(vehicle, targetTank, station, tank, station:getFillUnitFillType(tank), liters)
 end
 
 function M.getGunFillInfo(station, player, trolley, fillType)
@@ -821,6 +844,7 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", ADS_MobileCharger.getCanBePickedUp)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getAllowLoadTriggerActivation",
         M.getAllowLoadTriggerActivation)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getFillUnitAllowsFillType", M.getFillUnitAllowsFillType)
 end
 
 local function updateTankDisplay(station, index)
@@ -882,6 +906,10 @@ function M:onLoad()
             local node = self:getFillUnitExactFillRootNode(index)
             if node ~= nil and self:getFillUnitSupportsFillType(index, FillType.DIESEL) then
                 spec.fuelFillUnitIndex, spec.fuelFillRootNode = index, node
+                local redDiesel = FillType.RED_DIESEL
+                if redDiesel ~= nil then
+                    self:getFillUnitSupportedFillTypes(index)[redDiesel] = true
+                end
                 break
             end
         end

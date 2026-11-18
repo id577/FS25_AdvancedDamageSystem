@@ -1059,9 +1059,9 @@
         <text name="ads_ws_tip_fluid_states_note" text="Quando o nível e a qualidade pioram ao mesmo tempo, apenas uma recomendação é exibida. A troca tem prioridade — confira os dois indicadores na linha expandida."/>
         <text name="ads_ws_tip_motorOil_topUp" text="A falta de óleo prejudica a lubrificação do motor e aumenta o desgaste."/>
         <text name="ads_ws_tip_motorOil_replace" text="O óleo protege menos as peças do motor sob carga."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="A falta de óleo prejudica o funcionamento e a lubrificação do sistema hidráulico."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="A falta de óleo prejudica o funcionamento e a lubrificação do sistema hidráulico. Sem óleo, a hidráulica para de funcionar e a bomba quebra em poucos minutos."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="O óleo protege menos as peças do sistema hidráulico sob carga."/>
-        <text name="ads_ws_tip_hvlpOil_topUp" text="Pouco óleo deixa a hidráulica mais lenta e quente e danifica a bomba."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Pouco óleo deixa a hidráulica mais lenta e quente e danifica a bomba. Sem óleo, a hidráulica para de funcionar e a bomba quebra em poucos minutos."/>
         <text name="ads_ws_tip_hvlpOil_replace" text="Óleo desgastado protege pior a bomba, os cilindros e as válvulas."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="A falta de óleo prejudica a lubrificação da transmissão e aumenta o desgaste."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="O óleo protege menos as peças da transmissão sob carga."/>
@@ -1703,11 +1703,11 @@
         <text name="ads_drain_remaining" text="Restante após a drenagem: %s"/>
         <text name="ads_drain_nothing" text="Não há nada para drenar."/>
         <text name="ads_drain_not_applicable" text="Este veículo não tem esse sistema de fluido."/>
-        <text name="ads_drain_manual_instructions" text="Posicione a bandeja sob o bujão. Pegue a catraca na maleta, aponte para o bujão e inicie a drenagem. Use a pistola para bombear o resíduo para um tambor comprado. Para drenar por este menu, desative Drenagem manual de fluidos nas configurações de jogo."/>
+        <text name="ads_drain_manual_instructions" text="Posicione a bandeja sob o bujão. Pegue a catraca na maleta, aponte para o bujão e inicie a drenagem. Bombeie o resíduo do carrinho para um tambor comprado. Entregue o conteúdo da bandeja portátil à concessionária. Para drenar por este menu, desative Drenagem manual de fluidos nas configurações de jogo."/>
         <text name="ads_service_point_drain_oil" text="Drenar o óleo do motor"/>
         <text name="ads_drain_forecast_spill" text="Vai derramar no chão"/>
-        <text name="ads_drain_forecast_no_room" text="Pouco espaço no carrinho: %s livres de %s"/>
-        <text name="ads_drain_forecast_cart" text="Vai escoar para o carrinho"/>
+        <text name="ads_drain_forecast_no_room" text="Pouco espaço no recipiente: %s livres de %s"/>
+        <text name="ads_drain_forecast_cart" text="Vai escoar para o recipiente"/>
         <text name="ads_service_point_drain_coolant" text="Drenar o líquido de arrefecimento"/>
         <text name="ads_service_point_drain_utto" text="Drenar o UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Drenar o óleo da transmissão"/>
@@ -1772,11 +1772,11 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_title" text="Nível do óleo UTTO baixo"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_message" text="O nível do óleo de transmissão e hidráulico (UTTO) está caindo. Complete-o você mesmo ou na oficina antes que a falta se torne séria. Esse óleo lubrifica a transmissão e a redução final e aciona a hidráulica; em pouca quantidade, esses sistemas trabalham mais quentes e desgastam mais rápido.&#10;&#10;Você pode verificar o nível atual na janela de inspeção pré-operação: segure R enquanto olha para o veículo."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_title" text="Nível do óleo UTTO criticamente baixo"/>
-        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Resta muito pouco óleo de transmissão e hidráulico (UTTO). Não atrase o completado: a lubrificação insuficiente acelera o desgaste da transmissão e da redução final e prejudica a hidráulica. A transmissão também pode trabalhar mais quente sob carga.&#10;&#10;Verifique o nível na janela de inspeção pré-operação segurando R enquanto olha para o veículo. Você pode completar o óleo você mesmo ou na oficina."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Resta muito pouco óleo de transmissão e hidráulico (UTTO). Não atrase o completado: a lubrificação insuficiente acelera o desgaste da transmissão e da redução final e prejudica a hidráulica. A transmissão também pode trabalhar mais quente sob carga. Sem óleo, a hidráulica para de funcionar e a bomba quebra em poucos minutos.&#10;&#10;Verifique o nível na janela de inspeção pré-operação segurando R enquanto olha para o veículo. Você pode completar o óleo você mesmo ou na oficina."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="Qualidade do óleo UTTO em declínio"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="O óleo de transmissão e hidráulico (UTTO) está perdendo gradualmente suas propriedades protetoras. Agende a troca do óleo: conforme sua qualidade cai, ele protege menos a transmissão, a redução final e a hidráulica contra desgaste e superaquecimento.&#10;&#10;Você pode verificar a qualidade atual do óleo na janela de inspeção pré-operação: segure R enquanto olha para o veículo."/>
         <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Nível de óleo hidráulico criticamente baixo"/>
-        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Resta muito pouco óleo na hidráulica de trabalho separada (HVLP). Complete sem demora: a bomba aspira ar, a hidráulica fica lenta e esquenta, e a bomba e os cilindros se desgastam rápido. Use apenas óleo hidráulico — o UTTO vai na transmissão.&#10;&#10;Segure R olhando para o veículo para abrir a inspeção pré-operação."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Resta muito pouco óleo na hidráulica de trabalho separada (HVLP). Complete sem demora: a bomba aspira ar, a hidráulica fica lenta e esquenta, e a bomba e os cilindros se desgastam rápido. Use apenas óleo hidráulico — o UTTO vai na transmissão. Sem óleo, a hidráulica para de funcionar e a bomba quebra em poucos minutos.&#10;&#10;Segure R olhando para o veículo para abrir a inspeção pré-operação."/>
         <text name="ads_tutorial_hydraulic_oil_level_title" text="Nível de óleo hidráulico baixo"/>
         <text name="ads_tutorial_hydraulic_oil_level_message" text="O nível de óleo da hidráulica de trabalho separada (HVLP) está caindo. Complete você mesmo ou na oficina antes que a falta fique séria: com pouco óleo a hidráulica fica lenta, esquenta mais e se desgasta mais rápido.&#10;&#10;Segure R olhando para o veículo para abrir a inspeção pré-operação."/>
         <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Qualidade do óleo hidráulico criticamente baixa"/>
@@ -1870,6 +1870,7 @@
         <text name="ads_grease_box5_name" text="Cartuchos de graxa, caixa com 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartuchos para a pistola de graxa de alavanca. A pistola é carregada diretamente da caixa"/>
         <text name="ads_air_blower_name" text="Soprador de ar comprimido"/>
+        <text name="ads_drain_pan_name" text="Bandeja portátil de drenagem"/>
         <text name="ads_oil_drain_cart_name" text="Bandeja móvel para drenagem de fluidos"/>
         <text name="ads_oil_drain_cart_insert" text="Avançar a bandeja de drenagem" />
         <text name="ads_oil_drain_cart_retract" text="Recuar a bandeja e levantar a alça" />

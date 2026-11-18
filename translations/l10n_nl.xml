@@ -1059,9 +1059,9 @@
         <text name="ads_ws_tip_fluid_states_note" text="Als het peil en de kwaliteit tegelijk achteruitgaan, verschijnt er slechts één advies. Vervangen heeft voorrang — controleer beide waarden in de uitgeklapte rij."/>
         <text name="ads_ws_tip_motorOil_topUp" text="Te weinig olie vermindert de motorsmering en verhoogt de slijtage."/>
         <text name="ads_ws_tip_motorOil_replace" text="De olie beschermt motoronderdelen onder belasting minder goed."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="Te weinig olie belemmert de werking en smering van het hydraulische systeem."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Te weinig olie belemmert de werking en smering van het hydraulische systeem. Zonder olie werkt de hydrauliek niet meer en gaat de pomp binnen enkele minuten kapot."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="De olie beschermt hydraulische onderdelen onder belasting minder goed."/>
-        <text name="ads_ws_tip_hvlpOil_topUp" text="Te weinig olie maakt de werkhydrauliek trager en heter en beschadigt de pomp."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Te weinig olie maakt de werkhydrauliek trager en heter en beschadigt de pomp. Zonder olie werkt de hydrauliek niet meer en gaat de pomp binnen enkele minuten kapot."/>
         <text name="ads_ws_tip_hvlpOil_replace" text="Versleten olie beschermt pomp, cilinders en ventielen minder goed."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Te weinig olie vermindert de transmissiesmering en verhoogt de slijtage."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="De olie beschermt transmissieonderdelen onder belasting minder goed."/>
@@ -1703,7 +1703,7 @@
         <text name="ads_drain_remaining" text="Resterend na aftappen: %s"/>
         <text name="ads_drain_nothing" text="Er is niets om af te tappen."/>
         <text name="ads_drain_not_applicable" text="Dit voertuig heeft zo'n vloeistofsysteem niet."/>
-        <text name="ads_drain_manual_instructions" text="Zet de opvangbak onder de aftapplug. Pak de ratel uit de koffer, richt op de plug en start het aftappen. Pomp de vloeistof met het pistool in een gekocht vat. Schakel Vloeistoffen handmatig aftappen uit in de spelinstellingen om via dit menu af te tappen."/>
+        <text name="ads_drain_manual_instructions" text="Zet de opvangbak onder de aftapplug. Pak de ratel uit de koffer, richt op de plug en start het aftappen. Pomp de vloeistof uit de wagen in een gekocht vat. Lever de inhoud van de draagbare opvangbak in bij de dealer. Schakel Vloeistoffen handmatig aftappen uit in de spelinstellingen om via dit menu af te tappen."/>
         <text name="ads_service_point_drain_oil" text="Motorolie aftappen"/>
         <text name="ads_drain_forecast_spill" text="Loopt op de grond"/>
         <text name="ads_drain_forecast_no_room" text="Te weinig ruimte in de opvangbak: %s vrij van %s"/>
@@ -1772,11 +1772,11 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_title" text="UTTO-oliepeil is laag"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_message" text="Het peil van je transmissie- en hydraulische olie (UTTO) daalt. Vul zelf of bij een werkplaats bij voordat het tekort ernstig wordt. Deze olie smeert de transmissie en eindaandrijving en bedient de hydrauliek; te weinig olie laat deze systemen warmer lopen en sneller slijten.&#10;&#10;Je kunt het huidige peil controleren in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_title" text="UTTO-oliepeil is kritiek laag"/>
-        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Er is nog maar heel weinig transmissie- en hydraulische olie (UTTO) over. Stel bijvullen niet uit: onvoldoende smering versnelt de slijtage van transmissie en eindaandrijving en schaadt de hydrauliek. De transmissie kan onder belasting ook warmer lopen.&#10;&#10;Controleer het peil in het inspectievenster vóór gebruik door R ingedrukt te houden terwijl je naar het voertuig kijkt. Je kunt de olie zelf of bij een werkplaats bijvullen."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Er is nog maar heel weinig transmissie- en hydraulische olie (UTTO) over. Stel bijvullen niet uit: onvoldoende smering versnelt de slijtage van transmissie en eindaandrijving en schaadt de hydrauliek. De transmissie kan onder belasting ook warmer lopen. Zonder olie werkt de hydrauliek niet meer en gaat de pomp binnen enkele minuten kapot.&#10;&#10;Controleer het peil in het inspectievenster vóór gebruik door R ingedrukt te houden terwijl je naar het voertuig kijkt. Je kunt de olie zelf of bij een werkplaats bijvullen."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="Kwaliteit UTTO-olie neemt af"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Je transmissie- en hydraulische olie (UTTO) verliest geleidelijk haar beschermende eigenschappen. Plan een olieverversing: naarmate de kwaliteit afneemt, beschermt ze transmissie, eindaandrijving en hydrauliek minder goed tegen slijtage en oververhitting.&#10;&#10;Je kunt de huidige oliekwaliteit controleren in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Hydraulisch oliepeil kritiek laag"/>
-        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Er zit nog maar heel weinig olie in de aparte werkhydrauliek (HVLP). Vul direct bij: de pomp zuigt lucht, de hydrauliek wordt traag en heet en pomp en cilinders slijten snel. Gebruik alleen hydraulische olie — UTTO hoort in de transmissie.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Er zit nog maar heel weinig olie in de aparte werkhydrauliek (HVLP). Vul direct bij: de pomp zuigt lucht, de hydrauliek wordt traag en heet en pomp en cilinders slijten snel. Gebruik alleen hydraulische olie — UTTO hoort in de transmissie. Zonder olie werkt de hydrauliek niet meer en gaat de pomp binnen enkele minuten kapot.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
         <text name="ads_tutorial_hydraulic_oil_level_title" text="Hydraulisch oliepeil laag"/>
         <text name="ads_tutorial_hydraulic_oil_level_message" text="Het oliepeil van de aparte werkhydrauliek (HVLP) daalt. Vul zelf of in de werkplaats bij voordat het tekort ernstig wordt: met te weinig olie wordt de hydrauliek trager, heter en slijt ze sneller.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
         <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Kwaliteit hydraulische olie kritiek laag"/>
@@ -1870,6 +1870,7 @@
         <text name="ads_grease_box5_name" text="Vetpatronen, doos van 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 patronen voor de hendelvetspuit. De spuit wordt direct uit de doos gevuld"/>
         <text name="ads_air_blower_name" text="Luchtblazer"/>
+        <text name="ads_drain_pan_name" text="Draagbare opvangbak"/>
         <text name="ads_oil_drain_cart_name" text="Verrijdbare opvangbak voor vloeistoffen"/>
         <text name="ads_oil_drain_cart_insert" text="Opvangbak inschuiven" />
         <text name="ads_oil_drain_cart_retract" text="Bak uittrekken en handgreep optillen" />

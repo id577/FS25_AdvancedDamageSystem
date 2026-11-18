@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.12.1.0</version>
+    <version>0.12.1.1</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,7 +12,18 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.12.1.1:
+- ADS items now display the N/A brand in the shop.
+- The field service station can carry and dispense red diesel when The CMM Farmer's Red Diesel mod is active.
+- Fixed fluid stains left on moving parts of placeables, such as lift ramps and arms, floating in the air once the part moved. Stains now always settle on the stationary floor below.
+- Fixed the work hydraulics running without oil. Below 30% they weaken quickly; below 10% (UTTO or hydraulic oil, whichever feeds them) the pump delivers nothing: lifting stops and a load only lowers under its own weight. A pump running dry is destroyed within minutes. Workshop tips and tutorial hints now warn about it.
+- Fixed self-propelled machines (e.g. Fortschritt E 303) being unable to lift their own header: an estimated lift capacity now always fits an implement built for the machine.
+- Fixed steering pressure on rear-steered machines (combines, self-propelled mowers): the steered axle is now taken from the wheels, and a lowered header no longer loads it. Steering at standstill is lighter: 140 instead of 160 bar at rated axle load.
+- Fixed wheel loaders (e.g. Volvo LM 841/845) being unable to lift a full bucket: the boom capacity is now estimated by loader type (wheel loader, telehandler, skid steer), and the machine's own bucket full of standard material always lifts. Wheel loaders also get a stronger pump, so the boom moves faster.
+- Fixed loaders with a full bucket barely steering at standstill.
+
 Changelog 0.12.1.0:
+- Added a portable 20 L drain pan for used oil and coolant. Place it under a drain plug and hand the collected fluid over to the dealer.
 - Added a portable field service station with a 12-slot locker, tie-down points, tank displays and work lights. Integrated tools top up four fluids, refuel at 4 L/s, clean machinery and jump-start or charge batteries. Refill from barrels while seated, with a dispenser gun or at a fuel station.
 - Oils and coolant can be filled up to 25% above MAX before spilling. Oil foams above +5%, reducing lubrication and hurting engine, transmission or hydraulic performance, depending on the circuit. Excess coolant vents as the engine warms up. Use a ratchet to close the drain plug mid-drain and remove only the excess.
 - Administrators can correct vehicle model data from the bare-hand radial menu with the engine off. Changes apply to all vehicles of that model and persist in the savegame.
@@ -202,7 +213,18 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.12.1.1:
+- ADS-Gegenstände zeigen im Shop jetzt „N/A“ als Marke an.
+- Die Feldservicestation kann mit der Mod Red Diesel von The CMM Farmer roten Diesel aufnehmen und abgeben.
+- Behoben: Flüssigkeitsflecken auf beweglichen Teilen von Platzierbaren, etwa auf Rampen und Armen von Hebebühnen, schwebten in der Luft, sobald sich das Teil bewegte. Flecken landen jetzt immer auf dem festen Boden darunter.
+- Behoben: Die Arbeitshydraulik funktionierte ohne Öl. Unter 30 % wird sie schnell schwächer, unter 10 % (UTTO oder Hydrauliköl, je nach Kreislauf) fördert die Pumpe nichts mehr: Heben ist nicht möglich, eine Last senkt sich nur noch unter ihrem Eigengewicht. Eine trocken laufende Pumpe ist in wenigen Minuten zerstört. Werkstatthinweise und Tutorial warnen jetzt davor.
+- Behoben: Selbstfahrer (z. B. Fortschritt E 303) konnten ihr eigenes Schneidwerk nicht heben: Eine geschätzte Hubkraft reicht jetzt immer für ein Gerät, das für die Maschine gebaut ist.
+- Behoben: Lenkdruck bei Maschinen mit Hinterradlenkung (Mähdrescher, selbstfahrende Mäher): Die Lenkachse wird jetzt aus den Rädern bestimmt, ein abgesenktes Schneidwerk belastet sie nicht mehr. Lenken im Stand ist leichter: 140 statt 160 bar bei Nennachslast.
+- Behoben: Radlader (z. B. Volvo LM 841/845) konnten eine volle Schaufel nicht heben: Die Hubkraft des Auslegers wird jetzt nach Ladertyp geschätzt (Radlader, Teleskoplader, Kompaktlader), und die eigene Schaufel voll mit Standardmaterial hebt immer. Radlader erhalten außerdem eine stärkere Pumpe, der Ausleger bewegt sich schneller.
+- Behoben: Lader mit voller Schaufel ließen sich im Stand kaum lenken.
+
 Changelog 0.12.1.0:
+- Tragbare 20-l-Auffangwanne für Altöl und Kühlmittel hinzugefügt. Unter die Ablassschraube stellen und die aufgefangene Flüssigkeit dem Händler übergeben.
 - Transportable Feldservicestation mit 12 Schrankplätzen, Verzurrpunkten, Tankanzeigen und Arbeitslicht hinzugefügt. Mit den integrierten Werkzeugen vier Betriebsflüssigkeiten nachfüllen, Diesel mit 4 l/s tanken, Maschinen ausblasen und Batterien laden oder Starthilfe geben. Die Station lässt sich vom Fahrersitz aus Fässern, per Zapfpistole oder an der Tankstelle befüllen.
 - Öle und Kühlmittel lassen sich bis zu 25 % über MAX auffüllen, bevor sie überlaufen. Ab mehr als 5 % über MAX schäumt Öl, schmiert schlechter und beeinträchtigt je nach Kreislauf Motor, Getriebe oder Hydraulik. Überschüssiges Kühlmittel entweicht beim Warmlaufen. Mit der Ratsche lässt sich die Ablassschraube beim Ablassen wieder schließen, um gezielt den Überschuss abzulassen.
 - Administratoren können Fahrzeugdaten bei ausgeschaltetem Motor über das Radialmenü ohne Werkzeug korrigieren. Die Änderungen gelten für alle Fahrzeuge des Modells und werden gespeichert.
@@ -385,7 +407,18 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.12.1.1:
+- Les articles ADS affichent désormais la marque N/A dans le magasin.
+- La station de service peut stocker et distribuer du gazole rouge avec le mod Red Diesel de The CMM Farmer.
+- Correction : les taches de fluide laissées sur des pièces mobiles d'objets placés, comme les rampes et les bras d'un pont élévateur, flottaient dans l'air une fois la pièce déplacée. Les taches se posent désormais toujours sur le sol fixe en dessous.
+- Correction : l'hydraulique de travail fonctionnait sans huile. Sous 30 %, elle faiblit rapidement ; sous 10 % (UTTO ou huile hydraulique selon le circuit), la pompe ne débite plus rien : le relevage est impossible et une charge ne descend plus que sous son propre poids. Une pompe qui tourne à sec est détruite en quelques minutes. Les conseils d'atelier et le tutoriel en avertissent désormais.
+- Correction : les automotrices (p. ex. Fortschritt E 303) ne pouvaient pas lever leur propre coupe : une capacité de levage estimée suffit désormais toujours pour un outil conçu pour la machine.
+- Correction : pression de direction des machines à roues arrière directrices (moissonneuses, faucheuses automotrices) : l'essieu directeur est désormais déterminé par les roues, et une coupe abaissée ne le charge plus. Braquer à l'arrêt est plus léger : 140 au lieu de 160 bar à la charge nominale de l'essieu.
+- Correction : les chargeuses sur pneus (p. ex. Volvo LM 841/845) ne pouvaient pas lever un godet plein : la capacité du bras est désormais estimée selon le type de chargeuse (sur pneus, télescopique, compacte), et le godet propre plein de matériau standard se lève toujours. Les chargeuses sur pneus ont aussi une pompe plus puissante, le bras est plus rapide.
+- Correction : les chargeuses au godet plein ne braquaient presque pas à l'arrêt.
+
 Changelog 0.12.1.0:
+- Ajout d’un bac de vidange portable de 20 l pour l’huile usagée et le liquide de refroidissement. Placez-le sous le bouchon de vidange et remettez le liquide récupéré au concessionnaire.
 - Ajout d’une station de service transportable avec un casier de 12 places, des points d’arrimage, des afficheurs de niveau et un éclairage de travail. Ses outils permettent de faire l’appoint de quatre fluides, de ravitailler en gazole à 4 l/s, de nettoyer les machines et de démarrer ou recharger les batteries. La station se remplit depuis des fûts en restant au volant, au pistolet ou à la station-service.
 - Les huiles et le liquide de refroidissement peuvent être remplis jusqu’à 25 % au-dessus de MAX avant de déborder. Au-delà de +5 %, l’huile mousse, lubrifie moins bien et perturbe le moteur, la transmission ou l’hydraulique selon le circuit. L’excédent de liquide de refroidissement s’évacue à la chauffe. Une clé à cliquet permet de refermer le bouchon en cours de vidange pour retirer seulement l’excédent.
 - Les administrateurs peuvent corriger les données d’un modèle depuis le menu radial à mains nues, moteur coupé. Les changements s’appliquent à tous les véhicules du modèle et sont sauvegardés.
@@ -613,6 +646,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/canister/canister30HydraulicHand.xml"/>
         <storeItem xmlFilename="objects/canister/canister30CoolantHand.xml"/>
         <storeItem xmlFilename="objects/oilDrainCart/oilDrainCart.xml"/>
+        <storeItem xmlFilename="objects/drainPan/drainPan.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilDispenser.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilDispenser_placeable.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilGun.xml"/>
@@ -708,6 +742,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <specialization name="adsBarrelPallet" className="ADS_BarrelPallet" filename="scripts/items/ADS_BarrelPallet.lua"/>
         <specialization name="adsPushCart" className="ADS_PushCart" filename="scripts/items/ADS_PushCart.lua"/>
         <specialization name="adsOilDrainCart" className="ADS_OilDrainCart" filename="scripts/items/ADS_OilDrainCart.lua"/>
+        <specialization name="adsDrainPan" className="ADS_DrainPan" filename="scripts/items/ADS_DrainPan.lua"/>
         <specialization name="adsConsumablePack" className="ADS_ConsumablePack" filename="scripts/items/ADS_ConsumablePack.lua"/>
         <specialization name="adsGreaseBox" className="ADS_GreaseBox" filename="scripts/items/ADS_GreaseBox.lua"/>
         <specialization name="adsGreasePurchase" className="ADS_GreasePurchase" filename="scripts/items/ADS_GreasePurchase.lua"/>
@@ -747,6 +782,9 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <type name="adsPushableAirCompressor" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
             <specialization name="adsPushCart"/>
+        </type>
+        <type name="adsDrainPan" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="adsDrainPan"/>
         </type>
         <type name="adsPushableOilDrainCart" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>

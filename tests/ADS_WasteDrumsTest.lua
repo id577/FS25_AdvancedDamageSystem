@@ -131,4 +131,27 @@ local simpleQuote = F.getDeliveryQuote(pallet, {pallet})
 assert(F.deliverServer(pallet, nil, F.getQuoteSignature(simpleQuote), {pallet}) and balance == 8 and pallet.isDeleted,
     "simplified mode hands over the bought drums with their contents")
 
+
+dofile("scripts/items/ADS_DrainPan.lua")
+local pan = {
+    ["spec_ADS_TEST.adsDrainPan"] = {},
+    uniqueId = "pan", rootNode = {x = 0}, getOwnerFarmId = pallet.getOwnerFarmId,
+    getFillUnits = pallet.getFillUnits, getFillUnitFillLevel = pallet.getFillUnitFillLevel,
+    getFillUnitFillType = pallet.getFillUnitFillType, delete = pallet.delete,
+}
+function pan:addFillUnitFillLevel(farm, index, liters, fillType, tool)
+    assert(farm == 1 and index == 1 and fillType == oil and tool == ToolType.UNDEFINED)
+    units[index].fillLevel = units[index].fillLevel + liters
+    return liters
+end
+O.pallets = {[pan] = true}
+units[1], units[2] = {fillLevel = 20, fillType = oil}, nil
+assert(F.isPallet(pan) and not F.isPallet(pan, "oil"), "the portable pan is not an automatic waste drum")
+assert(F.getPalletAction(pan) == F.ACTION_DELIVER)
+local panQuote = F.getDeliveryQuote(pan, {pan})
+assert(panQuote.total == 2)
+assert(F.deliverServer(pan, nil, F.getQuoteSignature(panQuote), {pan}))
+assert(units[1].fillLevel == 0 and not pan.isDeleted and F.getPalletAction(pan) == nil,
+    "the dealer empties the pan and leaves it for reuse in either drain mode")
+
 print("ADS_WasteDrumsTest: PASS")

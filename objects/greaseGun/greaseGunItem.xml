@@ -21,7 +21,7 @@
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>
         <rotation>0</rotation>
-        <brand>LIZARD</brand>
+        <brand>NONE</brand>
         <category>adsVehicleMaintenance</category>
         <financeCategory>OTHER</financeCategory>
         <shopHeight>0.1</shopHeight>

@@ -27,8 +27,17 @@ end
 
 local floorProbe = {}
 
+--- A stain stays where it was put, so only a surface that never moves can hold
+--- it: the terrain or a static body. Kinematic parts (lift ramps and arms,
+--- animated platforms) are skipped and the fluid lands on the floor below.
+local function isFixedSurface(actorId)
+    if actorId == nil or actorId == 0 or actorId == g_terrainNode then return true end
+    if getRigidBodyType == nil or RigidBodyType == nil then return true end
+    return getRigidBodyType(actorId) == RigidBodyType.STATIC
+end
+
 function floorProbe:hit(actorId, x, y, z, distance, nx, ny, nz)
-    if distance > 0 and distance < self.distance and ny > 0.25 then
+    if distance > 0 and distance < self.distance and ny > 0.25 and isFixedSurface(actorId) then
         self.distance, self.y, self.nx, self.ny, self.nz, self.object = distance, y, nx, ny, nz, actorId
     end
     return true
