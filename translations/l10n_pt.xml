@@ -225,7 +225,7 @@
         <text name="ads_service_points_show" text="Mostrar pontos de interação sem ferramenta"/>
         <text name="ads_service_points_hide" text="Ocultar pontos de interação sem ferramenta"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Fechar notificação"/>
-        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Reabastecer a estação de serviço a partir dos bidões"/>
+        <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Reabastecer a estação de assistência a partir dos tambores"/>
         <text name="input_ADS_FULL_THROTTLE" text="Aceleração máxima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Ajustar limite do acelerador (roda do rato)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Sopro do radiador (manter)"/>
@@ -254,7 +254,7 @@
         <text name="ads_service_partners_status_granted" text="Permitido"/>
         <text name="ads_service_partners_status_none" text="Não permitido"/>
         <text name="ads_service_partners_count" text="Parceiros: %d"/>
-        <text name="ads_service_partners_hint" text="Um parceiro faz a manutenção dos teus veículos à mão, com as suas próprias ferramentas e peças. A permissão funciona apenas num sentido e pode ser retirada a qualquer momento."/>
+        <text name="ads_service_partners_hint" text="Um parceiro faz a manutenção dos seus veículos à mão, com as suas próprias ferramentas e peças. A permissão funciona apenas num sentido e pode ser retirada a qualquer momento."/>
         <text name="ads_service_partners_manager_only" text="Só o gestor da quinta pode alterar os parceiros."/>
         <text name="ads_own_setting_guest_service" text="Atender outras explorações"/>
         <text name="ads_own_guest_action" text="Abrir oficina para visitantes"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Recolher fluidos escoados"/>
         <text name="ads_usedFluids_tooltip" text="Controla a recolha automática de resíduos ao drenar pelo menu e durante a manutenção."/>
         <text name="ads_puddleFadeSpeed_label" text="Desaparecimento de manchas de fluidos"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez com que desaparecem as manchas de óleo e refrigerante no chão. A duração normal depende da superfície e corre em tempo de jogo: em betão e asfalto o óleo fica dias, em gravilha e relva horas, um campo trabalhado absorve-o numa hora. O refrigerante seca mais depressa. A última opção remove as manchas em cerca de 10 segundos."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez com que desaparecem as manchas de óleo e de líquido de refrigeração no chão. A duração normal depende da superfície e corre em tempo de jogo: em betão e asfalto o óleo fica dias, em gravilha e relva horas, um campo trabalhado absorve-o numa hora. O líquido de refrigeração seca mais depressa. A última opção remove as manchas em cerca de 10 segundos."/>
         <text name="ads_puddleFadeSpeed_instant" text="Quase instantâneo"/>
         <text name="ads_manualDrain_label" text="Drenagem manual de fluidos"/>
         <text name="ads_manualDrain_tooltip" text="Drene pelos bujões e reutilize os tambores comprados após a entrega. Quando desativado, a drenagem está disponível no menu e o concessionário leva os tambores comprados."/>
@@ -589,7 +589,7 @@
         <text name="ads_ws_detail_top_up_description" text="Repor o nível do fluido sem alterar a sua qualidade"/>
         <text name="ads_ws_detail_fluid_top_up_not_required" text="Há fluido suficiente. Não é necessário atestar."/>
         <text name="ads_ws_detail_self_service_manual_replacement" text="Autosserviço: efetue a substituição manualmente."/>
-        <text name="ads_ws_detail_self_service_use_wrench" text="Self-service: faça-o você mesmo com a chave de impacto."/>
+        <text name="ads_ws_detail_self_service_use_wrench" text="Por conta própria: faça-o pessoalmente com a chave de impacto."/>
         <text name="ads_ws_tip_fluid_quality" text="Mostra em que medida o fluido conserva as suas propriedades de trabalho. Envelhece e fica contaminado com a utilização; a carga e o sobreaquecimento aceleram a deterioração.&#10;As inspeções visual e padrão fornecem uma avaliação aproximada na barra. O diagnóstico completo mostra a percentagem exata."/>
         <text name="ads_ws_tip_fluid_level" text="Mostra a quantidade de fluido em relação à capacidade total do sistema. Qualquer inspeção, incluindo a visual, confirma o nível exato no momento da verificação. Ateste se o nível for insuficiente."/>
         <text name="ads_ws_tip_oil_quality_effect" text="A perda de qualidade reduz a proteção das peças sob carga."/>
@@ -1707,7 +1707,7 @@
         <text name="ads_drain_remaining" text="Restante após a drenagem: %s"/>
         <text name="ads_drain_nothing" text="Não há nada a drenar."/>
         <text name="ads_drain_not_applicable" text="Este veículo não tem esse sistema de fluidos."/>
-        <text name="ads_drain_manual_instructions" text="Coloque o tabuleiro sob o bujão. Retire a chave de roquete da mala, aponte para o bujão e inicie a drenagem. Bombeie o resíduo do carrinho para um tambor comprado. Entregue o conteúdo do tabuleiro portátil ao concessionário. Para drenar por este menu, desative Drenagem manual de fluidos nas definições de jogo."/>
+        <text name="ads_drain_manual_instructions" text="Coloque o tabuleiro móvel ou o tabuleiro portátil sob o bujão. Retire a chave de roquete da mala, aponte para o bujão e inicie a drenagem. Bombeie o resíduo do tabuleiro móvel para um tambor comprado. Entregue o conteúdo do tabuleiro portátil ao concessionário. Para drenar por este menu, desative Drenagem manual de fluidos nas definições de jogo."/>
         <text name="ads_service_point_drain_oil" text="Drenar o óleo do motor"/>
         <text name="ads_drain_forecast_spill" text="Vai derramar no chão"/>
         <text name="ads_drain_forecast_no_room" text="Pouco espaço no recipiente: %s livres de %s"/>
@@ -1721,7 +1721,8 @@
         <text name="ads_field_filter_remove" text="Desenroscar filtro"/>
         <text name="ads_field_filter_install" text="Instalar filtro"/>
         <text name="ads_field_filter_remove_first" text="Primeiro é necessário desmontar o filtro com o alicate para filtros"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Este filtro não serve para este veículo"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Este filtro não serve para este veículo"/>
+
         <text name="ads_field_filter_removed_nearby" text="O filtro foi removido e está ao seu lado"/>
         <text name="ads_engine_start_missing_filter" text="Não é possível ligar o motor. Falta: %s."/>
         <text name="ads_service_point_unavailable" text="Este ponto de manutenção já não está disponível."/>
@@ -1734,7 +1735,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador e entradas de ar obstruídos"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as entradas de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não consegue dissipar o calor com eficiência, e entradas de ar obstruídas podem restringir o fluxo de ar para o motor. Isto reduz a potência e aumenta o consumo de combustível.&#10;&#10;Pode limpá-los numa estação de lavagem ou com a pistola de sopro do compressor de ar da loja. A estação de serviço móvel também dispõe de uma pistola de ar.&#10;&#10;Pode verificar o estado do radiador e das entradas de ar através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as entradas de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não consegue dissipar o calor com eficiência, e entradas de ar obstruídas podem restringir o fluxo de ar para o motor. Isto reduz a potência e aumenta o consumo de combustível.&#10;&#10;Pode limpá-los numa estação de lavagem ou com a pistola de sopro do compressor de ar da loja. A estação móvel de assistência também dispõe de uma pistola de sopro.&#10;&#10;Pode verificar o estado do radiador e das entradas de ar através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificação necessária em breve"/>
         <text name="ads_tutorial_needs_lubrication_message" text="O seu %s vai precisar de lubrificação em breve.&#10;&#10;No ADS, o nível de lubrificação de vários componentes diminui ao longo do tempo, sobretudo quando o componente em questão é muito usado e com tempo chuvoso.&#10;&#10;Compre uma Pistola de graxa na loja e lubrifique a sua máquina regularmente.&#10;&#10;Pode verificar o nível de lubrificação através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificação urgente necessária"/>
@@ -2793,7 +2794,7 @@
         <text name="ads_vs_field_engine_electronicControl" text="Gestão eletrónica do motor"/>
         <text name="ads_vs_field_engine_fuelType" text="Combustível (fumo de escape)"/>
         <text name="ads_vs_field_cooling_thermostatType" text="Termóstato"/>
-        <text name="ads_vs_field_cooling_fanDrive" text="Acionamento do ventilador"/>
+        <text name="ads_vs_field_cooling_fanDrive" text="Acionamento da ventoinha"/>
         <text name="ads_vs_field_transmission_type" text="Tipo de transmissão"/>
         <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Eixo dianteiro motriz"/>
         <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hidráulica instalada"/>
