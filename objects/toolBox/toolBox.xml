@@ -112,6 +112,7 @@
     <tensionBeltObject>
         <meshNodes>
             <meshNode node="beltBody"/>
+            <meshNode node="beltHandle"/>
         </meshNodes>
     </tensionBeltObject>
 
@@ -128,6 +129,7 @@
         <i3dMapping id="lowerDrawerPivot" node="0&gt;4|13"/>
         <i3dMapping id="batteryTesterNode" node="0&gt;4|13|5"/>
         <i3dMapping id="interactionPoint" node="0&gt;3"/>
-        <i3dMapping id="beltBody" node="0&gt;"/>
+        <i3dMapping id="beltBody" node="0&gt;5|0|0"/>
+        <i3dMapping id="beltHandle" node="0&gt;5|0|1"/>
     </i3dMappings>
 </vehicle>

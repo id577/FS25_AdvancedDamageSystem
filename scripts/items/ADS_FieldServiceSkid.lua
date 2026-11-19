@@ -8,6 +8,7 @@
 -- matching filler using the same native fill units. The diesel tank uses the
 -- native fuel station flow and accepts one diesel type at a time, including
 -- RED_DIESEL when registered. The nozzle delivers the fuel in the tank.
+-- High or buried vehicle fillers get a reachable aim point from ADS_ServicePoints.
 -- Native spawned holders own all tethered tools. ADS supplies the aim points
 -- and validates transfers before invoking the native possession methods.
 -- The side switch toggles the session's work lights through a server request.
@@ -717,37 +718,60 @@ function M.getDieselTank(vehicle)
     if node ~= nil and node ~= 0 then return index, node, fillType end
 end
 
+-- Both the client and server validate the same aim point, independent of the tank node.
+local function getReachableDieselPosition(vehicle, player, offset)
+    if offset == nil or player == nil or player.rootNode == nil or player.rootNode == 0 then return end
+    local x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, offset)
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    local distance = MathUtil.vector3Length(px - x, py - y, pz - z)
+    if offset.exteriorSide ~= nil then
+        if not ADS_ServicePoints.isExteriorWithinReach(vehicle, offset, px, py, pz) then return end
+    elseif distance > ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_REACH then
+        return
+    end
+    return distance, x, y, z
+end
+
 function M.getDieselPoint(gun, aimOnly)
     local station, _, tank, diesel = M.getToolSupply(gun)
     if not diesel or tank == nil then return nil end
     local player = gun:getCarryingPlayer()
-    if player == nil or player.targeter == nil or player:getIsInVehicle() then return nil end
+    if player == nil or player.rootNode == nil or player.rootNode == 0
+        or player.targeter == nil or player:getIsInVehicle() then return nil end
     local limits = ADS_Config.FIELD_SERVICE_SKID
     local cache = dieselCandidates
     if cache.gun ~= gun or g_time >= (cache.nextScan or 0) then
         cache.gun, cache.nextScan = gun, g_time + limits.BARREL_SCAN_MS
         cache.vehicles = {}
+        local px, py, pz = getWorldTranslation(player.rootNode)
         for _, vehicle in pairs(g_currentMission.vehicleSystem.vehicles) do
             local _, node = M.getDieselTank(vehicle)
-            local distance = getDistanceToNode(player, node)
-            if distance ~= nil and distance <= limits.DIESEL_FILL_REACH
-                and g_currentMission.accessHandler:canPlayerAccess(vehicle, player) then
-                cache.vehicles[vehicle] = node
+            if node ~= nil then
+                local x, y, z = getWorldTranslation(node)
+                local nearby = MathUtil.vector3Length(px - x, py - y, pz - z) <= limits.DIESEL_FILL_REACH
+                -- Avoid resolving exterior geometry for the rest of the fleet.
+                if not nearby and vehicle.size ~= nil and vehicle.size.width ~= nil then
+                    local bodyDistance = ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz)
+                    nearby = bodyDistance ~= nil and bodyDistance <= limits.DIESEL_FILL_REACH
+                end
+                if nearby and g_currentMission.accessHandler:canPlayerAccess(vehicle, player) then
+                    cache.vehicles[vehicle] = ADS_ServicePoints.getFuelInteractionOffset(vehicle, node)
+                end
             end
         end
     end
     local fillType = station:getFillUnitFillType(tank)
     local best, bestScore
-    for vehicle, node in pairs(cache.vehicles) do
+    for vehicle, offset in pairs(cache.vehicles) do
         if not vehicle.isDeleted and not vehicle.isDeleting then
-            local distance, x, y, z = getDistanceToNode(player, node)
-            if distance ~= nil and distance <= limits.DIESEL_FILL_REACH then
-                local offset = getAimOffset(player, x, y, z)
-                local aimed = offset <= limits.DIESEL_FILL_AIM_RADIUS
-                local score = aimed and offset or limits.DIESEL_FILL_REACH + distance
+            local distance, x, y, z = getReachableDieselPosition(vehicle, player, offset)
+            if distance ~= nil then
+                local aimOffset = getAimOffset(player, x, y, z)
+                local aimed = aimOffset <= limits.DIESEL_FILL_AIM_RADIUS
+                local score = aimed and aimOffset or limits.DIESEL_FILL_REACH + distance
                 if (aimed or not aimOnly) and (bestScore == nil or score < bestScore) then
                     best, bestScore = {vehicle = vehicle, x = x, y = y, z = z, distance = distance,
-                        aimed = aimed, fillType = fillType}, score
+                        aimed = aimed, fillType = fillType, exterior = offset.exteriorSide ~= nil}, score
                 end
             end
         end
@@ -758,8 +782,8 @@ end
 function M.getDieselFillInfo(vehicle, player, fillType)
     local feedback = ADS_OilBarrels.GUN_FEEDBACK
     local index, node, requiredFuel = M.getDieselTank(vehicle)
-    local distance = getDistanceToNode(player, node)
-    if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_REACH or player:getIsInVehicle() then
+    local offset = node ~= nil and ADS_ServicePoints.getFuelInteractionOffset(vehicle, node) or nil
+    if getReachableDieselPosition(vehicle, player, offset) == nil or player:getIsInVehicle() then
         return nil, feedback.NO_VEHICLE
     end
     if not g_currentMission.accessHandler:canPlayerAccess(vehicle, player)

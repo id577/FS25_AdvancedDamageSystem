@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Ціна"/>
         <text name="ads_ingame_menu_section_other" text="Інша техніка"/>
         <text name="ads_ingame_menu_empty_other" text="Техніки без підтримки ADS не знайдено"/>
+        <text name="ads_ingame_menu_row_log" text="Журнал обслуговування"/>
+        <text name="ads_ingame_menu_row_exclude" text="Виключити з ADS"/>
+        <text name="ads_ingame_menu_row_include" text="Увімкнути в ADS"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Виключити %s з ADS? ADS перестане моделювати її знос і стан. Повернути техніку можна у вкладці «Інша техніка»."/>
         <text name="ads_ingame_menu_empty_active" text="Техніки ADS не знайдено"/>
         <text name="ads_ingame_menu_empty_service" text="Зараз немає техніки на обслуговуванні"/>
 

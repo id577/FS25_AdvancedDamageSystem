@@ -1,0 +1,137 @@
+-- Field service station requests travel client -> server. The engine decodes a
+-- received packet with eventClass.emptyNew() and then eventClass:readStream();
+-- a class without emptyNew makes Server.lua:540 fail (issue #273).
+
+local function assertEqual(actual, expected, message)
+    if actual ~= expected then
+        error(string.format("%s: expected %s, got %s", message, tostring(expected), tostring(actual)), 2)
+    end
+end
+
+-- Engine stand-ins: classes, events and the event registry.
+function Class(members, baseClass)
+    members = members or {}
+    local mt = {__index = members}
+    if baseClass ~= nil then setmetatable(members, {__index = baseClass}) end
+    return mt
+end
+
+Event = {}
+function Event.new(mt)
+    return setmetatable({}, mt)
+end
+
+local registry = {}
+function InitEventClass(class, name)
+    assertEqual(registry[name], nil, name .. " registered once")
+    registry[name] = class
+    class.eventName = name
+end
+
+-- A token stream shared by writer and reader.
+local stream, cursor = {}, 1
+local function resetStream(tokens)
+    stream, cursor = tokens or {}, 1
+end
+local function push(value) stream[#stream + 1] = value end
+local function pop()
+    local value = stream[cursor]
+    cursor = cursor + 1
+    return value
+end
+function streamWriteUIntN(_, value, bits)
+    assert(value >= 0 and value < 2 ^ bits, "value fits in " .. bits .. " bits")
+    push(value)
+end
+function streamReadUIntN() return pop() end
+function streamWriteBool(_, value) push(value == true) return value == true end
+function streamReadBool() return pop() end
+
+local objects, nextId = {}, 1
+NetworkUtil = {}
+function NetworkUtil.writeNodeObject(_, object)
+    if object.networkId == nil then
+        object.networkId, nextId = nextId, nextId + 1
+        objects[object.networkId] = object
+    end
+    push(object.networkId)
+end
+function NetworkUtil.readNodeObject() return objects[pop()] end
+
+local serverConnection = {getIsServer = function() return true end}
+local clientConnection = {getIsServer = function() return false end}
+local remotePlayer = {name = "remote"}
+
+local sent = {}
+g_client = {getServerConnection = function()
+    return {sendEvent = function(_, event) sent[#sent + 1] = event end}
+end}
+g_currentMission = {connectionsToPlayer = {[clientConnection] = remotePlayer}}
+
+local calls = {}
+ADS_FieldServiceSkid = {
+    transferHolderTool = function(...) calls[#calls + 1] = {"holder", ...} end,
+    fillFromBarrel = function(...) calls[#calls + 1] = {"fill", ...} end,
+    setWorkLightsServer = function(...) calls[#calls + 1] = {"lights", ...} end,
+}
+
+dofile("scripts/events/ADS_FieldServiceSkidEvent.lua")
+
+local classes = {
+    "ADS_FieldServiceSkidFillEvent", "ADS_FieldServiceSkidHolderEvent", "ADS_FieldServiceSkidLightsEvent",
+}
+for _, name in ipairs(classes) do
+    local class = registry[name]
+    assert(class ~= nil, name .. " is registered")
+    assertEqual(type(class.emptyNew), "function", name .. " has emptyNew")
+    local event = class.emptyNew()
+    assertEqual(getmetatable(event).__index, class, name .. ".emptyNew builds its own class")
+end
+
+local function synced(object)
+    object.getIsSynchronized = function() return true end
+    return object
+end
+
+-- What Server.lua does with a received packet.
+local function deliverToServer(event)
+    resetStream()
+    event:writeStream(1, serverConnection)
+    resetStream(stream)
+    local decoded = registry[event.eventName].emptyNew()
+    decoded:readStream(1, clientConnection)
+    assertEqual(cursor, #stream + 1, event.eventName .. " reads every written token")
+end
+
+local station = synced({})
+local pallet = synced({})
+
+ADS_FieldServiceSkidHolderEvent.sendRequest(station, 7, true)
+ADS_FieldServiceSkidHolderEvent.sendRequest(station, 1, false)
+ADS_FieldServiceSkidFillEvent.sendRequest(station, 4, pallet)
+ADS_FieldServiceSkidLightsEvent.sendRequest(station, true)
+assertEqual(#sent, 4, "each request is sent to the server")
+for _, event in ipairs(sent) do deliverToServer(event) end
+
+local expected = {
+    {"holder", station, remotePlayer, 7, true},
+    {"holder", station, remotePlayer, 1, false},
+    {"fill", station, remotePlayer, 4, pallet},
+    {"lights", station, remotePlayer, true},
+}
+assertEqual(#calls, #expected, "server handled every request")
+for i, call in ipairs(expected) do
+    for j, value in ipairs(call) do
+        assertEqual(calls[i][j], value, string.format("request %d argument %d", i, j))
+    end
+end
+
+-- A packet arriving on a client is ignored: these are client -> server requests.
+calls = {}
+resetStream()
+sent[1]:writeStream(1, clientConnection)
+resetStream(stream)
+registry[sent[1].eventName].emptyNew():readStream(1, serverConnection)
+assertEqual(#calls, 0, "client ignores a request packet")
+
+print("ADS_FieldServiceSkidEventTest passed")

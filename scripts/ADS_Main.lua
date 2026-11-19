@@ -1101,6 +1101,7 @@ function M:update(dt)
         ADS_FieldFilters.updateClient()
     end
     if g_server ~= nil then ADS_FieldFilters.updateServer() end
+    if g_server ~= nil then ADS_Canisters.updateGroundRescueServer(dt) end
 
     if not g_currentMission:getIsServer() or self.numVehicles == 0 then
         self.previousKey = nil

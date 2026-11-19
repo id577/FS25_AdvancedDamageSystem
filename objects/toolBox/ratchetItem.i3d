@@ -11,6 +11,7 @@
     <File fileId="103" filename="$data/shared/default_normal.dds"/>
     <File fileId="104" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="12" filename="../../images/textures/toolBox/filterPliers_grain_normal.dds"/>
+    <File fileId="105" filename="ratchetItemBeltHulls.i3d"/>
   </Files>
 
 
@@ -45,7 +46,7 @@
   </Shapes>
 
   <Scene>
-    <Shape name="ratchetItem" shapeId="17" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
+    <Shape name="ratchetItem" shapeId="17" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
       <TransformGroup name="visual" translation="0.0035 0.0335 0" nodeId="2">
         <TransformGroup name="drainPivot" translation="-0.1085 0.0087 0" nodeId="1000">
           <TransformGroup name="ratchetBody" translation="0.1085 -0.0087 0" nodeId="1001">
@@ -68,6 +69,8 @@
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="ratchetItemBeltHulls" referenceId="105" referenceRuntimeLoaded="true" nodeId="1018"/>
     </Shape>
   </Scene>
 

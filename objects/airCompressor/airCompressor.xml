@@ -176,6 +176,17 @@
             <spawnedHandToolFilename>objects/airCompressor/compressorAirBlower.xml</spawnedHandToolFilename>
         </handToolHolder>
     </handToolHolders>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBody" />
+            <meshNode node="beltWheelLeft" />
+            <meshNode node="beltWheelRight" />
+            <meshNode node="beltCasterLeft" />
+            <meshNode node="beltCasterRight" />
+            <meshNode node="beltGunDock" />
+            <meshNode node="beltHose" />
+        </meshNodes>
+    </tensionBeltObject>
     <i3dMappings>
         <i3dMapping id="cameraRaycastNode1" node="0&gt;1|0" />
         <i3dMapping id="cameraRaycastNode2" node="0&gt;1|1" />
@@ -204,5 +215,12 @@
         <i3dMapping id="casterWheelR" node="0&gt;7|2|0" />
         <i3dMapping id="casterSteerL" node="0&gt;7|3" />
         <i3dMapping id="casterWheelL" node="0&gt;7|3|0" />
+        <i3dMapping id="beltBody" node="0&gt;8|0|0" />
+        <i3dMapping id="beltWheelLeft" node="0&gt;8|0|1" />
+        <i3dMapping id="beltWheelRight" node="0&gt;8|0|2" />
+        <i3dMapping id="beltCasterLeft" node="0&gt;8|0|3" />
+        <i3dMapping id="beltCasterRight" node="0&gt;8|0|4" />
+        <i3dMapping id="beltGunDock" node="0&gt;8|0|5" />
+        <i3dMapping id="beltHose" node="0&gt;8|0|6" />
     </i3dMappings>
 </vehicle>

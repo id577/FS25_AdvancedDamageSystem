@@ -8,6 +8,7 @@
         <File fileId="21" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
         <File fileId="22" filename="$data/shared/default_normal.dds"/>
         <File fileId="23" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+        <File fileId="24" filename="airCompressorBeltHulls.i3d"/>
     </Files>
     <Materials>
         <Material name="acCollision" materialId="5" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
@@ -102,6 +103,8 @@
                     <Shape name="casterForkL" shapeId="1" clipDistance="180" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="1,3" />
                 </TransformGroup>
             </TransformGroup>
+            <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+            <ReferenceNode name="airCompressorBeltHulls" referenceId="24" referenceRuntimeLoaded="true" nodeId="36"/>
         </Shape>
     </Scene>
 </i3D>

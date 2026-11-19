@@ -12,6 +12,8 @@
     <File fileId="32" filename="$data/shared/default_normal.dds"/>
     <File fileId="33" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
     <File fileId="34" filename="oilSurface.i3d"/>
+    <File fileId="35" filename="oilDrainCartBeltHulls.i3d"/>
+    <File fileId="36" filename="oilDrainCartHandleBeltHulls.i3d"/>
   </Files>
 
 
@@ -114,6 +116,8 @@
           <TransformGroup name="gunProbe" translation="-0.213 0.423 -0.151" rotation="-75 0 -180" scale="0.046 0.094 0.248" nodeId="75"/>
         </TransformGroup>
         <TransformGroup name="cameraRaycastNode2" translation="0 0.70779 -0.22449" nodeId="76"/>
+        <!-- Handle box outlines (fold with the handle) for tension belts; the detailed meshes are not CPU meshes. -->
+        <ReferenceNode name="oilDrainCartHandleBeltHulls" referenceId="36" referenceRuntimeLoaded="true" nodeId="106"/>
       </TransformGroup>
       <TransformGroup name="foldHose" translation="0 0.258 -0.65" nodeId="77">
         <Shape name="stowedHoseUpper" shapeId="13" clipDistance="180" nodeId="78" castsShadows="true" receiveShadows="true" materialIds="7"/>
@@ -151,6 +155,8 @@
       <TransformGroup name="oilLevel" translation="0 0.111 0" visibility="false" nodeId="103">
         <ReferenceNode name="oilSurface" referenceId="34" referenceRuntimeLoaded="true" nodeId="104"/>
       </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="oilDrainCartBeltHulls" referenceId="35" referenceRuntimeLoaded="true" nodeId="105"/>
     </Shape>
   </Scene>
 

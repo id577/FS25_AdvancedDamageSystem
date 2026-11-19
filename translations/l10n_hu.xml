@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Költség"/>
         <text name="ads_ingame_menu_section_other" text="Egyéb járművek"/>
         <text name="ads_ingame_menu_empty_other" text="Nincs elérhető nem ADS jármű"/>
+        <text name="ads_ingame_menu_row_log" text="Karbantartási napló"/>
+        <text name="ads_ingame_menu_row_exclude" text="Kizárás az ADS-ből"/>
+        <text name="ads_ingame_menu_row_include" text="Felvétel az ADS-be"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Kizárod a(z) %s járművet az ADS-ből? Az ADS nem szimulálja tovább a kopását és állapotát. Az Egyéb járművek alatt újra felveheted."/>
         <text name="ads_ingame_menu_empty_active" text="Nincs elérhető ADS jármű"/>
         <text name="ads_ingame_menu_empty_service" text="Jelenleg nincs jármű szervizben"/>
 

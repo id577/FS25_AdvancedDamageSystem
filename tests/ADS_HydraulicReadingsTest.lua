@@ -124,11 +124,14 @@ roundTrip()
 local clientTemp, clientFlow, clientPressure = H.getReadings(client)
 assert(clientTemp == 55 and clientFlow == flow and clientPressure == pressure,
     "remote client gets the same readings without running physics")
+assert(H.getDemandReading(server) ~= nil and H.getDemandReading(client) == H.getDemandReading(server),
+    "the demanded flow reaches remote clients")
 server.motorStarted = false
 H.update(server, 200)
 roundTrip()
 local _, stoppedFlow, stoppedPressure = H.getReadings(client)
 assert(stoppedFlow == 0 and stoppedPressure == 0, "engine off clears live flow and supply pressure")
+assert(H.getDemandReading(client) == 0, "engine off clears the demand reading")
 assert(dirty > lastDirty, "stopping the pump synchronizes zero readings")
 server.spec_AdvancedDamageSystem.hydraulicReadings = {flow = 65535, pressure = 65535,
     flowWarning = true, pressureWarning = true}

@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Cena"/>
         <text name="ads_ingame_menu_section_other" text="Ostatní vozidla"/>
         <text name="ads_ingame_menu_empty_other" text="Nejsou k dispozici žádná vozidla bez ADS"/>
+        <text name="ads_ingame_menu_row_log" text="Servisní deník"/>
+        <text name="ads_ingame_menu_row_exclude" text="Vyřadit z ADS"/>
+        <text name="ads_ingame_menu_row_include" text="Zařadit do ADS"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Vyřadit %s z ADS? ADS přestane simulovat jeho opotřebení a stav. Znovu ho můžete zařadit v části Ostatní vozidla."/>
         <text name="ads_ingame_menu_empty_active" text="Nejsou k dispozici žádná ADS vozidla"/>
         <text name="ads_ingame_menu_empty_service" text="V servisu aktuálně nejsou žádná vozidla"/>
 

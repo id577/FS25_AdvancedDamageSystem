@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Cost"/>
         <text name="ads_ingame_menu_section_other" text="Other Vehicles"/>
         <text name="ads_ingame_menu_empty_other" text="No non-ADS vehicles available"/>
+        <text name="ads_ingame_menu_row_log" text="Maintenance log"/>
+        <text name="ads_ingame_menu_row_exclude" text="Exclude from ADS"/>
+        <text name="ads_ingame_menu_row_include" text="Include in ADS"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Exclude %s from ADS? ADS will stop simulating its wear and condition. You can include it again under Other Vehicles."/>
         <text name="ads_ingame_menu_empty_active" text="No ADS vehicles available"/>
         <text name="ads_ingame_menu_empty_service" text="No vehicles are currently in service"/>
 

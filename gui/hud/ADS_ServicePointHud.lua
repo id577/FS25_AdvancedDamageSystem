@@ -607,6 +607,10 @@ local function getLookObject(player, distance)
 end
 
 function probe:hit(actor)
+    if self.vehicle == nil then
+        self.blocked = true
+        return false
+    end
     local node = actor
     while node ~= nil and node ~= 0 do
         if node == self.vehicle.rootNode or g_currentMission:getNodeObject(node) == self.vehicle then
@@ -623,11 +627,11 @@ function probe:hit(actor)
     return false
 end
 
-local function isOccluded(vehicle, cx, cy, cz, x, y, z)
+local function isOccluded(vehicle, cx, cy, cz, x, y, z, exterior)
     local dx, dy, dz = x - cx, y - cy, z - cz
     local length = math.sqrt(dx * dx + dy * dy + dz * dz)
     if length < 0.01 then return false end
-    probe.vehicle, probe.blocked = vehicle, false
+    probe.vehicle, probe.blocked = not exterior and vehicle or nil, false
     raycastAll(cx, cy, cz, dx / length, dy / length, dz / length, length, "hit", probe, getSolidMask(), false, true)
     probe.vehicle = nil
     return probe.blocked
@@ -672,8 +676,7 @@ local function getPointOffset(target, key)
         if key == "inspection" then return ADS_ServicePoints.getInspectionOffset(target) end
         -- Wrench filters are inspection points too, placed where the filter pliers work.
         if points[key].wrenchFilter then
-            local marker = ADS_ServicePoints.getFilterOffset(target, key)
-            return marker, marker
+            return ADS_ServicePoints.getFilterInteractionOffset(target, key)
         end
         if points[key].inspectionPoint then return ADS_ServicePoints.getInspectionPointOffset(target, key) end
         if points[key].finding then return ADS_ServicePoints.getFindingOffset(target, points[key].componentId) end
@@ -683,14 +686,13 @@ local function getPointOffset(target, key)
     if usingPart then return ADS_Canisters.getInstallPointOffset(target, key, serviceTool) end
     if usingGrease then return ADS_ServicePoints.getLubricationPointOffset(target, key) end
     if airGun.using then return ADS_ServicePoints.getAirSupplyOffset(target) end
-    if usingRatchet then return ADS_ServicePoints.getMarkerOffset(target, key) end
-    if pourFluidKey ~= nil then return ADS_ServicePoints.getFluidAccessOffset(target, key) end
+    if usingRatchet then return ADS_ServicePoints.getDrainInteractionOffset(target, key) end
+    if pourFluidKey ~= nil then return ADS_ServicePoints.getInspectionFluidOffset(target, key) end
     local marker, reach = ADS_FieldFilters.getPointOffset(target, key, serviceTool)
     -- Pliers also show a removed filter, as an empty slot; its block key keeps it from being worked.
     if marker == nil and ADS_FieldFilters.isRemovalTool(serviceTool)
         and not ADS_Consumables.isConsumableInstalled(target, key) then
-        marker = ADS_ServicePoints.getFilterOffset(target, key)
-        return marker, marker
+        return ADS_ServicePoints.getFilterInteractionOffset(target, key)
     end
     return marker, reach
 end
@@ -757,7 +759,7 @@ local function getVisibleAnchorAim(target, player, camera, px, py, pz, bestAim)
                 local aim = ((0.5 - sx) * g_screenAspectRatio)^2 + (0.5 - sy)^2
                 if aim < bestAim then
                     local cx, cy, cz = getWorldTranslation(camera)
-                    if not isOccluded(target, cx, cy, cz, x, y, z) then
+                    if not isOccluded(target, cx, cy, cz, x, y, z, offset.exteriorSide ~= nil) then
                         match, bestAim = aim, aim
                     end
                 end
@@ -1102,25 +1104,23 @@ function wrench.playReveal(target)
     playMenuSound(reveal.sound)
 end
 
--- The aimed zone unfolds its sectors and stays focused while the cursor is over them.
+-- The open wheel takes priority over other zone markers within its outer edge.
 function wrench.updateSections()
     wrench.section = nil
     if wrench.component ~= nil and wrench.updateRepairMenu() then return end
-    local point = (focus ~= nil and focus.zone) and focus or wrench.zonePoint
-    if point == nil or not point.visible or vehicle == nil or vehicle ~= manualInspectionVehicle then
-        wrench.zonePoint = nil
-        return
+    local openPoint = wrench.zonePoint
+    if openPoint ~= nil and openPoint.visible and not openPoint.exteriorOutOfReach and openPoint ~= focus then
+        local dx, dy = getCaseAim(openPoint.x, openPoint.y)
+        if dx * dx + dy * dy <= (CASE_WHEEL_DIAMETER * CASE_SECTOR_OUTER)^2 then
+            focus = openPoint
+        end
     end
+
+    local point = focus ~= nil and focus.zone and focus or nil
+    wrench.zonePoint = point
+    if point == nil then return end
     local dx, dy = getCaseAim(point.x, point.y)
     local radius = math.sqrt(dx * dx + dy * dy)
-    if focus ~= point then
-        if radius > CASE_WHEEL_DIAMETER * CASE_SECTOR_OUTER then
-            wrench.zonePoint = nil
-            return
-        end
-        focus = point
-    end
-    wrench.zonePoint = point
     local count = #point.sections
     if count >= 1 and count <= 16 then
         wrench.section = getWheelChoice(dx, dy, radius, CASE_WHEEL_DIAMETER, count)
@@ -1133,7 +1133,7 @@ end
 function wrench.updateRepairMenu()
     local menu = wrench.component
     local point = menu.point
-    if not point.visible or vehicle == nil or vehicle ~= manualInspectionVehicle or not wrench.repair
+    if not point.visible or point.exteriorOutOfReach or vehicle == nil or vehicle ~= manualInspectionVehicle or not wrench.repair
         or ADS_PlayerWorkshop.isLocalWorking() then
         wrench.component = nil
         return false
@@ -1650,6 +1650,7 @@ end
 local function projectPoint(point, camera, px, py, pz)
     local config = ADS_Config.SERVICE_POINTS
     point.visible = false
+    point.exteriorOutOfReach = false
     local offset = point.offset
     if vehicle == nil or vehicle.isDeleted or offset == nil then return end
     local sx, sy, distance, x, y, z = projectAnchor(vehicle, offset, camera, px, py, pz, point.key == "inspection")
@@ -1657,9 +1658,10 @@ local function projectPoint(point, camera, px, py, pz)
 
     local aimX, aimY = (0.5 - sx) * g_screenAspectRatio, 0.5 - sy
     local aim = aimX^2 + aimY^2
+    local exterior = offset.exteriorSide ~= nil
     if g_time >= point.nextProbe then
         local cx, cy, cz = getWorldTranslation(camera)
-        point.occluded = isOccluded(vehicle, cx, cy, cz, x, y, z)
+        point.occluded = isOccluded(vehicle, cx, cy, cz, x, y, z, exterior)
         point.nextProbe = g_time + config.OCCLUSION_INTERVAL_MS
     end
     if point.occluded then return end
@@ -1668,7 +1670,11 @@ local function projectPoint(point, camera, px, py, pz)
     point.x, point.y, point.fade = sx, sy, fade
     point.visible = true
     point.distance = distance
+    if exterior and (point == wrench.zonePoint or aim <= config.AIM_RADIUS^2) then
+        point.exteriorOutOfReach = not ADS_ServicePoints.isDrainWithinReach(vehicle, point.drainOffset or offset, px, py, pz)
+    end
     if aim > config.AIM_RADIUS^2 then return end
+    if exterior then return not point.exteriorOutOfReach and aim or nil end
     if pourFluidKey ~= nil then
         if distance <= config.FLUID_ACCESS.POUR_DISTANCE then return aim end
     elseif serviceTool == nil then
@@ -1698,7 +1704,7 @@ function M.getSkidGunPoint(handTool, aimOnly)
     if skidGunProbe.target ~= target or skidGunProbe.fillType ~= point.fillType
         or g_time >= (skidGunProbe.nextProbe or 0) then
         local cx, cy, cz = getWorldTranslation(camera)
-        skidGunProbe.occluded = isOccluded(target, cx, cy, cz, point.x, point.y, point.z)
+        skidGunProbe.occluded = isOccluded(target, cx, cy, cz, point.x, point.y, point.z, point.exterior)
         skidGunProbe.target, skidGunProbe.fillType = target, point.fillType
         skidGunProbe.nextProbe = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
     end

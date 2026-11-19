@@ -30,4 +30,16 @@
             <component centerOfMass="0 0.035 0" solverIterationCount="10" mass="12"/>
         </components>
     </base>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltCoils"/>
+            <meshNode node="beltClamps"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="beltCoils" node="0&gt;3|0|0"/>
+        <i3dMapping id="beltClamps" node="0&gt;3|0|1"/>
+    </i3dMappings>
 </vehicle>

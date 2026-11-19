@@ -631,6 +631,15 @@ function AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle)
     return AdvancedDamageSystem.getVehicleCapability(vehicle, "isExcludedByDefault")
 end
 
+-- A vehicle excluded by default stays excluded unless it is a used-vehicle (UEY) item;
+-- the player flag cannot change it.
+function AdvancedDamageSystem.getIsExclusionLockedByDefault(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle)
+        and spec.UEYItem ~= true
+        and ADS_UsedVehicles.getUEYItem(vehicle) == nil
+end
+
 function AdvancedDamageSystem:getIsADSExcluded()
     local capabilities = AdvancedDamageSystem.getVehicleCapabilities(self)
     return capabilities == nil or capabilities.isADSExcluded == true
@@ -734,9 +743,7 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
         return false, "unsupported"
     end
 
-    if AdvancedDamageSystem.getIsVehicleExcludedByDefault(self)
-            and spec.UEYItem ~= true
-            and ADS_UsedVehicles.getUEYItem(self) == nil then
+    if AdvancedDamageSystem.getIsExclusionLockedByDefault(self) then
         return false, "default"
     end
 

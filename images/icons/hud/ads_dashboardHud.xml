@@ -19,6 +19,5 @@
       <slice id="hydraulicTemperature" uvs="320px 896px 72px 72px" />
       <slice id="hydraulicFlow" uvs="400px 896px 72px 72px" />
       <slice id="hydraulicPressure" uvs="480px 896px 72px 72px" />
-      <slice id="readingRing" uvs="576px 896px 32px 32px" />
    </slices>
 </texture>

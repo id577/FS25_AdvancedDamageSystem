@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.12.1.1</version>
+    <version>0.12.1.2</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,16 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.12.1.2:
+- Deep service points and high diesel fillers, including the one on the Axial-Flow 7160, can be reached from beside the vehicle.
+- During impact wrench inspections, an open component wheel keeps focus when another zone marker lies beneath it.
+- The reel of grain headers now runs on the combine's hydraulics: a turned-on header loads the pump according to its width. Corn headers have no reel; draper belts run from the header's own pump by default.
+- Installing a spin-on filter: the filter first moves quickly forward onto the thread, then screws on in the correct direction.
+- The ADS menu rows have small buttons: open the vehicle's maintenance log and exclude it from ADS; in Other Vehicles a button includes an excluded vehicle again. Admins and the farm manager can use them.
+- Simplified tension-belt hulls for the FS-30 and AJ-10 HC jacks, the AC-100 compressor, the drain pan, the air gun, impact wrench, ratchet, filter pliers, battery tester, the 65 l oil drain cart, the FieldService 620 tool case and the jumper cables: belts now wrap these items by their shape instead of cutting through them or missing them. The drain cart's handle hull folds with the handle.
+- The hydraulic flow and pressure rings on the dashboard are larger and thinner. The flow ring has no icon: it shows the requested flow in the centre and marks it on the scale; the ring is green while the pump covers the demand, orange when the demand exceeds the flow and red, with its cell lit, when it exceeds the pump's maximum. The pressure ring turns orange above 85% and red, with its cell lit, at the relief pressure. Flow, demand and pressure readings are smoothed on screen.
+- Filter pliers, ratchet and impact wrench no longer fall through the ground when dropped or thrown. A tool, canister or part that still ends up below the terrain is put back on the surface.
 
 Changelog 0.12.1.1:
 - ADS items now display the N/A brand in the shop.
@@ -213,6 +223,16 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.12.1.2:
+- Tief liegende Wartungspunkte und hoch liegende Dieseleinfüllstutzen sind von der Fahrzeugseite aus erreichbar, auch der Einfüllstutzen am Axial-Flow 7160.
+- Bei der Inspektion mit dem Schlagschrauber behält das geöffnete Radialmenü der Bauteile den Fokus, wenn darunter die Markierung einer anderen Zone liegt.
+- Die Haspel von Getreideschneidwerken läuft jetzt über die Hydraulik des Mähdreschers: Ein eingeschaltetes Schneidwerk belastet die Pumpe je nach Breite. Maispflücker haben keine Haspel; die Bänder von Bandschneidwerken laufen standardmäßig über die eigene Pumpe des Schneidwerks.
+- Einbau eines Anschraubfilters: Der Filter wird zuerst zügig auf das Gewinde geschoben und dann in der richtigen Richtung aufgeschraubt.
+- Die Zeilen im ADS-Menü haben kleine Schaltflächen: Wartungsprotokoll des Fahrzeugs öffnen und es aus ADS ausschließen; unter Andere Fahrzeuge nimmt eine Schaltfläche ein ausgeschlossenes Fahrzeug wieder auf. Verfügbar für Administratoren und den Betriebsleiter.
+- Vereinfachte Spanngurt-Hüllen für die Wagenheber FS-30 und AJ-10 HC, den Kompressor AC-100, die Ölauffangwanne, die Druckluftpistole, den Schlagschrauber, die Ratsche, die Filterzange, den Batterietester, den 65-l-Ölablasswagen, den Werkzeugkoffer FieldService 620 und die Starthilfekabel: Gurte legen sich jetzt an die Form dieser Gegenstände, statt sie zu durchschneiden oder zu verfehlen. Die Hülle des Griffs am Ablasswagen klappt mit dem Griff mit.
+- Die Ringe für Hydraulikfluss und -druck im Armaturenbrett sind größer und schmaler. Der Flussring hat kein Symbol: In der Mitte steht der angeforderte Durchfluss, eine Markierung zeigt ihn auf der Skala; der Ring ist grün, solange die Pumpe den Bedarf deckt, orange, wenn der Bedarf den Durchfluss übersteigt, und rot mit beleuchtetem Feld, wenn er das Pumpenmaximum übersteigt. Der Druckring wird über 85 % orange und beim Ansprechdruck des Überdruckventils rot mit beleuchtetem Feld. Fluss, Bedarf und Druck werden auf dem Bildschirm geglättet angezeigt.
+- Filterzange, Ratsche und Schlagschrauber fallen beim Fallenlassen oder Werfen nicht mehr durch den Boden. Ein Werkzeug, Kanister oder Teil, das trotzdem unter das Gelände gerät, wird wieder auf die Oberfläche gesetzt.
+
 Changelog 0.12.1.1:
 - ADS-Gegenstände zeigen im Shop jetzt „N/A“ als Marke an.
 - Die Feldservicestation kann mit der Mod Red Diesel von The CMM Farmer roten Diesel aufnehmen und abgeben.
@@ -406,6 +426,16 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.12.1.2:
+- Les points d’entretien en profondeur et les orifices de remplissage du gazole en hauteur, comme celui de l’Axial-Flow 7160, sont accessibles depuis le côté du véhicule.
+- Lors d’une inspection à la clé à chocs, le menu radial des composants reste actif si le marqueur d’une autre zone se trouve dessous.
+- Le rabatteur des coupes à céréales fonctionne désormais sur l'hydraulique de la moissonneuse : une coupe en marche charge la pompe selon sa largeur. Les cueilleurs à maïs n'ont pas de rabatteur ; les tapis des coupes à tapis utilisent par défaut la pompe propre de la coupe.
+- Montage d'un filtre vissé : le filtre avance d'abord rapidement sur le filetage, puis se visse dans le bon sens.
+- Les lignes du menu ADS ont de petits boutons : ouvrir le journal d'entretien du véhicule et l'exclure d'ADS ; dans Autres véhicules, un bouton inclut à nouveau un véhicule exclu. Réservé aux administrateurs et au gérant de la ferme.
+- Enveloppes simplifiées pour les sangles d'arrimage des crics FS-30 et AJ-10 HC, du compresseur AC-100, du bac de vidange, du pistolet à air, de la clé à chocs, du cliquet, de la pince à filtre, du testeur de batterie, du chariot de vidange de 65 l, de la caisse à outils FieldService 620 et des câbles de démarrage : les sangles épousent désormais la forme de ces objets au lieu de les traverser ou de les manquer. L'enveloppe de la poignée du chariot se replie avec la poignée.
+- Les anneaux de débit et de pression hydrauliques du tableau de bord sont plus grands et plus fins. L'anneau de débit n'a pas d'icône : le débit demandé s'affiche au centre et un repère l'indique sur l'échelle ; l'anneau est vert tant que la pompe couvre la demande orange quand la demande dépasse le débit et rouge, avec sa case allumée, quand elle dépasse le maximum de la pompe. L'anneau de pression devient orange au-delà de 85 % et rouge, avec sa case allumée, à la pression de tarage. Le débit, la demande et la pression sont lissés à l'écran.
+- La pince à filtre, la clé à cliquet et la clé à chocs ne traversent plus le sol lorsqu'on les lâche ou les lance. Un outil, un bidon ou une pièce qui passe malgré tout sous le terrain est replacé à la surface.
 
 Changelog 0.12.1.1:
 - Les articles ADS affichent désormais la marque N/A dans le magasin.

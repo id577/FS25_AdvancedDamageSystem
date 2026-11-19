@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Costo"/>
         <text name="ads_ingame_menu_section_other" text="Altri veicoli"/>
         <text name="ads_ingame_menu_empty_other" text="Nessun veicolo senza ADS"/>
+        <text name="ads_ingame_menu_row_log" text="Registro manutenzione"/>
+        <text name="ads_ingame_menu_row_exclude" text="Escludi da ADS"/>
+        <text name="ads_ingame_menu_row_include" text="Includi in ADS"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Escludere %s da ADS? ADS smetterà di simularne usura e condizioni. Puoi includerlo di nuovo in Altri veicoli."/>
         <text name="ads_ingame_menu_empty_active" text="Nessun veicolo ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Nessun veicolo in manutenzione"/>
 

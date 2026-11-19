@@ -63,9 +63,23 @@
             <part node="pumpPedal" startTime="0.45" endTime="1" startRot="-8 0 0" endRot="0 0 0" />
         </animation>
     </animations>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBase" />
+            <meshNode node="beltFrame" />
+            <meshNode node="beltRam" />
+            <meshNode node="beltRamTop" />
+            <meshNode node="beltHandleGrip" />
+        </meshNodes>
+    </tensionBeltObject>
     <i3dMappings>
         <i3dMapping id="saddle" node="0&gt;0" />
         <i3dMapping id="pumpPedal" node="0&gt;2" />
         <i3dMapping id="casters" node="0&gt;3" />
+        <i3dMapping id="beltBase" node="0&gt;5|0|0" />
+        <i3dMapping id="beltFrame" node="0&gt;5|0|1" />
+        <i3dMapping id="beltRam" node="0&gt;5|0|2" />
+        <i3dMapping id="beltRamTop" node="0&gt;5|0|3" />
+        <i3dMapping id="beltHandleGrip" node="0&gt;5|0|4" />
     </i3dMappings>
 </vehicle>

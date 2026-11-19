@@ -8,6 +8,7 @@
     <File fileId="102" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
     <File fileId="103" filename="$data/shared/default_normal.dds"/>
     <File fileId="104" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="105" filename="batteryTesterItemBeltHulls.i3d"/>
   </Files>
   <Materials>
     <Material name="ADS tester trim" materialId="14" customShaderId="101">
@@ -72,6 +73,8 @@
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="batteryTesterItemBeltHulls" referenceId="105" referenceRuntimeLoaded="true" nodeId="77"/>
     </Shape>
   </Scene>
 </i3D>

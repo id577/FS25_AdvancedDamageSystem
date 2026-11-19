@@ -69,9 +69,14 @@ AdvancedDamageSystem = {TRANSMISSION_TYPES = {MANUAL = 1}, hasCVTAddon = functio
 ADS_VehicleProfile = {getTransmissionType = function() return manual and 1 or 2 end}
 local hot, highFlow, highPressure, pumpResolutions = false, false, false, 0
 local sampleTemperature, sampleFlow, samplePressure = 40, 60, 140
+-- nil keeps the demand overlay off for the layout checks; see the demand block.
+local sampleDemand = nil
 ADS_Hydraulic = {getReadings = function(v)
     if v.spec_AdvancedDamageSystem.hydraulicReadings == nil then return nil end
     return sampleTemperature, sampleFlow, samplePressure, hot, highFlow, highPressure
+end, getDemandReading = function(v)
+    if v.spec_AdvancedDamageSystem.hydraulicReadings == nil then return nil end
+    return sampleDemand
 end, resolvePump = function() pumpResolutions = pumpResolutions + 1; return {maxFlow = 120, relief = 210} end}
 dofile("scripts/ADS_Config.lua")
 dofile("gui/hud/ADS_Hud.lua")
@@ -211,16 +216,21 @@ for _, factor in ipairs({0.75, 1, 1.5}) do
         local valueBoundary = visibleRight
         if indicator.ring then
             local ring, rb = indicator.ring, ADS_Hud.DASHBOARD_RING.bounds
-            local ringRight = ring.x + (rb[1] + rb[3]) / 32 * ring.width
-            local ringWidth, ringHeight = rb[3] / 32 * ring.width, rb[4] / 32 * ring.height
+            local tile = ADS_Hud.DASHBOARD_RING.tileSize
+            local ringRight = ring.x + (rb[1] + rb[3]) / tile * ring.width
+            local ringWidth, ringHeight = rb[3] / tile * ring.width, rb[4] / tile * ring.height
             local ringCenterX = ringRight - ringWidth * 0.5
-            local ringCenterY = ring.y + (32 - rb[2] - rb[4] * 0.5) / 32 * ring.height
+            local ringCenterY = ring.y + (tile - rb[2] - rb[4] * 0.5) / tile * ring.height
             local iconCenterX = visibleRight - bounds[3] / 72 * indicator.icon.width * 0.5
-            assert(math.abs(ringCenterX - iconCenterX) < 0.000001 and math.abs(ringCenterY - visibleCenterY) < 0.000001,
-                "reduced glyphs are centred inside their progress rings")
-            assert(math.abs(ringWidth * 1920 - 18 * scale) < 0.000001
-                and math.abs(ringHeight * 1080 - 18 * scale) < 0.000001,
-                "visible ring diameter matches the other 18 px icons and remains circular")
+            if not ADS_Hud.DASHBOARD_ARC.withoutIcon[name] then
+                assert(math.abs(ringCenterX - iconCenterX) < 0.000001 and math.abs(ringCenterY - visibleCenterY) < 0.000001,
+                    "reduced glyphs are centred inside their progress rings")
+            end
+            assert(math.abs(ringCenterY - visibleCenterY) < 0.000001, "rings are centred between the rules")
+            local ringSize = ADS_Hud.DASHBOARD_ARC.ringSizes[name] or 18
+            assert(math.abs(ringWidth * 1920 - ringSize * scale) < 0.000001
+                and math.abs(ringHeight * 1080 - ringSize * scale) < 0.000001,
+                "visible ring diameter matches its configured size and remains circular")
             valueBoundary = ringRight
         end
         assert(math.abs(text.x - valueBoundary - hud:scalePixelToScreenWidth(6)) < 0.000001,
@@ -307,6 +317,89 @@ for _, ratio in ipairs({-0.1, 0, 0.5, 0.85}) do checkRingColours(ratio, ADS_Hud.
 for _, ratio in ipairs({0.8501, 0.99, 0.999}) do checkRingColours(ratio, ADS_Hud.DASHBOARD_ARC.ringColors.warning) end
 for _, ratio in ipairs({1, 1.2}) do checkRingColours(ratio, ADS_Hud.DASHBOARD_ARC.ringColors.critical) end
 sampleFlow, samplePressure = 60, 140
+-- Demand: number inside the flow ring, a radial tick at demand / max flow and
+-- the fill green while the pump covers the demand, orange when it falls short.
+do
+    local rects, rawTexts = {}, {}
+    local originalRect, originalText = drawFilledRect, renderText
+    drawFilledRect = function(x, y, w, h, r, g, b, a) rects[#rects + 1] = {x = x, y = y, w = w, h = h} end
+    renderText = function(x, y, size, text)
+        rawTexts[#rawTexts + 1] = {x = x, y = y, size = size, text = text, alignment = currentAlignment}
+    end
+    local flowIndicator = hud.hydraulicIndicators.hydraulicFlow
+    local function drawDemand(flow, demand)
+        sampleFlow, sampleDemand = flow, demand
+        rects, rawTexts, draws = {}, {}, {}
+        hud:drawDashboard()
+    end
+    local function demandText(text)
+        for _, entry in ipairs(rawTexts) do if entry.text == text then return entry end end
+    end
+    drawDemand(60, 30)
+    local entry = assert(demandText("30"), "demand is written inside the flow ring")
+    assert(entry.alignment == RenderText.ALIGN_CENTER, "demand is centred")
+    local ring, rb = flowIndicator.ring, ADS_Hud.DASHBOARD_RING.bounds
+    local centerX = ring.x + 0.5 * ring.width
+    local centerY = ring.y + 0.5 * ring.height
+    assert(math.abs(entry.x - centerX) < 0.000001 and math.abs(entry.y - centerY) < 0.000001,
+        "demand sits at the ring centre")
+    assert(not wasRendered(flowIndicator.icon), "the flow icon is removed")
+    assert(#rects > 0, "the demand tick is drawn")
+    -- 30 of 120 l/min: a quarter turn clockwise from the top, i.e. to the right of the centre.
+    for _, rect in ipairs(rects) do
+        assert(rect.x + rect.w * 0.5 > centerX and math.abs(rect.y + rect.h * 0.5 - centerY) < 0.001,
+            "tick points to the demand ratio on the scale")
+    end
+    for channel = 1, 4 do
+        assert(flowIndicator.ringFill.color[channel] == ADS_Hud.DASHBOARD_ARC.flowColors.covered[channel],
+            "covered demand keeps the flow ring green")
+    end
+    drawDemand(40, 90)
+    for channel = 1, 4 do
+        assert(flowIndicator.ringFill.color[channel] == ADS_Hud.DASHBOARD_ARC.flowColors.short[channel],
+            "demand above the delivered flow turns the ring orange")
+    end
+    drawDemand(89, 90)
+    assert(flowIndicator.ringFill.color[2] == ADS_Hud.DASHBOARD_ARC.flowColors.covered[2],
+        "within the 2% margin the demand counts as covered")
+    drawDemand(60, 4.5)
+    assert(demandText("4.5"), "small demands keep a tenth")
+    drawDemand(60, 0)
+    assert(demandText("0") and #rects > 0, "idle pump shows zero demand with the tick at the top")
+    local pressureRing = hud.hydraulicIndicators.hydraulicPressure.ringFill
+    assert(pressureRing.color[2] == ADS_Hud.DASHBOARD_ARC.ringColors.normal[2], "pressure ring colours are unchanged")
+    local arc = ADS_Hud.DASHBOARD_ARC
+    local flowSection = hud.dashboardSegments[arc.slotOf.hydraulicFlow].segment
+    local pressureSection = hud.dashboardSegments[arc.slotOf.hydraulicPressure].segment
+    local function isRed(color) return color[1] == 1 and color[2] == 0 and color[3] == 0 end
+    assert(not isRed(flowSection.color), "a covered demand leaves the flow section unlit")
+    drawDemand(100, 130)
+    assert(isRed(flowIndicator.ringFill.color) and isRed(flowSection.color),
+        "demand above the maximum flow turns the ring and its section red")
+    local savedPressure, savedHigh = samplePressure, highPressure
+    samplePressure, highPressure = 210 * 0.9, true
+    drawDemand(60, 30)
+    assert(pressureRing.color[2] == arc.ringColors.warning[2] and not isRed(pressureSection.color)
+        and pressureSection.color[2] ~= ADS_Hud.COLOR_HINT_WARNING[2],
+        "pressure above the warning ratio turns only the ring orange")
+    samplePressure = 210
+    drawDemand(60, 30)
+    assert(isRed(pressureRing.color) and isRed(pressureSection.color),
+        "pressure at the relief setting turns the ring and its section red")
+    assert(not wasRendered(hud.dashboardHalo), "lit ring cells draw no halo under the ring")
+    -- Display smoothing: a first-order lag with tau 500 ms on flow, demand and pressure.
+    g_time = 1000; drawDemand(60, 30)
+    g_time = 1500; drawDemand(120, 90)
+    local expectedDemand = 30 + 60 * (1 - math.exp(-1))
+    assert(demandText(string.format("%.0f", expectedDemand)), "demand follows with the configured lag")
+    assert(not demandText("90"), "a jump in demand is not shown at once")
+    g_time = 20000; drawDemand(120, 90)
+    assert(demandText("90"), "the lag converges to the raw reading")
+    g_time = nil
+    samplePressure, highPressure = savedPressure, savedHigh
+    drawFilledRect, renderText = originalRect, originalText
+    sampleFlow, sampleDemand = 60, nil
+end
 sampleFlow, samplePressure = 6553.5, 65535; draw()
 assert(texts[6].text == "6554" and texts[7].text == "65535", "hydraulic values have no inline unit suffix")
 for i, name in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
@@ -360,9 +453,11 @@ end
 local function checkIconColours(expected)
     for _, name in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
         local indicator = hud.indicators[name] or hud.hydraulicIndicators[name]
-        for channel = 1, 4 do
+        if ADS_Hud.DASHBOARD_ARC.withoutIcon[name] then
+            assert(not wasRendered(indicator.icon), "the flow ring has no icon")
+        else for channel = 1, 4 do
             assert(indicator.icon.color[channel] == expected[channel], "instrument icon colour: " .. name)
-        end
+        end end
     end
 end
 checkIconColours(ADS_Hud.DASHBOARD_ARC.inactiveColor)
@@ -446,6 +541,17 @@ for _, id in ipairs({"hydraulicFlow", "hydraulicPressure"}) do
     assert(indicator.ringFrame == 24 and wasRendered(indicator.ringFill), "both test rings sweep together")
     assert(indicator.ringFill.color[2] == ADS_VehiclePerformance.COLORS.WARNING[2], "test uses the ignition lamp colour")
 end
+do
+    -- The demand number follows the sweep from 0 to the maximum flow (120 l/min).
+    local found, savedDemand, originalText = false, sampleDemand, renderText
+    renderText = function(_, _, _, text)
+        if text == "60" and currentAlignment == RenderText.ALIGN_CENTER then found = true end
+    end
+    sampleDemand = 15
+    hud:drawDashboard()
+    renderText, sampleDemand = originalText, savedDemand
+    assert(found, "startup sweep shows half of the maximum flow as demand at half the duration")
+end
 g_time = 10000 + math.ceil(ADS_Hud.DASHBOARD_ARC.startupSweepDuration); draw()
 assert(hud.dashboardStartupProgress == 1 and hud.hydraulicIndicators.hydraulicFlow.ringFrame == 48,
     "startup fills the rings in the configured test duration")
@@ -467,7 +573,7 @@ assert(captions[2].text == "fahrenheit" and captions[3].text == "fahrenheit" and
 fahrenheit = false
 hot, highFlow, highPressure = true, true, true; draw()
 for i = 5, 7 do assert(texts[i].color[2] == ADS_Hud.COLOR_HINT_WARNING[2], "hydraulic warning colours preserved") end
-for _, name in ipairs({"hydraulicTemperature", "hydraulicFlow", "hydraulicPressure"}) do
+for _, name in ipairs({"hydraulicTemperature", "hydraulicPressure"}) do
     assert(hud.hydraulicIndicators[name].icon.color[2] == ADS_Hud.COLOR_HINT_WARNING[2],
         "hydraulic warning icons retain their warning colour")
 end

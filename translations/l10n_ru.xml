@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Стоимость"/>
         <text name="ads_ingame_menu_section_other" text="Другая техника"/>
         <text name="ads_ingame_menu_empty_other" text="Техника без ADS отсутствует"/>
+        <text name="ads_ingame_menu_row_log" text="Журнал обслуживания"/>
+        <text name="ads_ingame_menu_row_exclude" text="Исключить из ADS"/>
+        <text name="ads_ingame_menu_row_include" text="Включить в ADS"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Исключить %s из ADS? ADS перестанет моделировать её износ и состояние. Вернуть технику можно во вкладке «Другая техника»."/>
         <text name="ads_ingame_menu_empty_active" text="У вас нет техники ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Нет техники на обслуживании"/>
 

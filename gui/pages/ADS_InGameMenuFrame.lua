@@ -38,6 +38,10 @@ local CONDITION_CHIP_CENTER_X = 894
 local CONDITION_CHIP_Y = 11
 local CONDITION_CHIP_HEIGHT = 14
 
+local ROW_LOG_ICON = "images/icons/workshop/workshop_service_log_entry.dds"
+local ROW_EXCLUDE_ICON = "images/icons/workshop/fleet_exclude.dds"
+local ROW_INCLUDE_ICON = "images/icons/workshop/fleet_include.dds"
+
 local M_mt = Class(M, TabbedMenuFrameElement)
 
 -- ==========================================================
@@ -1256,6 +1260,10 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
     local remainingTimeText = cell:getAttribute("remainingTimeText")
     local finishTimeText = cell:getAttribute("finishTimeText")
     local serviceCostText = cell:getAttribute("serviceCostText")
+    local logButton = cell:getAttribute("logButton")
+    local logIcon = cell:getAttribute("logIcon")
+    local exclusionButton = cell:getAttribute("exclusionButton")
+    local exclusionIcon = cell:getAttribute("exclusionIcon")
     local conditionColor = row.conditionColor or {1, 1, 1, 1}
     if vehicleIcon ~= nil then
         local iconFilename = row.vehicleIconFilename or ""
@@ -1309,6 +1317,22 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
     end
     if serviceIntervalEditIcon ~= nil then
         serviceIntervalEditIcon:setImageFilename(M.MOD_DIR .. "images/icons/workshop/workshop_edit_value.dds")
+    end
+    -- Row action buttons: the Active table excludes, the Other table includes.
+    if logButton ~= nil then
+        logButton.adsVehicle = row.vehicle
+    end
+    if logIcon ~= nil then
+        logIcon:setImageFilename(M.MOD_DIR .. ROW_LOG_ICON)
+    end
+    if exclusionButton ~= nil then
+        local isExcluded = _list ~= self.otherVehicleList
+        exclusionButton.adsVehicle = row.vehicle
+        exclusionButton.adsSetExcluded = isExcluded
+        exclusionButton:setDisabled(not ADS_VehicleExclusionRequestEvent.canLocalPlayerSetExcluded(row.vehicle, isExcluded))
+        if exclusionIcon ~= nil then
+            exclusionIcon:setImageFilename(M.MOD_DIR .. (isExcluded and ROW_EXCLUDE_ICON or ROW_INCLUDE_ICON))
+        end
     end
     if procedureText ~= nil then
         procedureText:setText(row.procedure or "")
@@ -1473,6 +1497,52 @@ function M:onClickServiceIntervalEdit(element)
     end
 
     ADS_ServiceIntervalDialog.show(vehicle)
+end
+
+function M:onClickRowLog(element)
+    local vehicle = element ~= nil and element.adsVehicle or nil
+    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then
+        return
+    end
+
+    ADS_MaintenanceLogDialog.show(vehicle)
+end
+
+-- Excluding stops the simulation, so it asks first; including does not.
+function M:onClickRowExclusion(element)
+    local vehicle = element ~= nil and element.adsVehicle or nil
+    local isExcluded = element ~= nil and element.adsSetExcluded == true
+    if not ADS_VehicleExclusionRequestEvent.canLocalPlayerSetExcluded(vehicle, isExcluded) then
+        return
+    end
+
+    if not isExcluded then
+        self:requestVehicleExclusion(vehicle, false)
+        return
+    end
+
+    self.pendingExclusionVehicle = vehicle
+    YesNoDialog.show(
+        self.onExclusionConfirmed,
+        self,
+        string.format(g_i18n:getText("ads_ingame_menu_exclude_confirm"), vehicle:getFullName()),
+        g_i18n:getText("ads_ingame_menu_row_exclude")
+    )
+end
+
+function M:onExclusionConfirmed(yes)
+    local vehicle = self.pendingExclusionVehicle
+    self.pendingExclusionVehicle = nil
+    if yes and vehicle ~= nil and not vehicle.isDeleted then
+        self:requestVehicleExclusion(vehicle, true)
+    end
+end
+
+-- On a client the rows follow the server sync on the next refresh.
+function M:requestVehicleExclusion(vehicle, isExcluded)
+    if ADS_VehicleExclusionRequestEvent.send(vehicle, isExcluded) and g_server ~= nil then
+        self:reloadRows()
+    end
 end
 
 function M:onVehicleViewOnMap()

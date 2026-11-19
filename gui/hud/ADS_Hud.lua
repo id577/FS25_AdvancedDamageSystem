@@ -75,6 +75,22 @@ ADS_Hud.DASHBOARD_ARC = {
     },
     ringIconSize = 9,       -- fits inside the thicker ring stroke
     ringSize = 18,
+    -- The flow ring is larger and has no icon: it holds the demanded flow
+    -- (l/min) in its centre and a tick at the demand's place on the scale.
+    ringSizes = {hydraulicFlow = 22, hydraulicPressure = 22},
+    withoutIcon = {hydraulicFlow = true},
+    demandTextSize = 7,
+    demandTextColor = {1, 1, 1, 0.9},
+    demandTickColor = {1, 1, 1, 1},
+    demandTickSize = 1.5,   -- square dot size along the radial tick
+    demandTickLength = 5.4, -- centred on the ring stroke, slightly longer than it
+    -- Flow fill: green while the pump covers the demand, orange when the
+    -- demand exceeds the delivered flow (same 2% margin as the simulation).
+    flowColors = {covered = {0.65, 0.90, 0, 1}, short = {1, 0.55, 0, 1}, overMax = {1, 0, 0, 1}},
+    flowShortRatio = 0.98,
+    -- Display-only smoothing of flow, demand and pressure (first-order lag).
+    -- Simulation, warnings and synchronized values keep the raw readings.
+    readingSmoothingTauMs = 500,
     textGap = 6,
     textSize = 10.5,
     captionSize = 7.5,
@@ -101,9 +117,12 @@ ADS_Hud.DASHBOARD_ARC = {
     -- warning-lamp colours and the text's existing warning rules.
     ringColors = {
         normal = {0.65, 0.90, 0, 1},
-        warning = {1, 0.30, 0, 1},
+        warning = {1, 0.55, 0, 1},
         critical = {1, 0, 0, 1}
     },
+    -- Left cell section of the hydraulic rings: pressure lights only at the
+    -- relief pressure, flow when the demand exceeds the pump's maximum flow.
+    sectionCriticalColor = {1, 0, 0, 1},
     emptySlotDotSize = 4,
     emptySlotDotColor = {1, 1, 1, 0.3},
     -- Band separators stop short of the grey arc and of the gauge disc.
@@ -128,11 +147,13 @@ for slotIndex, indicatorId in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
     ADS_Hud.DASHBOARD_ARC.slotOf[indicatorId] = slotIndex
 end
 
--- Baked ring frames share the dashboard atlas; drawing a ring takes at most
+-- Baked ring frames (frame 0 is the full track); drawing a ring takes at most
 -- two overlays, with no per-frame polygon generation. Keep this geometry in
--- sync with tools/generate_dashboard_readings.py.
-ADS_Hud.DASHBOARD_RING = {x = 576, y = 896, tileSize = 32, columns = 14, steps = 48,
-    bounds = {2, 2, 29, 29}}
+-- sync with tools/generate_dashboard_rings.py. Radii and stroke are tile px.
+-- Wide transparent padding keeps neighbouring frames out of the mip levels.
+ADS_Hud.DASHBOARD_RING = {texture = "images/icons/hud/ads_dashboardRings.dds", textureSize = {512, 512},
+    x = 0, y = 0, tileSize = 64, columns = 8, steps = 48,
+    bounds = {11, 11, 42, 42}, outerRadius = 21, strokeWidth = 5.4}
 
 -- One horizontal status panel replaces the gear, consumption and fuel header
 -- icons. Labels deliberately remain English. Priority is by indication,
@@ -496,12 +517,13 @@ function ADS_Hud:new()
         self.dashboardRingUVs[frame] = GuiUtils.getUVs({
             ring.x + frame % ring.columns * ring.tileSize,
             ring.y + math.floor(frame / ring.columns) * ring.tileSize,
-            ring.tileSize, ring.tileSize}, {1024, 1024})
+            ring.tileSize, ring.tileSize}, ring.textureSize)
     end
     for name in pairs(ADS_Hud.DASHBOARD_ARC.withRing) do
         local indicator = self.indicators[name] or self.hydraulicIndicators[name]
-        indicator.ring = g_overlayManager:createOverlay("ads_DashboardHud.readingRing", 0, 0, 0, 0)
-        indicator.ringFill = g_overlayManager:createOverlay("ads_DashboardHud.readingRing", 0, 0, 0, 0)
+        indicator.ring = Overlay.new(self.modDirectory .. ring.texture, 0, 0, 0, 0)
+        indicator.ring:setUVs(self.dashboardRingUVs[0])
+        indicator.ringFill = Overlay.new(self.modDirectory .. ring.texture, 0, 0, 0, 0)
     end
 
     -- Reversible fan cycle lamp, drawn in the general warning lamp's slot.
@@ -1951,6 +1973,9 @@ function ADS_Hud:storeScaledValues()
         local iconWidth, iconHeight = self:scalePixelValuesToScreenVector(iconSize, iconSize)
         local bandBottomY = getDashboardSeparatorY(slotIndex)
         local bandHeight = getDashboardSeparatorY(slotIndex - 1) - bandBottomY
+        local ringSize = arc.ringSizes[indicatorId] or arc.ringSize
+        -- The vertical layout keeps the standard ring: a larger ring stays left of
+        -- the right-aligned caption instead of pushing it onto the lower rule.
         local bodyHeight = math.max(arc.withRing[indicatorId] and arc.ringSize or glyphSize, arc.textSize)
         local contentHeight = bodyHeight + arc.captionGap + arc.captionSize
         local captionBottomY = bandBottomY + (bandHeight - contentHeight) * 0.5
@@ -1965,6 +1990,10 @@ function ADS_Hud:storeScaledValues()
         local rightX = -math.sqrt(math.max(extension.gaugeRadius ^ 2 - innerY ^ 2, 0)) - arc.cellInset
         local iconRightX = leftX + iconSlotSize
         local iconCenterX = iconRightX - arc.iconGlyphSize * 0.5
+        -- A ring larger than the icon slot grows to the left (into the round
+        -- part of the cell), so the value keeps its place and gap; its glyph
+        -- stays centred inside the ring.
+        if arc.withRing[indicatorId] then iconCenterX = iconRightX - ringSize * 0.5 end
         local glyphRightX = arc.withRing[indicatorId] and iconCenterX + bounds[3] * glyphScale * 0.5 or iconRightX
         indicator.offsetX, indicator.offsetY = self:scalePixelValuesToScreenVector(
             glyphRightX - (bounds[1] + bounds[3]) * glyphScale,
@@ -1986,13 +2015,25 @@ function ADS_Hud:storeScaledValues()
         if indicator.ring ~= nil then
             local ring = ADS_Hud.DASHBOARD_RING
             local ringBounds = ring.bounds
-            local ringScale = arc.ringSize / math.max(ringBounds[3], ringBounds[4])
+            local ringScale = ringSize / math.max(ringBounds[3], ringBounds[4])
             local ringOverlaySize = ring.tileSize * ringScale
+            local ringX = iconCenterX
             indicator.ringOffsetX, indicator.ringOffsetY = self:scalePixelValuesToScreenVector(
-                iconCenterX - (ringBounds[1] + ringBounds[3] * 0.5) * ringScale,
+                ringX - (ringBounds[1] + ringBounds[3] * 0.5) * ringScale,
                 iconCenterY - (ring.tileSize - ringBounds[2] - ringBounds[4] * 0.5) * ringScale)
             indicator.ring:setDimension(self:scalePixelValuesToScreenVector(ringOverlaySize, ringOverlaySize))
             indicator.ringFill:setDimension(self:scalePixelValuesToScreenVector(ringOverlaySize, ringOverlaySize))
+            -- Circle centre (tile centre) and stroke radii of the baked frames.
+            local tileCenter = ring.tileSize * 0.5
+            indicator.ringCenterX = ringX + (tileCenter - ringBounds[1] - ringBounds[3] * 0.5) * ringScale
+            indicator.ringCenterY = iconCenterY - (tileCenter - ringBounds[2] - ringBounds[4] * 0.5) * ringScale
+            indicator.ringOuterRadius = ring.outerRadius * ringScale
+            indicator.ringInnerRadius = (ring.outerRadius - ring.strokeWidth) * ringScale
+            indicator.demandCenterX, indicator.demandCenterY = self:scalePixelValuesToScreenVector(
+                indicator.ringCenterX, indicator.ringCenterY)
+            indicator.demandTextWidth = self:scalePixelToScreenWidth(indicator.ringInnerRadius * 1.7)
+            indicator.demandTextSize = self:scalePixelToScreenHeight(arc.demandTextSize)
+            indicator.demandTick = nil
         end
         local haloHalf = ADS_Hud.SPEEDMETER_EXTENSION.haloSize * 0.5
         indicator.haloOffsetX, indicator.haloOffsetY = self:scalePixelValuesToScreenVector(
@@ -2113,7 +2154,7 @@ function ADS_Hud:drawServiceIntervalReadout(centerX, centerY, elapsedHours, inte
     setTextColor(1, 1, 1, 1)
 end
 
-function ADS_Hud:drawDashboardRing(indicator, posX, posY, progress)
+function ADS_Hud:drawDashboardRing(indicator, posX, posY, progress, fillColor)
     if indicator.ring == nil or progress == nil then return end
     local testing = self.dashboardStartupProgress ~= nil
     if testing then progress = self.dashboardStartupProgress end
@@ -2131,6 +2172,7 @@ function ADS_Hud:drawDashboardRing(indicator, posX, posY, progress)
         local warningRatio = ADS_Config.HYDRAULICS.SIMULATION.READINGS_WARNING_RATIO
         local color = colors.normal
         if testing then color = ADS_VehiclePerformance.COLORS.WARNING
+        elseif fillColor ~= nil then color = fillColor
         elseif progress >= 1 then color = colors.critical
         elseif progress > warningRatio then color = colors.warning end
         if indicator.ringFrame ~= frame then
@@ -2141,6 +2183,66 @@ function ADS_Hud:drawDashboardRing(indicator, posX, posY, progress)
         indicator.ringFill:setColor(unpack(color))
         indicator.ringFill:render()
     end
+end
+
+-- Radial tick at the demand's place on the ring, drawn as a short row of
+-- small squares (overlays cannot rotate without aspect distortion). The
+-- offsets are recomputed only when the demand ratio or the HUD scale changes.
+function ADS_Hud:drawDashboardDemandTick(indicator, posX, posY, ratio)
+    local arc = ADS_Hud.DASHBOARD_ARC
+    ratio = math.clamp(ratio, 0, 1)
+    local tick = indicator.demandTick
+    if tick == nil or tick.ratio ~= ratio then
+        local angle = ratio * 2 * math.pi
+        local sinA, cosA = math.sin(angle), math.cos(angle)
+        local half = arc.demandTickSize * 0.5
+        local width, height = self:scalePixelValuesToScreenVector(arc.demandTickSize, arc.demandTickSize)
+        tick = {ratio = ratio, width = width, height = height, points = {}}
+        local middle = (indicator.ringInnerRadius + indicator.ringOuterRadius) * 0.5
+        local radius = middle - arc.demandTickLength * 0.5 + half
+        local outer = middle + arc.demandTickLength * 0.5 - half
+        while radius <= outer + 0.001 do
+            -- Clockwise from the top, like the baked ring frames.
+            local x, y = self:scalePixelValuesToScreenVector(indicator.ringCenterX + radius * sinA - half,
+                indicator.ringCenterY + radius * cosA - half)
+            tick.points[#tick.points + 1] = {x, y}
+            radius = radius + arc.demandTickSize * 0.5
+        end
+        indicator.demandTick = tick
+    end
+    local color = arc.demandTickColor
+    for _, point in ipairs(tick.points) do
+        drawFilledRect(posX + point[1], posY + point[2], tick.width, tick.height, color[1], color[2], color[3], color[4])
+    end
+end
+
+-- During the startup sweep the number follows the ring from 0 to the maximum
+-- flow and the tick is hidden, like the rest of the instrument test.
+function ADS_Hud:drawDashboardDemand(indicator, posX, posY, reading, sweepProgress)
+    local arc = ADS_Hud.DASHBOARD_ARC
+    local hasScale = reading.maxValue ~= nil and reading.maxValue > 0
+    local demand = reading.demand
+    if sweepProgress ~= nil then
+        if not hasScale then return end
+        demand = math.clamp(sweepProgress, 0, 1) * reading.maxValue
+    elseif hasScale then
+        self:drawDashboardDemandTick(indicator, posX, posY, demand / reading.maxValue)
+    end
+    local text = g_i18n:formatNumber(demand, demand < 10 and demand > 0 and 1 or 0)
+    local geometry = indicator.demandGeometry
+    if geometry == nil or geometry.text ~= text or geometry.size ~= indicator.demandTextSize then
+        setTextBold(true)
+        local width = getTextWidth(indicator.demandTextSize, text)
+        geometry = {text = text, size = indicator.demandTextSize,
+            fittedSize = indicator.demandTextSize * math.min(1, indicator.demandTextWidth / math.max(width, 0.000001))}
+        indicator.demandGeometry = geometry
+    end
+    setTextBold(true)
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+    setTextColor(unpack(arc.demandTextColor))
+    renderText(posX + indicator.demandCenterX, posY + indicator.demandCenterY, geometry.fittedSize, text)
+    setTextAlignment(RenderText.ALIGN_LEFT)
 end
 
 local function getDashboardTextSize(indicator, text, size, width, cacheKey)
@@ -2304,6 +2406,35 @@ end
 -- Arc segment of one cell in its lamp colour, with the glow and the icon
 -- halo while lit. Drawn just before the cell's icon so both glows stay under
 -- it. A nil or unlit colour leaves the plain grey segment.
+-- Presentation-only lag on the jumpy hydraulic readings, advanced per drawn
+-- frame by the elapsed game time. A new vehicle, a missing clock or a missing
+-- reading starts again from the raw value.
+function ADS_Hud:smoothHydraulicReadings(vehicle, ...)
+    local raw = {...}
+    local now = g_time
+    local state = self.hydraulicSmoothing
+    if state == nil or state.vehicle ~= vehicle or now == nil or state.time == nil then
+        state = {vehicle = vehicle, values = {}}
+        self.hydraulicSmoothing = state
+    end
+    local dt = now ~= nil and state.time ~= nil and now - state.time or 0
+    state.time = now
+    local alpha = dt > 0 and 1 - math.exp(-dt / ADS_Hud.DASHBOARD_ARC.readingSmoothingTauMs) or 0
+    -- Within half a display step (tenths of l/min, whole bar) the lag snaps
+    -- to the raw reading, so it still reaches thresholds such as full relief.
+    local steps = {0.1, 1, 0.1}
+    for index = 1, select("#", ...) do
+        local value, previous = raw[index], state.values[index]
+        if value == nil or previous == nil then
+            state.values[index] = value
+        else
+            local smoothed = previous + (value - previous) * alpha
+            state.values[index] = math.abs(smoothed - value) < steps[index] * 0.5 and value or smoothed
+        end
+    end
+    return state.values[1], state.values[2], state.values[3]
+end
+
 function ADS_Hud:drawDashboardCellAccent(indicatorId, color, posX, posY, accented)
     local slotIndex = ADS_Hud.DASHBOARD_ARC.slotOf[indicatorId]
     local cell = slotIndex ~= nil and self.dashboardSegments ~= nil and self.dashboardSegments[slotIndex] or nil
@@ -2319,7 +2450,8 @@ function ADS_Hud:drawDashboardCellAccent(indicatorId, color, posX, posY, accente
         cell.glow:setColor(color[1], color[2], color[3], alpha * extension.glowAlpha)
         cell.glow:render()
         local indicator = self.indicators[indicatorId] or self.hydraulicIndicators[indicatorId]
-        if indicator.haloOffsetX ~= nil then
+        -- Ring gauges carry no halo; their cell section alone shows the state.
+        if indicator.haloOffsetX ~= nil and not ADS_Hud.DASHBOARD_ARC.withRing[indicatorId] then
             self.dashboardHalo:setPosition(posX + indicator.haloOffsetX, posY + indicator.haloOffsetY)
             self.dashboardHalo:setColor(color[1], color[2], color[3], alpha * extension.haloAlpha)
             self.dashboardHalo:render()
@@ -2596,6 +2728,8 @@ function ADS_Hud:drawDashboard()
 
     if ADS_Hydraulic ~= nil and self.hydraulicIndicators ~= nil then
         local temperature, flow, pressure, hot, highFlow, highPressure = ADS_Hydraulic.getReadings(vehicle)
+        local demand = ADS_Hydraulic.getDemandReading(vehicle)
+        flow, pressure, demand = self:smoothHydraulicReadings(vehicle, flow, pressure, demand)
         local readings = spec.hydraulicReadings
         -- Resolve nominal scales only when a new instrument sample arrives,
         -- not every render frame. Use the hydraulic owner's pump resolver.
@@ -2607,13 +2741,31 @@ function ADS_Hud:drawDashboard()
         if tempSign == "°F" and temperature ~= nil then temperature = temperature * 1.8 + 32 end
         local hydraulicValues = {
             {name = "hydraulicTemperature", value = temperature, decimals = 0, unit = tempSign, warning = hot},
-            {name = "hydraulicFlow", value = flow, decimals = 1, unit = "", warning = highFlow,
+            {name = "hydraulicFlow", value = flow, decimals = 1, unit = "", warning = highFlow, demand = demand,
                 maxValue = pump ~= nil and pump.maxFlow > 0 and pump.maxFlow or nil,
                 progress = pump ~= nil and pump.maxFlow > 0 and flow ~= nil and flow / pump.maxFlow or nil},
             {name = "hydraulicPressure", value = pressure, decimals = 0, unit = "", warning = highPressure,
                 maxValue = pump ~= nil and pump.relief > 0 and pump.relief or nil,
                 progress = pump ~= nil and pump.relief > 0 and pressure ~= nil and pressure / pump.relief or nil}
         }
+        local arc = ADS_Hud.DASHBOARD_ARC
+        local flowReading, pressureReading = hydraulicValues[2], hydraulicValues[3]
+        -- Flow: green while covered, orange when the demand exceeds the
+        -- delivered flow, red with the section when it exceeds the maximum.
+        if flowReading.value ~= nil and demand ~= nil then
+            if flowReading.maxValue ~= nil and demand > flowReading.maxValue then
+                flowReading.fillColor, flowReading.sectionColor = arc.flowColors.overMax, arc.sectionCriticalColor
+            elseif flowReading.value < demand * arc.flowShortRatio then
+                flowReading.fillColor = arc.flowColors.short
+            else
+                flowReading.fillColor = arc.flowColors.covered
+            end
+        end
+        -- Pressure: the ring turns orange above the warning ratio by itself;
+        -- the section lights only, in red, at the relief pressure.
+        if pressureReading.progress ~= nil then
+            pressureReading.sectionColor = pressureReading.progress >= 1 and arc.sectionCriticalColor or arc.inactiveColor
+        end
         for _, reading in ipairs(hydraulicValues) do
             local indicator = self.hydraulicIndicators[reading.name]
             reading.indicator = indicator
@@ -2624,9 +2776,12 @@ function ADS_Hud:drawDashboard()
                 indicator.icon:setPosition(posX + indicator.offsetX, posY + indicator.offsetY)
                 local iconColor = isStarting and colors.WARNING
                     or (reading.warning and ADS_Hud.COLOR_HINT_WARNING or ADS_Hud.DASHBOARD_ARC.inactiveColor)
-                self:drawDashboardCellAccent(reading.name, iconColor, posX, posY, accented)
-                indicator.icon:setColor(unpack(iconColor))
-                indicator.icon:render()
+                self:drawDashboardCellAccent(reading.name, not isStarting and reading.sectionColor or iconColor,
+                    posX, posY, accented)
+                if not ADS_Hud.DASHBOARD_ARC.withoutIcon[reading.name] then
+                    indicator.icon:setColor(unpack(iconColor))
+                    indicator.icon:render()
+                end
             elseif self.emptySlotDot ~= nil then
                 self:drawDashboardCellAccent(reading.name, nil, posX, posY, accented)
                 self.emptySlotDot:setPosition(posX + indicator.emptyDotOffsetX, posY + indicator.emptyDotOffsetY)
@@ -2670,7 +2825,10 @@ function ADS_Hud:drawDashboard()
     for _, valueText in ipairs(valueTexts) do
         local indicator = valueText.indicator
         if valueText.text ~= nil then
-            self:drawDashboardRing(indicator, posX, posY, valueText.progress)
+            self:drawDashboardRing(indicator, posX, posY, valueText.progress, valueText.fillColor)
+            if valueText.demand ~= nil and valueText.progress ~= nil then
+                self:drawDashboardDemand(indicator, posX, posY, valueText, self.dashboardStartupProgress)
+            end
             if valueText.maxText ~= nil then
                 self:drawDashboardFraction(indicator, posX, posY, valueSize, valueText)
             else

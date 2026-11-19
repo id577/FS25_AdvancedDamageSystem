@@ -44,7 +44,9 @@
     </animations>
     <tensionBeltObject>
         <meshNodes>
-            <meshNode node="collision" />
+            <meshNode node="beltBody" />
+            <meshNode node="beltTabFront" />
+            <meshNode node="beltTabBack" />
         </meshNodes>
     </tensionBeltObject>
     <i3dMappings>
@@ -52,5 +54,8 @@
         <i3dMapping id="fluidSurface" node="0&gt;1" />
         <i3dMapping id="oilCatchArea" node="0&gt;2" />
         <i3dMapping id="streamOutlet" node="0&gt;0|4" />
+        <i3dMapping id="beltBody" node="0&gt;3|0|0" />
+        <i3dMapping id="beltTabFront" node="0&gt;3|0|1" />
+        <i3dMapping id="beltTabBack" node="0&gt;3|0|2" />
     </i3dMappings>
 </vehicle>

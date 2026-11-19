@@ -186,6 +186,22 @@
             <part node="oilLevel" startTime="0" endTime="0.001" startVisibility="false" endVisibility="true"/>
         </animation>
     </animations>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltTray"/>
+            <meshNode node="beltRearAxle"/>
+            <meshNode node="beltPump"/>
+            <meshNode node="beltCasterLeft"/>
+            <meshNode node="beltCasterRight"/>
+            <meshNode node="beltHandlePostLeft"/>
+            <meshNode node="beltHandlePostRight"/>
+            <meshNode node="beltHandleShoulderLeft"/>
+            <meshNode node="beltHandleShoulderRight"/>
+            <meshNode node="beltHandleGrip"/>
+            <meshNode node="beltHandleHose"/>
+        </meshNodes>
+    </tensionBeltObject>
+
     <i3dMappings>
         <i3dMapping id="cartVisual" node="0&gt;1" />
         <i3dMapping id="cameraRaycastNode1" node="0&gt;0|0" />
@@ -222,5 +238,16 @@
         <i3dMapping id="pushStance" node="0&gt;11" />
         <i3dMapping id="oilCatchArea" node="0&gt;12" />
         <i3dMapping id="oilLevel" node="0&gt;13" />
+        <i3dMapping id="beltTray" node="0&gt;14|0|0"/>
+        <i3dMapping id="beltRearAxle" node="0&gt;14|0|1"/>
+        <i3dMapping id="beltPump" node="0&gt;14|0|2"/>
+        <i3dMapping id="beltCasterLeft" node="0&gt;14|0|3"/>
+        <i3dMapping id="beltCasterRight" node="0&gt;14|0|4"/>
+        <i3dMapping id="beltHandlePostLeft" node="0&gt;6|5|0|0"/>
+        <i3dMapping id="beltHandlePostRight" node="0&gt;6|5|0|1"/>
+        <i3dMapping id="beltHandleShoulderLeft" node="0&gt;6|5|0|2"/>
+        <i3dMapping id="beltHandleShoulderRight" node="0&gt;6|5|0|3"/>
+        <i3dMapping id="beltHandleGrip" node="0&gt;6|5|0|4"/>
+        <i3dMapping id="beltHandleHose" node="0&gt;6|5|0|5"/>
     </i3dMappings>
 </vehicle>

@@ -3,7 +3,9 @@
   <Asset>
     <Export program="i3dConverter" version="1.0" />
   </Asset>
-  <Files />
+  <Files>
+    <File fileId="1" filename="jumperCablesItemBeltHulls.i3d"/>
+  </Files>
   <Materials>
     <Material name="ADS | Red grip and strain relief" materialId="1" diffuseColor="0.31 0.006 0.004 1" specularColor="0.48 1 0" />
     <Material name="Contacts | Formed copper alloy" materialId="2" diffuseColor="0.56 0.242 0.104 1" specularColor="0.71 1 0.76" />
@@ -50,6 +52,8 @@
       </TransformGroup>
       <Shape name="positiveCoil" translation="0 0.033 -0.025" shapeId="6" nodeId="37" materialIds="3" castsShadows="true" receiveShadows="true" />
       <Shape name="negativeCoil" translation="0 0.014 -0.025" rotation="0 35 0" shapeId="6" nodeId="38" materialIds="8" castsShadows="true" receiveShadows="true" />
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="jumperCablesItemBeltHulls" referenceId="1" referenceRuntimeLoaded="true" nodeId="500"/>
     </Shape>
   </Scene>
 </i3D>

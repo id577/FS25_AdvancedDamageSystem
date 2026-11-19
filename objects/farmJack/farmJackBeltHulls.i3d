@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="farmJackBeltHulls" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_beltHull" materialId="1" diffuseColor="1 1 1 1">
+    </Material>
+  </Materials>
+
+
+  <!-- Box CPU outlines for tension belts (casters, frame, ram, handle grip; saddle lowered), no physics. -->
+  <Shapes externalShapesFile="farmJackBeltHulls.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="farmJackBeltHulls" nodeId="1">
+      <TransformGroup name="beltHulls" nodeId="2">
+        <Shape name="beltBase" shapeId="1" collision="false" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltFrame" shapeId="2" collision="false" nodeId="4" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltRam" shapeId="3" collision="false" nodeId="5" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltRamTop" shapeId="4" collision="false" nodeId="6" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltHandleGrip" shapeId="5" collision="false" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

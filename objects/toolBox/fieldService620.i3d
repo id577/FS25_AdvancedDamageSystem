@@ -11,6 +11,7 @@
     <File fileId="6" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="4" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
     <File fileId="16" filename="../../images/textures/toolBox/filterPliers_grain_normal.dds"/>
+    <File fileId="17" filename="fieldService620BeltHulls.i3d"/>
   </Files>
 
 
@@ -106,6 +107,8 @@
         <Shape name="topAccessories_brushed_steel" shapeId="36" nodeId="94" castsShadows="true" receiveShadows="true" materialIds="4"/>
         <Shape name="topAccessories_molded_dark_polymer" shapeId="37" nodeId="95" castsShadows="true" receiveShadows="true" materialIds="9"/>
       </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="fieldService620BeltHulls" referenceId="17" referenceRuntimeLoaded="true" nodeId="500"/>
     </Shape>
   </Scene>
 

@@ -889,10 +889,46 @@ local function addFoldAndTurnoverConsumers(context, row, object)
     end
 end
 
--- Motors only run with declared data; an unknown implement draws nothing.
+-- Reel motor of a grain header without data: a cutter for one of the
+-- REEL_MOTOR.CROPS has a hydraulically driven reel, its flow grows with the
+-- width. Corn and sunflower headers have no reel; draper belts usually run
+-- from the header's own gearbox pump, so they are left to catalog data.
+-- Fruit types and work areas do not change, so the answer is kept on the object.
+function M.getReelMotorFlow(object)
+    if object.adsReelMotorFlow ~= nil then return object.adsReelMotorFlow or nil end
+    local cutter = object.spec_cutter
+    if cutter == nil or cutter.fruitTypeIndices == nil or g_fruitTypeManager == nil then
+        return nil
+    end
+    local R = config().REEL_MOTOR
+    local crops, hasReel = {}, false
+    for _, name in ipairs(R.CROPS) do crops[name] = true end
+    for _, index in ipairs(cutter.fruitTypeIndices) do
+        local fruit = g_fruitTypeManager:getFruitTypeByIndex(index)
+        if fruit ~= nil and crops[string.upper(tostring(fruit.name))] then hasReel = true break end
+    end
+    local flow = false
+    if hasReel then
+        local width = 0
+        for _, area in ipairs(object.spec_workArea ~= nil and object.spec_workArea.workAreas or {}) do
+            width = math.max(width, number(area.workWidth, 0, 0))
+        end
+        if width <= 0 then width = number(object.size ~= nil and object.size.width, R.DEFAULT_WIDTH_M, 0) end
+        flow = R.BASE_LPM + R.PER_METER_LPM * width
+    end
+    object.adsReelMotorFlow = flow
+    return flow or nil
+end
+
+-- Motors run with declared data; without it only a grain header's reel is
+-- estimated, any other unknown implement draws nothing.
 local function addMotorConsumer(context, row, object)
     if object.getIsTurnedOn == nil or not object:getIsTurnedOn() then return end
     local flow, source = M.getDataValue(object, "motorFlowLpm")
+    if flow == nil then
+        flow = M.getReelMotorFlow(object)
+        source = "estimate, reel"
+    end
     if flow == nil then return end
     local consumer = newConsumer(row.name, M.FUNCTIONS.MOTOR, M.DIRECTIONS.NEUTRAL)
     local pressure = M.getDataValue(object, "motorPressureBar")
@@ -1520,10 +1556,11 @@ end
 local function updateReadings(vehicle, state)
     local spec = vehicle.spec_AdvancedDamageSystem
     local previous = spec.hydraulicReadings
-    local flow, pressure
+    local flow, pressure, demand
     local flowWarning, pressureWarning = false, false
     if state ~= nil then
         flow = state.isRunning and math.floor(number(state.pumpFlow, 0, 0, 6553.5) * 10 + 0.5) or 0
+        demand = state.isRunning and math.floor(number(state.demandFlow, 0, 0, 6553.5) * 10 + 0.5) or 0
         pressure = state.isRunning and math.floor(number(state.pressure, 0, 0, 65535) + 0.5) or 0
         local ratio = number(config().READINGS_WARNING_RATIO, 0.85, 0, 1)
         local maxFlow = number(state.pump ~= nil and state.pump.maxFlow, 0, 0)
@@ -1536,10 +1573,10 @@ local function updateReadings(vehicle, state)
     end
     if (previous == nil and state == nil)
         or (previous ~= nil and previous.flow == flow and previous.pressure == pressure
-            and previous.flowWarning == flowWarning and previous.pressureWarning == pressureWarning) then
+            and previous.demand == demand and previous.flowWarning == flowWarning and previous.pressureWarning == pressureWarning) then
         return
     end
-    spec.hydraulicReadings = state ~= nil and {flow = flow, pressure = pressure,
+    spec.hydraulicReadings = state ~= nil and {flow = flow, pressure = pressure, demand = demand,
         flowWarning = flowWarning, pressureWarning = pressureWarning} or nil
     if spec.adsDirtyFlag_vehicleState ~= nil then vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState) end
 end
@@ -1560,11 +1597,19 @@ function M.getReadings(vehicle)
         temperatureWarning, readings.flowWarning == true, readings.pressureWarning == true
 end
 
+-- Flow requested by the functions in use (l/min), in instrument precision.
+function M.getDemandReading(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local readings = spec ~= nil and spec.hydraulicReadings or nil
+    return readings ~= nil and (readings.demand or 0) / 10 or nil
+end
+
 function M.writeReadings(vehicle, streamId)
     local readings = vehicle.spec_AdvancedDamageSystem.hydraulicReadings
     if streamWriteBool(streamId, readings ~= nil) then
         streamWriteUIntN(streamId, readings.flow, 16)
         streamWriteUIntN(streamId, readings.pressure, 16)
+        streamWriteUIntN(streamId, readings.demand or 0, 16)
         streamWriteBool(streamId, readings.flowWarning == true)
         streamWriteBool(streamId, readings.pressureWarning == true)
     end
@@ -1573,7 +1618,8 @@ end
 function M.readReadings(vehicle, streamId)
     local readings
     if streamReadBool(streamId) then
-        readings = {flow = streamReadUIntN(streamId, 16), pressure = streamReadUIntN(streamId, 16)}
+        readings = {flow = streamReadUIntN(streamId, 16), pressure = streamReadUIntN(streamId, 16),
+            demand = streamReadUIntN(streamId, 16)}
         readings.flowWarning = streamReadBool(streamId)
         readings.pressureWarning = streamReadBool(streamId)
     end

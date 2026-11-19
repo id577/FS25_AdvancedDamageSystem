@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Maliyet"/>
         <text name="ads_ingame_menu_section_other" text="Diğer Araçlar"/>
         <text name="ads_ingame_menu_empty_other" text="GHS olmayan araç mevcut değil"/>
+        <text name="ads_ingame_menu_row_log" text="Bakım kaydı"/>
+        <text name="ads_ingame_menu_row_exclude" text="ADS'den çıkar"/>
+        <text name="ads_ingame_menu_row_include" text="ADS'ye dahil et"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="%s ADS'den çıkarılsın mı? ADS aşınmasını ve durumunu simüle etmeyi bırakır. Diğer Araçlar bölümünden yeniden dahil edebilirsiniz."/>
         <text name="ads_ingame_menu_empty_active" text="Mevcut GHS aracı yok"/>
         <text name="ads_ingame_menu_empty_service" text="Şu anda hizmet veren araç bulunmamaktadır"/>
 

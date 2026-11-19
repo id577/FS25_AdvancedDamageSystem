@@ -2843,6 +2843,72 @@ if Pallet ~= nil and Pallet.getInfoBoxTitle ~= nil then
 end
 
 -- ==========================================================
+--                  FALL-THROUGH RESCUE (SERVER)
+-- ==========================================================
+
+-- Loose grippable objects (tools, canisters, parts, cartridges) in the world.
+-- Rebuilt every GROUND_RESCUE_SCAN_MS; checked every GROUND_RESCUE_CHECK_MS.
+local rescueObjects = setmetatable({}, { __mode = "k" })
+local rescueScanElapsed, rescueCheckElapsed = math.huge, 0
+
+local function isLooseInWorld(vehicle)
+    return not vehicle.isDeleted and not vehicle.isDeleting and vehicle.rootNode ~= nil
+        and vehicle.isAddedToPhysics and not M.isParked(vehicle)
+        and vehicle.dynamicMountObject == nil and vehicle.tensionMountObject == nil
+end
+
+local function rescueObject(vehicle, entry, config, terrainY, x, z)
+    local _, rotY = getWorldRotation(vehicle.rootNode)
+    local tx, ty, tz = x, terrainY, z
+    if entry.x ~= nil then
+        tx, tz = entry.x, entry.z
+        ty = math.max(entry.y, getTerrainHeightAtWorldPos(g_terrainNode, tx, 0, tz))
+    end
+    ty = ty + config.GROUND_RESCUE_LIFT
+    -- A body in physics would write its own (underground) pose back over a
+    -- plain node move, so it leaves physics for the move, like a parked item.
+    -- Re-adding it also starts it at rest.
+    vehicle:removeFromPhysics()
+    vehicle:setAbsolutePosition(tx, ty, tz, 0, rotY or 0, 0)
+    vehicle:addToPhysics()
+    if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
+    log_dbg("Rescued object from below the terrain", vehicle.rootNode)
+end
+
+function M.updateGroundRescueServer(dt)
+    if g_terrainNode == nil or g_currentMission == nil or g_currentMission.vehicleSystem == nil then return end
+    local config = ADS_Config.HAND_TOOLS
+    rescueScanElapsed = rescueScanElapsed + dt
+    if rescueScanElapsed >= config.GROUND_RESCUE_SCAN_MS then
+        rescueScanElapsed = 0
+        for _, vehicle in pairs(g_currentMission.vehicleSystem.vehicles) do
+            if rescueObjects[vehicle] == nil and M.isGrippable(vehicle) then
+                rescueObjects[vehicle] = {}
+            end
+        end
+    end
+    rescueCheckElapsed = rescueCheckElapsed + dt
+    if rescueCheckElapsed < config.GROUND_RESCUE_CHECK_MS then return end
+    rescueCheckElapsed = 0
+    for vehicle, entry in pairs(rescueObjects) do
+        if vehicle.isDeleted then
+            rescueObjects[vehicle] = nil
+        elseif isLooseInWorld(vehicle) then
+            local x, y, z = getWorldTranslation(vehicle.rootNode)
+            local terrainY = getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z)
+            if y < terrainY - config.GROUND_RESCUE_DEPTH then
+                rescueObject(vehicle, entry, config, terrainY, x, z)
+            elseif y >= terrainY - config.GROUND_RESCUE_SAFE_DEPTH then
+                entry.x, entry.y, entry.z = x, y, z
+            end
+        else
+            -- Held, stored or mounted: the next free position starts afresh.
+            entry.x, entry.y, entry.z = nil, nil, nil
+        end
+    end
+end
+
+-- ==========================================================
 --                    ADS_SERVICE_MATERIAL
 -- ==========================================================
 -- The unallocated purchase cost belongs to a physical consumable, not its

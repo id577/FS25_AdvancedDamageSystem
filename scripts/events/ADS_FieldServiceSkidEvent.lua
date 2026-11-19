@@ -4,6 +4,11 @@ local FillEvent = ADS_FieldServiceSkidFillEvent
 local fillEventMt = Class(FillEvent, Event)
 InitEventClass(FillEvent, "ADS_FieldServiceSkidFillEvent")
 
+-- The engine builds every received event through emptyNew() before readStream.
+function FillEvent.emptyNew()
+    return Event.new(fillEventMt)
+end
+
 function FillEvent:writeStream(streamId)
     NetworkUtil.writeNodeObject(streamId, self.station)
     streamWriteUIntN(streamId, self.index - 1, 3)
@@ -22,7 +27,7 @@ function FillEvent:readStream(streamId, connection)
 end
 
 function FillEvent.sendRequest(station, index, pallet)
-    local event = Event.new(fillEventMt)
+    local event = FillEvent.emptyNew()
     event.station = station
     event.index = index
     event.pallet = pallet
@@ -34,6 +39,10 @@ ADS_FieldServiceSkidHolderEvent = {}
 local HolderEvent = ADS_FieldServiceSkidHolderEvent
 local holderEventMt = Class(HolderEvent, Event)
 InitEventClass(HolderEvent, "ADS_FieldServiceSkidHolderEvent")
+
+function HolderEvent.emptyNew()
+    return Event.new(holderEventMt)
+end
 
 function HolderEvent:writeStream(streamId)
     NetworkUtil.writeNodeObject(streamId, self.station)
@@ -52,7 +61,7 @@ function HolderEvent:readStream(streamId, connection)
 end
 
 function HolderEvent.sendRequest(station, index, take)
-    local event = Event.new(holderEventMt)
+    local event = HolderEvent.emptyNew()
     event.station, event.index, event.take = station, index, take
     g_client:getServerConnection():sendEvent(event)
 end
@@ -61,6 +70,10 @@ ADS_FieldServiceSkidLightsEvent = {}
 local LightsEvent = ADS_FieldServiceSkidLightsEvent
 local lightsEventMt = Class(LightsEvent, Event)
 InitEventClass(LightsEvent, "ADS_FieldServiceSkidLightsEvent")
+
+function LightsEvent.emptyNew()
+    return Event.new(lightsEventMt)
+end
 
 function LightsEvent:writeStream(streamId)
     NetworkUtil.writeNodeObject(streamId, self.station)
@@ -77,7 +90,7 @@ function LightsEvent:readStream(streamId, connection)
 end
 
 function LightsEvent.sendRequest(station, on)
-    local event = Event.new(lightsEventMt)
+    local event = LightsEvent.emptyNew()
     event.station, event.on = station, on
     g_client:getServerConnection():sendEvent(event)
 end

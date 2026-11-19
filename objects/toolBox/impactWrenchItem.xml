@@ -115,7 +115,9 @@
 
     <tensionBeltObject>
         <meshNodes>
-            <meshNode node="item"/>
+            <meshNode node="beltBase"/>
+            <meshNode node="beltGrip"/>
+            <meshNode node="beltHead"/>
         </meshNodes>
     </tensionBeltObject>
 
@@ -123,5 +125,8 @@
         <i3dMapping id="item" node="0&gt;"/>
         <i3dMapping id="visual" node="0&gt;0"/>
         <i3dMapping id="body" node="0&gt;0|0|0|0"/>
+        <i3dMapping id="beltBase" node="0&gt;1|0|0"/>
+        <i3dMapping id="beltGrip" node="0&gt;1|0|1"/>
+        <i3dMapping id="beltHead" node="0&gt;1|0|2"/>
     </i3dMappings>
 </vehicle>

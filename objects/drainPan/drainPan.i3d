@@ -6,6 +6,7 @@
   </Asset>
 
   <Files>
+    <File fileId="1" filename="drainPanBeltHulls.i3d"/>
   </Files>
 
 
@@ -37,6 +38,8 @@
       </Shape>
       <Shape name="fluidSurface" translation="0 0.012 0" scale="0.196 1 0.196" shapeId="9" visibility="false" clipDistance="25" nodeId="24" castsShadows="false" receiveShadows="true" materialIds="4"/>
       <TransformGroup name="oilCatchArea" translation="0 0.115 0" scale="0.228 1 0.228" nodeId="25"/>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="drainPanBeltHulls" referenceId="1" referenceRuntimeLoaded="true" nodeId="26"/>
     </Shape>
   </Scene>
 

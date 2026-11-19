@@ -84,4 +84,76 @@ hints.battery, hints.airIntake = nil, nil
 -- Without steering data the rear axle carries the chassis grease.
 v = combine(false)
 assert(math.abs(p("chassisLubrication").marker[3] - -2.8) < 0.31, "rear axle fallback for the kingpin")
+
+-- A wide combine provides a separate place to aim and stand beside the service bay.
+do
+    v = combine(true)
+    v.size.width, v.size.widthOffset = 8, 0.4
+    local outlet = assert(S.getDrainOutletOffset(v, "motorOil"))
+    local probes, hitsAvailable = 0, true
+    local panelX = 2.7
+    CollisionFlag = {VEHICLE = 1}
+    getParent = function() return 0 end
+    worldToLocal = localToWorld
+    localDirectionToWorld = localToWorld
+    raycastAll = function(x, y, z, dx, _, _, length, callback, probe)
+        probes = probes + 1
+        local function hit(actor, surfaceX)
+            local distance = (surfaceX - x) / dx
+            if distance >= 0 and distance <= length then probe[callback](probe, actor, surfaceX, y, z, distance) end
+        end
+        hit(99, x + dx * 0.01) -- A different vehicle must not define this combine's side.
+        if not hitsAvailable then return end
+        local side = -dx
+        -- A tyre sticks out on the direct approach at leg height.
+        if math.abs(z - outlet[3]) < 0.1 and y < 0.5 then hit(v.rootNode, side * 4.1) end
+        hit(v.rootNode, side * panelX)
+    end
+
+    local marker, reach = S.getDrainInteractionOffset(v, "motorOil")
+    local access = config.EXTERIOR_ACCESS
+    assert(marker == reach and math.abs(marker[1] - panelX - access.MARKER_CLEARANCE) < 1e-6)
+    assert(marker[3] < outlet[3], "choose an adjacent approach around the tyre")
+    assert(S.getDrainOutletOffset(v, "motorOil") == outlet, "the access marker leaves the drain outlet in place")
+    assert(S.isDrainWithinReach(v, reach, panelX + 1.49, 0, marker[3]), "the point is reachable from beside the hull")
+    assert(not S.isDrainWithinReach(v, reach, panelX + 1.51, 0, marker[3]), "the outside distance is measured from the hull")
+    assert(not S.isDrainWithinReach(v, reach, panelX - 0.2, 0, marker[3]), "the interaction area stays outside")
+    local afterFirstLookup = probes
+    assert(S.getDrainInteractionOffset(v, "motorOil") == marker and probes == afterFirstLookup,
+        "repeated lookups do not cast more rays")
+
+    local rawFiller = S.getFluidAccessOffset(v, "motorOil")
+    local filler = S.getInspectionFluidOffset(v, "motorOil")
+    assert(filler.exteriorSide == 1
+        and S.getFluidAccessOffset(v, "motorOil") == rawFiller, "liquid access is separate from the spill origin")
+    local playerX = panelX + 1.49
+    getWorldTranslation = function() return playerX, 0, filler[3] end
+    local player = {rootNode = 2, getIsInVehicle = function() return false end}
+    assert(S.isFluidAccessWithinReach(v, "motorOil", player), "pour validation uses the exterior filler")
+    playerX = panelX + 1.51
+    assert(not S.isFluidAccessWithinReach(v, "motorOil", player), "pour validation uses the same reach as the marker")
+    assert(S.getFilterInteractionOffset(v, "oilFilter").exteriorSide == 1, "the filter is reachable from the engine side")
+    local driveMarker = S.getDrainInteractionOffset(v, "transmissionHydraulicOil")
+    assert(driveMarker.exteriorSide == -1 and driveMarker[1] < -panelX, "opposite-bank points keep their side")
+    assert(S.isDrainWithinReach(v, driveMarker, -panelX - 1.49, 0, driveMarker[3]), "reach is symmetric on the left side")
+    ADS_Maintenance = {getInspectionZones = function()
+        return {{id = "engine", definition = {anchors = {{"motorOil", 0.5, 0}}}}}
+    end}
+    local zone = assert(S.getInspectionZoneOffset(v, "engine"))
+    assert(zone.exteriorSide == 1 and zone[1] > panelX, "wrench inspection zones are accessible from the same side")
+
+    hitsAvailable = false
+    S.resetGeometryCache(v)
+    marker = S.getDrainInteractionOffset(v, "motorOil")
+    assert(math.abs(marker[1] - 4.4 - access.MARKER_CLEARANCE) < 1e-6, "bounds are the fallback for missing collision")
+    local authored = {2.1, 1.2, -1.4}
+    ADS_VehicleProfile.getCatalogValue = function(_, path)
+        if path == "servicePoints.airFilterMarker" or path == "servicePoints.motorOilFill" then return authored end
+    end
+    S.resetGeometryCache(v)
+    afterFirstLookup = probes
+    assert(S.getInspectionPointOffset(v, "airFilter")[1] == authored[1]
+        and S.getInspectionFluidOffset(v, "motorOil") == authored and probes == afterFirstLookup,
+        "explicit catalog coordinates are used directly")
+end
 print("ADS harvester inspection points: engine bank, hints, steered axle and feeder house passed")

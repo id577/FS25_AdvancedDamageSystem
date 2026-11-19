@@ -853,4 +853,54 @@ ADS_ServicePointHud.update(player, canister, true, canister.fluid)
 assert(ADS_ServicePointHud.getPourTarget(canister) == vehicle, "retargeting the matching filler enables pouring")
 playerZ = playerZ + ADS_Config.SERVICE_POINTS.FLUID_ACCESS.POUR_DISTANCE
 assert(ADS_ServicePointHud.getPourTarget(canister) == nil, "looking at a filler from too far away cannot start a pour")
+
+-- A component zone cannot take focus through the open wheel of another zone.
+do
+    local impactWrench = {}
+    local zones = {
+        {id = "engine", definition = {}, components = {{id = "starterMotor"}}},
+        {id = "drive", definition = {}, components = {{id = "gearbox"}}}
+    }
+    ADS_PlayerWorkshop.isImpactWrench = function(tool) return tool == impactWrench end
+    ADS_Maintenance = {
+        getInspectionZones = function() return zones end,
+        getInspectionZoneBlock = function() end,
+        getConfirmedData = function() return {} end,
+        getConfirmedComponentCoverage = function() return nil end
+    }
+    ADS_WorkshopDialog = {getComponentStatusView = function() return {statusId = "normal"} end}
+    ADS_ServicePoints.getInspectionZoneOffset = function(_, id)
+        return {0.75, 1, id == "engine" and 0.25 or -0.25}
+    end
+    ADS_ServicePointHud.clear()
+    player.currentHandTool = impactWrench
+    playerX, playerY, playerZ = 0, 0, 1
+    local function updateWrench()
+        g_time = g_time + 200
+        ADS_ServicePointHud.update(player, impactWrench, true)
+    end
+    aimY = 0.5
+    project = function() return 0.5, aimY end
+    updateWrench()
+    aimY = 0.408
+    updateWrench()
+    assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_spec_inspection_visual")
+    ADS_ServicePointHud.startAction(player)
+
+    local engineY = 0.5
+    project = function(x, _, z)
+        if x == 0.75 then return 0.5, z > 0 and engineY or engineY + 0.095 end
+        return 0.8, 0.8
+    end
+    updateWrench()
+    assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_engine")
+    engineY = 0.405 -- The drive marker sits under the reticle, inside the engine wheel.
+    updateWrench()
+    assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_engine",
+        "an open component wheel keeps focus over an overlapping zone marker")
+    engineY = 0.36 -- Outside the engine wheel, the drive marker is still in aiming range.
+    updateWrench()
+    assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_drive",
+        "leaving the wheel allows the adjacent zone to take focus")
+end
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

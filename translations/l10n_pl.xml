@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Koszt"/>
         <text name="ads_ingame_menu_section_other" text="Inne pojazdy"/>
         <text name="ads_ingame_menu_empty_other" text="Brak pojazdów bez ADS"/>
+        <text name="ads_ingame_menu_row_log" text="Dziennik serwisowy"/>
+        <text name="ads_ingame_menu_row_exclude" text="Wyklucz z ADS"/>
+        <text name="ads_ingame_menu_row_include" text="Włącz do ADS"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Wykluczyć %s z ADS? ADS przestanie symulować zużycie i stan pojazdu. Możesz go ponownie włączyć w zakładce Inne pojazdy."/>
         <text name="ads_ingame_menu_empty_active" text="Brak pojazdów ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Brak pojazdów w serwisie"/>
 

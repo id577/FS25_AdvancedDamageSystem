@@ -115,7 +115,7 @@
 
     <tensionBeltObject>
         <meshNodes>
-            <meshNode node="item"/>
+            <meshNode node="beltBody"/>
         </meshNodes>
     </tensionBeltObject>
 
@@ -123,5 +123,6 @@
         <i3dMapping id="item" node="0&gt;"/>
         <i3dMapping id="visual" node="0&gt;0"/>
         <i3dMapping id="accentUpper" node="0&gt;0|0|0|3"/>
+        <i3dMapping id="beltBody" node="0&gt;1|0|0"/>
     </i3dMappings>
 </vehicle>

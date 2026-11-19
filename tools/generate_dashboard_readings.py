@@ -1,11 +1,13 @@
-"""Add hydraulic instrument icons and progress rings to ads_dashboardHud.dds.
+"""Add hydraulic instrument icons to ads_dashboardHud.dds.
+
+The progress rings live in their own texture: tools/generate_dashboard_rings.py.
 
 Usage: python tools/generate_dashboard_readings.py
 Dependencies: python -m pip install Pillow ispc_texcomp
 
 The existing atlas is BC7 with mipmaps. Only compressed blocks in the reserved
 bottom-right region are replaced; all other atlas blocks and the DDS header
-are preserved. Coordinates match ADS_Hud.DASHBOARD_RING and the atlas XML.
+are preserved. Coordinates match the atlas XML.
 """
 from pathlib import Path
 import math
@@ -17,8 +19,6 @@ import ispc_texcomp
 ROOT = Path(__file__).resolve().parents[1]
 ATLAS = ROOT / "images/icons/hud/ads_dashboardHud.dds"
 SCALE = 4
-RING_X, RING_Y, TILE, COLUMNS, STEPS = 576, 896, 32, 14, 48
-RING_WIDTH = 4  # stroke in tile pixels, drawn inward from the 28 px outer circle
 
 
 def icon(kind):
@@ -63,17 +63,6 @@ def icon(kind):
     return image.resize((72, 72), Image.Resampling.LANCZOS)
 
 
-def ring(frame):
-    image = Image.new("RGBA", (TILE * SCALE, TILE * SCALE))
-    draw = ImageDraw.Draw(image)
-    box = tuple(v * SCALE for v in (2, 2, 30, 30))
-    if frame == 0:
-        draw.ellipse(box, outline="white", width=RING_WIDTH * SCALE)
-    else:
-        draw.arc(box, -90, -90 + 360 * frame / STEPS, fill="white", width=RING_WIDTH * SCALE)
-    return image.resize((TILE, TILE), Image.Resampling.LANCZOS)
-
-
 def main():
     data = bytearray(ATLAS.read_bytes())
     assert data[84:88] == b"DX10" and struct.unpack_from("<I", data, 128)[0] == 98, "Expected BC7 atlas"
@@ -83,9 +72,6 @@ def main():
     image.paste((255, 255, 255, 0), (320, 896, 1024, 1024))
     for x, kind in ((320, "temperature"), (400, "flow"), (480, "pressure")):
         image.paste(icon(kind), (x, 896))
-    for frame in range(STEPS + 1):
-        image.paste(ring(frame), (RING_X + frame % COLUMNS * TILE,
-                                  RING_Y + frame // COLUMNS * TILE))
 
     settings = ispc_texcomp.BC7EncSettings.from_profile("alpha_slow")
     levels = struct.unpack_from("<I", data, 28)[0]
@@ -105,7 +91,7 @@ def main():
         offset += blocks * blocks * 16
     assert offset == len(data)
     ATLAS.write_bytes(data)
-    print("Updated hydraulic icons and 49 ring frames; retained BC7 format and mipmaps")
+    print("Updated hydraulic icons; retained BC7 format and mipmaps")
 
 
 if __name__ == "__main__":

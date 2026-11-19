@@ -58,6 +58,8 @@
 -- platform carries all of its points), bounded in that frame's own box.
 -- The blow gun's air outlet (getAirSupplyOffset) uses the red trailer supply coupling
 -- or, without one, the engine-side body side; it exists only on machines with service air.
+-- Deep inferred points can expose a separate interaction anchor at the accessible
+-- side of the machine. The underlying service geometry still defines spill and outlet positions.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
@@ -83,6 +85,14 @@ for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
 end
 
 local inferredGeometry = setmetatable({}, {__mode = "k"})
+local exteriorAccessCache = setmetatable({}, {__mode = "k"})
+
+-- Use the root frame to compare an offset with the chassis envelope.
+local function getRootPosition(vehicle, offset)
+    local node = offset.node
+    if node == nil or node == vehicle.rootNode then return offset[1], offset[2], offset[3] end
+    return localToLocal(node, vehicle.rootNode, offset[1], offset[2], offset[3])
+end
 
 local function isTractor(vehicle, family)
     return family == "tractor" or family == "heavyTractor"
@@ -1544,6 +1554,137 @@ local function getInferredGeometry(vehicle)
     return geometry
 end
 
+-- ==========================================================
+--                     EXTERIOR ACCESS
+-- ==========================================================
+
+local function isOwnCollisionNode(node, nodes)
+    while node ~= nil and node ~= 0 do
+        if nodes[node] then return true end
+        node = getParent(node)
+    end
+    return false
+end
+
+local function onExteriorHit(probe, actor, x, y, z, distance, nx, ny, nz, subShape, shape)
+    if distance >= probe.distance then return true end
+    if getHasTrigger ~= nil and ((actor ~= nil and actor ~= 0 and getHasTrigger(actor))
+        or (shape ~= nil and shape ~= 0 and getHasTrigger(shape))) then return true end
+    if isOwnCollisionNode(actor, probe.nodes) or isOwnCollisionNode(shape, probe.nodes) then
+        probe.distance = distance
+    end
+    return true
+end
+
+local function findExteriorSurface(vehicle, x, y, z, side, edgeX, limits, config)
+    if raycastAll == nil or localDirectionToWorld == nil or getParent == nil or CollisionFlag == nil then return end
+    local root = vehicle.rootNode
+    local nodes = {[root] = true}
+    for _, component in ipairs(vehicle.components or {}) do nodes[component.node] = true end
+    local probe = {nodes = nodes, hit = onExteriorHit}
+    local startX = edgeX + side * config.PROBE_MARGIN
+    local length = (startX - x) * side
+    local dx, dy, dz = localDirectionToWorld(root, -side, 0, 0)
+    local function measure(height, sampleZ)
+        local wx, wy, wz = localToWorld(root, startX, height, sampleZ)
+        probe.distance = math.huge
+        raycastAll(wx, wy, wz, dx, dy, dz, length, "hit", probe, CollisionFlag.VEHICLE, false, true)
+        if probe.distance ~= math.huge then return (startX * side) - probe.distance end
+    end
+
+    local best, bestZ
+    for _, step in ipairs(config.PROBE_STEPS) do
+        local sampleZ = z + step
+        if step == 0 or (sampleZ >= limits.minZ and sampleZ <= limits.maxZ) then
+            local surface = measure(y, sampleZ)
+            if surface ~= nil then
+                local lower = measure(limits.bottomY + config.LOWER_PROBE_HEIGHT, sampleZ)
+                local approach = math.max(surface, lower or surface)
+                -- Keep the original bay position unless a nearby lane clears a protrusion.
+                if best == nil or best - approach > ADS_Config.SERVICE_POINTS.POINT_BODY_INSET then
+                    best, bestZ = approach, sampleZ
+                end
+            end
+        end
+    end
+    if best ~= nil then return best * side, bestZ end
+end
+
+local function buildExteriorOffset(vehicle, marker, heightLimit)
+    if vehicle.size == nil or vehicle.size.width == nil then return end
+    -- Moving secondary frames have their own service geometry. Harvester banks
+    -- use the chassis envelope even when the aggregate supplies a component node.
+    if marker.node ~= nil and marker.node ~= vehicle.rootNode
+        and ADS_VehicleProfile.getFluidCapacityFamily(vehicle) ~= "harvester" then return end
+    local config = ADS_Config.SERVICE_POINTS.EXTERIOR_ACCESS
+    local limits = getPointLimits(vehicle)
+    local x, y, z = getRootPosition(vehicle, marker)
+    local side = x < limits.centerX and -1 or 1
+    local edgeX = limits.centerX + side * limits.width * 0.5
+    local tooHigh = heightLimit ~= nil and y - limits.bottomY > heightLimit
+    if not tooHigh and (edgeX - x) * side < config.MIN_DEPTH then return end
+    -- A high filler may overhang the lower body. Probe through the service bay at hand height.
+    if tooHigh then
+        x = limits.centerX
+        z = math.max(limits.minZ, math.min(z, limits.maxZ))
+    end
+    y = limits.bottomY + math.max(config.MIN_HEIGHT, math.min(config.MAX_HEIGHT, y - limits.bottomY))
+    local surfaceX, accessZ = findExteriorSurface(vehicle, x, y, z, side, edgeX, limits, config)
+    -- Keep existing points which already sit close to the real surface.
+    if not tooHigh and surfaceX ~= nil and (surfaceX - x) * side <= ADS_Config.SERVICE_POINTS.POINT_BODY_INSET then return end
+    local geometry = inferredGeometry[vehicle]
+    -- Wide tractor tyres can make the size box much wider than its service housing.
+    if not tooHigh and surfaceX == nil and geometry and geometry.tractorBodyHalfWidth ~= nil then return end
+    local markerX = (surfaceX or edgeX) + side * config.MARKER_CLEARANCE
+    local offset = {markerX, y, accessZ or z, exteriorSide = side}
+    if marker.node ~= nil and marker.node ~= vehicle.rootNode then
+        offset[1], offset[2], offset[3] = localToLocal(vehicle.rootNode, marker.node, offset[1], offset[2], offset[3])
+        offset.node = marker.node
+    end
+    return offset
+end
+
+local function getExteriorOffsets(vehicle, kind)
+    local cache = exteriorAccessCache[vehicle]
+    if cache == nil then
+        cache = {}
+        exteriorAccessCache[vehicle] = cache
+    end
+    local points = cache[kind]
+    if points == nil then
+        points = {}
+        cache[kind] = points
+    end
+    return points
+end
+
+local function resolveInteractionOffset(vehicle, kind, key, marker, reach, authored)
+    if marker == nil or authored then return marker, reach end
+    local points = getExteriorOffsets(vehicle, kind)
+    local exterior = points[key]
+    if exterior == nil then
+        exterior = buildExteriorOffset(vehicle, marker) or false
+        points[key] = exterior
+    end
+    return exterior or marker, exterior or reach
+end
+
+-- The native node still belongs to the original fuel unit. Only the nozzle's aim point moves.
+function M.getFuelInteractionOffset(vehicle, node)
+    local points = getExteriorOffsets(vehicle, "fuel")
+    local offset = points[node]
+    if offset == nil then
+        local root = vehicle.rootNode
+        if root ~= nil and root ~= 0 and vehicle.size ~= nil and vehicle.size.width ~= nil then
+            local x, y, z = worldToLocal(root, getWorldTranslation(node))
+            offset = buildExteriorOffset(vehicle, {x, y, z}, ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_REACH)
+        end
+        offset = offset or {0, 0, 0, node = node}
+        points[node] = offset
+    end
+    return offset
+end
+
 function M.getDrainOffset(vehicle, key)
     key = key or M.MOTOR_OIL
     local catalogPath = drainCatalogPaths[key]
@@ -1572,6 +1713,15 @@ function M.getMarkerOffset(vehicle, key)
     return marker, drain
 end
 
+function M.getDrainInteractionOffset(vehicle, key)
+    key = key or M.MOTOR_OIL
+    local marker, drain = M.getMarkerOffset(vehicle, key)
+    if marker == nil then return end
+    local authored = ADS_VehicleProfile.getCatalogValue(vehicle, drainCatalogPaths[key]) ~= nil
+        or ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints." .. key .. "Marker") ~= nil
+    return resolveInteractionOffset(vehicle, "drain", key, marker, drain, authored)
+end
+
 function M.getFilterOffset(vehicle, key)
     local fallback = ADS_Config.SERVICE_POINTS.FILTER_FALLBACK[key]
     if fallback == nil or vehicle == nil or vehicle.isDeleted or vehicle.rootNode == nil or vehicle.rootNode == 0
@@ -1585,6 +1735,11 @@ function M.getFilterOffset(vehicle, key)
     return {(size.width or 2) * fallback[1], (size.height or 2) * fallback[2], (size.length or 3) * fallback[3]}
 end
 
+function M.getFilterInteractionOffset(vehicle, key)
+    local marker = M.getFilterOffset(vehicle, key)
+    return resolveInteractionOffset(vehicle, "filter", key, marker, marker)
+end
+
 function M.getOffsetPosition(vehicle, offset)
     return localToWorld(offset.node or vehicle.rootNode, offset[1], offset[2], offset[3])
 end
@@ -1594,16 +1749,27 @@ function M.getDrainPosition(vehicle, key)
     if offset ~= nil then return M.getOffsetPosition(vehicle, offset) end
 end
 
--- Use the displayed body point for both collection and the visible stream.
--- Collision meshes can sit below the body or omit it entirely; probing them
--- must not move the outlet away from the point the player opened.
+-- The original body point governs both collection and the visible stream.
 function M.getDrainOutletOffset(vehicle, key)
     return M.getMarkerOffset(vehicle, key)
 end
 
-local function isOffsetWithinReach(vehicle, offset, px, py, pz, distance)
+function M.isExteriorWithinReach(vehicle, offset, px, py, pz, tolerance)
+    tolerance = tolerance or 0
+    local config = ADS_Config.SERVICE_POINTS.EXTERIOR_ACCESS
+    local lx, ly, lz = worldToLocal(vehicle.rootNode, px, py, pz)
+    local x, y, z = getRootPosition(vehicle, offset)
+    local outward = (lx - x) * offset.exteriorSide + config.MARKER_CLEARANCE
+    return outward >= -tolerance and outward^2 + (lz - z)^2 <= (config.USE_DISTANCE + tolerance)^2
+        and math.abs(ly - y) <= ADS_Config.SERVICE_POINTS.POINT_MAX_HEIGHT_ABOVE_GROUND + tolerance
+end
+
+local function isOffsetWithinReach(vehicle, offset, px, py, pz, distance, tolerance)
+    if offset.exteriorSide ~= nil then
+        return M.isExteriorWithinReach(vehicle, offset, px, py, pz, tolerance)
+    end
     local x, y, z = M.getOffsetPosition(vehicle, offset)
-    return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= distance^2
+    return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= (distance + (tolerance or 0))^2
 end
 
 function M.isDrainWithinReach(vehicle, offset, px, py, pz)
@@ -1648,20 +1814,26 @@ local function getFluidAccessInfo(vehicle, key)
     return points[key]
 end
 
+-- The filler geometry also locates overfill spill effects.
 function M.getFluidAccessOffset(vehicle, key)
     if fluidAccessCatalogPaths[key] == nil or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
     local point = getFluidAccessInfo(vehicle, key)
     if point ~= nil then return point.marker, point.marker end
 end
 
+-- Manual checks and pouring share the accessible interaction position.
 function M.getInspectionFluidOffset(vehicle, key)
-    return M.getFluidAccessOffset(vehicle, key)
+    if fluidAccessCatalogPaths[key] == nil or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
+    local point = getFluidAccessInfo(vehicle, key)
+    if point ~= nil then
+        return resolveInteractionOffset(vehicle, "fluid", key, point.marker, point.marker, point.source == "catalog")
+    end
 end
 
 function M.isFluidAccessWithinReach(vehicle, key, player)
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
         or player:getIsInVehicle() then return false end
-    local offset = M.getFluidAccessOffset(vehicle, key)
+    local offset = M.getInspectionFluidOffset(vehicle, key)
     if offset == nil then return false end
     local px, py, pz = getWorldTranslation(player.rootNode)
     return isOffsetWithinReach(vehicle, offset, px, py, pz, ADS_Config.SERVICE_POINTS.FLUID_ACCESS.POUR_DISTANCE)
@@ -1687,13 +1859,6 @@ local function isPointApplicable(vehicle, key)
     end
     -- Lubrication keys carry their capability inside the consumable rule.
     return ADS_Consumables.isConsumableApplicable(vehicle, key)
-end
-
--- Component-local points are compared in the root frame at build time only.
-local function getRootPosition(vehicle, offset)
-    local node = offset.node
-    if node == nil or node == vehicle.rootNode then return offset[1], offset[2], offset[3] end
-    return localToLocal(node, vehicle.rootNode, offset[1], offset[2], offset[3])
 end
 
 -- Built once per vehicle. Retain the original service-bay anchors for the spacing
@@ -1776,7 +1941,9 @@ end
 function M.getInspectionPointOffset(vehicle, key)
     local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
     local point = entry ~= nil and entry[key] or nil
-    if point ~= nil and point.applicable then return point.marker, point.reach end
+    if point ~= nil and point.applicable then
+        return resolveInteractionOffset(vehicle, "manual", key, point.marker, point.reach, point.source == "catalog")
+    end
 end
 
 -- Grease gun: the same lubrication points as manual inspection, on machines that need greasing.
@@ -1800,9 +1967,8 @@ end
 function M.isLubricationPointWithinReach(vehicle, key, px, py, pz, tolerance)
     local _, reach = M.getLubricationPointOffset(vehicle, key)
     if reach == nil or px == nil then return false end
-    local x, y, z = M.getOffsetPosition(vehicle, reach)
-    local distance = ADS_Config.SERVICE_POINTS.USE_DISTANCE + math.max(tonumber(tolerance) or 0, 0)
-    return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= distance * distance
+    return isOffsetWithinReach(vehicle, reach, px, py, pz, ADS_Config.SERVICE_POINTS.USE_DISTANCE,
+        math.max(tonumber(tolerance) or 0, 0))
 end
 
 -- ==========================================================
@@ -1892,7 +2058,8 @@ end
 local function buildBlowOutZones(vehicle)
     local zones = {}
     for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
-        local marker = M.getInspectionPointOffset(vehicle, key)
+        local point = M.getPointInfo(vehicle, key)
+        local marker = point ~= nil and point.applicable and point.marker or nil
         if marker ~= nil then
             local radius = getBlowOutRadius(vehicle, key)
             local spheres = {{offset = marker, radius = radius, source = "point"}}
@@ -2044,6 +2211,7 @@ local function placeBesideAnchor(vehicle, anchors, placed)
     local _, rootY = getRootPosition(vehicle, offset)
     if rootY + lift > limits.maxY then lift = -math.abs(lift) end
     offset[2], offset[3] = offset[2] + lift, offset[3] + (anchor[3] or 0)
+    offset = buildExteriorOffset(vehicle, offset) or offset
 
     -- Apart from the visible points and the points placed before, by moving up or down.
     local occupied = {}
@@ -2059,14 +2227,19 @@ local function placeBesideAnchor(vehicle, anchors, placed)
     local minSquared = config.POINT_MIN_SEPARATION * config.POINT_MIN_SEPARATION
     local baseX, baseY, step = offset[1], offset[2], config.FINDING_SEPARATION_STEP
     local side = config.FINDING_SIDE_STEP or 0
+    local lateralSteps, minY, maxY = {0, side, -side}, -math.huge, limits.maxY
+    if offset.exteriorSide ~= nil then
+        local access = config.EXTERIOR_ACCESS
+        lateralSteps, minY, maxY = {0}, limits.bottomY + access.MIN_HEIGHT, limits.bottomY + access.MAX_HEIGHT
+    end
     local found = false
-    for _, lateral in ipairs({0, side, -side}) do
+    for _, lateral in ipairs(lateralSteps) do
         for attempt = 0, 8 do
             local direction = attempt % 2 == 1 and 1 or -1
             offset[1], offset[2] = baseX + lateral, baseY + math.ceil(attempt / 2) * step * direction
             local x, y, z = getRootPosition(vehicle, offset)
-            local limitsX = x >= limits.minX - 1e-6 and x <= limits.maxX + 1e-6
-            if limitsX and y <= limits.maxY + 1e-6 and isClearOfPoints(x, y, z, occupied, minSquared) then
+            local limitsX = offset.exteriorSide ~= nil or (x >= limits.minX - 1e-6 and x <= limits.maxX + 1e-6)
+            if limitsX and y >= minY - 1e-6 and y <= maxY + 1e-6 and isClearOfPoints(x, y, z, occupied, minSquared) then
                 found = true
                 break
             end
@@ -2144,6 +2317,7 @@ end
 function M.resetGeometryCache(vehicle)
     if vehicle ~= nil then
         inferredGeometry[vehicle], pointCache[vehicle], findingCache[vehicle] = nil, nil, nil
+        exteriorAccessCache[vehicle] = nil
         zoneCache[vehicle] = nil
         fluidAccessCache[vehicle] = nil
         blowOutZoneCache[vehicle] = nil
@@ -2153,6 +2327,7 @@ function M.resetGeometryCache(vehicle)
     for key in pairs(blowOutZoneCache) do blowOutZoneCache[key] = nil end
     for key in pairs(airSupplyCache) do airSupplyCache[key] = nil end
     for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
+    for key in pairs(exteriorAccessCache) do exteriorAccessCache[key] = nil end
     for key in pairs(fluidAccessCache) do fluidAccessCache[key] = nil end
     for key in pairs(pointCache) do pointCache[key] = nil end
     for key in pairs(findingCache) do findingCache[key] = nil end
@@ -2201,6 +2376,10 @@ function M.drawDebugPoints()
     for _, key in ipairs(M.DRAIN_KEYS) do
         local marker = M.getInspectionFluidOffset(vehicle, key)
         if marker ~= nil then drawPointGizmo(vehicle, marker, key .. " [check/fill]") end
+        local interaction = M.getDrainInteractionOffset(vehicle, key)
+        if interaction ~= nil and interaction.exteriorSide ~= nil then
+            drawPointGizmo(vehicle, interaction, key .. " [drain access]")
+        end
         local outlet = M.getDrainOutletOffset(vehicle, key)
         if outlet ~= nil then drawPointGizmo(vehicle, outlet, key .. " [drain]") end
     end
@@ -2208,7 +2387,8 @@ function M.drawDebugPoints()
     for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
         local point = entry ~= nil and entry[key] or nil
         if point ~= nil then
-            drawPointGizmo(vehicle, point.marker, string.format("%s [%s]%s", key, point.source,
+            local marker = M.getInspectionPointOffset(vehicle, key) or point.marker
+            drawPointGizmo(vehicle, marker, string.format("%s [%s]%s", key, point.source,
                 point.applicable and "" or " n/a"))
         end
     end
@@ -2258,7 +2438,7 @@ function M.getDrainBlockKey(vehicle, player, key)
         return "ads_service_point_unavailable"
     end
 
-    local drain = M.getDrainOffset(vehicle, key)
+    local _, drain = M.getDrainInteractionOffset(vehicle, key)
     if drain == nil then return "ads_service_point_unavailable" end
     local px, py, pz = getWorldTranslation(player.rootNode)
     if not M.isDrainWithinReach(vehicle, drain, px, py, pz) then

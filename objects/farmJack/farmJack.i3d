@@ -10,6 +10,7 @@
     <File fileId="15" filename="$data/shared/default_normal.dds"/>
     <File fileId="16" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="14" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="17" filename="farmJackBeltHulls.i3d"/>
   </Files>
 
 
@@ -79,6 +80,8 @@
         <Shape name="casterVisual" collision="false" shapeId="6" clipDistance="90" nodeId="33" castsShadows="true" receiveShadows="true" materialIds="10,14,16,15,8"/>
       </TransformGroup>
       <Shape name="chassisVisual" collision="false" shapeId="7" clipDistance="90" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="13,5,6,11,10,17,14,3,4,9,16,1"/>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="farmJackBeltHulls" referenceId="17" referenceRuntimeLoaded="true" nodeId="35"/>
     </Shape>
   </Scene>
 

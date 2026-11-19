@@ -856,6 +856,45 @@
         <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
         <imageDisabledColor value="0.25 0.25 0.24 0.55"/>
     </Profile>
+    <!-- Square action buttons at the end of a fleet row (maintenance log, exclude/include).
+         The button itself stays transparent: its own image is drawn over the children,
+         so the rounded background is a RoundCorner child below the icon. -->
+    <Profile name="ads_menuRowActionButton" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <size value="30px 30px"/>
+        <focusOnHighlight value="true"/><updateChildrenState value="true"/>
+        <imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/>
+        <imagePressedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_menuRowActionButtonBg" extends="baseReference" with="anchorStretchingYStretchingX">
+        <color value="0.050 0.050 0.050 1"/>
+        <colorSelected value="0.060 0.072 0.026 1"/>
+        <colorFocused value="0.150 0.180 0.065 1"/>
+        <colorHighlighted value="0.150 0.180 0.065 1"/>
+        <colorPressed value="0.150 0.180 0.065 1"/>
+        <colorDisabled value="0.035 0.035 0.035 1"/>
+        <cornerSize value="0.25"/>
+    </Profile>
+    <!-- Exclude from ADS: the same button with a reddish background. -->
+    <Profile name="ads_menuRowActionButtonBgDanger" extends="ads_menuRowActionButtonBg">
+        <color value="0.110 0.022 0.018 1"/>
+        <colorSelected value="0.130 0.030 0.020 1"/>
+        <colorFocused value="0.300 0.045 0.035 1"/>
+        <colorHighlighted value="0.300 0.045 0.035 1"/>
+        <colorPressed value="0.300 0.045 0.035 1"/>
+        <colorDisabled value="0.050 0.025 0.023 1"/>
+    </Profile>
+    <Profile name="ads_menuRowActionIcon" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="6px 6px"/><size value="18px 18px"/>
+        <imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/>
+        <imageColor value="0.78 0.78 0.75 1"/><imageSelectedColor value="0.78 0.78 0.75 1"/>
+        <imageFocusedColor value="1 1 1 1"/>
+        <imageHighlightedColor value="1 1 1 1"/>
+        <imagePressedColor value="1 1 1 1"/>
+        <imageDisabledColor value="0.30 0.30 0.29 0.6"/>
+    </Profile>
     <Profile name="ads_menuFooterBox" extends="baseReference" with="anchorBottomStretchingX">
         <size value="100% 30px"/>
         <!-- Keep the lower separator fixed when the table is raised by 16px. -->

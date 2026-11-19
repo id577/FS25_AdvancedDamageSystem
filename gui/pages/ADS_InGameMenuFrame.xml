@@ -45,15 +45,15 @@
                     </Button>
                     <Button profile="ads_menuHeaderButtonCenter" position="829px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" onClick="onClickConditionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="965px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="965px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1098px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1071px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1231px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1177px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1337px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1275px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1443px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1373px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
                     </Button>
                     <ThreePartBitmap profile="ads_menuTableHeaderSeparator"/>
                 </GuiElement>
@@ -73,11 +73,19 @@
                         <Text profile="ads_menuTableRowCellCenter" position="829px 0px" size="130px 37px" name="conditionText"/>
                         <RoundCorner profile="ads_menuTableRowChip" name="conditionChip" visible="false"/>
                         <Text profile="ads_menuTableRowChipText" name="conditionChipText" visible="false"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="965px 0px" size="127px 37px" name="lastInspectionText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1098px 0px" size="127px 37px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1231px 0px" size="100px 37px" name="costText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1337px 0px" size="100px 37px" name="leasingPriceText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1443px 0px" size="100px 37px" name="priceText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="965px 0px" size="100px 37px" name="lastInspectionText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1071px 0px" size="100px 37px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1177px 0px" size="92px 37px" name="costText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1275px 0px" size="92px 37px" name="leasingPriceText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1373px 0px" size="92px 37px" name="priceText"/>
+                        <Button profile="ads_menuRowActionButton" position="1473px 3.5px" name="logButton" onClick="onClickRowLog" toolTip="$l10n_ads_ingame_menu_row_log">
+                            <RoundCorner profile="ads_menuRowActionButtonBg"/>
+                            <Bitmap profile="ads_menuRowActionIcon" name="logIcon"/>
+                        </Button>
+                        <Button profile="ads_menuRowActionButton" position="1509px 3.5px" name="exclusionButton" onClick="onClickRowExclusion" toolTip="$l10n_ads_ingame_menu_row_exclude">
+                            <RoundCorner profile="ads_menuRowActionButtonBgDanger"/>
+                            <Bitmap profile="ads_menuRowActionIcon" name="exclusionIcon"/>
+                        </Button>
                         <Bitmap profile="ads_menuTableRowDivider"/>
                     </ListItem>
                 </SmoothList>
@@ -157,15 +165,15 @@
                     </Button>
                     <Button profile="ads_menuHeaderButtonCenter" position="829px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" onClick="onClickConditionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="965px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="965px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1098px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1071px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1231px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1177px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1337px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1275px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1443px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1373px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
                     </Button>
                     <ThreePartBitmap profile="ads_menuTableHeaderSeparator"/>
                 </GuiElement>
@@ -181,11 +189,15 @@
                         <Text profile="ads_menuTableRowCellCenter" position="829px 0px" size="130px 37px" name="conditionText"/>
                         <RoundCorner profile="ads_menuTableRowChip" name="conditionChip" visible="false"/>
                         <Text profile="ads_menuTableRowChipText" name="conditionChipText" visible="false"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="965px 0px" size="127px 37px" name="lastInspectionText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1098px 0px" size="127px 37px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1231px 0px" size="100px 37px" name="costText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1337px 0px" size="100px 37px" name="leasingPriceText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1443px 0px" size="100px 37px" name="priceText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="965px 0px" size="100px 37px" name="lastInspectionText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1071px 0px" size="100px 37px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1177px 0px" size="92px 37px" name="costText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1275px 0px" size="92px 37px" name="leasingPriceText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1373px 0px" size="92px 37px" name="priceText"/>
+                        <Button profile="ads_menuRowActionButton" position="1509px 3.5px" name="exclusionButton" onClick="onClickRowExclusion" toolTip="$l10n_ads_ingame_menu_row_include">
+                            <RoundCorner profile="ads_menuRowActionButtonBg"/>
+                            <Bitmap profile="ads_menuRowActionIcon" name="exclusionIcon"/>
+                        </Button>
                         <Bitmap profile="ads_menuTableRowDivider"/>
                     </ListItem>
                 </SmoothList>

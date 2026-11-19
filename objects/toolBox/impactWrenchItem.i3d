@@ -9,6 +9,7 @@
     <File fileId="1" filename="../../images/textures/toolBox/impactWrench_diffuse.dds"/>
     <File fileId="2" filename="../../images/textures/toolBox/impactWrench_specular.dds"/>
     <File fileId="3" filename="../../images/textures/toolBox/impactWrench_normal.dds"/>
+    <File fileId="4" filename="impactWrenchItemBeltHulls.i3d"/>
   </Files>
 
 
@@ -27,7 +28,7 @@
   </Shapes>
 
   <Scene>
-    <Shape name="impactWrenchItem" shapeId="4" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
+    <Shape name="impactWrenchItem" shapeId="4" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
       <TransformGroup name="visual" translation="0 0.1545 -0.005" nodeId="2">
         <TransformGroup name="workPivot" translation="0.000184253 -0.0122568 -0.0495487" nodeId="1000">
           <TransformGroup name="workVisuals" translation="-0.000184253 0.0122568 0.0495487" nodeId="1001">
@@ -42,6 +43,8 @@
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="impactWrenchItemBeltHulls" referenceId="4" referenceRuntimeLoaded="true" nodeId="1007"/>
     </Shape>
   </Scene>
 

@@ -59,14 +59,14 @@ end
 -- A held filter always shows its own slot, on any vehicle and fitted or not. The block key
 -- explains a filter for another model or a slot that still needs the pliers.
 function M.getPointOffset(vehicle, key, tool)
-    local offset = ADS_ServicePoints.getFilterOffset(vehicle, key)
+    local offset, reach = ADS_ServicePoints.getFilterInteractionOffset(vehicle, key)
     if offset == nil then return nil end
     if isPliers(tool) then
-        if ADS_Consumables.isConsumableInstalled(vehicle, key) then return offset, offset end
+        if ADS_Consumables.isConsumableInstalled(vehicle, key) then return offset, reach end
         return nil
     end
     local _, state = ADS_Canisters.getHeldFieldFilter(tool)
-    if state ~= nil and state.componentId == key then return offset, offset end
+    if state ~= nil and state.componentId == key then return offset, reach end
 end
 
 local function fitsVehicle(vehicle, tool)
@@ -87,7 +87,7 @@ function M.getPointBlockKey(vehicle, player, key, tool)
         or player:getIsInVehicle() or vehicle == nil or not ADS_ServicePoints.canAccess(vehicle, player)
         or tool == nil or player:getHeldHandTool() ~= tool then return "ads_service_point_unavailable" end
 
-    local offset = M.getPointOffset(vehicle, key, tool)
+    local _, offset = M.getPointOffset(vehicle, key, tool)
     if offset == nil or not ADS_ServicePoints.isDrainWithinReach(vehicle, offset, getWorldTranslation(player.rootNode)) then
         return "ads_service_point_unavailable"
     end
@@ -239,9 +239,10 @@ function M.startClient(vehicle, key, player, tool)
     }
     if not removingFilter then
         animation.x, animation.y, animation.z = getTranslation(pivot)
-        -- The model is yawed relative to the view. Advance along the view axis.
+        -- The model is yawed relative to the view. Advance along the view axis,
+        -- away from the player (+Z of the hand node points to the crosshair).
         animation.forwardX, animation.forwardY, animation.forwardZ = localDirectionToLocal(
-            tool.firstPersonNode or tool.rootNode, getParent(pivot), 0, 0, -1)
+            tool.firstPersonNode or tool.rootNode, getParent(pivot), 0, 0, 1)
     end
     return true
 end
@@ -315,9 +316,14 @@ function M.updateClient()
         local swing = phase < 0.46 and phase / 0.46 or (1 - phase) / 0.54
         angle = math.rad(cfg.PLIER_SWING_DEGREES) * swing * swing * (3 - 2 * swing)
     else
-        local progress = work.elapsed / work.duration
-        local reach = cfg.INSTALL_REACH_METERS * progress
-        angle = -2 * math.pi * cfg.FILTER_TURNS * progress
+        -- First a quick push onto the thread (ease-out), then screwing clockwise
+        -- as seen by the player, with a small thread advance.
+        local seatMs = math.min(cfg.INSTALL_SEAT_MS, work.duration * 0.5)
+        local seat = math.min(1, work.elapsed / seatMs)
+        local turn = math.max(0, (work.elapsed - seatMs) / (work.duration - seatMs))
+        seat = 1 - (1 - seat) * (1 - seat)
+        local reach = cfg.INSTALL_REACH_METERS * seat + cfg.INSTALL_THREAD_METERS * turn
+        angle = 2 * math.pi * cfg.FILTER_TURNS * turn
         setTranslation(work.pivot, work.x + reach * work.forwardX, work.y + reach * work.forwardY,
             work.z + reach * work.forwardZ)
     end

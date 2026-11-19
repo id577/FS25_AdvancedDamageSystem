@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="비용"/>
         <text name="ads_ingame_menu_section_other" text="기타 차량"/>
         <text name="ads_ingame_menu_empty_other" text="ADS 미적용 차량이 없습니다"/>
+        <text name="ads_ingame_menu_row_log" text="정비 기록"/>
+        <text name="ads_ingame_menu_row_exclude" text="ADS에서 제외"/>
+        <text name="ads_ingame_menu_row_include" text="ADS에 포함"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="%s을(를) ADS에서 제외하시겠습니까? ADS가 마모와 상태를 더 이상 시뮬레이션하지 않습니다. 기타 차량에서 다시 포함할 수 있습니다."/>
         <text name="ads_ingame_menu_empty_active" text="ADS 차량이 없습니다"/>
         <text name="ads_ingame_menu_empty_service" text="현재 정비 중인 차량이 없습니다"/>
 

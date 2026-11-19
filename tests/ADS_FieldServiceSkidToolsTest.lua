@@ -11,6 +11,8 @@ Utils = {
 }
 LoadTrigger = {loadTriggerCallback = noop}
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/items/ADS_FieldServiceSkid.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
 
@@ -29,6 +31,14 @@ MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x * x + y * y + z
 I3DUtil = {indexToObject = function(_, mapping) return mapping end}
 local position = {player = {0, 0, 0}, motor = {0, 1, 1}, filler = {0, 1, 2}, other = {1, 1, 1}, skidLightSwitch = {0.8, 1, 1.3}}
 function getWorldTranslation(node) return unpack(position[node]) end
+function localToWorld(node, x, y, z)
+    local nx, ny, nz = getWorldTranslation(node)
+    return x + nx, y + ny, z + nz
+end
+function worldToLocal(node, x, y, z)
+    local nx, ny, nz = getWorldTranslation(node)
+    return x - nx, y - ny, z - nz
+end
 local access, speed, running, held = true, 0, false, nil
 g_time = 1
 g_server = {}
@@ -289,7 +299,9 @@ g_currentMission.vehicleSystem = {vehicles = {tractor, station}}
 local feedback
 Oil.showGunFeedback = function(reason) feedback = reason end
 assert(Skid.transferHolderTool(station, player, 5, true))
-assert(Skid.getDieselPoint(dieselGun, true).vehicle == tractor)
+local dieselPoint = Skid.getDieselPoint(dieselGun, true)
+assert(dieselPoint.vehicle == tractor and not dieselPoint.exterior and dieselPoint.y == position.filler[2],
+    "a reachable native filler keeps its original position")
 assert(not Oil.startGunPourServer(player, dieselGun, station), "cannot fuel the supplying station")
 running = true
 assert(not Oil.startGunPourServer(player, dieselGun, tractor) and feedback == Oil.GUN_FEEDBACK.ENGINE_RUNNING)
@@ -358,6 +370,44 @@ assert(not dieselGun[Oil.GUN_SPEC].isPouring and feedback == Oil.GUN_FEEDBACK.NO
     and fuel == 44 and levels[5] == 1, "the server checks the fuel type throughout the pour")
 assert(not Oil.startGunPourServer(player, dieselGun, tractor) and feedback == Oil.GUN_FEEDBACK.NOT_APPLICABLE,
     "regular diesel is rejected by a red diesel engine")
+
+-- Axial-Flow 7160 has a high fuel node even though it is less than 1.5 m inside the side.
+do
+    local originalPlayer, originalTargeter = position.player, player.targeter
+    local originalVehicles = g_currentMission.vehicleSystem.vehicles
+    local geometry = ADS_Config.SERVICE_POINTS.EXTERIOR_ACCESS
+    local edge, fillerZ = 4.05 * 0.5, -0.483166
+    position.combine = {0, 0, 0}
+    position.combineFiller = {0.72339, 3.405755, fillerZ}
+    position.player = {edge + 1.49, 0, fillerZ}
+    local combine = setmetatable({
+        rootNode = "combine", size = {width = 4.05, length = 10.4, lengthOffset = -0.9},
+        getFillUnitExactFillRootNode = function() return "combineFiller" end
+    }, {__index = tractor})
+    g_currentMission.vehicleSystem.vehicles = {combine, redSkid}
+    player.targeter = {getLastLookRay = function() return position.player[1], geometry.MAX_HEIGHT, fillerZ, -1, 0, 0 end}
+    fillTypes[5] = redDiesel
+    g_time = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
+    local point = Skid.getDieselPoint(dieselGun, true)
+    assert(point ~= nil and point.vehicle == combine and point.exterior,
+        "a high filler has an aimed refueling point reachable from the ground")
+    assert(math.abs(point.x - edge - geometry.MARKER_CLEARANCE) < 1e-6 and point.y == geometry.MAX_HEIGHT)
+    ADS_ServicePoints.resetGeometryCache(combine)
+    assert(Skid.getDieselFillInfo(combine, player, redDiesel) == 2, "outside reach validates the original fuel unit")
+    position.player[1] = edge + 1.51
+    assert(Skid.getDieselPoint(dieselGun, false) == nil, "the cached target expires past the outside reach")
+    assert(Skid.getDieselFillInfo(combine, player, redDiesel) == nil, "the server uses the same outside reach")
+    position.player[1] = -edge - 0.5
+    assert(Skid.getDieselPoint(dieselGun, false) == nil, "the opposite side does not get a fuel marker")
+    position.player[1], fuel = edge + 1.49, 50
+    assert(Skid.getDieselPoint(dieselGun, false) ~= nil, "a full tank still has a refueling marker")
+    local _, fullReason = Skid.getDieselFillInfo(combine, player, redDiesel)
+    assert(fullReason == Oil.GUN_FEEDBACK.ALREADY_MAX)
+
+    position.player, player.targeter = originalPlayer, originalTargeter
+    g_currentMission.vehicleSystem.vehicles = originalVehicles
+    fuel, fillTypes[5] = 44, FillType.DIESEL
+end
 diesel.parent = station
 assert(Skid.transferHolderTool(station, player, 5, false))
 assert(Skid.transferHolderTool(station, player, 1, true))

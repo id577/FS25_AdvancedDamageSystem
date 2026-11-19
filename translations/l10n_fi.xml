@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Kustannus"/>
         <text name="ads_ingame_menu_section_other" text="Muut ajoneuvot"/>
         <text name="ads_ingame_menu_empty_other" text="Ei ei-ADS-ajoneuvoja saatavilla"/>
+        <text name="ads_ingame_menu_row_log" text="Huoltoloki"/>
+        <text name="ads_ingame_menu_row_exclude" text="Poista ADS:stä"/>
+        <text name="ads_ingame_menu_row_include" text="Lisää ADS:ään"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Poistetaanko %s ADS:stä? ADS lakkaa simuloimasta sen kulumista ja kuntoa. Voit lisätä sen takaisin kohdassa Muut ajoneuvot."/>
         <text name="ads_ingame_menu_empty_active" text="Ei ADS-ajoneuvoja saatavilla"/>
         <text name="ads_ingame_menu_empty_service" text="Yhtään ajoneuvoa ei ole tällä hetkellä huollossa"/>
 

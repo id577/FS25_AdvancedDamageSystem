@@ -291,6 +291,43 @@ for _, entry in ipairs(H.getState(rex).consumers) do
 end
 check(preceaIndex == 3, "implement index")
 
+-- Reel motor of a grain header without data (scoped locals).
+do
+local originalFruits = g_fruitTypeManager
+local fruitNames = {"WHEAT", "MAIZE"}
+g_fruitTypeManager = {getFruitTypeByIndex = function(_, index) return {name = fruitNames[index]} end}
+local R = C.REEL_MOTOR
+local grainHeader = makeImplement("data/vehicles/test/grainHeader.xml", 2.5,
+    {spec_cutter = {fruitTypeIndices = {1}}, spec_workArea = {workAreas = {{workWidth = 9}}}})
+near(H.getReelMotorFlow(grainHeader), R.BASE_LPM + R.PER_METER_LPM * 9, 0.001, "a grain header runs its reel")
+local cornHeader = makeImplement("data/vehicles/test/cornHeader.xml", 3,
+    {spec_cutter = {fruitTypeIndices = {2}}, spec_workArea = {workAreas = {{workWidth = 6}}}})
+equal(H.getReelMotorFlow(cornHeader), nil, "a corn header has no reel")
+equal(cornHeader.adsReelMotorFlow, false, "the answer is kept on the header")
+local narrow = makeImplement("data/vehicles/test/noArea.xml", 1, {spec_cutter = {fruitTypeIndices = {1}}})
+near(H.getReelMotorFlow(narrow), R.BASE_LPM + R.PER_METER_LPM * R.DEFAULT_WIDTH_M, 0.001,
+    "without a work area the default width counts")
+equal(H.getReelMotorFlow(makeImplement("data/vehicles/test/plow.xml", 1)), nil, "no cutter, no reel")
+-- In the simulation the turned-on header draws its reel flow as a motor.
+local headerIndex = attach(rex, grainHeader, {workSource = nil})
+grainHeader.getIsTurnedOn = function() return true end
+rex.motorStarted = true
+H.update(rex, 200)
+local reel
+for _, entry in ipairs(H.getState(rex).consumers) do
+    if entry.functionId == "motor" and entry.object == grainHeader then reel = entry end
+end
+check(reel ~= nil, "a turned-on grain header draws its reel")
+equal(reel ~= nil and reel.flowSource, "estimate, reel", "the reel flow is marked as an estimate")
+-- Detach again: later checks expect the earlier implements only.
+local rexSpec = rex.spec_AdvancedDamageSystem
+for _, list in ipairs({rexSpec.implements, rexSpec.implementObjects, rexSpec.implementParents, rexSpec.implementJointDescs}) do
+    list[headerIndex] = nil
+end
+H.update(rex, 200)
+g_fruitTypeManager = originalFruits
+end
+
 rex.motorStarted = false
 H.update(rex, 200)
 state = H.getState(rex)

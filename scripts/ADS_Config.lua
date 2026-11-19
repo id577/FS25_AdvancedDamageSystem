@@ -17,6 +17,15 @@ ADS_Config = {
         MANUAL_KEEP_DISTANCE = 8.0, -- m from vehicle bounds
         USE_DISTANCE = 2.5, -- m from individual service points
         INSPECTION_USE_DISTANCE = 1.5, -- horizontal meters from vehicle bounds
+        EXTERIOR_ACCESS = {
+            MIN_DEPTH = 1.5, -- resolve points at least this far inside the estimated side
+            USE_DISTANCE = 1.5, -- horizontal reach from the local surface
+            MARKER_CLEARANCE = 0.12, -- in front of the surface
+            MIN_HEIGHT = 0.65, MAX_HEIGHT = 1.85, -- marker height above the body bottom
+            LOWER_PROBE_HEIGHT = 0.45, -- also leave room beside wheels and tracks at leg height
+            PROBE_MARGIN = 0.35, -- start outside the size box
+            PROBE_STEPS = {0, -0.45, 0.45} -- adjacent positions along the same service bay
+        },
         AIM_RADIUS = 0.047, -- fraction of screen height, corrected for aspect ratio
         OUTLINE_PULSE_PERIOD_MS = 1600,
         MENU_OPEN_MS = 115,
@@ -135,6 +144,9 @@ ADS_Config = {
             PLIER_SWING_DEGREES = 40,
             FILTER_TURNS = 3,
             INSTALL_REACH_METERS = 0.045,
+            -- Install: quick push onto the thread first, then the turns.
+            INSTALL_SEAT_MS = 450,
+            INSTALL_THREAD_METERS = 0.006,
             START_WARNING_MS = 2500,
             -- A removed filter is put down beside the player: back from the point, to the side, above ground.
             DROP_BACK_METERS = 0.55,
@@ -4182,6 +4194,11 @@ ADS_Config = {
             },
             -- Pressure of loads that are not weighed, as a share of the relief pressure.
             FUNCTION_PRESSURE_RATIO = { fold = 0.5, plowRotation = 0.7, neutral = 0.45, motor = 0.55 },
+            -- Reel motor of a turned-on grain header without motorFlowLpm data
+            -- (ADS_Hydraulic.getReelMotorFlow): a cutter for any of CROPS has a reel,
+            -- flow BASE_LPM + PER_METER_LPM x work width (DEFAULT_WIDTH_M without one).
+            REEL_MOTOR = { BASE_LPM = 8, PER_METER_LPM = 2.5, DEFAULT_WIDTH_M = 6,
+                CROPS = {"WHEAT", "BARLEY", "OAT", "RYE", "TRITICALE", "SPELT", "CANOLA", "SOYBEAN", "RICE"} },
             -- Pump-side pressure while a load lowers under its own weight.
             LOWERING_PRESSURE_BAR = 15,
             -- Share of the stroke flow the pump supplies while lowering: a single-acting
@@ -4947,6 +4964,21 @@ ADS_Config = {
         CANISTER_RELEASE_WALL_CLEARANCE = 0.05,
         CANISTER_RELEASE_SURFACE_SEARCH = 3.0,
         CANISTER_RELEASE_SURFACE_GAP = 0.02,
+
+        -- Fall-through rescue (server) for loose grippable objects: thin tools
+        -- spinning after a throw can tunnel through the terrain even with CCD.
+        -- Each check reads one position and one terrain height per object;
+        -- the object list is rebuilt from the vehicle list at a slower rate.
+        -- An object deeper than GROUND_RESCUE_DEPTH below the terrain (deeper
+        -- than a service pit) is dropped again GROUND_RESCUE_LIFT above its last
+        -- place on the surface (not deeper than GROUND_RESCUE_SAFE_DEPTH) or
+        -- above the terrain where it is. The generous lift keeps it from
+        -- appearing inside the ground it fell through.
+        GROUND_RESCUE_CHECK_MS = 1000,
+        GROUND_RESCUE_SCAN_MS = 5000,
+        GROUND_RESCUE_DEPTH = 2.0,
+        GROUND_RESCUE_SAFE_DEPTH = 0.05,
+        GROUND_RESCUE_LIFT = 1.0,
 
         -- Manual refill from a held canister: pour rate per fluid (l/s), how
         -- far the crosshair reaches a vehicle, and the server-side

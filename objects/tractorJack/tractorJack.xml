@@ -101,6 +101,17 @@
             <part node="pumpHandle" startTime="0.45" endTime="1" startRot="-13 0 0" endRot="0 0 0" />
         </animation>
     </animations>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltRear" />
+            <meshNode node="beltWheels" />
+            <meshNode node="beltArm" />
+            <meshNode node="beltFront" />
+            <meshNode node="beltValve" />
+            <meshNode node="beltHandleShaft" />
+            <meshNode node="beltHandleTop" />
+        </meshNodes>
+    </tensionBeltObject>
     <i3dMappings>
         <i3dMapping id="chassisMesh" node="0&gt;0" />
         <i3dMapping id="liftArmMesh" node="0&gt;1|0" />
@@ -111,5 +122,12 @@
         <i3dMapping id="hydraulicRod" node="0&gt;4" />
         <i3dMapping id="saddle" node="0&gt;5" />
         <i3dMapping id="pumpHandle" node="0&gt;6" />
+        <i3dMapping id="beltRear" node="0&gt;7|0|0" />
+        <i3dMapping id="beltWheels" node="0&gt;7|0|1" />
+        <i3dMapping id="beltArm" node="0&gt;7|0|2" />
+        <i3dMapping id="beltFront" node="0&gt;7|0|3" />
+        <i3dMapping id="beltValve" node="0&gt;7|0|4" />
+        <i3dMapping id="beltHandleShaft" node="0&gt;7|0|5" />
+        <i3dMapping id="beltHandleTop" node="0&gt;7|0|6" />
     </i3dMappings>
 </vehicle>

@@ -284,6 +284,10 @@
         <text name="ads_ingame_menu_header_service_cost" text="Kosten"/>
         <text name="ads_ingame_menu_section_other" text="Overige voertuigen"/>
         <text name="ads_ingame_menu_empty_other" text="Geen niet-ADS-voertuigen beschikbaar"/>
+        <text name="ads_ingame_menu_row_log" text="Onderhoudslogboek"/>
+        <text name="ads_ingame_menu_row_exclude" text="Uitsluiten van ADS"/>
+        <text name="ads_ingame_menu_row_include" text="Opnemen in ADS"/>
+        <text name="ads_ingame_menu_exclude_confirm" text="%s uitsluiten van ADS? ADS simuleert dan geen slijtage en staat meer. Je kunt het weer opnemen onder Overige voertuigen."/>
         <text name="ads_ingame_menu_empty_active" text="Geen ADS-voertuigen beschikbaar"/>
         <text name="ads_ingame_menu_empty_service" text="Er zijn momenteel geen voertuigen in onderhoud"/>
 

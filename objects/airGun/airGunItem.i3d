@@ -14,6 +14,7 @@
     <File fileId="21" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="22" filename="$data/shared/default_normal.dds"/>
     <File fileId="23" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="24" filename="airGunItemBeltHulls.i3d"/>
   </Files>
 
   <Materials>
@@ -62,6 +63,8 @@
           <Shape name="gunVisual" shapeId="3" clipDistance="80" nodeId="6" castsShadows="true" receiveShadows="true" materialIds="2,3,4,5,6,7,8,9,10,11"/>
         </TransformGroup>
       </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="airGunItemBeltHulls" referenceId="24" referenceRuntimeLoaded="true" nodeId="7"/>
     </Shape>
   </Scene>
 

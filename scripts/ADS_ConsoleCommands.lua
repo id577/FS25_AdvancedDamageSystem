@@ -1045,7 +1045,11 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
                 if value ~= nil then values[#values + 1] = string.format("%s=%s (%s)", field, tostring(value), source) end
             end
             print(string.format("  [%d] %s | %s (%s) | %s", index, object:getFullName(), objectKey, objectCatalog,
-                #values > 0 and table.concat(values, ", ") or "no data: strokes estimated, motors draw nothing"))
+                #values > 0 and table.concat(values, ", ")
+                    or (ADS_Hydraulic.getReelMotorFlow ~= nil and ADS_Hydraulic.getReelMotorFlow(object) ~= nil
+                        and string.format("no data: strokes estimated, reel motor estimated %.0f l/min",
+                            ADS_Hydraulic.getReelMotorFlow(object))
+                    or "no data: strokes estimated, motors draw nothing")))
         end
     end
 end
