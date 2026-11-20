@@ -3254,6 +3254,164 @@ local function drawHydraulicsSection(context, view)
 end
 
 -- =====================================================================================
+--                              CLOGGING SOURCES
+-- =====================================================================================
+
+-- Presentation only: ADS_VehicleState owns the dust / debris / mud indices (server cache).
+-- One row per index: a short bar on a 0..3 scale (tick at 1.0, ordinary field work), its value
+-- and the calculation; then dryness, surface, weather and the active work behind them.
+local CLOGGING_SOURCE_BAR_MAX = 3
+local CLOGGING_SOURCE_COLORS = {
+    header = {0.95, 0.80, 0.45, 1},
+    dust = {0.92, 0.74, 0.42, 1},
+    debris = {0.70, 0.88, 0.36, 1},
+    mud = {0.78, 0.56, 0.40, 1},
+    value = {0.92, 0.95, 1, 1},
+    inactive = {0.46, 0.49, 0.54, 1}
+}
+local CLOGGING_SURFACE_LABELS = {
+    none = "no contact",
+    paved = "paved",
+    hardTerrain = "gravel/dirt",
+    softTerrain = "soft ground",
+    grass = "grass",
+    fieldCrop = "field: crop/stubble",
+    fieldSoil = "field: tilled soil",
+    heap = "heap",
+    snow = "snow"
+}
+
+local function formatCloggingFactor(value)
+    return string.format("%.2f", tonumber(value) or 0)
+end
+
+local function buildCloggingSourcesView(vehicle, spec)
+    local view = {rows = {}, lineCount = 0}
+    local function addRow(row)
+        table.insert(view.rows, row)
+    end
+    addRow({kind = "header", text = "SOURCES AROUND THE MACHINE  (preview, not applied to clogging yet)",
+        color = CLOGGING_SOURCE_COLORS.header})
+
+    local state = spec.cloggingSources
+    if not vehicle.isServer or state == nil then
+        addRow({kind = "text", text = vehicle.isServer and "sources: waiting for the first 500 ms snapshot"
+            or "sources: server only (host)"})
+        view.lineCount = #view.rows
+        return view
+    end
+
+    local surface, work, weather = state.surface, state.work, state.weather
+    local surfaceLabel = CLOGGING_SURFACE_LABELS[surface.id] or tostring(surface.id)
+    local speedText = string.format("speed %s (%.1f km/h)", formatCloggingFactor(state.speedFactor), state.speed)
+    local cropText = work.debrisKind == "harvest" and string.format(" %s/%s", tostring(work.crop or "?"),
+        tostring(work.cropClass or "?")) or ""
+
+    -- One row per index: bar, value and the calculation behind it.
+    local function addBar(label, value, target, color, formula)
+        local arrow = math.abs(target - value) > 0.005 and string.format(" -> %.2f", target) or ""
+        addRow({kind = "bar", label = label, progress = value / CLOGGING_SOURCE_BAR_MAX,
+            tick = 1 / CLOGGING_SOURCE_BAR_MAX, value = string.format("%.2f%s", value, arrow),
+            color = value > 0.005 and color or CLOGGING_SOURCE_COLORS.inactive,
+            formula = formula, formulaColor = color})
+    end
+    addBar("DUST", state.dust, state.targetDust, CLOGGING_SOURCE_COLORS.dust, string.format(
+        "= (surface %s [%s] x %s + work %s [%s]) x dry %s",
+        formatCloggingFactor(surface.dust), surfaceLabel, speedText,
+        formatCloggingFactor(work.dust), tostring(work.dustKind or "none"),
+        formatCloggingFactor(weather.dryness)))
+    addBar("DEBRIS", state.debris, state.targetDebris, CLOGGING_SOURCE_COLORS.debris, string.format(
+        "= work %s [%s%s] x wet %s",
+        formatCloggingFactor(work.debris), tostring(work.debrisKind or "none"), cropText,
+        formatCloggingFactor(weather.debrisWetFactor)))
+    addBar("MUD", state.mud, state.targetMud, CLOGGING_SOURCE_COLORS.mud, string.format(
+        "= surface %s [%s] x %s x wet %s",
+        formatCloggingFactor(surface.mud), surfaceLabel, speedText, formatCloggingFactor(weather.mudWetFactor)))
+    addRow({kind = "metrics", label = "dryness", text = string.format(
+        "%s = wet x%s | rain x%s | drought x%s | heat x%s",
+        formatCloggingFactor(weather.dryness), formatCloggingFactor(weather.wetnessFactor),
+        formatCloggingFactor(weather.rainFactor), formatCloggingFactor(weather.droughtFactor),
+        formatCloggingFactor(weather.heatFactor))})
+
+    local countParts = {}
+    for surfaceId, count in pairs(surface.counts or {}) do
+        table.insert(countParts, string.format("%s %d", CLOGGING_SURFACE_LABELS[surfaceId] or surfaceId, count))
+    end
+    table.sort(countParts)
+    addRow({kind = "metrics", label = "surface", text = string.format("wheels %d/%d on ground: %s",
+        surface.groundedWheels, surface.wheelCount, #countParts > 0 and table.concat(countParts, ", ") or "-")})
+    addRow({kind = "metrics", label = "weather", text = string.format(
+        "ground wetness %.0f%% | rain %.2f | %s | no rain %s",
+        weather.wetness * 100, weather.rain,
+        weather.temperature ~= nil and string.format("%.1f C", weather.temperature) or "temp -",
+        weather.hoursSinceRain ~= nil and string.format("%.1f h", weather.hoursSinceRain) or "-")})
+
+    local workParts = {}
+    for _, entry in ipairs(work.entries or {}) do
+        table.insert(workParts, string.format("%s [%s%s: dust %s, debris %s]", tostring(entry.name),
+            tostring(entry.kind), entry.crop ~= nil and (" " .. tostring(entry.crop)) or "",
+            formatCloggingFactor(entry.dust), formatCloggingFactor(entry.debris)))
+    end
+    addRow({kind = "metrics", label = "work", text = #workParts > 0 and table.concat(workParts, " | ")
+        or "none (implements raised/off, or below working speed)"})
+
+    view.lineCount = #view.rows
+    return view
+end
+
+local function drawCloggingSourcesSection(context, view)
+    local width = context.width
+    local textSize = context.textSize
+    local lineHeight = context.lineHeight
+    local mutedColor = {0.62, 0.66, 0.72, 1}
+    local trackColor = {0.13, 0.14, 0.17, 0.95}
+    local tickColor = {0.86, 0.89, 0.94, 0.9}
+    local function fittedText(x, y, maxWidth, value, color, bold, size)
+        size = size or textSize
+        local measuredWidth = getTextWidth(size, value)
+        if measuredWidth > maxWidth and measuredWidth > 0 then
+            size = size * maxWidth / measuredWidth
+        end
+        context.queueText(x, y, size, value, color, bold)
+    end
+    for index, row in ipairs(view.rows) do
+        local y = context.topY - (index - 1) * lineHeight
+        if row.kind == "header" then
+            local color = row.color or mutedColor
+            context.queueRectangle(context.x, y - lineHeight * 0.85, width * 0.006, lineHeight * 0.7, color)
+            fittedText(context.x + width * 0.014, y, width * 0.8, row.text, color, true)
+            context.queueRectangle(context.x, y - lineHeight * 0.95, width,
+                math.max(lineHeight * 0.04, 0.0004), {color[1], color[2], color[3], 0.35})
+        elseif row.kind == "bar" then
+            -- Label | short bar | value | calculation, all on one line.
+            local barX = context.x + width * 0.08
+            local barWidth = width * 0.18
+            local barHeight = lineHeight * 0.5
+            local barY = y - lineHeight * 0.72
+            fittedText(context.x, y, width * 0.07, row.label, row.color, true)
+            context.queueRectangle(barX, barY, barWidth, barHeight, trackColor)
+            local progress = math.clamp(row.progress or 0, 0, 1)
+            if progress > 0 then
+                context.queueRectangle(barX, barY, barWidth * progress, barHeight, row.color)
+            end
+            -- The tick marks index 1.0, ordinary field work.
+            context.queueRectangle(barX + barWidth * math.clamp(row.tick or 0, 0, 1) - width * 0.0015,
+                barY - barHeight * 0.25, width * 0.0015, barHeight * 1.5, tickColor)
+            fittedText(context.x + width * 0.27, y, width * 0.10, row.value, row.color, true)
+            if row.formula ~= nil then
+                fittedText(context.x + width * 0.38, y, width * 0.62, row.formula,
+                    row.formulaColor or row.color, false, textSize * 0.95)
+            end
+        elseif row.kind == "metrics" then
+            fittedText(context.x, y, width * 0.09, row.label, mutedColor, false)
+            fittedText(context.x + width * 0.10, y, width * 0.90, row.text, CLOGGING_SOURCE_COLORS.value, false, textSize * 0.95)
+        else
+            fittedText(context.x, y, width, row.text, row.color or mutedColor, false, textSize * 0.85)
+        end
+    end
+end
+
+-- =====================================================================================
 --                              DEBUG HUD ACTIVE
 -- =====================================================================================
 
@@ -4200,7 +4358,10 @@ function M.drawActiveVehicleHUD(self)
     end
 
     local overviewSection = {title = "Overall", lines = overviewLines}
-    local cloggingSection = {title = "Clogging", lines = cloggingLines}
+    local cloggingSourcesView = isSectionExpanded("clogging") and buildCloggingSourcesView(vehicle, spec)
+        or {rows = {}, lineCount = 0}
+    local cloggingSection = {title = "Clogging", lines = cloggingLines, cloggingSourcesView = cloggingSourcesView,
+        lineCount = #cloggingLines + cloggingSourcesView.lineCount}
     local sections = {}
     local implementLines = {}
     local harvestProfile = vehicleCapabilities.harvestProfile
@@ -4315,7 +4476,7 @@ function M.drawActiveVehicleHUD(self)
     end
     totalSectionHeight = totalSectionHeight + activeLineHeight
     if isSectionExpanded("clogging") then
-        totalSectionHeight = totalSectionHeight + #cloggingSection.lines * activeLineHeight + sectionGap
+        totalSectionHeight = totalSectionHeight + cloggingSection.lineCount * activeLineHeight + sectionGap
     end
     for _, entry in ipairs(sectionOrder) do
         if entry.group ~= nil then
@@ -4424,6 +4585,25 @@ function M.drawActiveVehicleHUD(self)
             return
         end
         local sectionLines = section.lines or {}
+        if section.cloggingSourcesView ~= nil then
+            -- Current clogging line(s) first, then the sources preview below them.
+            for _, line in ipairs(sectionLines) do
+                queueText(textStartX, currentY, activeNormalSize * (line.sizeScale or 1.0), line.text or "",
+                    line.color or {1, 1, 1, 1}, line.bold == true)
+                currentY = currentY - activeLineHeight
+            end
+            drawCloggingSourcesSection({
+                x = textStartX,
+                topY = currentY,
+                width = panel.width - panel.padding * 2,
+                textSize = activeNormalSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle
+            }, section.cloggingSourcesView)
+            currentY = currentY - section.cloggingSourcesView.lineCount * activeLineHeight
+            return
+        end
         if #sectionLines == 0 then
             currentY = currentY - activeLineHeight
             return

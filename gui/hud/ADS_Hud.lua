@@ -1226,8 +1226,12 @@ local POUR_SOURCE_LABEL_KEYS = {
     canister = "ads_activity_source_canister",
     dispenser = "ads_activity_source_dispenser",
     fieldServiceSkid = "ads_field_service_skid_name",
-    drainCart = "ads_activity_source_drain_cart"
+    drainCart = "ads_activity_source_drain_cart",
+    drainPan = "ads_activity_source_drain_pan",
+    skidWaste = "ads_field_service_skid_name"
 }
+-- Waste transfers share the pump panel and keep the native action hint.
+local WASTE_POUR_SOURCES = { drainCart = true, drainPan = true, skidWaste = true }
 -- The panel stays up this long after the last pour frame or stroke.
 local REFILL_DISPLAY_HOLD_MS = 2000
 
@@ -1365,7 +1369,7 @@ function ADS_Hud:drawCanisterPour()
     end
 
     display.details = display.details or buildPourDetails(display)
-    local isWastePump = display.sourceKind == "drainCart"
+    local isWastePump = WASTE_POUR_SOURCES[display.sourceKind or ""] == true
     local titleKey = isWastePump and "ads_waste_pump_progress" or POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
     self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON,
         not isWastePump and not display.targetIsTank, display.details.fillColor, display.details)
@@ -1400,7 +1404,7 @@ function ADS_Hud.showHandActionContext(text, iconPath, inputAction, actionText, 
     end
     local pour = hud.canisterPourDisplayCache
     if hud.fieldInspectionActivityProgress ~= nil or hud.handActivity ~= nil
-        or (pour ~= nil and not (keepDuringWastePump and pour.sourceKind == "drainCart")) then
+        or (pour ~= nil and not (keepDuringWastePump and WASTE_POUR_SOURCES[pour.sourceKind or ""])) then
         return
     end
 
@@ -2216,6 +2220,13 @@ function ADS_Hud:drawDashboardDemandTick(indicator, posX, posY, ratio)
     end
 end
 
+local function formatDashboardFlow(flow, decimals)
+    if decimals == 1 then
+        return (string.format("%.1f", flow):gsub("%.", g_i18n.decimalSeparator or "."))
+    end
+    return g_i18n:formatNumber(flow, decimals)
+end
+
 -- During the startup sweep the number follows the ring from 0 to the maximum
 -- flow and the tick is hidden, like the rest of the instrument test.
 function ADS_Hud:drawDashboardDemand(indicator, posX, posY, reading, sweepProgress)
@@ -2228,7 +2239,7 @@ function ADS_Hud:drawDashboardDemand(indicator, posX, posY, reading, sweepProgre
     elseif hasScale then
         self:drawDashboardDemandTick(indicator, posX, posY, demand / reading.maxValue)
     end
-    local text = g_i18n:formatNumber(demand, demand < 10 and demand > 0 and 1 or 0)
+    local text = formatDashboardFlow(demand, demand < 10 and demand > 0 and 1 or 0)
     local geometry = indicator.demandGeometry
     if geometry == nil or geometry.text ~= text or geometry.size ~= indicator.demandTextSize then
         setTextBold(true)
@@ -2817,7 +2828,9 @@ function ADS_Hud:drawDashboard()
                 if math.abs(reading.value) >= 10 then decimals = 0 end
                 width = width - self:getDashboardMaxReserve(reading.indicator, reading.maxText)
             end
-            reading.text = g_i18n:formatNumber(reading.value, decimals) .. reading.unit
+            local text = reading.name == "hydraulicFlow" and formatDashboardFlow(reading.value, decimals)
+                or g_i18n:formatNumber(reading.value, decimals)
+            reading.text = text .. reading.unit
             valueSize = math.min(valueSize, getDashboardTextSize(reading.indicator, reading.text,
                 self.indicatorValueTextSize, width, "textGeometry"))
         end

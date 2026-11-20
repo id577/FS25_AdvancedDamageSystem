@@ -502,6 +502,147 @@ ADS_Config = {
             AVERAGE_WINDOW_MS = 300000,
             MIN_WORK_SPEED = 0.5
         },
+        -- Clogging sources around the vehicle (500 ms group): DUST (fine particles,
+        -- killed by moisture), DEBRIS (chaff, straw, grass, chips; moisture barely
+        -- matters) and MUD (wet ground thrown up by the wheels). Index 1.0 is about
+        -- ordinary field work. Preview only: not yet consumed by radiator,
+        -- air-intake or air-filter clogging; shown in the debug Clogging section.
+        --   dust   = (surface dust x speed + work dust) x dryness
+        --   debris = work debris x crop x (1 - DEBRIS_WETNESS_INFLUENCE x wetness)
+        --   mud    = surface mud x speed x wetness
+        CLOGGING_SOURCES = {
+            -- Indices ease toward their targets: dust rises quickly, settles slowly.
+            RISE_TIME_MS = 4000,
+            FALL_TIME_MS = 12000,
+            -- km/h: wheels are sampled and raise dust/mud only above this speed.
+            MIN_MOVING_SPEED = 0.5,
+            -- km/h at which wheel-raised dust and mud reach x1.
+            SPEED_REFERENCE = 20,
+            SPEED_FACTOR_MAX = 1.5,
+            -- km/h: implements raise dust/debris only while moving.
+            WORK_MIN_SPEED = 1.0,
+            -- A sprayer/spreader counts as working this long after its last spray.
+            SPRAY_ACTIVITY_WINDOW_MS = 1000,
+            -- Off-field terrain softness, the native WheelsUtil.getGroundType bands.
+            TERRAIN_PAVED_MAX_DEPTH = 0.1,
+            TERRAIN_SOFT_MIN_DEPTH = 0.8,
+            SURFACES = {
+                paved = {DUST = 0.1, MUD = 0.0},
+                hardTerrain = {DUST = 0.6, MUD = 0.5},
+                softTerrain = {DUST = 0.3, MUD = 0.6},
+                grass = {DUST = 0.2, MUD = 0.4},
+                fieldCrop = {DUST = 0.4, MUD = 0.8},
+                fieldSoil = {DUST = 0.8, MUD = 1.0},
+                heap = {DUST = 0.5, MUD = 0.3},
+                snow = {DUST = 0.0, MUD = 0.2}
+            },
+            -- Native FieldGroundType names; unlisted field ground uses the default.
+            FIELD_GROUND_TYPES = {
+                STUBBLE_TILLAGE = "fieldSoil",
+                CULTIVATED = "fieldSoil",
+                SEEDBED = "fieldSoil",
+                ROLLED_SEEDBED = "fieldSoil",
+                PLOWED = "fieldSoil",
+                RIDGE = "fieldSoil",
+                ROLLER_LINES = "fieldSoil",
+                SOWN = "fieldCrop",
+                DIRECT_SOWN = "fieldCrop",
+                PLANTED = "fieldCrop",
+                RIDGE_SOWN = "fieldCrop",
+                HARVEST_READY = "fieldCrop",
+                HARVEST_READY_OTHER = "fieldCrop",
+                GRASS = "grass",
+                GRASS_CUT = "grass"
+            },
+            DEFAULT_FIELD_SURFACE = "fieldCrop",
+            -- Dust and debris raised by the work itself; several active
+            -- implements give the strongest value of each, not the sum.
+            WORK = {
+                tillage = {DUST = 1.5, DEBRIS = 0.0},
+                rolling = {DUST = 0.8, DEBRIS = 0.0},
+                seeding = {DUST = 0.5, DEBRIS = 0.0},
+                weeding = {DUST = 0.6, DEBRIS = 0.1},
+                spraying = {DUST = 0.1, DEBRIS = 0.0},
+                solidFertilizer = {DUST = 1.2, DEBRIS = 0.0},
+                lime = {DUST = 2.0, DEBRIS = 0.0},
+                manure = {DUST = 0.2, DEBRIS = 0.3},
+                mowing = {DUST = 0.2, DEBRIS = 1.5},
+                tedding = {DUST = 0.5, DEBRIS = 2.0},
+                raking = {DUST = 0.5, DEBRIS = 1.5},
+                pickup = {DUST = 0.4, DEBRIS = 1.5},
+                mulching = {DUST = 0.6, DEBRIS = 2.5},
+                harvest = {DUST = 1.0, DEBRIS = 2.5},
+                forestry = {DUST = 0.2, DEBRIS = 1.5}
+            },
+            -- Implement specialization -> work kind (every match counts).
+            WORK_SPECIALIZATIONS = {
+                {spec = "spec_combine", kind = "harvest"},
+                {spec = "spec_mulcher", kind = "mulching"},
+                {spec = "spec_mower", kind = "mowing"},
+                {spec = "spec_tedder", kind = "tedding"},
+                {spec = "spec_windrower", kind = "raking"},
+                {spec = "spec_baler", kind = "pickup"},
+                {spec = "spec_forageWagon", kind = "pickup"},
+                {spec = "spec_plow", kind = "tillage"},
+                {spec = "spec_cultivator", kind = "tillage"},
+                {spec = "spec_ridgeFormer", kind = "tillage"},
+                {spec = "spec_stonePicker", kind = "tillage"},
+                {spec = "spec_roller", kind = "rolling"},
+                {spec = "spec_sowingMachine", kind = "seeding"},
+                {spec = "spec_weeder", kind = "weeding"},
+                {spec = "spec_woodCrusher", kind = "forestry"},
+                {spec = "spec_stumpCutter", kind = "forestry"},
+                {spec = "spec_woodHarvester", kind = "forestry"}
+            },
+            -- Sprayer/spreader fill type -> work kind; anything else is "spraying".
+            SPRAY_FILL_TYPES = {
+                LIME = "lime",
+                FERTILIZER = "solidFertilizer",
+                MANURE = "manure"
+            },
+            -- Harvested crop scales the harvest work values.
+            CROPS = {
+                grain = {DUST = 1.0, DEBRIS = 1.0},
+                maize = {DUST = 0.6, DEBRIS = 0.6},
+                oilseed = {DUST = 0.8, DEBRIS = 0.8},
+                root = {DUST = 1.0, DEBRIS = 0.12},
+                forage = {DUST = 0.4, DEBRIS = 0.8},
+                cotton = {DUST = 0.8, DEBRIS = 1.2},
+                sugarcane = {DUST = 0.6, DEBRIS = 0.8},
+                vegetable = {DUST = 0.5, DEBRIS = 0.5},
+                orchard = {DUST = 0.3, DEBRIS = 0.4}
+            },
+            FRUIT_CLASSES = {
+                WHEAT = "grain", BARLEY = "grain", OAT = "grain", RYE = "grain",
+                SORGHUM = "grain", RICE = "grain", RICELONGGRAIN = "grain", CANOLA = "grain",
+                MAIZE = "maize",
+                SUNFLOWER = "oilseed", SOYBEAN = "oilseed",
+                POTATO = "root", SUGARBEET = "root", CARROT = "root", PARSNIP = "root",
+                BEETROOT = "root", REDBEET = "root", ONION = "root",
+                GRASS = "forage", MEADOW = "forage", OILSEEDRADISH = "forage", ALFALFA = "forage", CLOVER = "forage",
+                COTTON = "cotton",
+                SUGARCANE = "sugarcane",
+                GREENBEAN = "vegetable", PEA = "vegetable", SPINACH = "vegetable",
+                GRAPE = "orchard", OLIVE = "orchard"
+            },
+            DEFAULT_CROP = "grain",
+            WEATHER = {
+                -- Dust: (1 - wetness)^exponent.
+                DUST_WETNESS_EXPONENT = 2,
+                -- Falling rain (above freezing) binds the dust.
+                RAIN_MIN_SCALE = 0.1,
+                RAIN_DUST_FACTOR = 0.2,
+                -- Long dry spells raise dust up to the maximum (native time since rain).
+                DROUGHT_FULL_HOURS = 120,
+                DROUGHT_MAX_FACTOR = 1.5,
+                -- Heat raises dust linearly between the temperatures [C].
+                HEAT_START = 25,
+                HEAT_FULL = 35,
+                HEAT_MAX_FACTOR = 1.2,
+                DEBRIS_WETNESS_INFLUENCE = 0.3,
+                MUD_WETNESS_EXPONENT = 1.0
+            }
+        },
         -- Track belt speed in m/s; ignores resting physics jitter.
         CRAWLER_MOVEMENT_SPEED_LIMIT = 0.01,
         -- Confirmed actuator/animation motion between attachment snapshots.
@@ -4682,6 +4823,8 @@ ADS_Config = {
         PUMP_AIM_INTERVAL_MS = 150,
         PUMP_REQUEST_TIMEOUT_MS = 750,
         PUMP_LITERS_PER_SECOND = 2.5,
+        -- Pouring the portable drain pan from a firm grip into a waste drum (same transfer).
+        PAN_POUR_LITERS_PER_SECOND = 1.5,
         STEP_MS = 25,
         FOLD_MS = 750,
         TRAVEL_MS = 1100,
@@ -4842,6 +4985,20 @@ ADS_Config = {
         },
         -- Pose of a single grease cartridge in a firm grip (objects/greaseCartridge/greaseCartridgeHand.xml):
         -- the tube's centre sits OFFSET [m] from the hand, turned by ROTATION [deg].
+        -- Portable drain pan in a firm grip (ADS_DrainPanHandTool): the held pan hangs from its
+        -- right handle with the spout forward, then lifts towards the crosshair before tilting.
+        DRAIN_PAN = {
+            OFFSET = {-0.31, -0.12, 0},   -- pan origin from the grip (m)
+            ROTATION = {0, 90, 0},        -- turns the spout (-X of the pan) to the front
+            TILT_DEGREES = 40,            -- positive tips the spout down
+            LIFT_OFFSET = {0.30, 0.46, 0}, -- move the spout nearer the aim line before tilting
+            LIFT_PHASE = 0.45,              -- fraction of the pose used for lifting
+            POUR_POSE_DURATION_MS = 1300,
+            RETURN_DURATION_MS = 1000,
+            STREAM_START_PROGRESS = 0.90,
+            STREAM_RADIUS = 0.020,
+            FLUID_REFRESH_MS = 200        -- copy the pan's fill animation to the held model
+        },
         GREASE_CARTRIDGE_HAND = {
             OFFSET = {0, -0.05, 0},
             ROTATION = {0, 0, 0}
@@ -4965,8 +5122,8 @@ ADS_Config = {
         CANISTER_RELEASE_SURFACE_SEARCH = 3.0,
         CANISTER_RELEASE_SURFACE_GAP = 0.02,
 
-        -- Fall-through rescue (server) for loose grippable objects: thin tools
-        -- spinning after a throw can tunnel through the terrain even with CCD.
+        -- Fall-through rescue (server) for the loose ratchet and filter pliers.
+        -- These thin tools can tunnel through terrain after a throw even with CCD.
         -- Each check reads one position and one terrain height per object;
         -- the object list is rebuilt from the vehicle list at a slower rate.
         -- An object deeper than GROUND_RESCUE_DEPTH below the terrain (deeper
@@ -5061,6 +5218,7 @@ ADS_Config = {
             WORK_YAW_DEGREES = 10,
             LIFT_METERS = 0.025,
             REACH_METERS = 0.04,
+            WASTE_SUCTION_REACH_METERS = 0.40,
             PULSE_FREQUENCY_HZ = 4,
             PULSE_METERS = 0.001
         },

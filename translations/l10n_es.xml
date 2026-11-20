@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="AHORA"/>
         <text name="ads_ws_overview_data_ago" text="hace %s"/>
         <text name="ads_ws_inspection_button" text="Inspección"/>
-        <text name="ads_ws_self_inspection_help" text="La inspección por tu cuenta se hace junto al vehículo, no en esta ventana.&#10;&#10;1. Apaga el motor y coge la llave de impacto.&#10;2. Apunta al marcador del vehículo: se despliega la rueda de la llave de impacto.&#10;3. Elige la profundidad de la inspección (Clic izq.): «Visual», «Estándar» o «Defectoscopía completa». La «Defectoscopía completa» requiere un banco de diagnóstico en tu propio taller.&#10;4. En el vehículo aparecen puntos de inspección y zonas de componentes. Apunta a una zona y pulsa Clic izq.: sus componentes se revisan uno a uno. Cada resultado se guarda al momento, así que puedes alejarte y continuar más tarde.&#10;5. Los fluidos, filtros, la batería y los puntos de engrase se revisan en sus propios puntos, como en la inspección manual previa al turno.&#10;&#10;Los resultados aparecerán en esta ventana."/>
+        <text name="ads_ws_self_inspection_help" text="La inspección por tu cuenta se hace junto al vehículo, no en esta ventana.&#10;&#10;1. Apaga el motor y coge la llave de impacto.&#10;2. Apunta al marcador del vehículo: se despliega la rueda de la llave de impacto.&#10;3. Elige la profundidad de la inspección (Clic izq.): «Visual», «Estándar» o «Defectoscopía completa». La «Defectoscopía completa» requiere un banco de diagnóstico en tu propio taller.&#10;4. En el vehículo aparecen puntos de inspección y zonas de componentes. Apunta a una zona y pulsa Clic izq.: sus componentes se revisan uno a uno. Cada resultado se guarda al momento, así que puedes alejarte y continuar más tarde.&#10;5. Los fluidos, filtros, la batería y los puntos de engrase se revisan en sus propios puntos, como en la inspección manual previa al turno.&#10;&#10;Tras revisar todas las zonas con la misma profundidad, el resumen muestra los mismos datos de rendimiento que una inspección en el concesionario."/>
         <text name="ads_ws_data_warning" text="¡Atención! Los datos se confirmaron hace %s. Repita la inspección para actualizarlos."/>
         <text name="ads_ws_status_overline" text="Estado de datos"/>
         <text name="ads_ws_status_outdated_title" text="Datos desactualizados"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Maletín portátil con ocho espacios para herramientas y artículos de mantenimiento"/>
         <text name="ads_field_service_skid_name" text="Estación de servicio móvil ADS"/>
-        <text name="ads_field_service_skid_function" text="Estación portátil para rellenar fluidos, repostar diésel, limpiar con aire y cargar baterías. Se puede sujetar con correas para el transporte."/>
+        <text name="ads_field_service_skid_function" text="Estación portátil para rellenar fluidos, repostar diésel, limpiar con aire y cargar baterías. Se puede sujetar con correas para el transporte. También recoge aceite y refrigerante usados."/>
         <text name="ads_field_service_skid_locker_store" text="Guardar en el armario de la estación (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Contenido"/>
         <text name="ads_tool_case_empty" text="Vacío"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Bidones vacíos de 200 L para recoger aceite y fluidos usados"/>
         <text name="ads_waste_drum_count" text="Bidones en el palé"/>
         <text name="ads_waste_pump_action" text="Bombear fluidos usados"/>
+        <text name="ads_drain_pan_pour" text="Verter en el bidón"/>
         <text name="ads_waste_pump_progress" text="Bombeando fluidos usados…"/>
         <text name="ads_waste_pump_target" text="Bidón %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="La bandeja de drenaje está vacía"/>
         <text name="ads_waste_pump_full" text="Este bidón está lleno"/>
+        <text name="ads_skid_waste_oil_hose" text="Manguera del depósito inferior"/>
+        <text name="ads_skid_waste_coolant_hose" text="Manguera del depósito superior"/>
+        <text name="ads_skid_waste_suction" text="Aspirar fluido usado"/>
+        <text name="ads_skid_waste_source_empty" text="El recipiente de origen está vacío"/>
+        <text name="ads_skid_waste_tank_full" text="El depósito de residuos está lleno"/>
+        <text name="ads_skid_waste_target" text="Depósito de residuos · %.1f / %.0f L"/>
         <text name="ads_filltype_used_oil" text="Aceite usado"/>
         <text name="ads_filltype_used_coolant" text="Fluidos usados"/>
         <text name="ads_used_fluids_no_spot_title" text="No hay sitio para un bidón"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Bandeja de drenaje %.0f L"/>
+        <text name="ads_activity_source_drain_pan" text="Bandeja de drenaje %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Este bidón no se puede coger ahora"/>

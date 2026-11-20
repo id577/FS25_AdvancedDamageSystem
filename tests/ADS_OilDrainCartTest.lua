@@ -48,6 +48,17 @@ function setTranslation(name, x, y, z) nodes[name].y, nodes[name].z = y, z end
 function getParent(name) return nodes[name].parent or 0 end
 function getNumOfChildren(name) return #nodes[name].children end
 function getChildAt(name, i) return nodes[name].children[i+1] end
+function getChild(name, child) return nodes[name][child] end
+function getMaterial(name) return nodes[name].material end
+function setMaterial(name, material) nodes[name].material = material end
+
+local function wasteSurface(name, parent)
+    local plane = node(name, parent)
+    local reference = node(name .. "Coolant", plane)
+    nodes[plane].wasteCoolantMaterial = reference
+    nodes[plane].material, nodes[reference].material = "brown", "green"
+    return plane
+end
 function getCollisionFilterGroup(name) return nodes[name].group end
 function getCollisionFilterMask(name) return nodes[name].mask end
 function setCollisionFilter(name, group, mask) nodes[name].group, nodes[name].mask = group, mask end
@@ -449,7 +460,10 @@ function receiver:getFillUnitFreeCapacity(index)
 end
 function receiver:setFillUnitFillType(index, fillType)
     assert(index == 1)
+    if fillType == wasteType then return end
     wasteType = fillType
+    local specialization = self == receiver and M or ADS_DrainPan
+    specialization.onChangedFillType(self, index, fillType)
 end
 function receiver:addFillUnitFillLevel(farm, index, liters, fillType, tool)
     assert(farm == 2 and tool == ToolType.UNDEFINED)
@@ -459,18 +473,28 @@ function receiver:addFillUnitFillLevel(farm, index, liters, fillType, tool)
     assert(waste == 0 or fillType == wasteType, "native fill cannot add a different fluid to a loaded cart")
     local previous = waste
     waste = math.min(waste + liters, 65)
-    wasteType = fillType
+    self:setFillUnitFillType(index, fillType)
     return waste - previous
 end
+receiverSpec.oilLevel = node("receiverOilLevel", receiver.rootNode)
+local cartSurface = wasteSurface("receiverOilSurface", receiverSpec.oilLevel)
+wasteType = fluids
+M.onRegistered(receiver)
+assert(getMaterial(cartSurface) == "green", "a cart registers with the colour of its loaded fill type")
+assert(M.getStreamSurfaceY(receiver, 0.2, 0.7, 4.5) == nil, "the cart stream still ends at its intake")
+receiver:setFillUnitFillType(1, FillType.UNKNOWN)
 assert(M.collectStreamServer(receiver, "motorOil", 25) == 25 and wasteType == oil)
+assert(getMaterial(cartSurface) == "brown", "used oil is brown")
 assert(M.collectStreamServer(receiver, "transmissionHydraulicOil", 35) == 35)
 rejectFill = true
 assert(M.collectStreamServer(receiver, "coolant", 10) == 0 and waste == 60 and wasteType == oil,
     "a rejected dose leaves the existing oil intact")
+assert(getMaterial(cartSurface) == "brown", "rejecting coolant restores the oil material")
 rejectFill = false
 assert(M.collectStreamServer(receiver, "coolant", 0) == 0 and wasteType == oil)
 assert(close(M.collectStreamServer(receiver, "coolant", 0.01), 0.01) and close(waste, 60.01) and wasteType == fluids,
     "a small accepted dose reclassifies all the oil and preserves the volume")
+assert(getMaterial(cartSurface) == "green", "the whole mixture in the cart turns green")
 assert(close(M.collectStreamServer(receiver, "hydraulicOil", 10), 4.99) and waste == 65 and wasteType == fluids,
     "adding oil keeps the mixed type and returns only the volume that fits")
 assert(M.collectStreamServer(receiver, "motorOil", 10) == 0 and waste == 65)
@@ -489,38 +513,44 @@ M.onDelete(receiver)
 
 -- The portable pan registers the same intake lifecycle with a circular opening.
 dofile("scripts/items/ADS_DrainPan.lua")
-local pan = {isAddedToPhysics = true, isServer = true, ["spec_ADS.adsDrainPan"] = {}}
+local pan = {isAddedToPhysics = true, isServer = true, isClient = true, ["spec_ADS.adsDrainPan"] = {}}
 nodes.panRoot = {x = 0, z = 0}
-nodes.panIntake = {isCatchArea = true, parent = "panRoot", y = 0.115, z = 0, halfX = 0.228, halfZ = 0.228}
-nodes.panSpout = {x = -0.311535, z = 0}
-I3DUtil.indexToObject = function(_, name) return name == "oilCatchArea" and "panIntake" or "panSpout" end
+nodes.panIntake = {isCatchArea = true, parent = "panRoot", y = 0.122, z = 0, halfX = 0.242, halfZ = 0.242}
+nodes.panSpout = {x = -0.296006, z = 0}
+local panSurface = wasteSurface("panSurface")
+pan.i3dMappings = {oilCatchArea = "panIntake", streamOutlet = "panSpout", fluidSurface = panSurface}
+pan.getFillUnitFillType = receiver.getFillUnitFillType
 ADS_OilBarrels = {pallets = {}}
 ADS_OilBarrels.register = function(list, object) list[object] = true end
 ADS_OilBarrels.unregister = function(list, object) list[object] = nil end
+waste, wasteType = 0, FillType.UNKNOWN
 ADS_DrainPan.onRegistered(pan)
 assert(ADS_OilBarrels.pallets[pan] and ADS_DrainPan.isPan(pan))
 local caught, panDrop = M.findStreamReceiver(0.06, 0.6, 0.06, 1)
-assert(caught == pan and close(panDrop, 0.485))
-assert(M.findStreamReceiver(0.205, 0.6, 0.205, 1) == nil, "corners of the pan's bounding box miss")
+assert(caught == pan and close(panDrop, 0.478))
+assert(M.findStreamReceiver(0.215, 0.6, 0.215, 1) == nil, "corners of the pan's bounding box miss")
 assert(M.findStreamReceiver(0.06, 0.1, 0.06, 1) == nil, "the plug must be above the pan")
-assert(close(M.getStreamOverflowPosition(pan, 0, 0, 0), -0.311535), "overflow exits at the spout")
+assert(close(M.getStreamOverflowPosition(pan, 0, 0, 0), -0.296006), "overflow exits at the spout")
 
-waste, wasteType = 0, FillType.UNKNOWN
 pan.getOwnerFarmId = receiver.getOwnerFarmId
-pan.getFillUnitFillType = receiver.getFillUnitFillType
 pan.getFillUnitSupportsToolTypeAndFillType = receiver.getFillUnitSupportsToolTypeAndFillType
 pan.setFillUnitFillType = receiver.setFillUnitFillType
 function pan:getFillUnitFreeCapacity(index)
     assert(index == 1)
-    return 20 - waste
+    return 18 - waste
 end
 function pan:addFillUnitFillLevel(farm, index, liters, fillType, tool)
-    return receiver.addFillUnitFillLevel(self, farm, index, math.min(liters, 20 - waste), fillType, tool)
+    return receiver.addFillUnitFillLevel(self, farm, index, math.min(liters, 18 - waste), fillType, tool)
 end
-assert(M.collectStreamServer(pan, "motorOil", 14) == 14)
-assert(M.getStreamRoom(pan, "coolant") == 6)
-assert(M.collectStreamServer(pan, "coolant", 15) == 6 and waste == 20 and wasteType == fluids)
+assert(M.collectStreamServer(pan, "motorOil", 14) == 14 and getMaterial(panSurface) == "brown")
+assert(M.getStreamRoom(pan, "coolant") == 4)
+assert(M.collectStreamServer(pan, "coolant", 15) == 4 and waste == 18 and wasteType == fluids)
+assert(getMaterial(panSurface) == "green", "mixing coolant also recolours the portable pan")
 assert(M.collectStreamServer(pan, "motorOil", 1) == 0)
+waste = 0
+pan:setFillUnitFillType(1, FillType.UNKNOWN)
+assert(M.collectStreamServer(pan, "coolant", 5) == 5 and getMaterial(panSurface) == "green",
+    "pure coolant is green again after emptying the pan")
 ADS_DrainPan.onDelete(pan)
 assert(not ADS_OilBarrels.pallets[pan] and M.findStreamReceiver(0, 0.6, 0, 1) == nil)
 

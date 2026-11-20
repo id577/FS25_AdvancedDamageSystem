@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="JETZT"/>
         <text name="ads_ws_overview_data_ago" text="vor %s"/>
         <text name="ads_ws_inspection_button" text="Inspektion"/>
-        <text name="ads_ws_self_inspection_help" text="Die Inspektion in Eigenregie findet am Fahrzeug statt, nicht in diesem Fenster.&#10;&#10;1. Stelle den Motor ab und nimm den Schlagschrauber in die Hand.&#10;2. Ziele auf die Fahrzeugmarkierung: Das Rad des Schlagschraubers klappt auf.&#10;3. Wähle die Inspektionstiefe (LMT): „Visuell“, „Standard“ oder „Komplettdiagnose“. Für „Komplettdiagnose“ wird ein Diagnosestand in der eigenen Werkstatt benötigt.&#10;4. Am Fahrzeug erscheinen Inspektionspunkte und Baugruppenzonen. Ziele auf eine Zone und drücke LMT: Ihre Baugruppen werden nacheinander geprüft. Jedes Ergebnis wird sofort gespeichert, du kannst also weggehen und später weitermachen.&#10;5. Flüssigkeiten, Filter, Batterie und Schmierstellen werden an ihren eigenen Punkten geprüft, wie bei der manuellen Inspektion vor Schichtbeginn.&#10;&#10;Die Ergebnisse erscheinen in diesem Fenster."/>
+        <text name="ads_ws_self_inspection_help" text="Die Inspektion in Eigenregie findet am Fahrzeug statt, nicht in diesem Fenster.&#10;&#10;1. Stelle den Motor ab und nimm den Schlagschrauber in die Hand.&#10;2. Ziele auf die Fahrzeugmarkierung: Das Rad des Schlagschraubers klappt auf.&#10;3. Wähle die Inspektionstiefe (LMT): „Visuell“, „Standard“ oder „Komplettdiagnose“. Für „Komplettdiagnose“ wird ein Diagnosestand in der eigenen Werkstatt benötigt.&#10;4. Am Fahrzeug erscheinen Inspektionspunkte und Baugruppenzonen. Ziele auf eine Zone und drücke LMT: Ihre Baugruppen werden nacheinander geprüft. Jedes Ergebnis wird sofort gespeichert, du kannst also weggehen und später weitermachen.&#10;5. Flüssigkeiten, Filter, Batterie und Schmierstellen werden an ihren eigenen Punkten geprüft, wie bei der manuellen Inspektion vor Schichtbeginn.&#10;&#10;Nach der Prüfung aller Zonen mit derselben Prüftiefe zeigt die Übersicht dieselben Leistungswerte wie eine Inspektion beim Händler."/>
         <text name="ads_ws_data_warning" text="Achtung! Die Daten wurden zuletzt vor %s bestätigt. Wiederholen Sie die Inspektion, um sie zu aktualisieren."/>
         <text name="ads_ws_status_overline" text="Datenstatus"/>
         <text name="ads_ws_status_outdated_title" text="Daten veraltet"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Tragbarer Koffer mit acht universellen Plätzen für Werkzeuge und Wartungsbedarf"/>
         <text name="ads_field_service_skid_name" text="ADS-Feldservicestation"/>
-        <text name="ads_field_service_skid_function" text="Transportable Station zum Nachfüllen von Betriebsflüssigkeiten, Tanken, Ausblasen und Laden von Batterien. Zur Beförderung mit Gurten sichern."/>
+        <text name="ads_field_service_skid_function" text="Transportable Station zum Nachfüllen von Betriebsflüssigkeiten, Tanken, Ausblasen und Laden von Batterien. Zur Beförderung mit Gurten sichern. Nimmt auch Altöl und altes Kühlmittel auf."/>
         <text name="ads_field_service_skid_locker_store" text="In den Stationsschrank legen (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Ausstattung"/>
         <text name="ads_tool_case_empty" text="Leer"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Leere 200-l-Fässer zum Sammeln von Altöl und gebrauchten Flüssigkeiten"/>
         <text name="ads_waste_drum_count" text="Fässer auf der Palette"/>
         <text name="ads_waste_pump_action" text="Abfallflüssigkeit pumpen"/>
+        <text name="ads_drain_pan_pour" text="In Fass gießen"/>
         <text name="ads_waste_pump_progress" text="Abfallflüssigkeit wird gepumpt…"/>
         <text name="ads_waste_pump_target" text="Fass %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="Die Auffangwanne ist leer"/>
         <text name="ads_waste_pump_full" text="Dieses Fass ist voll"/>
+        <text name="ads_skid_waste_oil_hose" text="Schlauch des unteren Tanks"/>
+        <text name="ads_skid_waste_coolant_hose" text="Schlauch des oberen Tanks"/>
+        <text name="ads_skid_waste_suction" text="Altflüssigkeit absaugen"/>
+        <text name="ads_skid_waste_source_empty" text="Der Quellbehälter ist leer"/>
+        <text name="ads_skid_waste_tank_full" text="Der Altflüssigkeitstank ist voll"/>
+        <text name="ads_skid_waste_target" text="Altflüssigkeitstank · %.1f / %.0f l"/>
         <text name="ads_filltype_used_oil" text="Altöl"/>
         <text name="ads_filltype_used_coolant" text="Gebrauchte Flüssigkeiten"/>
         <text name="ads_used_fluids_no_spot_title" text="Kein Platz für ein Fass"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Kanister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Fass %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Auffangwanne %.0f l"/>
+        <text name="ads_activity_source_drain_pan" text="Ölauffangwanne %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Dieser Kanister kann gerade nicht aufgenommen werden"/>

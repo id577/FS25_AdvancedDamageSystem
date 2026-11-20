@@ -875,7 +875,9 @@ local function getHandoverQuote(pallet, selection, isDelivery)
         local selected = wanted == nil or wanted[candidate] == true
         local drums = selected and (M.isPurchasedPallet(candidate) or isDrainPan(candidate))
             and getWasteContents(candidate) or nil
-        if selected and ((stream ~= nil and liters >= EPSILON) or (drums ~= nil and #drums > 0))
+        -- A drain pan in a player's grip is not standing at the collection point.
+        local isHeld = ADS_Canisters ~= nil and ADS_Canisters.isParked(candidate)
+        if selected and not isHeld and ((stream ~= nil and liters >= EPSILON) or (drums ~= nil and #drums > 0))
             and candidate:getOwnerFarmId() == farmId
             and isInCollectionArea(candidate) then
             table.insert(quote.pallets, candidate)

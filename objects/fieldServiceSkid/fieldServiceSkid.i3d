@@ -413,6 +413,8 @@
       <Shape name="skidReelFeedHydraulic" nodeId="1190" shapeId="807" clipDistance="100" materialIds="2" castsShadows="true" receiveShadows="true" />
       <Shape name="skidReelFeedCoolant" nodeId="1191" shapeId="808" clipDistance="100" materialIds="2" castsShadows="true" receiveShadows="true" />
       <Shape name="skidReelFeedDiesel" nodeId="1192" shapeId="809" clipDistance="100" materialIds="2" castsShadows="true" receiveShadows="true" />
+      <TransformGroup name="skidWasteOilPort" nodeId="1193" translation="-0.335 0.208 0.913"/>
+      <TransformGroup name="skidWasteCoolantPort" nodeId="1194" translation="-0.335 0.361 0.913"/>
     </Shape>
   </Scene>
 </i3D>

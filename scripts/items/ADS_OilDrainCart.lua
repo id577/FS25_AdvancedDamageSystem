@@ -8,7 +8,9 @@
 -- Scripted travel controls the chassis pose only between the start and
 -- stop of a slide. At rest the cart uses its normal wheel physics.
 -- The cart and portable drain pan share stream interception and FillUnit collection.
--- The tethered gun pumps that fill unit into the aimed purchased waste drum.
+-- The tethered gun pumps that fill unit into the aimed purchased waste drum; a
+-- drain pan held in a firm grip (ADS_DrainPanHandTool) is poured into a drum
+-- through the same transfer, rules and request protocol (WASTE TRANSFER).
 
 ADS_OilDrainCart = ADS_OilDrainCart or {}
 local M = ADS_OilDrainCart
@@ -32,25 +34,63 @@ end
 --                       FLUID INTAKE
 -- ----------------------------------------------------------
 
+--- Visual colour and pour sound key for the two waste categories.
+function M.getWasteVisualKey(fillType)
+    return fillType ~= nil and fillType == ADS_UsedFluids.getFillTypeIndex("coolant") and "coolant" or "motorOil"
+end
+
+local function findWasteSurface(node)
+    local reference = getChild(node, "wasteCoolantMaterial")
+    if reference ~= nil and reference ~= 0 then return node, reference end
+    -- The cart's plane loads through an I3D reference under the fill animation.
+    for i = 0, getNumOfChildren(node) - 1 do
+        local surface, material = findWasteSurface(getChildAt(node, i))
+        if surface ~= nil then return surface, material end
+    end
+end
+
 --- The cart has a rectangular tray; the round pan overflows through its spout.
-function M.registerStreamReceiver(vehicle, area, spout)
+function M.registerStreamReceiver(vehicle, area, spout, surface)
     if area == nil or area == 0 then return end
-    streamReceivers[vehicle] = {area = area, spout = spout}
+    local intake = {area = area, spout = spout, surface = surface}
+    streamReceivers[vehicle] = intake
+    if vehicle.isClient and surface ~= nil and surface ~= 0 then
+        local target, reference = findWasteSurface(surface)
+        if target ~= nil then
+            intake.materialNode = target
+            intake.oilMaterial = getMaterial(target, 0)
+            intake.coolantMaterial = getMaterial(reference, 0)
+            M.onChangedFillType(vehicle, WASTE_FILL_UNIT, vehicle:getFillUnitFillType(WASTE_FILL_UNIT))
+        end
+    end
+end
+
+function M:onChangedFillType(fillUnitIndex, fillType)
+    if fillUnitIndex ~= WASTE_FILL_UNIT then return end
+    local intake = streamReceivers[self]
+    if intake == nil or intake.materialNode == nil then return end
+    local material = M.getWasteVisualKey(fillType) == "coolant" and intake.coolantMaterial or intake.oilMaterial
+    setMaterial(intake.materialNode, material, 0)
 end
 
 function M.unregisterStreamReceiver(vehicle)
     streamReceivers[vehicle] = nil
 end
 
+local function intersectStreamPlane(node, x, y, z)
+    local px, py, pz = worldToLocal(node, x, y, z)
+    local bx, by, bz = worldToLocal(node, x, y - 1, z)
+    if py <= 0 or by >= py then return nil end
+    local drop = py / (py - by)
+    return drop, px + (bx - px) * drop, pz + (bz - pz) * drop
+end
+
 function M.findStreamReceiver(x, y, z, maxDrop)
     local receiver, nearest = nil, maxDrop
     for vehicle, intake in pairs(streamReceivers) do
         if vehicle.isAddedToPhysics and not vehicle.isDeleted and not vehicle.isDeleting then
-            local px, py, pz = worldToLocal(intake.area, x, y, z)
-            local bx, by, bz = worldToLocal(intake.area, x, y - 1, z)
-            if py > 0 and by < py then
-                local drop = py / (py - by)
-                local lx, lz = px + (bx - px) * drop, pz + (bz - pz) * drop
+            local drop, lx, lz = intersectStreamPlane(intake.area, x, y, z)
+            if drop ~= nil then
                 local hit
                 if intake.spout ~= nil and intake.spout ~= 0 then
                     hit = lx * lx + lz * lz <= 1
@@ -62,6 +102,16 @@ function M.findStreamReceiver(x, y, z, maxDrop)
         end
     end
     return receiver, receiver ~= nil and nearest or 0
+end
+
+--- Visual impact on the animated fluid surface, which starts at the pan's bottom.
+function M.getStreamSurfaceY(vehicle, x, y, z)
+    local intake = streamReceivers[vehicle]
+    if intake == nil or intake.spout == nil or intake.spout == 0 or not vehicle.isAddedToPhysics then return nil end
+    local surface = intake.surface
+    if surface == nil or surface == 0 then return nil end
+    local drop = intersectStreamPlane(surface, x, y, z)
+    return drop ~= nil and y - drop or nil
 end
 
 function M.getStreamOverflowPosition(vehicle, x, y, z)
@@ -88,23 +138,70 @@ function M.collectStreamServer(vehicle, key, liters)
 end
 
 -- ----------------------------------------------------------
---                         WASTE PUMP
+--                       WASTE TRANSFER
 -- ----------------------------------------------------------
 
-function M.getWasteFluid(cart)
-    return cart:getFillUnitFillType(WASTE_FILL_UNIT), cart:getFillUnitFillLevel(WASTE_FILL_UNIT),
-        cart:getFillUnitCapacity(WASTE_FILL_UNIT)
+-- The cart gun, held pan and mobile station hoses share the timed pump
+-- request and display. The station can also draw from a drain container.
+local function getPumpSpec(tool)
+    if tool == nil or tool.isDeleted then return nil end
+    return tool[ADS_OilBarrels.GUN_SPEC]
+        or (ADS_DrainPanHandTool ~= nil and ADS_DrainPanHandTool.getSpec(tool) or nil)
+end
+
+local function isPanTool(tool)
+    return ADS_DrainPanHandTool ~= nil and ADS_DrainPanHandTool.getSpec(tool) ~= nil
+end
+
+function M.getWasteFluid(container, index)
+    index = index or WASTE_FILL_UNIT
+    return container:getFillUnitFillType(index), container:getFillUnitFillLevel(index),
+        container:getFillUnitCapacity(index)
+end
+
+local function isDrainPan(container)
+    return ADS_DrainPan ~= nil and ADS_DrainPan.isPan(container)
+end
+
+local function isDrainContainer(container)
+    return getSpec(container) ~= nil or isDrainPan(container)
+end
+
+local function getSkidWasteSupply(tool)
+    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.getWasteToolSupply ~= nil then
+        return ADS_FieldServiceSkid.getWasteToolSupply(tool)
+    end
+end
+
+function M.getPumpActionKey(tool)
+    local spec = getPumpSpec(tool)
+    return spec ~= nil and spec.wasteTargetTaking and "ads_skid_waste_suction" or "ads_waste_pump_action"
 end
 
 function M.getLocalPourDisplay()
     local player = g_localPlayer
-    local gun = player ~= nil and player:getHeldHandTool() or nil
-    local spec = gun ~= nil and gun[ADS_OilBarrels.GUN_SPEC] or nil
+    local tool = player ~= nil and player:getHeldHandTool() or nil
+    local spec = getPumpSpec(tool)
     if spec == nil or not spec.isPouring or (spec.pourCapacity or 0) <= 0 then return nil end
-    local cart = ADS_PushCart.getGunCarrier(gun)
-    if getSpec(cart) == nil then return nil end
-    local _, liters, capacity = M.getWasteFluid(cart)
-    return {sourceKind = "drainCart", sourceLiters = liters, sourceCapacity = capacity,
+    local source, kind, sourceIndex
+    if spec.isWastePickup then
+        if spec.wasteTaking then
+            local request = spec.wastePumpRequest
+            source = request ~= nil and request.pallet or nil
+            kind = isDrainPan(source) and "drainPan" or "drainCart"
+        else
+            local station, _, tank = getSkidWasteSupply(tool)
+            source, sourceIndex, kind = station, tank, "skidWaste"
+        end
+    elseif isPanTool(tool) then
+        source, kind = ADS_DrainPanHandTool.getPan(tool), "drainPan"
+    else
+        source, kind = ADS_PushCart.getGunCarrier(tool), "drainCart"
+        if getSpec(source) == nil then return nil end
+    end
+    if source == nil or source.isDeleted then return nil end
+    local _, liters, capacity = M.getWasteFluid(source, sourceIndex)
+    return {sourceKind = kind, sourceLiters = liters, sourceCapacity = capacity,
         consumableKey = spec.pourConsumableKey, level = spec.pourLevel, capacity = spec.pourCapacity}
 end
 
@@ -118,15 +215,21 @@ function pumpRay:hit(actor, x, y, z, distance, nx, ny, nz, subShapeIndex, shape)
     return true
 end
 
-local function getRayPallet(node)
+local function getRayTarget(node, allowSuction)
     while node ~= nil and node ~= 0 and entityExists(node) do
         local object = g_currentMission:getNodeObject(node)
-        if object ~= nil then return ADS_UsedFluids.isPurchasedPallet(object) and object or nil end
+        if object ~= nil then
+            if ADS_UsedFluids.isPurchasedPallet(object) or (allowSuction and isDrainContainer(object)) then
+                return object
+            end
+            return nil
+        end
         node = getParent(node)
     end
 end
 
-local function findPumpTarget(player)
+--- Client: the aimed drum or, for a station hose, the aimed drain container.
+function M.findWasteDrumTarget(player, allowSuction)
     if player == nil or player.targeter == nil then return nil end
     local x, y, z, dx, dy, dz = player.targeter:getLastLookRay()
     if x == nil then return nil end
@@ -134,8 +237,9 @@ local function findPumpTarget(player)
         + CollisionFlag.VEHICLE_FORK + CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.TERRAIN + CollisionFlag.ROAD
     pumpRay.actor, pumpRay.shape, pumpRay.distance = nil, nil, math.huge
     raycastAll(x, y, z, dx, dy, dz, config().PUMP_AIM_DISTANCE, "hit", pumpRay, mask, false, true)
-    local pallet = getRayPallet(pumpRay.shape) or getRayPallet(pumpRay.actor)
+    local pallet = getRayTarget(pumpRay.shape, allowSuction) or getRayTarget(pumpRay.actor, allowSuction)
     if pallet == nil then return nil end
+    if allowSuction and isDrainContainer(pallet) then return pallet, WASTE_FILL_UNIT end
     for index in ipairs(pallet:getFillUnits()) do
         local collider = ADS_BarrelPallet.getWasteDrumCollider(pallet, index)
         if collider ~= nil and collider ~= 0 then
@@ -148,54 +252,90 @@ local function findPumpTarget(player)
     end
 end
 
-local function getPumpSource(gun, player, pallet, index)
+local function withinHoseRange(gun, x, y, z)
+    local tether = gun.spec_tethered
+    local holder = tether ~= nil and tether.attachedHolder or nil
+    local anchor = holder ~= nil and holder.holderNode or nil
+    if anchor == nil or anchor == 0 then return false end
+    local hx, hy, hz = getWorldTranslation(anchor)
+    return (x-hx)^2 + (y-hy)^2 + (z-hz)^2 <= tether.maximumRange^2
+end
+
+--- Server and owner: resolve both endpoints from the held tool and aimed vehicle.
+local function getPumpTransfer(gun, player, pallet, index)
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
         or gun:getCarryingPlayer() ~= player or player:getHeldHandTool() ~= gun or player:getIsInVehicle()
-        or (index ~= 1 and index ~= 2) or not ADS_UsedFluids.isPurchasedPallet(pallet)
-        or not pallet.isAddedToPhysics then return nil end
-    local cart = ADS_PushCart.getGunCarrier(gun)
-    if getSpec(cart) == nil or not cart.isAddedToPhysics or M.getIsMoving(cart) then return nil end
+        or pallet == nil or pallet.isDeleted or pallet.isDeleting or not pallet.isAddedToPhysics then return nil end
     local access = g_currentMission.accessHandler
-    if not access:canPlayerAccess(cart, player) or not access:canPlayerAccess(pallet, player) then return nil end
-    local collider = ADS_BarrelPallet.getWasteDrumCollider(pallet, index)
-    if collider == nil or collider == 0 then return nil end
+    if not access:canPlayerAccess(pallet, player) then return nil end
+
+    local station, _, tank = getSkidWasteSupply(gun)
+    local taking = station ~= nil and index == WASTE_FILL_UNIT and isDrainContainer(pallet)
+    local node
+    if taking then
+        if getSpec(pallet) ~= nil and M.getIsMoving(pallet) then return nil end
+        node = pallet.rootNode
+    elseif (index == 1 or index == 2) and ADS_UsedFluids.isPurchasedPallet(pallet) then
+        node = ADS_BarrelPallet.getWasteDrumCollider(pallet, index)
+    end
+    if node == nil or node == 0 then return nil end
     local px, py, pz = getWorldTranslation(player.rootNode)
-    local x, y, z = getWorldTranslation(collider)
+    local x, y, z = getWorldTranslation(node)
     if (px-x)^2 + (py-y)^2 + (pz-z)^2 > config().PUMP_PLAYER_DISTANCE^2 then return nil end
-    local tether = gun.spec_tethered
-    local hx, hy, hz = getWorldTranslation(tether.attachedHolder.holderNode)
-    if (px-hx)^2 + (py-hy)^2 + (pz-hz)^2 > tether.maximumRange^2 then return nil end
-    return cart
+
+    if station ~= nil then
+        if not ADS_FieldServiceSkid.canUseSupply(station, player)
+            or not withinHoseRange(gun, px, py, pz) or not withinHoseRange(gun, x, y, z) then return nil end
+        if taking then return pallet, WASTE_FILL_UNIT, station, tank, true end
+        return station, tank, pallet, index, false
+    end
+    if isPanTool(gun) then
+        local pan = ADS_DrainPanHandTool.getPan(gun)
+        if pan == nil or pan.isDeleted or not ADS_Canisters.isParked(pan)
+            or not access:canPlayerAccess(pan, player) then return nil end
+        return pan, WASTE_FILL_UNIT, pallet, index, false
+    end
+    local cart = ADS_PushCart.getGunCarrier(gun)
+    if getSpec(cart) == nil or not cart.isAddedToPhysics or M.getIsMoving(cart)
+        or not access:canPlayerAccess(cart, player) or not withinHoseRange(gun, px, py, pz) then return nil end
+    return cart, WASTE_FILL_UNIT, pallet, index, false
+end
+
+-- Pouring from the lifted pan is slower than the cart's pump.
+local function getPumpRate(tool)
+    return isPanTool(tool) and config().PAN_POUR_LITERS_PER_SECOND or config().PUMP_LITERS_PER_SECOND
 end
 
 local function getPumpRoom(pallet, index, fillType)
     return pallet:getFillUnitFreeCapacity(index, fillType) or 0
 end
 
-local function updatePumpDisplay(gun, spec, pump, fillType)
-    spec.pourConsumableKey = fillType == ADS_UsedFluids.getFillTypeIndex("coolant") and "coolant" or "motorOil"
-    spec.pourCapacity = pump.pallet:getFillUnitCapacity(pump.index)
-    spec.pourLevel = pump.pallet:getFillUnitFillLevel(pump.index) / spec.pourCapacity
+local function updatePumpDisplay(gun, spec, target, index, fillType)
+    spec.pourConsumableKey = M.getWasteVisualKey(fillType)
+    spec.pourCapacity = target:getFillUnitCapacity(index)
+    spec.pourLevel = target:getFillUnitFillLevel(index) / spec.pourCapacity
     gun:raiseDirtyFlags(spec.dirtyFlag)
     gun:raiseActive()
 end
 
 function M.startPumpServer(gun, player, pallet, index)
-    local spec = gun ~= nil and not gun.isDeleted and gun[ADS_OilBarrels.GUN_SPEC] or nil
+    local spec = getPumpSpec(gun)
     if spec == nil or not gun.isServer or spec.isPouring then return false end
-    local cart = getPumpSource(gun, player, pallet, index)
-    if cart == nil then return false end
-    local fillType, liters = M.getWasteFluid(cart)
-    if liters <= 0 or getPumpRoom(pallet, index, fillType) <= 0 then return false end
+    local source, sourceIndex, target, targetIndex, taking = getPumpTransfer(gun, player, pallet, index)
+    if source == nil then return false end
+    local fillType, liters = M.getWasteFluid(source, sourceIndex)
+    if liters <= 0 or getPumpRoom(target, targetIndex, fillType) <= 0 then
+        return false
+    end
     local pump = {player = player, pallet = pallet, index = index, elapsed = 0,
         expiresAt = g_time + config().PUMP_REQUEST_TIMEOUT_MS}
-    spec.wastePump, spec.isPouring = pump, true
-    updatePumpDisplay(gun, spec, pump, fillType)
+    spec.wastePump, spec.isPouring, spec.wasteTaking = pump, true, taking
+    updatePumpDisplay(gun, spec, target, targetIndex, fillType)
     return true
 end
 
 function M.renewPumpServer(gun, player)
-    local spec = gun ~= nil and gun[ADS_OilBarrels.GUN_SPEC] or nil
+    local spec = getPumpSpec(gun)
     local pump = spec ~= nil and spec.wastePump or nil
     if pump ~= nil and player == pump.player and g_time < pump.expiresAt then
         pump.expiresAt = g_time + config().PUMP_REQUEST_TIMEOUT_MS
@@ -203,48 +343,49 @@ function M.renewPumpServer(gun, player)
 end
 
 function M.stopPumpServer(gun, player)
-    local spec = gun[ADS_OilBarrels.GUN_SPEC]
+    local spec = getPumpSpec(gun)
     local pump = spec ~= nil and spec.wastePump or nil
     if pump == nil or (player ~= nil and player ~= pump.player) then return end
-    spec.wastePump, spec.isPouring, spec.pourConsumableKey = nil, false, nil
+    spec.wastePump, spec.isPouring, spec.pourConsumableKey, spec.wasteTaking = nil, false, nil, nil
     if not gun.isDeleted then gun:raiseDirtyFlags(spec.dirtyFlag) end
 end
 
 function M.updatePumpServer(gun, dt)
-    local spec = gun[ADS_OilBarrels.GUN_SPEC]
-    local pump = spec.wastePump
+    local spec = getPumpSpec(gun)
+    local pump = spec ~= nil and spec.wastePump or nil
     if pump == nil then return end
     if g_time >= pump.expiresAt then M.stopPumpServer(gun); return end
     pump.elapsed = pump.elapsed + dt
     if pump.elapsed < config().PUMP_STEP_MS then return end
     local elapsed = pump.elapsed
     pump.elapsed = 0
-    local pallet, index = pump.pallet, pump.index
-    local cart = getPumpSource(gun, pump.player, pallet, index)
-    if cart == nil then M.stopPumpServer(gun); return end
-    local fillType, sourceLiters = M.getWasteFluid(cart)
-    local amount = math.min(config().PUMP_LITERS_PER_SECOND * elapsed * 0.001, sourceLiters,
-        getPumpRoom(pallet, index, fillType))
-    if amount <= 0 then M.stopPumpServer(gun); return end
+    local source, sourceIndex, target, targetIndex = getPumpTransfer(gun, pump.player, pump.pallet, pump.index)
+    if source == nil then M.stopPumpServer(gun); return end
+    local fillType, sourceLiters = M.getWasteFluid(source, sourceIndex)
+    local amount = math.min(getPumpRate(gun) * elapsed * 0.001, sourceLiters, getPumpRoom(target, targetIndex, fillType))
+    if amount <= 0 then
+        M.stopPumpServer(gun)
+        return
+    end
 
     -- Withdraw first so a refused source operation cannot create fluid. A
     -- receiving fill unit may still reject or limit the addition (e.g. mass).
-    local farmId = cart:getOwnerFarmId()
-    local taken = -(cart:addFillUnitFillLevel(farmId, WASTE_FILL_UNIT, -amount, fillType, ToolType.UNDEFINED, nil) or 0)
-    local added = ADS_UsedFluids.addWasteToFillUnitServer(pallet, index, fillType, taken)
+    local farmId = source:getOwnerFarmId()
+    local taken = -(source:addFillUnitFillLevel(farmId, sourceIndex, -amount, fillType, ToolType.UNDEFINED, nil) or 0)
+    local added = ADS_UsedFluids.addWasteToFillUnitServer(target, targetIndex, fillType, taken)
     if added < taken then
-        cart:addFillUnitFillLevel(farmId, WASTE_FILL_UNIT, taken - added, fillType, ToolType.UNDEFINED, nil)
+        source:addFillUnitFillLevel(farmId, sourceIndex, taken - added, fillType, ToolType.UNDEFINED, nil)
     end
-    if added <= 0 or cart:getFillUnitFillLevel(WASTE_FILL_UNIT) <= 0 or getPumpRoom(pallet, index, fillType) <= 0 then
+    if added <= 0 or source:getFillUnitFillLevel(sourceIndex) <= 0 or getPumpRoom(target, targetIndex, fillType) <= 0 then
         M.stopPumpServer(gun)
     else
-        updatePumpDisplay(gun, spec, pump, fillType)
+        updatePumpDisplay(gun, spec, target, targetIndex, fillType)
     end
 end
 
 function M.requestPumpStop(gun)
-    local spec = gun[ADS_OilBarrels.GUN_SPEC]
-    if spec.wastePumpRequest == nil then return end
+    local spec = getPumpSpec(gun)
+    if spec == nil or spec.wastePumpRequest == nil then return end
     spec.wastePumpRequest, spec.pourRequested = nil, false
     if gun.isServer then
         M.stopPumpServer(gun)
@@ -254,27 +395,35 @@ function M.requestPumpStop(gun)
 end
 
 local function updatePumpHint(gun, cart, pallet, index)
-    local spec = gun[ADS_OilBarrels.GUN_SPEC]
-    local fillType, liters = M.getWasteFluid(cart)
+    local spec = getPumpSpec(gun)
+    local source, sourceIndex, target, targetIndex, taking = getPumpTransfer(gun, gun:getCarryingPlayer(), pallet, index)
     local action, notice
-    if liters <= 0 then
-        notice = g_i18n:getText("ads_waste_pump_empty")
-    elseif pallet ~= nil and getPumpSource(gun, gun:getCarryingPlayer(), pallet, index) ~= nil then
-        if getPumpRoom(pallet, index, fillType) <= 0 then
-            notice = g_i18n:getText("ads_waste_pump_full")
+    if source ~= nil then
+        local fillType, liters = M.getWasteFluid(source, sourceIndex)
+        if liters <= 0 then
+            notice = g_i18n:getText(spec.isWastePickup and "ads_skid_waste_source_empty" or "ads_waste_pump_empty")
+        elseif getPumpRoom(target, targetIndex, fillType) <= 0 then
+            notice = g_i18n:getText(taking and "ads_skid_waste_tank_full" or "ads_waste_pump_full")
+        elseif taking then
+            action = string.format(g_i18n:getText("ads_skid_waste_target"), target:getFillUnitFillLevel(targetIndex),
+                target:getFillUnitCapacity(targetIndex))
         else
-            action = string.format(g_i18n:getText("ads_waste_pump_target"), index, pallet:getFillUnitFillLevel(index),
-                pallet:getFillUnitCapacity(index))
+            action = string.format(g_i18n:getText("ads_waste_pump_target"), index, target:getFillUnitFillLevel(targetIndex),
+                target:getFillUnitCapacity(targetIndex))
         end
+    elseif not spec.isWastePickup and cart ~= nil and cart:getFillUnitFillLevel(WASTE_FILL_UNIT) <= 0 then
+        notice = g_i18n:getText("ads_waste_pump_empty")
     end
+    spec.wasteTargetTaking = taking
     spec.actionHintText, spec.actionNoticeText = action, notice
 end
 
+--- Owner client: start emptying cart (the cart, or the held pan) into the aimed drum.
 function M.requestPumpStart(gun, cart)
-    local spec = gun[ADS_OilBarrels.GUN_SPEC]
-    if spec.wastePumpRequest ~= nil then return end
+    local spec = getPumpSpec(gun)
+    if spec == nil or spec.wastePumpRequest ~= nil then return end
     local player = gun:getCarryingPlayer()
-    local pallet, index = findPumpTarget(player)
+    local pallet, index = M.findWasteDrumTarget(player, spec.isWastePickup)
     updatePumpHint(gun, cart, pallet, index)
     if spec.actionHintText == nil then return end
     if gun.isServer and not M.startPumpServer(gun, player, pallet, index) then return end
@@ -287,13 +436,13 @@ function M.requestPumpStart(gun, cart)
 end
 
 function M.updatePumpClient(gun, cart)
-    local spec = gun[ADS_OilBarrels.GUN_SPEC]
+    local spec = getPumpSpec(gun)
     if not gun:getIsHeld() or (g_gui ~= nil and g_gui:getIsGuiVisible()) then M.requestPumpStop(gun); return end
     gun:raiseActive()
     if g_time < (spec.wasteAimAt or 0) then return end
     spec.wasteAimAt = g_time + config().PUMP_AIM_INTERVAL_MS
     local player = gun:getCarryingPlayer()
-    local pallet, index = findPumpTarget(player)
+    local pallet, index = M.findWasteDrumTarget(player, spec.isWastePickup)
     updatePumpHint(gun, cart, pallet, index)
     local request = spec.wastePumpRequest
     if request == nil then return end
@@ -768,6 +917,7 @@ function M:onLoad(savegame)
     spec.handleProbes = getChildren(node("handleClearance"), clearanceBox)
     spec.bodyProbes = getChildren(node("bodyClearance"), clearanceBox)
     spec.catchArea = node("oilCatchArea")
+    spec.oilLevel = node("oilLevel")
     local length = self.xmlFile:getValue("vehicle.base.size#length", 1.65)
     spec.travel = length * 0.5
     spec.dirtyFlag = self:getNextDirtyFlag()
@@ -786,7 +936,7 @@ end
 
 function M:onRegistered()
     local spec = self[SPEC]
-    M.registerStreamReceiver(self, spec.catchArea)
+    M.registerStreamReceiver(self, spec.catchArea, nil, spec.oilLevel)
     if self.isServer and spec.lowered then rememberPosition(self, spec) end
     local system = self.isClient and g_currentMission ~= nil and g_currentMission.activatableObjectsSystem or nil
     if system ~= nil then
@@ -892,8 +1042,8 @@ function M.initSpecialization()
 end
 
 function M.registerEventListeners(vehicleType)
-    for _, name in ipairs({"onLoad", "onRegistered", "onDelete", "onUpdate", "saveToXMLFile", "onWriteStream", "onReadStream",
-        "onWriteUpdateStream", "onReadUpdateStream"}) do
+    for _, name in ipairs({"onLoad", "onRegistered", "onDelete", "onChangedFillType", "onUpdate", "saveToXMLFile",
+        "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(vehicleType, name, M)
     end
 end

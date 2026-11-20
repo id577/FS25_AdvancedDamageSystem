@@ -286,25 +286,9 @@ assertEqual(M.getConfirmedComponentCoverage(report, "thermostat").entry, fullEnt
 assertEqual(M.getConfirmedComponentStatus(report, "radiator"), M.COMPONENT_STATUS.ATTENTION,
     "the workshop status rule reads the zone result")
 
--- The next zone at the same depth while the vehicle stands extends the record.
-local merged = M.applyInspectionZone(vehicle, "engineFront", LEVELS.CONSUMABLES)
-assertEqual(merged, zoneEntry, "the same depth while standing extends the record")
-assertEqual(#fullLog, 2, "no new record")
-local engineEntry = M.applyInspectionZone(vehicle, "engine", LEVELS.CONSUMABLES)
-assertEqual(engineEntry, zoneEntry, "another zone extends it too")
-snapshot = M.getInspectionSnapshotFromLogEntry(vehicle, zoneEntry)
-assertEqual(snapshot.scope.thermostat and snapshot.scope.starterMotor and snapshot.scope.radiator, true,
-    "the merged scope holds every scanned component")
-assertEqual(snapshot.breakdowns.CRANKTRAIN_FAILURE ~= nil, true, "the engine zone finds its fault")
-report = M.getConfirmedData(vehicle)
-assertEqual(report.items.components.cylinderPistonCranktrain.fields.resource, 0.5, "the merged reading is confirmed")
-assertEqual(M.getConfirmedComponentStatus(report, "cylinderPistonCranktrain"), M.COMPONENT_STATUS.FAULT,
-    "a found fault resolves to the fault status")
-
--- The record's own report treats the zone as that visit's inspection.
-local logReport = M.getConfirmedLogData(vehicle, zoneEntry)
-assertEqual(logReport.level, LEVELS.CONSUMABLES, "the log report has the zone depth")
-assertEqual(logReport.condition, nil, "the log report has no vehicle condition")
+assertEqual(report.latestPerformanceInspection.entry, fullEntry, "a partial zone keeps the older performance readings")
+assertEqual(M.getOpenZoneInspectionScope(vehicle, LEVELS.CONSUMABLES).radiator, true, "the pending scope includes the scanned component")
+assertEqual(M.getOpenZoneInspectionScope(vehicle, LEVELS.COMPONENTS), nil, "another depth starts with an empty scope")
 
 -- The log window shows the zone record without whole-vehicle readings.
 Class = Class or function(members) return {__index = members} end
@@ -323,6 +307,30 @@ for componentId in pairs(resolved.conditionData.components) do
 end
 local resolvedFull = ADS_MaintenanceLogDialog.resolveHistoricalEntry(vehicle, fullEntry)
 assertEqual(resolvedFull.conditionData.activeEffects ~= nil, true, "a full record keeps its performance")
+
+-- The next zone at the same depth while the vehicle stands extends the record.
+local merged = M.applyInspectionZone(vehicle, "engineFront", LEVELS.CONSUMABLES)
+assertEqual(merged, zoneEntry, "the same depth while standing extends the record")
+assertEqual(#fullLog, 2, "no new record")
+local engineEntry = M.applyInspectionZone(vehicle, "engine", LEVELS.CONSUMABLES)
+assertEqual(engineEntry, zoneEntry, "another zone extends it too")
+snapshot = M.getInspectionSnapshotFromLogEntry(vehicle, zoneEntry)
+assertEqual(snapshot.scope.thermostat and snapshot.scope.starterMotor and snapshot.scope.radiator, true,
+    "the merged scope holds every scanned component")
+assertEqual(snapshot.breakdowns.CRANKTRAIN_FAILURE ~= nil, true, "the engine zone finds its fault")
+assertEqual(snapshot.performanceMeasured, true, "the last component completes the performance measurement")
+assertEqual(M.getOpenZoneInspectionScope(vehicle, LEVELS.CONSUMABLES), nil, "a completed zone record is closed")
+report = M.getConfirmedData(vehicle)
+assertEqual(report.latestPerformanceInspection.entry, zoneEntry, "the latest performance comes from the completed scan")
+assertEqual(report.latestInspection.entry, fullEntry, "zone scans leave the separate workshop confirmation in place")
+assertEqual(report.items.components.cylinderPistonCranktrain.fields.resource, 0.5, "the merged reading is confirmed")
+assertEqual(M.getConfirmedComponentStatus(report, "cylinderPistonCranktrain"), M.COMPONENT_STATUS.FAULT,
+    "a found fault resolves to the fault status")
+
+-- The record's own report treats the zone as that visit's inspection.
+local logReport = M.getConfirmedLogData(vehicle, zoneEntry)
+assertEqual(logReport.level, LEVELS.CONSUMABLES, "the log report has the zone depth")
+assertEqual(logReport.condition, nil, "the log report has no vehicle condition")
 
 -- A different depth or operating hours start a new record.
 local visualEntry = M.applyInspectionZone(vehicle, "engineFront", LEVELS.BREAKDOWNS)
@@ -351,5 +359,123 @@ assertEqual(againResult.scope, nil, "the full result has no scope")
 report = M.getConfirmedData(vehicle)
 assertEqual(M.getConfirmedComponentCoverage(report, "radiator").entry, againEntry,
     "a full inspection replaces the zone coverage")
+
+assertEqual(report.latestPerformanceInspection.entry, againEntry, "the newer dealer scan updates the performance")
+
+-- Exercise the real report builder at every depth with distinct readings at
+-- the first and last zone, then check the log's save and network formats.
+local D = ADS_MaintenanceLogDialog
+ADS_Components.APPLICABILITY = {PTO = "pto"}
+ADS_Components.isApplicable = function() return false end
+AdvancedDamageSystem.getVehicleCapability = function() return false end
+ADS_Consumables = {
+    getTierIndex = function(tier) return tier == "PREMIUM" and 3 or nil end,
+    getStateTier = function(state) return state ~= nil and state.tierIndex == 3 and "PREMIUM" or nil end
+}
+ADS_VehiclePerformance.createEffectSnapshot = function(target)
+    return {
+        ENGINE_TORQUE_MODIFIER = {value = target._torque},
+        FUEL_CONSUMPTION_MODIFIER = {value = 0.15}
+    }
+end
+
+local function performanceVehicle()
+    local target = makeVehicle()
+    target._torque = -0.1
+    target.spec_AdvancedDamageSystem.batterySoc = 0.8
+    target.spec_AdvancedDamageSystem.consumables.battery = {health = 0.8, tier = "PREMIUM"}
+    function target:getMotor() return {peakMotorPower = 100} end
+    return target
+end
+
+local function readings(target, entry)
+    local specs = D.buildHistoricalVehicleSpecs(target, D.resolveHistoricalEntry(target, entry), true)
+    local byKey = {}
+    for _, spec in ipairs(specs) do byKey[spec.key] = spec end
+    return byKey
+end
+
+quoteAllowed[LEVELS.COMPONENTS] = true
+for _, level in ipairs({LEVELS.BREAKDOWNS, LEVELS.CONSUMABLES, LEVELS.COMPONENTS}) do
+    local target = performanceVehicle()
+    local first = M.applyInspectionZone(target, "engineFront", level)
+    assertEqual(M.getConfirmedData(target).latestPerformanceInspection, nil, "one of two zones has no performance data")
+    target._torque = -0.3
+    target.spec_AdvancedDamageSystem.batterySoc = 0.45
+    target.spec_AdvancedDamageSystem.consumables.battery.health = 0.6
+    local completed = M.applyInspectionZone(target, "engine", level)
+    assertEqual(completed, first, "the last zone updates the first log entry")
+    assertEqual(M.getConfirmedData(target).latestPerformanceInspection.entry, completed, "manual performance is available")
+    assertEqual(M.getConfirmedData(target).items.consumables.battery, nil, "the separate battery check stays unconfirmed")
+
+    handler.apply(target, nil, {inspectionLevel = level})
+    local dealerEntry = M.addEntryToMaintenanceLog(target, AdvancedDamageSystem.STATUS.INSPECTION,
+        "standard", "NONE", false, 0, true, {
+            procedureType = M.PROCEDURE_TYPES.INSPECTION,
+            inspectionLevel = level,
+            inspectionSnapshot = target.spec_AdvancedDamageSystem.lastInspectionSnapshot
+        })
+    dealerEntry.isVisible = true
+    local dealer = readings(target, dealerEntry)
+    local function checkPerformance(entryVehicle, entry)
+        local manual = readings(entryVehicle, entry)
+        for key, spec in pairs(dealer) do
+            for _, field in ipairs({"ratio", "value", "currentValue", "nominalValue", "textKey"}) do
+                assertEqual(manual[key][field], spec[field], "dealer parity: " .. key .. " " .. field)
+            end
+        end
+        assertNear(manual.ads_report_vehicle_spec_battery_charge.value, 0.45, 0.0001, "charge is captured at completion")
+        if level >= LEVELS.CONSUMABLES then
+            assertNear(manual.ads_report_system_condition_power.ratio, 0.7, 0.0001, "power is captured at completion")
+        else
+            assertEqual(manual.ads_report_system_condition_power.ratio, nil, "visual depth does not measure power")
+        end
+        if level == LEVELS.COMPONENTS then
+            assertNear(manual.ads_report_system_condition_consumption.value, 1.15, 0.0001, "full diagnostics includes fuel use")
+        else
+            assertEqual(manual.ads_report_system_condition_consumption.value, nil, "fuel use needs full diagnostics")
+        end
+    end
+    checkPerformance(target, completed)
+
+    local client = performanceVehicle()
+    local wireEntry = ADS_Utils.deserializeMaintenanceLogEntry(ADS_Utils.serializeMaintenanceLogEntry(completed))
+    client.spec_AdvancedDamageSystem.maintenanceLog = {wireEntry}
+    assertEqual(M.getConfirmedData(client).latestPerformanceInspection.entry, wireEntry, "the client recognizes completed performance")
+    checkPerformance(client, wireEntry)
+
+    local savedValues = {}
+    local xml = {
+        setValue = function(_, key, value) savedValues[key] = value end,
+        getValue = function(_, key, default)
+            local value = savedValues[key]
+            if value == nil then return default end
+            return value
+        end,
+        hasProperty = function(_, key)
+            for name in pairs(savedValues) do
+                if string.sub(name, 1, #key + 1) == key .. "#" then return true end
+            end
+            return false
+        end
+    }
+    M.saveLog(client, xml, "vehicle")
+    local reloaded = performanceVehicle()
+    M.loadLog(reloaded, xml, "vehicle")
+    local saved = M.getConfirmedData(reloaded).latestPerformanceInspection
+    assertEqual(saved.level, level, "the completed inspection and depth survive save and reload")
+    checkPerformance(reloaded, saved.entry)
+
+    -- Earlier saves used version 3 even after the player visited all zones.
+    saved.entry.inspectionSnapshot = string.gsub(saved.entry.inspectionSnapshot, "^4|", "3|")
+    assertEqual(M.getConfirmedData(reloaded).latestPerformanceInspection, nil, "legacy zone readings never become new measurements")
+    assertEqual(M.getOpenZoneInspectionScope(reloaded, level), nil, "the player can start a new scan after a legacy all-zone record")
+end
+
+present.cylinderPistonCranktrain, present.starterMotor = false, false
+local singleZone = performanceVehicle()
+local singleEntry = M.applyInspectionZone(singleZone, "engineFront", LEVELS.CONSUMABLES)
+assertEqual(M.getConfirmedData(singleZone).latestPerformanceInspection.entry, singleEntry,
+    "a vehicle with one zone records performance when the first entry is created")
 
 print("ADS inspection zone tests passed")

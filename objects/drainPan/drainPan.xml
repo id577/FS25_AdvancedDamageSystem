@@ -3,7 +3,7 @@
     <storeData>
         <name>$l10n_ads_drain_pan_name</name>
         <specs>
-            <capacity>20</capacity>
+            <capacity>18</capacity>
         </specs>
         <image>images/pictures/store/drainPan.dds</image>
         <price>60</price>
@@ -16,19 +16,19 @@
     <base>
         <typeDesc>$l10n_typeDesc_tool</typeDesc>
         <filename>objects/drainPan/drainPan.i3d</filename>
-        <size width="0.56" height="0.131" length="0.51" />
+        <size width="0.56" height="0.131" length="0.65" />
         <input allowed="false" />
         <supportsPickUp>true</supportsPickUp>
         <canBeReset>true</canBeReset>
         <components>
-            <component centerOfMass="0 0.025 0" solverIterationCount="10" mass="3" />
+            <component centerOfMass="0 0.025 0" solverIterationCount="10" mass="3.2" />
         </components>
     </base>
     <fillUnit>
         <fillUnitConfigurations>
             <fillUnitConfiguration>
                 <fillUnits removeVehicleIfEmpty="false">
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="20" updateMass="false" synchronizeFullFillLevel="true" ignoreFillLimit="true">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="18" updateMass="false" synchronizeFullFillLevel="true" ignoreFillLimit="true">
                         <fillRootNode node="oilCatchArea" />
                         <fillLevelAnimation name="fluidLevel" />
                     </fillUnit>
@@ -38,7 +38,7 @@
     </fillUnit>
     <animations>
         <animation name="fluidLevel">
-            <part node="fluidSurface" startTime="0" endTime="0.25" startTrans="0 0.012 0" endTrans="0 0.111 0" startScale="0.196 1 0.196" endScale="0.225 1 0.225" />
+            <part node="fluidSurface" startTime="0" endTime="0.25" startTrans="0 0.010 0" endTrans="0 0.117 0" startScale="0.203 1 0.203" endScale="0.240 1 0.240" />
             <part node="fluidSurface" startTime="0" endTime="0.001" startVisibility="false" endVisibility="true" />
         </animation>
     </animations>
@@ -51,9 +51,10 @@
     </tensionBeltObject>
     <i3dMappings>
         <i3dMapping id="collision" node="0&gt;" />
+        <i3dMapping id="visual" node="0&gt;0" />
         <i3dMapping id="fluidSurface" node="0&gt;1" />
         <i3dMapping id="oilCatchArea" node="0&gt;2" />
-        <i3dMapping id="streamOutlet" node="0&gt;0|4" />
+        <i3dMapping id="streamOutlet" node="0&gt;0|1" />
         <i3dMapping id="beltBody" node="0&gt;3|0|0" />
         <i3dMapping id="beltTabFront" node="0&gt;3|0|1" />
         <i3dMapping id="beltTabBack" node="0&gt;3|0|2" />

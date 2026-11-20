@@ -7,11 +7,15 @@
 
   <Materials>
     <Material name="ADS | Waste oil surface" materialId="1" diffuseColor="0.0745098 0.0313726 0.0117647 1" specularColor="0.870588 1 0"/>
+    <!-- Linear RGB equivalent of the coolant stream texture. -->
+    <Material name="ADS | Waste coolant surface" materialId="2" diffuseColor="0.05448028 0.14126329 0.05448028 1" specularColor="0.5 1 0"/>
   </Materials>
 
   <Shapes externalShapesFile="oilSurface.i3d.shapes"/>
 
   <Scene>
-    <Shape name="oilSurfacePlane" shapeId="1" clipDistance="25" nodeId="4" castsShadows="false" receiveShadows="true" materialIds="1"/>
+    <Shape name="oilSurfacePlane" shapeId="1" clipDistance="25" nodeId="4" castsShadows="false" receiveShadows="true" materialIds="1">
+      <Shape name="wasteCoolantMaterial" shapeId="1" nodeId="5" visibility="false" castsShadows="false" receiveShadows="false" materialIds="2"/>
+    </Shape>
   </Scene>
 </i3D>

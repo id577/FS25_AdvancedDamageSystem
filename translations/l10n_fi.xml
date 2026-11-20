@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="NYT"/>
         <text name="ads_ws_overview_data_ago" text="%s sitten"/>
         <text name="ads_ws_inspection_button" text="Tarkastus"/>
-        <text name="ads_ws_self_inspection_help" text="Omatoiminen tarkastus tehdään koneen luona, ei tässä ikkunassa.&#10;&#10;1. Sammuta moottori ja ota iskuväännin käteen.&#10;2. Tähtää koneen merkkiin: iskuvääntimen valikkokehä avautuu.&#10;3. Valitse tarkastuksen syvyys (Hiiren vasen): &quot;Visuaalinen&quot;, &quot;Standardi&quot; tai &quot;Täysi vikadiagnoosi&quot;. &quot;Täysi vikadiagnoosi&quot; vaatii diagnostiikkapenkin omassa korjaamossa.&#10;4. Koneeseen ilmestyy tarkastuspisteitä ja osa-alueita. Tähtää alueeseen ja paina Hiiren vasen: sen osat tarkastetaan yksi kerrallaan. Jokainen tulos tallentuu heti, joten voit poistua ja jatkaa myöhemmin.&#10;5. Nesteet, suodattimet, akku ja voitelukohdat tarkastetaan omissa pisteissään, kuten käsin tehtävässä vuoroa edeltävässä tarkastuksessa.&#10;&#10;Tulokset näkyvät tässä ikkunassa."/>
+        <text name="ads_ws_self_inspection_help" text="Omatoiminen tarkastus tehdään koneen luona, ei tässä ikkunassa.&#10;&#10;1. Sammuta moottori ja ota iskuväännin käteen.&#10;2. Tähtää koneen merkkiin: iskuvääntimen valikkokehä avautuu.&#10;3. Valitse tarkastuksen syvyys (Hiiren vasen): &quot;Visuaalinen&quot;, &quot;Standardi&quot; tai &quot;Täysi vikadiagnoosi&quot;. &quot;Täysi vikadiagnoosi&quot; vaatii diagnostiikkapenkin omassa korjaamossa.&#10;4. Koneeseen ilmestyy tarkastuspisteitä ja osa-alueita. Tähtää alueeseen ja paina Hiiren vasen: sen osat tarkastetaan yksi kerrallaan. Jokainen tulos tallentuu heti, joten voit poistua ja jatkaa myöhemmin.&#10;5. Nesteet, suodattimet, akku ja voitelukohdat tarkastetaan omissa pisteissään, kuten käsin tehtävässä vuoroa edeltävässä tarkastuksessa.&#10;&#10;Kun kaikki alueet on tarkastettu samalla tarkkuustasolla, yleiskatsaus näyttää samat suorituskykytiedot kuin jälleenmyyjän tarkastus."/>
         <text name="ads_ws_data_warning" text="Huomio! Tiedot vahvistettiin %s sitten. Toista tarkastus päivittääksesi ne."/>
         <text name="ads_ws_status_overline" text="Tietojen tila"/>
         <text name="ads_ws_status_outdated_title" text="Tiedot vanhentuneet"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Kannettava laukku, jossa on kahdeksan yleiskäyttöistä paikkaa työkaluille ja huoltotarvikkeille"/>
         <text name="ads_field_service_skid_name" text="ADS-kenttähuoltoasema"/>
-        <text name="ads_field_service_skid_function" text="Siirrettävä asema nesteiden täyttöön, dieselin tankkaukseen, paineilmapuhdistukseen ja akkujen lataukseen. Voidaan sitoa liinoilla kuljetusta varten."/>
+        <text name="ads_field_service_skid_function" text="Siirrettävä asema nesteiden täyttöön, dieselin tankkaukseen, paineilmapuhdistukseen ja akkujen lataukseen. Voidaan sitoa liinoilla kuljetusta varten. Kerää myös käytettyä öljyä ja jäähdytysnestettä."/>
         <text name="ads_field_service_skid_locker_store" text="Laita aseman kaappiin (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Sisältö"/>
         <text name="ads_tool_case_empty" text="Tyhjä"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Tyhjät 200 litran tynnyrit jäteöljyn ja käytettyjen nesteiden keräykseen"/>
         <text name="ads_waste_drum_count" text="Tynnyrit lavalla"/>
         <text name="ads_waste_pump_action" text="Pumppaa jätenestettä"/>
+        <text name="ads_drain_pan_pour" text="Kaada tynnyriin"/>
         <text name="ads_waste_pump_progress" text="Pumpataan jätenestettä…"/>
         <text name="ads_waste_pump_target" text="Tynnyri %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="Valutusallas on tyhjä"/>
         <text name="ads_waste_pump_full" text="Tämä tynnyri on täynnä"/>
+        <text name="ads_skid_waste_oil_hose" text="Alemman säiliön letku"/>
+        <text name="ads_skid_waste_coolant_hose" text="Ylemmän säiliön letku"/>
+        <text name="ads_skid_waste_suction" text="Ime jäteainetta"/>
+        <text name="ads_skid_waste_source_empty" text="Lähdeastia on tyhjä"/>
+        <text name="ads_skid_waste_tank_full" text="Jätesäiliö on täynnä"/>
+        <text name="ads_skid_waste_target" text="Jätesäiliö · %.1f / %.0f l"/>
         <text name="ads_filltype_used_oil" text="Jäteöljy"/>
         <text name="ads_filltype_used_coolant" text="Käytetyt nesteet"/>
         <text name="ads_used_fluids_no_spot_title" text="Ei tilaa tynnyrille"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Valutusallas %.0f l"/>
+        <text name="ads_activity_source_drain_pan" text="Valutusastia %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Tätä kanisteria ei voi juuri nyt ottaa"/>

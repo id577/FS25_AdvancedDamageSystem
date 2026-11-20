@@ -1,6 +1,5 @@
--- Fall-through rescue: a loose grippable object that tunnelled below the
--- terrain returns to its last position above ground; held, stored, mounted,
--- shallow (service pit) and non-grippable objects are left alone.
+-- Fall-through rescue returns a loose ratchet or filter pliers to the surface.
+-- Other items and tools in storage or in a service pit are left alone.
 -- Run from the mod root: python tests/run_tests.py ADS_GroundRescueTest.lua
 
 unpack = unpack or table.unpack
@@ -18,11 +17,14 @@ local positions, velocities = {}, {}
 function getWorldTranslation(node) return unpack(positions[node]) end
 function getWorldRotation() return 0.3, 1.2, 0.1 end
 
-local grippable = {}
-M.isGrippable = function(vehicle) return grippable[vehicle] == true end
-
-local function newObject(node, isGrippable)
-    local object = {rootNode = node, isAddedToPhysics = true, components = {{node = node}}}
+local function newObject(node, itemPath)
+    local object = {
+        rootNode = node,
+        isAddedToPhysics = true,
+        components = {{node = node}},
+        customEnvironment = itemPath ~= nil and g_currentModName or nil,
+        configFileName = itemPath ~= nil and g_currentModDirectory .. itemPath or nil
+    }
     function object:setAbsolutePosition(x, y, z, rx, ry, rz)
         assert(not self.isAddedToPhysics, "the body leaves physics before it is moved")
         positions[node] = {x, y, z}
@@ -34,15 +36,17 @@ local function newObject(node, isGrippable)
         velocities[node] = {0, 0, 0}
     end
     positions[node] = {0, terrainHeight, 0}
-    grippable[object] = isGrippable ~= false
     return object
 end
 
-local pliers = newObject(11)
-local pitTool = newObject(12)
-local stored = newObject(13)
-local tractor = newObject(14, false)
-g_currentMission = {vehicleSystem = {vehicles = {pliers, pitTool, stored, tractor}}}
+local pliers = newObject(11, "objects/toolBox/filterPliersItem.xml")
+local pitTool = newObject(12, "objects/toolBox/ratchetItem.xml")
+local stored = newObject(13, "objects/toolBox/filterPliersItem.xml")
+local tractor = newObject(14)
+local wrench = newObject(16, "objects/toolBox/impactWrenchItem.xml")
+local cartridge = newObject(17, "objects/greaseCartridge/greaseCartridge.xml")
+assert(M.isGrippable(wrench) and M.isGrippable(cartridge), "excluded objects are still grippable")
+g_currentMission = {vehicleSystem = {vehicles = {pliers, pitTool, stored, tractor, wrench, cartridge}}}
 
 local function tick()
     M.updateGroundRescueServer(config.GROUND_RESCUE_CHECK_MS)
@@ -58,6 +62,8 @@ positions[12] = {5, terrainHeight - 1.5, 5}       -- resting in a service pit
 stored.isAddedToPhysics = false
 positions[13] = {7, -50, 7}
 positions[14] = {9, -50, 9}
+positions[16] = {10, -50, 10}
+positions[17] = {11, -50, 11}
 tick()
 
 local x, y, z = unpack(positions[11])
@@ -68,7 +74,9 @@ assert(pliers.placedRotation[1] == 0 and pliers.placedRotation[2] == 1.2 and pli
     "the object is laid flat and keeps its heading")
 assert(positions[12][2] == terrainHeight - 1.5, "an object in a service pit is not moved")
 assert(positions[13][2] == -50, "an object outside physics (stored or held) is not moved")
-assert(positions[14][2] == -50, "only grippable objects are watched")
+assert(positions[14][2] == -50, "the tractor is not rescued")
+assert(positions[16][2] == -50, "the impact wrench is not rescued")
+assert(positions[17][2] == -50, "the grease cartridge is not rescued")
 
 -- A sinking object (already a little into the ground) is not a safe place.
 positions[11] = {6, terrainHeight - 0.3, 6}
@@ -79,7 +87,7 @@ x, y, z = unpack(positions[11])
 assert(x == 1 and z == 2, "a place already inside the ground is never used as a return point")
 
 -- Without a recorded safe place the object goes onto the terrain where it is.
-local fresh = newObject(15)
+local fresh = newObject(15, "objects/toolBox/ratchetItem.xml")
 table.insert(g_currentMission.vehicleSystem.vehicles, fresh)
 positions[15] = {3, -40, 4}
 -- Registered by this scan but never seen above ground: it is rescued in place.

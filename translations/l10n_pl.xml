@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="TERAZ"/>
         <text name="ads_ws_overview_data_ago" text="%s temu"/>
         <text name="ads_ws_inspection_button" text="Przegląd"/>
-        <text name="ads_ws_self_inspection_help" text="Przegląd we własnym zakresie wykonuje się przy pojeździe, a nie w tym oknie.&#10;&#10;1. Wyłącz silnik i weź do ręki klucz udarowy.&#10;2. Wyceluj w znacznik pojazdu: rozwinie się koło klucza udarowego.&#10;3. Wybierz głębokość przeglądu (LPM): „oględziny wizualne”, „Standardowy” lub „Pełna inspekcja pod kątem wad”. Do opcji „Pełna inspekcja pod kątem wad” potrzebne jest stanowisko diagnostyczne we własnym warsztacie.&#10;4. Na pojeździe pojawią się punkty przeglądu i strefy podzespołów. Wyceluj w strefę i naciśnij LPM: jej podzespoły są sprawdzane po kolei. Każdy wynik zapisuje się od razu, więc możesz odejść i wrócić później.&#10;5. Płyny, filtry, akumulator i punkty smarowania sprawdza się w ich własnych punktach, tak jak przy ręcznym przeglądzie przed zmianą.&#10;&#10;Wyniki pojawią się w tym oknie."/>
+        <text name="ads_ws_self_inspection_help" text="Przegląd we własnym zakresie wykonuje się przy pojeździe, a nie w tym oknie.&#10;&#10;1. Wyłącz silnik i weź do ręki klucz udarowy.&#10;2. Wyceluj w znacznik pojazdu: rozwinie się koło klucza udarowego.&#10;3. Wybierz głębokość przeglądu (LPM): „oględziny wizualne”, „Standardowy” lub „Pełna inspekcja pod kątem wad”. Do opcji „Pełna inspekcja pod kątem wad” potrzebne jest stanowisko diagnostyczne we własnym warsztacie.&#10;4. Na pojeździe pojawią się punkty przeglądu i strefy podzespołów. Wyceluj w strefę i naciśnij LPM: jej podzespoły są sprawdzane po kolei. Każdy wynik zapisuje się od razu, więc możesz odejść i wrócić później.&#10;5. Płyny, filtry, akumulator i punkty smarowania sprawdza się w ich własnych punktach, tak jak przy ręcznym przeglądzie przed zmianą.&#10;&#10;Po sprawdzeniu wszystkich stref z taką samą dokładnością w przeglądzie pojawią się te same dane o osiągach co po przeglądzie u dealera."/>
         <text name="ads_ws_data_warning" text="Uwaga! Dane zostały potwierdzone %s temu. Powtórz przegląd, aby je zaktualizować."/>
         <text name="ads_ws_status_overline" text="Stan danych"/>
         <text name="ads_ws_status_outdated_title" text="Dane nieaktualne"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Przenośna walizka z ośmioma uniwersalnymi miejscami na narzędzia i materiały serwisowe"/>
         <text name="ads_field_service_skid_name" text="Mobilna stacja serwisowa ADS"/>
-        <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami."/>
+        <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami. Zbiera także zużyty olej i płyn chłodniczy."/>
         <text name="ads_field_service_skid_locker_store" text="Włóż do szafki stacji (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Wyposażenie"/>
         <text name="ads_tool_case_empty" text="Pusta"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Puste beczki o pojemności 200 l na olej przepracowany i zużyte płyny"/>
         <text name="ads_waste_drum_count" text="Beczki na palecie"/>
         <text name="ads_waste_pump_action" text="Przepompuj zużyty płyn"/>
+        <text name="ads_drain_pan_pour" text="Wlej do beczki"/>
         <text name="ads_waste_pump_progress" text="Przepompowywanie zużytego płynu…"/>
         <text name="ads_waste_pump_target" text="Beczka %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="Wanna spustowa jest pusta"/>
         <text name="ads_waste_pump_full" text="Ta beczka jest pełna"/>
+        <text name="ads_skid_waste_oil_hose" text="Wąż dolnego zbiornika"/>
+        <text name="ads_skid_waste_coolant_hose" text="Wąż górnego zbiornika"/>
+        <text name="ads_skid_waste_suction" text="Odessać zużyty płyn"/>
+        <text name="ads_skid_waste_source_empty" text="Pojemnik źródłowy jest pusty"/>
+        <text name="ads_skid_waste_tank_full" text="Zbiornik na zużyty płyn jest pełny"/>
+        <text name="ads_skid_waste_target" text="Zbiornik na zużyty płyn · %.1f / %.0f l"/>
         <text name="ads_filltype_used_oil" text="Olej przepracowany"/>
         <text name="ads_filltype_used_coolant" text="Zużyte płyny"/>
         <text name="ads_used_fluids_no_spot_title" text="Brak miejsca na beczkę"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Kanister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Beczka %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Wanna spustowa %.0f l"/>
+        <text name="ads_activity_source_drain_pan" text="Wanienka spustowa %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Tego kanistra teraz nie można wziąć"/>

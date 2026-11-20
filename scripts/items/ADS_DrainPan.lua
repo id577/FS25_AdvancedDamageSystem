@@ -3,7 +3,10 @@
 -- ==========================================================
 -- A carryable drain receiver. The shared intake handles collection and
 -- overflow, and FillUnit owns the level, savegame data and multiplayer sync.
+-- The surface follows the fill type, and its animation marks where the incoming stream ends.
 -- The dealer can empty the pan through the existing waste handover dialog.
+-- Taken into a firm grip (ADS_Canisters), it pours its contents into a
+-- purchased waste drum through the spout (ADS_DrainPanHandTool).
 
 ADS_DrainPan = ADS_DrainPan or {}
 local M = ADS_DrainPan
@@ -16,8 +19,13 @@ end
 function M:onRegistered()
     local area = I3DUtil.indexToObject(self.components, "oilCatchArea", self.i3dMappings)
     local outlet = I3DUtil.indexToObject(self.components, "streamOutlet", self.i3dMappings)
-    ADS_OilDrainCart.registerStreamReceiver(self, area, outlet)
+    local surface = I3DUtil.indexToObject(self.components, "fluidSurface", self.i3dMappings)
+    ADS_OilDrainCart.registerStreamReceiver(self, area, outlet, surface)
     ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
+end
+
+function M:onChangedFillType(fillUnitIndex, fillType)
+    ADS_OilDrainCart.onChangedFillType(self, fillUnitIndex, fillType)
 end
 
 function M:onDelete()
@@ -31,5 +39,6 @@ end
 
 function M.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onRegistered", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onChangedFillType", M)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", M)
 end

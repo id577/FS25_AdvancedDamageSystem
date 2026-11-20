@@ -44,7 +44,7 @@ end }
 dofile("scripts/items/ADS_OilGunHandTool.lua")
 local M = ADS_OilGunHandTool
 local nextNode = 100
-local function newTool(isClient, isLocal)
+local function newTool(isClient, isLocal, isWastePickup)
     nextNode = nextNode + 1
     local node = nextNode
     poses[node] = { rotation = { unpack(restR) }, translation = { unpack(restT) } }
@@ -58,6 +58,10 @@ local function newTool(isClient, isLocal)
         getIsHeld = function(self) return self.held end,
         raiseActive = function(self) self.activeCalls = self.activeCalls + 1 end
     }
+    if isWastePickup then
+        tool.i3dMappings.wasteWand = 0 -- Only the mapping is needed for the input and pose.
+        tool.i3dMappings.pourSpout = node
+    end
     M.onLoad(tool)
     return tool, tool[specName], node
 end
@@ -229,4 +233,68 @@ for _, dirty in ipairs({ 0, spec.dirtyFlag }) do
     assert(cursor == #tokens + 1, "no animation data in the return stream")
 end
 
+-- Only the new hand tools add a direction bit to the active update.
+spec.isWastePickup, remoteSpec.isWastePickup = true, true
+for _, taking in ipairs({true, false}) do
+    spec.isPouring, spec.wasteTaking, spec.pourConsumableKey = true, taking, "coolant"
+    spec.pourLevel, spec.pourCapacity = 0.25, 40
+    tokens, cursor = {}, 1
+    M.onWriteUpdateStream(tool, 1, clientConnection, spec.dirtyFlag)
+    assert(#tokens == 6 and tokens[3].value == taking, "station hose writes a direction bit")
+    M.onReadUpdateStream(remote, 1, 0, serverConnection)
+    assert(cursor == #tokens + 1 and (remoteSpec.wasteTaking == true) == taking
+        and remoteSpec.pourLevel == 0.25 and remoteSpec.pourCapacity == 40)
+end
+spec.isPouring = false
+tokens, cursor = {}, 1
+M.onWriteUpdateStream(tool, 1, clientConnection, spec.dirtyFlag)
+M.onReadUpdateStream(remote, 1, 0, serverConnection)
+assert(#tokens == 2 and cursor == #tokens + 1 and remoteSpec.wasteTaking == nil)
+-- The station wand extends on suction and uses the ordinary gun pose and stream for discharge.
+ADS_OilDrainCart = { updatePumpClient = function() end }
+adsCanisterHandTool = {
+    createPourStream = function() return {} end,
+    resetPourStream = function(stream) stream.flowing = false end,
+    updatePourStream = function(stream, flowing) stream.flowing = flowing == true end
+}
+local wand, wandSpec, wandNode = newTool(true, true, true)
+local dispenser, _, dispenserNode = newTool()
+local function feedWaste(pouring, taking)
+    spec.isPouring, spec.wasteTaking, spec.pourConsumableKey = pouring, taking, "coolant"
+    tokens, cursor = {}, 1
+    M.onWriteUpdateStream(tool, 1, clientConnection, spec.dirtyFlag)
+    M.onReadUpdateStream(wand, 1, 0, serverConnection)
+end
+
+feedWaste(true, true)
+M.onUpdate(wand, config.RAISE_DURATION_MS)
+for i = 1, 3 do
+    near(poses[wandNode].rotation[i], restR[i], "suction keeps the aim rotation")
+end
+near(poses[wandNode].translation[2], restT[2], "suction moves straight forward")
+local extendedZ = poses[wandNode].translation[3]
+assert(math.abs(extendedZ - restT[3] - config.WASTE_SUCTION_REACH_METERS) <= config.PULSE_METERS)
+assert(wandSpec.pourStream.flowing == false, "suction does not render an outgoing stream")
+
+wand.activeCalls = 0
+feedWaste(false)
+assert(wand.activeCalls > 0 and wandSpec.wasteTaking == nil, "stop wakes the wand after clearing direction")
+M.onUpdate(wand, 0)
+near(poses[wandNode].translation[3], extendedZ, "suction stop does not snap the wand back")
+M.onUpdate(wand, config.RETURN_DURATION_MS / 2)
+near(poses[wandNode].translation[3], (extendedZ + restT[3]) / 2, "suction retracts along its original path")
+M.onUpdate(wand, config.RETURN_DURATION_MS / 2)
+checkRest(wandNode)
+
+feedWaste(true, false)
+feedPour(dispenser, true, 3)
+for _, fraction in ipairs({ 0.5, 0.5 }) do
+    M.onUpdate(dispenser, config.RAISE_DURATION_MS * fraction)
+    M.onUpdate(wand, config.RAISE_DURATION_MS * fraction)
+    for i = 1, 3 do
+        near(poses[wandNode].rotation[i], poses[dispenserNode].rotation[i], "discharge shares the dispenser rotation")
+        near(poses[wandNode].translation[i], poses[dispenserNode].translation[i], "discharge shares the dispenser motion")
+    end
+end
+assert(wandSpec.pourStream.flowing == true, "discharge renders the outgoing stream")
 print("ADS_OilGunAnimationTest: PASS")

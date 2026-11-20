@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="NOW"/>
         <text name="ads_ws_overview_data_ago" text="%s ago"/>
         <text name="ads_ws_inspection_button" text="Inspection"/>
-        <text name="ads_ws_self_inspection_help" text="A do-it-yourself inspection is done at the vehicle, not in this window.&#10;&#10;1. Stop the engine and take the impact wrench in your hands.&#10;2. Aim at the vehicle marker: the impact wrench wheel unfolds.&#10;3. Choose the inspection depth (LMB): &quot;Visual&quot;, &quot;Standard&quot; or &quot;Full Defectoscopy&quot;. Full Defectoscopy needs a diagnostics bench in your own workshop.&#10;4. Inspection points and component zones appear on the vehicle. Aim at a zone and press LMB: its components are checked one by one. Each result is saved at once, so you can walk away and continue later.&#10;5. Fluids, filters, the battery and grease points are checked at their own points, as in the manual pre-shift inspection.&#10;&#10;The results will appear in this window."/>
+        <text name="ads_ws_self_inspection_help" text="A do-it-yourself inspection is done at the vehicle, not in this window.&#10;&#10;1. Stop the engine and take the impact wrench in your hands.&#10;2. Aim at the vehicle marker: the impact wrench wheel unfolds.&#10;3. Choose the inspection depth (LMB): &quot;Visual&quot;, &quot;Standard&quot; or &quot;Full Defectoscopy&quot;. Full Defectoscopy needs a diagnostics bench in your own workshop.&#10;4. Inspection points and component zones appear on the vehicle. Aim at a zone and press LMB: its components are checked one by one. Each result is saved at once, so you can walk away and continue later.&#10;5. Fluids, filters, the battery and grease points are checked at their own points, as in the manual pre-shift inspection.&#10;&#10;After you scan all zones at the same depth, the Overview shows the same performance readings as a dealer inspection."/>
         <text name="ads_ws_data_warning" text="Attention! The data was last confirmed %s ago. Repeat the inspection to refresh it."/>
         <text name="ads_ws_status_overline" text="Data status"/>
         <text name="ads_ws_status_outdated_title" text="Data outdated"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Portable case with eight shared slots for tools and service supplies"/>
         <text name="ads_field_service_skid_name" text="ADS Field Service Station"/>
-        <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport."/>
+        <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport. Also handles used oil and coolant waste."/>
         <text name="ads_field_service_skid_locker_store" text="Put into the station locker (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Contents"/>
         <text name="ads_tool_case_empty" text="Empty"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Empty 200 L drums for collecting used oil and used fluids"/>
         <text name="ads_waste_drum_count" text="Drums on pallet"/>
         <text name="ads_waste_pump_action" text="Pump waste fluids"/>
+        <text name="ads_drain_pan_pour" text="Pour into drum"/>
         <text name="ads_waste_pump_progress" text="Pumping waste fluids…"/>
         <text name="ads_waste_pump_target" text="Drum %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="The drain cart is empty"/>
         <text name="ads_waste_pump_full" text="This drum is full"/>
+        <text name="ads_skid_waste_oil_hose" text="Lower tank hose"/>
+        <text name="ads_skid_waste_coolant_hose" text="Upper tank hose"/>
+        <text name="ads_skid_waste_suction" text="Draw in waste fluid"/>
+        <text name="ads_skid_waste_source_empty" text="The source is empty"/>
+        <text name="ads_skid_waste_tank_full" text="This waste tank is full"/>
+        <text name="ads_skid_waste_target" text="Waste tank · %.1f / %.0f L"/>
         <text name="ads_filltype_used_oil" text="Used oil"/>
         <text name="ads_filltype_used_coolant" text="Used fluids"/>
         <text name="ads_used_fluids_no_spot_title" text="No room for a used fluids drum"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Drain cart %.0f L"/>
+        <text name="ads_activity_source_drain_pan" text="Drain pan %.0f L"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="This canister can&apos;t be taken right now"/>

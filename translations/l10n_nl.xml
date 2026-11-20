@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="NU"/>
         <text name="ads_ws_overview_data_ago" text="%s geleden"/>
         <text name="ads_ws_inspection_button" text="Inspectie"/>
-        <text name="ads_ws_self_inspection_help" text="Een inspectie op eigen hand doe je bij het voertuig, niet in dit venster.&#10;&#10;1. Zet de motor af en neem de slagmoersleutel in je handen.&#10;2. Richt op de voertuigmarkering: het wiel van de slagmoersleutel klapt open.&#10;3. Kies de inspectiediepte (LMB): &quot;Visueel&quot;, &quot;Standaard&quot; of &quot;Volledige defectoscopie&quot;. Voor &quot;Volledige defectoscopie&quot; is een diagnosebank in je eigen werkplaats nodig.&#10;4. Op het voertuig verschijnen inspectiepunten en onderdeelzones. Richt op een zone en druk op LMB: de onderdelen worden een voor een gecontroleerd. Elk resultaat wordt direct opgeslagen, dus je kunt weglopen en later verdergaan.&#10;5. Vloeistoffen, filters, de accu en smeerpunten controleer je op hun eigen punten, zoals bij de handmatige inspectie voor de dienst.&#10;&#10;De resultaten verschijnen in dit venster."/>
+        <text name="ads_ws_self_inspection_help" text="Een inspectie op eigen hand doe je bij het voertuig, niet in dit venster.&#10;&#10;1. Zet de motor af en neem de slagmoersleutel in je handen.&#10;2. Richt op de voertuigmarkering: het wiel van de slagmoersleutel klapt open.&#10;3. Kies de inspectiediepte (LMB): &quot;Visueel&quot;, &quot;Standaard&quot; of &quot;Volledige defectoscopie&quot;. Voor &quot;Volledige defectoscopie&quot; is een diagnosebank in je eigen werkplaats nodig.&#10;4. Op het voertuig verschijnen inspectiepunten en onderdeelzones. Richt op een zone en druk op LMB: de onderdelen worden een voor een gecontroleerd. Elk resultaat wordt direct opgeslagen, dus je kunt weglopen en later verdergaan.&#10;5. Vloeistoffen, filters, de accu en smeerpunten controleer je op hun eigen punten, zoals bij de handmatige inspectie voor de dienst.&#10;&#10;Nadat je alle zones met dezelfde diepgang hebt gecontroleerd, toont het overzicht dezelfde prestatiegegevens als bij een inspectie door de dealer."/>
         <text name="ads_ws_data_warning" text="Let op! De gegevens zijn %s geleden voor het laatst bevestigd. Herhaal de inspectie om ze bij te werken."/>
         <text name="ads_ws_status_overline" text="Gegevensstatus"/>
         <text name="ads_ws_status_outdated_title" text="Gegevens verouderd"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Draagbare koffer met acht universele plekken voor gereedschap en onderhoudsartikelen"/>
         <text name="ads_field_service_skid_name" text="Mobiel ADS-servicestation"/>
-        <text name="ads_field_service_skid_function" text="Verplaatsbaar station om vloeistoffen bij te vullen, diesel te tanken, met lucht te reinigen en accu’s op te laden. Met spanbanden vast te zetten voor transport."/>
+        <text name="ads_field_service_skid_function" text="Verplaatsbaar station om vloeistoffen bij te vullen, diesel te tanken, met lucht te reinigen en accu’s op te laden. Met spanbanden vast te zetten voor transport. Vangt ook afgewerkte olie en gebruikte koelvloeistof op."/>
         <text name="ads_field_service_skid_locker_store" text="In de kast van het station leggen (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Inhoud"/>
         <text name="ads_tool_case_empty" text="Leeg"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Lege vaten van 200 L voor afgewerkte olie en vloeistoffen"/>
         <text name="ads_waste_drum_count" text="Vaten op het pallet"/>
         <text name="ads_waste_pump_action" text="Afgewerkte vloeistof pompen"/>
+        <text name="ads_drain_pan_pour" text="In vat gieten"/>
         <text name="ads_waste_pump_progress" text="Afgewerkte vloeistof pompen…"/>
         <text name="ads_waste_pump_target" text="Vat %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="De opvangbak is leeg"/>
         <text name="ads_waste_pump_full" text="Dit vat is vol"/>
+        <text name="ads_skid_waste_oil_hose" text="Slang van de onderste tank"/>
+        <text name="ads_skid_waste_coolant_hose" text="Slang van de bovenste tank"/>
+        <text name="ads_skid_waste_suction" text="Afvalvloeistof opzuigen"/>
+        <text name="ads_skid_waste_source_empty" text="De bronbak is leeg"/>
+        <text name="ads_skid_waste_tank_full" text="De afvalvloeistoftank is vol"/>
+        <text name="ads_skid_waste_target" text="Afvalvloeistoftank · %.1f / %.0f l"/>
         <text name="ads_filltype_used_oil" text="Afgewerkte olie"/>
         <text name="ads_filltype_used_coolant" text="Afgewerkte vloeistoffen"/>
         <text name="ads_used_fluids_no_spot_title" text="Geen plek voor een vat"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Opvangbak %.0f l"/>
+        <text name="ads_activity_source_drain_pan" text="Opvangbak %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Deze jerrycan kan nu niet worden opgepakt"/>

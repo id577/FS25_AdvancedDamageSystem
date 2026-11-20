@@ -140,6 +140,16 @@
             <holder type="ADSCHARGERCABLES" node="skidHolderCables"/>
             <spawnedHandToolFilename>objects/mobileCharger/chargerJumperCables.xml</spawnedHandToolFilename>
         </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDWASTE_OIL" node="skidWasteOilPort"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidWasteOilHose.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDWASTE_COOLANT" node="skidWasteCoolantPort"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidWasteCoolantHose.xml</spawnedHandToolFilename>
+        </handToolHolder>
     </handToolHolders>
 
     <fillUnit>
@@ -162,6 +172,12 @@
                         <fillRootNode node="skidFillDiesel"/>
                         <!-- Detected by vanilla fuel station load triggers. -->
                         <exactFillRootNode node="skidDieselFillRoot"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidWasteOilPort"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidWasteCoolantPort"/>
                     </fillUnit>
                 </fillUnits>
             </fillUnitConfiguration>
@@ -219,5 +235,7 @@
         <i3dMapping id="skidWorkLights" node="0&gt;42"/>
         <i3dMapping id="skidRearLightOff" node="0&gt;9|23"/>
         <i3dMapping id="skidSideLightsOff" node="0&gt;9|24"/>
+        <i3dMapping id="skidWasteOilPort" node="0&gt;48"/>
+        <i3dMapping id="skidWasteCoolantPort" node="0&gt;49"/>
     </i3dMappings>
 </vehicle>

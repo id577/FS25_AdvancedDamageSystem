@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="ŞİMDİ"/>
         <text name="ads_ws_overview_data_ago" text="%s önce"/>
         <text name="ads_ws_inspection_button" text="Denetim"/>
-        <text name="ads_ws_self_inspection_help" text="Kendi başınıza muayene bu pencerede değil, aracın yanında yapılır.&#10;&#10;1. Motoru durdurun ve darbeli anahtarı elinize alın.&#10;2. Araç işaretçisine nişan alın: darbeli anahtar çarkı açılır.&#10;3. Muayene derinliğini seçin (Sol tık): &quot;Görsel&quot;, &quot;Standart&quot; veya &quot;Kapsamlı Arıza Tespiti&quot;. &quot;Kapsamlı Arıza Tespiti&quot; için kendi atölyenizde bir teşhis tezgâhı gerekir.&#10;4. Araç üzerinde muayene noktaları ve parça bölgeleri belirir. Bir bölgeye nişan alıp Sol tık yapın: parçaları sırayla kontrol edilir. Her sonuç hemen kaydedilir, bu yüzden uzaklaşıp daha sonra devam edebilirsiniz.&#10;5. Sıvılar, filtreler, akü ve yağlama noktaları, vardiya öncesi elle muayenede olduğu gibi kendi noktalarında kontrol edilir.&#10;&#10;Sonuçlar bu pencerede görünecek."/>
+        <text name="ads_ws_self_inspection_help" text="Kendi başınıza muayene bu pencerede değil, aracın yanında yapılır.&#10;&#10;1. Motoru durdurun ve darbeli anahtarı elinize alın.&#10;2. Araç işaretçisine nişan alın: darbeli anahtar çarkı açılır.&#10;3. Muayene derinliğini seçin (Sol tık): &quot;Görsel&quot;, &quot;Standart&quot; veya &quot;Kapsamlı Arıza Tespiti&quot;. &quot;Kapsamlı Arıza Tespiti&quot; için kendi atölyenizde bir teşhis tezgâhı gerekir.&#10;4. Araç üzerinde muayene noktaları ve parça bölgeleri belirir. Bir bölgeye nişan alıp Sol tık yapın: parçaları sırayla kontrol edilir. Her sonuç hemen kaydedilir, bu yüzden uzaklaşıp daha sonra devam edebilirsiniz.&#10;5. Sıvılar, filtreler, akü ve yağlama noktaları, vardiya öncesi elle muayenede olduğu gibi kendi noktalarında kontrol edilir.&#10;&#10;Tüm bölgeleri aynı derinlikte kontrol ettiğinde, genel bakış bayi incelemesiyle aynı performans ölçümlerini gösterir."/>
         <text name="ads_ws_data_warning" text="Dikkat! Veriler %s önce onaylandı. Güncellemek için denetimi tekrarlayın."/>
         <text name="ads_ws_status_overline" text="Veri durumu"/>
         <text name="ads_ws_status_outdated_title" text="Veriler güncel değil"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Aletler ve bakım malzemeleri için sekiz ortak yuvalı taşınabilir çanta"/>
         <text name="ads_field_service_skid_name" text="ADS Mobil Servis İstasyonu"/>
-        <text name="ads_field_service_skid_function" text="Sıvı tamamlama, dizel ikmali, basınçlı havayla temizlik ve akü şarjı için taşınabilir istasyon. Taşıma sırasında kayışlarla sabitlenebilir."/>
+        <text name="ads_field_service_skid_function" text="Sıvı tamamlama, dizel ikmali, basınçlı havayla temizlik ve akü şarjı için taşınabilir istasyon. Taşıma sırasında kayışlarla sabitlenebilir. Atık yağ ve soğutma sıvısını da toplar."/>
         <text name="ads_field_service_skid_locker_store" text="İstasyon dolabına koy (%d/%d)"/>
         <text name="ads_tool_case_contents" text="İçerik"/>
         <text name="ads_tool_case_empty" text="Boş"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Atık yağ ve atık sıvıları toplamak için boş 200 L variller"/>
         <text name="ads_waste_drum_count" text="Palet üzerindeki variller"/>
         <text name="ads_waste_pump_action" text="Atık sıvıyı pompala"/>
+        <text name="ads_drain_pan_pour" text="Varile boşalt"/>
         <text name="ads_waste_pump_progress" text="Atık sıvı pompalanıyor…"/>
         <text name="ads_waste_pump_target" text="Varil %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="Tahliye teknesi boş"/>
         <text name="ads_waste_pump_full" text="Bu varil dolu"/>
+        <text name="ads_skid_waste_oil_hose" text="Alt depo hortumu"/>
+        <text name="ads_skid_waste_coolant_hose" text="Üst depo hortumu"/>
+        <text name="ads_skid_waste_suction" text="Atık sıvıyı çek"/>
+        <text name="ads_skid_waste_source_empty" text="Kaynak kabı boş"/>
+        <text name="ads_skid_waste_tank_full" text="Atık sıvı deposu dolu"/>
+        <text name="ads_skid_waste_target" text="Atık sıvı deposu · %.1f / %.0f L"/>
         <text name="ads_filltype_used_oil" text="Atık yağ"/>
         <text name="ads_filltype_used_coolant" text="Atık sıvılar"/>
         <text name="ads_used_fluids_no_spot_title" text="Varil için yer yok"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Tahliye teknesi %.0f L"/>
+        <text name="ads_activity_source_drain_pan" text="Boşaltma tavası %.0f L"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Bu bidon şu anda alınamıyor"/>

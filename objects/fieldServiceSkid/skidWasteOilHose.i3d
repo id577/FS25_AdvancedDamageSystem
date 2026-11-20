@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D name="skidWasteOilHose" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Materials>
+    <Material name="adsWastePickupCircuit" materialId="3" diffuseColor="0.529412 0.25098 0.0235294 1" specularColor="0.611765 1 0.2">
+    </Material>
+    <Material name="adsWastePickupGrip" materialId="1" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.321569 1 0">
+    </Material>
+    <Material name="adsWastePickupSteel" materialId="2" diffuseColor="0.380392 0.45098 0.490196 1" specularColor="0.639216 1 0.878431">
+    </Material>
+  </Materials>
+  <Shapes externalShapesFile="wastePickupWand.i3d.shapes">
+  </Shapes>
+  <Scene>
+    <TransformGroup name="skidWasteOilHose" nodeId="1">
+      <!-- Camera-aligned pivot axes match the oil gun; the wand mount carries the grip angle. -->
+      <TransformGroup name="firstPersonNode" translation="0.1000270 0.1751124 -0.7520104" nodeId="2" />
+      <TransformGroup name="graphics" nodeId="3">
+        <TransformGroup name="pourPivot" nodeId="6">
+          <TransformGroup name="wandMount" rotation="4.3099740 -62.7599377 66.2377880" nodeId="8">
+            <Shape name="wastePickupWandVisual" shapeId="1" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="1,2,3" clipDistance="40" />
+            <TransformGroup name="hoseAttach" translation="-0.108 0 0" rotation="0 -90 0" nodeId="9" />
+            <TransformGroup name="intake" translation="0.300736 0 0.0188557" rotation="0 69 0" nodeId="10" />
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="handNode" rotation="-2.1740864 1.9712895 -19.9287127" nodeId="4" />
+      <TransformGroup name="holderNode" nodeId="5" />
+    </TransformGroup>
+  </Scene>
+</i3D>

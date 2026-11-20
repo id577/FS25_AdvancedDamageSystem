@@ -1032,6 +1032,10 @@ function wrench.refresh(target)
     wrench.reportAt = g_time + (wrench.reveal ~= nil and 100 or wrench.scan ~= nil and 250 or 1000)
     local report = ADS_Maintenance.getConfirmedData(target)
     wrench.report = report
+    local inspection = report.latestPerformanceInspection
+    local needsPerformance = wrench.level ~= nil
+        and (inspection == nil or inspection.level < wrench.level or inspection.stale)
+    local scope = needsPerformance and ADS_Maintenance.getOpenZoneInspectionScope(target, wrench.level) or {}
     for _, key in ipairs(wrench.keys) do
         local point = points[key]
         if point.zone then
@@ -1064,8 +1068,12 @@ function wrench.refresh(target)
                     end
                 end
                 section.level, section.red = level, red
-                -- Read at this depth and still current: a scan resumes after it.
-                section.done = wrench.level ~= nil and level >= wrench.level and not section.stale
+                -- Only the current scan contributes to a new performance measurement.
+                if needsPerformance then
+                    section.done = scope[definition.id] == true
+                else
+                    section.done = wrench.level ~= nil and level >= wrench.level and not section.stale
+                end
                 if not section.done then pending = true end
                 if section.known then
                     known = known + 1

@@ -54,6 +54,8 @@
 -- Vineyard tipping uses the selected crop-hopper animations, not gravity flow.
 -- Operating-time streams preserve explicit zero resets from administrative
 -- commands; legacy real-hours fallback uses the incoming displayed counter.
+-- Clogging sources (dust, debris, mud) are a server-side 500 ms preview built
+-- from the wheel surface, active work and weather; transient, not yet consumed.
 ADS_VehicleState = ADS_VehicleState or {}
 
 local M = ADS_VehicleState
@@ -538,6 +540,7 @@ function M.initializeState(vehicle)
     spec.fuelReadings = createFuelReadings()
     spec.isHarvesting = false
     spec.harvestState = {isDriveActive = false, isProcessing = false, isUnloading = false, isUnloadingActive = false, isModuleFormingActive = false}
+    spec.cloggingSources = nil
 
     spec._avgDynamicMotorLoadSamples = nil
     spec._avgSpeedSamples = nil
@@ -2012,6 +2015,298 @@ local function updateHarvestState(vehicle)
 end
 
 -- ==========================================================
+--                     CLOGGING SOURCES
+-- ==========================================================
+
+-- What the air around the machine carries, independent of how much air the
+-- engine or the fan draws through it. Three indices (1.0 ~ ordinary field
+-- work): DUST from the wheels' surface and dusty work, killed by moisture;
+-- DEBRIS from crop and grass work, barely affected by moisture; MUD thrown up
+-- from wet ground. The indices ease toward their targets so dust lingers
+-- after the implement is raised. Preview only: the clogging simulation does
+-- not read them yet. Transient server state, no save or network payload.
+
+local function createCloggingSourcesState()
+    return {
+        dust = 0, debris = 0, mud = 0,
+        targetDust = 0, targetDebris = 0, targetMud = 0,
+        speed = 0, speedFactor = 0,
+        surface = {id = "none", dust = 0, mud = 0, groundedWheels = 0, wheelCount = 0, snowShare = 0, counts = {}},
+        work = {dust = 0, debris = 0, dustKind = nil, debrisKind = nil, dustSource = nil, debrisSource = nil,
+            crop = nil, cropClass = nil, entries = {}},
+        weather = {wetness = 0, rain = 0, temperature = nil, hoursSinceRain = nil, wetnessFactor = 1,
+            rainFactor = 1, droughtFactor = 1, heatFactor = 1, dryness = 1, debrisWetFactor = 1, mudWetFactor = 0}
+    }
+end
+
+local fieldGroundSurfaces = nil
+
+-- Native FieldGroundType values resolved once by name; unknown names are skipped.
+local function getFieldGroundSurfaces()
+    if fieldGroundSurfaces == nil then
+        fieldGroundSurfaces = {}
+        if FieldGroundType ~= nil then
+            for name, surfaceId in pairs(ADS_Config.VEHICLE_STATE.CLOGGING_SOURCES.FIELD_GROUND_TYPES) do
+                local value = FieldGroundType[name]
+                if value ~= nil then
+                    fieldGroundSurfaces[value] = surfaceId
+                end
+            end
+        end
+    end
+    return fieldGroundSurfaces
+end
+
+-- Surface under one wheel from the native contact data of WheelPhysics.
+local function getWheelSurface(wheel, config)
+    local physics = wheel ~= nil and wheel.physics or nil
+    if physics == nil or WheelContactType == nil then
+        return nil
+    end
+    local contact = physics.contact
+    if contact == nil or contact == WheelContactType.NONE then
+        return nil
+    end
+    if physics.hasSnowContact == true then
+        return "snow"
+    end
+    if contact == WheelContactType.GROUND_HEIGHT then
+        return "heap"
+    end
+    if contact == WheelContactType.OBJECT then
+        return "paved"
+    end
+    if contact ~= WheelContactType.GROUND then
+        return nil
+    end
+    if FieldGroundType ~= nil and physics.densityType ~= nil and physics.densityType ~= FieldGroundType.NONE then
+        return getFieldGroundSurfaces()[physics.densityType] or config.DEFAULT_FIELD_SURFACE
+    end
+
+    -- Off-field terrain: the terrain layer's softness, as WheelsUtil.getGroundType.
+    local x, y, z = physics.lastContactX, physics.lastContactY, physics.lastContactZ
+    if x == nil and wheel.driveNode ~= nil then
+        x, y, z = getWorldTranslation(wheel.driveNode)
+    end
+    if x == nil or g_terrainNode == nil or getTerrainAttributesAtWorldPos == nil then
+        return "hardTerrain"
+    end
+    local _, _, _, depth = getTerrainAttributesAtWorldPos(g_terrainNode, x, y, z, true, true, true, true, false)
+    depth = tonumber(depth) or 0
+    if depth < config.TERRAIN_PAVED_MAX_DEPTH then
+        return "paved"
+    elseif depth > config.TERRAIN_SOFT_MIN_DEPTH then
+        return "softTerrain"
+    end
+    return "hardTerrain"
+end
+
+local function updateCloggingSurface(vehicle, surface, config)
+    local counts = surface.counts
+    for key in pairs(counts) do
+        counts[key] = nil
+    end
+    local wheels = vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or nil
+    local wheelCount, grounded, dustSum, mudSum = 0, 0, 0, 0
+    for _, wheel in ipairs(wheels or {}) do
+        wheelCount = wheelCount + 1
+        local surfaceId = getWheelSurface(wheel, config)
+        local values = surfaceId ~= nil and config.SURFACES[surfaceId] or nil
+        if values ~= nil then
+            grounded = grounded + 1
+            counts[surfaceId] = (counts[surfaceId] or 0) + 1
+            dustSum = dustSum + values.DUST
+            mudSum = mudSum + values.MUD
+        end
+    end
+
+    -- Machines without wheel data fall back to the field flag.
+    if wheelCount == 0 then
+        local fallbackId = vehicle.getIsOnField ~= nil and vehicle:getIsOnField() and config.DEFAULT_FIELD_SURFACE or "paved"
+        local values = config.SURFACES[fallbackId]
+        counts[fallbackId] = 1
+        grounded, dustSum, mudSum = 1, values.DUST, values.MUD
+    end
+
+    local dominantId, dominantCount = "none", 0
+    for surfaceId, count in pairs(counts) do
+        if count > dominantCount then
+            dominantId, dominantCount = surfaceId, count
+        end
+    end
+    surface.id = dominantId
+    surface.wheelCount = wheelCount
+    surface.groundedWheels = grounded
+    surface.dust = grounded > 0 and dustSum / grounded or 0
+    surface.mud = grounded > 0 and mudSum / grounded or 0
+    surface.snowShare = grounded > 0 and (counts.snow or 0) / grounded or 0
+end
+
+local function getHarvestCrop(object, config)
+    local combine = object ~= nil and object.spec_combine or nil
+    local fruitIndex = combine ~= nil and combine.lastValidInputFruitType or nil
+    local fruitType = fruitIndex ~= nil and g_fruitTypeManager ~= nil
+        and g_fruitTypeManager:getFruitTypeByIndex(fruitIndex) or nil
+    local name = fruitType ~= nil and fruitType.name or nil
+    local cropClass = name ~= nil and config.FRUIT_CLASSES[name] or nil
+    if config.CROPS[cropClass or ""] == nil then
+        cropClass = config.DEFAULT_CROP
+    end
+    return name, cropClass
+end
+
+local function getImplementName(object)
+    return object.getFullName ~= nil and object:getFullName() or tostring(object.configFileName or "implement")
+end
+
+local function isImplementWorking(object)
+    if object.spec_turnOnVehicle ~= nil and object.getIsTurnedOn ~= nil and not object:getIsTurnedOn() then
+        return false
+    end
+    if object.getIsLowered ~= nil and not object:getIsLowered(true) then
+        return false
+    end
+    return true
+end
+
+local function addWorkKind(work, config, kind, sourceName, object)
+    local values = config.WORK[kind]
+    if values == nil then
+        return
+    end
+    local dust, debris = values.DUST, values.DEBRIS
+    local crop, cropClass = nil, nil
+    if kind == "harvest" then
+        crop, cropClass = getHarvestCrop(object, config)
+        local cropValues = config.CROPS[cropClass]
+        dust, debris = dust * cropValues.DUST, debris * cropValues.DEBRIS
+        work.crop, work.cropClass = crop, cropClass
+    end
+    table.insert(work.entries, {name = sourceName, kind = kind, crop = crop, dust = dust, debris = debris})
+    if dust > work.dust then
+        work.dust, work.dustKind, work.dustSource = dust, kind, sourceName
+    end
+    if debris > work.debris then
+        work.debris, work.debrisKind, work.debrisSource = debris, kind, sourceName
+    end
+end
+
+local function updateCloggingWork(vehicle, spec, work, config, speed)
+    work.dust, work.debris = 0, 0
+    work.dustKind, work.debrisKind, work.dustSource, work.debrisSource = nil, nil, nil, nil
+    work.crop, work.cropClass = nil, nil
+    local entries = work.entries
+    for index = #entries, 1, -1 do
+        entries[index] = nil
+    end
+    if speed < config.WORK_MIN_SPEED then
+        return
+    end
+
+    local now = g_time or 0
+    -- Index 1 is the vehicle itself (cached by updateImplementChainState).
+    for index, object in ipairs(spec.implementObjects or {}) do
+        local name = getImplementName(object)
+        local isHead = index == 1
+        -- Sprayers and spreaders, towed or self-propelled: native spray time.
+        local sprayer = object.spec_sprayer
+        local params = sprayer ~= nil and sprayer.workAreaParameters or nil
+        local sprayTime = params ~= nil and tonumber(params.lastSprayTime) or nil
+        if sprayTime ~= nil and now - sprayTime <= config.SPRAY_ACTIVITY_WINDOW_MS then
+            local fillTypeName = params.sprayFillType ~= nil and g_fillTypeManager ~= nil
+                and g_fillTypeManager:getFillTypeNameByIndex(params.sprayFillType) or nil
+            addWorkKind(work, config, config.SPRAY_FILL_TYPES[fillTypeName or ""] or "spraying", name, object)
+        end
+        -- Self-propelled harvesters use the native crop input (updateHarvestState).
+        if isHead and spec.isHarvesting == true then
+            addWorkKind(work, config, "harvest", name, object)
+        end
+        -- A self-propelled machine (mower, wood harvester) counts only when switched on.
+        local isWorking
+        if isHead then
+            isWorking = object.spec_turnOnVehicle ~= nil and object.getIsTurnedOn ~= nil and object:getIsTurnedOn()
+        else
+            isWorking = isImplementWorking(object)
+        end
+        if isWorking then
+            for _, rule in ipairs(config.WORK_SPECIALIZATIONS) do
+                if object[rule.spec] ~= nil and not (isHead and rule.kind == "harvest") then
+                    addWorkKind(work, config, rule.kind, name, object)
+                end
+            end
+        end
+    end
+end
+
+local function updateCloggingWeather(weatherState, config)
+    local weatherConfig = config.WEATHER
+    local weather = g_currentMission ~= nil and g_currentMission.environment ~= nil
+        and g_currentMission.environment.weather or nil
+    local wetness = math.clamp(tonumber(weather ~= nil and weather.getGroundWetness ~= nil
+        and weather:getGroundWetness() or 0) or 0, 0, 1)
+    local rain = math.clamp(tonumber(weather ~= nil and weather.getRainFallScale ~= nil
+        and weather:getRainFallScale() or 0) or 0, 0, 1)
+    local temperature = weather ~= nil and weather.getCurrentTemperature ~= nil
+        and tonumber(weather:getCurrentTemperature()) or nil
+    -- Native value in minutes (Washable compares it with 30).
+    local minutesSinceRain = weather ~= nil and weather.getTimeSinceLastRain ~= nil
+        and tonumber(weather:getTimeSinceLastRain()) or nil
+
+    weatherState.wetness = wetness
+    weatherState.rain = rain
+    weatherState.temperature = temperature
+    weatherState.hoursSinceRain = minutesSinceRain ~= nil and minutesSinceRain / 60 or nil
+    weatherState.wetnessFactor = (1 - wetness) ^ weatherConfig.DUST_WETNESS_EXPONENT
+    weatherState.rainFactor = (rain > weatherConfig.RAIN_MIN_SCALE and (temperature == nil or temperature > 0))
+        and weatherConfig.RAIN_DUST_FACTOR or 1
+    local droughtShare = weatherState.hoursSinceRain ~= nil
+        and math.clamp(weatherState.hoursSinceRain / weatherConfig.DROUGHT_FULL_HOURS, 0, 1) or 0
+    weatherState.droughtFactor = 1 + (weatherConfig.DROUGHT_MAX_FACTOR - 1) * droughtShare
+    local heatShare = temperature ~= nil and math.clamp((temperature - weatherConfig.HEAT_START)
+        / math.max(weatherConfig.HEAT_FULL - weatherConfig.HEAT_START, 0.001), 0, 1) or 0
+    weatherState.heatFactor = 1 + (weatherConfig.HEAT_MAX_FACTOR - 1) * heatShare
+    weatherState.dryness = weatherState.wetnessFactor * weatherState.rainFactor
+        * weatherState.droughtFactor * weatherState.heatFactor
+    weatherState.debrisWetFactor = 1 - weatherConfig.DEBRIS_WETNESS_INFLUENCE * wetness
+    weatherState.mudWetFactor = wetness ^ weatherConfig.MUD_WETNESS_EXPONENT
+end
+
+local function easeCloggingIndex(current, target, dt, config)
+    local timeConstant = target > current and config.RISE_TIME_MS or config.FALL_TIME_MS
+    if timeConstant <= 0 then
+        return target
+    end
+    return current + (target - current) * (1 - math.exp(-dt / timeConstant))
+end
+
+local function updateCloggingSources(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local config = ADS_Config.VEHICLE_STATE.CLOGGING_SOURCES
+    spec.cloggingSources = spec.cloggingSources or createCloggingSourcesState()
+    local state = spec.cloggingSources
+
+    local speed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    local isMoving = speed >= config.MIN_MOVING_SPEED
+    state.speed = speed
+    state.speedFactor = isMoving and math.clamp(speed / config.SPEED_REFERENCE, 0, config.SPEED_FACTOR_MAX) or 0
+    -- A parked machine keeps its last surface; it raises nothing from it.
+    if isMoving or state.surface.groundedWheels == 0 then
+        updateCloggingSurface(vehicle, state.surface, config)
+    end
+    updateCloggingWork(vehicle, spec, state.work, config, speed)
+    updateCloggingWeather(state.weather, config)
+
+    local surface, work, weather = state.surface, state.work, state.weather
+    state.targetDust = (surface.dust * state.speedFactor + work.dust) * weather.dryness
+    state.targetDebris = work.debris * weather.debrisWetFactor
+    state.targetMud = surface.mud * state.speedFactor * weather.mudWetFactor
+
+    state.dust = easeCloggingIndex(state.dust, state.targetDust, dt, config)
+    state.debris = easeCloggingIndex(state.debris, state.targetDebris, dt, config)
+    state.mud = easeCloggingIndex(state.mud, state.targetMud, dt, config)
+end
+
+-- ==========================================================
 --                        CHASSIS STATE
 -- ==========================================================
 
@@ -2635,6 +2930,7 @@ function M.updateVehicleStateSnapshot(vehicle, dt)
         updateActiveDraftStats(vehicle)
         updateAverageTireGroundFrictionCoeff(vehicle)
         updateImplementChainState(vehicle)
+        updateCloggingSources(vehicle, delayThree)
         updateFuelState(vehicle, delayThree)
         local sampleDt = spec.fuelReadings ~= nil and spec.fuelReadings.hasSample and elapsed or dt
         M.updateFuelReadings(vehicle, sampleDt)

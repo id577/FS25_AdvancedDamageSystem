@@ -25,6 +25,7 @@
 -- preserving inspection precision and excluding later work or live symptoms.
 -- Visual and standard inspections confirm the same readings for every
 -- consumable. Their precision is identical; full diagnostics remains exact.
+-- A completed wrench inspection confirms performance at its selected depth.
 -- Component resource and efficiency require standard inspection; accumulated
 -- stress is measured only by full diagnostics. Earlier confirmed stress keeps
 -- its own source when a shallower inspection refreshes the other fields.
@@ -3557,15 +3558,19 @@ local function getInspectedComponentFields(fields, inspectionLevel)
     return measured
 end
 
--- Version 3 adds the scope of a zone inspection (FIELD ZONE INSPECTION): the
--- components it covered. Snapshots without a scope keep version 2, so a full
--- inspection reads the same in older saves and versions.
+-- Scoped snapshots use version 3 for a partial zone inspection and version 4
+-- once all zones have been scanned and vehicle performance was measured.
+-- Workshop inspections keep version 2.
 local function serializeInspectionSnapshot(snapshot)
     if snapshot == nil then
         return ""
     end
+    local version = 2
+    if snapshot.scope ~= nil then
+        version = snapshot.performanceMeasured and 4 or 3
+    end
     local fields = {
-        snapshot.scope ~= nil and "3" or "2",
+        tostring(version),
         tostring(snapshot.level or 0),
         ADS_Utils.encodeOptionalFloat(snapshot.condition),
         ADS_Utils.encodeOptionalFloat(snapshot.service),
@@ -3599,10 +3604,10 @@ local function deserializeInspectionSnapshot(serialized)
         fields[#fields + 1] = field
     end
     local version = tonumber(fields[1])
-    if (version ~= 1 and version ~= 2 and version ~= 3)
+    if (version ~= 1 and version ~= 2 and version ~= 3 and version ~= 4)
         or (version == 1 and #fields ~= 6)
         or (version == 2 and #fields ~= 7)
-        or (version == 3 and #fields ~= 8) then
+        or (version >= 3 and #fields ~= 8) then
         return nil
     end
     local level = math.floor(tonumber(fields[2]) or 0)
@@ -3611,7 +3616,7 @@ local function deserializeInspectionSnapshot(serialized)
     local consumablesField = version >= 2 and fields[6] or fields[5]
     local componentsField = version >= 2 and fields[7] or fields[6]
     local scope = nil
-    if version == 3 then
+    if version >= 3 then
         scope = {}
         for componentId in string.gmatch(ADS_Utils.decodeDelimitedString(fields[8]), "[^,]+") do
             scope[componentId] = true
@@ -3646,7 +3651,8 @@ local function deserializeInspectionSnapshot(serialized)
         ) or {},
         consumables = consumables,
         components = components,
-        scope = scope
+        scope = scope,
+        performanceMeasured = version == 4
     }
 end
 
@@ -3736,6 +3742,14 @@ local function finishWorkOrderLifecycle(vehicle, status)
     end
 end
 
+local function getInspectedConsumables(vehicle, consumables)
+    local snapshot = ADS_Utils.createConsumablesSnapshot(consumables)
+    if snapshot.battery ~= nil then
+        snapshot.battery.charge = math.clamp(tonumber(vehicle.spec_AdvancedDamageSystem.batterySoc) or 1, 0, 1)
+    end
+    return snapshot
+end
+
 -- scope (optional, componentId -> true): a zone inspection
 -- (FIELD ZONE INSPECTION) examines only these components. It reports their
 -- faults and readings with the same depth rules and leaves out everything a
@@ -3759,25 +3773,13 @@ local function createInspectionResult(vehicle, inspectionLevel, scope)
         end
     end
 
-    -- Every workshop inspection records findings for faults and consumables.
-    -- Component values are deliberately omitted from a visual inspection so
-    -- the UI can retain the last trustworthy component reading instead of
-    -- silently presenting live vehicle state as inspected data.
-    local inspectedConsumables = ADS_Utils.createConsumablesSnapshot(
-        vehicle.spec_AdvancedDamageSystem.consumables
-    )
-    if inspectedConsumables.battery ~= nil then
-        inspectedConsumables.battery.charge = math.clamp(
-            tonumber(vehicle.spec_AdvancedDamageSystem.batterySoc) or 1,
-            0,
-            1
-        )
-    end
-
+    -- Component values are omitted from a visual inspection so the UI can
+    -- retain the last trustworthy component reading.
     local snapshot = {
         level = inspectionLevel,
         breakdowns = detectedBreakdowns,
-        consumables = scope == nil and inspectedConsumables or nil,
+        consumables = scope == nil and getInspectedConsumables(vehicle,
+            vehicle.spec_AdvancedDamageSystem.consumables) or nil,
         scope = scope ~= nil and ADS_Utils.shallowCopy(scope) or nil
     }
     if inspectionLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
@@ -5361,11 +5363,9 @@ local function buildConfirmedData(vehicle, logEntries)
                     source.level = source.level > 0
                         and math.min(source.level, snapshotLevel) or snapshotLevel
                     local scope = snapshot.scope
-                    -- A zone inspection is the latest inspection of the
-                    -- vehicle only in the report of its own log record.
-                    if scope == nil or logEntries ~= nil then
-                        report.hasInspection = true
-                        report.latestInspection = {
+                    local measuredPerformance = scope == nil or snapshot.performanceMeasured
+                    if measuredPerformance or logEntries ~= nil then
+                        local inspection = {
                             entry = entry,
                             snapshot = snapshot,
                             source = source,
@@ -5374,6 +5374,15 @@ local function buildConfirmedData(vehicle, logEntries)
                             operatingHours = source.operatingHours,
                             inspectionType = entry.optionOne
                         }
+                        -- The workshop report keeps its vehicle-wide confirmation
+                        -- separate from the performance readings of completed zone scans.
+                        if scope == nil or logEntries ~= nil then
+                            report.hasInspection = true
+                            report.latestInspection = inspection
+                        end
+                        if measuredPerformance then
+                            report.latestPerformanceInspection = inspection
+                        end
                     end
                     if scope == nil then
                         -- A completed inspection is a full fault sweep: it
@@ -5532,6 +5541,12 @@ local function buildConfirmedData(vehicle, logEntries)
         report.latestInspection.elapsedHours = freshness.elapsedHours
         report.latestInspection.stale = freshness.stale == true
         report.inspectionStale = freshness.stale == true
+    end
+
+    if report.latestPerformanceInspection ~= nil then
+        local freshness = resolveFreshness(report.latestPerformanceInspection.source)
+        report.latestPerformanceInspection.elapsedHours = freshness.elapsedHours
+        report.latestPerformanceInspection.stale = freshness.stale == true
     end
 
     -- Compatibility view for existing consumers.
@@ -5947,7 +5962,8 @@ end
 --   - createInspectionResult with a scope decides what the depth reveals;
 --   - the result is an inspection log record, read by buildConfirmedData
 --     within its scope like any other inspection.
--- Consumables stay with the pre-shift inspection and are not part of a zone.
+-- Scanning all zones records the same performance readings as a workshop
+-- inspection of that depth. Consumable checks still use their own points.
 -- All zones at one depth take the time of one inspection of that depth; a
 -- zone takes the share of its components' diagnostic difficulty, at least
 -- MIN_SCAN_MS. Its components are revealed in order, so an interrupted scan
@@ -6040,8 +6056,8 @@ function M.getInspectionZones(vehicle)
     return result
 end
 
-function M.getInspectionZone(vehicle, zoneId)
-    for _, zone in ipairs(M.getInspectionZones(vehicle)) do
+function M.getInspectionZone(vehicle, zoneId, zones)
+    for _, zone in ipairs(zones or M.getInspectionZones(vehicle)) do
         if zone.id == zoneId then
             return zone
         end
@@ -6113,10 +6129,22 @@ function M.getInspectionZoneScan(vehicle, zoneId, inspectionLevel, quote)
     return {zone = zone, duration = duration, steps = steps}
 end
 
+local function coversAllInspectionZones(zones, scope)
+    for _, zone in ipairs(zones) do
+        for _, component in ipairs(zone.components) do
+            if scope[component.id] ~= true then
+                return false
+            end
+        end
+    end
+    return true
+end
+
 -- The log record a zone scan extends: the last record, if it is a zone
 -- inspection of this depth on the same day with no operating hours since.
-local function getOpenZoneInspectionEntry(vehicle, inspectionLevel)
-    local log = vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
+local function getOpenZoneInspectionEntry(vehicle, inspectionLevel, zones)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local log = spec ~= nil and spec.maintenanceLog or {}
     local entry = log[#log]
     if entry == nil or entry.isCompleted == false
         or entry.procedureType ~= M.PROCEDURE_TYPES.INSPECTION
@@ -6125,7 +6153,7 @@ local function getOpenZoneInspectionEntry(vehicle, inspectionLevel)
         return nil
     end
     local snapshot = deserializeInspectionSnapshot(entry.inspectionSnapshot)
-    if snapshot == nil or snapshot.scope == nil then
+    if snapshot == nil or snapshot.scope == nil or snapshot.performanceMeasured then
         return nil
     end
     local hours = tonumber(entry.conditionData.operatingHours) or -1
@@ -6138,7 +6166,16 @@ local function getOpenZoneInspectionEntry(vehicle, inspectionLevel)
         or date.month ~= environment.currentPeriod or date.year ~= environment.currentYear then
         return nil
     end
+    -- A legacy entry may cover every zone without a measured performance snapshot.
+    if coversAllInspectionZones(zones or M.getInspectionZones(vehicle), snapshot.scope) then
+        return nil
+    end
     return entry, snapshot
+end
+
+function M.getOpenZoneInspectionScope(vehicle, inspectionLevel)
+    local _, snapshot = getOpenZoneInspectionEntry(vehicle, inspectionLevel)
+    return snapshot ~= nil and snapshot.scope or nil
 end
 
 -- Merges a newer zone result into an older one of the same depth: the newer
@@ -6177,7 +6214,8 @@ function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
     if vehicle == nil or not vehicle.isServer or getInspectionType(inspectionLevel) == nil then
         return nil
     end
-    local zone = M.getInspectionZone(vehicle, zoneId)
+    local zones = M.getInspectionZones(vehicle)
+    local zone = M.getInspectionZone(vehicle, zoneId, zones)
     if zone == nil then
         return nil
     end
@@ -6194,45 +6232,55 @@ function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
         scope[zone.components[i].id] = true
     end
     local result = createInspectionResult(vehicle, inspectionLevel, scope)
-    local entry, previous = getOpenZoneInspectionEntry(vehicle, inspectionLevel)
-    if entry ~= nil then
-        local merged = mergeZoneSnapshot(previous, result)
-        entry.inspectionSnapshot = serializeInspectionSnapshot(merged)
-        entry.conditionData.activeBreakdowns = merged.breakdowns
-        entry.conditionData.components = merged.components or {}
-        if ADS_LogEntrySyncEvent ~= nil then
-            ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
+    local entry, previous = getOpenZoneInspectionEntry(vehicle, inspectionLevel, zones)
+    if previous ~= nil then
+        result = mergeZoneSnapshot(previous, result)
+    else
+        entry = M.addEntryToMaintenanceLog(
+            vehicle,
+            AdvancedDamageSystem.STATUS.INSPECTION,
+            getInspectionType(inspectionLevel),
+            "NONE",
+            false,
+            0,
+            true,
+            {
+                procedureType = M.PROCEDURE_TYPES.INSPECTION,
+                inspectionLevel = inspectionLevel
+            }
+        )
+        if entry == nil then
+            return nil
         end
-        return entry
+        entry.location = AdvancedDamageSystem.WORKSHOP.PLAYER
     end
-    entry = M.addEntryToMaintenanceLog(
-        vehicle,
-        AdvancedDamageSystem.STATUS.INSPECTION,
-        getInspectionType(inspectionLevel),
-        "NONE",
-        false,
-        0,
-        true,
-        {
-            procedureType = M.PROCEDURE_TYPES.INSPECTION,
-            inspectionLevel = inspectionLevel,
-            inspectionSnapshot = serializeInspectionSnapshot(result)
-        }
-    )
-    if entry == nil then
-        return nil
-    end
-    entry.location = AdvancedDamageSystem.WORKSHOP.PLAYER
-    -- The record keeps the readings of its scope only. Its whole-vehicle fields
-    -- (effects, battery) stay as the generic log snapshot made them; the log
-    -- window does not show them for a zone record (resolveHistoricalEntry).
+
+    result.performanceMeasured = coversAllInspectionZones(zones, result.scope)
     local conditionData = entry.conditionData
     conditionData.activeBreakdowns = result.breakdowns
     conditionData.components = result.components or {}
     conditionData.consumables = {}
+    if result.performanceMeasured then
+        local spec = vehicle.spec_AdvancedDamageSystem
+        -- The generic log record may have been created at the first zone.
+        -- Store performance readings at completion, with the battery's tier.
+        if previous ~= nil then
+            conditionData.activeEffects = ADS_VehiclePerformance.createEffectSnapshot(vehicle)
+            conditionData.activeIndicators = ADS_Utils.shallowCopy(spec.activeIndicators)
+        end
+        conditionData.consumables = getInspectedConsumables(vehicle, {battery = spec.consumables.battery})
+        local battery = conditionData.consumables.battery
+        conditionData.batterySoc = battery ~= nil and battery.charge or nil
+        conditionData.batteryHealth = battery ~= nil and battery.health or nil
+    end
+    entry.inspectionSnapshot = serializeInspectionSnapshot(result)
     entry.isVisible = true
     if ADS_LogEntrySyncEvent ~= nil then
-        ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
+        if previous ~= nil then
+            ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
+        else
+            ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
+        end
     end
     return entry
 end

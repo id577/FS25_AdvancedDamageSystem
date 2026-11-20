@@ -127,8 +127,10 @@ if HandToolSetHolderEvent ~= nil then
     HandToolSetHolderEvent.run = Utils.overwrittenFunction(HandToolSetHolderEvent.run,
         function(event, superFunc, connection)
             local gun = event.handTool
-            if gun ~= nil and not connection:getIsServer() and ADS_PushCart ~= nil
-                and ADS_PushCart.getGunCarrier(gun) ~= nil then
+            local isStationHose = gun ~= nil and ADS_FieldServiceSkid ~= nil
+                and ADS_FieldServiceSkid.getWasteToolSupply ~= nil and ADS_FieldServiceSkid.getWasteToolSupply(gun) ~= nil
+            if gun ~= nil and not connection:getIsServer() and (isStationHose
+                or (ADS_PushCart ~= nil and ADS_PushCart.getGunCarrier(gun) ~= nil)) then
                 local player = g_currentMission.connectionsToPlayer[connection]
                 if player == nil or gun:getCarryingPlayer() ~= player
                     or (event.hasHolder and event.holder ~= gun.spec_tethered.attachedHolder) then return end

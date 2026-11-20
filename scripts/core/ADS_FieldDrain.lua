@@ -464,6 +464,10 @@ function M.receive(vehicle, key, liters, token, cartDrop)
         updateOutlet(vehicle, flow)
     end
     flow.impactY = flow.cartDrop > 0 and flow.y - flow.cartDrop or flow.floorY
+    flow.receiver = nil
+    if flow.cartDrop > 0 and ADS_OilDrainCart ~= nil then
+        flow.receiver = ADS_OilDrainCart.findStreamReceiver(flow.x, flow.y, flow.z, getConfig().MAX_DROP_METERS)
+    end
     if active and flow.impactY ~= nil and flow.spout == nil then
         flow.spout = createTransformGroup("adsFieldDrain")
         link(getRootNode(), flow.spout)
@@ -512,7 +516,12 @@ function M.updateClient(dt)
                 flow.active = false
             end
             if flow.active and flow.spout ~= nil then updateOutlet(vehicle, flow) end
-            local drop = flow.impactY ~= nil and math.max(flow.y - flow.impactY, 0) or nil
+            local impactY = flow.impactY
+            if flow.receiver ~= nil then
+                -- The receiver is resolved on snapshots; its surface animates between them.
+                impactY = ADS_OilDrainCart.getStreamSurfaceY(flow.receiver, flow.x, flow.y, flow.z) or impactY
+            end
+            local drop = impactY ~= nil and math.max(flow.y - impactY, 0) or nil
             local flowing = drop ~= nil and flow.stream ~= nil and adsCanisterHandTool.updatePourStream(
                 flow.stream, flow.active, flow.key, config.STREAM_RADIUS, 0, dt, false, drop)
             if flow.x ~= nil and flow.liters > 0.000001 and (not flowing or flow.stream.head >= drop) then

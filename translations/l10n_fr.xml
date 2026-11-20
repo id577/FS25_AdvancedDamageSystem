@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="MAINTENANT"/>
         <text name="ads_ws_overview_data_ago" text="il y a %s"/>
         <text name="ads_ws_inspection_button" text="Inspection"/>
-        <text name="ads_ws_self_inspection_help" text="L'inspection par vous-même se fait au véhicule, pas dans cette fenêtre.&#10;&#10;1. Coupez le moteur et prenez la clé à chocs en main.&#10;2. Visez le marqueur du véhicule : la roue de la clé à chocs se déploie.&#10;3. Choisissez la profondeur d'inspection (Clic gauche) : « Visuel », « Standard » ou « Diagnostic complet ». Le « Diagnostic complet » nécessite un banc de diagnostic dans votre propre atelier.&#10;4. Des points d'inspection et des zones de composants apparaissent sur le véhicule. Visez une zone et appuyez sur Clic gauche : ses composants sont vérifiés un par un. Chaque résultat est enregistré aussitôt, vous pouvez donc vous éloigner et reprendre plus tard.&#10;5. Les fluides, les filtres, la batterie et les points de graissage se vérifient à leurs propres points, comme lors de l'inspection manuelle avant le travail.&#10;&#10;Les résultats apparaîtront dans cette fenêtre."/>
+        <text name="ads_ws_self_inspection_help" text="L'inspection par vous-même se fait au véhicule, pas dans cette fenêtre.&#10;&#10;1. Coupez le moteur et prenez la clé à chocs en main.&#10;2. Visez le marqueur du véhicule : la roue de la clé à chocs se déploie.&#10;3. Choisissez la profondeur d'inspection (Clic gauche) : « Visuel », « Standard » ou « Diagnostic complet ». Le « Diagnostic complet » nécessite un banc de diagnostic dans votre propre atelier.&#10;4. Des points d'inspection et des zones de composants apparaissent sur le véhicule. Visez une zone et appuyez sur Clic gauche : ses composants sont vérifiés un par un. Chaque résultat est enregistré aussitôt, vous pouvez donc vous éloigner et reprendre plus tard.&#10;5. Les fluides, les filtres, la batterie et les points de graissage se vérifient à leurs propres points, comme lors de l'inspection manuelle avant le travail.&#10;&#10;Après le contrôle de toutes les zones avec le même niveau de diagnostic, la vue d’ensemble affiche les mêmes mesures de performances qu’une inspection chez le concessionnaire."/>
         <text name="ads_ws_data_warning" text="Attention ! Les données ont été confirmées il y a %s. Répétez l'inspection pour les actualiser."/>
         <text name="ads_ws_status_overline" text="État des données"/>
         <text name="ads_ws_status_outdated_title" text="Données obsolètes"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Mallette portable avec huit emplacements polyvalents pour les outils et fournitures d’entretien"/>
         <text name="ads_field_service_skid_name" text="Station de service mobile ADS"/>
-        <text name="ads_field_service_skid_function" text="Station transportable pour l’appoint de fluides, le ravitaillement en gazole, le nettoyage à l’air et la recharge de batteries. Peut être arrimée pour le transport."/>
+        <text name="ads_field_service_skid_function" text="Station transportable pour l’appoint de fluides, le ravitaillement en gazole, le nettoyage à l’air et la recharge de batteries. Peut être arrimée pour le transport. Récupère également l’huile et le liquide de refroidissement usagés."/>
         <text name="ads_field_service_skid_locker_store" text="Ranger dans le casier de la station (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Contenu"/>
         <text name="ads_tool_case_empty" text="Vide"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Fûts vides de 200 L pour collecter les huiles et fluides usagés"/>
         <text name="ads_waste_drum_count" text="Fûts sur la palette"/>
         <text name="ads_waste_pump_action" text="Pomper les fluides usagés"/>
+        <text name="ads_drain_pan_pour" text="Vider dans le fût"/>
         <text name="ads_waste_pump_progress" text="Pompage des fluides usagés…"/>
         <text name="ads_waste_pump_target" text="Fût %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="Le bac de vidange est vide"/>
         <text name="ads_waste_pump_full" text="Ce fût est plein"/>
+        <text name="ads_skid_waste_oil_hose" text="Tuyau du réservoir inférieur"/>
+        <text name="ads_skid_waste_coolant_hose" text="Tuyau du réservoir supérieur"/>
+        <text name="ads_skid_waste_suction" text="Aspirer le liquide usagé"/>
+        <text name="ads_skid_waste_source_empty" text="Le récipient source est vide"/>
+        <text name="ads_skid_waste_tank_full" text="Le réservoir de déchets est plein"/>
+        <text name="ads_skid_waste_target" text="Réservoir de déchets · %.1f / %.0f L"/>
         <text name="ads_filltype_used_oil" text="Huile usagée"/>
         <text name="ads_filltype_used_coolant" text="Fluides usagés"/>
         <text name="ads_used_fluids_no_spot_title" text="Pas de place pour un fût"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Bac de vidange %.0f L"/>
+        <text name="ads_activity_source_drain_pan" text="Bac de vidange %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Ce bidon ne peut pas être pris pour l&apos;instant"/>

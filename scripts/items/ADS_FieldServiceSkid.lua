@@ -43,6 +43,10 @@ local toolMounts = {
         icon = "images/icons/service/fieldServiceSkid/dieselGun.dds"},
     {type = "ADSAIRGUN", outlet = "skidHoseAirGun", icon = "images/icons/service/radial/airBlower.dds"},
     {type = "ADSCHARGERCABLES", outlet = "skidCablesStart", icon = "images/icons/service/jumperCables.dds"},
+    {type = "ADSSKIDWASTE_OIL", outlet = "skidWasteOilPort", tank = 6, waste = true,
+        icon = "images/icons/service/radial/oilDrainHose.dds"},
+    {type = "ADSSKIDWASTE_COOLANT", outlet = "skidWasteCoolantPort", tank = 7, waste = true,
+        icon = "images/icons/service/radial/oilDrainHose.dds"},
 }
 local mountsByType = {}
 for index, mount in ipairs(toolMounts) do
@@ -138,7 +142,13 @@ function M.getToolSupply(tool)
     if spec.toolOutlets == nil then return nil end -- the native holder can finish during vehicle load
     local mount = toolMounts[index]
     local tank = mount.diesel and spec.fuelFillUnitIndex or mount.tank
-    return station, spec.toolOutlets[index], tank, mount.diesel, spec.stowedHoses[index]
+    return station, spec.toolOutlets[index], tank, mount.diesel, spec.stowedHoses[index], mount.waste
+end
+
+--- The bound cassette and hose outlet, resolved from the native holder.
+function M.getWasteToolSupply(tool)
+    local station, outlet, index, _, _, waste = M.getToolSupply(tool)
+    if waste then return station, outlet, index end
 end
 
 function M.getMaterialLiters(station)

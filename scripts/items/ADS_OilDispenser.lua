@@ -747,6 +747,7 @@ end
 
 function M.isGun(handTool)
     return handTool ~= nil and not handTool.isDeleted and handTool[M.GUN_SPEC] ~= nil
+        and not handTool[M.GUN_SPEC].isWastePickup
         and (ADS_PushCart == nil or ADS_PushCart.getGunCarrier(handTool) == nil)
 end
 

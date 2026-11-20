@@ -189,10 +189,10 @@ end
 --                    LITRE METER, TRIGGER
 -- ----------------------------------------------------------
 
---- First person only: the gun is turned about the grip so the LCD on its
---- cover faces the camera and moved a little down (OIL_METER.HOLD_*):
---- rotation offsets (radians), then the y and z offsets (m).
+--- The gun is turned about its grip to show the LCD in first person.
+--- The waste wand uses its authored aim pose.
 local function getHoldPose(handTool)
+    if getSpec(handTool).isWastePickup then return 0, 0, 0, 0, 0 end
     local player = handTool:getCarryingPlayer()
     local config = ADS_Config.HAND_TOOLS.OIL_METER
     if not handTool:getIsHeld() or player == nil or player ~= g_localPlayer
@@ -205,8 +205,8 @@ end
 
 local function applyHoldPose(handTool)
     local animation = getSpec(handTool).pourAnimation
-    if animation == nil or animation.progress > 0 then
-        return -- the pour animation adds the hold pose itself
+    if animation == nil or animation.progress > 0 or animation.suctionProgress > 0 then
+        return -- the active animation already includes the hold pose
     end
     local px, py, pz, dy, dz = getHoldPose(handTool)
     if animation.holdX ~= px or animation.holdY ~= py or animation.holdZ ~= pz or animation.holdDy ~= dy then
@@ -278,15 +278,24 @@ local function resetPourAnimation(handTool)
     end
 
     local animation = spec.pourAnimation
-    if animation == nil or animation.progress == 0 then
+    if animation == nil or (animation.progress == 0 and animation.suctionProgress == 0) then
         return
     end
 
-    animation.progress = 0
+    animation.progress, animation.suctionProgress = 0, 0
     animation.pulsePhase = 0
     animation.holdX, animation.holdY, animation.holdZ, animation.holdDy = nil, nil, nil, nil -- applyHoldPose re-applies
     setRotation(animation.node, animation.rx, animation.ry, animation.rz)
     setTranslation(animation.node, animation.x, animation.y, animation.z)
+end
+
+local function stepPose(progress, active, step)
+    if active then return math.min(progress + step, 1) end
+    return math.max(progress - step, 0)
+end
+
+local function smoothPose(progress)
+    return progress * progress * (3 - 2 * progress)
 end
 
 local function updatePourAnimation(handTool, dt)
@@ -299,37 +308,36 @@ local function updatePourAnimation(handTool, dt)
         resetPourAnimation(handTool)
         return
     end
-    if not spec.isPouring and animation.progress == 0 then
+    if not spec.isPouring and animation.progress == 0 and animation.suctionProgress == 0 then
         return
     end
 
     local elapsed = math.max(dt or 0, 0)
-    local duration = spec.isPouring and animation.raiseDuration or animation.returnDuration
-    local step = elapsed / duration
-    if spec.isPouring then
-        animation.progress = math.min(animation.progress + step, 1)
-        animation.pulsePhase = (animation.pulsePhase + elapsed * 0.001 * animation.frequency * 2 * math.pi)
-            % (2 * math.pi)
-    elseif step >= animation.progress then
+    local taking = spec.isPouring and spec.wasteTaking == true
+    local pouring = spec.isPouring and not taking
+    local pour = stepPose(animation.progress, pouring, elapsed / (pouring and animation.raiseDuration or animation.returnDuration))
+    local suction = stepPose(animation.suctionProgress, taking, elapsed / (taking and animation.raiseDuration or animation.returnDuration))
+    if not spec.isPouring and pour == 0 and suction == 0 then
         resetPourAnimation(handTool)
         return
-    else
-        animation.progress = animation.progress - step
+    end
+    animation.progress, animation.suctionProgress = pour, suction
+    if spec.isPouring then
+        animation.pulsePhase = (animation.pulsePhase + elapsed * 0.001 * animation.frequency * 2 * math.pi)
+            % (2 * math.pi)
     end
 
-    -- Per-frame work is limited to this smooth pose and pump pulse. On stop,
-    -- freeze the pulse phase and fade its last offset with the return pose so
-    -- stopping or restarting mid-transition cannot snap the nozzle.
-    local progress = animation.progress
-    local blend = progress * progress * (3 - 2 * progress)
-    local pulse = math.sin(animation.pulsePhase) * animation.pulse * blend
+    -- Keep the returning pose after the server clears the direction bit.
+    -- Freeze the pump pulse on stop and fade it with the pose.
+    local blend, suctionBlend = smoothPose(pour), smoothPose(suction)
+    local pulse = math.sin(animation.pulsePhase) * animation.pulse * math.max(blend, suctionBlend)
     local player = handTool:getCarryingPlayer()
     local firstPerson = player == g_localPlayer and player ~= nil
         and player.camera ~= nil and player.camera.isFirstPerson
     -- Camera-held tools can lift/reach; in third person keep the grip on the
     -- character's hand, with only the millimetre-scale pump movement.
     local lift = firstPerson and animation.lift * blend or 0
-    local reach = firstPerson and animation.reach * blend or 0
+    local reach = firstPerson and (animation.reach * blend + animation.suctionReach * suctionBlend) or 0
     local holdX, holdY, holdZ, holdDy, holdDz = getHoldPose(handTool)
     animation.holdX, animation.holdY, animation.holdZ, animation.holdDy = nil, nil, nil, nil
     setRotation(animation.node, animation.rx + holdX + animation.workTilt * blend,
@@ -345,13 +353,11 @@ end
 -- away after the pour stops.
 local function updatePourStream(handTool, dt)
     local spec = getSpec(handTool)
-    if spec.pourStream == nil or spec.pourAnimation == nil then
-        return
-    end
+    if spec.pourStream == nil or spec.pourAnimation == nil then return end
 
     local config = ADS_Config.HAND_TOOLS.OIL_GUN_POUR_EFFECT
     local key = spec.pourConsumableKey or spec.pourStream.activeKey
-    local isFlowing = spec.isPouring and handTool:getIsHeld()
+    local isFlowing = spec.isPouring and handTool:getIsHeld() and not spec.wasteTaking
         and spec.pourAnimation.progress >= config.STREAM_START_PROGRESS
     if adsCanisterHandTool.updatePourStream(spec.pourStream, isFlowing, key, config.STREAM_RADIUS[key or ""],
         config.EXIT_SPEED, dt) then
@@ -386,7 +392,8 @@ local function updatePourSound(handTool)
     -- The pump loop and the fluid loop are independent samples and play
     -- on top of each other for the whole pour.
     syncPourLoop(handTool, spec, "pumpSoundId", spec.isPouring and PUMP_SOUND_ID or nil)
-    syncPourLoop(handTool, spec, "pourSoundId", spec.isPouring and POUR_SOUND_IDS[spec.pourConsumableKey or ""] or nil)
+    syncPourLoop(handTool, spec, "pourSoundId",
+        spec.isPouring and not spec.wasteTaking and POUR_SOUND_IDS[spec.pourConsumableKey or ""] or nil)
 end
 
 -- Throttled refresh of the hint text while the gun is in the owner's hands;
@@ -415,6 +422,11 @@ end
 function M:onLoad(xmlFile, baseDirectory)
     local spec = self[SPEC_NAME] or {}
     self[SPEC_NAME] = spec
+    spec.isWastePickup = self.i3dMappings ~= nil and self.i3dMappings.wasteWand ~= nil
+    if spec.isWastePickup and self.isClient then
+        spec.wasteVisual = I3DUtil.indexToObject(self.components, "wasteWand", self.i3dMappings)
+        setHoseVisibility(spec.wasteVisual, self:getIsHeld())
+    end
 
     -- Pour state: server-owned, streamed so the owner's HUD and every client's
     -- sound follow it. pourConsumableKey is streamed for the sound choice.
@@ -481,12 +493,13 @@ function M:onLoad(xmlFile, baseDirectory)
             spec.pourAnimation = {
                 node = node, rx = rx, ry = ry, rz = rz,
                 x = x, y = y, z = z,
-                progress = 0, pulsePhase = 0,
+                progress = 0, suctionProgress = 0, pulsePhase = 0,
                 raiseDuration = math.max(config.RAISE_DURATION_MS, 1),
                 returnDuration = math.max(config.RETURN_DURATION_MS, 1),
                 workTilt = math.rad(config.WORK_TILT_DEGREES),
                 workYaw = math.rad(config.WORK_YAW_DEGREES),
                 lift = config.LIFT_METERS, reach = config.REACH_METERS,
+                suctionReach = spec.isWastePickup and config.WASTE_SUCTION_REACH_METERS or 0,
                 frequency = config.PULSE_FREQUENCY_HZ, pulse = config.PULSE_METERS
             }
         end
@@ -517,7 +530,7 @@ function M:onDelete()
     -- Flush the final material use before dropping the pour state.
     if self.isServer then
         if spec.wastePump ~= nil then ADS_OilDrainCart.stopPumpServer(self)
-        else ADS_OilBarrels.stopGunPourServer(self, nil) end
+        elseif not spec.isWastePickup then ADS_OilBarrels.stopGunPourServer(self, nil) end
     end
     spec.isPouring = false
     resetPourAnimation(self)
@@ -535,7 +548,8 @@ function M:onHeldStart()
     local spec = getSpec(self)
     spec.hoseAttempted = false
     if self.isClient then
-        if getCarryCart(self) == nil then
+        setHoseVisibility(spec.wasteVisual, true)
+        if getCarryCart(self) == nil and not spec.isWastePickup then
             updateMeter(self, 0)
         end
         self:raiseActive()
@@ -551,13 +565,14 @@ function M:onHeldEnd()
     -- Hung back on the trolley, snapped back by the hose, or the player entered a vehicle.
     local spec = getSpec(self)
     spec.actionHintText, spec.actionNoticeText = nil, nil
+    setHoseVisibility(spec.wasteVisual, false)
     deleteHose(self)
     if self.isClient then
         -- LCD off; the trolley display stays lit for a while with the last count
         self:raiseActive()
     end
     resetPourAnimation(self)
-    if getCarryCart(self) ~= nil or spec.wastePump ~= nil or spec.wastePumpRequest ~= nil then
+    if spec.isWastePickup or getCarryCart(self) ~= nil or spec.wastePump ~= nil or spec.wastePumpRequest ~= nil then
         if spec.wastePumpRequest ~= nil then ADS_OilDrainCart.requestPumpStop(self) end
         if self.isServer then ADS_OilDrainCart.stopPumpServer(self) end
         return
@@ -595,6 +610,7 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     local spec = getSpec(self)
     if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
         if streamWriteBool(streamId, spec.isPouring == true) then
+            if spec.isWastePickup then streamWriteBool(streamId, spec.wasteTaking == true) end
             streamWriteUIntN(streamId, getConsumableKeyIndex(spec.pourConsumableKey), CONSUMABLE_KEY_BITS)
             streamWriteFloat32(streamId, spec.pourLevel or 0)
             streamWriteFloat32(streamId, spec.pourCapacity or 0)
@@ -611,16 +627,18 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
     if streamReadBool(streamId) then
         spec.isPouring = streamReadBool(streamId)
         if spec.isPouring then
+            spec.wasteTaking = spec.isWastePickup and streamReadBool(streamId) or nil
             spec.pourConsumableKey = CONSUMABLE_KEYS[streamReadUIntN(streamId, CONSUMABLE_KEY_BITS)]
             spec.pourLevel = streamReadFloat32(streamId)
             spec.pourCapacity = streamReadFloat32(streamId)
         else
-            spec.pourConsumableKey = nil
+            spec.pourConsumableKey, spec.wasteTaking = nil, nil
         end
     end
 
     updatePourSound(self)
-    if spec.isPouring or (spec.pourAnimation ~= nil and spec.pourAnimation.progress > 0) then
+    local animation = spec.pourAnimation
+    if spec.isPouring or (animation ~= nil and (animation.progress > 0 or animation.suctionProgress > 0)) then
         self:raiseActive()
     end
 end
@@ -649,7 +667,11 @@ function M:onRegisterActionEvents()
     spec.pourActionEventId = pourEventId
     if pourEventId ~= nil then
         g_inputBinding:setActionEventTextPriority(pourEventId, GS_PRIO_VERY_HIGH)
-        local key = getCarryCart(self) ~= nil and "ads_waste_pump_action" or "ads_canister_pour"
+        local key = (spec.isWastePickup or getCarryCart(self) ~= nil) and "ads_waste_pump_action" or "ads_canister_pour"
+        if spec.isWastePickup then
+            g_inputBinding:setActionEventTextVisibility(pourEventId, false)
+            spec.wasteActionKey, spec.wasteActionVisible = nil, nil
+        end
         g_inputBinding:setActionEventText(pourEventId, g_i18n:getText(key))
         g_inputBinding:setActionEventActive(pourEventId, true)
     end
@@ -657,7 +679,7 @@ end
 
 function M:onPourAction(actionName, inputValue)
     local cart = getCarryCart(self)
-    if cart ~= nil then
+    if cart ~= nil or getSpec(self).isWastePickup then
         if inputValue > 0 then ADS_OilDrainCart.requestPumpStart(self, cart)
         else ADS_OilDrainCart.requestPumpStop(self) end
     elseif inputValue > 0 then
@@ -675,8 +697,17 @@ function M:onUpdate(dt)
     local spec = getSpec(self)
     local cart, startNode, stowedHose, stowedHoseUpper = getCarryCart(self)
     if isLocalOwner(self) then
-        if cart ~= nil then
+        if cart ~= nil or spec.isWastePickup then
             ADS_OilDrainCart.updatePumpClient(self, cart)
+            if spec.isWastePickup and spec.pourActionEventId ~= nil then
+                local key = ADS_OilDrainCart.getPumpActionKey(self)
+                local available = spec.actionHintText ~= nil
+                if key ~= spec.wasteActionKey or available ~= spec.wasteActionVisible then
+                    g_inputBinding:setActionEventText(spec.pourActionEventId, g_i18n:getText(key))
+                    g_inputBinding:setActionEventTextVisibility(spec.pourActionEventId, available)
+                    spec.wasteActionKey, spec.wasteActionVisible = key, available
+                end
+            end
         else
             ADS_OilBarrels.updateGunPourClient(self)
             updateActionHint(self, dt)
@@ -684,7 +715,7 @@ function M:onUpdate(dt)
     end
 
     if self.isServer then
-        if cart ~= nil or spec.wastePump ~= nil then ADS_OilDrainCart.updatePumpServer(self, dt)
+        if cart ~= nil or spec.isWastePickup or spec.wastePump ~= nil then ADS_OilDrainCart.updatePumpServer(self, dt)
         else ADS_OilBarrels.updateGunPourServer(self, dt) end
     end
 
@@ -706,24 +737,32 @@ function M:onDraw()
     end
 
     local cart = getCarryCart(self)
+    local spec = getSpec(self)
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
-        local spec = getSpec(self)
         ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon, ADS_Hud.COLOR_HINT_WARNING)
     end
     if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
-        local spec = getSpec(self)
         local diesel
         if ADS_FieldServiceSkid ~= nil then
             local _, _, _, isDiesel = ADS_FieldServiceSkid.getToolSupply(self)
             diesel = isDiesel
         end
-        local key = cart ~= nil and "ads_waste_pump_action" or (diesel and "ads_skid_gun_refuel" or "ads_canister_pour")
+        local waste = cart ~= nil or spec.isWastePickup
+        local key = waste and ADS_OilDrainCart.getPumpActionKey(self) or (diesel and "ads_skid_gun_refuel" or "ads_canister_pour")
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
-            g_i18n:getText(key), cart ~= nil)
+            g_i18n:getText(key), waste)
     end
 
     local fillTypeIndex, liters, capacity, source
-    if cart ~= nil then
+    if spec.isWastePickup then
+        local station, _, tank = ADS_FieldServiceSkid.getWasteToolSupply(self)
+        if station ~= nil then
+            local _, amount, maxAmount = ADS_OilDrainCart.getWasteFluid(station, tank)
+            g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"),
+                self.typeDesc, amount, maxAmount))
+        end
+        return
+    elseif cart ~= nil then
         fillTypeIndex, liters, capacity = ADS_OilDrainCart.getWasteFluid(cart)
     else
         local info, index
@@ -753,7 +792,9 @@ end
 
 function M:setHolder(superFunc, holder, noEventSend)
     -- The tethered drain gun belongs to its own dock when it is not carried.
-    if holder ~= nil and getCarryCart(self) ~= nil and holder ~= self.spec_tethered.attachedHolder
+    local spec = getSpec(self)
+    if holder ~= nil and (getCarryCart(self) ~= nil or (spec ~= nil and spec.isWastePickup))
+        and holder ~= self.spec_tethered.attachedHolder
         and holder.getHeldHandTool == nil then
         return
     end

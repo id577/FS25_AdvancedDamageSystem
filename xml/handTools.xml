@@ -69,6 +69,14 @@
             <specialization name="tethered"/>
             <specialization name="adsOilGunHandTool"/>
         </type>
+        <type name="adsSkidWasteOilHose" parent="base" xmlFile="objects/fieldServiceSkid/skidWasteOilHose.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsOilGunHandTool"/>
+        </type>
+        <type name="adsSkidWasteCoolantHose" parent="base" xmlFile="objects/fieldServiceSkid/skidWasteCoolantHose.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsOilGunHandTool"/>
+        </type>
         <type name="adsChargerJumperCables" parent="base" xmlFile="objects/mobileCharger/chargerJumperCables.xml">
             <specialization name="tethered"/>
             <specialization name="adsHandTools"/>
@@ -83,6 +91,11 @@
         </type>
         <type name="adsFilterPliers" parent="base" xmlFile="objects/toolBox/filterPliers.xml">
             <specialization name="adsCanisterHandTool"/>
+        </type>
+        <!-- portable drain pan in a firm grip: carried like a canister, poured into a waste drum -->
+        <type name="adsDrainPanHand" parent="base" xmlFile="objects/drainPan/drainPanHand.xml">
+            <specialization name="adsCanisterHandTool"/>
+            <specialization name="adsDrainPanHandTool"/>
         </type>
     </types>
 
@@ -103,5 +116,9 @@
             name="adsBatteryTester"
             className="ADS_BatteryTester"
             filename="scripts/items/ADS_BatteryTester.lua"/>
+        <specialization
+            name="adsDrainPanHandTool"
+            className="ADS_DrainPanHandTool"
+            filename="scripts/items/ADS_DrainPanHandTool.lua"/>
     </specializations>
 </handTools>

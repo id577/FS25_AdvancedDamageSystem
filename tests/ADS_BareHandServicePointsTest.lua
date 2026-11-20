@@ -866,7 +866,8 @@ do
         getInspectionZones = function() return zones end,
         getInspectionZoneBlock = function() end,
         getConfirmedData = function() return {} end,
-        getConfirmedComponentCoverage = function() return nil end
+        getConfirmedComponentCoverage = function() return {level = 1} end,
+        getOpenZoneInspectionScope = function() return nil end
     }
     ADS_WorkshopDialog = {getComponentStatusView = function() return {statusId = "normal"} end}
     ADS_ServicePoints.getInspectionZoneOffset = function(_, id)
@@ -893,7 +894,9 @@ do
         return 0.8, 0.8
     end
     updateWrench()
-    assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_engine")
+    local _, blockKey, label = ADS_ServicePointHud.getFocus()
+    assert(label == "ads_inspection_zone_engine")
+    assert(blockKey == nil, "a previously covered zone stays available for a new performance measurement")
     engineY = 0.405 -- The drive marker sits under the reticle, inside the engine wheel.
     updateWrench()
     assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_engine",

@@ -277,6 +277,7 @@ local SHOP_ITEMS = {
 -- mod directory.
 -- paintNodes: i3d mappings of the painted meshes on both models.
 -- materialIndex: painted subset (defaults to 0); caseSlot: place in the case.
+-- groundRescue: return this loose tool to the surface if it sinks through terrain.
 local TOOL_ITEMS = {
     ["objects/jumperCables/jumperCablesItem.xml"] = {
         handTool = "objects/jumperCables/jumperCablesHand.xml",
@@ -304,13 +305,15 @@ local TOOL_ITEMS = {
         handTool = "objects/toolBox/ratchet.xml",
         materialSlotName = "adsToolAccent_mat",
         paintNodes = { "accentUpper" },
-        caseSlot = 2
+        caseSlot = 2,
+        groundRescue = true
     },
     ["objects/toolBox/filterPliersItem.xml"] = {
         handTool = "objects/toolBox/filterPliers.xml",
         materialSlotName = "adsToolAccent_mat",
         paintNodes = { "accentLower", "accentUpper" },
-        caseSlot = 3
+        caseSlot = 3,
+        groundRescue = true
     },
     ["objects/batteryTester/batteryTesterItem.xml"] = {
         handTool = "objects/batteryTester/batteryTesterHand.xml",
@@ -509,6 +512,8 @@ function M.isGreaseCartridgeItem(vehicle)
 end
 
 M.CARTRIDGE_HAND_FILENAME = MOD_DIRECTORY .. "objects/greaseCartridge/greaseCartridgeHand.xml"
+-- The drain pan pours its waste through its own hand specialization (ADS_DrainPanHandTool).
+M.DRAIN_PAN_HAND_FILENAME = MOD_DIRECTORY .. "objects/drainPan/drainPanHand.xml"
 
 --- Standalone icon for the physical tool in the storage menus.
 function M.getToolItemIcon(vehicle)
@@ -571,10 +576,12 @@ function M.isCaseToolHandTool(handTool)
 end
 
 --- Objects that can be taken into a firm grip: ADS canisters, single
---- consumable parts, filters and parts boxes, single grease cartridges and tool items.
+--- consumable parts, filters and parts boxes, single grease cartridges, tool
+--- items and the portable drain pan.
 function M.isGrippable(vehicle)
     return M.isCanister(vehicle)
         or M.isToolItem(vehicle)
+        or (ADS_DrainPan ~= nil and ADS_DrainPan.isPan(vehicle))
         or M.isGreaseCartridgeItem(vehicle)
         or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isGrippable(vehicle))
         or (ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isGrippable(vehicle))
@@ -596,6 +603,9 @@ function M.getHandToolFilenameFor(vehicle)
     end
     if M.isGreaseCartridgeItem(vehicle) then
         return M.CARTRIDGE_HAND_FILENAME
+    end
+    if ADS_DrainPan ~= nil and ADS_DrainPan.isPan(vehicle) then
+        return M.DRAIN_PAN_HAND_FILENAME
     end
     local toolItem = getToolItemDefinition(vehicle)
     if toolItem ~= nil then
@@ -2846,7 +2856,7 @@ end
 --                  FALL-THROUGH RESCUE (SERVER)
 -- ==========================================================
 
--- Loose grippable objects (tools, canisters, parts, cartridges) in the world.
+-- Tracks the physical ratchet and filter pliers.
 -- Rebuilt every GROUND_RESCUE_SCAN_MS; checked every GROUND_RESCUE_CHECK_MS.
 local rescueObjects = setmetatable({}, { __mode = "k" })
 local rescueScanElapsed, rescueCheckElapsed = math.huge, 0
@@ -2882,8 +2892,11 @@ function M.updateGroundRescueServer(dt)
     if rescueScanElapsed >= config.GROUND_RESCUE_SCAN_MS then
         rescueScanElapsed = 0
         for _, vehicle in pairs(g_currentMission.vehicleSystem.vehicles) do
-            if rescueObjects[vehicle] == nil and M.isGrippable(vehicle) then
-                rescueObjects[vehicle] = {}
+            if rescueObjects[vehicle] == nil then
+                local definition = getToolItemDefinition(vehicle)
+                if definition ~= nil and definition.groundRescue then
+                    rescueObjects[vehicle] = {}
+                end
             end
         end
     end

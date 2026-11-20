@@ -3174,17 +3174,14 @@ function ADS_WorkshopDialog:buildServiceData()
     end
     -- Before any inspection the initial record lists the characteristics;
     -- for a vehicle with an unknown history every reading is unknown.
-    local performanceEntry = inspectionReport.latestInspection ~= nil
-        and inspectionReport.latestInspection.entry
+    local performanceInspection = inspectionReport.latestPerformanceInspection
+    local performanceEntry = performanceInspection ~= nil and performanceInspection.entry
         or ADS_Maintenance.getBaselineLogEntry(self.vehicle)
     local performanceRows = buildPerformanceRows(self.vehicle, performanceEntry)
     if #performanceRows > 0 then
         local performanceMetaText = nil
-        if inspectionReport.latestInspection ~= nil then
-            local elapsedHours = math.max(
-                tonumber(inspectionReport.latestInspection.elapsedHours) or 0,
-                0
-            )
+        if performanceInspection ~= nil then
+            local elapsedHours = math.max(tonumber(performanceInspection.elapsedHours) or 0, 0)
             local updateText
             if elapsedHours < ADS_Maintenance.getInspectionRecheckHours() then
                 updateText = getLocalizedText(

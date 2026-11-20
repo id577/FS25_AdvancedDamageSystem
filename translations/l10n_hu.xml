@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="MOST"/>
         <text name="ads_ws_overview_data_ago" text="%s ezelőtt"/>
         <text name="ads_ws_inspection_button" text="Vizsgálat"/>
-        <text name="ads_ws_self_inspection_help" text="A saját kezű átvizsgálás a járműnél történik, nem ebben az ablakban.&#10;&#10;1. Állítsd le a motort, és vedd kézbe az ütvecsavarozót.&#10;2. Célozd meg a jármű jelölőjét: kinyílik az ütvecsavarozó kereke.&#10;3. Válaszd ki az átvizsgálás mélységét (Bal klikk): „Vizuális”, „Normál” vagy „Teljes defektoszkópia”. A „Teljes defektoszkópia” saját műhelyben lévő diagnosztikai padot igényel.&#10;4. A járművön megjelennek az átvizsgálási pontok és az alkatrészzónák. Célozz meg egy zónát, és nyomd meg: Bal klikk. Az alkatrészei sorban ellenőrzésre kerülnek. Minden eredmény azonnal mentődik, így elmehetsz és később folytathatod.&#10;5. A folyadékokat, szűrőket, az akkumulátort és a kenési pontokat a saját pontjaiknál kell ellenőrizni, mint a kézi műszak előtti átvizsgálásnál.&#10;&#10;Az eredmények ebben az ablakban jelennek meg."/>
+        <text name="ads_ws_self_inspection_help" text="A saját kezű átvizsgálás a járműnél történik, nem ebben az ablakban.&#10;&#10;1. Állítsd le a motort, és vedd kézbe az ütvecsavarozót.&#10;2. Célozd meg a jármű jelölőjét: kinyílik az ütvecsavarozó kereke.&#10;3. Válaszd ki az átvizsgálás mélységét (Bal klikk): „Vizuális”, „Normál” vagy „Teljes defektoszkópia”. A „Teljes defektoszkópia” saját műhelyben lévő diagnosztikai padot igényel.&#10;4. A járművön megjelennek az átvizsgálási pontok és az alkatrészzónák. Célozz meg egy zónát, és nyomd meg: Bal klikk. Az alkatrészei sorban ellenőrzésre kerülnek. Minden eredmény azonnal mentődik, így elmehetsz és később folytathatod.&#10;5. A folyadékokat, szűrőket, az akkumulátort és a kenési pontokat a saját pontjaiknál kell ellenőrizni, mint a kézi műszak előtti átvizsgálásnál.&#10;&#10;Ha minden zónát azonos mélységben ellenőriztél, az áttekintés ugyanazokat a teljesítményadatokat mutatja, mint a kereskedői átvizsgálás."/>
         <text name="ads_ws_data_warning" text="Figyelem! Az adatok %s ezelőtt lettek megerősítve. Ismételje meg a vizsgálatot a frissítéshez."/>
         <text name="ads_ws_status_overline" text="Adatok állapota"/>
         <text name="ads_ws_status_outdated_title" text="Elavult adatok"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Hordozható koffer nyolc univerzális hellyel szerszámok és karbantartási kellékek számára"/>
         <text name="ads_field_service_skid_name" text="ADS mobil szervizállomás"/>
-        <text name="ads_field_service_skid_function" text="Hordozható állomás folyadékok utántöltéséhez, dízeltankoláshoz, kifúvatáshoz és akkumulátortöltéshez. Szállításkor hevederekkel rögzíthető."/>
+        <text name="ads_field_service_skid_function" text="Hordozható állomás folyadékok utántöltéséhez, dízeltankoláshoz, kifúvatáshoz és akkumulátortöltéshez. Szállításkor hevederekkel rögzíthető. Használt olaj és hűtőfolyadék begyűjtésére is alkalmas."/>
         <text name="ads_field_service_skid_locker_store" text="Berakás az állomás szekrényébe (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Felszereltség"/>
         <text name="ads_tool_case_empty" text="Üres"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Üres, 200 literes hordók fáradt olaj és használt folyadékok gyűjtésére"/>
         <text name="ads_waste_drum_count" text="Hordók a raklapon"/>
         <text name="ads_waste_pump_action" text="Használt folyadék átszivattyúzása"/>
+        <text name="ads_drain_pan_pour" text="Hordóba önt"/>
         <text name="ads_waste_pump_progress" text="Használt folyadék szivattyúzása…"/>
         <text name="ads_waste_pump_target" text="Hordó %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="A leeresztőtálca üres"/>
         <text name="ads_waste_pump_full" text="Ez a hordó tele van"/>
+        <text name="ads_skid_waste_oil_hose" text="Alsó tartály tömlője"/>
+        <text name="ads_skid_waste_coolant_hose" text="Felső tartály tömlője"/>
+        <text name="ads_skid_waste_suction" text="Használt folyadék felszívása"/>
+        <text name="ads_skid_waste_source_empty" text="A forrástartály üres"/>
+        <text name="ads_skid_waste_tank_full" text="A hulladéktartály megtelt"/>
+        <text name="ads_skid_waste_target" text="Hulladéktartály · %.1f / %.0f l"/>
         <text name="ads_filltype_used_oil" text="Fáradt olaj"/>
         <text name="ads_filltype_used_coolant" text="Használt folyadékok"/>
         <text name="ads_used_fluids_no_spot_title" text="Nincs hely a hordónak"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Leeresztőtálca %.0f l"/>
+        <text name="ads_activity_source_drain_pan" text="Leeresztő tálca %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Ezt a kannát most nem lehet felvenni"/>

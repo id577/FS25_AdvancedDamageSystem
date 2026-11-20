@@ -684,14 +684,21 @@ function M.resolveHistoricalEntry(vehicle, logEntry)
         or (inspectionData ~= nil and inspectionData.batterySoc or nil)
     reportEntry.conditionData.batteryHealth = battery ~= nil and battery.health
         or (inspectionData ~= nil and inspectionData.batteryHealth or nil)
-    -- An impact wrench zone scan reads its components only: the vehicle's
-    -- performance and battery stayed unmeasured, whatever its raw snapshot holds.
-    if ADS_Maintenance.isZoneInspectionEntry ~= nil and ADS_Maintenance.isZoneInspectionEntry(logEntry) then
-        reportEntry.conditionData.activeEffects = nil
-        reportEntry.conditionData.activeIndicators = {}
-        if battery == nil then
-            reportEntry.conditionData.batterySoc = nil
-            reportEntry.conditionData.batteryHealth = nil
+    local inspection = confirmedData.latestInspection
+    local snapshot = inspection ~= nil and inspection.snapshot or nil
+    if snapshot ~= nil and snapshot.scope ~= nil then
+        if snapshot.performanceMeasured then
+            -- Keep the battery tier for the performance block without
+            -- confirming a separate consumable inspection.
+            local capturedConsumables = inspectionData ~= nil and inspectionData.consumables or nil
+            reportEntry.performanceBattery = capturedConsumables ~= nil and capturedConsumables.battery or nil
+        else
+            reportEntry.conditionData.activeEffects = nil
+            reportEntry.conditionData.activeIndicators = {}
+            if battery == nil then
+                reportEntry.conditionData.batterySoc = nil
+                reportEntry.conditionData.batteryHealth = nil
+            end
         end
     end
     return reportEntry
@@ -1206,8 +1213,8 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         or tonumber(vehicleSpec.batteryCapacityAh)
         or tonumber(ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY)
         or 0
-    local recordedBattery = type(conditionData.consumables) == "table"
-        and conditionData.consumables.battery or nil
+    local recordedBattery = reportEntry ~= nil and reportEntry.performanceBattery
+        or (type(conditionData.consumables) == "table" and conditionData.consumables.battery or nil)
     local batteryTier = ADS_Consumables ~= nil
         and ADS_Consumables.getStateTier ~= nil
         and ADS_Consumables.getStateTier(recordedBattery) or nil

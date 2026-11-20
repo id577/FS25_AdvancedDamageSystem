@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="NYNÍ"/>
         <text name="ads_ws_overview_data_ago" text="před %s"/>
         <text name="ads_ws_inspection_button" text="Prohlídka"/>
-        <text name="ads_ws_self_inspection_help" text="Prohlídka svépomocí se provádí u stroje, ne v tomto okně.&#10;&#10;1. Vypněte motor a vezměte do ruky rázový utahovák.&#10;2. Zamiřte na značku stroje: rozbalí se kolo rázového utahováku.&#10;3. Zvolte hloubku prohlídky (LTM): „Vizuální“, „Standardní“ nebo „Úplná defektoskopie“. Pro „Úplná defektoskopie“ je potřeba diagnostický stav ve vlastní dílně.&#10;4. Na stroji se objeví body prohlídky a zóny dílů. Zamiřte na zónu a stiskněte LTM: její díly se kontrolují postupně. Každý výsledek se uloží hned, takže můžete odejít a pokračovat později.&#10;5. Kapaliny, filtry, baterie a mazací body se kontrolují ve vlastních bodech, stejně jako při ruční prohlídce před směnou.&#10;&#10;Výsledky se zobrazí v tomto okně."/>
+        <text name="ads_ws_self_inspection_help" text="Prohlídka svépomocí se provádí u stroje, ne v tomto okně.&#10;&#10;1. Vypněte motor a vezměte do ruky rázový utahovák.&#10;2. Zamiřte na značku stroje: rozbalí se kolo rázového utahováku.&#10;3. Zvolte hloubku prohlídky (LTM): „Vizuální“, „Standardní“ nebo „Úplná defektoskopie“. Pro „Úplná defektoskopie“ je potřeba diagnostický stav ve vlastní dílně.&#10;4. Na stroji se objeví body prohlídky a zóny dílů. Zamiřte na zónu a stiskněte LTM: její díly se kontrolují postupně. Každý výsledek se uloží hned, takže můžete odejít a pokračovat později.&#10;5. Kapaliny, filtry, baterie a mazací body se kontrolují ve vlastních bodech, stejně jako při ruční prohlídce před směnou.&#10;&#10;Po kontrole všech zón ve stejné hloubce se v přehledu zobrazí stejné provozní údaje jako po prohlídce u prodejce."/>
         <text name="ads_ws_data_warning" text="Pozor! Data byla naposledy potvrzena před %s. Opakujte prohlídku pro jejich aktualizaci."/>
         <text name="ads_ws_status_overline" text="Stav dat"/>
         <text name="ads_ws_status_outdated_title" text="Data jsou zastaralá"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Přenosný kufr s osmi univerzálními přihrádkami na nástroje a servisní potřeby"/>
         <text name="ads_field_service_skid_name" text="Mobilní servisní stanice ADS"/>
-        <text name="ads_field_service_skid_function" text="Přenosná stanice pro doplňování kapalin, tankování nafty, čištění vzduchem a nabíjení akumulátorů. Při přepravě ji lze zajistit popruhy."/>
+        <text name="ads_field_service_skid_function" text="Přenosná stanice pro doplňování kapalin, tankování nafty, čištění vzduchem a nabíjení akumulátorů. Při přepravě ji lze zajistit popruhy. Přijímá také použitý olej a chladicí kapalinu."/>
         <text name="ads_field_service_skid_locker_store" text="Uložit do skříňky stanice (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Výbava"/>
         <text name="ads_tool_case_empty" text="Prázdný"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Prázdné sudy o objemu 200 l pro sběr použitého oleje a použitých provozních kapalin"/>
         <text name="ads_waste_drum_count" text="Sudy na paletě"/>
         <text name="ads_waste_pump_action" text="Přečerpat odpadní kapaliny"/>
+        <text name="ads_drain_pan_pour" text="Vylít do sudu"/>
         <text name="ads_waste_pump_progress" text="Přečerpávání odpadních kapalin…"/>
         <text name="ads_waste_pump_target" text="Sud %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="Vypouštěcí vana je prázdná"/>
         <text name="ads_waste_pump_full" text="Tento sud je plný"/>
+        <text name="ads_skid_waste_oil_hose" text="Hadice spodní nádrže"/>
+        <text name="ads_skid_waste_coolant_hose" text="Hadice horní nádrže"/>
+        <text name="ads_skid_waste_suction" text="Odsát odpadní kapalinu"/>
+        <text name="ads_skid_waste_source_empty" text="Zdrojová nádoba je prázdná"/>
+        <text name="ads_skid_waste_tank_full" text="Nádrž na odpadní kapalinu je plná"/>
+        <text name="ads_skid_waste_target" text="Odpadní nádrž · %.1f / %.0f l"/>
         <text name="ads_filltype_used_oil" text="Upotřebený olej"/>
         <text name="ads_filltype_used_coolant" text="Použité provozní kapaliny"/>
         <text name="ads_used_fluids_no_spot_title" text="Není místo pro sud"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Vypouštěcí vana %.0f l"/>
+        <text name="ads_activity_source_drain_pan" text="Záchytná vana %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Tento kanystr teď nelze vzít"/>

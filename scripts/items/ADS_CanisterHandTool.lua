@@ -60,12 +60,15 @@ local function resolveMappedNode(handTool, mappingKey)
 end
 
 -- Specialization names carry the mod prefix ("<modName>.adsHandTools").
-local TOOL_FUNCTION_SPEC = "adsHandTools"
+-- The drain pan proxy pours through its own specialization (ADS_DrainPanHandTool).
+local TOOL_FUNCTION_SPECS = { "adsHandTools", "adsDrainPanHandTool" }
 
 local function hasToolFunction(handTool)
     for _, name in pairs(handTool.specializationNames or {}) do
-        if name == TOOL_FUNCTION_SPEC or string.sub(name, -(#TOOL_FUNCTION_SPEC + 1)) == "." .. TOOL_FUNCTION_SPEC then
-            return true
+        for _, toolSpec in ipairs(TOOL_FUNCTION_SPECS) do
+            if name == toolSpec or string.sub(name, -(#toolSpec + 1)) == "." .. toolSpec then
+                return true
+            end
         end
     end
     return false

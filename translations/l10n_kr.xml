@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="지금"/>
         <text name="ads_ws_overview_data_ago" text="%s 전"/>
         <text name="ads_ws_inspection_button" text="점검"/>
-        <text name="ads_ws_self_inspection_help" text="직접 점검은 이 창이 아니라 차량 옆에서 진행합니다.&#10;&#10;1. 엔진을 끄고 임팩트 렌치를 손에 듭니다.&#10;2. 차량 마커를 조준하면 임팩트 렌치 휠이 펼쳐집니다.&#10;3. 점검 깊이를 선택합니다(좌클릭): &quot;육안&quot;, &quot;표준&quot; 또는 &quot;전체 정밀 검사&quot;. &quot;전체 정밀 검사&quot;에는 자체 정비소의 진단 벤치가 필요합니다.&#10;4. 차량에 점검 포인트와 부품 구역이 나타납니다. 구역을 조준하고 좌클릭하면 해당 부품을 차례로 점검합니다. 각 결과는 즉시 저장되므로 자리를 떠났다가 나중에 이어서 할 수 있습니다.&#10;5. 오일류, 필터, 배터리, 그리스 포인트는 수동 작업 전 점검과 마찬가지로 각자의 포인트에서 확인합니다.&#10;&#10;결과는 이 창에 표시됩니다."/>
+        <text name="ads_ws_self_inspection_help" text="직접 점검은 이 창이 아니라 차량 옆에서 진행합니다.&#10;&#10;1. 엔진을 끄고 임팩트 렌치를 손에 듭니다.&#10;2. 차량 마커를 조준하면 임팩트 렌치 휠이 펼쳐집니다.&#10;3. 점검 깊이를 선택합니다(좌클릭): &quot;육안&quot;, &quot;표준&quot; 또는 &quot;전체 정밀 검사&quot;. &quot;전체 정밀 검사&quot;에는 자체 정비소의 진단 벤치가 필요합니다.&#10;4. 차량에 점검 포인트와 부품 구역이 나타납니다. 구역을 조준하고 좌클릭하면 해당 부품을 차례로 점검합니다. 각 결과는 즉시 저장되므로 자리를 떠났다가 나중에 이어서 할 수 있습니다.&#10;5. 오일류, 필터, 배터리, 그리스 포인트는 수동 작업 전 점검과 마찬가지로 각자의 포인트에서 확인합니다.&#10;&#10;모든 구역을 같은 깊이로 점검하면 개요에 딜러 점검과 동일한 성능 측정값이 표시됩니다."/>
         <text name="ads_ws_data_warning" text="주의! 데이터는 %s 전에 확인되었습니다. 점검을 다시 실행하여 갱신하세요."/>
         <text name="ads_ws_status_overline" text="데이터 상태"/>
         <text name="ads_ws_status_outdated_title" text="데이터가 오래됨"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="공구와 정비 용품을 보관할 수 있는 범용 슬롯 8개가 달린 휴대용 공구함"/>
         <text name="ads_field_service_skid_name" text="ADS 이동식 정비 스테이션"/>
-        <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다."/>
+        <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다. 폐유와 폐냉각수도 회수할 수 있습니다."/>
         <text name="ads_field_service_skid_locker_store" text="스테이션 보관함에 넣기 (%d/%d)"/>
         <text name="ads_tool_case_contents" text="구성"/>
         <text name="ads_tool_case_empty" text="빈 케이스"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="폐유와 폐액을 수거하기 위한 빈 200 L 드럼"/>
         <text name="ads_waste_drum_count" text="팔레트의 드럼 수"/>
         <text name="ads_waste_pump_action" text="폐액 펌프 작동"/>
+        <text name="ads_drain_pan_pour" text="드럼에 붓기"/>
         <text name="ads_waste_pump_progress" text="폐액을 옮기는 중…"/>
         <text name="ads_waste_pump_target" text="드럼 %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="폐액 받이가 비어 있습니다"/>
         <text name="ads_waste_pump_full" text="이 드럼이 가득 찼습니다"/>
+        <text name="ads_skid_waste_oil_hose" text="하단 탱크 호스"/>
+        <text name="ads_skid_waste_coolant_hose" text="상단 탱크 호스"/>
+        <text name="ads_skid_waste_suction" text="폐액 흡입"/>
+        <text name="ads_skid_waste_source_empty" text="원래 용기가 비어 있습니다"/>
+        <text name="ads_skid_waste_tank_full" text="폐액 탱크가 가득 찼습니다"/>
+        <text name="ads_skid_waste_target" text="폐액 탱크 · %.1f / %.0f L"/>
         <text name="ads_filltype_used_oil" text="폐유"/>
         <text name="ads_filltype_used_coolant" text="폐액"/>
         <text name="ads_used_fluids_no_spot_title" text="드럼을 놓을 자리 없음"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="폐액 받이 %.0f L"/>
+        <text name="ads_activity_source_drain_pan" text="배출 받이 %.0f L"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="이 캐니스터는 지금 집을 수 없습니다"/>

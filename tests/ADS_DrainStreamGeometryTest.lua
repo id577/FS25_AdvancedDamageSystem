@@ -45,6 +45,10 @@ function localToWorld(id, x, y, z)
     local px, py, pz = getWorldTranslation(id)
     return px + x, py + y, pz + z
 end
+function worldToLocal(id, x, y, z)
+    local px, py, pz = getWorldTranslation(id)
+    return x - px, y - py, z - pz
+end
 function worldDirectionToLocal(_, x, y, z) return x, y, z end
 function setVisibility(id, visible) nodes[id].visible = visible end
 function setDirection(id, x, y, z) nodes[id].direction = {x, y, z} end
@@ -115,6 +119,43 @@ ADS_FieldDrain.updateClient(1000)
 assert(not ADS_FieldDrain.isActive(vehicle), "stopped liquid finishes falling")
 ADS_FieldDrain.reset()
 
+-- The portable pan's rim catches the stream, while the animated surface ends it.
+dofile("scripts/items/ADS_OilDrainCart.lua")
+dofile("scripts/items/ADS_DrainPan.lua")
+local panNodes = {oilCatchArea = node("oilCatchArea"), streamOutlet = node("streamOutlet"),
+    fluidSurface = node("fluidSurface")}
+I3DUtil = {indexToObject = function(_, name) return panNodes[name] end}
+ADS_OilBarrels = {pallets = {}, register = function() end, unregister = function() end}
+local pan = {isAddedToPhysics = true}
+local x, z = 3 + marker[1], 4 + marker[3]
+local rimY = 0.122
+setTranslation(panNodes.oilCatchArea, x, rimY, z)
+setTranslation(panNodes.fluidSurface, x, 0.010, z)
+setVisibility(panNodes.fluidSurface, false)
+ADS_DrainPan.onRegistered(pan)
+
+local panDrop = 0.7 + marker[2] - rimY
+ADS_FieldDrain.receive(vehicle, "motorOil", 0, 2, panDrop)
+ADS_FieldDrain.updateClient(16)
+top, bottom = bounds()
+near(bottom, 0.010, "the stream reaches the bottom of the empty pan")
+
+setVisibility(panNodes.fluidSurface, true)
+for _, surfaceY in ipairs({0.064, 0.117}) do
+    setTranslation(panNodes.fluidSurface, x, surfaceY, z)
+    ADS_FieldDrain.updateClient(16)
+    top, bottom = bounds()
+    near(top, 0.7 + marker[2], "the rising level does not move the start of the stream")
+    near(bottom, surfaceY, "the stream follows the surface between drain snapshots")
+end
+
+ADS_DrainPan.onDelete(pan)
+ADS_FieldDrain.receive(vehicle, "motorOil", 0, 2, 0)
+ADS_FieldDrain.updateClient(16)
+top, bottom = bounds()
+near(bottom, 0, "the stream reaches the ground when the pan is removed")
+ADS_FieldDrain.reset()
+
 -- A held tool still grows its ballistic stream instead of appearing full-length.
 local spout = node("heldSpout")
 local stream = adsCanisterHandTool.createPourStream(spout)
@@ -131,5 +172,17 @@ local gunEffect = ADS_Config.HAND_TOOLS.OIL_GUN_POUR_EFFECT
 assert(adsCanisterHandTool.updatePourStream(stream, true, "diesel", gunEffect.STREAM_RADIUS.diesel, gunEffect.EXIT_SPEED, 100))
 assert(stream.activeKey == "diesel" and nodes[stream.groups.diesel].visible
     and nodes[stream.segments.diesel[1]].visible, "the diesel nozzle activates its own stream")
+adsCanisterHandTool.resetPourStream(stream)
+local panPose = ADS_Config.HAND_TOOLS.DRAIN_PAN
+assert(adsCanisterHandTool.updatePourStream(stream, true, "coolant", panPose.STREAM_RADIUS, 0, 100))
+local verticalSegments = 0
+for _, segment in ipairs(stream.segments.coolant) do
+    local n = nodes[segment]
+    if n.visible then
+        verticalSegments = verticalSegments + 1
+        near(n.direction[2], -1, "the portable pan stream leaves the spout vertically")
+    end
+end
+assert(verticalSegments == 1, "the pan stream has no ballistic bend")
 adsCanisterHandTool.deletePourStream(stream)
 print("ADS_DrainStreamGeometryTest: PASS")

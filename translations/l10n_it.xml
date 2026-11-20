@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="ORA"/>
         <text name="ads_ws_overview_data_ago" text="%s fa"/>
         <text name="ads_ws_inspection_button" text="Ispezione"/>
-        <text name="ads_ws_self_inspection_help" text="L'ispezione fai da te si esegue presso il veicolo, non in questa finestra.&#10;&#10;1. Spegni il motore e prendi in mano l'avvitatore a impulsi.&#10;2. Mira al marcatore del veicolo: si apre la ruota dell'avvitatore.&#10;3. Scegli la profondità dell'ispezione (Clic sinistro): &quot;Visiva&quot;, &quot;Standard&quot; o &quot;Diagnostica completa&quot;. La &quot;Diagnostica completa&quot; richiede un banco diagnostico nella tua officina.&#10;4. Sul veicolo compaiono punti di ispezione e zone dei componenti. Mira a una zona e premi Clic sinistro: i suoi componenti vengono controllati uno alla volta. Ogni risultato viene salvato subito, quindi puoi allontanarti e continuare più tardi.&#10;5. Fluidi, filtri, batteria e punti di ingrassaggio si controllano nei loro punti, come nell'ispezione manuale prima del turno.&#10;&#10;I risultati appariranno in questa finestra."/>
+        <text name="ads_ws_self_inspection_help" text="L'ispezione fai da te si esegue presso il veicolo, non in questa finestra.&#10;&#10;1. Spegni il motore e prendi in mano l'avvitatore a impulsi.&#10;2. Mira al marcatore del veicolo: si apre la ruota dell'avvitatore.&#10;3. Scegli la profondità dell'ispezione (Clic sinistro): &quot;Visiva&quot;, &quot;Standard&quot; o &quot;Diagnostica completa&quot;. La &quot;Diagnostica completa&quot; richiede un banco diagnostico nella tua officina.&#10;4. Sul veicolo compaiono punti di ispezione e zone dei componenti. Mira a una zona e premi Clic sinistro: i suoi componenti vengono controllati uno alla volta. Ogni risultato viene salvato subito, quindi puoi allontanarti e continuare più tardi.&#10;5. Fluidi, filtri, batteria e punti di ingrassaggio si controllano nei loro punti, come nell'ispezione manuale prima del turno.&#10;&#10;Dopo aver controllato tutte le zone con lo stesso livello di approfondimento, il riepilogo mostra gli stessi dati sulle prestazioni di un’ispezione presso il concessionario."/>
         <text name="ads_ws_data_warning" text="Attenzione! I dati sono stati confermati l'ultima volta %s fa. Ripeti l'ispezione per aggiornarli."/>
         <text name="ads_ws_status_overline" text="Stato dati"/>
         <text name="ads_ws_status_outdated_title" text="Dati non aggiornati"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Valigetta portatile con otto scomparti universali per attrezzi e materiali di manutenzione"/>
         <text name="ads_field_service_skid_name" text="Stazione di servizio mobile ADS"/>
-        <text name="ads_field_service_skid_function" text="Stazione trasportabile per rabboccare fluidi, rifornire di gasolio, pulire ad aria e caricare batterie. Si può fissare con cinghie durante il trasporto."/>
+        <text name="ads_field_service_skid_function" text="Stazione trasportabile per rabboccare fluidi, rifornire di gasolio, pulire ad aria e caricare batterie. Si può fissare con cinghie durante il trasporto. Raccoglie anche olio e refrigerante esausti."/>
         <text name="ads_field_service_skid_locker_store" text="Riponi nell'armadietto della stazione (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Dotazione"/>
         <text name="ads_tool_case_empty" text="Vuota"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Fusti vuoti da 200 L per raccogliere olio e fluidi esausti"/>
         <text name="ads_waste_drum_count" text="Fusti sul pallet"/>
         <text name="ads_waste_pump_action" text="Pompa i fluidi esausti"/>
+        <text name="ads_drain_pan_pour" text="Versa nel fusto"/>
         <text name="ads_waste_pump_progress" text="Pompaggio dei fluidi esausti…"/>
         <text name="ads_waste_pump_target" text="Fusto %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="La vasca di scarico è vuota"/>
         <text name="ads_waste_pump_full" text="Questo fusto è pieno"/>
+        <text name="ads_skid_waste_oil_hose" text="Tubo del serbatoio inferiore"/>
+        <text name="ads_skid_waste_coolant_hose" text="Tubo del serbatoio superiore"/>
+        <text name="ads_skid_waste_suction" text="Aspira il fluido esausto"/>
+        <text name="ads_skid_waste_source_empty" text="Il recipiente di origine è vuoto"/>
+        <text name="ads_skid_waste_tank_full" text="Il serbatoio di recupero è pieno"/>
+        <text name="ads_skid_waste_target" text="Serbatoio di recupero · %.1f / %.0f L"/>
         <text name="ads_filltype_used_oil" text="Olio esausto"/>
         <text name="ads_filltype_used_coolant" text="Fluidi esausti"/>
         <text name="ads_used_fluids_no_spot_title" text="Nessuno spazio per un fusto"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
         <text name="ads_activity_source_drain_cart" text="Vasca di scarico %.0f L"/>
+        <text name="ads_activity_source_drain_pan" text="Vaschetta di scarico %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Questo bidone non può essere preso al momento"/>

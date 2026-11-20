@@ -189,4 +189,209 @@ cart.units[1].liters = 0.1
 receive(net.ACTION.START, player)
 step(100)
 assert(not spec.isPouring and cart.units[1].liters == 0, "the pump stops when the source empties")
+
+-- A drain pan held in a firm grip pours through the same transfer at its own rate,
+-- and stops once it is no longer held (put down: no longer parked).
+dofile("scripts/items/ADS_DrainPanHandTool.lua")
+local pan = container(18, 10, oil, 1)
+pan.isPanVehicle = true
+local parked = true
+ADS_DrainPan = {isPan = function(vehicle) return vehicle ~= nil and vehicle.isPanVehicle == true end}
+ADS_Canisters.isParked = function(vehicle) return vehicle == pan and parked end
+local panTool = {isServer = true, ["spec_ADS.adsDrainPanHandTool"] = {}, ["spec_ADS.adsCanisterHandTool"] = {vehicle = pan},
+    getCarryingPlayer = function() return player end, getIsHeld = function() return player.held ~= nil end,
+    raiseDirtyFlags = function(self) self.dirty = true end, raiseActive = function() end}
+local panSpec = panTool["spec_ADS.adsDrainPanHandTool"]
+player.held = panTool
+pallet.units[2].liters, pallet.units[2].fillType = 0, FillType.UNKNOWN
+aimed, missingShape = second, false
+pump.requestPumpStart(panTool, pan)
+assert(panSpec.isPouring and panSpec.wastePump.index == 2 and spec.wastePump == nil,
+    "the held pan pours into the aimed drum with its own state")
+g_time = g_time + 100
+pump.updatePumpServer(panTool, 100)
+local poured = cfg.PAN_POUR_LITERS_PER_SECOND * 0.1
+assert(math.abs(pan.units[1].liters - (10 - poured)) < 1e-6 and math.abs(pallet.units[2].liters - poured) < 1e-6
+    and pallet.units[2].fillType == oil, "used oil from the pan goes into the empty drum at the pan rate")
+local display = pump.getLocalPourDisplay()
+assert(display ~= nil and display.sourceKind == "drainPan" and display.sourceCapacity == 18
+    and math.abs(display.sourceLiters - (10 - poured)) < 1e-6, "the refill panel names the pan as the source")
+parked = false
+g_time = g_time + 100
+pump.updatePumpServer(panTool, 100)
+assert(not panSpec.isPouring and math.abs(pan.units[1].liters - (10 - poured)) < 1e-6,
+    "a pan that was put down stops pouring")
+-- The client pose lifts the portable pan before opening a wide, vertical stream.
+local pose = ADS_Config.HAND_TOOLS.DRAIN_PAN
+local pivot = {x = 0, y = 0.3, z = 0, rx = 0, ry = 0, rz = 0}
+local fluid = {material = "green"}
+local fluidCopy = {material = "brown"}
+local shown
+I3DUtil = {indexToObject = function(_, key) return pivot end}
+function getTranslation(node) return node.x or 0, node.y or 0, node.z or 0 end
+function setTranslation(node, x, y, z) node.x, node.y, node.z = x, y, z end
+function getRotation(node) return node.rx, node.ry, node.rz end
+function setRotation(node, x, y, z) node.rx, node.ry, node.rz = x, y, z end
+function getScale() return 1, 1, 1 end
+function setScale() end
+function getVisibility() return true end
+function setVisibility() end
+function getMaterial(node) return node.material end
+function setMaterial(node, material) node.material = material end
+adsCanisterHandTool = {
+    updatePourStream = function(_, isFlowing, key, radius, speed)
+        shown = isFlowing
+        if isFlowing then
+            assert(key == "coolant" and radius > 0.011 and speed == 0,
+                "the portable pan uses a thicker, vertical coolant stream")
+        end
+        return isFlowing
+    end,
+    resetPourStream = function() shown = false end
+}
+g_localPlayer = nil
+panTool.isServer, panTool.isClient = false, true
+panTool.getNextDirtyFlag = function() return 1 end
+local hand = ADS_DrainPanHandTool
+hand.onLoad(panTool)
+panSpec.visualRoot, panSpec.fluidSource, panSpec.fluidCopy = {}, fluid, fluidCopy
+panSpec.isPouring, panSpec.pourConsumableKey = true, "coolant"
+hand.onUpdate(panTool, pose.POUR_POSE_DURATION_MS * pose.LIFT_PHASE)
+assert(pivot.y >= 0.7 and math.abs(pivot.rx) < 1e-6 and not shown, "the pan lifts before it tips")
+assert(fluidCopy.material == "green", "the held copy follows the source material")
+hand.onUpdate(panTool, pose.POUR_POSE_DURATION_MS)
+assert(pivot.y >= 0.7 and pivot.rx > 0.5 and shown, "the lifted pan tips before the stream appears")
+hand.onHeldEnd(panTool)
+assert(pivot.y == 0.3 and pivot.rx == 0 and not shown, "putting the pan away resets its pose and stream")
+-- Station hoses use the selected cassette for both directions.
+dofile("scripts/items/ADS_FieldServiceSkid.lua")
+local skid = container(40, 0, FillType.UNKNOWN, 7)
+local skidSpecName = "spec_ADS.adsFieldServiceSkid"
+skid[skidSpecName] = {toolOutlets = {}, stowedHoses = {}}
+skid.getLastSpeed = function(self) return self.speed or 0 end
+function skid:getFillUnitSupportsToolTypeAndFillType(index, _, fill)
+    return (index == 6 or index == 7) and (fill == oil or fill == fluids)
+end
+local function skidTool(holderType)
+    return {
+        isServer = true,
+        [gunSpec] = {isWastePickup = true, dirtyFlag = 1},
+        spec_tethered = {maximumRange = 6, attachedHolder = {
+            parent = skid, holderType = holderType, holderNode = {x = 0.5, y = 0.6}
+        }},
+        getCarryingPlayer = function() return player end,
+        getIsHeld = function(self) return player.held == self end,
+        raiseActive = function() end,
+        raiseDirtyFlags = function() end
+    }
+end
+local oilHose = skidTool("ADSSKIDWASTE_OIL")
+local coolantHose = skidTool("ADSSKIDWASTE_COOLANT")
+local oilSpec, coolantSpec = oilHose[gunSpec], coolantHose[gunSpec]
+local _, _, oilIndex = ADS_FieldServiceSkid.getWasteToolSupply(oilHose)
+local _, _, coolantIndex = ADS_FieldServiceSkid.getWasteToolSupply(coolantHose)
+assert(oilIndex == 6 and coolantIndex == 7, "the holder alone selects the cassette")
+
+g_localPlayer = player
+pan.rootNode = {x = 1, y = 0}
+cart.rootNode = {x = 1.25, y = 0}
+pan.units[1].liters, pan.units[1].fillType = 5, oil
+cart.units[1].liters, cart.units[1].fillType = 12, fluids
+local regularRaycast = raycastAll
+local drainAim = pan
+function raycastAll(x,y,z,dx,dy,dz, reach,callback,context)
+    if drainAim ~= nil then
+        local root = drainAim.rootNode
+        context[callback](context, root, root.x, root.y, 0, 1, 0, 1, 0, 0, root)
+    else
+        regularRaycast(x,y,z,dx,dy,dz,reach,callback,context)
+    end
+end
+g_currentMission.getNodeObject = function(_, node)
+    if node == pan.rootNode then return pan end
+    if node == cart.rootNode then return cart end
+    if node == pallet.rootNode then return pallet end
+end
+local text = g_i18n.getText
+function g_i18n:getText(key)
+    if key == "ads_skid_waste_target" then return "Tank %.1f/%.0f L" end
+    return text(self, key)
+end
+
+player.held = coolantHose
+pump.requestPumpStart(coolantHose)
+local stepLiters = cfg.PUMP_LITERS_PER_SECOND * cfg.PUMP_STEP_MS / 1000
+assert(coolantSpec.isPouring and coolantSpec.wasteTaking and coolantSpec.actionNoticeText == nil)
+pump.updatePumpServer(coolantHose, cfg.PUMP_STEP_MS)
+assert(skid.units[7].fillType == oil and math.abs(skid.units[7].liters - stepLiters) < 1e-6
+    and skid.units[6].liters == 0, "the upper cassette can take pure oil")
+pump.requestPumpStop(coolantHose)
+
+player.held = oilHose
+skid.units[6].liters, skid.units[6].fillType = 39.875, oil
+pump.requestPumpStart(oilHose)
+assert(oilSpec.isPouring and oilSpec.wasteTaking and pump.getPumpActionKey(oilHose) == "ads_skid_waste_suction")
+display = pump.getLocalPourDisplay()
+assert(display.sourceKind == "drainPan" and display.capacity == 40
+    and math.abs(display.sourceLiters - (5 - stepLiters)) < 1e-6)
+pump.updatePumpServer(oilHose, cfg.PUMP_STEP_MS)
+assert(not oilSpec.isPouring and skid.units[6].liters == 40
+    and math.abs(pan.units[1].liters - (4.875 - stepLiters)) < 1e-6
+    and math.abs(skid.units[7].liters - stepLiters) < 1e-6,
+    "only free capacity is withdrawn, and only into the selected tank")
+pump.requestPumpStop(oilHose)
+pump.requestPumpStart(oilHose)
+assert(oilSpec.actionNoticeText == "ads_skid_waste_tank_full" and not oilSpec.isPouring)
+
+drainAim = nil
+pallet.units[2].liters, pallet.units[2].fillType = 0, FillType.UNKNOWN
+pump.requestPumpStart(oilHose)
+assert(oilSpec.isPouring and not oilSpec.wasteTaking)
+pump.updatePumpServer(oilHose, cfg.PUMP_STEP_MS)
+assert(pallet.units[2].fillType == oil and pallet.units[2].liters > 0
+    and math.abs(skid.units[6].liters + pallet.units[2].liters - 40) < 1e-6,
+    "the same hose pumps the selected tank into the aimed drum")
+display = pump.getLocalPourDisplay()
+assert(display.sourceKind == "skidWaste" and display.sourceCapacity == 40)
+drainAim = pan
+g_time = g_time + cfg.PUMP_AIM_INTERVAL_MS
+pump.updatePumpClient(oilHose)
+assert(not oilSpec.isPouring and oilSpec.wastePumpRequest == nil, "aim changes cancel the transfer rather than reverse it")
+
+player.held = coolantHose
+drainAim = cart
+pump.requestPumpStart(coolantHose)
+assert(coolantSpec.isPouring and coolantSpec.wasteTaking)
+skid.refuse = true
+pump.updatePumpServer(coolantHose, cfg.PUMP_STEP_MS)
+assert(cart.units[1].liters == 12 and math.abs(skid.units[7].liters - stepLiters) < 1e-6
+    and skid.units[7].fillType == oil, "a refused deposit restores volume and preserves the oil classification")
+pump.requestPumpStop(coolantHose)
+skid.refuse = false
+pump.requestPumpStart(coolantHose)
+pump.updatePumpServer(coolantHose, cfg.PUMP_STEP_MS)
+assert(skid.units[7].fillType == fluids and skid.units[7].liters > stepLiters
+    and math.abs(skid.units[7].liters + cart.units[1].liters - (12 + stepLiters)) < 1e-6,
+    "adding coolant classifies the whole cassette as mixed waste")
+skid.speed = 10
+pump.updatePumpServer(coolantHose, cfg.PUMP_STEP_MS)
+assert(not coolantSpec.isPouring, "moving the station stops the hose")
+pump.requestPumpStop(coolantHose)
+
+skid.speed = 0
+drainAim = pan
+pump.requestPumpStart(coolantHose)
+assert(coolantSpec.isPouring)
+local mixedBefore = skid.units[7].liters
+pump.updatePumpServer(coolantHose, cfg.PUMP_STEP_MS)
+assert(skid.units[7].fillType == fluids and math.abs(skid.units[7].liters - mixedBefore - stepLiters) < 1e-6,
+    "adding more oil to mixed waste does not change its type")
+pump.requestPumpStop(coolantHose)
+
+player.held = oilHose
+drainAim = cart
+pump.requestPumpStart(oilHose)
+assert(oilSpec.isPouring)
+pump.updatePumpServer(oilHose, cfg.PUMP_STEP_MS)
+assert(skid.units[6].fillType == fluids and skid.units[6].liters == 40, "the lower cassette can also take coolant")
 print("ADS_WastePumpTest: PASS")

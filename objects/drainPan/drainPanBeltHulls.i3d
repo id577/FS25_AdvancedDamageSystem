@@ -15,7 +15,7 @@
   </Materials>
 
 
-  <!-- Box CPU outlines for tension belts (pan with spout, two handle tabs), no physics. -->
+  <!-- Box CPU outlines for tension belts (pan body, two D-loop handles), no physics. -->
   <Shapes externalShapesFile="drainPanBeltHulls.i3d.shapes">
   </Shapes>
 
@@ -23,8 +23,8 @@
     <TransformGroup name="drainPanBeltHulls" nodeId="1">
       <TransformGroup name="beltHulls" nodeId="2">
         <Shape name="beltBody" shapeId="1" collision="false" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
-        <Shape name="beltTabFront" shapeId="2" collision="false" nodeId="4" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
-        <Shape name="beltTabBack" shapeId="3" collision="false" nodeId="5" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltTabFront" shapeId="3" collision="false" nodeId="4" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltTabBack" shapeId="2" collision="false" nodeId="5" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
       </TransformGroup>
     </TransformGroup>
   </Scene>

@@ -1176,7 +1176,7 @@
         <text name="ads_ws_overview_data_now" text="СЕЙЧАС"/>
         <text name="ads_ws_overview_data_ago" text="%s назад"/>
         <text name="ads_ws_inspection_button" text="Осмотр"/>
-        <text name="ads_ws_self_inspection_help" text="Осмотр своими руками проводится у техники, а не в этом окне.&#10;&#10;1. Заглушите двигатель и возьмите в руки гайковёрт.&#10;2. Наведитесь на маркер техники — раскроется колесо гайковёрта.&#10;3. Выберите глубину осмотра (ЛКМ): «Визуальный», «Стандартный» или «Полная дефектовка». Для полной дефектовки нужен диагностический стенд в своей мастерской.&#10;4. На технике появятся точки осмотра и зоны узлов. Наведитесь на зону и нажмите ЛКМ: её узлы проверяются по очереди. Результат каждого узла сохраняется сразу, поэтому можно отойти и потом продолжить.&#10;5. Жидкости, фильтры, аккумулятор и точки смазки проверяются в своих точках, так же как при ручном предсменном осмотре.&#10;&#10;Результаты появятся в этом окне."/>
+        <text name="ads_ws_self_inspection_help" text="Осмотр своими руками проводится у техники, а не в этом окне.&#10;&#10;1. Заглушите двигатель и возьмите в руки гайковёрт.&#10;2. Наведитесь на маркер техники — раскроется колесо гайковёрта.&#10;3. Выберите глубину осмотра (ЛКМ): «Визуальный», «Стандартный» или «Полная дефектовка». Для полной дефектовки нужен диагностический стенд в своей мастерской.&#10;4. На технике появятся точки осмотра и зоны узлов. Наведитесь на зону и нажмите ЛКМ: её узлы проверяются по очереди. Результат каждого узла сохраняется сразу, поэтому можно отойти и потом продолжить.&#10;5. Жидкости, фильтры, аккумулятор и точки смазки проверяются в своих точках, так же как при ручном предсменном осмотре.&#10;&#10;После проверки всех зон на одной глубине в «Обзоре» появится тот же набор характеристик, что и после осмотра у дилера."/>
         <text name="ads_ws_data_warning" text="Внимание! Данные были подтверждены %s назад. Проведите повторный осмотр, чтобы актуализировать их."/>
         <text name="ads_ws_status_overline" text="Статус данных"/>
         <text name="ads_ws_status_outdated_title" text="Данные устарели"/>
@@ -1905,7 +1905,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Переносной чемодан с восемью универсальными слотами для инструментов и сервисных предметов"/>
         <text name="ads_field_service_skid_name" text="Выездная сервисная станция ADS"/>
-        <text name="ads_field_service_skid_function" text="Переносная станция для доливки жидкостей, заправки дизелем, продувки и зарядки аккумуляторов. При перевозке крепится ремнями."/>
+        <text name="ads_field_service_skid_function" text="Переносная станция для доливки жидкостей, заправки дизелем, продувки и зарядки аккумуляторов. При перевозке крепится ремнями. Принимает отработанное масло, антифриз и смесь."/>
         <text name="ads_field_service_skid_locker_store" text="Убрать в шкафчик станции (%d/%d)"/>
         <text name="ads_tool_case_contents" text="Комплектация"/>
         <text name="ads_tool_case_empty" text="Пустой"/>
@@ -1954,10 +1954,17 @@
         <text name="ads_waste_drum_function" text="Пустые бочки по 200 л для сбора отработанного масла и отработанных жидкостей"/>
         <text name="ads_waste_drum_count" text="Бочки на палете"/>
         <text name="ads_waste_pump_action" text="Перекачать отработку"/>
+        <text name="ads_drain_pan_pour" text="Слить в бочку"/>
         <text name="ads_waste_pump_progress" text="Перекачка отработки…"/>
         <text name="ads_waste_pump_target" text="Бочка %d · %.1f / %.0f л"/>
         <text name="ads_waste_pump_empty" text="Сливная ванна пуста"/>
         <text name="ads_waste_pump_full" text="Эта бочка полная"/>
+        <text name="ads_skid_waste_oil_hose" text="Шланг нижней кассеты"/>
+        <text name="ads_skid_waste_coolant_hose" text="Шланг верхней кассеты"/>
+        <text name="ads_skid_waste_suction" text="Засосать жидкость"/>
+        <text name="ads_skid_waste_source_empty" text="Исходная ёмкость пуста"/>
+        <text name="ads_skid_waste_tank_full" text="Бак отработки полон"/>
+        <text name="ads_skid_waste_target" text="Бак отработки · %.1f / %.0f л"/>
         <text name="ads_filltype_used_oil" text="Отработанное масло"/>
         <text name="ads_filltype_used_coolant" text="Отработанные жидкости"/>
         <text name="ads_used_fluids_no_spot_title" text="Нет места для бочки"/>
@@ -2101,6 +2108,7 @@
         <text name="ads_activity_source_canister" text="Канистра %.0f л"/>
         <text name="ads_activity_source_dispenser" text="Бочка %.0f л"/>
         <text name="ads_activity_source_drain_cart" text="Сливная ванна %.0f л"/>
+        <text name="ads_activity_source_drain_pan" text="Сливная ванночка %.0f л"/>
         <text name="ads_activity_source_grams" text="%d г"/>
         <text name="ads_activity_source_liters" text="%.1f л"/>
         <text name="ads_canister_unavailable" text="Сейчас эту канистру взять нельзя"/>
