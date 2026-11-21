@@ -171,6 +171,196 @@ for _, indicator in ipairs(P.ConditionRegistry.STARTER_UNDERVOLTAGE.indicators) 
     assert(indicator.startProgress >= 0.5, "battery lamp waits for possible engagement failure")
 end
 
+vehicle = makeVehicle(true)
+spec = vehicle.spec_AdvancedDamageSystem
+spec.activeBreakdowns.ECU_UNDERVOLTAGE = {breakdownProgress = 1}
+P.recalculateAndApplyIndicators(vehicle)
+equal(spec.activeIndicators.battery.color, P.COLORS.CRITICAL, "undervoltage still lights the battery lamp")
+equal(spec.activeIndicators.battery.breakdownSoundSeverity, nil, "undervoltage contributes no sound severity")
+spec.activeBreakdowns.ALTERNATOR_FAILURE = {breakdownProgress = 0.5}
+P.recalculateAndApplyIndicators(vehicle)
+equal(spec.activeIndicators.battery.breakdownSoundSeverity, P.COLOR_PRIORITY[P.COLORS.WARNING],
+    "undervoltage does not increase alternator warning sound severity")
+spec.activeBreakdowns.ENGINE_WIRING_HARNESS_FAILURE = {breakdownProgress = 0.5}
+P.recalculateAndApplyIndicators(vehicle)
+equal(spec.activeIndicators.battery.breakdownSoundSeverity, P.COLOR_PRIORITY[P.COLORS.CRITICAL],
+    "critical wiring failure increases battery warning sound severity")
+
+-- Parked battery isolation must survive saves and both electrical streams.
+dofile("scripts/core/ADS_ServicePoints.lua")
+dofile("scripts/core/ADS_Audio.lua")
+dofile("gui/hud/ADS_ServicePointHud.lua")
+vehicle, spec = parkedStarterVehicle(1, "ORIGINAL")
+vehicle.getOwnerFarmId = function() return 1 end
+vehicle.getLastSpeed = function() return 0 end
+vehicle.rootNode = 1
+spec.adsDirtyFlag_electrical = 4
+local dirtyCount = 0
+vehicle.raiseDirtyFlags = function(_, flag)
+    equal(flag, spec.adsDirtyFlag_electrical, "electrical dirty flag")
+    dirtyCount = dirtyCount + 1
+end
+local player = {
+    farmId = 1, rootNode = 2,
+    getIsInVehicle = function() return false end,
+    getIsHoldingHandTool = function() return false end,
+    getAreHandsHoldingObject = function() return false end
+}
+local getDistanceToVehicleBounds = ADS_Utils.getDistanceToVehicleBounds
+local hasComponentSystem = ADS_Components.hasComponentSystem
+local hasServicePartner = ADS_Workshop.hasServicePartner
+local flushInactiveSimulation = AdvancedDamageSystem.flushInactiveSimulation
+getWorldTranslation = function() return 0, 0, 0 end
+local distance = 1
+ADS_Utils.getDistanceToVehicleBounds = function() return distance end
+ADS_Components.hasComponentSystem = function(_, systemId) return systemId == "electrical" end
+ADS_Workshop.hasServicePartner = function() return false end
+local previousStates = {}
+AdvancedDamageSystem.flushInactiveSimulation = function(target)
+    previousStates[#previousStates + 1] = E.areBatteryTerminalsDisconnected(target)
+end
+
+equal(E.hasBatteryTerminals(vehicle), true, "installed battery appears in the setup menu")
+equal(ADS_ServicePointHud.getSetupWheelOptions(vehicle)[2].label, "ads_battery_terminals_disconnect",
+    "connected terminals offer the disconnect action")
+spec.consumables.battery.installed = false
+equal(E.hasBatteryTerminals(vehicle), false, "removed battery has no terminal action")
+equal(#ADS_ServicePointHud.getSetupWheelOptions(vehicle), 1, "removed battery leaves the service interval action")
+spec.consumables.battery.installed = true
+vehicle.started = true
+equal(E.setBatteryTerminalsServer(vehicle, player, true), false, "running engine prevents disconnection")
+vehicle.started = false
+spec.isCranking = true
+equal(E.setBatteryTerminalsServer(vehicle, player, true), false, "cranking prevents disconnection")
+spec.isCranking = false
+player.farmId = 2
+equal(E.setBatteryTerminalsServer(vehicle, player, true), false, "server validates farm access")
+player.farmId = 1
+distance = ADS_Config.SERVICE_POINTS.INSPECTION_USE_DISTANCE + 1
+equal(E.setBatteryTerminalsServer(vehicle, player, true), false, "server checks player reach")
+distance = 1
+spec.externalPowerConnection = {}
+equal(E.getBatteryTerminalsBlockKey(vehicle, player), "ads_battery_terminals_remove_external_power",
+    "external power must be removed first")
+spec.externalPowerConnection = nil
+
+Class = function(class) return {__index = class} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+InitEventClass = function() end
+dofile("scripts/events/ADS_BatteryTerminalsEvent.lua")
+local terminalEvent = ADS_BatteryTerminalsEvent
+local sounded, broadcast = {}, {}
+local audioVehicle = vehicle
+local play = ADS_Audio.play
+ADS_Audio.play = function(target, id)
+    equal(target, audioVehicle, "terminal sound belongs to the vehicle")
+    sounded[#sounded + 1] = id
+end
+g_localPlayer = player
+g_server = {broadcastEvent = function(_, event, sendLocal, _, target)
+    equal(sendLocal, false, "host audio is played only once")
+    equal(target, vehicle, "broadcast uses vehicle scope")
+    broadcast[#broadcast + 1] = event
+end}
+vehicle.isClient = true
+local charge = spec.batteryChargeAh
+local soc = spec.batterySoc
+equal(terminalEvent.send(vehicle, true), true, "host can disconnect the terminals")
+equal(ADS_ServicePointHud.getSetupWheelOptions(vehicle)[2].label, "ads_battery_terminals_connect",
+    "disconnected terminals offer the reconnect action")
+equal(terminalEvent.send(vehicle, true), false, "duplicate request has no effect")
+equal(dirtyCount, 1, "first action synchronizes the electrical state")
+equal(#broadcast, 1, "only successful changes send audio")
+equal(sounded[1], "vehicle.batteryTerminals.disconnect", "disconnect uses the clamp release sound")
+equal(previousStates[1], false, "elapsed parking is settled before disconnection")
+near(spec.systemVoltageV, 0, "disconnect cuts vehicle power immediately")
+for _, inactive in ipairs({false, true}) do
+    g_currentMission.time = g_currentMission.time + 3600000
+    E.updateBatteryChargingModel(vehicle, 3600000, inactive)
+    near(spec.batteryChargeAh, charge, "isolated battery keeps its charge while parked")
+    near(spec.batterySoc, soc, "isolated battery keeps its state of charge while parked")
+    near(spec.debugData.battery.iNet, 0, "isolated battery has zero leakage current")
+    near(spec.iLoads, 0, "parked vehicle draws no current with terminals disconnected")
+    near(E.getConsumerVoltage(vehicle, "STARTER"), 0, "no power reaches the starter")
+end
+near(starterState.calculateProgress(vehicle), 0, "intentional isolation does not report a starter fault")
+P.startMotor(vehicle, function() error("disconnected battery must block the starter") end)
+equal(E.isValidPowerPair(vehicle, makeVehicle(false)), false, "disconnected battery cannot be jumped")
+equal(E.isValidMobileChargerTarget(vehicle), false, "disconnected battery cannot be charged through vehicle cables")
+local voltage, testedSoc = E.getBatteryTesterReadout(vehicle)
+assert(voltage > 0, "battery tester still measures the battery itself")
+near(testedSoc, soc, "battery tester reads actual charge")
+
+local values = {}
+local xml = {
+    setValue = function(_, key, value) values[key] = value end,
+    getValue = function(_, key, default)
+        if values[key] == nil then return default end
+        return values[key]
+    end
+}
+local restored = makeVehicle(false)
+E.saveState(vehicle, xml, "vehicle")
+E.loadState(restored, xml, "vehicle")
+equal(E.areBatteryTerminalsDisconnected(restored), true, "saved isolation survives reload")
+near(restored.spec_AdvancedDamageSystem.systemVoltageV, 0, "reloaded isolation cuts bus voltage")
+values["vehicle#batteryTerminalsDisconnected"] = nil
+E.loadState(restored, xml, "vehicle")
+equal(E.areBatteryTerminalsDisconnected(restored), false, "old saves default to connected terminals")
+
+local function writer(kind)
+    return function(stream, value)
+        stream[#stream + 1] = {kind, value}
+        return value
+    end
+end
+local function reader(kind)
+    return function(stream)
+        local field = table.remove(stream, 1)
+        equal(field[1], kind, "matching stream type")
+        return field[2]
+    end
+end
+streamWriteFloat32, streamReadFloat32 = writer("float"), reader("float")
+streamWriteBool, streamReadBool = writer("bool"), reader("bool")
+NetworkUtil = {writeNodeObject = writer("node"), readNodeObject = reader("node")}
+bitAND = function(a, b) return a == b and a or 0 end
+local stream = {}
+E.writeStream(vehicle, stream)
+E.readStream(restored, stream)
+equal(#stream, 0, "initial electrical stream is fully read")
+equal(E.areBatteryTerminalsDisconnected(restored), true, "joining client learns terminal state")
+equal(#sounded, 1, "joining the session does not replay the terminal sound")
+
+local clientConnection = {getIsServer = function() return false end}
+g_currentMission.connectionsToPlayer = {[clientConnection] = player}
+terminalEvent.new(vehicle, false):writeStream(stream)
+terminalEvent.emptyNew():readStream(stream, clientConnection)
+equal(#stream, 0, "terminal event is fully read")
+equal(sounded[2], "vehicle.batteryTerminals.connect", "reconnect uses the clamp connection sound")
+equal(previousStates[2], true, "elapsed parking is settled before reconnection")
+equal(dirtyCount, 2, "reconnection also marks the state dirty")
+E.writeUpdateStream(vehicle, stream, spec.adsDirtyFlag_electrical)
+E.readUpdateStream(restored, stream)
+equal(#stream, 0, "electrical update stream is fully read")
+equal(E.areBatteryTerminalsDisconnected(restored), false, "connected client learns the new state")
+restored.isServer, restored.isClient = false, true
+audioVehicle = restored
+terminalEvent.new(restored, broadcast[2].disconnected):writeStream(stream)
+terminalEvent.emptyNew():readStream(stream, {getIsServer = function() return true end})
+equal(sounded[3], "vehicle.batteryTerminals.connect", "remote client plays the server's connection sound")
+equal(#broadcast, 2, "remote playback does not send another state change")
+equal(E.isValidMobileChargerTarget(vehicle), true, "charging is available again")
+g_currentMission.time = g_currentMission.time + 3600000
+E.updateBatteryChargingModel(vehicle, 3600000, true)
+assert(spec.batteryChargeAh < charge and spec.iLoads > 0, "reconnected battery resumes parked current draw")
+
+ADS_Audio.play = play
+ADS_Utils.getDistanceToVehicleBounds = getDistanceToVehicleBounds
+ADS_Components.hasComponentSystem = hasComponentSystem
+ADS_Workshop.hasServicePartner = hasServicePartner
+AdvancedDamageSystem.flushInactiveSimulation = flushInactiveSimulation
+
 -- References without targeted effects (ECU, etc.) must also fail validation.
 local function validate()
     P._registryValidationCompleted = false

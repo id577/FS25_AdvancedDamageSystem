@@ -1,0 +1,266 @@
+-- Captive hose lifecycle through the request, async loading, real field drain
+-- and initial network stream. No fluid may be created by taking or switching.
+g_currentModName, g_currentModDirectory, g_time = "ADS_TEST", "", 0
+dofile("scripts/ADS_Config.lua")
+Class = function(class) return {__index = class} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+InitEventClass = function() end
+local stock, captured, spills, active = 10, 0, 0, false
+local allowed, running, receiver = true, false, true
+local offset = {0, 1, 0}
+local player = {rootNode = 2, farmId = 1,
+    getIsInVehicle = function() return false end,
+    getAreHandsHoldingObject = function() return false end,
+    getCanPickupHandTool = function() return true end,
+    getHeldHandTool = function(self) return self.held end,
+    getIsHoldingHandTool = function(self) return self.held ~= nil end,
+    setCurrentHandTool = function(self, tool) self.held = tool; tool:onHeldStart() end,
+    getLookRay = function() return 0, 1.6, 0, 0, 0, -1 end}
+local vehicle = {isServer = true, rootNode = 1, spec_AdvancedDamageSystem = {}}
+local drum = {}
+g_localPlayer, g_server = player, {}
+g_currentMission = {connectionsToPlayer = {}}
+ADS_VehicleProfile = {getHasDrainHose = function(_, key) return key == "motorOil" end}
+ADS_Consumables = {
+    isConsumableApplicable = function(_, key) return key == "motorOil" end,
+    getFluidRoomLiters = function() return 10 - stock, 10, stock / 10 end,
+    drainFluid = function(_, _, amount, collect)
+        assert(collect == false, "hose bypasses automatic drum spawning")
+        local taken = math.min(amount or stock, stock)
+        stock = stock - taken
+        return taken > 0, taken
+    end}
+ADS_ServicePoints = {
+    DRAIN_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"},
+    getDrainInteractionOffset = function() return offset, offset end,
+    getDrainOutletOffset = function() return offset end,
+    getDrainPosition = function() return 0, 1, 0 end,
+    getOffsetPosition = function(_, point) return unpack(point) end,
+    isDrainWithinReach = function() return true end,
+    canAccess = function() return allowed end,
+    getDrainVehicleBlockKey = function() return running and "engineRunning" or nil end,
+    getDrainBlockKey = function() return "ratchetRequired" end}
+getWorldTranslation = function() return 0, 0, 0 end
+local modelPosition, modelDirection, modelUp
+local modelNodes = {drainOutlet = 3, drainHoseEnd = 4, capPivot = 5, capTether = 6, hoseAttach = 7}
+I3DUtil = {indexToObject = function(_, name) return assert(modelNodes[name]) end}
+getTranslation = function(node)
+    if node == 3 then return 0.001, 0, 0.083 end
+    return 0, 0, 0
+end
+getParent = function() return 0 end
+worldToLocal = function(_, x, y, z) return x, y, z end
+worldDirectionToLocal = function(_, x, y, z) return x, y, z end
+ADS_ConsumableActionEvent = {refreshDialogs = function() end}
+ADS_EffectSyncEvent = {send = function(_, _, _, liters, token)
+    active, spills = token > 0, liters
+end}
+CollisionFlag = {TERRAIN = 1, STATIC_OBJECT = 2, BUILDING = 4, ROAD = 8, VEHICLE = 16, DYNAMIC_OBJECT = 32}
+raycastAll = function() end
+getTerrainHeightAtWorldPos = function() return 0 end
+ADS_OilDrainCart = {
+    findStreamReceiver = function() return nil end,
+    findWasteStreamReceiver = function(x, y, z)
+        assert(math.abs(x) < 0.5 and y > 0 and z < 0, "flow follows the held outlet in front of the player")
+        if receiver then return drum, 0.3, 2 end
+    end,
+    collectStreamServer = function(target, key, amount, index)
+        assert(target == drum and key == "motorOil" and index == 2, "collect the selected drum only")
+        captured = captured + amount
+        return amount
+    end}
+dofile("scripts/items/ADS_DrainHose.lua")
+dofile("scripts/core/ADS_FieldDrain.lua")
+dofile("scripts/events/ADS_DrainHoseEvent.lua")
+local M = ADS_DrainHose
+local specName = "spec_ADS_TEST.adsDrainHose"
+local callback, arguments, loaded
+HandToolLoadingState = {OK = 1}
+HandToolLoadingData = {new = function()
+    return {setFilename = function() end, setOwnerFarmId = function() end,
+        setIsSaved = function() end, setCanBeDropped = function() end,
+        setIsRegistered = function() end,
+        load = function(_, fn, target, args) callback, arguments = fn, args end}
+end}
+local function completeLoad(client)
+    local tool = setmetatable({isServer = true, isClient = client, components = {},
+        getIsHeld = function(self) return player.held == self end,
+        getCarryingPlayer = function(self) return self.carrier end,
+        setHolder = function(self, holder) self.carrier = holder end,
+        register = function(self) assert(self.carrier == player); self.registered = true end,
+        raiseActive = function() end,
+        getIsSynchronized = function() return true end,
+        delete = function(self)
+            if not self.isDeleted then M.onDelete(self); self.isDeleted = true end
+            if player.held == self then player.held = nil end
+        end}, {__index = M})
+    tool:onLoad()
+    callback(nil, tool, HandToolLoadingState.OK, arguments)
+    loaded = tool
+    return tool
+end
+
+assert(M.hasHose(vehicle, "motorOil") and not M.hasHose(vehicle, "coolant"))
+assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+assert(not M.handleRequestServer(vehicle, "motorOil", "take", player), "pending take reserves its hose")
+local hose = completeLoad()
+assert(hose.registered and player.held == hose and stock == 10)
+assert(not M.handleRequestServer(vehicle, "motorOil", "toggle", {}), "another player cannot operate it")
+assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+assert(active and stock == 10, "opening starts the flow without an instant drain")
+ADS_FieldDrain.updateServer(100)
+assert(stock == 10, "the hose rises before the first liquid leaves it")
+hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS)
+ADS_FieldDrain.updateServer(1000)
+assert(stock < 10 and captured > 0 and spills == 0, "real field flow fills the waste drum")
+assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+local retained = stock
+ADS_FieldDrain.updateServer(1000)
+assert(stock == retained and not active, "closing retains remaining vehicle fluid")
+
+-- Initial state has exactly the vehicle id and fluid key, including late join.
+local wire, cursor = {}, 0
+NetworkUtil = {
+    writeNodeObject = function(_, object) wire[#wire + 1] = object end,
+    readNodeObjectId = function() cursor = cursor + 1; return wire[cursor] end,
+    getObject = function(id) return id end}
+streamWriteString = function(_, value) wire[#wire + 1] = value end
+streamReadString = function() cursor = cursor + 1; return wire[cursor] end
+hose:onWriteStream(0, {})
+assert(#wire == 2 and wire[1] == vehicle and wire[2] == "motorOil")
+local remote = setmetatable({components = {}, raiseActive = function() end}, {__index = M})
+remote:onLoad()
+remote:onReadStream(0, {})
+assert(cursor == #wire and remote[specName].key == "motorOil")
+remote[specName].equipPending = false
+remote.getCarryingPlayer = function() end
+remote:onUpdate(0)
+assert(M.getTool(vehicle, "motorOil") ~= nil, "late join resolves vehicle identity")
+remote:onDelete()
+
+assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+running = true
+ADS_FieldDrain.updateServer(200)
+assert(stock == retained and not active, "engine start stops draining before consumption")
+running = false
+assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
+assert(M.getTool(vehicle, "motorOil") == nil and player.held == nil)
+
+assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+allowed = false
+local refused = completeLoad()
+assert(refused.isDeleted and not refused.registered, "async completion rechecks access")
+allowed = true
+assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+hose = completeLoad()
+receiver = false
+assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS)
+ADS_FieldDrain.updateServer(1000)
+assert(spills > 0, "uncaught fluid uses the existing spill path")
+player.held = nil
+hose:onUpdate(200)
+assert(hose.isDeleted and not active, "switching tools closes and returns a captive hose")
+
+-- R is routed through the existing player interaction. A held key sends one
+-- return request while waiting for a multiplayer response.
+assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+hose = completeLoad()
+assert(M.getReturnBlockKey(hose, player) == nil)
+local send = ADS_DrainHoseEvent.send
+local requests = 0
+ADS_DrainHoseEvent.send = function(target, key, action)
+    assert(target == vehicle and key == "motorOil" and action == "return")
+    requests = requests + 1
+end
+assert(M.handleReturnInput(player, 0) and requests == 0)
+assert(M.handleReturnInput(player, 1))
+assert(M.handleReturnInput(player, 1) and requests == 1)
+ADS_DrainHoseEvent.send = send
+assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
+
+-- Canister sounds are loaded for the hose, loop only during its real field
+-- flow and stop both on closure and on return.
+local sounds, loadedSamples, releasedSamples = {}, 0, 0
+ADS_Audio = {
+    loadToolSamples = function(tool)
+        assert(tool.adsAudioToolKind == "canister")
+        loadedSamples = loadedSamples + 1
+    end,
+    releaseToolSamples = function() releasedSamples = releasedSamples + 1 end,
+    updateLoop = function(_, id, state) sounds[id] = state.active end
+}
+ADS_Cables = {KIND = {HOSE = "hose"}, createCable = function() return {} end, deleteCable = function() end}
+setTranslation = function(node, x, y, z)
+    if node == modelNodes.drainHoseEnd then modelPosition = {x, y, z} end
+end
+setDirection = function(_, x, y, z, ux, uy, uz)
+    modelDirection, modelUp = {x, y, z}, {ux, uy, uz}
+end
+setRotation, setVisibility = function() end, function() end
+assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+hose = completeLoad(true)
+assert(loadedSamples == 1)
+hose:onUpdate(1)
+local restingY = modelPosition[2]
+assert(modelDirection[3] < 0, "the capped end points forward")
+local distance = (-1.5 - modelPosition[3]) / modelDirection[3]
+assert(math.abs(modelPosition[1] + modelDirection[1] * distance) < 1e-8
+    and math.abs(modelPosition[2] + modelDirection[2] * distance - 1.6) < 1e-8,
+    "the model axis points from its grip toward the crosshair ray")
+assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS / 2)
+local halfwayY = modelPosition[2]
+assert(halfwayY > restingY and halfwayY < restingY + ADS_Config.SERVICE_POINTS.DRAIN_HOSE.POUR_LIFT_METERS,
+    "the pouring grip rises smoothly")
+hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS / 2)
+assert(math.abs(modelPosition[2] - restingY - ADS_Config.SERVICE_POINTS.DRAIN_HOSE.POUR_LIFT_METERS) < 1e-8)
+local ox, oy, oz = M.getOutletPosition(vehicle, "motorOil")
+local fx, fy, fz = unpack(modelDirection)
+local ux, uy, uz = unpack(modelUp)
+local sx, sy, sz = uy*fz-uz*fy, uz*fx-ux*fz, ux*fy-uy*fx
+assert(math.abs(ox - modelPosition[1] - sx*0.001 - fx*0.083) < 1e-8
+    and math.abs(oy - modelPosition[2] - sy*0.001 - fy*0.083) < 1e-8
+    and math.abs(oz - modelPosition[3] - sz*0.001 - fz*0.083) < 1e-8,
+    "server collection matches the raised model outlet")
+assert(sounds["tool.canister.pourOil"] == true)
+assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS)
+assert(math.abs(modelPosition[2] - restingY) < 1e-8, "closing returns the grip to its resting height")
+assert(sounds["tool.canister.pourOil"] == false, "closing stops the pour sound")
+assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+hose:onUpdate(1)
+assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
+assert(sounds["tool.canister.pourOil"] == false and releasedSamples == 1, "return releases the sound")
+-- The pressure arc ends vertically above the point under the crosshair.
+-- Check a low pan, a raised cart and a barrel with the real shared pose.
+local aimDirection
+player.getLookRay = function() return 0, 1.6, 0, unpack(aimDirection) end
+for _, target in ipairs({{0, 0.1, -0.85}, {0.25, 0.6, -1}, {-0.2, 1, -0.7}}) do
+    local dx, dy, dz = target[1], target[2] - 1.6, target[3]
+    local distance = math.sqrt(dx*dx + dy*dy + dz*dz)
+    aimDirection = {dx/distance, dy/distance, dz/distance}
+    -- raycast callback supplies the hit distance after its coordinates.
+    raycastAll = function(x, y, z, vx, vy, vz, maximum, callback, probe)
+        if maximum == ADS_Config.SERVICE_POINTS.DRAIN_HOSE.AIM_MAX_DISTANCE then
+            probe[callback](probe, 10, target[1], target[2], target[3], distance)
+        end
+    end
+    assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+    hose = completeLoad(true)
+    hose:onUpdate(1)
+    assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+    hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS)
+    local x, y, z, vx, vy, vz = M.getOutletPosition(vehicle, "motorOil")
+    local pose = ADS_Config.SERVICE_POINTS.DRAIN_HOSE
+    local travel = pose.EXIT_SPEED * pose.ARC_TIME
+    local gravityDrop = 0.5 * ADS_Config.HAND_TOOLS.POUR_STREAM.GRAVITY * pose.ARC_TIME^2
+    assert(math.abs(x + vx*travel - target[1]) < 1e-8
+        and math.abs(z + vz*travel - target[3]) < 1e-8
+        and math.abs(y + vy*travel - gravityDrop - target[2] - pose.POUR_CLEARANCE_METERS) < 1e-8,
+        "the pressure arc and final fall align with the aimed container")
+    assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
+end
+
+print("Drain hose lifecycle, collection, R return and canister audio passed")
+

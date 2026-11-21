@@ -263,7 +263,7 @@ tick()
 assert(menuSounds["ui.radial.open"] == opened, "an expanded inspection wheel does not replay open")
 assert(menuSounds["ui.radial.select"] == nil, "clicking the neutral hub has no selection sound")
 local wheelLabels = {"ads_inspection_automatic", "ads_inspection_manual", "ads_inspection_call_mobile_service",
-    "ads_service_interval_button", "ads_parts_button", "ads_service_points_dismantle_parts"}
+    "ads_vs_radial", "ads_parts_button", "ads_service_points_dismantle_parts"}
 local function aimAtChoice(index, count)
     local angle = (index - 1) * 2 * math.pi / count
     aimX, aimY = 0.5 + math.sin(angle) * 0.092 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.092
@@ -363,13 +363,14 @@ g_time = inspectionStarted + 999
 ADS_ServicePointHud.update(player, nil, true)
 rendered, texts, bars = {}, {}, {}
 ADS_ServicePointHud.draw()
-assert(not texts.ads_inspection_status_oil_darkened and #bars == 0,
+assert(not texts.ads_inspection_status_oil_darkened and not texts.MIN and not texts.MAX,
     "condition and level remain hidden before the one-second check completes")
 g_time = inspectionStarted + 1000
 ADS_ServicePointHud.update(player, nil, true)
-rendered = {}
+rendered, texts, bars = {}, {}, {}
 ADS_ServicePointHud.draw()
-assert(#bars == 0, "a result starts with the title plaque before the card fades in")
+assert(not texts.ads_inspection_status_oil_darkened and not texts.MIN and not texts.MAX,
+    "a result starts with the title plaque before the card fades in")
 g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS / 2
 ADS_ServicePointHud.update(player, nil, true)
 rendered, texts, bars = {}, {}, {}
@@ -470,7 +471,8 @@ g_time = g_time + 1000
 ADS_ServicePointHud.update(player, nil, true)
 texts, bars = {}, {}
 ADS_ServicePointHud.draw()
-assert(not texts.ads_inspection_status_oil_darkened and #bars == 0, "an engine start clears the manual results")
+assert(not texts.ads_inspection_status_oil_darkened and widestOf({0.095, 0.090, 0.072}) == nil,
+    "an engine start clears the manual results")
 vehicle.getIsMotorStarted = nil
 -- With the cache off, looking away cancels a partial check without revealing stale values.
 ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = false
@@ -484,7 +486,7 @@ project = fluidProjection
 ADS_ServicePointHud.update(player, nil, true)
 texts, bars = {}, {}
 ADS_ServicePointHud.draw()
-assert(not texts.ads_inspection_status_oil_darkened and #bars == 0,
+assert(not texts.ads_inspection_status_oil_darkened and widestOf({0.095, 0.090, 0.072}) == nil,
     "looking away cancels a partial check without revealing stale condition or level")
 ADS_ServicePointHud.startAction(player)
 g_time = g_time + 1000
@@ -545,13 +547,17 @@ ADS_ServicePointHud.update(player, nil, true)
 assert(not findingProjected, "a repaired fault removes its finding point")
 vehicle.getActiveBreakdowns, vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities = nil, nil
 ADS_VehiclePerformance, ADS_Components = nil, nil
--- A battery uses the same header with no scale or replacement metadata.
+-- A battery uses the same header with size/quality badges and replacement hours, without a scale.
 local batteryOffset = {0.5, 1, 0}
 local getInspectionPointOffset = ADS_ServicePoints.getInspectionPointOffset
 ADS_ServicePoints.getInspectionPointOffset = function(target, key)
     if target == vehicle and key == "battery" then return batteryOffset, batteryOffset end
     return getInspectionPointOffset(target, key)
 end
+local prevProfile = ADS_VehicleProfile
+local prevGetConsumableGrade = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getConsumableGrade or nil
+ADS_VehicleProfile = ADS_VehicleProfile or {}
+ADS_VehicleProfile.getConsumableGrade = function(_, key) return key == "battery" and "M" or nil end
 ADS_Consumables.getVisualConditionKey = function() return "ads_inspection_status_serviceable" end
 vehicle.spec_AdvancedDamageSystem.consumables.battery = {tier = "premium", lastReplacementOperatingHours = 100}
 project = function(x, _, z)
@@ -571,14 +577,19 @@ local batteryTitle = texts.ads_inspection_section_battery
 local batteryStatus = texts.ads_inspection_status_serviceable
 assert(batteryTitle and batteryStatus and batteryTitle.x == batteryStatus.x,
     "the battery card places the title and status on the same left edge")
-assert(not texts.MIN and not texts.MAX and not texts.PREMIUM and not texts["12.5 ads_ws_hours_unit"],
-    "the battery card has only icon, title and condition")
+assert(not texts.MIN and not texts.MAX, "the battery card has no dipstick scale")
+assert(texts.M and texts.PREMIUM and texts["12.5 ads_ws_hours_unit"],
+    "the battery card shows its size grade, quality tier and hours since replacement")
 local divider = false
 for _, shape in ipairs(bars) do
     if shape.width <= 2 / 1920 and shape.x < batteryStatus.x and shape.y < batteryStatus.y
         and shape.y + shape.height > batteryTitle.y then divider = true end
 end
 assert(divider, "the divider stands to the left of both header rows and spans them")
+if prevProfile ~= nil then
+    prevProfile.getConsumableGrade = prevGetConsumableGrade
+end
+ADS_VehicleProfile = prevProfile
 ADS_ServicePoints.getInspectionPointOffset = getInspectionPointOffset
 -- In manual mode the centre marker is a back button, not the wheel; it returns to the wheel.
 project = function(x, _, z)
@@ -905,5 +916,74 @@ do
     updateWrench()
     assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_drive",
         "leaving the wheel allows the adjacent zone to take focus")
+end
+
+-- The held drain hose keeps its own pickup marker as a return target, even
+-- with bare-hand markers disabled. Its click returns instead of opening it.
+do
+    local hose = {}
+    local spec = {vehicle = vehicle, key = "motorOil"}
+    local returned = 0
+    function hose:getCarryingPlayer() return player end
+    ADS_DrainHose = {
+        getSpec = function(tool) return tool == hose and spec or nil end,
+        hasHoses = function(target) return target == vehicle end,
+        getOffset = function(_, key) if key == "motorOil" then return {0, 1, 0} end end,
+        getReturnBlockKey = function() end,
+        handleReturnInput = function(owner, value)
+            if owner:getHeldHandTool() ~= hose then return false end
+            if value > 0 then returned = returned + 1 end
+            return true
+        end
+    }
+    ADS_DrainHoseEvent = {send = function(target, key, action)
+        assert(target == vehicle and key == "motorOil" and action == "return")
+        returned = returned + 1
+    end}
+    ADS_ServicePoints.canAccess = function() return true end
+    ADS_Config.HUD.SHOW_SERVICE_POINTS = false
+    ADS_Canisters.isCanisterHandTool = function() return false end
+    player.currentHandTool = hose
+    playerX, playerY, playerZ, headY = 0, 0.8, 1, 1.6
+    aimed = true
+    project = function() return 0.5, 0.5 end
+    ADS_ServicePointHud.clear()
+    for i = 1, 3 do
+        g_time = g_time + 200
+        ADS_ServicePointHud.update(player, hose, true)
+    end
+    local target, block, label = ADS_ServicePointHud.getFocus()
+    assert(target == vehicle and block == nil and label == "ads_drain_hose_return",
+        "the held hose shows its return marker")
+    rendered = {}
+    ADS_ServicePointHud.draw()
+    local outlineColors = {}
+    for _, draw in ipairs(rendered) do
+        if draw.path:find("servicePointMarker.dds", 1, true) then
+            outlineColors[#outlineColors + 1] = draw.color
+        end
+    end
+    g_time = g_time + ADS_Config.SERVICE_POINTS.OUTLINE_PULSE_PERIOD_MS / 2
+    rendered = {}
+    ADS_ServicePointHud.draw()
+    local changed = false
+    local index = 0
+    for _, draw in ipairs(rendered) do
+        if draw.path:find("servicePointMarker.dds", 1, true) then
+            index = index + 1
+            local previous = outlineColors[index]
+            if previous ~= nil and (draw.color[1] ~= previous[1] or draw.color[2] ~= previous[2]
+                or draw.color[3] ~= previous[3]) then changed = true end
+        end
+    end
+    assert(changed, "hose mode uses the shared pulsing marker accent")
+    assert(ADS_ServicePointHud.handleDrainHoseClick(hose) and returned == 1,
+        "the primary click on that marker returns the matching hose")
+    g_time = g_time + 100
+    PlayerInputComponent.update(input, 100)
+    assert(events.inspection.active, "the existing R action stays active with the hose held")
+    events.inspection.callback(1, inspectionBinding)
+    assert(returned == 2, "R reaches the hose return action")
+    ADS_ServicePointHud.clear()
 end
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

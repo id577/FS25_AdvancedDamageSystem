@@ -33,7 +33,7 @@ end
 
 local function canMeasure(target, player)
     if player == nil or player.isDeleted or target == nil or target.isDeleted or target.rootNode == nil or target.rootNode == 0
-        or not ADS_Electrical.isValidMobileChargerTarget(target) then
+        or not ADS_Electrical.isValidBatteryTesterTarget(target) then
         return false
     end
     local access = g_currentMission.accessHandler

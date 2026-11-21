@@ -40,6 +40,13 @@ ADS_Consumables = {markDirty = marks.markDirty, updateMaintenanceCondition = fun
 end}
 ADS_Warranty = {getRecord = function() return {initialized = true} end, refresh = function() end}
 ADS_Leasing = {refreshService = function() end}
+ADS_AIWorker = {updateShift = function() end}
+ADS_ParkedLeaks = {
+    updateServer = function(vehicle) vehicle.leakChecks = (vehicle.leakChecks or 0) + 1 end,
+    registerSavegameSchema = function() end,
+    saveState = function() end,
+    loadState = function() end
+}
 
 local function makeVehicle(id)
     local vehicle = {uniqueId = id, isServer = true, motorState = MotorState.OFF,
@@ -94,11 +101,13 @@ local vehicle = makeVehicle(1)
 park(vehicle)
 equal(AdvancedDamageSystem.getSimulationUpdateMode(vehicle), "inactive", "debug reports actual slow mode")
 local before = #vehicle.calls
+local leakChecks = vehicle.leakChecks
 for _ = 1, 7 do tick(vehicle, 250) end
 equal(#vehicle.calls, before, "parked simulation waits while samples continue")
 tick(vehicle, 250)
 equal(#vehicle.calls, before + 1, "one passive step per slow interval")
 equal(vehicle.calls[#vehicle.calls].dt, 2000, "all parked time passed to formulas")
+equal(vehicle.leakChecks, leakChecks + 1, "external leaks use the parked simulation step")
 equal(vehicle.hours, 0, "parking never advances operating time")
 
 -- A normal hook settles all time up to the action, including a partial sample.
@@ -305,7 +314,7 @@ getWorldTranslation, worldDirectionToLocal = savedTranslation, savedDirection
 -- Mode is the sole persisted scheduler value; timestamps never survive a load.
 local moduleNames = {"ADS_VehicleState", "ADS_VehiclePerformance", "ADS_Thermal", "ADS_Electrical",
     "ADS_Consumables", "ADS_Components", "ADS_Factors", "ADS_Maintenance", "ADS_AIWorker",
-    "ADS_VehicleProfile", "ADS_UsedVehicles", "ADS_Utils"}
+    "ADS_VehicleProfile", "ADS_UsedVehicles", "ADS_VehicleToolBox", "ADS_Utils"}
 local savedModules = {}
 local function noop() end
 for _, name in ipairs(moduleNames) do
@@ -632,6 +641,8 @@ assert(title.x + getTextWidth(title.size, title.value) <= badge.x - 0.01 + 1e-10
 
 -- Exercise the actual distributed main traversal with 291 mixed vehicles.
 ADS_Canisters = {updateFillTypeWarning = function() end}
+ADS_Cables = {update = noop}
+ADS_VehicleToolBox = {update = noop}
 ADS_Compat = {tryInstallAll = function() end}
 ADS_WorkshopState = nil
 ADS_Main = {vehicles = {}, numVehicles = 291, updateAlphaTimer = 0,

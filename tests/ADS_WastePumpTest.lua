@@ -394,4 +394,32 @@ pump.requestPumpStart(oilHose)
 assert(oilSpec.isPouring)
 pump.updatePumpServer(oilHose, cfg.PUMP_STEP_MS)
 assert(skid.units[6].fillType == fluids and skid.units[6].liters == 40, "the lower cassette can also take coolant")
+
+-- A vehicle drain hose feeds the physically hit drum, using the shared waste
+-- conversion rules. A closer obstacle or a foreign farm blocks interception.
+do
+    pallet.units[1] = {capacity = 200, liters = 0, fillType = FillType.UNKNOWN}
+    pallet.units[2] = {capacity = 200, liters = 0, fillType = FillType.UNKNOWN}
+    g_currentMission.getNodeObject = function(_, node) return node == pallet.rootNode and pallet or nil end
+    local blocked = false
+    function raycastAll(x, y, z, dx, dy, dz, reach, callback, context)
+        assert(dx == 0 and dy == -1 and dz == 0, "hose intake follows gravity")
+        context[callback](context, pallet.rootNode, second.x, second.y, 0, 0.4, 0, 1, 0, 0, second)
+        if blocked then context[callback](context, {}, 0, 1, 0, 0.2) end
+    end
+    local target, drop, index = pump.findWasteStreamReceiver(1.3, 1.2, 0, 2, player)
+    assert(target == pallet and drop == 0.4 and index == 2, "the hose selects the second drum")
+    assert(pump.collectStreamServer(target, "motorOil", 10, index) == 10)
+    assert(pump.collectStreamServer(target, "coolant", 5, index) == 5)
+    assert(pallet.units[1].liters == 0 and pallet.units[2].liters == 15 and pallet.units[2].fillType == fluids,
+        "mixing applies only to the physically filled drum")
+    pallet.getFillUnitSupportsToolTypeAndFillType = function(_, _, _, fill) return fill == oil end
+    assert(pump.collectStreamServer(pallet, "coolant", 5, 1) == 0,
+        "an oil-only drum rejects coolant")
+    blocked = true
+    assert(pump.findWasteStreamReceiver(1.3, 1.2, 0, 2, player) == nil, "obstacles stop the gravity stream")
+    blocked, pallet.forbidden = false, true
+    assert(pump.findWasteStreamReceiver(1.3, 1.2, 0, 2, player) == nil, "drum access is checked on the server")
+end
+
 print("ADS_WastePumpTest: PASS")

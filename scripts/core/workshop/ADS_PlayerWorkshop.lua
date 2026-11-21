@@ -1757,12 +1757,25 @@ function M.onSessionState(vehicle, active, reason)
     end
 end
 
+local function capitalizeFirst(text)
+    if type(text) ~= "string" or text == "" then
+        return text
+    end
+    if utf8Substr ~= nil and utf8Strlen ~= nil and utf8ToUpper ~= nil then
+        local length = utf8Strlen(text)
+        if length > 0 then
+            return utf8ToUpper(utf8Substr(text, 0, 1)) .. utf8Substr(text, 1, length - 1)
+        end
+    end
+    return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
+end
+
 local function getProcedureTitle(procedure)
     local helpers = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.helpers or nil
     if helpers ~= nil and helpers.getProcedureOperationText ~= nil then
-        return helpers.getProcedureOperationText(procedure)
+        return capitalizeFirst(helpers.getProcedureOperationText(procedure))
     end
-    return tostring(procedure.targetId or procedure.type or "")
+    return capitalizeFirst(tostring(procedure.targetId or procedure.type or ""))
 end
 
 local function isGuiOpen()
@@ -1823,10 +1836,8 @@ function M.updateClient(dt)
     if procedure ~= nil and ADS_Hud ~= nil then
         local duration = math.max(tonumber(procedure.duration) or 0, 1)
         local remaining = math.max(tonumber(procedure.remainingTime) or duration, 0)
-        local index = #(order.completedProcedures or {}) + 1
-        local total = index - 1 + #order.procedures
         ADS_Hud.setHandActivity(
-            string.format(g_i18n:getText("ads_self_repair_working"), getProcedureTitle(procedure), index, total),
+            getProcedureTitle(procedure),
             math.min(math.max(1 - remaining / duration, 0), 1),
             WORK_ICON
         )

@@ -133,12 +133,12 @@
         <handToolHolder>
             <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
             <holder type="ADSAIRGUN" node="skidHolderAirGun"/>
-            <spawnedHandToolFilename>objects/airCompressor/compressorAirBlower.xml</spawnedHandToolFilename>
+            <spawnedHandToolFilename>objects/airCompressor/compressorAirBlowerSkid.xml</spawnedHandToolFilename>
         </handToolHolder>
         <handToolHolder>
             <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
             <holder type="ADSCHARGERCABLES" node="skidHolderCables"/>
-            <spawnedHandToolFilename>objects/mobileCharger/chargerJumperCables.xml</spawnedHandToolFilename>
+            <spawnedHandToolFilename>objects/mobileCharger/chargerJumperCablesSkid.xml</spawnedHandToolFilename>
         </handToolHolder>
         <handToolHolder>
             <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>

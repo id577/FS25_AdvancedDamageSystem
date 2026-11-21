@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Duración de La Inspección"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Establece cuánto tarda una inspección de campo previa al turno, en segundos reales."/>
         <text name="ads_preShiftInspectionCache_label" text="Caché de Inspección Previa al Turno"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Tras completar una inspección previa al turno, repetirla en el mismo vehículo tarda solo 1 segundo. La caché se restablece al arrancar el motor o después de 5 minutos."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Tras completar una inspección previa al turno, repetirla en el mismo vehículo tarda solo 1 segundo. La caché se restablece al arrancar el motor o después de 15 minutos."/>
         <text name="ads_ws_header_title" text="Taller"/>
         <text name="ads_settings_section_gameplay" text="Jugabilidad"/>
         <text name="ads_exhaustSmoke_label" text="Efectos de humo"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Recoger los fluidos drenados"/>
         <text name="ads_usedFluids_tooltip" text="Controla la recogida automática de residuos al drenar desde el menú y durante el mantenimiento."/>
         <text name="ads_puddleFadeSpeed_label" text="Desaparición de manchas de fluidos"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez con la que desaparecen las manchas de aceite y refrigerante del suelo. La duración normal depende de la superficie y corre en tiempo de juego: en hormigón y asfalto el aceite dura días, en grava y hierba horas, un campo labrado lo absorbe en una hora. El refrigerante se seca antes. La última opción elimina las manchas en unos 10 segundos."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez con la que desaparecen las manchas de aceite y refrigerante del suelo. La duración normal depende de la superficie y corre en tiempo de juego: en hormigón y asfalto el aceite dura días, en grava y hierba horas, un campo labrado lo absorbe en una hora. El refrigerante se seca antes. La última opción elimina las manchas en unos 10 segundos. Una hidrolimpiadora elimina una mancha en unos seis segundos."/>
         <text name="ads_puddleFadeSpeed_instant" text="Casi instantáneo"/>
         <text name="ads_manualDrain_label" text="Drenaje manual de fluidos"/>
         <text name="ads_manualDrain_tooltip" text="Drena por los tapones y reutiliza los bidones comprados tras la entrega. Si se desactiva, se puede drenar desde el menú y el concesionario se lleva los bidones comprados."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Fecha de la última inspección"/>
         <text name="ads_ws_state_outdated" text="desactualizado"/>
         <text name="ads_service_interval_button" text="Intervalo de servicio"/>
+        <text name="ads_battery_terminals_disconnect" text="Desconectar los bornes de la batería"/>
+        <text name="ads_battery_terminals_connect" text="Conectar los bornes de la batería"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Los bornes de la batería están desconectados."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Desconecta primero los cables de arranque o el cargador."/>
         <text name="ads_ws_header_status_overline" text="Estado"/>
         <text name="ads_ws_header_status_open" text="Abierto"/>
         <text name="ads_ws_header_status_closed" text="Cerrado"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Restante tras vaciar: %s"/>
         <text name="ads_drain_nothing" text="No hay nada que vaciar."/>
         <text name="ads_drain_not_applicable" text="Este vehículo no tiene ese sistema de fluidos."/>
-        <text name="ads_drain_manual_instructions" text="Coloca la bandeja bajo el tapón. Saca la carraca del maletín, apunta al tapón e inicia el drenaje. Bombea los residuos del carro a un bidón comprado. Entrega el contenido de la bandeja portátil al concesionario. Para drenar desde este menú, desactiva Drenaje manual de fluidos en los ajustes de juego."/>
+        <text name="ads_drain_manual_instructions" text="Selecciona Mangueras de vaciado en el menú radial del vehículo y coge la manguera del líquido. Apúntala a un bidón de residuos, al carro de 65 l o a la bandeja de 18 l. El botón principal abre y cierra la manguera. Usa la carraca para los líquidos con tapón de vaciado. Guarda la manguera con R o pulsando su punto de recogida."/>
         <text name="ads_service_point_drain_oil" text="Drenar el aceite del motor"/>
         <text name="ads_drain_forecast_spill" text="Se derramará en el suelo"/>
         <text name="ads_drain_forecast_no_room" text="Falta espacio en el recipiente: %s libres de %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalo de servicio"/>
         <text name="ads_tutorial_service_interval_message" text="¿Sabías que? Puedes configurar un intervalo de servicio personalizado en la inspección preoperativa o en el menú del taller. Es un contador de horas de funcionamiento: cuando vence, el salpicadero te recuerda que el vehículo toca servicio.&#10;&#10;El intervalo suele ajustarse al cambio de aceite del motor. Con tus ajustes actuales, el intervalo recomendado es de unas %s horas de funcionamiento.&#10;&#10;Importante: el contador no comprueba el estado del aceite ni de otros consumibles. Inspecciónalos por separado y adelanta el servicio cuando haga falta."/>
         <text name="ads_tutorial_self_service_title" text="Autoservicio de mantenimiento"/>
-        <text name="ads_tutorial_self_service_message" text="Por cierto, en ADS puedes mantener algunas partes de tu vehículo por tu cuenta: sustituir los consumibles aptos, rellenar fluidos y lubricar componentes. Sale más barato que ir al taller, pero lleva tu tiempo. Puedes comprar los materiales, piezas y herramientas que necesites en la tienda.&#10;&#10;Con la llave de carraca en la mano, mira un punto de mantenimiento y pulsa el botón principal de la herramienta para aflojar el tapón.&#10;&#10;Para rellenar, apunta con la garrafa o la pistola del dispensador de aceite a la boca de llenado resaltada y mantén pulsado el botón principal de la herramienta. En la inspección manual, comprueba ahí el nivel y la calidad del fluido."/>
+        <text name="ads_tutorial_self_service_message" text="Por cierto, en ADS puedes mantener algunas partes de tu vehículo por tu cuenta: sustituir los consumibles aptos, rellenar fluidos y lubricar componentes. Sale más barato que ir al taller, pero lleva tu tiempo. Puedes comprar los materiales, piezas y herramientas que necesites en la tienda.&#10;&#10;Con la llave de carraca en la mano, mira un punto de mantenimiento y pulsa el botón principal de la herramienta para aflojar el tapón.&#10;&#10;Para rellenar, apunta con la garrafa o la pistola del dispensador de aceite a la boca de llenado resaltada y mantén pulsado el botón principal de la herramienta. En la inspección manual, comprueba ahí el nivel y la calidad del fluido.&#10;&#10;Selecciona Mangueras de vaciado en el menú radial del vehículo y coge la manguera del líquido. Apúntala a un bidón de residuos, al carro de 65 l o a la bandeja de 18 l. El botón principal abre y cierra la manguera. Usa la carraca para los líquidos con tapón de vaciado. Guarda la manguera con R o pulsando su punto de recogida."/>
         <text name="ads_tutorial_grease_selection_title" text="¿Qué grasa elegir?"/>
         <text name="ads_tutorial_grease_selection_message" text="¿Sabía que cada grasa de ADS tiene su propia función?&#10;&#10;Universal — sirve para todo, cómoda para tareas variadas.&#10;Alta presión (MoS2) — para cargas y humedad: pivotes de dirección, eje delantero, brazos de la cargadora y enganches. Menos adecuada para el uso a alta velocidad.&#10;Rodamientos — para piezas en rotación rápida: unidades de trabajo de las cosechadoras y juntas de la TDF. Menos adecuada para impactos.&#10;&#10;Una grasa inadecuada se consume más rápido que la universal. Para reemplazarla, siga bombeando en el punto ya saturado: la grasa nueva expulsará la antigua."/>
         <text name="ads_tutorial_part_tiers_title" text="¿En qué se diferencian los repuestos?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Patinaje de ruedas"/>
         <text name="ads_tutorial_wheel_slip_message" text="Parece que tus ruedas están patinando mucho. Puede que incluso estés atascado ahora mismo y no tengas ganas de consejos, pero tenlo en cuenta: el patinaje de ruedas es uno de los factores más destructivos para la transmisión y acercará bastante tu próxima visita al taller."/>
         <text name="ads_tutorial_battery_low_title" text="Batería débil"/>
-        <text name="ads_tutorial_battery_low_message" text="Parece que la batería de tu máquina está casi descargada. Esto puede deberse a un largo periodo parada, al frío, al desgaste de la batería o a un fallo eléctrico.&#10;&#10;Si el motor no arranca, arranca la máquina con los Cables de Arranque desde otro vehículo, usa un Arrancador auxiliar o sustituye la batería."/>
+        <text name="ads_tutorial_battery_low_message" text="Parece que la batería de tu máquina está casi descargada. Esto puede deberse a un largo periodo parada, al frío, al desgaste de la batería o a un fallo eléctrico.&#10;&#10;Si el motor no arranca, arranca la máquina con los Cables de Arranque desde otro vehículo, usa un Arrancador auxiliar o sustituye la batería.&#10;&#10;Si vas a dejar la máquina parada mucho tiempo, desconecta los bornes en el submenú radial de configuración del vehículo para evitar que se descargue la batería. Conéctalos antes de arrancar."/>
         <text name="ads_tutorial_throttle_control_title" text="Control del acelerador"/>
         <text name="ads_tutorial_throttle_control_message" text="Si juegas con teclado, puedes limitar el acelerador para reducir el esfuerzo del motor durante las aceleraciones intensas. De forma predeterminada, mantén Alt izquierdo y usa la rueda del ratón para establecer el límite deseado, sin pulsar W. Puedes ajustarlo estando parado, conduciendo o con el control de crucero activado. El nuevo límite se aplica inmediatamente a W y al control de crucero, que permanece activado. Para acelerar temporalmente a fondo al conducir manualmente, mantén W + Ctrl."/>
 
@@ -2827,6 +2831,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Capacidad de refrigerante"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Tamaño del filtro de aire"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="El radiador necesita soplado"/>
+        <text name="ads_drain_hoses" text="Mangueras de vaciado"/>
+        <text name="ads_drain_hose_name" text="Manguera de vaciado del vehículo"/>
+        <text name="ads_drain_hose_toggle" text="Abrir / cerrar la manguera"/>
+        <text name="ads_drain_hose_return" text="Guardar la manguera"/>
+        <text name="ads_drain_hose_take" text="Coger la manguera"/>
     </texts>
 </l10n>
 

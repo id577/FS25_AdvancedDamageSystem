@@ -723,7 +723,7 @@ function ADS_Hud:tryPlayIndicatorActivationSound(indicatorId, runtimeState, seve
     return true
 end
 
-function ADS_Hud:syncIndicatorActivation(indicatorId, shouldLight, targetColor)
+function ADS_Hud:syncIndicatorActivation(indicatorId, shouldLight, targetColor, breakdownSoundSeverity)
     local runtimeState = self:getIndicatorRuntimeState(indicatorId)
     local colors = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.COLORS or nil
     local severity = 0
@@ -742,30 +742,33 @@ function ADS_Hud:syncIndicatorActivation(indicatorId, shouldLight, targetColor)
     local turnedOff = not shouldLight and wasLit
     local escalatedToCritical = shouldLight and previousSeverity == 1 and severity == 2
 
-    if turnedOn then
-        runtimeState.isLit = true
-        runtimeState.severity = severity
+    runtimeState.isLit = shouldLight
+    runtimeState.severity = severity
+    local isBattery = indicatorId == self.indicators.battery.name
+    if turnedOn or escalatedToCritical then
         if severity > 0 then
             self:startIndicatorBlink(indicatorId)
         end
-        self:tryPlayIndicatorActivationSound(indicatorId, runtimeState, severity)
-    elseif escalatedToCritical then
-        runtimeState.isLit = true
-        runtimeState.severity = severity
-        if severity > 0 then
-            self:startIndicatorBlink(indicatorId)
+        if not isBattery then
+            self:tryPlayIndicatorActivationSound(indicatorId, runtimeState, severity)
         end
-        self:tryPlayIndicatorActivationSound(indicatorId, runtimeState, severity)
     elseif turnedOff then
-        runtimeState.isLit = false
-        runtimeState.severity = 0
-        runtimeState.soundPlayedForCurrentActivation = false
-        runtimeState.lastSoundSeverity = 0
         runtimeState.blinkActive = false
         runtimeState.blinkStartTime = 0
-    else
-        runtimeState.isLit = shouldLight
-        runtimeState.severity = severity
+        if not isBattery then
+            runtimeState.soundPlayedForCurrentActivation = false
+            runtimeState.lastSoundSeverity = 0
+        end
+    end
+
+    if isBattery then
+        -- A charging dropout can turn the lamp off and on throughout the same fault.
+        if breakdownSoundSeverity == nil then
+            runtimeState.soundPlayedForCurrentActivation = false
+            runtimeState.lastSoundSeverity = 0
+        elseif shouldLight and breakdownSoundSeverity > runtimeState.lastSoundSeverity then
+            self:tryPlayIndicatorActivationSound(indicatorId, runtimeState, breakdownSoundSeverity)
+        end
     end
 end
 
@@ -2662,7 +2665,9 @@ function ADS_Hud:drawDashboard()
             and targetColor ~= colors.DEFAULT
             and targetColor ~= colors.COOL
         local shouldActivateIndicator = isIndicatorVisible and isAudibleIndicator
-        self:syncIndicatorActivation(hudIndicatorId, shouldActivateIndicator, targetColor)
+        local activeData = activeIndicators[hudIndicatorId]
+        self:syncIndicatorActivation(hudIndicatorId, shouldActivateIndicator, targetColor,
+            activeData and activeData.breakdownSoundSeverity)
 
         local displayColor = self:applyIndicatorBlink(hudIndicatorId, targetColor)
         local isBlinkOff = displayColor == colors.DEFAULT and targetColor ~= colors.DEFAULT

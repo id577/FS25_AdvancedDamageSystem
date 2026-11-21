@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Inspectieduur"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Bepaalt hoe lang een inspectie vóór de dienst duurt, in echte seconden."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache Inspectie Vóór Dienst"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Na een voltooide inspectie vóór de dienst duurt een herhaling op hetzelfde voertuig slechts 1 seconde. De cache wordt gewist wanneer de motor wordt gestart of na 5 minuten."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Na een voltooide inspectie vóór de dienst duurt een herhaling op hetzelfde voertuig slechts 1 seconde. De cache wordt gewist wanneer de motor wordt gestart of na 15 minuten."/>
         <text name="ads_ws_header_title" text="Werkplaats"/>
         <text name="ads_settings_section_gameplay" text="Gameplay"/>
         <text name="ads_exhaustSmoke_label" text="Rookeffecten"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Afgetapte vloeistoffen opvangen"/>
         <text name="ads_usedFluids_tooltip" text="Bepaalt of afval automatisch wordt opgevangen bij aftappen via het menu en bij onderhoud."/>
         <text name="ads_puddleFadeSpeed_label" text="Verdwijnen van vloeistofvlekken"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Hoe snel olie- en koelvloeistofvlekken op de grond verdwijnen. De normale duur hangt af van de ondergrond en loopt in speltijd: op beton en asfalt blijft olie dagen liggen, op grind en gras uren, een bewerkt veld neemt het binnen een uur op. Koelvloeistof droogt sneller. De laatste optie verwijdert vlekken in ongeveer 10 seconden."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Hoe snel olie- en koelvloeistofvlekken op de grond verdwijnen. De normale duur hangt af van de ondergrond en loopt in speltijd: op beton en asfalt blijft olie dagen liggen, op grind en gras uren, een bewerkt veld neemt het binnen een uur op. Koelvloeistof droogt sneller. De laatste optie verwijdert vlekken in ongeveer 10 seconden. Een hogedrukreiniger verwijdert een vlek in ongeveer zes seconden."/>
         <text name="ads_puddleFadeSpeed_instant" text="Bijna direct"/>
         <text name="ads_manualDrain_label" text="Vloeistoffen handmatig aftappen"/>
         <text name="ads_manualDrain_tooltip" text="Tap af via de pluggen en hergebruik gekochte vaten na inlevering. Uitgeschakeld kun je via het menu aftappen en neemt de dealer de gekochte vaten mee."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Datum laatste inspectie"/>
         <text name="ads_ws_state_outdated" text="verouderd"/>
         <text name="ads_service_interval_button" text="Onderhoudsinterval"/>
+        <text name="ads_battery_terminals_disconnect" text="Accuklemmen loskoppelen"/>
+        <text name="ads_battery_terminals_connect" text="Accuklemmen aansluiten"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="De accuklemmen zijn losgekoppeld."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Koppel eerst de startkabels of de lader los."/>
         <text name="ads_ws_header_status_overline" text="Status"/>
         <text name="ads_ws_header_status_open" text="Open"/>
         <text name="ads_ws_header_status_closed" text="Gesloten"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Resterend na aftappen: %s"/>
         <text name="ads_drain_nothing" text="Er is niets om af te tappen."/>
         <text name="ads_drain_not_applicable" text="Dit voertuig heeft zo'n vloeistofsysteem niet."/>
-        <text name="ads_drain_manual_instructions" text="Zet de opvangbak onder de aftapplug. Pak de ratel uit de koffer, richt op de plug en start het aftappen. Pomp de vloeistof uit de wagen in een gekocht vat. Lever de inhoud van de draagbare opvangbak in bij de dealer. Schakel Vloeistoffen handmatig aftappen uit in de spelinstellingen om via dit menu af te tappen."/>
+        <text name="ads_drain_manual_instructions" text="Kies Aftapslangen in het radiale voertuigmenu en pak de slang voor de vloeistof. Richt deze in een afvalvat, de aftapwagen van 65 l of de bak van 18 l. De primaire knop opent en sluit de slang. Gebruik de ratel voor vloeistoffen met een aftapplug. Leg de slang terug met R of door op het opnamepunt te klikken."/>
         <text name="ads_service_point_drain_oil" text="Motorolie aftappen"/>
         <text name="ads_drain_forecast_spill" text="Loopt op de grond"/>
         <text name="ads_drain_forecast_no_room" text="Te weinig ruimte in de opvangbak: %s vrij van %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Onderhoudsinterval"/>
         <text name="ads_tutorial_service_interval_message" text="Wist je dat? Je kunt een eigen onderhoudsinterval instellen in de inspectie vóór gebruik of in het werkplaatsmenu. Het is een teller van bedrijfsuren: wanneer die afloopt, herinnert het dashboard je eraan dat het voertuig onderhoud nodig heeft.&#10;&#10;Het interval wordt meestal afgestemd op het olieverversingsschema van de motor. Met je huidige instellingen is het aanbevolen interval ongeveer %s bedrijfsuren.&#10;&#10;Belangrijk: de teller controleert de staat van de olie of andere verbruiksmiddelen niet. Inspecteer ze apart en onderhoud het voertuig eerder als dat nodig is."/>
         <text name="ads_tutorial_self_service_title" text="Zelf onderhoud doen"/>
-        <text name="ads_tutorial_self_service_message" text="Trouwens, in ADS kun je sommige delen van je voertuig zelf onderhouden: geschikte verbruiksmiddelen vervangen, vloeistoffen bijvullen en onderdelen smeren. Dat is goedkoper dan naar een werkplaats gaan, maar kost je tijd. De benodigde materialen, onderdelen en gereedschappen kun je in de winkel kopen.&#10;&#10;Kijk met de ratelsleutel in je hand naar een onderhoudspunt en druk op de primaire knop van het gereedschap om de plug los te draaien.&#10;&#10;Richt voor het bijvullen de jerrycan of het oliedoseerpistool op de gemarkeerde vulopening en houd de primaire gereedschapsknop ingedrukt. Controleer bij de handmatige inspectie op hetzelfde punt het peil en de kwaliteit van de vloeistof."/>
+        <text name="ads_tutorial_self_service_message" text="Trouwens, in ADS kun je sommige delen van je voertuig zelf onderhouden: geschikte verbruiksmiddelen vervangen, vloeistoffen bijvullen en onderdelen smeren. Dat is goedkoper dan naar een werkplaats gaan, maar kost je tijd. De benodigde materialen, onderdelen en gereedschappen kun je in de winkel kopen.&#10;&#10;Kijk met de ratelsleutel in je hand naar een onderhoudspunt en druk op de primaire knop van het gereedschap om de plug los te draaien.&#10;&#10;Richt voor het bijvullen de jerrycan of het oliedoseerpistool op de gemarkeerde vulopening en houd de primaire gereedschapsknop ingedrukt. Controleer bij de handmatige inspectie op hetzelfde punt het peil en de kwaliteit van de vloeistof.&#10;&#10;Kies Aftapslangen in het radiale voertuigmenu en pak de slang voor de vloeistof. Richt deze in een afvalvat, de aftapwagen van 65 l of de bak van 18 l. De primaire knop opent en sluit de slang. Gebruik de ratel voor vloeistoffen met een aftapplug. Leg de slang terug met R of door op het opnamepunt te klikken."/>
         <text name="ads_tutorial_grease_selection_title" text="Welk vet moet je kiezen?"/>
         <text name="ads_tutorial_grease_selection_message" text="Wist je dat? Elk vet in ADS heeft een eigen doel.&#10;&#10;Universeel — overal geschikt, handig voor uiteenlopende taken.&#10;Zwaar belast (MoS2) — voor belasting en natte omstandigheden: fuseepennen, de vooras, laderarmen en hefinrichtingen. Minder geschikt voor hoge snelheden.&#10;Lagervet — voor snel draaiende delen: werkeenheden van maaidorsers en aftakasgewrichten. Minder geschikt voor schokbelasting.&#10;&#10;Ongeschikt vet wordt sneller verbruikt dan universeel vet. Om het te vervangen, blijf je pompen in het volle smeerpunt: het nieuwe vet duwt het oude eruit."/>
         <text name="ads_tutorial_part_tiers_title" text="Wat is het verschil tussen reserveonderdelen?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Wielslip"/>
         <text name="ads_tutorial_wheel_slip_message" text="Het lijkt erop dat je wielen flink slippen. Misschien zit je nu zelfs vast en heb je geen zin in advies, maar onthoud dit: wielslip is een van de meest schadelijke factoren voor de hele aandrijflijn en brengt je volgende onderhoudsbeurt een stuk dichterbij."/>
         <text name="ads_tutorial_battery_low_title" text="Zwakke accu"/>
-        <text name="ads_tutorial_battery_low_message" text="Het lijkt erop dat de accu van je machine bijna leeg is. Dit kan komen door lang stilstaan, koud weer, accuslijtage of een elektrische storing.&#10;&#10;Als de motor niet start, start hem dan met Startkabels vanaf een ander voertuig, gebruik een Mobiele starthulp of vervang de accu."/>
+        <text name="ads_tutorial_battery_low_message" text="Het lijkt erop dat de accu van je machine bijna leeg is. Dit kan komen door lang stilstaan, koud weer, accuslijtage of een elektrische storing.&#10;&#10;Als de motor niet start, start hem dan met Startkabels vanaf een ander voertuig, gebruik een Mobiele starthulp of vervang de accu.&#10;&#10;Koppel bij langdurige stilstand de accuklemmen los via het radiale submenu voor voertuiginstellingen om ontlading te voorkomen. Sluit ze vóór het starten weer aan."/>
         <text name="ads_tutorial_throttle_control_title" text="Gascontrole"/>
         <text name="ads_tutorial_throttle_control_message" text="Als je met een toetsenbord speelt, kun je het gas begrenzen om de motor minder te belasten bij hard optrekken. Houd standaard de linker Alt-toets ingedrukt en stel met het muiswiel de gewenste limiet in, zonder W in te drukken. Je kunt de limiet aanpassen bij stilstand, tijdens het rijden en met ingeschakelde cruisecontrol. De nieuwe limiet geldt direct voor W en de cruisecontrol, die ingeschakeld blijft. Houd W + Ctrl ingedrukt om bij handmatig rijden tijdelijk volgas te geven."/>
 
@@ -2827,5 +2831,10 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Inhoud koelvloeistof"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Grootte luchtfilter"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="Radiateur moet worden uitgeblazen"/>
+        <text name="ads_drain_hoses" text="Aftapslangen"/>
+        <text name="ads_drain_hose_name" text="Aftapslang van voertuig"/>
+        <text name="ads_drain_hose_toggle" text="Aftapslang openen / sluiten"/>
+        <text name="ads_drain_hose_return" text="Aftapslang terugleggen"/>
+        <text name="ads_drain_hose_take" text="Aftapslang pakken"/>
     </texts>
 </l10n>

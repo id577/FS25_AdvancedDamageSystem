@@ -381,6 +381,8 @@ M.register({id = "vehicle.radiatorFan", xmlKey = "radiatorFan", scope = "vehicle
 M.register({id = "vehicle.radiatorFanPreparation", xmlKey = "radiatorFanPreparation", scope = "vehicle", useVehicleVolumeFactor = false})
 -- The machine's own compressor while the shop blow gun is connected (ADS_HandTools, vehicle air gun).
 M.register({id = "vehicle.serviceAir.compressor", xmlKey = "serviceAirCompressor", scope = "vehicle", useVehicleVolumeFactor = false})
+M.register({id = "vehicle.batteryTerminals.connect", xmlKey = "batteryTerminalsConnect", scope = "vehicle", useVehicleVolumeFactor = false})
+M.register({id = "vehicle.batteryTerminals.disconnect", xmlKey = "batteryTerminalsDisconnect", scope = "vehicle", useVehicleVolumeFactor = false})
 for _, entry in ipairs({
     {id = "tool.airBlower", xmlKey = "airBlowerTool", linkNode = 0, toolKind = "airBlower"},
     {id = "tool.airBlower.airResistance", xmlKey = "airBlowerAirResistanceTool", linkNode = 0, toolKind = "airBlower"},

@@ -6,6 +6,10 @@
 -- clock (time scale and skipped time included), saves it with the savegame and
 -- tells the clients. Each client keeps a copy, predicts the same ageing for a
 -- smooth fade and renders the stain through ADS_FieldDrain's stain helpers.
+-- A pressure washer removes opacity in real time. The server checks where
+-- the held lance hits and saves how much of the stain has been washed away.
+-- Parked leaks add to the same stains in small increments. Clients interpolate
+-- the new radius, and the ordinary save and join snapshots carry the final size.
 -- The stain a client grew under a live stream is adopted by the matching
 -- server stain (same flow serial), so a finished drain does not flicker.
 
@@ -19,6 +23,8 @@ for index, surface in ipairs(M.SURFACES) do SURFACE_INDEX[surface] = index end
 local SAVE_FILE = "ads_puddles.xml"
 local SAVE_ROOT = "adsPuddles"
 local SERVER_UPDATE_MS = 1000
+-- Upserts use positive serials for live drain streams and zero for snapshots.
+local PARKED_LEAK_SERIAL = -1
 
 local serverPuddles = {}
 local clientPuddles = {}
@@ -27,6 +33,8 @@ local awaiting = {}
 local nextId = 0
 local serverElapsed = 0
 local lastServerHours, lastClientHours
+local remoteSprays = {}
+local washElapsed, aimElapsed = 0, 0
 
 local function getConfig()
     return ADS_Config.SERVICE_POINTS.FIELD_DRAIN
@@ -133,23 +141,34 @@ local function removeServerPuddle(index)
     if puddle ~= nil then sendRemove(puddle.id) end
 end
 
---- Server: a finished drain or overflow left `liters` on the floor at x, y, z.
---- A stain of the same fluid on the same spot grows instead of stacking a new
---- one; the fresh fluid makes it younger in proportion to its share.
+function M.findServerStain(key, x, y, z)
+    local config = getConfig()
+    for _, puddle in ipairs(serverPuddles) do
+        if puddle.key == key and math.abs(puddle.y - y) < 0.3 then
+            local radius = math.max(config.PUDDLE_MERGE_METERS, 0.5 * ADS_FieldDrain.getStainRadius(puddle.liters))
+            if (puddle.x - x) ^ 2 + (puddle.z - z) ^ 2 < radius ^ 2 then return puddle end
+        end
+    end
+end
+
+--- Server: add spilled fluid to a stain on this spot. The fresh fluid makes
+--- the stain younger in proportion to its share of the combined volume.
 function M.addServer(key, x, y, z, nx, ny, nz, object, liters, flowSerial)
     local config = getConfig()
     liters = tonumber(liters) or 0
-    if x == nil or y == nil or liters < config.PUDDLE_MIN_LITERS then return nil end
-    for _, puddle in ipairs(serverPuddles) do
-        local distance = math.sqrt((puddle.x - x) ^ 2 + (puddle.z - z) ^ 2)
-        if puddle.key == key and math.abs(puddle.y - y) < 0.3
-            and distance < math.max(config.PUDDLE_MERGE_METERS, 0.5 * ADS_FieldDrain.getStainRadius(puddle.liters)) then
-            puddle.progress = puddle.progress * puddle.liters / (puddle.liters + liters)
-            puddle.liters = puddle.liters + liters
-            sendUpsert(puddle, flowSerial)
-            return puddle
-        end
+    local parkedLeak = flowSerial == PARKED_LEAK_SERIAL
+    if x == nil or y == nil or liters <= 0 or (liters < config.PUDDLE_MIN_LITERS and not parkedLeak) then return nil end
+    local puddle = M.findServerStain(key, x, y, z)
+    if puddle ~= nil then
+        local oldShare = puddle.liters / (puddle.liters + liters)
+        puddle.progress = puddle.progress * oldShare
+        puddle.washedMs = puddle.washedMs * oldShare
+        puddle.liters = puddle.liters + liters
+        if parkedLeak then puddle.leakUpdateHours = getAbsoluteHours() end
+        sendUpsert(puddle, flowSerial)
+        return puddle
     end
+    if liters < config.PUDDLE_MIN_LITERS then return nil end
     while #serverPuddles >= config.PUDDLE_LIMIT do
         local oldest, oldestIndex = -1, 1
         for index, puddle in ipairs(serverPuddles) do
@@ -158,14 +177,134 @@ function M.addServer(key, x, y, z, nx, ny, nz, object, liters, flowSerial)
         removeServerPuddle(oldestIndex)
     end
     nextId = nextId + 1
-    local puddle = {id = nextId, key = key, x = x, y = y, z = z, nx = nx or 0, ny = ny or 1, nz = nz or 0,
-        liters = liters, surface = M.classifySurface(x, y, z, object), progress = 0}
+    puddle = {id = nextId, key = key, x = x, y = y, z = z, nx = nx or 0, ny = ny or 1, nz = nz or 0,
+        liters = liters, surface = M.classifySurface(x, y, z, object), progress = 0, washedMs = 0}
+    if parkedLeak then puddle.leakUpdateHours = getAbsoluteHours() end
     serverPuddles[#serverPuddles + 1] = puddle
     sendUpsert(puddle, flowSerial)
     return puddle
 end
 
+function M.addLeakServer(key, placement, liters)
+    return M.addServer(key, placement.x, placement.y, placement.z, placement.nx, placement.ny, placement.nz,
+        placement.object, liters, PARKED_LEAK_SERIAL)
+end
+
+-- ----------------------------------------------------------
+--                     PRESSURE WASHER
+-- ----------------------------------------------------------
+
+local function getHeldLance(player)
+    if player == nil or player.isDeleted then return nil end
+    local tool = player:getHeldHandTool()
+    if tool == nil then return nil end
+    return tool.spec_highPressureWasherLance, tool
+end
+
+local function getLocalSpray(lance)
+    local x, y, z = getWorldTranslation(lance.raycastNode)
+    local dx, dy, dz = localDirectionToWorld(lance.raycastNode, 0, 0, 1)
+    return {x, y, z, dx, dy, dz}
+end
+
+local function isSpraying(lance)
+    return lance ~= nil and lance.isActivated and lance.raycastNode ~= nil and lance.raycastNode ~= 0
+        and lance.washDistance > 0
+end
+
+--- Remote lances are attached to the player model on the server. Only their
+--- owner has the nozzle pose used for aiming the native washer.
+function M.setRemoteSpray(player, ray)
+    local lance, tool = getHeldLance(player)
+    if g_server == nil or #serverPuddles == 0 or lance == nil then return end
+    local lengthSquared = ray[4] ^ 2 + ray[5] ^ 2 + ray[6] ^ 2
+    if not (lengthSquared >= 0.9 and lengthSquared <= 1.1) then return end
+    local length = math.sqrt(lengthSquared)
+    ray[4], ray[5], ray[6] = ray[4] / length, ray[5] / length, ray[6] / length
+    remoteSprays[player] = {tool = tool, ray = ray, receivedAt = g_time}
+end
+
+local washProbe = {}
+
+function washProbe:hit(nodeId, x, y, z, distance, nx, ny, nz)
+    if nodeId == 0 or ny <= 0.25 then return false end
+    if nodeId ~= g_terrainNode and getRigidBodyType(nodeId) ~= RigidBodyType.STATIC then return false end
+    local tolerance = getConfig().PUDDLE_WASH_SURFACE_TOLERANCE
+    for _, puddle in ipairs(serverPuddles) do
+        local dx, dy, dz = x - puddle.x, y - puddle.y, z - puddle.z
+        local height = dx * puddle.nx + dy * puddle.ny + dz * puddle.nz
+        if math.abs(height) <= tolerance and nx * puddle.nx + ny * puddle.ny + nz * puddle.nz > 0.9
+            and dx ^ 2 + dy ^ 2 + dz ^ 2 - height ^ 2 <= ADS_FieldDrain.getStainRadius(puddle.liters) ^ 2 then
+            self.hits[puddle] = true
+        end
+    end
+    return false
+end
+
+local function findWashedStains(ray, distance, hits)
+    local mask = CollisionFlag.TERRAIN + CollisionFlag.STATIC_OBJECT + CollisionFlag.BUILDING + CollisionFlag.ROAD
+        + CollisionFlag.VEHICLE + CollisionFlag.DYNAMIC_OBJECT
+    washProbe.hits = hits
+    raycastClosest(ray[1], ray[2], ray[3], ray[4], ray[5], ray[6], distance, "hit", washProbe, mask)
+    washProbe.hits = nil
+end
+
+local function updateWashing(dt, config)
+    if #serverPuddles == 0 then
+        washElapsed = 0
+        return
+    end
+    washElapsed = washElapsed + dt
+    if washElapsed < config.PUDDLE_WASH_UPDATE_MS then return end
+    local elapsed = washElapsed
+    washElapsed = 0
+
+    local lance = getHeldLance(g_localPlayer)
+    if not isSpraying(lance) and next(remoteSprays) == nil then return end
+    local hits = {}
+    if isSpraying(lance) then findWashedStains(getLocalSpray(lance), lance.washDistance, hits) end
+    for player, spray in pairs(remoteSprays) do
+        local remoteLance, tool = getHeldLance(player)
+        if tool ~= spray.tool or g_time - spray.receivedAt >= config.PUDDLE_WASH_AIM_TIMEOUT_MS then
+            remoteSprays[player] = nil
+        elseif isSpraying(remoteLance) then
+            local x, y, z = player:getPosition()
+            local ray = spray.ray
+            if (ray[1] - x) ^ 2 + (ray[2] - y) ^ 2 + (ray[3] - z) ^ 2 <= config.PUDDLE_WASH_MAX_NOZZLE_OFFSET ^ 2 then
+                findWashedStains(ray, remoteLance.washDistance, hits)
+            end
+        end
+    end
+
+    if next(hits) == nil then return end
+    local duration = config.PUDDLE_WASH_DURATION_MS
+    for index = #serverPuddles, 1, -1 do
+        local puddle = serverPuddles[index]
+        if hits[puddle] then
+            puddle.washedMs = math.min(puddle.washedMs + elapsed, duration)
+            if g_client ~= nil then M.receiveWash(puddle.id, puddle.washedMs) end
+            g_server:broadcastEvent(ADS_PuddleEvent.newWash(puddle.id, puddle.washedMs), false)
+            if puddle.washedMs >= duration then table.remove(serverPuddles, index) end
+        end
+    end
+end
+
+local function sendLocalSpray(dt)
+    if g_server ~= nil or g_client == nil then return end
+    local lance = getHeldLance(g_localPlayer)
+    local interval = getConfig().PUDDLE_WASH_UPDATE_MS
+    if not isSpraying(lance) then
+        aimElapsed = interval
+        return
+    end
+    aimElapsed = aimElapsed + dt
+    if aimElapsed < interval then return end
+    aimElapsed = 0
+    g_client:getServerConnection():sendEvent(ADS_PuddleEvent.newSpray(getLocalSpray(lance)))
+end
+
 function M.updateServer(dt)
+    updateWashing(dt, getConfig())
     serverElapsed = serverElapsed + dt
     if serverElapsed < SERVER_UPDATE_MS then return end
     local realMs = serverElapsed
@@ -174,7 +313,13 @@ function M.updateServer(dt)
     gameHours, lastServerHours = getGameHoursDelta(lastServerHours)
     for index = #serverPuddles, 1, -1 do
         local puddle = serverPuddles[index]
-        advance(puddle, gameHours, realMs)
+        local elapsedHours = gameHours
+        if puddle.leakUpdateHours ~= nil then
+            -- Fresh fluid arriving just after sleeping was not on the ground during the skip.
+            elapsedHours = math.min(gameHours, math.max(lastServerHours - puddle.leakUpdateHours, 0))
+            puddle.leakUpdateHours = nil
+        end
+        advance(puddle, elapsedHours, realMs)
         if puddle.progress >= 1 then removeServerPuddle(index) end
     end
 end
@@ -220,6 +365,7 @@ function M.saveToXMLFile()
         setXMLString(xmlFile, key .. "#normal", string.format("%.4f %.4f %.4f", puddle.nx, puddle.ny, puddle.nz))
         setXMLFloat(xmlFile, key .. "#liters", puddle.liters)
         setXMLFloat(xmlFile, key .. "#progress", puddle.progress)
+        setXMLFloat(xmlFile, key .. "#washedMs", puddle.washedMs)
     end
     saveXMLFile(xmlFile)
     delete(xmlFile)
@@ -252,11 +398,13 @@ function M.loadFromXMLFile()
         local surface = getXMLString(xmlFile, key .. "#surface")
         local liters = getXMLFloat(xmlFile, key .. "#liters")
         local progress = getXMLFloat(xmlFile, key .. "#progress") or 0
-        if fluid ~= nil and x ~= nil and liters ~= nil and liters > 0 and progress < 1 then
+        local washedMs = getXMLFloat(xmlFile, key .. "#washedMs") or 0
+        if fluid ~= nil and x ~= nil and liters ~= nil and liters > 0 and progress < 1
+            and washedMs < getConfig().PUDDLE_WASH_DURATION_MS then
             nextId = nextId + 1
             local puddle = {id = nextId, key = fluid, x = x, y = y, z = z, nx = nx or 0, ny = ny or 1, nz = nz or 0,
                 liters = liters, surface = SURFACE_INDEX[surface] ~= nil and surface or "DIRT",
-                progress = math.max(progress, 0)}
+                progress = math.max(progress, 0), washedMs = math.max(washedMs, 0)}
             serverPuddles[#serverPuddles + 1] = puddle
             if g_client ~= nil then M.receiveUpsert(puddle, 0) end
         end
@@ -276,14 +424,14 @@ local function placeNode(entry)
     if entry.node ~= nil then return end
     entry.node = ADS_FieldDrain.createStainNode(entry.key, entry.x, entry.y, entry.z, entry.nx, entry.ny, entry.nz)
     entry.alpha = nil
-    if entry.node ~= nil then ADS_FieldDrain.setStainSize(entry.node, entry.liters) end
+    if entry.node ~= nil then ADS_FieldDrain.setStainSize(entry.node, entry.liters, entry.visualRadius) end
 end
 
 local function giveNode(entry, node)
     if entry.node == nil and node ~= nil then
         entry.node = node
         entry.alpha = nil
-        ADS_FieldDrain.setStainSize(node, entry.liters)
+        ADS_FieldDrain.setStainSize(node, entry.liters, entry.visualRadius)
     else
         -- The stain already shows (a merge into an older stain): drop the new one.
         deleteNode(node)
@@ -294,18 +442,34 @@ local function copyFields(entry, data)
     entry.key, entry.surface, entry.liters, entry.progress = data.key, data.surface, data.liters, data.progress
     entry.x, entry.y, entry.z = data.x, data.y, data.z
     entry.nx, entry.ny, entry.nz = data.nx, data.ny, data.nz
+    entry.washedMs = data.washedMs or 0
+    entry.visibleWashedMs = entry.washedMs
 end
 
 --- Client: a stain was created or changed (grew by a merge).
 function M.receiveUpsert(data, flowSerial)
     local entry = clientPuddles[data.id]
+    flowSerial = tonumber(flowSerial) or 0
+    local parkedLeak = flowSerial == PARKED_LEAK_SERIAL
     if entry == nil then
         entry = {id = data.id}
         clientPuddles[data.id] = entry
     end
+    local visibleWashedMs = entry.visibleWashedMs
+    if parkedLeak then
+        local initialRadius = entry.visualRadius or (entry.liters ~= nil and ADS_FieldDrain.getStainRadius(entry.liters)) or 0
+        entry.visualRadius = initialRadius
+        entry.growth = {fromRadius = initialRadius, toRadius = ADS_FieldDrain.getStainRadius(data.liters), elapsed = 0}
+        entry.leakSnapshotHours = getAbsoluteHours()
+    else
+        entry.visualRadius, entry.growth = nil, nil
+    end
     copyFields(entry, data)
-    if entry.node ~= nil then ADS_FieldDrain.setStainSize(entry.node, entry.liters) end
-    flowSerial = tonumber(flowSerial) or 0
+    if parkedLeak and visibleWashedMs ~= nil and visibleWashedMs < entry.washedMs then
+        entry.visibleWashedMs = visibleWashedMs
+        M.receiveWash(entry.id, entry.washedMs)
+    end
+    if entry.node ~= nil then ADS_FieldDrain.setStainSize(entry.node, entry.liters, entry.visualRadius) end
     if flowSerial > 0 then
         local orphan = orphans[flowSerial]
         if orphan ~= nil then
@@ -314,10 +478,11 @@ function M.receiveUpsert(data, flowSerial)
         elseif ADS_FieldDrain.hasClientFlow(flowSerial) then
             -- The stream is still running down: the stain it grows is handed over when it ends.
             awaiting[flowSerial] = {id = data.id, expires = g_time + getConfig().PUDDLE_ORPHAN_MS}
+            entry.awaitingFlow = true
             return
         end
     end
-    placeNode(entry)
+    if not entry.awaitingFlow then placeNode(entry) end
 end
 
 function M.receiveRemove(id)
@@ -325,6 +490,13 @@ function M.receiveRemove(id)
     if entry == nil then return end
     clientPuddles[id] = nil
     deleteNode(entry.node)
+end
+
+function M.receiveWash(id, washedMs)
+    local entry = clientPuddles[id]
+    if entry == nil then return end
+    entry.washedMs = washedMs
+    entry.washStep = math.max(1, (washedMs - entry.visibleWashedMs) / getConfig().PUDDLE_WASH_UPDATE_MS)
 end
 
 function M.receiveSync(list)
@@ -341,6 +513,7 @@ function M.onFlowFinished(flowSerial, node)
         awaiting[flowSerial] = nil
         local entry = clientPuddles[wait.id]
         if entry ~= nil then
+            entry.awaitingFlow = nil
             if node ~= nil then giveNode(entry, node) else placeNode(entry) end
             return
         end
@@ -361,21 +534,43 @@ function M.updateClient(dt)
         if g_time >= wait.expires then
             awaiting[flowSerial] = nil
             local entry = clientPuddles[wait.id]
-            if entry ~= nil then placeNode(entry) end
+            if entry ~= nil then
+                entry.awaitingFlow = nil
+                placeNode(entry)
+            end
         end
     end
     if next(clientPuddles) == nil then
         lastClientHours = nil
         return
     end
+    sendLocalSpray(dt)
     local gameHours
     gameHours, lastClientHours = getGameHoursDelta(lastClientHours)
+    local washDuration = getConfig().PUDDLE_WASH_DURATION_MS
+    local growthDuration = math.max(ADS_Config.SERVICE_POINTS.PARKED_LEAKS.GROWTH_MS, 1)
     for id, entry in pairs(clientPuddles) do
-        advance(entry, gameHours, dt)
-        if entry.progress >= 1 then
+        local elapsedHours = gameHours
+        if entry.leakSnapshotHours ~= nil then
+            elapsedHours = math.min(gameHours, math.max(lastClientHours - entry.leakSnapshotHours, 0))
+            entry.leakSnapshotHours = nil
+        end
+        advance(entry, elapsedHours, dt)
+        if entry.visibleWashedMs < entry.washedMs then
+            entry.visibleWashedMs = math.min(entry.visibleWashedMs + dt * entry.washStep, entry.washedMs)
+        end
+        if entry.progress >= 1 or entry.visibleWashedMs >= washDuration then
             M.receiveRemove(id)
         elseif entry.node ~= nil then
-            local alpha = M.getAlpha(entry.progress)
+            local growth = entry.growth
+            if growth ~= nil then
+                growth.elapsed = growth.elapsed + dt
+                local fraction = math.min(growth.elapsed / growthDuration, 1)
+                entry.visualRadius = growth.fromRadius + (growth.toRadius - growth.fromRadius) * fraction
+                ADS_FieldDrain.setStainSize(entry.node, entry.liters, entry.visualRadius)
+                if fraction >= 1 then entry.growth = nil end
+            end
+            local alpha = M.getAlpha(entry.progress) * (1 - entry.visibleWashedMs / washDuration)
             if entry.alpha == nil or math.abs(entry.alpha - alpha) > 0.002 then
                 entry.alpha = alpha
                 ADS_FieldDrain.setStainAlpha(entry.node, alpha)
@@ -393,4 +588,5 @@ function M.reset()
     for _, orphan in pairs(orphans) do deleteNode(orphan.node) end
     serverPuddles, clientPuddles, orphans, awaiting = {}, {}, {}, {}
     nextId, serverElapsed, lastServerHours, lastClientHours = 0, 0, nil, nil
+    remoteSprays, washElapsed, aimElapsed = {}, 0, 0
 end

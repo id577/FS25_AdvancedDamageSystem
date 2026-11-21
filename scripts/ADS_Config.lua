@@ -155,6 +155,23 @@ ADS_Config = {
             REMOVED_MESSAGE_MS = 3000,
             REMOVED_NOTICE_TIMEOUT_MS = 6000
         },
+        DRAIN_HOSE = {
+            LENGTH_METERS = 4,
+            CHECK_MS = 200,
+            CAP_DURATION_MS = 300,
+            OPEN_CAP_OFFSET = {0.028, 0, -0.018},
+            OPEN_CAP_ANGLE = 1.57,
+            GRIP_FORWARD = 0.575,
+            GRIP_DROP = 0.21,
+            GRIP_SIDE = 0.122,
+            AIM_DISTANCE = 1.5,
+            POUR_LIFT_METERS = 0.30,
+            AIM_UPDATE_MS = 50,
+            AIM_MAX_DISTANCE = 2.5,
+            POUR_CLEARANCE_METERS = 0.22,
+            EXIT_SPEED = 1.0,
+            ARC_TIME = 0.16
+        },
         FIELD_DRAIN = {
             UPDATE_MS = 100,
             SYNC_MS = 300,
@@ -183,6 +200,11 @@ ADS_Config = {
             -- Setting: lifetime speed-up x0.1..x10; 0 = almost instant (PUDDLE_INSTANT_MS, real time).
             PUDDLE_FADE_SPEED = 1.0,
             PUDDLE_INSTANT_MS = 10000,
+            PUDDLE_WASH_DURATION_MS = 6000,
+            PUDDLE_WASH_UPDATE_MS = 100,
+            PUDDLE_WASH_AIM_TIMEOUT_MS = 350,
+            PUDDLE_WASH_MAX_NOZZLE_OFFSET = 2.5,
+            PUDDLE_WASH_SURFACE_TOLERANCE = 0.15,
             -- Less fluid than this leaves no persistent stain.
             PUDDLE_MIN_LITERS = 0.02,
             -- A stain of the same fluid closer than this (or half its radius) grows instead.
@@ -196,6 +218,33 @@ ADS_Config = {
             PUDDLE_SURFACE_OFFSET = 0.012,
             -- An overfill spill (fluid run over a filler neck) ends after this pause in the pour.
             SPILL_IDLE_MS = 600
+        },
+        PARKED_LEAKS = {
+            DELAY_MINUTES = 30, -- game time
+            RATE_MULTIPLIER = 1,
+            MAX_MOVEMENT_METERS = 0.30,
+            FALLBACK_HEIGHT_METERS = 0.50,
+            MIN_GROWTH_LITERS = 0.001,
+            GROWTH_MS = 1500, -- client interpolation between size updates
+            -- Rates are liters per game hour. Lines and pressure-fed components
+            -- can only lose their residual oil until the pump runs again.
+            SOURCES = {
+                {failure = "RADIATOR_FAILURE", fluid = "coolant", point = "radiator",
+                    startProgress = 0, minRate = 0.08, maxRate = 0.35},
+                {failure = "COOLANT_PUMP_FAILURE", fluid = "coolant", point = "coolant",
+                    startProgress = 0.25, minRate = 0.05, maxRate = 0.20},
+                {failure = "HYDRAULIC_HOSE_FAILURE", point = "hydraulicOil",
+                    startProgress = 0.35, minRate = 0.08, maxRate = 0.25, residualLiters = 0.30},
+                {failure = "DIFFERENTIAL_FINAL_DRIVE_FAILURE", fluid = "transmissionHydraulicOil", point = "hitchLubrication",
+                    startProgress = 0.25, minRate = 0.05, maxRate = 0.18},
+                {failure = "FINAL_REDUCTION_SET_FAILURE", fluid = "transmissionHydraulicOil", point = "chassisLubrication",
+                    startProgress = 0.25, minRate = 0.05, maxRate = 0.15},
+                -- External seepage at joints or rod seals, once visible to an inspection.
+                {failure = "HYDRAULIC_VALVE_BLOCK_FAILURE", point = "hydraulicOil",
+                    startProgress = 0.25, minRate = 0.05, maxRate = 0.18, residualLiters = 0.20},
+                {failure = "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE", point = "loaderLubrication",
+                    startProgress = 0.35, minRate = 0.05, maxRate = 0.16, residualLiters = 0.20}
+            }
         },
         TRACTOR_GEOMETRY = {
             MIN_WHEELBASE = 0.35,
@@ -2946,7 +2995,7 @@ ADS_Config = {
         -- PRESHIFT_INSPECTION_CACHE_DURATION instead of the full duration.
         PRESHIFT_INSPECTION_CACHE_ENABLED = true,
         PRESHIFT_INSPECTION_CACHE_DURATION = 1000,
-        PRESHIFT_INSPECTION_CACHE_TIMEOUT = 5 * 60 * 1000
+        PRESHIFT_INSPECTION_CACHE_TIMEOUT = 15 * 60 * 1000
     },
 
 -- ==========================================================
@@ -4798,6 +4847,8 @@ ADS_Config = {
         ROLLER_HOSE_START_LEAD = 0.27, -- clear the front lip of the drip pan before bending
         LOCKER_REACH = 2.2,
         LOCKER_MAX_SPEED_KMH = 0.5,
+        -- Skid to vehicle for its charger leads (m), with chargerJumperCablesSkid.xml's tether.
+        CHARGER_MAX_CONNECTION_DISTANCE = 12.0,
         FILL_REACH = 2.4,
         FILL_AIM_RADIUS = 0.15,
         HOLDER_AIM_RADIUS = 0.12,
@@ -5007,7 +5058,7 @@ ADS_Config = {
         -- connected at the machine's air outlet point; the hose runs from under the body like
         -- the jumper leads. Air flows only while the engine runs.
         VEHICLE_AIR_GUN = {
-            MAX_DISTANCE = 6.0, -- m from the vehicle body; farther away the hose comes off
+            MAX_DISTANCE = 8.0, -- m from the vehicle body; farther away the hose comes off
             RANGE_CHECK_MS = 500,
             CONNECT_SERVER_TOLERANCE = 1.0, -- m added to SERVICE_POINTS.USE_DISTANCE from the body on the server
             MOTOR_RUN_ON_MS = 4500, -- muffled reservoir refill after using air
@@ -5105,7 +5156,10 @@ ADS_Config = {
         GREASE_CARTRIDGE_REACH = 2.5,
         GREASE_CARTRIDGE_MARKER_DISTANCE = 1.5,
         JUMPER_CABLES_MAX_CONNECTION_DISTANCE = 12.0,
-        MOBILE_CHARGER_MAX_CONNECTION_DISTANCE = 5.0,
+        -- Mobile charger leads: charger to vehicle (m); the field service skid's
+        -- longer leads use FIELD_SERVICE_SKID.CHARGER_MAX_CONNECTION_DISTANCE.
+        -- Keep in line with the <tethered range> of the leads' hand tool XML.
+        MOBILE_CHARGER_MAX_CONNECTION_DISTANCE = 8.0,
 
         -- Firm canister grip: server-side reach checks and where a released
         -- canister is placed relative to the player's view. The item is set
@@ -5174,6 +5228,7 @@ ADS_Config = {
             WOBBLE = 0.12,
             WOBBLE_HZ = 7,
             ARC_MAX_TIME = 0.4,
+            GRAVITY = 9.81,
             TAPER = 0.3,
             TAPER_LENGTH = 0.6
         },

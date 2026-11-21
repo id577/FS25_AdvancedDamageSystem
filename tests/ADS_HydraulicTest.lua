@@ -669,6 +669,34 @@ check(H.isDesignedTool({}, {}, {}), "a self-propelled machine carries its own to
 ADS_VehicleProfile.getFluidCapacityFamily = originalFamily
 end
 
+-- A forage harvester with no catalog entry must lift its matching header.
+do
+local originalJointTypes = AttacherJoints
+AttacherJoints = {JOINTTYPE_IMPLEMENT = 1, JOINTTYPE_CUTTERHARVESTER = 2}
+local harvester = makeTractor("data/vehicles/test/forageHarvester.xml", 300, 6)
+local header = makeImplement("data/vehicles/test/forageHeader.xml", 4)
+local headerJoint = {jointType = AttacherJoints.JOINTTYPE_CUTTERHARVESTER, jointTransform = {z = 2},
+    moveAlpha = 0.8, lowerAlpha = 1, upperAlpha = 0, moveDown = false, moveTime = 2500, isMoving = true}
+attach(harvester, header, {workSource = "hitch"}, headerJoint)
+check(H.resolvePump(harvester).frontLift < 4000, "the mass-based estimate alone cannot raise this header")
+
+H.update(harvester, 200)
+headerJoint.moveAlpha = 0.79
+H.update(harvester, 200)
+local hydraulicState = H.getState(harvester)
+local headerLift = hydraulicState.consumers[1]
+equal(headerLift.functionId, "lift", "matching header uses the front lift")
+near(headerLift.capacityKg, 4000 * C.DESIGNED_TOOL_MARGIN, 0.01, "estimated lift includes the matching header reserve")
+check(headerLift.required < hydraulicState.relief and H.getFlowRatio(harvester, "lift") > 0,
+    "the estimated capacity lets the header lift below relief pressure")
+
+H.setOverride(harvester, "frontLiftCapacityKg", 3500)
+headerJoint.moveAlpha = 0.78
+H.update(harvester, 200)
+equal(H.getFlowRatio(harvester, "lift"), 0, "an explicitly configured lift capacity still limits the hitch")
+AttacherJoints = originalJointTypes
+end
+
 -- Input filter: free without a limit, rate-limited with one, AI untouched.
 local steerSpec = steerTractor.spec_AdvancedDamageSystem
 equal(H.filterSteeringInput(steerTractor, 0, 16), 0, "first frame starts at the input")

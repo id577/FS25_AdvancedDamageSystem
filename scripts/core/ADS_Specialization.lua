@@ -656,6 +656,7 @@ source(g_currentModDirectory .. "scripts/core/ADS_ExhaustPuffs.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Consumables.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_Workshop.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_ParkedLeaks.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_WorkshopState.lua")
 ADS_Consumables.registerMaintenanceState()
 source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
@@ -759,6 +760,7 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
     AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
 
     if self:getIsADSExcluded() then
+        spec.parkedLeaks = nil
         if spec.radiatorFanReversal ~= nil then
             ADS_Consumables.stopRadiatorFanReversal(self)
         end
@@ -816,6 +818,7 @@ function AdvancedDamageSystem.initSpecialization()
     ADS_VehicleState.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Electrical.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Consumables.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_ParkedLeaks.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Thermal.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Maintenance.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_VehicleToolBox.registerSavegameSchema(schemaSavegame, baseKey)
@@ -1009,6 +1012,7 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
         ADS_Thermal.saveState(self, xmlFile, key)
         ADS_Electrical.saveState(self, xmlFile, key)
         ADS_Consumables.saveState(self, xmlFile, key)
+        if self.isServer then ADS_ParkedLeaks.saveState(self, xmlFile, key) end
         ADS_Components.saveState(self, xmlFile, key)
         ADS_Factors.saveState(self, xmlFile, key)
         ADS_Maintenance.saveState(self, xmlFile, key)
@@ -1125,6 +1129,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         ADS_Thermal.loadState(self, savegame.xmlFile, key)
         restoreBatteryChargeFromSoc = ADS_Electrical.loadState(self, savegame.xmlFile, key)
         ADS_Consumables.loadState(self, savegame.xmlFile, key)
+        if self.isServer then ADS_ParkedLeaks.loadState(self, savegame.xmlFile, key) end
         ADS_Maintenance.loadState(self, savegame.xmlFile, key)
         ADS_Maintenance.loadLog(self, savegame.xmlFile, key)
 
@@ -1531,6 +1536,14 @@ local function syncBlinkingWarning(vehicle, dt)
         return
     end
 
+    if ADS_Electrical.areBatteryTerminalsDisconnected(vehicle)
+        and g_localPlayer ~= nil and g_localPlayer:getCurrentVehicle() == vehicle then
+        -- Refresh one native warning. Its short duration lets it expire when the player leaves.
+        g_currentMission:showBlinkingWarning(
+            g_i18n:getText("ads_battery_terminals_disconnected_warning"), dt * 3, "ADS_BatteryTerminalsDisconnected")
+        return
+    end
+
     local repeatDelayMs = 180000
 
     if spec.blinkingWarningTimer == nil then
@@ -1861,6 +1874,7 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
     self:updateComponents(dt, options)
 
     if self.isServer then
+        ADS_ParkedLeaks.updateServer(self)
         -- Claim assessments are recorded by the component simulation; no
         -- time-based maintenance debt or automatic warranty cancellation.
         ADS_Warranty.refresh(self)

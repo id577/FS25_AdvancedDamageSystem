@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Duree de L'inspection"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Definit la duree d'une inspection de terrain avant la prise de service, en secondes reelles."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache D'inspection avant La Prise de Service"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Apres une inspection avant la prise de service terminee, refaire l'inspection du meme vehicule ne prend qu'une seconde. Le cache est reinitialise au demarrage du moteur ou apres 5 minutes."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Apres une inspection avant la prise de service terminee, refaire l'inspection du meme vehicule ne prend qu'une seconde. Le cache est reinitialise au demarrage du moteur ou apres 15 minutes."/>
         <text name="ads_ws_header_title" text="Atelier"/>
         <text name="ads_settings_section_gameplay" text="Gameplay"/>
         <text name="ads_exhaustSmoke_label" text="Effets de fumée"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Collecter les fluides vidangés"/>
         <text name="ads_usedFluids_tooltip" text="Gère la collecte automatique des fluides vidangés depuis le menu et lors de l’entretien."/>
         <text name="ads_puddleFadeSpeed_label" text="Disparition des taches de fluides"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Vitesse de disparition des taches d'huile et de liquide de refroidissement au sol. La durée normale dépend de la surface et suit le temps de jeu : sur béton et asphalte, l'huile reste des jours, sur gravier et herbe des heures, un champ travaillé l'absorbe en une heure. Le liquide de refroidissement sèche plus vite. La dernière option efface les taches en 10 secondes environ."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Vitesse de disparition des taches d'huile et de liquide de refroidissement au sol. La durée normale dépend de la surface et suit le temps de jeu : sur béton et asphalte, l'huile reste des jours, sur gravier et herbe des heures, un champ travaillé l'absorbe en une heure. Le liquide de refroidissement sèche plus vite. La dernière option efface les taches en 10 secondes environ. Un nettoyeur haute pression efface une tache en environ six secondes."/>
         <text name="ads_puddleFadeSpeed_instant" text="Presque instantané"/>
         <text name="ads_manualDrain_label" text="Vidange manuelle des fluides"/>
         <text name="ads_manualDrain_tooltip" text="Vidange par les bouchons et réutilisation des fûts achetés après la remise. Une fois désactivée, la vidange se fait depuis le menu et le concessionnaire emporte les fûts achetés."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Date de la dernière inspection"/>
         <text name="ads_ws_state_outdated" text="obsolète"/>
         <text name="ads_service_interval_button" text="Intervalle d&apos;entretien"/>
+        <text name="ads_battery_terminals_disconnect" text="Débrancher les cosses de batterie"/>
+        <text name="ads_battery_terminals_connect" text="Rebrancher les cosses de batterie"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Les cosses de batterie sont débranchées."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Débranchez d’abord les câbles de démarrage ou le chargeur."/>
         <text name="ads_ws_header_status_overline" text="État"/>
         <text name="ads_ws_header_status_open" text="Ouvert"/>
         <text name="ads_ws_header_status_closed" text="Fermé"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Restant après vidange : %s"/>
         <text name="ads_drain_nothing" text="Il n&apos;y a rien à vidanger."/>
         <text name="ads_drain_not_applicable" text="Ce véhicule n&apos;a pas un tel système de fluides."/>
-        <text name="ads_drain_manual_instructions" text="Placez le bac sous le bouchon. Prenez le cliquet dans la mallette, visez le bouchon et lancez la vidange. Pompez le contenu du chariot dans un fût acheté. Remettez le contenu du bac portable au concessionnaire. Pour vidanger depuis ce menu, désactivez Vidange manuelle des fluides dans les paramètres de jeu."/>
+        <text name="ads_drain_manual_instructions" text="Choisissez Tuyaux de vidange dans le menu radial du véhicule et prenez le tuyau du liquide. Dirigez-le dans un fût de déchets, le chariot de 65 l ou le bac de 18 l. Le bouton principal ouvre et ferme le tuyau. Utilisez le cliquet pour les liquides avec bouchon de vidange. Rangez le tuyau avec R ou en cliquant sur son point de prise."/>
         <text name="ads_service_point_drain_oil" text="Vidanger l’huile moteur"/>
         <text name="ads_drain_forecast_spill" text="Va couler sur le sol"/>
         <text name="ads_drain_forecast_no_room" text="Pas assez de place dans le récipient : %s libres sur %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalle d&apos;entretien"/>
         <text name="ads_tutorial_service_interval_message" text="Le saviez-vous ? Vous pouvez définir un intervalle d&apos;entretien personnalisé dans l&apos;inspection avant prise de service ou le menu de l&apos;atelier. C&apos;est un compteur d&apos;heures de fonctionnement : lorsqu&apos;il expire, le tableau de bord vous rappelle que le véhicule doit passer au service.&#10;&#10;L&apos;intervalle est généralement calé sur la vidange de l&apos;huile moteur. Avec vos réglages actuels, l&apos;intervalle recommandé est d&apos;environ %s heures de fonctionnement.&#10;&#10;Important : le compteur ne vérifie pas l&apos;état de l&apos;huile ni des autres consommables. Inspectez-les séparément et effectuez le service plus tôt si nécessaire."/>
         <text name="ads_tutorial_self_service_title" text="Entretien en libre-service"/>
-        <text name="ads_tutorial_self_service_message" text="À propos : dans ADS, vous pouvez entretenir certaines parties de votre véhicule vous-même : remplacer les consommables éligibles, compléter les fluides et graisser les composants. Cela coûte moins cher qu&apos;un passage à l&apos;atelier, mais prend votre temps. Vous trouverez les matériaux, pièces et outils nécessaires dans la boutique.&#10;&#10;Clé à cliquet en main, regardez un point d’entretien et appuyez sur la commande principale de l’outil pour desserrer le bouchon.&#10;&#10;Pour faire l’appoint, visez l’orifice de remplissage en surbrillance avec le bidon ou le pistolet de distribution d’huile et maintenez le bouton principal de l’outil. En inspection manuelle, vérifiez le niveau et la qualité du liquide au même endroit."/>
+        <text name="ads_tutorial_self_service_message" text="À propos : dans ADS, vous pouvez entretenir certaines parties de votre véhicule vous-même : remplacer les consommables éligibles, compléter les fluides et graisser les composants. Cela coûte moins cher qu&apos;un passage à l&apos;atelier, mais prend votre temps. Vous trouverez les matériaux, pièces et outils nécessaires dans la boutique.&#10;&#10;Clé à cliquet en main, regardez un point d’entretien et appuyez sur la commande principale de l’outil pour desserrer le bouchon.&#10;&#10;Pour faire l’appoint, visez l’orifice de remplissage en surbrillance avec le bidon ou le pistolet de distribution d’huile et maintenez le bouton principal de l’outil. En inspection manuelle, vérifiez le niveau et la qualité du liquide au même endroit.&#10;&#10;Choisissez Tuyaux de vidange dans le menu radial du véhicule et prenez le tuyau du liquide. Dirigez-le dans un fût de déchets, le chariot de 65 l ou le bac de 18 l. Le bouton principal ouvre et ferme le tuyau. Utilisez le cliquet pour les liquides avec bouchon de vidange. Rangez le tuyau avec R ou en cliquant sur son point de prise."/>
         <text name="ads_tutorial_grease_selection_title" text="Quelle graisse choisir ?"/>
         <text name="ads_tutorial_grease_selection_message" text="Le saviez-vous ? Chaque graisse dans ADS a sa propre utilisation.&#10;&#10;Universelle — convient partout, pratique pour des tâches variées.&#10;Haute pression (MoS2) — pour les charges et l&apos;humidité : pivots, essieu avant, bras de chargeuse et attelages. Moins adaptée à la conduite rapide.&#10;Roulements — pour les pièces à rotation rapide : outils de travail des moissonneuses-batteuses et articulations de la prise de force. Moins adaptée aux chocs.&#10;&#10;Une graisse inadaptée se consomme plus vite que la graisse universelle. Pour la remplacer, continuez de pomper dans le point déjà saturé : la graisse fraîche chassera l&apos;ancienne."/>
         <text name="ads_tutorial_part_tiers_title" text="Quelles différences entre les pièces de rechange ?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Patinage des roues"/>
         <text name="ads_tutorial_wheel_slip_message" text="On dirait que vos roues patinent fortement. Vous êtes peut-être même déjà enlisé et peu réceptif aux conseils, mais gardez cela en tête : le patinage des roues est l'un des facteurs les plus destructeurs pour la transmission et rapprochera nettement votre prochaine visite à l'atelier."/>
         <text name="ads_tutorial_battery_low_title" text="Batterie faible"/>
-        <text name="ads_tutorial_battery_low_message" text="La batterie de votre machine semble presque déchargée. Cela peut être dû à une longue immobilisation, au froid, à l'usure de la batterie ou à un défaut électrique.&#10;&#10;Si le moteur ne démarre pas, démarrez-le depuis un autre véhicule avec les Câbles de démarrage, utilisez un Démarreur d'appoint ou remplacez la batterie."/>
+        <text name="ads_tutorial_battery_low_message" text="La batterie de votre machine semble presque déchargée. Cela peut être dû à une longue immobilisation, au froid, à l'usure de la batterie ou à un défaut électrique.&#10;&#10;Si le moteur ne démarre pas, démarrez-le depuis un autre véhicule avec les Câbles de démarrage, utilisez un Démarreur d'appoint ou remplacez la batterie.&#10;&#10;En cas d’immobilisation prolongée, débranchez les cosses dans le sous-menu radial « Configuration du véhicule » pour éviter de décharger la batterie. Rebranchez-les avant de démarrer."/>
         <text name="ads_tutorial_throttle_control_title" text="Contrôle de l’accélérateur"/>
         <text name="ads_tutorial_throttle_control_message" text="Lorsque vous jouez au clavier, vous pouvez limiter l’accélérateur pour réduire les efforts subis par le moteur lors des fortes accélérations. Par défaut, maintenez la touche Alt gauche et utilisez la molette de la souris pour régler la limite souhaitée, sans appuyer sur W. Vous pouvez la régler à l’arrêt, en roulant ou avec le régulateur de vitesse activé. La nouvelle limite s’applique immédiatement à W et au régulateur, qui reste activé. Pour accélérer temporairement à fond en conduite manuelle, maintenez W + Ctrl."/>
 
@@ -2827,6 +2831,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Capacité de liquide de refroidissement"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Taille du filtre à air"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="Le radiateur doit être soufflé"/>
+        <text name="ads_drain_hoses" text="Tuyaux de vidange"/>
+        <text name="ads_drain_hose_name" text="Tuyau de vidange du véhicule"/>
+        <text name="ads_drain_hose_toggle" text="Ouvrir / fermer le tuyau"/>
+        <text name="ads_drain_hose_return" text="Ranger le tuyau"/>
+        <text name="ads_drain_hose_take" text="Prendre le tuyau"/>
     </texts>
 </l10n>
 

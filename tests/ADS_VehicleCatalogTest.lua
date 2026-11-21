@@ -76,7 +76,8 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             local object = {configFileName = identity:gsub("^basegame:", "")}
             for point in pairs(entry.features.servicePoints) do
                 local coordinates = M.getObjectCatalogValue(object, "servicePoints." .. point)
-                equal(type(coordinates), "table", "service point coordinates: " .. identity .. " " .. point)
+                equal(type(coordinates), point:match("Hose$") and "boolean" or "table",
+                    "service point declaration: " .. identity .. " " .. point)
             end
         elseif group == "engine" or group == "equipment" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
@@ -530,4 +531,72 @@ equal(mechanicalKp, 0, "explicit mechanical branch despite recent year")
 
 ADS_VehicleCatalog.vehicles = {}
 equal(table.concat(componentIds(makeVehicle()), ","), baseComponents, "empty catalog restores ordinary construction")
+-- Service hose defaults use actual resolved harvesting profiles and retain
+-- per-fluid catalog/variant precedence. Modded machines follow the same rule.
+do
+    local function harvestMachine(purpose, features, extra)
+        features = features or {}
+        features.harvest = {id = purpose}
+        ADS_VehicleCatalog.vehicles = {[key] = {features = features}}
+        extra = extra or {}
+        extra.spec_combine = {}
+        return makeVehicle(extra)
+    end
+    for _, purpose in ipairs({"grain", "rice", "forage", "rootCrop", "vegetable", "sugarcane", "cotton", "generic"}) do
+        local machine = harvestMachine(purpose)
+        for _, fluid in ipairs({"motorOil", "coolant", "hydraulicOil"}) do
+            equal(M.getHasDrainHose(machine, fluid), true, purpose .. " default hose " .. fluid)
+        end
+        equal(M.getHasDrainHose(machine, "transmissionHydraulicOil"), false, purpose .. " separate gearbox plug")
+        equal(M.getHasDrainHose(machine, "battery"), false, "parts cannot become hose fluids")
+    end
+    local shared = harvestMachine("grain", {hydraulics = {sharedTransmissionCircuit = true}})
+    equal(M.getHasDrainHose(shared, "transmissionHydraulicOil"), true, "common transmission/hydraulic tank uses a hose")
+    local disabled = harvestMachine("forage", {servicePoints = {motorOilHose = false}})
+    equal(M.getHasDrainHose(disabled, "motorOil"), false, "catalog false overrides the class default")
+    equal(M.getHasDrainHose(disabled, "coolant"), true, "a per-fluid exception retains other hoses")
+    ADS_VehicleCatalog.vehicles = {[key] = {
+        features = {harvest = {id = "grain"}, servicePoints = {motorOilHose = true}},
+        variants = {{configurations = {motor = 1}, features = {servicePoints = {motorOilHose = false}}}}
+    }}
+    equal(M.getHasDrainHose(makeVehicle({spec_combine = {}}), "motorOil"), false, "variant can disable a factory hose")
+    local vine = harvestMachine("vine")
+    equal(M.getHasDrainHose(vine, "motorOil"), false, "compact vine machinery has no class default")
+    equal(M.getHasDrainHose(harvestMachine("vine", {servicePoints = {motorOilHose = true}}), "motorOil"), true,
+        "a confirmed model can opt into a hose")
+    local attached = harvestMachine("rootCrop")
+    attached.spec_motorized = nil
+    equal(M.getHasDrainHose(attached, "motorOil"), false, "a trailed harvester cannot inherit self-propelled hoses")
+    ADS_VehicleCatalog.vehicles = {}
+    local uncatalogued = makeVehicle({type = {name = "FS25_CustomHarvester"}, spec_combine = {}})
+    equal(caps(uncatalogued).harvestProfile.id, "generic", "uncatalogued combine keeps its generic process")
+    equal(M.getHasDrainHose(uncatalogued, "motorOil"), true, "uncatalogued mod combine inherits service hoses")
+    for _, kind in ipairs({"tractor", "selfPropelledSprayer", "truck", "woodHarvester"}) do
+        equal(M.getHasDrainHose(makeVehicle({type = {name = kind}}), "motorOil"), false, kind .. " outside harvesting defaults")
+    end
+    local mower = makeVehicle({type = {name = "selfPropelledMower"}, spec_mower = {}})
+    equal(M.getHasDrainHose(mower, "motorOil"), true, "self-propelled mower engine hose")
+    equal(M.getHasDrainHose(mower, "coolant"), true, "self-propelled mower coolant hose")
+    local modMower = makeVehicle({type = {name = "CustomMower"}, spec_mower = {}, spec_enterable = {}})
+    items[modMower.configFileName].categoryName = "mowers"
+    AdvancedDamageSystem.initializeVehicleCapabilities(modMower)
+    M.finalizeLoadedState(modMower)
+    equal(M.getHasDrainHose(modMower, "hydraulicOil"), true, "modded drivable mower recognized by hardware and category")
+    modMower.spec_enterable = nil
+    equal(M.getHasDrainHose(modMower, "hydraulicOil"), false, "powered mounted mower is outside the class")
+    -- The public hose entry point also checks the actual fluid systems.
+    dofile("scripts/items/ADS_DrainHose.lua")
+    local complete = harvestMachine("grain")
+    ADS_Components.initializeState(complete)
+    ADS_Components.finalizeLoadedState(complete)
+    complete.spec_AdvancedDamageSystem.consumables = {
+        motorOil = {level = 1}, coolant = {level = 1}, hydraulicOil = {level = 1}, transmissionHydraulicOil = {level = 1}
+    }
+    equal(ADS_DrainHose.hasHose(complete, "motorOil"), true, "public hose entry resolves the class default")
+    complete.spec_AdvancedDamageSystem.consumables.motorOil = nil
+    equal(ADS_DrainHose.hasHose(complete, "motorOil"), false, "missing fluid state has no usable hose")
+    equal(ADS_DrainHose.hasHose(complete, "battery"), false, "public entry rejects non-fluid keys")
+    ADS_VehicleCatalog.vehicles = {}
+end
+
 print("ADS_VehicleCatalogTest: PASS (" .. checks .. " checks)")

@@ -1,0 +1,137 @@
+-- Parked leaks use the actual stain registry and vehicle-save hooks. The mock
+-- ground and workshop clock keep allocation and save/reload deterministic.
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/core/ADS_Puddles.lua")
+dofile("scripts/core/ADS_ParkedLeaks.lua")
+
+local leaks, puddles = ADS_ParkedLeaks, ADS_Puddles
+local hours = 12
+ADS_Workshop = {getAbsoluteHours = function() return hours end}
+g_currentMission = {environment = {currentDay = 0, dayTime = hours * 3600000}}
+g_terrainNode = 100
+
+local function near(actual, expected, message)
+    assert(math.abs(actual - expected) < 0.000001, message .. ": " .. actual .. " ~= " .. expected)
+end
+
+local function makeVehicle()
+    return {isServer = true, rootNode = {x = 0, y = 0, z = 0}, speed = 0,
+        failures = {}, spec_AdvancedDamageSystem = {}, oilKey = "transmissionHydraulicOil",
+        fluids = {coolant = 4, transmissionHydraulicOil = 12, hydraulicOil = 8},
+        getIsMotorStarted = function(self) return self.started == true end,
+        getLastSpeed = function(self) return self.speed end,
+        isUnderService = function(self) return self.servicing == true end}
+end
+
+ADS_UsedVehicles = {isVehicleForSale = function(vehicle) return vehicle.forSale == true end}
+ADS_VehiclePerformance = {getActiveBreakdowns = function(vehicle) return vehicle.failures end}
+ADS_Consumables = {
+    getHydraulicOilKey = function(vehicle) return vehicle.oilKey end,
+    getFluidRoomLiters = function(vehicle, fluid) return 20 - vehicle.fluids[fluid], 20, vehicle.fluids[fluid] / 20 end,
+    setFluidLevel = function(vehicle, fluid, level) vehicle.fluids[fluid] = level * 20; return true end
+}
+function getWorldTranslation(root) return root.x, root.y, root.z end
+ADS_ServicePoints = {
+    getPointOffset = function(_, point) return {point == "radiator" and 1 or -1, 1, 0} end,
+    getOffsetPosition = function(vehicle, offset) return vehicle.rootNode.x + offset[1], offset[2], offset[3] end
+}
+ADS_FieldDrain = {
+    getStainPlacement = function(x, _, z) return x, 0, z, 0, 1, 0, 200 end,
+    getStainRadius = function(liters) return 0.07 + math.sqrt(liters) * 0.1 end
+}
+
+local function advance(vehicle, elapsed)
+    hours = hours + elapsed
+    g_currentMission.environment.dayTime = hours * 3600000
+    leaks.updateServer(vehicle)
+end
+
+local radiator, hose = "RADIATOR_FAILURE", "HYDRAULIC_HOSE_FAILURE"
+local vehicle = makeVehicle()
+vehicle.failures[radiator] = {breakdownProgress = 1}
+vehicle.started = true
+advance(vehicle, 2)
+assert(#puddles.getServerPuddles() == 0, "the parked mechanic is inactive with the engine running")
+vehicle.started = false
+advance(vehicle, 0)
+advance(vehicle, 0.25)
+near(vehicle.fluids.coolant, 4, "the first part of parking accumulates drops before any stain appears")
+
+local values = {}
+local xml = {
+    setValue = function(_, key, ...) values[key] = {...} end,
+    getValue = function(_, key, default)
+        if values[key] == nil then return default end
+        return unpack(values[key])
+    end
+}
+leaks.saveState(vehicle, xml, "vehicle")
+local restored = makeVehicle()
+restored.failures = vehicle.failures
+leaks.loadState(restored, xml, "vehicle")
+advance(restored, 4)
+near(restored.fluids.coolant, 4, "the first visit after loading establishes its own clock")
+advance(restored, 0.25)
+local stain = assert(puddles.getServerPuddles()[1], "resumed parking reaches the thirty-minute delay")
+near(stain.liters, 0.175, "the saved drops and new loss produce one stain")
+near(restored.fluids.coolant, 4 - stain.liters, "the puddle volume matches the coolant debit")
+assert(stain.key == "coolant" and stain.x == 1, "the stain forms below the radiator reference")
+advance(restored, 0.25)
+assert(#puddles.getServerPuddles() == 1, "successive drops grow the existing puddle")
+near(stain.liters, 0.2625, "growth follows elapsed game time")
+
+-- Washing or fading removes the old ID. Subsequent drips find the same spot
+-- through geometry and form a new stain without losing the parking timer.
+puddles.reset()
+advance(restored, 0.25)
+assert(#puddles.getServerPuddles() == 1 and puddles.getServerPuddles()[1].x == stain.x)
+restored.rootNode.x = 3
+advance(restored, 0)
+advance(restored, 0.49)
+assert(#puddles.getServerPuddles() == 1, "moving without the engine on also restarts the timer")
+advance(restored, 0.02)
+assert(#puddles.getServerPuddles() == 2, "the old stain stays where it was parked")
+restored.failures[radiator] = nil
+local coolant = restored.fluids.coolant
+advance(restored, 2)
+near(restored.fluids.coolant, coolant, "repair stops the parked loss")
+restored.failures.HITCH_LIFT_CYLINDERS_FAILURE = {breakdownProgress = 1}
+advance(restored, 2)
+assert(restored.spec_AdvancedDamageSystem.parkedLeaks == nil, "internal cylinder leakage has no puddle")
+
+puddles.reset()
+vehicle = makeVehicle()
+vehicle.oilKey = "hydraulicOil"
+vehicle.failures[hose] = {breakdownProgress = 1}
+advance(vehicle, 0)
+advance(vehicle, 8)
+stain = assert(puddles.getServerPuddles()[1], "sleep reaches the delayed leak")
+near(stain.liters, 0.30, "the hose can only drain its residual volume while stopped")
+near(vehicle.fluids.hydraulicOil, 7.70, "a separate circuit loses its own oil")
+near(vehicle.fluids.transmissionHydraulicOil, 12, "the other circuit is untouched")
+vehicle.rootNode.x = 5
+advance(vehicle, 0)
+advance(vehicle, 8)
+near(vehicle.fluids.hydraulicOil, 7.70, "towing does not recharge a drained pressure line")
+values = {}
+leaks.saveState(vehicle, xml, "vehicle")
+vehicle.spec_AdvancedDamageSystem.parkedLeaks = nil
+leaks.loadState(vehicle, xml, "vehicle")
+advance(vehicle, 0)
+advance(vehicle, 8)
+near(vehicle.fluids.hydraulicOil, 7.70, "the residual budget also survives a reload")
+vehicle.started = true
+advance(vehicle, 0)
+vehicle.started = false
+vehicle.oilKey = "transmissionHydraulicOil"
+advance(vehicle, 0)
+advance(vehicle, 2)
+near(vehicle.fluids.transmissionHydraulicOil, 11.70, "a new pump run permits more loss from the relevant circuit")
+
+vehicle = makeVehicle()
+vehicle.fluids.coolant = 0.03
+vehicle.failures[radiator] = {breakdownProgress = 1}
+advance(vehicle, 0)
+advance(vehicle, 2)
+near(vehicle.fluids.coolant, 0, "a nearly empty system cannot spill more than it holds")
+print("ADS_ParkedLeaksTest: PASS")

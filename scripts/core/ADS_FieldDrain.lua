@@ -5,6 +5,10 @@
 -- a tray into its fill unit. Client snapshots drive the gravity stream and
 -- floor stain. Consumable and cart levels use their existing sync and saving;
 -- open drains are transient. Each vehicle's points drain independently.
+-- Catalog-declared service hoses use ADS_DrainHose's moving held outlet and
+-- can also intercept a purchased waste drum through ADS_OilDrainCart.
+-- Their short pressure arc and the vertical catch column share the same
+-- gravity, launch direction and flight time as the visible pour stream.
 -- Fluid spilled over a filler neck (manual refill past the overfill ceiling)
 -- leaves the same stain on the floor below the filler. A finished stain becomes
 -- a persistent ADS_Puddles stain (surface, game-time fade, savegame, MP sync).
@@ -60,7 +64,7 @@ end
 --- Where the stain of fluid falling from x, y, z lies: the floor below, or,
 --- when a drain cart caught the stream (cartDrop > 0) and overflowed, the floor
 --- below the cart's lip. Returns x, floorY, z, nx, ny, nz, hit object.
-local function getStainPlacement(x, y, z, cartDrop)
+function M.getStainPlacement(x, y, z, cartDrop)
     if x == nil then return nil end
     local floorY, nx, ny, nz, object = findFloor(x, y, z)
     local stainX, stainZ = x, z
@@ -94,8 +98,24 @@ function M.isActive(vehicle, key)
 end
 
 local function updateOutlet(vehicle, flow)
-    flow.x, flow.y, flow.z = ADS_ServicePoints.getOffsetPosition(vehicle, flow.outlet)
-    if flow.spout ~= nil then setTranslation(flow.spout, flow.x, flow.y, flow.z) end
+    local x, y, z, dx, dy, dz
+    if ADS_DrainHose ~= nil then x, y, z, dx, dy, dz = ADS_DrainHose.getOutletPosition(vehicle, flow.key) end
+    if x == nil then x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, flow.outlet) end
+    flow.x, flow.y, flow.z = x, y, z
+    if flow.hose and dx ~= nil then
+        local pose = ADS_Config.SERVICE_POINTS.DRAIN_HOSE
+        local travel = pose.EXIT_SPEED * pose.ARC_TIME
+        flow.x, flow.y, flow.z = x + dx * travel,
+            y + dy * travel - 0.5 * ADS_Config.HAND_TOOLS.POUR_STREAM.GRAVITY * pose.ARC_TIME^2, z + dz * travel
+    end
+    if flow.spout ~= nil then
+        setTranslation(flow.spout, x, y, z)
+        if flow.hose and dx ~= nil then
+            local ux, uy, uz = 0, 1, 0
+            if math.abs(dy) > 0.99 then ux, uy = 1, 0 end
+            setDirection(flow.spout, dx, dy, dz, ux, uy, uz)
+        end
+    end
 end
 
 -- ==========================================================
@@ -132,15 +152,24 @@ local function updateReceiver(flow)
     flow.cartDrop = 0
     if ADS_OilDrainCart == nil then return nil end
     local cart, drop = ADS_OilDrainCart.findStreamReceiver(flow.x, flow.y, flow.z, getConfig().MAX_DROP_METERS)
-    if cart == nil then return nil end
-    if flow.floorY == nil then flow.floorY = findFloor(flow.x, flow.y, flow.z) or -math.huge end
-    if flow.y - drop <= flow.floorY then return nil end
-    flow.cartDrop = drop
+    if flow.hose or flow.floorY == nil then flow.floorY = findFloor(flow.x, flow.y, flow.z) or -math.huge end
+    if cart ~= nil and flow.y - drop <= flow.floorY then cart, drop = nil, 0 end
+    flow.receiverIndex = nil
+    if flow.hose and ADS_OilDrainCart.findWasteStreamReceiver ~= nil then
+        local drum, drumDrop, index = ADS_OilDrainCart.findWasteStreamReceiver(flow.x, flow.y, flow.z,
+            getConfig().MAX_DROP_METERS, flow.player)
+        if drum ~= nil and (cart == nil or drumDrop < drop) then
+            flow.cartDrop, flow.receiverIndex = drumDrop, index
+            return drum
+        end
+    end
+    flow.cartDrop = cart ~= nil and drop or 0
     return cart
 end
 
-local function startFlow(vehicle, key, player)
-    if vehicle == nil or not vehicle.isServer or ADS_ServicePoints.getDrainBlockKey(vehicle, player, key) ~= nil then
+local function startFlow(vehicle, key, player, hose)
+    if vehicle == nil or not vehicle.isServer
+        or (hose == nil and ADS_ServicePoints.getDrainBlockKey(vehicle, player, key) ~= nil) then
         return false
     end
     local config = getConfig()
@@ -155,7 +184,7 @@ local function startFlow(vehicle, key, player)
     local liters = capacity * level
     local duration = math.max(config.MIN_DURATION_MS, math.min(1000 * liters / rate, config.MAX_DURATION_MS))
     serial = serial + 1
-    local flow = {key = key, serial = serial, outlet = outlet, startX = x, startY = y, startZ = z,
+    local flow = {key = key, serial = serial, outlet = outlet, hose = hose, player = player, startX = x, startY = y, startZ = z,
         rate = liters / duration, remaining = liters, spilled = 0, elapsed = 0, syncElapsed = 0}
     local flows = serverFlows[vehicle]
     if flows == nil then
@@ -167,6 +196,15 @@ local function startFlow(vehicle, key, player)
     updateReceiver(flow)
     syncFlow(vehicle, flow, true)
     return true
+end
+
+function M.startHoseServer(vehicle, key, player)
+    local tool = ADS_DrainHose.getTool(vehicle, key)
+    if tool == nil or tool:getCarryingPlayer() ~= player or not ADS_DrainHose.isUsable(tool)
+        or M.isActive(vehicle, key) then return false end
+    local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, key)
+    if (capacity or 0) * (level or 0) < 0.05 then return false end
+    return startFlow(vehicle, key, player, tool)
 end
 
 function M.beginPlugServer(vehicle, key, player)
@@ -204,7 +242,7 @@ end
 
 local function leaveStainServer(key, liters, flowSerial, x, y, z, cartDrop)
     if ADS_Puddles == nil or liters < getConfig().PUDDLE_MIN_LITERS then return end
-    local stainX, floorY, stainZ, nx, ny, nz, object = getStainPlacement(x, y, z, cartDrop)
+    local stainX, floorY, stainZ, nx, ny, nz, object = M.getStainPlacement(x, y, z, cartDrop)
     if stainX ~= nil then
         ADS_Puddles.addServer(key, stainX, floorY, stainZ, nx, ny, nz, object, liters, flowSerial)
     end
@@ -233,10 +271,12 @@ end
 
 local function stepFlow(vehicle, flow, config)
     if vehicle.isDeleted or ADS_ServicePoints.getDrainVehicleBlockKey(vehicle, flow.key) ~= nil then return false end
+    if flow.hose ~= nil and not ADS_DrainHose.isUsable(flow.hose) then return false end
     local x, y, z = ADS_ServicePoints.getDrainPosition(vehicle, flow.key)
     if x == nil or (x - flow.startX)^2 + (y - flow.startY)^2 + (z - flow.startZ)^2 > config.MAX_MOVEMENT_METERS^2 then
         return false
     end
+    if flow.hose ~= nil and not ADS_DrainHose.isPourPoseReady(vehicle, flow.key) then return true end
     local liters = math.min(flow.remaining, flow.rate * flow.elapsed)
     local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, flow.key)
     local emptying = capacity * level <= liters + 0.000001
@@ -246,7 +286,7 @@ local function stepFlow(vehicle, flow, config)
     if not changed or drained <= 0 then return false end
     updateOutlet(vehicle, flow)
     local cart = updateReceiver(flow)
-    local captured = cart ~= nil and ADS_OilDrainCart.collectStreamServer(cart, flow.key, drained) or 0
+    local captured = cart ~= nil and ADS_OilDrainCart.collectStreamServer(cart, flow.key, drained, flow.receiverIndex) or 0
     flow.spilled = flow.spilled + math.max(drained - captured, 0)
     flow.remaining = flow.remaining - drained
     return not emptying and flow.remaining > 0.000001
@@ -389,9 +429,9 @@ function M.createStainNode(key, x, floorY, z, nx, ny, nz)
     return node
 end
 
-function M.setStainSize(node, liters)
+function M.setStainSize(node, liters, radius)
     if node == nil then return end
-    local radius = M.getStainRadius(liters)
+    radius = math.max(radius or M.getStainRadius(liters), 0.001)
     setScale(node, radius, 1, radius * 0.82)
 end
 
@@ -411,7 +451,7 @@ end
 
 local function addPuddle(flow)
     flow.puddleTried = true
-    local x, floorY, z, nx, ny, nz = getStainPlacement(flow.x, flow.y, flow.z, flow.cartDrop)
+    local x, floorY, z, nx, ny, nz = M.getStainPlacement(flow.x, flow.y, flow.z, flow.cartDrop)
     if x == nil then return end
     flow.puddle = M.createStainNode(flow.key, x, floorY, z, nx, ny, nz)
 end
@@ -454,6 +494,7 @@ function M.receive(vehicle, key, liters, token, cartDrop)
         flows[key] = flow
         clientFlows[vehicle] = flows
     end
+    flow.hose = ADS_DrainHose ~= nil and ADS_DrainHose.hasHose(vehicle, key) or false
     flow.active, flow.liters, flow.lastSync, flow.cartDrop = active, liters, g_time, cartDrop or 0
     if flow.outlet == nil then
         flow.outlet = ADS_ServicePoints.getDrainOutletOffset(vehicle, key)
@@ -462,16 +503,23 @@ function M.receive(vehicle, key, liters, token, cartDrop)
         flow.floorY, flow.nx, flow.ny, flow.nz = findFloor(flow.x, flow.y, flow.z)
     elseif active then
         updateOutlet(vehicle, flow)
+        if flow.hose then
+            flow.floorY, flow.nx, flow.ny, flow.nz = findFloor(flow.x, flow.y, flow.z)
+        end
     end
     flow.impactY = flow.cartDrop > 0 and flow.y - flow.cartDrop or flow.floorY
     flow.receiver = nil
     if flow.cartDrop > 0 and ADS_OilDrainCart ~= nil then
         flow.receiver = ADS_OilDrainCart.findStreamReceiver(flow.x, flow.y, flow.z, getConfig().MAX_DROP_METERS)
     end
+    if flow.hose and flow.cartDrop > 0 and flow.receiver == nil then
+        local drum, drop = ADS_OilDrainCart.findWasteStreamReceiver(flow.x, flow.y, flow.z, getConfig().MAX_DROP_METERS)
+        if drum ~= nil then flow.impactY = flow.y - drop end
+    end
     if active and flow.impactY ~= nil and flow.spout == nil then
         flow.spout = createTransformGroup("adsFieldDrain")
         link(getRootNode(), flow.spout)
-        setTranslation(flow.spout, flow.x, flow.y, flow.z)
+        updateOutlet(vehicle, flow)
         flow.stream = adsCanisterHandTool.createPourStream(flow.spout)
     elseif flow.impactY == nil and flow.stream ~= nil then
         adsCanisterHandTool.resetPourStream(flow.stream)
@@ -523,7 +571,10 @@ function M.updateClient(dt)
             end
             local drop = impactY ~= nil and math.max(flow.y - impactY, 0) or nil
             local flowing = drop ~= nil and flow.stream ~= nil and adsCanisterHandTool.updatePourStream(
-                flow.stream, flow.active, flow.key, config.STREAM_RADIUS, 0, dt, false, drop)
+                flow.stream, flow.active and (not flow.hose or ADS_DrainHose.isPourPoseReady(vehicle, flow.key)),
+                flow.key, config.STREAM_RADIUS,
+                flow.hose and ADS_Config.SERVICE_POINTS.DRAIN_HOSE.EXIT_SPEED or 0, dt, false, drop,
+                flow.hose and ADS_Config.SERVICE_POINTS.DRAIN_HOSE.ARC_TIME or nil)
             if flow.x ~= nil and flow.liters > 0.000001 and (not flowing or flow.stream.head >= drop) then
                 if flow.puddle == nil and not flow.puddleTried then addPuddle(flow) end
                 flow.visibleLiters = flow.visibleLiters + (flow.liters - flow.visibleLiters) * math.min(dt / config.SYNC_MS, 1)

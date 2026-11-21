@@ -56,6 +56,7 @@ end
 
 function ADS_PushCart.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onLoad", ADS_PushCart)
+    SpecializationUtil.registerEventListener(vehicleType, "onPostLoad", ADS_PushCart)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", ADS_PushCart)
     SpecializationUtil.registerEventListener(vehicleType, "onUpdate", ADS_PushCart)
     SpecializationUtil.registerEventListener(vehicleType, "onStateChange", ADS_PushCart)
@@ -84,6 +85,31 @@ function ADS_PushCart:onLoad(savegame)
     -- ADS_Audio loads the "tool" sounds whose toolKind matches this id.
     self.adsAudioToolKind = spec.soundId
     ADS_Audio.loadToolSamples(self)
+end
+
+-- Sync saved cruise-control presets to the cart's current XML max speeds so
+-- existing saves pick up updated forward/reverse limits instead of keeping
+-- stale lower values (e.g. old 3/4 km/h reverse presets).
+function ADS_PushCart:onPostLoad(savegame)
+    if not self.isServer then
+        return
+    end
+    local drivable = self.spec_drivable
+    local cruiseControl = drivable ~= nil and drivable.cruiseControl or nil
+    if cruiseControl == nil or self.setCruiseControlMaxSpeed == nil then
+        return
+    end
+    local motor = self.getMotor ~= nil and self:getMotor() or nil
+    local maxForward = cruiseControl.maxSpeed
+        or (motor ~= nil and motor.getMaximumForwardSpeed ~= nil and math.floor(motor:getMaximumForwardSpeed() * 3.6 + 0.5) or nil)
+    local maxReverse = cruiseControl.maxSpeedReverse
+        or (motor ~= nil and motor.getMaximumBackwardSpeed ~= nil and math.floor(motor:getMaximumBackwardSpeed() * 3.6 + 0.5) or nil)
+    if maxForward ~= nil and maxReverse ~= nil
+        and (cruiseControl.speed ~= maxForward or cruiseControl.speedReverse ~= maxReverse) then
+        self:setCruiseControlMaxSpeed(maxForward, maxReverse)
+        cruiseControl.speedSent = cruiseControl.speed
+        cruiseControl.speedReverseSent = cruiseControl.speedReverse
+    end
 end
 
 function ADS_PushCart:onDelete()

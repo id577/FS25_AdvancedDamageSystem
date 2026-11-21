@@ -2089,7 +2089,9 @@ M.ConditionRegistry = {
     -- must not announce low system voltage before any current is drawn, so
     -- the battery lamp only joins once the solenoid may fail to engage.
     STARTER_UNDERVOLTAGE = defineConsumerUndervoltageState("STARTER", {
-        isRelevant = isEngineStopped,
+        isRelevant = function(vehicle)
+            return isEngineStopped(vehicle) and not ADS_Electrical.areBatteryTerminalsDisconnected(vehicle)
+        end,
         -- The starter is the one consumer that must act during the crank.
         startGate = false,
         -- Removing ENGINE_HARD_START_MODIFIER mid-crank aborts the start.
@@ -7089,6 +7091,10 @@ function M.recalculateAndApplyIndicators(self)
                         currentData.color = indicatorDef.color
                     end
 
+                    if id == db.BATTERY and registryEntry.kind == M.CONDITION_KINDS.COMPONENT then
+                        currentData.breakdownSoundSeverity = math.max(currentData.breakdownSoundSeverity or 0, newPriority)
+                    end
+
                     if indicatorDef.switchOn then
                         table.insert(currentData.switchOnConditions, indicatorDef.switchOn)
                     end
@@ -7105,6 +7111,7 @@ function M.recalculateAndApplyIndicators(self)
         local finalIndicator = {
             color = data.color,
             isActive = false,
+            breakdownSoundSeverity = data.breakdownSoundSeverity,
         }
 
         finalIndicator.switchOn = function(vehicle)
@@ -13419,6 +13426,10 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
 
     if spec == nil then
         superFunc(self, noEventSend)
+        return
+    end
+
+    if spec.batteryTerminalsDisconnected == true and not self:getIsADSExcluded() then
         return
     end
 

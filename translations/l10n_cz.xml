@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Doba Trvání Prohlídky"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Nastavuje, jak dlouho trvá předsměnová kontrola v terénu (v reálných sekundách)."/>
         <text name="ads_preShiftInspectionCache_label" text="Mezipaměť Předsměnové Prohlídky"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Po dokončení předsměnové prohlídky trvá opakovaná prohlídka stejného vozidla jen 1 sekundu. Mezipaměť se resetuje při nastartování motoru nebo po 5 minutách."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Po dokončení předsměnové prohlídky trvá opakovaná prohlídka stejného vozidla jen 1 sekundu. Mezipaměť se resetuje při nastartování motoru nebo po 15 minutách."/>
         <text name="ads_ws_header_title" text="Dílna"/>
         <text name="ads_settings_section_gameplay" text="Hratelnost"/>
         <text name="ads_exhaustSmoke_label" text="Kouřové efekty"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Sbírat vypuštěné kapaliny"/>
         <text name="ads_usedFluids_tooltip" text="Řídí automatický sběr odpadu při vypouštění v nabídce a při servisu."/>
         <text name="ads_puddleFadeSpeed_label" text="Mizení skvrn kapalin"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Jak rychle mizí skvrny oleje a chladicí kapaliny na zemi. Běžná doba závisí na povrchu a běží v herním čase: na betonu a asfaltu vydrží olej dny, na štěrku a trávě hodiny, zpracované pole ho vsákne za hodinu. Chladicí kapalina vysychá rychleji. Poslední volba odstraní skvrny zhruba za 10 sekund."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Jak rychle mizí skvrny oleje a chladicí kapaliny na zemi. Běžná doba závisí na povrchu a běží v herním čase: na betonu a asfaltu vydrží olej dny, na štěrku a trávě hodiny, zpracované pole ho vsákne za hodinu. Chladicí kapalina vysychá rychleji. Poslední volba odstraní skvrny zhruba za 10 sekund. Vysokotlaký čistič smyje skvrnu přibližně za šest sekund."/>
         <text name="ads_puddleFadeSpeed_instant" text="Téměř okamžitě"/>
         <text name="ads_manualDrain_label" text="Ruční vypouštění kapalin"/>
         <text name="ads_manualDrain_tooltip" text="Vypouštějte přes zátky a po odevzdání znovu použijte koupené sudy. Po vypnutí lze vypouštět v nabídce a prodejce si koupené sudy odveze."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Datum poslední prohlídky"/>
         <text name="ads_ws_state_outdated" text="neaktuální"/>
         <text name="ads_service_interval_button" text="Servisní interval"/>
+        <text name="ads_battery_terminals_disconnect" text="Odpojit svorky baterie"/>
+        <text name="ads_battery_terminals_connect" text="Připojit svorky baterie"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Svorky baterie jsou odpojené."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Nejprve odpojte startovací kabely nebo nabíječku."/>
         <text name="ads_ws_header_status_overline" text="Stav"/>
         <text name="ads_ws_header_status_open" text="Otevřeno"/>
         <text name="ads_ws_header_status_closed" text="Zavřeno"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Zbude po vypuštění: %s"/>
         <text name="ads_drain_nothing" text="Není co vypouštět."/>
         <text name="ads_drain_not_applicable" text="Toto vozidlo nemá takový kapalinový systém."/>
-        <text name="ads_drain_manual_instructions" text="Postavte vypouštěcí vanu pod zátku. Vezměte z kufříku ráčnu, zamiřte na zátku a spusťte vypouštění. Odpad z vozíku přečerpejte do koupeného sudu. Obsah přenosné vany předejte prodejci. Pro vypouštění z této nabídky vypněte Ruční vypouštění kapalin v nastavení hry."/>
+        <text name="ads_drain_manual_instructions" text="V kruhovém menu vozidla vyberte Vypouštěcí hadice a vezměte hadici pro danou kapalinu. Namiřte ji do sudu na odpad, vozíku 65 l nebo vany 18 l. Hlavní tlačítko hadici otevírá a zavírá. Pro kapaliny s vypouštěcí zátkou použijte ráčnu. Hadici vraťte klávesou R nebo kliknutím na místo, kde jste ji vzali."/>
         <text name="ads_service_point_drain_oil" text="Vypustit motorový olej"/>
         <text name="ads_drain_forecast_spill" text="Vyteče na zem"/>
         <text name="ads_drain_forecast_no_room" text="V nádobě je málo místa: volno %s z %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Servisní interval"/>
         <text name="ads_tutorial_service_interval_message" text="Věděli jste? Vlastní servisní interval si můžete nastavit v předprovozní prohlídce nebo v menu dílny. Jde o čítadlo provozních hodin: až vyprší, přístrojový panel vás upozorní, že vozidlo potřebuje servis.&#10;&#10;Interval se obvykle nastavuje podle výměny motorového oleje. Při vašem aktuálním nastavení je doporučený interval asi %s provozních hodin.&#10;&#10;Důležité: čítadlo nekontroluje stav oleje ani jiného spotřebního materiálu. Ten kontrolujte samostatně a v případě potřeby servis proveďte dříve."/>
         <text name="ads_tutorial_self_service_title" text="Samooobslužná údržba"/>
-        <text name="ads_tutorial_self_service_message" text="Mimochodem, v ADS si některé části vozidla můžete udržovat sami: vyměnit vybraný spotřební materiál, dolít kapaliny a mazat komponenty. Vyjde to levněji než návštěva dílny, ale zabere to váš čas. Potřebné materiály, díly a nástroje koupíte v obchodě.&#10;&#10;S ráčnou v ruce se podívejte na servisní bod a stiskněte hlavní tlačítko nástroje, abyste povolili zátku.&#10;&#10;Při doplňování namiřte kanystr nebo pistoli dávkovače oleje na zvýrazněné plnicí hrdlo a držte hlavní tlačítko nástroje. Při ruční kontrole na stejném místě zjistíte hladinu i kvalitu kapaliny."/>
+        <text name="ads_tutorial_self_service_message" text="Mimochodem, v ADS si některé části vozidla můžete udržovat sami: vyměnit vybraný spotřební materiál, dolít kapaliny a mazat komponenty. Vyjde to levněji než návštěva dílny, ale zabere to váš čas. Potřebné materiály, díly a nástroje koupíte v obchodě.&#10;&#10;S ráčnou v ruce se podívejte na servisní bod a stiskněte hlavní tlačítko nástroje, abyste povolili zátku.&#10;&#10;Při doplňování namiřte kanystr nebo pistoli dávkovače oleje na zvýrazněné plnicí hrdlo a držte hlavní tlačítko nástroje. Při ruční kontrole na stejném místě zjistíte hladinu i kvalitu kapaliny.&#10;&#10;V kruhovém menu vozidla vyberte Vypouštěcí hadice a vezměte hadici pro danou kapalinu. Namiřte ji do sudu na odpad, vozíku 65 l nebo vany 18 l. Hlavní tlačítko hadici otevírá a zavírá. Pro kapaliny s vypouštěcí zátkou použijte ráčnu. Hadici vraťte klávesou R nebo kliknutím na místo, kde jste ji vzali."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaké mazivo zvolit?"/>
         <text name="ads_tutorial_grease_selection_message" text="Věděli jste? Každé mazivo v ADS má svůj účel.&#10;&#10;Univerzální — hodí se všude, praktické pro různorodé úkoly.&#10;Vysokotlaké (MoS2) — pro zátěž a vlhkost: čepy řízení, přední náprava, ramena nakladače a závěsy. Méně vhodné pro provoz ve vysokých rychlostech.&#10;Ložiskové — pro rychle se otáčející díly: pracovní ústrojí kombajnů a klouby vývodového hřídele. Méně vhodné pro rázové zatížení.&#10;&#10;Nevhodné mazivo se spotřebovává rychleji než univerzální. Při výměně pokračujte v mazání i v plném bodě: čerstvé mazivo vytlačí to staré."/>
         <text name="ads_tutorial_part_tiers_title" text="Jak se liší náhradní díly?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Prokluz kol"/>
         <text name="ads_tutorial_wheel_slip_message" text="Vypadá to, že vám kola silně prokluzují. Možná jste zrovna zapadli a nemáte na rady náladu, ale pamatujte na tohle: prokluz kol je jedním z nejničivějších faktorů pro převodovku a výrazně vám přiblíží příští návštěvu servisu."/>
         <text name="ads_tutorial_battery_low_title" text="Slabá baterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Zdá se, že baterie vašeho stroje je téměř vybitá. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte."/>
+        <text name="ads_tutorial_battery_low_message" text="Zdá se, že baterie vašeho stroje je téměř vybitá. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte.&#10;&#10;Při delším odstavení odpojte svorky v kruhové podnabídce nastavení vozidla, aby se baterie nevybíjela. Před nastartováním je opět připojte."/>
         <text name="ads_tutorial_throttle_control_title" text="Ovládání plynu"/>
         <text name="ads_tutorial_throttle_control_message" text="Při hraní na klávesnici můžete omezit plyn a snížit zatížení motoru při prudkém zrychlování. Ve výchozím nastavení podržte levý Alt a kolečkem myši nastavte požadovaný limit, bez stisknutí W. Limit lze upravovat při stání, za jízdy i se zapnutým tempomatem. Nový limit se ihned projeví při stisknutí W i při použití tempomatu, který zůstane zapnutý. Pro dočasný plný plyn při ručním řízení podržte W + Ctrl."/>
 
@@ -2827,6 +2831,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Objem chladicí kapaliny"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Velikost vzduchového filtru"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="Chladič je třeba vyfoukat"/>
+        <text name="ads_drain_hoses" text="Vypouštěcí hadice"/>
+        <text name="ads_drain_hose_name" text="Vypouštěcí hadice vozidla"/>
+        <text name="ads_drain_hose_toggle" text="Otevřít / zavřít hadici"/>
+        <text name="ads_drain_hose_return" text="Vrátit hadici"/>
+        <text name="ads_drain_hose_take" text="Vzít hadici"/>
     </texts>
 </l10n>
 

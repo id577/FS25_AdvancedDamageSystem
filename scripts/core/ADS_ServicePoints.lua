@@ -2432,6 +2432,7 @@ end
 
 function M.getDrainBlockKey(vehicle, player, key)
     key = key or M.MOTOR_OIL
+    if ADS_DrainHose ~= nil and ADS_DrainHose.hasHose(vehicle, key) then return "ads_service_point_unavailable" end
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
         or player:getIsInVehicle() or vehicle == nil or not M.canAccess(vehicle, player)
         or not player:getIsHoldingHandTool() or not M.isDrainTool(player:getHeldHandTool()) then

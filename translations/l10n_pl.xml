@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Czas Trwania Inspekcji"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Określa, ile rzeczywistych sekund trwa inspekcja polowa przed rozpoczęciem zmiany."/>
         <text name="ads_preShiftInspectionCache_label" text="Pamięć Podręczna Inspekcji przed Zmianą"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Po ukończeniu inspekcji przed zmianą powtórzenie jej dla tego samego pojazdu zajmuje tylko 1 sekundę. Pamięć jest resetowana po uruchomieniu silnika lub po 5 minutach."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Po ukończeniu inspekcji przed zmianą powtórzenie jej dla tego samego pojazdu zajmuje tylko 1 sekundę. Pamięć jest resetowana po uruchomieniu silnika lub po 15 minutach."/>
         <text name="ads_ws_header_title" text="Warsztat"/>
         <text name="ads_settings_section_gameplay" text="Rozgrywka"/>
         <text name="ads_exhaustSmoke_label" text="Efekty dymu"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Zbieraj spuszczone płyny"/>
         <text name="ads_usedFluids_tooltip" text="Steruje automatycznym zbieraniem odpadów przy spuszczaniu z menu i podczas serwisu."/>
         <text name="ads_puddleFadeSpeed_label" text="Znikanie plam płynów"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Jak szybko znikają plamy oleju i płynu chłodniczego na ziemi. Normalny czas zależy od nawierzchni i biegnie w czasie gry: na betonie i asfalcie olej zostaje na dni, na żwirze i trawie na godziny, uprawione pole wchłania go w godzinę. Płyn chłodniczy wysycha szybciej. Ostatnia opcja usuwa plamy w około 10 sekund."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Jak szybko znikają plamy oleju i płynu chłodniczego na ziemi. Normalny czas zależy od nawierzchni i biegnie w czasie gry: na betonie i asfalcie olej zostaje na dni, na żwirze i trawie na godziny, uprawione pole wchłania go w godzinę. Płyn chłodniczy wysycha szybciej. Ostatnia opcja usuwa plamy w około 10 sekund. Myjka ciśnieniowa usuwa plamę w około sześć sekund."/>
         <text name="ads_puddleFadeSpeed_instant" text="Prawie natychmiast"/>
         <text name="ads_manualDrain_label" text="Ręczne spuszczanie płynów"/>
         <text name="ads_manualDrain_tooltip" text="Spuszczaj płyny przez korki i używaj kupionych beczek ponownie po oddaniu. Po wyłączeniu płyny można spuszczać z menu, a dealer zabiera kupione beczki."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Data ostatniego przeglądu"/>
         <text name="ads_ws_state_outdated" text="nieaktualne"/>
         <text name="ads_service_interval_button" text="Interwał serwisowy"/>
+        <text name="ads_battery_terminals_disconnect" text="Odłącz klemy akumulatora"/>
+        <text name="ads_battery_terminals_connect" text="Podłącz klemy akumulatora"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Klemy akumulatora są odłączone."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Najpierw odłącz przewody rozruchowe lub ładowarkę."/>
         <text name="ads_ws_header_status_overline" text="Status"/>
         <text name="ads_ws_header_status_open" text="Otwarte"/>
         <text name="ads_ws_header_status_closed" text="Zamknięte"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Pozostanie po spuszczeniu: %s"/>
         <text name="ads_drain_nothing" text="Nie ma czego spuszczać."/>
         <text name="ads_drain_not_applicable" text="Ten pojazd nie ma takiego układu płynowego."/>
-        <text name="ads_drain_manual_instructions" text="Ustaw wannę pod korkiem. Weź grzechotkę z walizki, wyceluj w korek i rozpocznij spuszczanie. Przepompuj zużyty płyn z wózka do kupionej beczki. Zawartość przenośnej wanny oddaj dealerowi. Aby spuszczać płyny z tego menu, wyłącz Ręczne spuszczanie płynów w ustawieniach rozgrywki."/>
+        <text name="ads_drain_manual_instructions" text="Wybierz Węże spustowe w menu kołowym pojazdu i weź wąż do danego płynu. Skieruj go do beczki na odpady, wózka 65 l lub miski 18 l. Główny przycisk otwiera i zamyka wąż. Do płynów z korkiem spustowym użyj grzechotki. Odłóż wąż klawiszem R lub klikając punkt, z którego go wzięto."/>
         <text name="ads_service_point_drain_oil" text="Spuść olej silnikowy"/>
         <text name="ads_drain_forecast_spill" text="Wyleje się na ziemię"/>
         <text name="ads_drain_forecast_no_room" text="Za mało miejsca w pojemniku: wolne %s z %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Interwał serwisowy"/>
         <text name="ads_tutorial_service_interval_message" text="Czy wiesz, że możesz ustawić własny interwał serwisowy w inspekcji przed pracą lub w menu warsztatu? To licznik godzin pracy: po jego upływie deska rozdzielcza przypomni, że pojazd wymaga serwisu.&#10;&#10;Interwał ustawia się zwykle według wymiany oleju silnikowego. Przy twoich aktualnych ustawieniach zalecany interwał to około %s godzin pracy.&#10;&#10;Ważne: licznik nie sprawdza stanu oleju ani innych materiałów eksploatacyjnych. Kontroluj je osobno i w razie potrzeby przeprowadź serwis wcześniej."/>
         <text name="ads_tutorial_self_service_title" text="Samodzielny serwis"/>
-        <text name="ads_tutorial_self_service_message" text="Nawiasem mówiąc, w ADS niektóre części pojazdu możesz serwisować sam: wymieniać odpowiednie materiały eksploatacyjne, uzupełniać płyny i smarować komponenty. Kosztuje to mniej niż wizyta w warsztacie, ale zajmuje twój czas. Materiały, części i narzędzia kupisz w sklepie.&#10;&#10;Trzymając klucz grzechotkowy, spójrz na punkt obsługi i naciśnij główny przycisk narzędzia, aby poluzować korek.&#10;&#10;Aby uzupełnić płyn, skieruj kanister lub pistolet dystrybutora oleju na podświetlony wlew i przytrzymaj główny przycisk narzędzia. Podczas ręcznej kontroli sprawdzisz poziom i jakość płynu w tym samym miejscu."/>
+        <text name="ads_tutorial_self_service_message" text="Nawiasem mówiąc, w ADS niektóre części pojazdu możesz serwisować sam: wymieniać odpowiednie materiały eksploatacyjne, uzupełniać płyny i smarować komponenty. Kosztuje to mniej niż wizyta w warsztacie, ale zajmuje twój czas. Materiały, części i narzędzia kupisz w sklepie.&#10;&#10;Trzymając klucz grzechotkowy, spójrz na punkt obsługi i naciśnij główny przycisk narzędzia, aby poluzować korek.&#10;&#10;Aby uzupełnić płyn, skieruj kanister lub pistolet dystrybutora oleju na podświetlony wlew i przytrzymaj główny przycisk narzędzia. Podczas ręcznej kontroli sprawdzisz poziom i jakość płynu w tym samym miejscu.&#10;&#10;Wybierz Węże spustowe w menu kołowym pojazdu i weź wąż do danego płynu. Skieruj go do beczki na odpady, wózka 65 l lub miski 18 l. Główny przycisk otwiera i zamyka wąż. Do płynów z korkiem spustowym użyj grzechotki. Odłóż wąż klawiszem R lub klikając punkt, z którego go wzięto."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaki smar wybrać?"/>
         <text name="ads_tutorial_grease_selection_message" text="Czy wiesz? Każdy smar w ADS ma swoje zastosowanie.&#10;&#10;Uniwersalny — sprawdza się wszędzie, wygodny przy różnych zadaniach.&#10;Wysokociśnieniowy (MoS2) — do obciążeń i wilgoci: czopy skrętu, oś przednia, ramiona ładowarki i zaczepy. Mniej odpowiedni do jazdy z dużą prędkością.&#10;Łożyskowy — do szybko obracających się części: zespoły robocze kombajnów i przegłady WOM. Mniej odpowiedni na obciążenia udarowe.&#10;&#10;Niewłaściwy smar zużywa się szybciej niż uniwersalny. Aby go wymienić, pompuj dalej w pełny punkt: świeży smar wypchnie stary."/>
         <text name="ads_tutorial_part_tiers_title" text="Czym różnią się części zamienne?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Poślizg kół"/>
         <text name="ads_tutorial_wheel_slip_message" text="Wygląda na to, że koła mocno się ślizgają. Może właśnie utknąłeś i nie masz nastroju na porady, ale zapamiętaj jedno: poślizg kół to jeden z najbardziej destrukcyjnych czynników dla przekładni i znacząco przybliża następną wizytę w warsztacie."/>
         <text name="ads_tutorial_battery_low_title" text="Słaby akumulator"/>
-        <text name="ads_tutorial_battery_low_message" text="Wygląda na to, że akumulator maszyny jest prawie rozładowany. Może to być spowodowane długim postojem, zimną pogodą, zużyciem akumulatora lub usterką elektryczną.&#10;&#10;Jeśli silnik nie uruchomi się, odpal maszynę z innego pojazdu przy pomocy przewodów rozruchowych, użyj prostownika rozruchowego albo wymień akumulator."/>
+        <text name="ads_tutorial_battery_low_message" text="Wygląda na to, że akumulator maszyny jest prawie rozładowany. Może to być spowodowane długim postojem, zimną pogodą, zużyciem akumulatora lub usterką elektryczną.&#10;&#10;Jeśli silnik nie uruchomi się, odpal maszynę z innego pojazdu przy pomocy przewodów rozruchowych, użyj prostownika rozruchowego albo wymień akumulator.&#10;&#10;Przy dłuższym postoju odłącz klemy w kołowym podmenu ustawień pojazdu, aby akumulator się nie rozładował. Podłącz je ponownie przed uruchomieniem silnika."/>
         <text name="ads_tutorial_throttle_control_title" text="Sterowanie gazem"/>
         <text name="ads_tutorial_throttle_control_message" text="Grając na klawiaturze, możesz ograniczyć gaz, aby zmniejszyć obciążenie silnika podczas intensywnego przyspieszania. Domyślnie przytrzymaj lewy Alt i ustaw odpowiedni limit kółkiem myszy, bez naciskania W. Możesz go regulować na postoju, podczas jazdy oraz przy włączonym tempomacie. Nowy limit od razu obowiązuje dla W i tempomatu, który pozostaje włączony. Aby chwilowo dać pełny gaz podczas ręcznego prowadzenia, przytrzymaj W + Ctrl."/>
 
@@ -2827,6 +2831,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Pojemność płynu chłodzącego"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Rozmiar filtra powietrza"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="Chłodnica wymaga przedmuchania"/>
+        <text name="ads_drain_hoses" text="Węże spustowe"/>
+        <text name="ads_drain_hose_name" text="Wąż spustowy pojazdu"/>
+        <text name="ads_drain_hose_toggle" text="Otwórz / zamknij wąż"/>
+        <text name="ads_drain_hose_return" text="Odłóż wąż"/>
+        <text name="ads_drain_hose_take" text="Weź wąż"/>
     </texts>
 </l10n>
 

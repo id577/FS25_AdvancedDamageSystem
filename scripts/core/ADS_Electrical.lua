@@ -6,6 +6,8 @@
 -- with the same charge current and acceptance curve, at the ambient temperature.
 -- Consumer circuits share the existing current budget and expose terminal voltage
 -- to undervoltage states; the starter uses its prospective cranking voltage.
+-- Disconnected terminals isolate the installed battery from the vehicle bus
+-- and parked current draw while the battery keeps its charge and temperature model.
 ADS_Electrical = ADS_Electrical or {}
 
 local M = ADS_Electrical
@@ -157,31 +159,34 @@ local function ensureBatteryDebugData(spec)
     return spec.debugData.battery
 end
 
--- A vehicle without an installed battery keeps no physical battery state:
--- the battery model is skipped and every battery-specific value is neutral.
+local function resetBatteryCurrent(dbg)
+    dbg.iNet = 0
+    dbg.iNetRaw = 0
+    dbg.dAh = 0
+    dbg.iBatteryA = 0
+    dbg.battTempTargetJouleRiseC = 0
+    dbg.pJouleW = 0
+    dbg.dTJoule = 0
+    dbg.termLoadDropV = 0
+    dbg.termChargeRiseV = 0
+    dbg.termDischargeA = 0
+    dbg.termChargeA = 0
+    dbg.termIsCranking = 0
+end
+
+-- A removed battery keeps no physical battery state on the vehicle.
 local function resetRemovedBatteryState(spec)
     spec.batterySoc = 0
     spec.batteryChargeAh = 0
     spec.batteryTempC = nil
 
     local dbg = ensureBatteryDebugData(spec)
+    resetBatteryCurrent(dbg)
     dbg.soc = 0
     dbg.chargeAh = 0
-    dbg.iNet = 0
-    dbg.iNetRaw = 0
-    dbg.dAh = 0
-    dbg.iBatteryA = 0
     dbg.batteryTempC = nil
     dbg.battTempTargetC = nil
-    dbg.battTempTargetJouleRiseC = 0
-    dbg.pJouleW = 0
-    dbg.dTJoule = 0
     dbg.rIntOhm = 0
-    dbg.termLoadDropV = 0
-    dbg.termChargeRiseV = 0
-    dbg.termDischargeA = 0
-    dbg.termChargeA = 0
-    dbg.termIsCranking = 0
 end
 
 -- ==========================================================
@@ -382,6 +387,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#batterySoc", "Battery State Of Charge")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#batteryChargeAh", "Battery Absolute Charge")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#batteryTempC", "Battery Temperature")
+    schemaSavegame:register(XMLValueType.BOOL, baseKey .. "#batteryTerminalsDisconnected", "Battery terminals disconnected")
 end
 
 -- ==========================================================
@@ -397,6 +403,7 @@ function M.initializeState(vehicle)
     spec.batteryChargeAh = nil
     spec.batteryCapacityAh = electricalConfig.BATTERY_NOMINAL_CAPACITY or 1
     spec.batteryTempC = M.DEFAULTS.BATTERY_TEMPERATURE
+    spec.batteryTerminalsDisconnected = false
     spec.batteryOpenCircuitVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
     spec.rawBatteryTerminalVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
     spec.batteryTerminalVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
@@ -486,6 +493,43 @@ function M.setChargeState(vehicle, batterySoc, batteryChargeAh)
     spec.batteryChargeAh = batteryChargeAh
 end
 
+function M.areBatteryTerminalsDisconnected(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and spec.batteryTerminalsDisconnected == true
+end
+
+function M.hasBatteryTerminals(vehicle)
+    return vehicle ~= nil and not vehicle.isDeleted and vehicle.getIsMotorStarted ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "battery")
+        and ADS_Consumables.isConsumableInstalled(vehicle, "battery")
+end
+
+function M.getBatteryTerminalsBlockKey(vehicle, player)
+    if not M.hasBatteryTerminals(vehicle) or vehicle:getIsADSExcluded()
+        or player == nil or player.isDeleted or player:getIsInVehicle()
+        or player.rootNode == nil or player.rootNode == 0
+        or player:getIsHoldingHandTool() or player:getAreHandsHoldingObject()
+        or not ADS_ServicePoints.canAccess(vehicle, player) then
+        return "ads_service_point_unavailable"
+    end
+
+    local x, y, z = getWorldTranslation(player.rootNode)
+    local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+    if distance == nil or distance > ADS_Config.SERVICE_POINTS.INSPECTION_USE_DISTANCE then
+        return "ads_service_point_unavailable"
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if vehicle:getIsMotorStarted() or spec.isCranking
+        or (MotorState ~= nil and vehicle.getMotorState ~= nil and vehicle:getMotorState() == MotorState.STARTING)
+        or math.abs(vehicle:getLastSpeed()) > ADS_Config.SERVICE_POINTS.MAX_DRAIN_SPEED_KMH then
+        return "ads_service_point_park_and_stop"
+    end
+    if spec.externalPowerConnection ~= nil then
+        return "ads_battery_terminals_remove_external_power"
+    end
+end
+
 --- Charges the installed battery to the given state of charge (a loose part
 --- carries its own charge) on its effective capacity. Returns the effective
 --- capacity in Ah.
@@ -550,8 +594,10 @@ function M.setFullyCharged(vehicle)
     spec.batteryOpenCircuitVoltageV = fullVoltage
     spec.rawBatteryTerminalVoltageV = fullVoltage
     spec.batteryTerminalVoltageV = fullVoltage
-    spec.rawSystemVoltageV = fullVoltage
-    spec.systemVoltageV = fullVoltage
+    if not M.areBatteryTerminalsDisconnected(vehicle) then
+        spec.rawSystemVoltageV = fullVoltage
+        spec.systemVoltageV = fullVoltage
+    end
     M.markDirty(vehicle)
 
     return true, effectiveCapacityAh, batteryHealth
@@ -569,6 +615,7 @@ function M.saveState(vehicle, xmlFile, key)
         xmlFile:setValue(key .. "#batteryChargeAh", sanitizeNumber(batteryChargeAh, 0, 0, 10000))
     end
     xmlFile:setValue(key .. "#batteryTempC", sanitizeNumber(spec.batteryTempC, 20, -80, 85))
+    xmlFile:setValue(key .. "#batteryTerminalsDisconnected", M.areBatteryTerminalsDisconnected(vehicle))
 end
 
 function M.loadState(vehicle, xmlFile, key)
@@ -597,6 +644,10 @@ function M.loadState(vehicle, xmlFile, key)
         -80,
         85
     )
+    spec.batteryTerminalsDisconnected = xmlFile:getValue(key .. "#batteryTerminalsDisconnected", false)
+    if spec.batteryTerminalsDisconnected then
+        spec.rawSystemVoltageV, spec.systemVoltageV = 0, 0
+    end
     M.normalizeState(vehicle)
     return restoreBatteryChargeFromSoc
 end
@@ -615,6 +666,7 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(spec.batteryChargeAh, 0, 0, 10000))
     streamWriteFloat32(streamId, sanitizeNumber(spec.batteryTerminalVoltageV, M.DEFAULTS.BATTERY_VOLTAGE, 0, 30))
     streamWriteFloat32(streamId, sanitizeNumber(spec.systemVoltageV, M.DEFAULTS.BATTERY_VOLTAGE, 0, 30))
+    streamWriteBool(streamId, M.areBatteryTerminalsDisconnected(vehicle))
 end
 
 function M.readStream(vehicle, streamId)
@@ -630,6 +682,7 @@ function M.readStream(vehicle, streamId)
     spec.rawBatteryTerminalVoltageV = spec.batteryTerminalVoltageV
     spec.systemVoltageV = sanitizeNumber(streamReadFloat32(streamId), spec.batteryTerminalVoltageV, 0, 30)
     spec.rawSystemVoltageV = spec.systemVoltageV
+    spec.batteryTerminalsDisconnected = streamReadBool(streamId)
 end
 
 -- ----------------------------------------------------------
@@ -976,6 +1029,10 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
     winterHeaterA = winterHeaterA * (loadScales.cab or 1)
     pulseA = pulseA * (loadScales.pulse or 1)
     crankingA = crankingA * (loadScales.starter or 1)
+
+    if not isMotorStarted and M.areBatteryTerminalsDisconnected(vehicle) then
+        baseLoadA, lightsLoadA, cabFanA, winterHeaterA, pulseA, crankingA = 0, 0, 0, 0, 0, 0
+    end
 
     local iLoads = baseLoadA + lightsLoadA + cabFanA + winterHeaterA + crankingA + pulseA
 
@@ -1340,7 +1397,8 @@ end
 
 local function buildBatteryContext(vehicle, dtS, inactive)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not ADS_Consumables.isConsumableInstalled(vehicle, "battery") then
+    if spec == nil or M.areBatteryTerminalsDisconnected(vehicle)
+        or not ADS_Consumables.isConsumableInstalled(vehicle, "battery") then
         return nil
     end
 
@@ -2142,15 +2200,15 @@ local function getExternalPowerBusVoltage(vehicle)
     return sanitizeNumber(connectionSpec.systemVoltageV, 0, 0, 30)
 end
 
--- Without an installed battery only the vehicle electrical system is solved:
--- the alternator feeds the loads and the battery-specific quantities stay off.
-local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inactive)
+-- The bus can run on the alternator without the vehicle battery. An isolated
+-- battery still has open-circuit voltage and exchanges heat with its surroundings.
+local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inactive, batteryIsolated)
     local dtS = math.max(sanitizeNumber(dt, 0, 0) / 1000, 0)
     if dtS <= 0 then
         return
     end
 
-    resetRemovedBatteryState(spec)
+    if not batteryIsolated then resetRemovedBatteryState(spec) end
 
     local isMotorStarted = not inactive and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
     local environmentTemp = getEnvironmentTemperatureC()
@@ -2165,18 +2223,30 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inact
     iAltRaw = sanitizeNumber(iAltRaw, iAltAvail, 0, 10000)
 
     local alternatorOutputScale = getEffectiveAlternatorOutputScale(vehicle)
-    local rawBatteryTerminalV = (inactive or isMotorStarted) and 0 or getExternalPowerBusVoltage(vehicle)
+    local sourceVoltageV = (batteryIsolated or inactive or isMotorStarted) and 0 or getExternalPowerBusVoltage(vehicle)
 
     local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV, unservedA, servedRatio =
-        getSystemVoltage(isMotorStarted, rawBatteryTerminalV, iAltAvail, iLoads, alternatorOutputScale, true)
+        getSystemVoltage(isMotorStarted, sourceVoltageV, iAltAvail, iLoads, alternatorOutputScale, true)
     rawSystemV = sanitizeNumber(rawSystemV, 0, 0, 30)
-    if isMotorStarted then
-        rawBatteryTerminalV = rawSystemV
+
+    local dbg = ensureBatteryDebugData(spec)
+    local rawBatteryTerminalV = isMotorStarted and rawSystemV or sourceVoltageV
+    if batteryIsolated then
+        resetBatteryCurrent(dbg)
+        local _, rintF = getBatteryTempFactors(tonumber(spec.batteryTempC) or environmentTemp)
+        M.updateBatteryTemperatureC(vehicle, dtS, environmentTemp,
+            spec.rawEngineTemperature or spec.engineTemperature, 0, rintF)
+        rawBatteryTerminalV = getBatteryOpenCircuitVoltage(spec.batterySoc)
+        spec.batteryTerminalVoltageV = rawBatteryTerminalV
+        dbg.soc = spec.batterySoc
+        dbg.chargeAh = spec.batteryChargeAh
+        dbg.batteryTempC = spec.batteryTempC
+        resetExternalPowerDebug(spec)
     end
 
     spec.iAltAvail = iAltAvail
     spec.iAltRaw = iAltRaw
-    spec.batteryOpenCircuitVoltageV = 0
+    spec.batteryOpenCircuitVoltageV = batteryIsolated and rawBatteryTerminalV or 0
     spec.rawBatteryTerminalVoltageV = rawBatteryTerminalV
     spec.rawSystemVoltageV = rawSystemV
     spec.debugData = spec.debugData or {}
@@ -2185,7 +2255,7 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inact
     local C = ADS_Config.ELECTRICAL or {}
     if rawSystemV <= 0 then
         -- No source at all: the bus collapses immediately without a battery.
-        spec.batteryTerminalVoltageV = 0
+        if not batteryIsolated then spec.batteryTerminalVoltageV = 0 end
         spec.systemVoltageV = 0
     else
         local safeDt = sanitizeNumber(dt, 0, 0)
@@ -2209,10 +2279,9 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inact
         )
     end
 
-    local dbg = ensureBatteryDebugData(spec)
-    dbg.iNet = iAltAvail - iLoads
+    dbg.iNet = batteryIsolated and 0 or (iAltAvail - iLoads)
     dbg.iNetRaw = dbg.iNet
-    dbg.ocvV = 0
+    dbg.ocvV = spec.batteryOpenCircuitVoltageV
     dbg.acceptK = 0
     dbg.acceptUsesExternalState = false
     dbg.batteryTerminalV = rawBatteryTerminalV
@@ -2242,8 +2311,10 @@ function M.updateBatteryChargingModel(self, dt, inactive)
         return
     end
 
-    if not ADS_Consumables.isConsumableInstalled(self, "battery") then
-        updateBatteryChargingModelWithoutBattery(self, dt, spec, inactive)
+    local batteryInstalled = ADS_Consumables.isConsumableInstalled(self, "battery")
+    local batteryIsolated = M.areBatteryTerminalsDisconnected(self)
+    if not batteryInstalled or batteryIsolated then
+        updateBatteryChargingModelWithoutBattery(self, dt, spec, inactive, batteryInstalled and batteryIsolated)
         return
     end
 
@@ -2541,6 +2612,27 @@ end
 --                EXTERNAL POWER CONNECTION
 -- ==========================================================
 
+function M.setBatteryTerminalsServer(vehicle, player, disconnected)
+    if type(disconnected) ~= "boolean" or vehicle == nil or not vehicle.isServer
+        or M.getBatteryTerminalsBlockKey(vehicle, player) ~= nil
+        or M.areBatteryTerminalsDisconnected(vehicle) == disconnected then
+        return false
+    end
+
+    -- Pending parked time still belongs to the previous connection state.
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.batteryTerminalsDisconnected = disconnected
+    local voltage = disconnected and 0 or getBatteryOpenCircuitVoltage(spec.batterySoc)
+    spec.rawSystemVoltageV, spec.systemVoltageV = voltage, voltage
+    spec.crankSourceOcvV, spec.crankSourceRintOhm = nil, nil
+    updateConsumerSupply(vehicle, spec, nil, disconnected and 0 or 1)
+    M.raiseDirty(vehicle)
+    return true
+end
+
 function M.isValidPowerPair(vehicleA, vehicleB)
     if vehicleA == nil or vehicleB == nil or vehicleA == vehicleB then
         return false, ''
@@ -2565,6 +2657,9 @@ function M.isValidPowerPair(vehicleA, vehicleB)
 
     if vehicleA.spec_AdvancedDamageSystem == nil or vehicleB.spec_AdvancedDamageSystem == nil then
         return false, 'NO_ADS'
+    end
+    if M.areBatteryTerminalsDisconnected(vehicleA) or M.areBatteryTerminalsDisconnected(vehicleB) then
+        return false, 'TERMINALS_DISCONNECTED'
     end
 
     local nodeA = vehicleA.rootNode
@@ -2597,7 +2692,7 @@ function M.isValidPowerPair(vehicleA, vehicleB)
     return true
 end
 
-function M.isValidMobileChargerTarget(vehicle)
+function M.isValidBatteryTesterTarget(vehicle)
     if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
         vehicle = vehicle:getRootVehicle()
     end
@@ -2619,6 +2714,13 @@ function M.isValidMobileChargerTarget(vehicle)
         and ADS_Consumables.isConsumableApplicable(vehicle, "battery")
         and ADS_Consumables.isConsumableInstalled ~= nil
         and ADS_Consumables.isConsumableInstalled(vehicle, "battery")
+end
+
+function M.isValidMobileChargerTarget(vehicle)
+    if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
+        vehicle = vehicle:getRootVehicle()
+    end
+    return not M.areBatteryTerminalsDisconnected(vehicle) and M.isValidBatteryTesterTarget(vehicle)
 end
 
 function M.establishMobileChargerConnection(vehicle, sourceObject)
@@ -2756,7 +2858,7 @@ function M.getBatteryTesterReadout(vehicle)
     if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
         vehicle = vehicle:getRootVehicle()
     end
-    if not M.isValidMobileChargerTarget(vehicle) then
+    if not M.isValidBatteryTesterTarget(vehicle) then
         return nil
     end
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
@@ -2770,6 +2872,9 @@ function M.getBatteryTesterReadout(vehicle)
     end
     local spec = vehicle.spec_AdvancedDamageSystem
     local soc = sanitizeNumber(spec.batterySoc, 0, 0, 1)
+    if M.areBatteryTerminalsDisconnected(vehicle) then
+        return M.toDisplayVoltage(vehicle, getBatteryOpenCircuitVoltage(soc)), soc
+    end
     return M.toDisplayVoltage(vehicle, sanitizeNumber(spec.batteryTerminalVoltageV, getBatteryOpenCircuitVoltage(soc))), soc
 end
 

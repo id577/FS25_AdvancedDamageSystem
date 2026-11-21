@@ -185,4 +185,14 @@ for _, segment in ipairs(stream.segments.coolant) do
 end
 assert(verticalSegments == 1, "the pan stream has no ballistic bend")
 adsCanisterHandTool.deletePourStream(stream)
+local jet = adsCanisterHandTool.createPourStream(spout)
+local hosePose = ADS_Config.SERVICE_POINTS.DRAIN_HOSE
+assert(adsCanisterHandTool.updatePourStream(jet, true, "motorOil", 0.01, hosePose.EXIT_SPEED,
+    100, false, hosePose.POUR_CLEARANCE_METERS, hosePose.ARC_TIME))
+local arcEnd = jet.points[#jet.segments.motorOil]
+near(arcEnd[3], hosePose.EXIT_SPEED * hosePose.ARC_TIME, "the pressure jet exits forward")
+near(arcEnd[2], -0.5 * ADS_Config.HAND_TOOLS.POUR_STREAM.GRAVITY * hosePose.ARC_TIME^2,
+    "gravity bends the pressure jet down")
+near(jet.points[#jet.segments.motorOil + 1][3], arcEnd[3], "the final fall stays below the arc end")
+adsCanisterHandTool.deletePourStream(jet)
 print("ADS_DrainStreamGeometryTest: PASS")

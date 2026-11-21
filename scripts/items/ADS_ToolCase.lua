@@ -356,15 +356,21 @@ function M.getMenuOptions(case, player)
     local spec = case[SPEC]
     local options = ADS_VehicleToolBox.getMenuOptions(case, player)
     for i, item in pairs(spec ~= nil and spec.guns or {}) do
-        local amount = string.format(g_i18n:getText("ads_activity_source_grams"), math.floor(item.grams + 0.5))
+        local rawAmount = string.format(g_i18n:getText("ads_activity_source_grams"), math.floor(item.grams + 0.5))
         local tier = item.grams > 0 and ADS_Consumables.GREASE_FILL_TYPES[item.fillType] or nil
+        local amount = rawAmount
         if tier ~= nil then
-            amount = g_i18n:getText("ads_grease_type_short_" .. string.lower(tier)) .. ", " .. amount
+            amount = g_i18n:getText("ads_grease_type_short_" .. string.lower(tier)) .. ", " .. rawAmount
         end
+        local badge = tier ~= nil and ADS_Utils ~= nil and ADS_Utils.getTierBadge ~= nil
+            and ADS_Utils.getTierBadge("grease", tier) or nil
         local name = string.format(g_i18n:getText("ads_tool_case_gun_slot"), i)
+        local takeFormat = g_i18n:getText("ads_vehicle_toolbox_take")
         options[LEGACY_GUN_SLOT_OFFSET + i] = {
             enabled = spec.loadingGun == nil,
-            text = string.format(g_i18n:getText("ads_vehicle_toolbox_take"), string.format("%s (%s)", name, amount)),
+            text = string.format(takeFormat, string.format("%s (%s)", name, amount)),
+            wheelText = badge ~= nil and string.format(takeFormat, string.format("%s (%s)", name, rawAmount)) or nil,
+            badges = badge ~= nil and { badge } or nil,
             caseTile = 4
         }
     end

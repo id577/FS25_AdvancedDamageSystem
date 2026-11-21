@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.12.1.3</version>
+    <version>0.12.1.4</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,19 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.12.1.4:
+- Service drain hoses across self-propelled combines, large harvesters and mowers fill waste containers, pour toward the crosshair with a short forward jet, play fluid sounds and return by R or their pickup point.
+- Extended the pre-shift inspection cache to 15 minutes.
+- External oil and coolant leaks leave growing puddles while vehicles are parked with the engine off. A pressure washer clears stains in about six seconds.
+- Reduced cooling fan volume and muffled the sound in the cab.
+- Corrected lift capacities for base-game combines and forage harvesters so they can raise their matching headers.
+- The battery lamp sounds only for component faults. Repeated voltage dips no longer retrigger the sound.
+- Longer hoses and cables: 8 m on the oil dispenser, drain cart, compressor, mobile charger and a machine's own air line; 12 m on the mobile service station.
+- The pushable workshop carts (65 L drain cart, oil dispenser, compressor and mobile charger) now accelerate smoothly without wheel slip and reach 8 km/h forward and 5 km/h in reverse.
+- Radial menus now use rounded-corner label plaques and show size and quality badges beside parts and consumables; the manual battery inspection card now shows its size, quality and hours since replacement.
+- The Vehicle setup radial submenu includes the service interval and battery terminals. Disconnecting the terminals prevents parked battery drain and shows an in-cab warning. Administrators can also edit the vehicle setup.
+- In impact wrench repair mode, starting a component repair replaces the radial menu with the component's icon and a progress ring, and a red Cancel work button under Back cancels the active order directly.
 
 Changelog 0.12.1.3:
 - New DP-18 portable drain pan. Collect up to 18 L of used oil or coolant and pour it directly into a purchased waste drum.
@@ -228,6 +241,19 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.12.1.4:
+- Service-Ablassschläuche für selbstfahrende Mähdrescher, große Erntemaschinen und Mäher füllen Altflüssigkeitsbehälter, gießen mit einem kurzen Strahl zum Fadenkreuz, spielen Flüssigkeitsgeräusche und lassen sich per R oder am Aufnahmepunkt zurücklegen.
+- Der Cache für die Vorschichtprüfung gilt jetzt 15 Minuten.
+- Bei äußeren Öl- und Kühlmittellecks bilden sich unter Fahrzeugen mit ausgeschaltetem Motor wachsende Pfützen. Ein Hochdruckreiniger entfernt die Flecken in etwa sechs Sekunden.
+- Der Kühlerlüfter ist leiser und in der Kabine stärker gedämpft.
+- Die Hubkraft der Mähdrescher und Feldhäcksler aus dem Basisspiel wurde korrigiert, damit sie ihre passenden Vorsätze anheben können.
+- Die Batteriekontrollleuchte gibt nur bei Bauteildefekten einen Warnton aus. Wiederholte Spannungseinbrüche lösen den Ton nicht erneut aus.
+- Längere Schläuche und Kabel: 8 m an Ölspender, Ablasswagen, Kompressor, mobilem Ladegerät und an der Druckluft der Maschine; 12 m an der mobilen Servicestation.
+- Die schiebbaren Werkstattwagen (65-l-Ablasswagen, Ölspender, Kompressor und mobiles Ladegerät) beschleunigen jetzt flüssig ohne Radschlupf und erreichen 8 km/h vorwärts sowie 5 km/h rückwärts.
+- Radialmenüs nutzen jetzt abgerundete Beschriftungsfelder mit Größen- und Qualitätsplaketten neben Ersatzteilen und Verbrauchsmaterialien; die Batteriekarte der manuellen Prüfung zeigt nun Größe, Qualität und Betriebsstunden seit dem Austausch.
+- Das Radial-Untermenü „Fahrzeug-Setup“ enthält das Wartungsintervall und die Batterieklemmen. Getrennte Klemmen verhindern ein Entladen im Stand und lösen in der Kabine eine Warnung aus. Administratoren können dort auch das Fahrzeug-Setup bearbeiten.
+- Im Reparaturmodus des Schlagschraubers ersetzt nach Auswahl eines Bauteils dessen Symbol mit Fortschrittsring das Radialmenü, und eine rote Schaltfläche unter Zurück bricht den laufenden Auftrag direkt ab.
+
 Changelog 0.12.1.3:
 - Neue tragbare Auffangwanne DP-18. Sie fasst bis zu 18 l Altöl oder gebrauchtes Kühlmittel und lässt sich direkt in ein gekauftes Sammelfass entleeren.
 - Die mobile Servicestation hat jetzt zwei 40-l-Tanks für Altflüssigkeiten. Mit beiden Schläuchen lassen sich Altöl, gebrauchtes Kühlmittel und gemischte Altflüssigkeiten aus einer Auffangwanne oder einem Ablasswagen in die Station saugen und anschließend in ein gekauftes Sammelfass pumpen.
@@ -436,6 +462,19 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.12.1.4:
+- Tuyaux de vidange sur les moissonneuses-batteuses, grandes récolteuses et faucheuses automotrices vers les récipients de déchets, avec embout relevé et un court jet vers le viseur, bruit d’écoulement et rangement par R ou au point de prise.
+- Le cache de l’inspection avant la prise de service dure désormais 15 minutes.
+- Les fuites externes d’huile et de liquide de refroidissement forment des flaques qui s’agrandissent sous les véhicules à l’arrêt, moteur coupé. Un nettoyeur haute pression efface les taches en environ six secondes.
+- Le ventilateur de refroidissement est moins bruyant et son bruit est atténué en cabine.
+- Correction de la capacité de levage des moissonneuses-batteuses et des ensileuses du jeu de base pour qu’elles puissent relever leurs têtes de récolte compatibles.
+- Le témoin de batterie émet un signal sonore uniquement en cas de défaillance d’un composant. Les chutes de tension répétées ne relancent plus le signal.
+- Tuyaux et câbles plus longs : 8 m sur le distributeur d'huile, le chariot de vidange, le compresseur, le chargeur mobile et l'air comprimé de la machine ; 12 m sur la station de service mobile.
+- Les chariots d'atelier poussables (chariot de vidange 65 l, distributeur d'huile, compresseur et chargeur mobile) accélèrent désormais sans patinage et atteignent 8 km/h en marche avant et 5 km/h en marche arrière.
+- Les menus radiaux utilisent désormais des étiquettes à coins arrondis avec les badges de taille et de qualité à côté des pièces et consommables ; la fiche d’inspection manuelle de la batterie affiche désormais sa taille, sa qualité et les heures depuis le remplacement.
+- Le sous-menu radial « Configuration du véhicule » regroupe l’intervalle d’entretien et les cosses de batterie. Débrancher les cosses évite la décharge à l’arrêt et affiche un avertissement en cabine. Les administrateurs peuvent aussi modifier la configuration du véhicule.
+- En mode réparation à la clé à chocs, la sélection d’un composant remplace le menu radial par son icône entourée d’une barre de progression, et un bouton rouge sous Retour annule directement l’ordre en cours.
 
 Changelog 0.12.1.3:
 - Nouveau bac de vidange portable DP-18. Il recueille jusqu’à 18 L d’huile ou de liquide de refroidissement usagés et se vide directement dans un fût de récupération acheté.
@@ -665,6 +704,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeCategory name="adsVehicleMaintenance" title="$l10n_ads_shop_category_maintenance" image="images/pictures/store/toolBox.dds" insertAfter="pallets"/>
     </storeCategories>
     <storeItems>
+        <storeItem xmlFilename="objects/drainHose/drainHose.xml"/>
         <storeItem xmlFilename="objects/greaseGun/greaseGun.xml"/>
         <storeItem xmlFilename="objects/greaseGun/greaseGunItem.xml"/>
         <storeItem xmlFilename="objects/greaseCartridge/greaseCartridge.xml"/>
@@ -677,6 +717,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/tractorJack/tractorJack.xml"/>
         <storeItem xmlFilename="objects/farmJack/farmJack.xml"/>
         <storeItem xmlFilename="objects/airCompressor/compressorAirBlower.xml"/>
+        <storeItem xmlFilename="objects/airCompressor/compressorAirBlowerSkid.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCablesItem.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCablesHand.xml"/>
@@ -698,6 +739,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger_placeable.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
+        <storeItem xmlFilename="objects/mobileCharger/chargerJumperCablesSkid.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/fieldServiceSkid.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunMotorOil.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunUtto.xml"/>

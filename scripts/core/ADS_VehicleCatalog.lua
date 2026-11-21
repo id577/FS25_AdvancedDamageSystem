@@ -39,6 +39,11 @@ local M = ADS_VehicleCatalog
 --       hydraulicOilLiters = number (tank of separate work hydraulics)}
 --   consumableGrades = {airFilter = "S" | "M" | "L", battery = "S" | "M" | "L"}
 --   servicePoints = {motorOilDrain, coolantDrain, transmissionHydraulicOilDrain, hydraulicOilDrain}
+--   servicePoints.<fluid>Hose = bool: captive service hose replaces that fluid's ratchet plug.
+--       Large self-propelled harvesters and mowers default to hoses for engine oil,
+--       coolant and hydraulic oil, including shared UTTO. A separate transmission
+--       defaults to a plug. true/false override the class rule per fluid.
+--       Resolution belongs to ADS_VehicleProfile.getHasDrainHose.
 --   Fluid inspection/filler overrides: motorOilFill, coolantFill, transmissionHydraulicOilFill, hydraulicOilFill
 --       Each optional point is {x, y, z} in metres in the vehicle root's local space.
 --       The corresponding *Marker fields override HUD placement separately.

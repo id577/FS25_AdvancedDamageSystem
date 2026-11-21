@@ -1,6 +1,6 @@
 -- Persistent fluid stains: surface lifetime on game time (time scale and
 -- skipped time count), the fade setting, merging, the limit, the savegame
--- round trip and the client hand-over of a stain grown under a live stream.
+-- round trip, pressure washing and the client hand-over of a live stain.
 g_currentModName, g_time = "ADS_TEST", 0
 dofile("scripts/ADS_Config.lua")
 g_currentModDirectory = ""
@@ -33,11 +33,12 @@ end
 
 -- Rendering is ADS_FieldDrain's; count the nodes it is asked for.
 local created, deleted, sizes, alphas = 0, 0, {}, {}
+local radii = {}
 local liveFlows = {}
 ADS_FieldDrain = {
     getStainRadius = function(liters) return 0.07 + math.sqrt(liters) * 0.1 end,
     createStainNode = function() created = created + 1; return 1000 + created end,
-    setStainSize = function(node, liters) sizes[node] = liters end,
+    setStainSize = function(node, liters, radius) sizes[node], radii[node] = liters, radius end,
     setStainAlpha = function(node, alpha) alphas[node] = alpha end,
     hasClientFlow = function(flowSerial) return liveFlows[flowSerial] == true end
 }
@@ -48,6 +49,7 @@ g_server = {broadcastEvent = function(_, event) sent[#sent + 1] = event end}
 ADS_PuddleEvent = {
     newUpsert = function(puddle, serial) return {type = "upsert", id = puddle.id, serial = serial} end,
     newRemove = function(id) return {type = "remove", id = id} end,
+    newWash = function(id, washedMs) return {type = "wash", id = id, washedMs = washedMs} end,
     newSync = function(list) return {type = "sync", count = #list} end
 }
 g_client = {}
@@ -132,13 +134,17 @@ getXMLFloat = function(file, path) return files[file][path] end
 hasXMLProperty = function(file, path) return files[file][path .. "#fluid"] ~= nil end
 local saved = ADS_Puddles.getServerPuddles()[1]
 saved.progress = 0.3
+saved.washedMs = 1800
 assert(ADS_Puddles.saveToXMLFile(), "the server saves stains")
+files["save/ads_puddles.xml"]["adsPuddles.puddle(1)#washedMs"] = nil
 local count = #ADS_Puddles.getServerPuddles()
 ADS_Puddles.reset()
 ADS_Puddles.loadFromXMLFile()
 local loaded = ADS_Puddles.getServerPuddles()
 assert(#loaded == count, "every stain loads back")
 near(loaded[1].progress, 0.3, "progress survives the save")
+near(loaded[1].washedMs, 1800, "partial washing survives the save")
+near(loaded[2].washedMs, 0, "older saves default to an unwashed stain")
 assert(loaded[1].surface == "HARD" and loaded[1].key == "motorOil", "surface and fluid survive the save")
 ADS_Puddles.reset()
 
@@ -173,6 +179,114 @@ ADS_Puddles.receiveSync({{id = 5, key = "coolant", x = 0, y = 0, z = 0, nx = 0, 
     liters = 1, surface = "GRASS", progress = 0.5}})
 assert(ADS_Puddles.getClientPuddle(1) == nil and ADS_Puddles.getClientPuddle(5).node ~= nil,
     "sync replaces the client's stains")
+ADS_Puddles.reset()
+
+-- The native lance cleans only when its ray hits the stain. Charging wash
+-- time does not depend on the game clock or the type of fluid.
+g_server = {broadcastEvent = function(_, event) sent[#sent + 1] = event end}
+local lance = {isActivated = false, raycastNode = 123, washDistance = 5}
+local tool = {spec_highPressureWasherLance = lance}
+local player = {getHeldHandTool = function() return tool end, getPosition = function() return 0, 0, 0 end}
+g_localPlayer = player
+CollisionFlag = {TERRAIN = 1, STATIC_OBJECT = 2, BUILDING = 4, ROAD = 8, VEHICLE = 16, DYNAMIC_OBJECT = 32}
+RigidBodyType = {STATIC = 1, DYNAMIC = 2}
+getRigidBodyType = function() return RigidBodyType.DYNAMIC end
+getWorldTranslation = function() return 0, 1.5, 0 end
+local dx, dy = 0, -1
+localDirectionToWorld = function() return dx, dy, 0 end
+local hitNode = g_terrainNode
+local raycasts = 0
+local interval = config.PUDDLE_WASH_UPDATE_MS
+local duration = config.PUDDLE_WASH_DURATION_MS
+local function washFor(ms, remoteRay)
+    for _ = 1, ms / interval do
+        g_time = g_time + interval
+        if remoteRay ~= nil then ADS_Puddles.setRemoteSpray(player, remoteRay) end
+        ADS_Puddles.updateServer(interval)
+        ADS_Puddles.updateClient(interval)
+    end
+end
+raycastClosest = function(x, y, z, dirX, dirY, dirZ, distance, callback, probe, mask)
+    raycasts = raycasts + 1
+    assert(mask == 63 and distance == lance.washDistance, "the wash ray uses native reach and checks obstacles")
+    if dirY < 0 then
+        local hitDistance = -y / dirY
+        if hitDistance <= distance then
+            probe[callback](probe, hitNode, x + dirX * hitDistance, 0, z + dirZ * hitDistance,
+                hitDistance, 0, 1, 0)
+        end
+    end
+end
+oil = ADS_Puddles.addServer("motorOil", 0, 0, 0, 0, 1, 0, g_terrainNode, 1, 0)
+coolant = ADS_Puddles.addServer("coolant", 2, 0, 0, 0, 1, 0, g_terrainNode, 1, 0)
+local oilNode = ADS_Puddles.getClientPuddle(oil.id).node
+washFor(interval)
+assert(raycasts == 0, "an inactive lance does not probe the ground")
+lance.isActivated = true
+ADS_Puddles.updateServer(interval)
+ADS_Puddles.updateClient(interval / 2)
+near(alphas[oilNode], 1 - interval / 2 / duration, "the displayed fade interpolates even within the first wash update")
+ADS_Puddles.updateClient(interval / 2)
+washFor(duration / 2 - interval)
+near(oil.washedMs, duration / 2, "three real seconds wash away half the oil stain")
+near(alphas[oilNode], 0.5, "the displayed opacity follows washing progress")
+near(coolant.washedMs, 0, "a nearby stain outside the jet stays untouched")
+dx, dy = 1, 0
+washFor(1000)
+near(oil.washedMs, duration / 2, "aiming away keeps the partial wash")
+dx, dy, hitNode = 0, -1, 777
+washFor(interval)
+near(oil.washedMs, duration / 2, "the first hit can block the jet")
+hitNode = g_terrainNode
+washFor(duration / 2 - interval)
+assert(#ADS_Puddles.getServerPuddles() == 2, "the oil stain lasts until the full wash time")
+washFor(interval)
+assert(#ADS_Puddles.getServerPuddles() == 1 and ADS_Puddles.getClientPuddle(oil.id) == nil,
+    "the stain disappears after six total seconds of contact")
+
+-- A remote player's current lance must be active and the nozzle must be nearby.
+g_localPlayer = nil
+local ray = {0, 1.5, 0, 0.8, -0.6, 0}
+lance.isActivated = false
+washFor(interval, ray)
+near(coolant.washedMs, 0, "a remote aim report needs the native activated lance state")
+lance.isActivated = true
+washFor(interval, {2, 3, 0, 0, -1, 0})
+near(coolant.washedMs, 0, "a reported nozzle outside the player's reach cannot wash")
+washFor(interval, ray)
+near(coolant.washedMs, interval, "the dedicated server uses the remote player's aim")
+g_time = g_time + config.PUDDLE_WASH_AIM_TIMEOUT_MS
+washFor(interval)
+near(coolant.washedMs, interval, "a stale aim report cannot continue washing")
+washFor(duration - interval, ray)
+assert(#ADS_Puddles.getServerPuddles() == 0, "the same wash duration applies to coolant")
+ADS_Puddles.reset()
+
+-- Parked leaks share the stain and wash protocol. Interpolate growth on the
+-- host and via an upsert while preserving the authoritative size for joiners.
+setGameHours(0)
+ADS_Puddles.updateServer(1000)
+ADS_Puddles.updateClient(16)
+setGameHours(48)
+local placement = {x = 0, y = 0, z = 0, nx = 0, ny = 1, nz = 0, object = 55}
+local seep = ADS_Puddles.addLeakServer("coolant", placement, 0.025)
+local seepNode = ADS_Puddles.getClientPuddle(seep.id).node
+local growthMs = ADS_Config.SERVICE_POINTS.PARKED_LEAKS.GROWTH_MS
+local radius = ADS_FieldDrain.getStainRadius(seep.liters)
+near(radii[seepNode], 0, "a parked stain starts from a point")
+ADS_Puddles.updateClient(growthMs / 2)
+near(radii[seepNode], radius / 2, "a parked stain grows between snapshots")
+ADS_Puddles.updateServer(1000)
+ADS_Puddles.updateClient(growthMs / 2)
+near(seep.progress, 0, "a new stain is not aged by the hours skipped before it formed")
+near(radii[seepNode], radius, "the client settles at the server's size")
+assert(ADS_Puddles.addLeakServer("coolant", placement, 0.005) == seep, "small drops can grow an existing stain")
+near(radii[seepNode], radius, "an update starts at the current visible size")
+ADS_Puddles.updateClient(growthMs)
+near(radii[seepNode], ADS_FieldDrain.getStainRadius(0.030), "small drops are visible as a smooth increment")
+ADS_Puddles.receiveSync({seep})
+local entry = ADS_Puddles.getClientPuddle(seep.id)
+assert(entry.growth == nil and sizes[entry.node] == seep.liters, "joining clients start at the saved size")
 ADS_Puddles.reset()
 
 print("ADS_PuddlesTest: PASS")

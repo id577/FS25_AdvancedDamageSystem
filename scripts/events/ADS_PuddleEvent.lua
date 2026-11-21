@@ -1,16 +1,19 @@
 -- ADS_PuddleEvent
 -- Server -> clients: fluid stains on the floor (ADS_Puddles).
 -- UPSERT: one stain was created or grew (with the serial of the flow that made
--- it, so the client can hand over the stain it grew under the stream),
--- REMOVE: a stain dried up or soaked in, SYNC: every stain for a joining client.
+-- it, so the client can hand over the stain it grew under the stream, or a
+-- reserved serial for interpolating growth from a parked leak),
+-- REMOVE: a stain dried up or soaked in, SYNC: every stain for a joining client,
+-- WASH: updated wash progress, including complete removal. SPRAY sends the
+-- held lance's aim from its owner to the server.
 
 ADS_PuddleEvent = ADS_PuddleEvent or {}
 local M = ADS_PuddleEvent
 local eventMt = Class(M, Event)
 InitEventClass(M, "ADS_PuddleEvent")
 
-M.TYPE = {UPSERT = 1, REMOVE = 2, SYNC = 3}
-local TYPE_BITS = 2
+M.TYPE = {UPSERT = 1, REMOVE = 2, SYNC = 3, WASH = 4, SPRAY = 5}
+local TYPE_BITS = 3
 local SURFACE_BITS = 3
 
 function M.emptyNew()
@@ -41,6 +44,18 @@ function M.newSync(puddles)
     return event
 end
 
+function M.newWash(id, washedMs)
+    local event = new(M.TYPE.WASH)
+    event.id, event.washedMs = id, washedMs
+    return event
+end
+
+function M.newSpray(ray)
+    local event = new(M.TYPE.SPRAY)
+    event.ray = ray
+    return event
+end
+
 local function surfaceIndex(surface)
     for index, name in ipairs(ADS_Puddles.SURFACES) do
         if name == surface then return index end
@@ -59,6 +74,7 @@ local function writePuddle(streamId, puddle)
     streamWriteFloat32(streamId, puddle.nz)
     streamWriteFloat32(streamId, puddle.liters)
     streamWriteFloat32(streamId, puddle.progress)
+    streamWriteFloat32(streamId, puddle.washedMs)
     streamWriteUIntN(streamId, surfaceIndex(puddle.surface), SURFACE_BITS)
 end
 
@@ -74,6 +90,7 @@ local function readPuddle(streamId)
     puddle.nz = streamReadFloat32(streamId)
     puddle.liters = streamReadFloat32(streamId)
     puddle.progress = streamReadFloat32(streamId)
+    puddle.washedMs = streamReadFloat32(streamId)
     puddle.surface = ADS_Puddles.SURFACES[streamReadUIntN(streamId, SURFACE_BITS)] or "DIRT"
     return puddle
 end
@@ -82,6 +99,13 @@ function M:writeStream(streamId, connection)
     streamWriteUIntN(streamId, self.eventType, TYPE_BITS)
     if self.eventType == M.TYPE.REMOVE then
         streamWriteInt32(streamId, self.id)
+        return
+    elseif self.eventType == M.TYPE.WASH then
+        streamWriteInt32(streamId, self.id)
+        streamWriteFloat32(streamId, self.washedMs)
+        return
+    elseif self.eventType == M.TYPE.SPRAY then
+        for index = 1, 6 do streamWriteFloat32(streamId, self.ray[index]) end
         return
     end
     if self.eventType == M.TYPE.UPSERT then
@@ -95,6 +119,12 @@ function M:readStream(streamId, connection)
     self.eventType = streamReadUIntN(streamId, TYPE_BITS)
     if self.eventType == M.TYPE.REMOVE then
         self.id = streamReadInt32(streamId)
+    elseif self.eventType == M.TYPE.WASH then
+        self.id = streamReadInt32(streamId)
+        self.washedMs = streamReadFloat32(streamId)
+    elseif self.eventType == M.TYPE.SPRAY then
+        self.ray = {}
+        for index = 1, 6 do self.ray[index] = streamReadFloat32(streamId) end
     else
         if self.eventType == M.TYPE.UPSERT then
             self.flowSerial = streamReadInt32(streamId)
@@ -108,13 +138,22 @@ function M:readStream(streamId, connection)
 end
 
 function M:run(connection)
-    -- Stains are server state: never accept them from a client.
-    if connection ~= nil and not connection:getIsServer() then return end
+    if connection == nil then return end
+    if not connection:getIsServer() then
+        if self.eventType == M.TYPE.SPRAY and g_server ~= nil then
+            local players = g_currentMission ~= nil and g_currentMission.connectionsToPlayer or nil
+            local player = players ~= nil and players[connection] or nil
+            if player ~= nil then ADS_Puddles.setRemoteSpray(player, self.ray) end
+        end
+        return
+    end
     if self.eventType == M.TYPE.REMOVE then
         ADS_Puddles.receiveRemove(self.id)
     elseif self.eventType == M.TYPE.UPSERT then
         for _, puddle in ipairs(self.puddles) do ADS_Puddles.receiveUpsert(puddle, self.flowSerial) end
     elseif self.eventType == M.TYPE.SYNC then
         ADS_Puddles.receiveSync(self.puddles)
+    elseif self.eventType == M.TYPE.WASH then
+        ADS_Puddles.receiveWash(self.id, self.washedMs)
     end
 end

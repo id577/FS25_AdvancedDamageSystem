@@ -6398,6 +6398,129 @@ local function buildStartConfirmation(self, orderOptions)
     }
 end
 
+--- Cancels a vehicle's running work order immediately (with permission check on
+--- server or network event on client). Shared by the workshop confirmation
+--- dialog and the direct cancel button in impact wrench repair mode.
+function ADS_WorkshopDialog.cancelWorkOrderNow(vehicle, onRequested)
+    if vehicle == nil or vehicle.isDeleted or getRunningWorkOrder(vehicle) == nil then
+        return false
+    end
+    local pending = false
+    if g_server ~= nil then
+        local order = vehicle:getWorkOrder()
+        local farmId = g_currentMission:getFarmId()
+        local authorized = farmId ~= FarmManager.SPECTATOR_FARM_ID
+            and (farmId == ADS_Workshop.getServiceFarmId(vehicle, order)
+                or (order ~= nil and order.mechanicFarmId == farmId
+                    and ADS_Workshop.hasServicePartner(vehicle, farmId)))
+        local success, errorCode = false, "permissionDenied"
+        if authorized then success, errorCode = vehicle:cancelWorkOrder() end
+        if not success then
+            InfoDialog.show(getLocalizedText(
+                "ads_ws_error_" .. tostring(errorCode),
+                tostring(errorCode or "Unable to cancel work")
+            ))
+            if onRequested ~= nil then
+                onRequested(false)
+            end
+            return false
+        end
+    else
+        ADS_WorkOrderCancelEvent.send(vehicle)
+        pending = true
+    end
+    if onRequested ~= nil then
+        onRequested(pending)
+    end
+    return true
+end
+
+--- Opens the work-order cancellation confirmation dialog for a vehicle's
+--- running work order and cancels it on confirmation.
+function ADS_WorkshopDialog.requestCancelWorkOrder(vehicle, options)
+    local runningWorkOrder = getRunningWorkOrder(vehicle)
+    if runningWorkOrder == nil then
+        return false
+    end
+
+    local useOrderItems = options ~= nil and options.useOrderItems == true
+    local onRequested = options ~= nil and options.onRequested or nil
+    local completedItems = {}
+    local remainingItems = {}
+    -- Shop supplies and nonrefundable order charges stay billed after start.
+    local chargedForCompleted = math.max(
+        tonumber(runningWorkOrder.suppliesPrice) or 0,
+        0
+    )
+    for _, line in ipairs(runningWorkOrder.orderLines or {}) do
+        if line.refundable ~= true then
+            chargedForCompleted = chargedForCompleted
+                + (tonumber(line.amount) or 0)
+        end
+    end
+    local refund = 0
+
+    for _, procedure in ipairs(runningWorkOrder.completedProcedures or {}) do
+        local item = useOrderItems and getOrderItemForProcedure(procedure) or nil
+        completedItems[#completedItems + 1] = {
+            name = item ~= nil and item.name or getProcedureOperationText(procedure, vehicle)
+        }
+        if procedure.paid == true then
+            chargedForCompleted = chargedForCompleted
+                + math.max(tonumber(procedure.price) or 0, 0)
+        end
+    end
+
+    for _, procedure in ipairs(runningWorkOrder.procedures or {}) do
+        local item = useOrderItems and getOrderItemForProcedure(procedure) or nil
+        local refundablePrice = 0
+        if procedure.paid == true
+            and procedure.status ~= ADS_Maintenance.PROCEDURE_STATUS.COMPLETED then
+            refundablePrice = math.max(tonumber(procedure.price) or 0, 0)
+            refund = refund + refundablePrice
+        end
+        remainingItems[#remainingItems + 1] = {
+            name = item ~= nil and item.name or getProcedureOperationText(procedure, vehicle),
+            refund = g_i18n:formatMoney(refundablePrice, 0, true, false)
+        }
+    end
+    for _, line in ipairs(runningWorkOrder.orderLines or {}) do
+        if line.refundable == true then
+            refund = refund + (tonumber(line.amount) or 0)
+        end
+        remainingItems[#remainingItems + 1] = {
+            name = getLocalizedText(line.labelKey, line.id or "-"),
+            refund = g_i18n:formatMoney(
+                line.refundable == true and (tonumber(line.amount) or 0) or 0,
+                0, true, false)
+        }
+    end
+    chargedForCompleted = math.max(
+        (tonumber(runningWorkOrder.paidAmount) or chargedForCompleted) - refund,
+        0
+    )
+
+    ADS_WorkOrderConfirmationDialog.show({
+        mode = "cancel",
+        title = getLocalizedText("ads_ws_cancel_title", "Cancel work"),
+        question = getLocalizedText(
+            "ads_ws_cancel_question",
+            "Do you really want to stop the work?"
+        ),
+        completedProcedures = completedItems,
+        procedures = remainingItems,
+        confirmText = getLocalizedText("ads_ws_cancel_work", "Cancel work"),
+        financial = {
+            charged = g_i18n:formatMoney(chargedForCompleted, 0, true, false),
+            refund = g_i18n:formatMoney(refund, 0, true, false)
+        },
+        callback = function()
+            ADS_WorkshopDialog.cancelWorkOrderNow(vehicle, onRequested)
+        end
+    })
+    return true
+end
+
 function ADS_WorkshopDialog:onClickStartWork()
     if self.vehicle == nil or not getIsWorkshopOpen(self)
         or self.workOrderRequestPending or self.inspectionInProgress then
@@ -6405,99 +6528,15 @@ function ADS_WorkshopDialog:onClickStartWork()
     end
     refreshWorkshopContext(self)
 
-    local runningWorkOrder = getRunningWorkOrder(self.vehicle)
-    if runningWorkOrder ~= nil then
-        local completedItems = {}
-        local remainingItems = {}
-        -- Shop supplies and nonrefundable order charges stay billed after start.
-        local chargedForCompleted = math.max(
-            tonumber(runningWorkOrder.suppliesPrice) or 0,
-            0
-        )
-        for _, line in ipairs(runningWorkOrder.orderLines or {}) do
-            if line.refundable ~= true then
-                chargedForCompleted = chargedForCompleted
-                    + (tonumber(line.amount) or 0)
+    if ADS_WorkshopDialog.requestCancelWorkOrder(self.vehicle, {
+        useOrderItems = true,
+        onRequested = function(pending)
+            if pending then
+                self.workOrderRequestPending = true
             end
+            self:syncOrderControls()
         end
-        local refund = 0
-
-        for _, procedure in ipairs(runningWorkOrder.completedProcedures or {}) do
-            local item = getOrderItemForProcedure(procedure)
-            completedItems[#completedItems + 1] = {
-                name = item ~= nil and item.name or getProcedureOperationText(procedure, self.vehicle)
-            }
-            if procedure.paid == true then
-                chargedForCompleted = chargedForCompleted
-                    + math.max(tonumber(procedure.price) or 0, 0)
-            end
-        end
-
-        for _, procedure in ipairs(runningWorkOrder.procedures or {}) do
-            local item = getOrderItemForProcedure(procedure)
-            local refundablePrice = 0
-            if procedure.paid == true
-                and procedure.status ~= ADS_Maintenance.PROCEDURE_STATUS.COMPLETED then
-                refundablePrice = math.max(tonumber(procedure.price) or 0, 0)
-                refund = refund + refundablePrice
-            end
-            remainingItems[#remainingItems + 1] = {
-                name = item ~= nil and item.name or getProcedureOperationText(procedure, self.vehicle),
-                refund = g_i18n:formatMoney(refundablePrice, 0, true, false)
-            }
-        end
-        for _, line in ipairs(runningWorkOrder.orderLines or {}) do
-            if line.refundable == true then
-                refund = refund + (tonumber(line.amount) or 0)
-            end
-            remainingItems[#remainingItems + 1] = {
-                name = getLocalizedText(line.labelKey, line.id or "-"),
-                refund = g_i18n:formatMoney(
-                    line.refundable == true and (tonumber(line.amount) or 0) or 0,
-                    0, true, false)
-            }
-        end
-        chargedForCompleted = math.max(
-            (tonumber(runningWorkOrder.paidAmount) or chargedForCompleted) - refund,
-            0
-        )
-
-        ADS_WorkOrderConfirmationDialog.show({
-            mode = "cancel",
-            title = getLocalizedText("ads_ws_cancel_title", "Cancel work"),
-            question = getLocalizedText(
-                "ads_ws_cancel_question",
-                "Do you really want to stop the work?"
-            ),
-            completedProcedures = completedItems,
-            procedures = remainingItems,
-            confirmText = getLocalizedText("ads_ws_cancel_work", "Cancel work"),
-            financial = {
-                charged = g_i18n:formatMoney(chargedForCompleted, 0, true, false),
-                refund = g_i18n:formatMoney(refund, 0, true, false)
-            },
-            callback = function()
-                if g_server ~= nil then
-                    local order = self.vehicle:getWorkOrder()
-                    local farmId = g_currentMission:getFarmId()
-                    local authorized = farmId == ADS_Workshop.getServiceFarmId(self.vehicle, order)
-                        or (order ~= nil and order.mechanicFarmId == farmId
-                            and ADS_Workshop.hasServicePartner(self.vehicle, farmId))
-                    local success, errorCode = false, "permissionDenied"
-                    if authorized then success, errorCode = self.vehicle:cancelWorkOrder() end
-                    if not success then
-                        InfoDialog.show(getLocalizedText(
-                            "ads_ws_error_" .. tostring(errorCode),
-                            tostring(errorCode or "Unable to cancel work")
-                        ))
-                    end
-                else
-                    ADS_WorkOrderCancelEvent.send(self.vehicle)
-                    self.workOrderRequestPending = true
-                end
-                self:syncOrderControls()
-            end
-        })
+    }) then
         return
     end
 

@@ -47,20 +47,19 @@
             <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DEFAULT">
                 <wheels autoRotateBackSpeed="2.1">
                     <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="0" restLoad="0.0165" radius="0.104" width="0.062" mass="0.01" repr="rearWheelR" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" />
+                        <physics rotSpeed="0" restLoad="0.0165" radius="0.104" width="0.062" mass="0.01" repr="rearWheelR" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" frictionScale="3" />
                         <tire tireTrackAtlasIndex="4" />
                     </wheel>
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="0" restLoad="0.0165" radius="0.104" width="0.062" mass="0.01" repr="rearWheelL" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" />
+                        <physics rotSpeed="0" restLoad="0.0165" radius="0.104" width="0.062" mass="0.01" repr="rearWheelL" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" frictionScale="3" />
                         <tire tireTrackAtlasIndex="4" />
                     </wheel>
-                    <!-- Free-rolling front casters. The fixed axle provides braking. -->
                     <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="1" restLoad="0.006" radius="0.066" width="0.046" mass="0.01" brakeFactor="0" transRatio="1" repr="casterSteerR" driveNode="casterWheelR" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" />
+                        <physics rotSpeed="1" restLoad="0.006" radius="0.066" width="0.046" mass="0.01" repr="casterSteerR" driveNode="casterWheelR" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" frictionScale="3" />
                         <tire tireTrackAtlasIndex="4" />
                     </wheel>
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="1" restLoad="0.006" radius="0.066" width="0.046" mass="0.01" brakeFactor="0" transRatio="1" repr="casterSteerL" driveNode="casterWheelL" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" />
+                        <physics rotSpeed="1" restLoad="0.006" radius="0.066" width="0.046" mass="0.01" repr="casterSteerL" driveNode="casterWheelL" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" frictionScale="3" />
                         <tire tireTrackAtlasIndex="4" />
                     </wheel>
                 </wheels>
@@ -87,21 +86,23 @@
         <differentialConfigurations>
             <differentialConfiguration>
                 <differentials>
-                    <differential torqueRatio="0.5" maxSpeedRatio="1.4" wheelIndex1="1" wheelIndex2="2" />
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" wheelIndex1="1" wheelIndex2="2" />
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" wheelIndex1="3" wheelIndex2="4" />
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" differentialIndex1="1" differentialIndex2="2" />
                 </differentials>
             </differentialConfiguration>
         </differentialConfigurations>
         <motorConfigurations>
             <motorConfiguration price="0" hp="1">
-                <motor torqueScale="0.03" minRpm="850" maxRpm="2200" maxForwardSpeed="8" maxBackwardSpeed="3" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="1" dampingRateScale="0.08">
-                    <torque normRpm="0.45" torque="0.9" />
-                    <torque normRpm="0.5" torque="0.97" />
+                <motor torqueScale="0.06" minRpm="850" maxRpm="2200" maxForwardSpeed="8" maxBackwardSpeed="5" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="3" dampingRateScale="0.05">
+                    <torque normRpm="0.45" torque="1" />
+                    <torque normRpm="0.5" torque="1" />
                     <torque normRpm="0.59" torque="1" />
                     <torque normRpm="0.72" torque="1" />
-                    <torque normRpm="0.86" torque="0.88" />
-                    <torque normRpm="1" torque="0.72" />
+                    <torque normRpm="0.86" torque="1" />
+                    <torque normRpm="1" torque="1" />
                 </motor>
-                <transmission minForwardGearRatio="118" maxForwardGearRatio="320" minBackwardGearRatio="165" maxBackwardGearRatio="320" />
+                <transmission minForwardGearRatio="70" maxForwardGearRatio="250" minBackwardGearRatio="70" maxBackwardGearRatio="250" />
             </motorConfiguration>
         </motorConfigurations>
         <motorStartDuration>0</motorStartDuration>
@@ -145,13 +146,13 @@
                     </conditionGroup>
                 </conditions>
             </item>
-            <item id="walkBack" entryTransitionDuration="0.5" exitTransitionDuration="0.25">
+            <item id="walkBack" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
                 <clips speedScaleType="distance" speedScaleParameter="2.25">
                     <clip clipName="walkBwdLoopSource" />
                 </clips>
                 <conditions>
                     <conditionGroup>
-                        <condition parameter="smoothedForwardVelocity" between="-3, -0.3" />
+                        <condition parameter="smoothedForwardVelocity" between="-4, -0.3" />
                     </conditionGroup>
                 </conditions>
             </item>

@@ -207,7 +207,7 @@ local POUR_STREAM_NODES = {
     diesel = "streamDiesel"
 }
 local CAP_HIDDEN_MATERIAL_NODE = "capHidden"
-local GRAVITY = 9.81
+local GRAVITY = ADS_Config.HAND_TOOLS.POUR_STREAM.GRAVITY
 
 -- Hits this close to the ray start are the tool's own surroundings.
 local STREAM_PROBE_MIN_DISTANCE = 0.02
@@ -386,7 +386,9 @@ local function buildStreamPath(stream, config, arcCount)
     local px, py, pz = 0, 0, 0
     for i = 0, arcCount do
         local t = 0
-        if i > 0 and sideSpeed > 1e-4 then
+        if stream.drainArcTime ~= nil then
+            t = stream.drainArcTime * i / arcCount
+        elseif i > 0 and sideSpeed > 1e-4 then
             t = (sideSpeed * math.tan(startAngle + turn * i) - fallSpeed) / GRAVITY
             t = math.max(0, math.min(t, config.ARC_MAX_TIME))
         end
@@ -458,7 +460,9 @@ end
 --- owner keeps its update running.
 --- floorDistance: a drain outlet supplies its drop and stays connected to that
 --- surface immediately; held tools retain their progressive ballistic pour.
-function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, levelExit, floorDistance)
+--- drainArcTime: a service hose uses a short pressure arc of this duration,
+--- followed by the supplied floorDistance vertically below its end.
+function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, levelExit, floorDistance, drainArcTime)
     if stream == nil then
         return false
     end
@@ -475,6 +479,7 @@ function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, level
         stream.probeTimer = 0
     end
 
+    stream.drainArcTime = drainArcTime
     local config = getStreamConfig()
     local segments = stream.segments[stream.activeKey]
     local arcCount = #segments - 1

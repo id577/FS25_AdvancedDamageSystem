@@ -131,10 +131,11 @@ function M.getStreamRoom(vehicle, key)
     return math.max(vehicle:getFillUnitFreeCapacity(WASTE_FILL_UNIT, fillType) or 0, 0)
 end
 
-function M.collectStreamServer(vehicle, key, liters)
-    if streamReceivers[vehicle] == nil then return 0 end
+function M.collectStreamServer(vehicle, key, liters, drumIndex)
+    if drumIndex == nil and streamReceivers[vehicle] == nil then return 0 end
+    if drumIndex ~= nil and not ADS_UsedFluids.isPurchasedPallet(vehicle) then return 0 end
     local stream = ADS_UsedFluids.getStreamForConsumable(key)
-    return ADS_UsedFluids.addWasteToFillUnitServer(vehicle, WASTE_FILL_UNIT, ADS_UsedFluids.getFillTypeIndex(stream), liters)
+    return ADS_UsedFluids.addWasteToFillUnitServer(vehicle, drumIndex or WASTE_FILL_UNIT, ADS_UsedFluids.getFillTypeIndex(stream), liters)
 end
 
 -- ----------------------------------------------------------
@@ -248,6 +249,27 @@ function M.findWasteDrumTarget(player, allowSuction)
             -- colliders are 0.556 m across and 0.911 m tall.
             local hx, hy, hz = worldToLocal(collider, pumpRay.x, pumpRay.y, pumpRay.z)
             if math.abs(hy) <= 0.46 and hx * hx + hz * hz <= 0.28^2 then return pallet, index end
+        end
+    end
+end
+
+--- Gravity intake for a vehicle's drain hose. Resolve the individual bought
+--- drum collider, so oil-only drums and mixed waste use the same fill rules.
+function M.findWasteStreamReceiver(x, y, z, maxDrop, player)
+    pumpRay.actor, pumpRay.shape, pumpRay.distance = nil, nil, math.huge
+    local mask = CollisionFlag.VEHICLE + CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.STATIC_OBJECT
+        + CollisionFlag.TERRAIN + CollisionFlag.ROAD + CollisionFlag.BUILDING
+    raycastAll(x, y, z, 0, -1, 0, maxDrop, "hit", pumpRay, mask, false, true)
+    local pallet = getRayTarget(pumpRay.shape, false) or getRayTarget(pumpRay.actor, false)
+    if pallet == nil or (player ~= nil and not g_currentMission.accessHandler:canPlayerAccess(pallet, player)) then return nil end
+    for index in ipairs(pallet:getFillUnits()) do
+        local node = ADS_BarrelPallet.getWasteDrumCollider(pallet, index)
+        if node ~= nil and node ~= 0 then
+            local px, py, pz = worldToLocal(node, pumpRay.x, pumpRay.y, pumpRay.z)
+            if (node == pumpRay.shape or node == pumpRay.actor)
+                or (math.abs(py) <= 0.46 and px * px + pz * pz <= 0.28^2) then
+                return pallet, pumpRay.distance, index
+            end
         end
     end
 end

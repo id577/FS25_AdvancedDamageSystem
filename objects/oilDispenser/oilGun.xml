@@ -29,7 +29,7 @@
         <holderType type="ADSOILGUN" node="holderNode"/>
     </storable>
 
-    <tethered warningText="$l10n_ads_oil_gun_range_warning" actionRange="4" range="6"/>
+    <tethered warningText="$l10n_ads_oil_gun_range_warning" actionRange="6" range="8"/>
 
     <i3dMappings>
         <i3dMapping id="oilGun" node="0>"/>

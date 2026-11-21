@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Tarkastuksen Kesto"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Määrittää, kuinka kauan vuoron aloitustarkastus kestää reaaliajassa sekunteina."/>
         <text name="ads_preShiftInspectionCache_label" text="Vuoroa Edeltävän Tarkastuksen Välimuisti"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Kun vuoroa edeltävä tarkastus on valmis, saman ajoneuvon uusi tarkastus kestää vain 1 sekunnin. Välimuisti nollautuu, kun moottori käynnistetään tai 5 minuutin kuluttua."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Kun vuoroa edeltävä tarkastus on valmis, saman ajoneuvon uusi tarkastus kestää vain 1 sekunnin. Välimuisti nollautuu, kun moottori käynnistetään tai 15 minuutin kuluttua."/>
         <text name="ads_ws_header_title" text="Korjaamo"/>
         <text name="ads_settings_section_gameplay" text="Pelattavuus"/>
         <text name="ads_exhaustSmoke_label" text="Savutehosteet"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Kerää lasketut nesteet"/>
         <text name="ads_usedFluids_tooltip" text="Määrittää, kerätäänkö jäte automaattisesti valikkotyhjennyksessä ja huollossa."/>
         <text name="ads_puddleFadeSpeed_label" text="Nestetahrojen häviäminen"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Kuinka nopeasti öljy- ja jäähdytysnestetahrat katoavat maasta. Normaali kesto riippuu alustasta ja kulkee pelin ajassa: betonilla ja asfaltilla öljy säilyy päiviä, soralla ja nurmella tunteja, muokattu pelto imee sen tunnissa. Jäähdytysneste kuivuu nopeammin. Viimeinen vaihtoehto poistaa tahrat noin 10 sekunnissa."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Kuinka nopeasti öljy- ja jäähdytysnestetahrat katoavat maasta. Normaali kesto riippuu alustasta ja kulkee pelin ajassa: betonilla ja asfaltilla öljy säilyy päiviä, soralla ja nurmella tunteja, muokattu pelto imee sen tunnissa. Jäähdytysneste kuivuu nopeammin. Viimeinen vaihtoehto poistaa tahrat noin 10 sekunnissa. Painepesuri poistaa tahran noin kuudessa sekunnissa."/>
         <text name="ads_puddleFadeSpeed_instant" text="Lähes heti"/>
         <text name="ads_manualDrain_label" text="Nesteiden tyhjennys käsin"/>
         <text name="ads_manualDrain_tooltip" text="Tyhjennä nesteet tulppien kautta ja käytä ostetut tynnyrit uudelleen luovutuksen jälkeen. Kun asetus on pois, tyhjennys onnistuu valikosta ja jälleenmyyjä vie ostetut tynnyrit."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Viimeisimmän tarkastuksen päivämäärä"/>
         <text name="ads_ws_state_outdated" text="vanhenneet"/>
         <text name="ads_service_interval_button" text="Huoltoväli"/>
+        <text name="ads_battery_terminals_disconnect" text="Irrota akun navat"/>
+        <text name="ads_battery_terminals_connect" text="Kytke akun navat"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Akun navat on irrotettu."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Irrota ensin käynnistyskaapelit tai laturi."/>
         <text name="ads_ws_header_status_overline" text="Tila"/>
         <text name="ads_ws_header_status_open" text="Avoinna"/>
         <text name="ads_ws_header_status_closed" text="Kiinni"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Jäljellä tyhjennyksen jälkeen: %s"/>
         <text name="ads_drain_nothing" text="Ei mitään tyhjennettävää."/>
         <text name="ads_drain_not_applicable" text="Tässä ajoneuvossa ei ole tällaista nestejärjestelmää."/>
-        <text name="ads_drain_manual_instructions" text="Aseta valutusallas tulpan alle. Ota räikkä työkalulaukusta, tähtää tulppaan ja aloita tyhjennys. Pumppaa vaunun neste ostettuun tynnyriin. Luovuta kannettavan altaan sisältö jälleenmyyjälle. Voit tyhjentää tästä valikosta poistamalla Nesteiden tyhjennys käsin -asetuksen käytöstä peliasetuksissa."/>
+        <text name="ads_drain_manual_instructions" text="Valitse ajoneuvon säteittäisvalikosta Tyhjennysletkut ja ota nesteen letku. Suuntaa se jätetynnyriin, 65 l:n tyhjennysvaunuun tai 18 l:n astiaan. Pääpainike avaa ja sulkee letkun. Käytä räikkää nesteille, joissa on tyhjennystulppa. Palauta letku R-näppäimellä tai napsauttamalla sen ottopistettä."/>
         <text name="ads_service_point_drain_oil" text="Tyhjennä moottoriöljy"/>
         <text name="ads_drain_forecast_spill" text="Valuu maahan"/>
         <text name="ads_drain_forecast_no_room" text="Astiassa liian vähän tilaa: vapaana %s / %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Huoltoväli"/>
         <text name="ads_tutorial_service_interval_message" text="Tiesitkö? Voit asettaa oman huoltovälin vuoroa edeltävässä tarkastuksessa tai korjaamon valikossa. Se on käyttötuntien laskuri: sen umpeutuessa kojelauta muistuttaa, että ajoneuvo on huollettava.&#10;&#10;Väli asetetaan yleensä moottoriöljyn vaihdon mukaan. Nykyisillä asetuksilla suositeltu väli on noin %s käyttötuntia.&#10;&#10;Tärkeää: laskuri ei tarkista öljyn tai muiden kuluvien tarvikkeiden kuntoa. Tarkista ne erikseen ja huollo ajoneuvo tarvittaessa aiemmin."/>
         <text name="ads_tutorial_self_service_title" text="Omatoiminen huolto"/>
-        <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta.&#10;&#10;Katso huoltopistettä räikkäväännin kädessä ja löysää tulppa työkalun ensisijaisella painikkeella.&#10;&#10;Lisää nestettä tähtäämällä kanisterilla tai öljyn annostelupistoolilla korostettuun täyttöaukkoon ja pitämällä työkalun ensisijaista painiketta pohjassa. Tarkista nesteen määrä ja laatu samasta kohdasta käsintarkastuksessa."/>
+        <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta.&#10;&#10;Katso huoltopistettä räikkäväännin kädessä ja löysää tulppa työkalun ensisijaisella painikkeella.&#10;&#10;Lisää nestettä tähtäämällä kanisterilla tai öljyn annostelupistoolilla korostettuun täyttöaukkoon ja pitämällä työkalun ensisijaista painiketta pohjassa. Tarkista nesteen määrä ja laatu samasta kohdasta käsintarkastuksessa.&#10;&#10;Valitse ajoneuvon säteittäisvalikosta Tyhjennysletkut ja ota nesteen letku. Suuntaa se jätetynnyriin, 65 l:n tyhjennysvaunuun tai 18 l:n astiaan. Pääpainike avaa ja sulkee letkun. Käytä räikkää nesteille, joissa on tyhjennystulppa. Palauta letku R-näppäimellä tai napsauttamalla sen ottopistettä."/>
         <text name="ads_tutorial_grease_selection_title" text="Minkä rasvan valita?"/>
         <text name="ads_tutorial_grease_selection_message" text="Tiesitkö? Jokaisella ADS:n rasvalla on oma tarkoituksensa.&#10;&#10;Yleisrasva — sopii kaikkeen, kätevä monipuolisiin töihin.&#10;Raskas (MoS2) — kuormitukseen ja kosteuteen: ohjaustapit, etuakseli, kuormaakkain varret ja kytkimet. Sopii huonommin nopeaan ajoon.&#10;Laakerirasva — nopeasti pyöriville osille: leikkuupuimurien työyksiköt ja VTO:n nivelit. Sopii huonommin iskukuormiin.&#10;&#10;Sopimaton rasva kuluu nopeammin kuin yleisrasva. Vaihtaaksesi jatka pumppausta myös täyteen pisteeseen: tuore rasva työntää vanhan pois."/>
         <text name="ads_tutorial_part_tiers_title" text="Miten varaosat eroavat toisistaan?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Pyörän luistaminen"/>
         <text name="ads_tutorial_wheel_slip_message" text="Näyttää siltä, että pyörät luistavat pahasti. Olet ehkä jumiutunut juuri nyt eikä sinua huvita neuvot, mutta pidä tämä mielessä: pyörän luistaminen on yksi tuhoisimmista tekijöistä vaihteistolle ja tuo seuraavan huoltokäynnin paljon lähemmäksi."/>
         <text name="ads_tutorial_battery_low_title" text="Heikko akku"/>
-        <text name="ads_tutorial_battery_low_message" text="Näyttää siltä, että koneesi akku on lähes tyhjä. Syynä voi olla pitkä seisonta, kylmä sää, akun kuluminen tai sähkövika.&#10;&#10;Jos moottori ei käynnisty, käynnistä kone toisesta ajoneuvosta käynnistyskaapeleilla, käytä käynnistysavustinta tai vaihda akku."/>
+        <text name="ads_tutorial_battery_low_message" text="Näyttää siltä, että koneesi akku on lähes tyhjä. Syynä voi olla pitkä seisonta, kylmä sää, akun kuluminen tai sähkövika.&#10;&#10;Jos moottori ei käynnisty, käynnistä kone toisesta ajoneuvosta käynnistyskaapeleilla, käytä käynnistysavustinta tai vaihda akku.&#10;&#10;Jos kone jää pitkäksi aikaa seisomaan, irrota akun navat ajoneuvon asetusten säteittäisestä alivalikosta, jotta akku ei purkaudu. Kytke navat ennen käynnistystä."/>
         <text name="ads_tutorial_throttle_control_title" text="Kaasun hallinta"/>
         <text name="ads_tutorial_throttle_control_message" text="Näppäimistöllä pelatessasi voit rajoittaa kaasua ja vähentää moottorin rasitusta voimakkaissa kiihdytyksissä. Oletuksena pidä vasen Alt painettuna ja aseta haluamasi raja hiiren rullalla ilman W-näppäimen painamista. Voit säätää rajaa paikallaan, ajaessasi tai vakionopeudensäätimen ollessa käytössä. Uusi raja koskee heti sekä W-näppäintä että vakionopeudensäädintä, joka pysyy päällä. Jos haluat hetkeksi täyden kaasun ajaessasi käsin, pidä W + Ctrl painettuina."/>
 
@@ -2827,6 +2831,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Jäähdytysnesteen määrä"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Ilmansuodattimen koko"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="Jäähdytin on puhallettava"/>
+        <text name="ads_drain_hoses" text="Tyhjennysletkut"/>
+        <text name="ads_drain_hose_name" text="Ajoneuvon tyhjennysletku"/>
+        <text name="ads_drain_hose_toggle" text="Avaa / sulje letku"/>
+        <text name="ads_drain_hose_return" text="Palauta letku"/>
+        <text name="ads_drain_hose_take" text="Ota letku"/>
     </texts>
 </l10n>
 

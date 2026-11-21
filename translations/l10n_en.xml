@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Inspection Duration"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Sets how long a pre-shift field inspection takes, in real seconds."/>
         <text name="ads_preShiftInspectionCache_label" text="Pre-Shift Inspection Cache"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="After a completed pre-shift inspection, repeating it on the same vehicle takes only 1 second. The cache is reset when the engine is started or after 5 minutes."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="After a completed pre-shift inspection, repeating it on the same vehicle takes only 1 second. The cache is reset when the engine is started or after 15 minutes."/>
         <text name="ads_ws_header_title" text="Workshop"/>
         <text name="ads_settings_section_gameplay" text="Gameplay"/>
         <text name="ads_exhaustSmoke_label" text="Smoke Effects"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Collect drained fluids"/>
         <text name="ads_usedFluids_tooltip" text="Controls automatic waste collection when draining through the menu or during service."/>
         <text name="ads_puddleFadeSpeed_label" text="Fluid stain fading"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="How fast oil and coolant stains on the floor disappear. Normal lifetime depends on the surface and runs on game time: concrete and asphalt keep oil for days, gravel and grass for hours, a worked field soaks it in within an hour. Coolant dries faster. The last option clears stains in about 10 seconds."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="How fast oil and coolant stains on the floor disappear. Normal lifetime depends on the surface and runs on game time: concrete and asphalt keep oil for days, gravel and grass for hours, a worked field soaks it in within an hour. Coolant dries faster. The last option clears stains in about 10 seconds. A pressure washer removes a stain in about six seconds."/>
         <text name="ads_puddleFadeSpeed_instant" text="Almost instant"/>
         <text name="ads_manualDrain_label" text="Manual fluid draining"/>
         <text name="ads_manualDrain_tooltip" text="Drain through service plugs and reuse purchased drums after handover. When off, menu draining is available and the dealer takes the purchased drums."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Last inspection date"/>
         <text name="ads_ws_state_outdated" text="outdated"/>
         <text name="ads_service_interval_button" text="Service interval"/>
+        <text name="ads_battery_terminals_disconnect" text="Disconnect battery terminals"/>
+        <text name="ads_battery_terminals_connect" text="Connect battery terminals"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Battery terminals are disconnected."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Disconnect the jumper cables or charger first."/>
         <text name="ads_ws_header_status_overline" text="Status"/>
         <text name="ads_ws_header_status_open" text="Open"/>
         <text name="ads_ws_header_status_closed" text="Closed"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Remaining after draining: %s"/>
         <text name="ads_drain_nothing" text="There is nothing to drain."/>
         <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
-        <text name="ads_drain_manual_instructions" text="Place a drain cart or portable pan under the plug. Take the ratchet from the tool case, aim at the plug and activate the drain. Pump the waste from the cart into a purchased drum. Hand waste from the portable pan over to the dealer. To drain from this menu, turn off Manual fluid draining in Gameplay settings."/>
+        <text name="ads_drain_manual_instructions" text="Choose Drain hoses in the vehicle radial menu and take the hose for the fluid. Aim it into a waste drum, the 65 L drain cart or the 18 L pan. The primary tool button opens and closes the hose. Use the ratchet for fluids with a drain plug. Return the hose with R or by clicking its pickup point."/>
         <text name="ads_service_point_drain_oil" text="Drain engine oil"/>
         <text name="ads_drain_forecast_spill" text="Will spill on the ground"/>
         <text name="ads_drain_forecast_no_room" text="Not enough room in the receiver: %s free of %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Service Interval"/>
         <text name="ads_tutorial_service_interval_message" text="Did you know? You can set a custom service interval in the pre-operation inspection or workshop menu. It is an operating-hour counter: when it expires, the dashboard will remind you that the vehicle needs service.&#10;&#10;The interval is usually set around the engine oil change schedule. With your current settings, the recommended interval is about %s operating hours.&#10;&#10;Important: the counter does not check the condition of oil or other consumables. Inspect them separately and service the vehicle sooner when needed."/>
         <text name="ads_tutorial_self_service_title" text="Self-Service Maintenance"/>
-        <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop.&#10;&#10;With the ratchet in hand, look at a service point and press the tool&apos;s primary button to loosen the plug. With a battery or air filter in a firm grip, aim at its point on the vehicle and press the primary button to replace it. Keep looking at the point until its progress ring finishes; the removed part returns to your hands.&#10;&#10;To remove a part without replacing it, choose Remove air filter and battery in the vehicle radial menu with empty hands, then click the appropriate removal point.&#10;&#10;To top up, aim the canister or oil dispenser gun at the highlighted filler and hold the primary tool button. In manual inspection, check the fluid level and quality at the same point."/>
+        <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop.&#10;&#10;With the ratchet in hand, look at a service point and press the tool&apos;s primary button to loosen the plug. With a battery or air filter in a firm grip, aim at its point on the vehicle and press the primary button to replace it. Keep looking at the point until its progress ring finishes; the removed part returns to your hands.&#10;&#10;To remove a part without replacing it, choose Remove air filter and battery in the vehicle radial menu with empty hands, then click the appropriate removal point.&#10;&#10;To top up, aim the canister or oil dispenser gun at the highlighted filler and hold the primary tool button. In manual inspection, check the fluid level and quality at the same point.&#10;&#10;Choose Drain hoses in the vehicle radial menu and take the hose for the fluid. Aim it into a waste drum, the 65 L drain cart or the 18 L pan. The primary tool button opens and closes the hose. Use the ratchet for fluids with a drain plug. Return the hose with R or by clicking its pickup point."/>
         <text name="ads_tutorial_grease_selection_title" text="Which Grease Should You Choose?"/>
         <text name="ads_tutorial_grease_selection_message" text="Did you know? Each grease in ADS has its own purpose.&#10;&#10;Universal — suitable everywhere, convenient for varied tasks.&#10;Heavy-duty (MoS2) — for loads and wet conditions: kingpins, the front axle, loader arms, and hitches. Less suitable for high-speed operation.&#10;Bearing — for fast-rotating parts: combine work units and PTO joints. Less suitable for shock loads.&#10;&#10;Unsuitable grease is consumed faster than universal grease. To replace it, keep pumping into the full point: fresh grease will push out the old grease."/>
         <text name="ads_tutorial_part_tiers_title" text="How Do Spare Parts Differ?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Wheel Slip"/>
         <text name="ads_tutorial_wheel_slip_message" text="It looks like your wheels are slipping badly. You may even be stuck right now and not in the mood for advice, but keep this in mind: wheel slip is one of the most destructive factors for the entire drivetrain and will bring your next service visit much closer."/>
         <text name="ads_tutorial_battery_low_title" text="Weak Battery"/>
-        <text name="ads_tutorial_battery_low_message" text="It looks like your machine's battery is almost discharged. This may be caused by a long period of standing, cold weather, battery wear, or an electrical fault.&#10;&#10;If the engine will not start, jump-start it from another vehicle using Jumper Cables, use a Mobile Jump Starter, or replace the battery."/>
+        <text name="ads_tutorial_battery_low_message" text="It looks like your machine's battery is almost discharged. This may be caused by a long period of standing, cold weather, battery wear, or an electrical fault.&#10;&#10;If the engine will not start, jump-start it from another vehicle using Jumper Cables, use a Mobile Jump Starter, or replace the battery.&#10;&#10;For long-term parking, disconnect the battery terminals in the Vehicle setup radial submenu to prevent battery drain. Reconnect them before starting the engine."/>
         <text name="ads_tutorial_throttle_control_title" text="Throttle Control"/>
         <text name="ads_tutorial_throttle_control_message" text="When playing with a keyboard, you can limit the throttle to reduce engine strain during hard acceleration. By default, hold Left Alt and use the mouse wheel to set the desired limit, without pressing W. You can adjust it while stationary, driving or using cruise control. The limit applies immediately to both W and cruise control, which stays engaged. To temporarily use full throttle while driving manually, hold W + Ctrl."/>
 
@@ -2827,5 +2831,10 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Coolant capacity"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Air filter size"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="Radiator needs blowing out"/>
+        <text name="ads_drain_hoses" text="Drain hoses"/>
+        <text name="ads_drain_hose_name" text="Vehicle drain hose"/>
+        <text name="ads_drain_hose_toggle" text="Open / close drain hose"/>
+        <text name="ads_drain_hose_return" text="Return drain hose"/>
+        <text name="ads_drain_hose_take" text="Take drain hose"/>
     </texts>
 </l10n>

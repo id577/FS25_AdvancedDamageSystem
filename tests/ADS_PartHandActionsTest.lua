@@ -51,16 +51,16 @@ project = function() return aimed and 0.5 or 0.8, 0.5 end
 raycastAll = function(_, _, _, _, _, _, callback, object)
     if occluded then object[callback](object, 99) end
 end
-local draws, captions, labels, textColor = {}, {}, {}
+local draws, captionBottom, labels, textColor = {}, nil, {}
 Overlay = {new = function(path) return {setUVs = function() end, setDimension = function() end,
     setPosition = function(self, _, y) self.y = y end, setColor = function() end, setRotation = function() end,
-    render = function(self)
-        draws[path] = true
-        if path == "images/textures/ui/servicePointMarker.dds" and self.y < 0.46 then
-            captions[#captions + 1] = self.y
-        end
-    end,
+    render = function() draws[path] = true end,
     delete = function() end} end}
+drawFilledRect = function(_, y, _, _, r, g, b)
+    if r == 0.016 and g == 0.015 and b == 0.011 then
+        captionBottom = captionBottom == nil and y or math.min(captionBottom, y)
+    end
+end
 GuiUtils = {getUVs = function(value) return value end}
 RenderText = {ALIGN_LEFT = 0, ALIGN_CENTER = 1}
 setTextAlignment, setTextBold = function() end, function() end
@@ -121,11 +121,11 @@ assert(not M.installServer(player, tool, vehicle), "server requires point reach"
 reachable, reason = true, 2
 assert(not M.installServer(player, tool, vehicle), "server rejects incompatible part")
 look()
-captions, labels = {}, {}
+captionBottom, labels = nil, {}
 H.draw()
 local action = assert(labels.ads_part_install_action)
 local warning = assert(labels.ads_part_install_wrong_grade)
-assert(#captions == 1 and warning.y > captions[1], "the wrong-size warning shares the install plaque")
+assert(captionBottom ~= nil and warning.y > captionBottom, "the wrong-size warning shares the install plaque")
 assert(warning.y < action.y and warning.size < action.size, "the warning is smaller and below the action")
 assert(warning.color[1] == 1 and warning.color[2] == 0.5 and warning.color[3] == 0, "the warning is orange")
 reason, slot, spawned = nil, false, nil

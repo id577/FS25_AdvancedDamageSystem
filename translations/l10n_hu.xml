@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Átvizsgálás Időtartama"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Beállítja, mennyi ideig tartson a műszak előtti terepi átvizsgálás valós másodpercben."/>
         <text name="ads_preShiftInspectionCache_label" text="Műszak előtti Ellenőrzés Gyorsítótára"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Egy befejezett műszak előtti ellenőrzés után ugyanazon jármű ismételt ellenőrzése csak 1 másodpercet vesz igénybe. A gyorsítótár a motor indításakor vagy 5 perc elteltével törlődik."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Egy befejezett műszak előtti ellenőrzés után ugyanazon jármű ismételt ellenőrzése csak 1 másodpercet vesz igénybe. A gyorsítótár a motor indításakor vagy 15 perc elteltével törlődik."/>
         <text name="ads_ws_header_title" text="Műhely"/>
         <text name="ads_settings_section_gameplay" text="Játékmenet"/>
         <text name="ads_exhaustSmoke_label" text="Füsteffektusok"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Leeresztett folyadékok gyűjtése"/>
         <text name="ads_usedFluids_tooltip" text="A menüs leeresztés és a szerviz során keletkező hulladék automatikus gyűjtését vezérli."/>
         <text name="ads_puddleFadeSpeed_label" text="Folyadékfoltok eltűnése"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Milyen gyorsan tűnnek el az olaj- és hűtőfolyadékfoltok a talajon. A szokásos idő a felülettől függ és játékidőben telik: betonon és aszfalton az olaj napokig marad, kavicson és füvön órákig, a megművelt föld egy óra alatt beszívja. A hűtőfolyadék gyorsabban szárad. Az utolsó lehetőség kb. 10 másodperc alatt eltünteti a foltokat."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Milyen gyorsan tűnnek el az olaj- és hűtőfolyadékfoltok a talajon. A szokásos idő a felülettől függ és játékidőben telik: betonon és aszfalton az olaj napokig marad, kavicson és füvön órákig, a megművelt föld egy óra alatt beszívja. A hűtőfolyadék gyorsabban szárad. Az utolsó lehetőség kb. 10 másodperc alatt eltünteti a foltokat. A magasnyomású mosó körülbelül hat másodperc alatt eltávolít egy foltot."/>
         <text name="ads_puddleFadeSpeed_instant" text="Szinte azonnal"/>
         <text name="ads_manualDrain_label" text="Folyadékok kézi leeresztése"/>
         <text name="ads_manualDrain_tooltip" text="A folyadék a leeresztőcsavaron át távozik, a vásárolt hordók leadás után újra használhatók. Kikapcsolva a menüből is leereszthetsz, a kereskedő pedig elviszi a vásárolt hordókat."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Utolsó átvizsgálás dátuma"/>
         <text name="ads_ws_state_outdated" text="elavult"/>
         <text name="ads_service_interval_button" text="Szervizintervallum"/>
+        <text name="ads_battery_terminals_disconnect" text="Akkumulátorsaruk leválasztása"/>
+        <text name="ads_battery_terminals_connect" text="Akkumulátorsaruk csatlakoztatása"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Az akkumulátorsaruk le vannak választva."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Előbb válaszd le az indítókábelt vagy a töltőt."/>
         <text name="ads_ws_header_status_overline" text="Állapot"/>
         <text name="ads_ws_header_status_open" text="Nyitva"/>
         <text name="ads_ws_header_status_closed" text="Zárva"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Leeresztés után marad: %s"/>
         <text name="ads_drain_nothing" text="Nincs mit leereszteni."/>
         <text name="ads_drain_not_applicable" text="Ehhez a járműhöz nincs ilyen folyadékrendszer."/>
-        <text name="ads_drain_manual_instructions" text="Állítsd a tálcát a csavar alá. Vedd elő a racsnit a szerszámos táskából, célozz a csavarra, és indítsd el a leeresztést. Szivattyúzd a kocsi tartalmát vásárolt hordóba. A hordozható tálca tartalmát add le a kereskedőnél. A menüből való leeresztéshez kapcsold ki a Folyadékok kézi leeresztése beállítást."/>
+        <text name="ads_drain_manual_instructions" text="Válaszd a Leeresztőtömlők pontot a jármű körmenüjében, és vedd fel a folyadék tömlőjét. Irányítsd hulladékhordóba, a 65 l-es kocsiba vagy a 18 l-es tálcába. Az elsődleges gomb nyitja és zárja a tömlőt. Leeresztőcsavaros folyadékokhoz használd a racsnit. Tedd vissza a tömlőt az R gombbal vagy a felvételi pontjára kattintva."/>
         <text name="ads_service_point_drain_oil" text="Motorolaj leeresztése"/>
         <text name="ads_drain_forecast_spill" text="A földre folyik"/>
         <text name="ads_drain_forecast_no_room" text="Kevés a hely az edényben: %s szabad a(z) %s-ből"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Szervizintervallum"/>
         <text name="ads_tutorial_service_interval_message" text="Tudtad? Egyéni szervizintervallumot állíthatsz be a műszak előtti átvizsgálásnál vagy a műhely menüjében. Ez egy üzemóra-számláló: ha lejár, a műszerfal emlékeztet, hogy a jármű szervizre szorul.&#10;&#10;Az intervallumot általában a motorolajcsere üteméhez igazítják. A jelenlegi beállításaidnál a javasolt intervallum körülbelül %s üzemóra.&#10;&#10;Fontos: a számláló nem ellenőrzi az olaj vagy más fogyóeszközök állapotát. Ezeket külön vizsgáld át, és szükség esetén korábban szervizeld a járművet."/>
         <text name="ads_tutorial_self_service_title" text="Önálló karbantartás"/>
-        <text name="ads_tutorial_self_service_message" text="Egyébként az ADS-ben a jármű egyes részeit magad is karbantarthatod: kicserélheted a megfelelő fogyóeszközöket, utántöltheted a folyadékokat és kenheted az alkatrészeket. Ez olcsóbb, mint a műhely, de a te idődet veszi igénybe. A szükséges anyagokat, alkatrészeket és szerszámokat megveheted a boltban.&#10;&#10;Racsnis kulccsal a kezedben nézz egy szervizpontra, és nyomd meg a szerszám elsődleges gombját a dugó meglazításához.&#10;&#10;Utántöltéshez célozz a kannával vagy az olajadagoló pisztollyal a kiemelt betöltőnyílásra, és tartsd nyomva az eszköz elsődleges gombját. Kézi ellenőrzéskor ugyanitt ellenőrizheted a folyadék szintjét és minőségét."/>
+        <text name="ads_tutorial_self_service_message" text="Egyébként az ADS-ben a jármű egyes részeit magad is karbantarthatod: kicserélheted a megfelelő fogyóeszközöket, utántöltheted a folyadékokat és kenheted az alkatrészeket. Ez olcsóbb, mint a műhely, de a te idődet veszi igénybe. A szükséges anyagokat, alkatrészeket és szerszámokat megveheted a boltban.&#10;&#10;Racsnis kulccsal a kezedben nézz egy szervizpontra, és nyomd meg a szerszám elsődleges gombját a dugó meglazításához.&#10;&#10;Utántöltéshez célozz a kannával vagy az olajadagoló pisztollyal a kiemelt betöltőnyílásra, és tartsd nyomva az eszköz elsődleges gombját. Kézi ellenőrzéskor ugyanitt ellenőrizheted a folyadék szintjét és minőségét.&#10;&#10;Válaszd a Leeresztőtömlők pontot a jármű körmenüjében, és vedd fel a folyadék tömlőjét. Irányítsd hulladékhordóba, a 65 l-es kocsiba vagy a 18 l-es tálcába. Az elsődleges gomb nyitja és zárja a tömlőt. Leeresztőcsavaros folyadékokhoz használd a racsnit. Tedd vissza a tömlőt az R gombbal vagy a felvételi pontjára kattintva."/>
         <text name="ads_tutorial_grease_selection_title" text="Melyik zsírt válassza?"/>
         <text name="ads_tutorial_grease_selection_message" text="Tudta? Az ADS minden zsírjának megvan a maga célja.&#10;&#10;Univerzális — mindenhol jó, változatos munkákhoz kényelmes.&#10;Nagynyomású (MoS2) — terheléshez és nedvességhez: kormánycsapszegek, első tengely, rakodógémek és vonószerkezetek. Kevésbé alkalmas gyors üzemeltetéshez.&#10;Csapágyzsír — gyorsan forgó alkatrészekhez: kombájn munkagépek és a TLT csuklói. Kevésbé alkalmas ütésszerű terhelésre.&#10;&#10;A nem megfelelő zsír gyorsabban fogy, mint az univerzális. A cseréhez pumpáljon tovább a teljes pontra: a friss zsír kinyomja a régit."/>
         <text name="ads_tutorial_part_tiers_title" text="Miben különböznek a pótalkatrészek?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Kerékcsúszás"/>
         <text name="ads_tutorial_wheel_slip_message" text="Úgy tűnik, a kerekek erősen csúsznak. Lehet, hogy épp el is akadtál, és most nincs kedved tanácsokat hallgatni, de ezt tartsd észben: a kerékcsúszás az egyik legpusztítóbb tényező a váltó számára, és sokkal közelebb hozza a következő szervizlátogatást."/>
         <text name="ads_tutorial_battery_low_title" text="Gyenge akkumulátor"/>
-        <text name="ads_tutorial_battery_low_message" text="Úgy tűnik, a gép akkumulátora majdnem lemerült. Ezt okozhatja hosszú állásidő, hideg idő, az akkumulátor kopása vagy elektromos hiba.&#10;&#10;Ha a motor nem indul be, indítsd be egy másik járműről indítókábellel, használj indító-segédberendezést, vagy cseréld ki az akkumulátort."/>
+        <text name="ads_tutorial_battery_low_message" text="Úgy tűnik, a gép akkumulátora majdnem lemerült. Ezt okozhatja hosszú állásidő, hideg idő, az akkumulátor kopása vagy elektromos hiba.&#10;&#10;Ha a motor nem indul be, indítsd be egy másik járműről indítókábellel, használj indító-segédberendezést, vagy cseréld ki az akkumulátort.&#10;&#10;Hosszabb leállás előtt válaszd le a sarukat a járműbeállítások körmenüjében, hogy az akkumulátor ne merüljön le. Indítás előtt csatlakoztasd őket."/>
         <text name="ads_tutorial_throttle_control_title" text="Gázpedál szabályozása"/>
         <text name="ads_tutorial_throttle_control_message" text="Billentyűzettel játszva korlátozhatod a gázt, így csökkentheted a motor terhelését az intenzív gyorsítások során. Alapértelmezés szerint tartsd lenyomva a bal Alt billentyűt, és az egér görgőjével állítsd be a kívánt határértéket, a W megnyomása nélkül. A korlátot álló helyzetben, vezetés közben és bekapcsolt tempomat mellett is módosíthatod. Az új korlát azonnal érvényesül a W megnyomásakor és a tempomatnál, amely bekapcsolva marad. Ha kézi vezetés közben átmenetileg teljes gázt szeretnél adni, tartsd lenyomva a W + Ctrl billentyűket."/>
 
@@ -2827,6 +2831,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Hűtőfolyadék mennyisége"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Légszűrő mérete"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="A hűtőt ki kell fújni"/>
+        <text name="ads_drain_hoses" text="Leeresztőtömlők"/>
+        <text name="ads_drain_hose_name" text="Jármű leeresztőtömlője"/>
+        <text name="ads_drain_hose_toggle" text="Tömlő nyitása / zárása"/>
+        <text name="ads_drain_hose_return" text="Tömlő visszahelyezése"/>
+        <text name="ads_drain_hose_take" text="Tömlő felvétele"/>
     </texts>
 </l10n>
 

@@ -141,6 +141,10 @@ local FEATURE_RULES = {
     ["engine.turbocharger"] = {kind = "boolean"},
     ["engine.electronicControl"] = {kind = "boolean"},
     ["engine.fuelType"] = {values = enum("diesel", "petrol", "methane", "electric", "unknown")},
+    ["servicePoints.motorOilHose"] = {kind = "boolean"},
+    ["servicePoints.coolantHose"] = {kind = "boolean"},
+    ["servicePoints.hydraulicOilHose"] = {kind = "boolean"},
+    ["servicePoints.transmissionHydraulicOilHose"] = {kind = "boolean"},
     ["servicePoints.motorOilDrain"] = {kind = "vector3"},
     ["servicePoints.coolantDrain"] = {kind = "vector3"},
     ["servicePoints.transmissionHydraulicOilDrain"] = {kind = "vector3"},
@@ -1464,6 +1468,27 @@ function M.getHasAirCompressor(vehicle)
         and vehicle.getMotor ~= nil and vehicle:getMotor() ~= nil
     return M.resolveFeature(vehicle, "equipment.hasAirCompressor", estimated,
         estimated and "heuristic:airDoubleRed" or "default")
+end
+
+-- Large self-propelled harvesting machines share a service-hose workflow.
+-- Per-fluid catalog declarations override this class default, including false.
+function M.getHasDrainHose(vehicle, key)
+    if key ~= "motorOil" and key ~= "coolant" and key ~= "hydraulicOil"
+        and key ~= "transmissionHydraulicOil" then return false end
+    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then return false end
+    local declared = M.getCatalogValue(vehicle, "servicePoints." .. key .. "Hose")
+    if declared ~= nil then return declared == true end
+    if vehicle.spec_motorized == nil then return false end
+    local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle) or {}
+    local harvest = capabilities.harvestProfile
+    local mower = capabilities.resolvedVehicleType == "selfPropelledMower"
+        or capabilities.baseVehicleType == "selfPropelledMower"
+        or (vehicle.spec_mower ~= nil and vehicle.spec_enterable ~= nil
+            and AdvancedDamageSystem.hasStoreCategory(capabilities, "mowers"))
+    if not ((harvest ~= nil and harvest.id ~= "vine") or mower) then return false end
+    -- A separate transmission keeps its own drain. Shared UTTO services the
+    -- hydraulic reservoir through the same hose as the common oil circuit.
+    return key ~= "transmissionHydraulicOil" or ADS_Hydraulic.resolveSharedCircuit(vehicle) == true
 end
 
 M.SERVICE_AIR_KIT_STATE_ID = "SERVICE_AIR_KIT"

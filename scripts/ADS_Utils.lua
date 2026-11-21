@@ -1823,15 +1823,8 @@ ADS_Utils.CONSUMABLE_SIZE_BADGES = {
     L = {color = {0.05, 0.25, 0.30, 1}}
 }
 
----Size chip (S, M or L) of a graded consumable, or nil for a part without a
----size grade. The grade comes from the vehicle profile, so every dialog shows
----the letter of the part the vehicle actually takes.
-function ADS_Utils.getConsumableSizeBadge(vehicle, consumableKey)
-    local profile = ADS_VehicleProfile
-    if profile == nil or profile.getConsumableGrade == nil then
-        return nil
-    end
-    local grade = profile.getConsumableGrade(vehicle, consumableKey)
+---Size chip (S, M or L) for a size grade letter, or nil.
+function ADS_Utils.getSizeBadge(grade)
     if grade == nil then
         return nil
     end
@@ -1841,6 +1834,17 @@ function ADS_Utils.getConsumableSizeBadge(vehicle, consumableKey)
         return nil
     end
     return {text = normalized, color = presentation.color}
+end
+
+---Size chip (S, M or L) of a graded consumable, or nil for a part without a
+---size grade. The grade comes from the vehicle profile, so every dialog shows
+---the letter of the part the vehicle actually takes.
+function ADS_Utils.getConsumableSizeBadge(vehicle, consumableKey)
+    local profile = ADS_VehicleProfile
+    if profile == nil or profile.getConsumableGrade == nil then
+        return nil
+    end
+    return ADS_Utils.getSizeBadge(profile.getConsumableGrade(vehicle, consumableKey))
 end
 
 -- Name columns differ per dialog: the workshop/log rows reserve 360px for the

@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Dauer Der Inspektion"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Legt fest, wie lange eine Feldinspektion vor Schichtbeginn in Echtzeitsekunden dauert."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache Der Vorschichtprüfung"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Nach einer abgeschlossenen Vorschichtprüfung dauert die erneute Prüfung desselben Fahrzeugs nur 1 Sekunde. Der Cache wird zurückgesetzt, wenn der Motor gestartet wird, oder nach 5 Minuten."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Nach einer abgeschlossenen Vorschichtprüfung dauert die erneute Prüfung desselben Fahrzeugs nur 1 Sekunde. Der Cache wird zurückgesetzt, wenn der Motor gestartet wird, oder nach 15 Minuten."/>
         <text name="ads_ws_header_title" text="Werkstatt"/>
         <text name="ads_settings_section_gameplay" text="Gameplay"/>
         <text name="ads_exhaustSmoke_label" text="Raucheffekte"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Abgelassene Flüssigkeiten sammeln"/>
         <text name="ads_usedFluids_tooltip" text="Steuert die automatische Sammlung beim Ablassen über das Menü und bei der Wartung."/>
         <text name="ads_puddleFadeSpeed_label" text="Verblassen von Flüssigkeitsflecken"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Wie schnell Öl- und Kühlmittelflecken am Boden verschwinden. Die normale Dauer hängt vom Untergrund ab und läuft in Spielzeit: auf Beton und Asphalt bleibt Öl tagelang, auf Schotter und Gras stundenlang, ein bearbeitetes Feld saugt es in einer Stunde auf. Kühlmittel trocknet schneller. Die letzte Option entfernt Flecken in etwa 10 Sekunden."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Wie schnell Öl- und Kühlmittelflecken am Boden verschwinden. Die normale Dauer hängt vom Untergrund ab und läuft in Spielzeit: auf Beton und Asphalt bleibt Öl tagelang, auf Schotter und Gras stundenlang, ein bearbeitetes Feld saugt es in einer Stunde auf. Kühlmittel trocknet schneller. Die letzte Option entfernt Flecken in etwa 10 Sekunden. Mit einem Hochdruckreiniger lässt sich ein Fleck in etwa sechs Sekunden entfernen."/>
         <text name="ads_puddleFadeSpeed_instant" text="Fast sofort"/>
         <text name="ads_manualDrain_label" text="Flüssigkeiten manuell ablassen"/>
         <text name="ads_manualDrain_tooltip" text="Flüssigkeiten über Ablassschrauben ablassen und gekaufte Fässer nach der Abgabe wiederverwenden. Ausgeschaltet ist der Ablass im Menü verfügbar und der Händler nimmt die gekauften Fässer mit."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Datum der letzten Inspektion"/>
         <text name="ads_ws_state_outdated" text="veraltet"/>
         <text name="ads_service_interval_button" text="Serviceintervall"/>
+        <text name="ads_battery_terminals_disconnect" text="Batterieklemmen trennen"/>
+        <text name="ads_battery_terminals_connect" text="Batterieklemmen anschließen"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Die Batterieklemmen sind getrennt."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Entfernen Sie zuerst die Starthilfekabel oder das Ladegerät."/>
         <text name="ads_ws_header_status_overline" text="Status"/>
         <text name="ads_ws_header_status_open" text="Geöffnet"/>
         <text name="ads_ws_header_status_closed" text="Geschlossen"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Verbleibend nach dem Ablassen: %s"/>
         <text name="ads_drain_nothing" text="Es gibt nichts abzulassen."/>
         <text name="ads_drain_not_applicable" text="Dieses Fahrzeug hat kein solches Flüssigkeitssystem."/>
-        <text name="ads_drain_manual_instructions" text="Stelle die Auffangwanne unter die Ablassschraube. Nimm die Ratsche aus dem Koffer, ziele auf die Schraube und starte den Ablass. Pumpe die Flüssigkeit aus dem Wagen in ein gekauftes Fass. Übergib den Inhalt der tragbaren Wanne dem Händler. Deaktiviere Flüssigkeiten manuell ablassen in den Spieleinstellungen, um dieses Menü zu verwenden."/>
+        <text name="ads_drain_manual_instructions" text="Wähle Ablassschläuche im Fahrzeug-Radialmenü und nimm den passenden Schlauch. Richte ihn in ein Altflüssigkeitsfass, den 65-l-Ablasswagen oder die 18-l-Wanne. Die primäre Werkzeugtaste öffnet und schließt den Schlauch. Für Flüssigkeiten mit Ablassschraube verwende die Ratsche. Lege den Schlauch mit R oder durch Anklicken seines Aufnahmepunkts zurück."/>
         <text name="ads_service_point_drain_oil" text="Motoröl ablassen"/>
         <text name="ads_drain_forecast_spill" text="Läuft auf den Boden"/>
         <text name="ads_drain_forecast_no_room" text="Zu wenig Platz im Auffangbehälter: %s frei von %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Wartungsintervall"/>
         <text name="ads_tutorial_service_interval_message" text="Schon gewusst? Sie können ein eigenes Wartungsintervall in der Inspektion vor Schichtbeginn oder im Werkstattmenü festlegen. Es ist ein Betriebsstundenzähler: Läuft er ab, erinnert Sie die Instrumententafel daran, dass das Fahrzeug fällig ist.&#10;&#10;Das Intervall orientiert sich meist am Motorölwechsel. Mit Ihren aktuellen Einstellungen liegt das empfohlene Intervall bei etwa %s Betriebsstunden.&#10;&#10;Wichtig: Der Zähler prüft nicht den Zustand von Öl oder anderem Verbrauchsmaterial. Prüfen Sie dieses separat und warten Sie das Fahrzeug bei Bedarf früher."/>
         <text name="ads_tutorial_self_service_title" text="Selbstwartung"/>
-        <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop.&#10;&#10;Schauen Sie mit der Ratsche in der Hand auf einen Wartungspunkt und drücken Sie die Haupttaste des Werkzeugs, um den Stopfen zu lösen.&#10;&#10;Zum Nachfüllen mit dem Kanister oder der Ölspenderpistole auf den markierten Einfüllstutzen zielen und die Haupttaste des Werkzeugs gedrückt halten. Bei der manuellen Inspektion werden dort Füllstand und Qualität geprüft."/>
+        <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop.&#10;&#10;Schauen Sie mit der Ratsche in der Hand auf einen Wartungspunkt und drücken Sie die Haupttaste des Werkzeugs, um den Stopfen zu lösen.&#10;&#10;Zum Nachfüllen mit dem Kanister oder der Ölspenderpistole auf den markierten Einfüllstutzen zielen und die Haupttaste des Werkzeugs gedrückt halten. Bei der manuellen Inspektion werden dort Füllstand und Qualität geprüft.&#10;&#10;Wähle Ablassschläuche im Fahrzeug-Radialmenü und nimm den passenden Schlauch. Richte ihn in ein Altflüssigkeitsfass, den 65-l-Ablasswagen oder die 18-l-Wanne. Die primäre Werkzeugtaste öffnet und schließt den Schlauch. Für Flüssigkeiten mit Ablassschraube verwende die Ratsche. Lege den Schlauch mit R oder durch Anklicken seines Aufnahmepunkts zurück."/>
         <text name="ads_tutorial_grease_selection_title" text="Welches Fett sollen Sie wählen?"/>
         <text name="ads_tutorial_grease_selection_message" text="Wussten Sie? Jedes Fett in ADS hat seinen eigenen Zweck.&#10;&#10;Universal — überall einsetzbar, praktisch für unterschiedliche Aufgaben.&#10;Hochdruck (MoS2) — für Lasten und Nässe: Königszapfen, Vorderachse, Laderarme und Anbaugeräte. Weniger geeignet für schnellen Betrieb.&#10;Lagerfett — für schnell rotierende Teile: Mähdrescher-Aggregate und Gelenke der Zapfwelle. Weniger geeignet für Stoßlasten.&#10;&#10;Ungeeignetes Fett wird schneller verbraucht als Universal. Zum Austausch weiter in den bereits fetten Schmierpunkt pumpen: frisches Fett verdrängt das alte."/>
         <text name="ads_tutorial_part_tiers_title" text="Wie unterscheiden sich Ersatzteile?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Radschlupf"/>
         <text name="ads_tutorial_wheel_slip_message" text="Ihre Räder scheinen stark durchzudrehen. Vielleicht stecken Sie gerade sogar fest und haben wenig Lust auf Hinweise, aber behalten Sie das im Kopf: Radschlupf gehört zu den zerstörerischsten Belastungen für das Getriebe und bringt Ihren nächsten Werkstattbesuch deutlich näher."/>
         <text name="ads_tutorial_battery_low_title" text="Schwache Batterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Die Batterie Ihrer Maschine ist offenbar fast leer. Ursachen können eine lange Standzeit, kaltes Wetter, Batterieverschleiß oder ein elektrischer Defekt sein.&#10;&#10;Wenn der Motor nicht anspringt, überbrücken Sie die Maschine mit Starthilfekabeln von einem anderen Fahrzeug, verwenden Sie ein Mobiles Starthilfegerät oder tauschen Sie die Batterie aus."/>
+        <text name="ads_tutorial_battery_low_message" text="Die Batterie Ihrer Maschine ist offenbar fast leer. Ursachen können eine lange Standzeit, kaltes Wetter, Batterieverschleiß oder ein elektrischer Defekt sein.&#10;&#10;Wenn der Motor nicht anspringt, überbrücken Sie die Maschine mit Starthilfekabeln von einem anderen Fahrzeug, verwenden Sie ein Mobiles Starthilfegerät oder tauschen Sie die Batterie aus.&#10;&#10;Trennen Sie bei längerer Standzeit die Batterieklemmen im Radial-Untermenü „Fahrzeug-Setup“, damit sich die Batterie nicht entlädt. Schließen Sie sie vor dem Start wieder an."/>
         <text name="ads_tutorial_throttle_control_title" text="Gasbegrenzung"/>
         <text name="ads_tutorial_throttle_control_message" text="Beim Spielen mit der Tastatur können Sie das Gas begrenzen, um den Motor bei starken Beschleunigungen weniger zu belasten. Halten Sie standardmäßig die linke Alt-Taste gedrückt und stellen Sie mit dem Mausrad den gewünschten Grenzwert ein, ohne W zu drücken. Die Begrenzung lässt sich im Stand, während der Fahrt und bei aktiviertem Tempomat einstellen. Der neue Grenzwert gilt sofort für W und den Tempomaten, der dabei eingeschaltet bleibt. Für vorübergehendes Vollgas beim manuellen Fahren halten Sie W + Ctrl gedrückt."/>
 
@@ -2827,6 +2831,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Kühlmittelmenge"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Luftfiltergröße"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="Kühler muss ausgeblasen werden"/>
+        <text name="ads_drain_hoses" text="Ablassschläuche"/>
+        <text name="ads_drain_hose_name" text="Fahrzeug-Ablassschlauch"/>
+        <text name="ads_drain_hose_toggle" text="Ablassschlauch öffnen / schließen"/>
+        <text name="ads_drain_hose_return" text="Ablassschlauch zurücklegen"/>
+        <text name="ads_drain_hose_take" text="Ablassschlauch nehmen"/>
     </texts>
 </l10n>
 

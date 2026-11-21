@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Denetim Süresi"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi saha denetiminin ne kadar süreceğini, gerçek saniye cinsinden belirler."/>
         <text name="ads_preShiftInspectionCache_label" text="Vardiya öncesi Denetim Önbelleği"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Tamamlanan bir vardiya öncesi denetimden sonra aynı aracın tekrar denetlenmesi yalnızca 1 saniye sürer. Önbellek, motor çalıştırıldığında veya 5 dakika sonra sıfırlanır."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Tamamlanan bir vardiya öncesi denetimden sonra aynı aracın tekrar denetlenmesi yalnızca 1 saniye sürer. Önbellek, motor çalıştırıldığında veya 15 dakika sonra sıfırlanır."/>
         <text name="ads_ws_header_title" text="Servis"/>
         <text name="ads_settings_section_gameplay" text="Oynanış"/>
         <text name="ads_exhaustSmoke_label" text="Duman Efektleri"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Boşaltılan sıvıları topla"/>
         <text name="ads_usedFluids_tooltip" text="Menüden boşaltırken ve bakım sırasında atıkların otomatik toplanmasını yönetir."/>
         <text name="ads_puddleFadeSpeed_label" text="Sıvı lekelerinin kaybolması"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Yerdeki yağ ve antifriz lekelerinin ne kadar hızlı kaybolacağı. Normal süre zemine bağlıdır ve oyun zamanıyla işler: beton ve asfaltta yağ günlerce, çakıl ve çimde saatlerce kalır, işlenmiş tarla onu bir saatte emer. Antifriz daha hızlı kurur. Son seçenek lekeleri yaklaşık 10 saniyede temizler."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Yerdeki yağ ve antifriz lekelerinin ne kadar hızlı kaybolacağı. Normal süre zemine bağlıdır ve oyun zamanıyla işler: beton ve asfaltta yağ günlerce, çakıl ve çimde saatlerce kalır, işlenmiş tarla onu bir saatte emer. Antifriz daha hızlı kurur. Son seçenek lekeleri yaklaşık 10 saniyede temizler. Basınçlı yıkama makinesi bir lekeyi yaklaşık altı saniyede temizler."/>
         <text name="ads_puddleFadeSpeed_instant" text="Neredeyse anında"/>
         <text name="ads_manualDrain_label" text="Sıvıları elle boşaltma"/>
         <text name="ads_manualDrain_tooltip" text="Sıvıları tahliye tapalarından boşaltın ve teslimattan sonra satın alınan varilleri yeniden kullanın. Kapalıyken menüden boşaltabilirsiniz ve bayi satın alınan varilleri alır."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Son denetim tarihi"/>
         <text name="ads_ws_state_outdated" text="güncel değil"/>
         <text name="ads_service_interval_button" text="Bakım aralığı"/>
+        <text name="ads_battery_terminals_disconnect" text="Akü kutup başlarını ayır"/>
+        <text name="ads_battery_terminals_connect" text="Akü kutup başlarını bağla"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Akü kutup başları ayrılmış."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Önce takviye kablolarını veya şarj cihazını ayır."/>
         <text name="ads_ws_header_status_overline" text="Durum"/>
         <text name="ads_ws_header_status_open" text="Açık"/>
         <text name="ads_ws_header_status_closed" text="Kapalı"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Boşaltmadan sonra kalan: %s"/>
         <text name="ads_drain_nothing" text="Boşaltılacak bir şey yok."/>
         <text name="ads_drain_not_applicable" text="Bu araçta böyle bir sıvı sistemi yok."/>
-        <text name="ads_drain_manual_instructions" text="Tahliye teknesini tapanın altına koyun. Cırcır anahtarını çantadan alın, tapaya doğrultun ve tahliyeyi başlatın. Arabadaki atığı satın alınan varile pompalayın. Taşınabilir teknenin içindekileri bayiye teslim edin. Bu menüden boşaltmak için oyun ayarlarında Sıvıları elle boşaltma seçeneğini kapatın."/>
+        <text name="ads_drain_manual_instructions" text="Araç dairesel menüsünde Tahliye hortumları seçeneğini seçip sıvının hortumunu alın. Atık variline, 65 l tahliye arabasına veya 18 l kaba yöneltin. Ana düğme hortumu açıp kapatır. Tahliye tapası olan sıvılar için cırcır kullanın. Hortumu R ile veya aldığınız noktaya tıklayarak yerine koyun."/>
         <text name="ads_service_point_drain_oil" text="Motor yağını boşalt"/>
         <text name="ads_drain_forecast_spill" text="Yere dökülecek"/>
         <text name="ads_drain_forecast_no_room" text="Kapta yer az: %s boş, gereken %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="Bakım aralığı"/>
         <text name="ads_tutorial_service_interval_message" text="Biliyor muydunuz? Vardiya öncesi denetimde veya servis menüsünde özel bir bakım aralığı belirleyebilirsiniz. Bu bir çalışma saati sayacıdır; süresi dolduğunda gösterge paneli aracın bakım zamanının geldiğini hatırlatır.&#10;&#10;Aralık genellikle motor yağı değişimine göre ayarlanır. Mevcut ayarlarınızla önerilen aralık yaklaşık %s çalışma saati.&#10;&#10;Önemli: sayaç yağın veya diğer sarf malzemelerinin durumunu kontrol etmez. Bunları ayrı ayrı denetleyin ve gerektiğinde daha erken bakım yapın."/>
         <text name="ads_tutorial_self_service_title" text="Self Servis Bakım"/>
-        <text name="ads_tutorial_self_service_message" text="Bu arada ADS&apos;de aracınızın bazı bölümlerine kendiniz bakabilirsiniz: uygun sarf malzemelerini değiştirebilir, sıvıları tamamlayabilir ve bileşenleri yağlayabilirsiniz. Servise gitmekten daha ucuzdur ama zamanınızı alır. İhtiyacınız olan malzeme, parça ve aletleri mağazadan alabilirsiniz.&#10;&#10;Cırcır kolu elindeyken bir bakım noktasına bak ve tapayı gevşetmek için aletin ana düğmesine bas.&#10;&#10;Sıvı eklemek için bidonu veya yağ dağıtım tabancasını vurgulanan dolum ağzına doğrultup aletin ana düğmesini basılı tutun. Elle incelemede sıvının seviyesini ve kalitesini aynı noktadan kontrol edin."/>
+        <text name="ads_tutorial_self_service_message" text="Bu arada ADS&apos;de aracınızın bazı bölümlerine kendiniz bakabilirsiniz: uygun sarf malzemelerini değiştirebilir, sıvıları tamamlayabilir ve bileşenleri yağlayabilirsiniz. Servise gitmekten daha ucuzdur ama zamanınızı alır. İhtiyacınız olan malzeme, parça ve aletleri mağazadan alabilirsiniz.&#10;&#10;Cırcır kolu elindeyken bir bakım noktasına bak ve tapayı gevşetmek için aletin ana düğmesine bas.&#10;&#10;Sıvı eklemek için bidonu veya yağ dağıtım tabancasını vurgulanan dolum ağzına doğrultup aletin ana düğmesini basılı tutun. Elle incelemede sıvının seviyesini ve kalitesini aynı noktadan kontrol edin.&#10;&#10;Araç dairesel menüsünde Tahliye hortumları seçeneğini seçip sıvının hortumunu alın. Atık variline, 65 l tahliye arabasına veya 18 l kaba yöneltin. Ana düğme hortumu açıp kapatır. Tahliye tapası olan sıvılar için cırcır kullanın. Hortumu R ile veya aldığınız noktaya tıklayarak yerine koyun."/>
         <text name="ads_tutorial_grease_selection_title" text="Hangi Gresi Seçmelisiniz?"/>
         <text name="ads_tutorial_grease_selection_message" text="Biliyor muydunuz? ADS&apos;deki her gresin kendine özgü bir amacı vardır.&#10;&#10;Evrensel — her yerde uygundur, çeşitli işler için pratiktir.&#10;Ağır hizmet (MoS2) — yükler ve ıslak koşullar için: mafsal pimleri, ön aks, yükleyici kolları ve askılar. Yüksek hızlı çalışmaya daha az uygundur.&#10;Rulman — hızlı dönen parçalar için: biçerdöver iş üniteleri ve PTO mafsalları. Darbe yüklerine daha az uygundur.&#10;&#10;Uygun olmayan gres evrensel grese göre daha hızlı tüketilir. Değiştirmek için dolu noktaya basmaya devam edin: yeni gres eskisini dışarı iter."/>
         <text name="ads_tutorial_part_tiers_title" text="Yedek parçalar nasıl farklılık gösterir?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Tekerlek Kayması"/>
         <text name="ads_tutorial_wheel_slip_message" text="Görünüşe göre tekerlekleriniz ciddi şekilde kayıyor. Şu anda sıkışmış durumda olabilirsiniz ve tavsiye dinleyecek havada olmayabilirsiniz, ancak şunu unutmayın: Tekerlek kayması, şanzıman için en yıkıcı faktörlerden biridir ve bir sonraki servis ziyaretinizi çok daha yakına çekecektir."/>
         <text name="ads_tutorial_battery_low_title" text="Pil Zayıf"/>
-        <text name="ads_tutorial_battery_low_message" text="Makinenizin aküsü neredeyse boşalmış görünüyor. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin."/>
+        <text name="ads_tutorial_battery_low_message" text="Makinenizin aküsü neredeyse boşalmış görünüyor. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin.&#10;&#10;Makine uzun süre park halinde kalacaksa akünün boşalmaması için araç ayarları halka alt menüsünden kutup başlarını ayır. Motoru çalıştırmadan önce tekrar bağla."/>
         <text name="ads_tutorial_throttle_control_title" text="Gaz kontrolü"/>
         <text name="ads_tutorial_throttle_control_message" text="Klavye ile oynarken gazı sınırlayarak sert hızlanmalarda motorun üzerindeki yükü azaltabilirsiniz. Varsayılan olarak sol Alt tuşunu basılı tutun ve W tuşuna basmadan fare tekerleğiyle istediğiniz sınırı ayarlayın. Sınırı araç dururken, sürüş sırasında veya hız sabitleyici açıkken değiştirebilirsiniz. Yeni sınır hem W tuşuna hem de hız sabitleyiciye hemen uygulanır; hız sabitleyici açık kalır. Manuel sürüş sırasında geçici olarak tam gaz vermek için W + Ctrl tuşlarını basılı tutun."/>
 
@@ -2827,6 +2831,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Soğutma sıvısı kapasitesi"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Hava filtresi boyutu"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="Radyatörün üflenmesi gerekir"/>
+        <text name="ads_drain_hoses" text="Tahliye hortumları"/>
+        <text name="ads_drain_hose_name" text="Araç tahliye hortumu"/>
+        <text name="ads_drain_hose_toggle" text="Hortumu aç / kapat"/>
+        <text name="ads_drain_hose_return" text="Hortumu yerine koy"/>
+        <text name="ads_drain_hose_take" text="Hortumu al"/>
     </texts>
 </l10n>
 

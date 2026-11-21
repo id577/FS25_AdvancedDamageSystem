@@ -53,16 +53,16 @@
                 <wheels autoRotateBackSpeed="2.1">
                     <!-- 1, 2: big fixed wheels at the front -->
                     <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="0" restLoad="0.05" radius="0.117" width="0.075" mass="0.01" repr="wheelFrontLeft" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
+                        <physics rotSpeed="0" restLoad="0.05" radius="0.117" width="0.075" mass="0.01" repr="wheelFrontLeft" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10" frictionScale="3"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="0" restLoad="0.05" radius="0.117" width="0.075" mass="0.01" repr="wheelFrontRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
+                        <physics rotSpeed="0" restLoad="0.05" radius="0.117" width="0.075" mass="0.01" repr="wheelFrontRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10" frictionScale="3"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                     <!-- 3: swivel caster under the handle (steers) -->
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="-1" restLoad="0.05" radius="0.074" width="0.040" mass="0.01" repr="wheelRearSteer" driveNode="wheelRear" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
+                        <physics rotSpeed="-1" restLoad="0.05" radius="0.074" width="0.040" mass="0.01" repr="wheelRearSteer" driveNode="wheelRear" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10" frictionScale="3"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                 </wheels>
@@ -95,22 +95,23 @@
         <differentialConfigurations>
             <differentialConfiguration>
                 <differentials>
-                    <differential torqueRatio="0.5" maxSpeedRatio="1.4" wheelIndex1="1" wheelIndex2="2"/>
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" wheelIndex1="1" wheelIndex2="2"/>
+                    <differential torqueRatio="0.67" maxSpeedRatio="2.0" differentialIndex1="1" wheelIndex2="3"/>
                 </differentials>
             </differentialConfiguration>
         </differentialConfigurations>
 
         <motorConfigurations>
             <motorConfiguration price="0" hp="1">
-                <motor torqueScale="0.03" minRpm="850" maxRpm="2200" maxForwardSpeed="8" maxBackwardSpeed="4" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="1.6" dampingRateScale="0.08">
-                    <torque normRpm="0.45" torque="0.9"/>
-                    <torque normRpm="0.5" torque="0.97"/>
+                <motor torqueScale="0.06" minRpm="850" maxRpm="2200" maxForwardSpeed="8" maxBackwardSpeed="5" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="3" dampingRateScale="0.05">
+                    <torque normRpm="0.45" torque="1"/>
+                    <torque normRpm="0.5" torque="1"/>
                     <torque normRpm="0.59" torque="1"/>
                     <torque normRpm="0.72" torque="1"/>
-                    <torque normRpm="0.86" torque="0.88"/>
-                    <torque normRpm="1" torque="0.72"/>
+                    <torque normRpm="0.86" torque="1"/>
+                    <torque normRpm="1" torque="1"/>
                 </motor>
-                <transmission minForwardGearRatio="118" maxForwardGearRatio="320" minBackwardGearRatio="165" maxBackwardGearRatio="320"/>
+                <transmission minForwardGearRatio="70" maxForwardGearRatio="250" minBackwardGearRatio="70" maxBackwardGearRatio="250"/>
             </motorConfiguration>
         </motorConfigurations>
 
@@ -159,13 +160,13 @@
                     </conditionGroup>
                 </conditions>
             </item>
-            <item id="walkBack" entryTransitionDuration="0.5" exitTransitionDuration="0.25">
+            <item id="walkBack" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
                 <clips speedScaleType="distance" speedScaleParameter="2.25">
                     <clip clipName="walkBwdLoopSource"/>
                 </clips>
                 <conditions>
                     <conditionGroup>
-                        <condition parameter="smoothedForwardVelocity" between="-3, -0.3"/>
+                        <condition parameter="smoothedForwardVelocity" between="-4, -0.3"/>
                     </conditionGroup>
                 </conditions>
             </item>

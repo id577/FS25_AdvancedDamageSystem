@@ -24,7 +24,7 @@
     <storable>
         <holderType type="ADSAIRGUN" node="holderNode" />
     </storable>
-    <tethered warningText="$l10n_ads_oil_gun_range_warning" actionRange="4" range="6" />
+    <tethered warningText="$l10n_ads_oil_gun_range_warning" actionRange="6" range="8" />
     <i3dMappings>
         <i3dMapping id="graphics" node="0&gt;0" />
         <i3dMapping id="gunVisual" node="0&gt;0|0" />

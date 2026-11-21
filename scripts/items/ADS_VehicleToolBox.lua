@@ -352,24 +352,94 @@ local function getText(key)
     return g_i18n:getText(key)
 end
 
---- Display name of a stored or held item.
-function M.getItemLabel(item)
-    if item == nil or item.isDeleted then return "" end
-    local fillType, level, capacity = ADS_Canisters.getCanisterFluid(item)
+local CANISTER_NAME_KEYS = {
+    motorOil = "ads_ws_consumable_motor_oil",
+    transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
+    hydraulicOil = "ads_ws_consumable_hydraulic_oil",
+    coolant = "ads_ws_consumable_coolant"
+}
+
+local function getLocalizedCanisterName(consumableKey)
+    local key = consumableKey ~= nil and CANISTER_NAME_KEYS[consumableKey] or nil
+    if key == nil then return nil end
+    if g_i18n.hasText ~= nil and not g_i18n:hasText(key) then return nil end
+    local text = getText(key)
+    return text ~= nil and text ~= "" and text ~= key and text or nil
+end
+
+local function getGreaseTier(item)
+    local grams = item.getFillUnitFillLevel ~= nil and item:getFillUnitFillLevel(1) or 0
+    if grams <= 0 or ADS_Consumables == nil or ADS_Consumables.GREASE_FILL_TYPES == nil then
+        return nil, grams
+    end
+    local fillTypeName = g_fillTypeManager:getFillTypeNameByIndex(item:getFillUnitFillType(1))
+    return ADS_Consumables.GREASE_FILL_TYPES[fillTypeName], grams
+end
+
+--- Size and quality chips for a stored part or consumable, or nil for tools.
+function M.getItemBadges(item)
+    if item == nil or item.isDeleted or ADS_Utils == nil then return nil end
+    local fillType, _, _, info = ADS_Canisters.getCanisterFluid(item)
     if fillType ~= nil then
-        local fillTypeObject = g_fillTypeManager:getFillTypeByIndex(fillType)
-        local title = fillTypeObject ~= nil and fillTypeObject.title or item:getFullName()
+        local badge = info ~= nil and info.tier ~= nil and ADS_Utils.getTierBadge ~= nil
+            and ADS_Utils.getTierBadge("consumable", info.tier) or nil
+        return badge ~= nil and { badge } or nil
+    end
+    if isGreaseGun(item) or isCartridge(item) then
+        local tier = getGreaseTier(item)
+        local badge = tier ~= nil and ADS_Utils.getTierBadge ~= nil
+            and ADS_Utils.getTierBadge("grease", tier) or nil
+        return badge ~= nil and { badge } or nil
+    end
+    if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(item) then
+        local state = ADS_SparePartsBox.getState(item)
+        if state == nil or state.tier == nil or ADS_Utils.getTierBadge == nil then return nil end
+        local badge
+        if ADS_SparePartsBox.isLooseFilter(item) then
+            local qualities = ADS_Config ~= nil and ADS_Config.SPARE_PARTS_BOX ~= nil
+                and ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PART_QUALITIES or nil
+            local quality = qualities ~= nil and qualities[state.tier] or nil
+            badge = quality ~= nil and ADS_Utils.getTierBadge("consumable", quality)
+                or ADS_Utils.getTierBadge("component", state.tier)
+        else
+            badge = ADS_Utils.getTierBadge("component", state.tier)
+        end
+        return badge ~= nil and { badge } or nil
+    end
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(item) then
+        local partState = ADS_ConsumablePack.getPartState(item)
+        if partState == nil then return nil end
+        local badges = {}
+        local sizeBadge = ADS_Utils.getSizeBadge ~= nil and ADS_Utils.getSizeBadge(partState.grade) or nil
+        if sizeBadge ~= nil then badges[#badges + 1] = sizeBadge end
+        local tierBadge = ADS_Utils.getTierBadge ~= nil
+            and ADS_Utils.getTierBadge("consumable", partState.quality) or nil
+        if tierBadge ~= nil then badges[#badges + 1] = tierBadge end
+        return #badges > 0 and badges or nil
+    end
+    return nil
+end
+
+--- Display name of a stored or held item. When omitTierText is true, canisters
+--- and loaded grease items drop their inline tier name so it is not repeated
+--- beside the radial menu badge.
+local function formatItemLabel(item, omitTierText)
+    if item == nil or item.isDeleted then return "" end
+    local fillType, level, capacity, info = ADS_Canisters.getCanisterFluid(item)
+    if fillType ~= nil then
+        local title = omitTierText and info ~= nil and getLocalizedCanisterName(info.consumableKey) or nil
+        if title == nil then
+            local fillTypeObject = g_fillTypeManager:getFillTypeByIndex(fillType)
+            title = fillTypeObject ~= nil and fillTypeObject.title or item:getFullName()
+        end
         return string.format(getText("ads_vehicle_toolbox_canister"), title,
             g_i18n:formatVolume(level or 0, 1), g_i18n:formatVolume(capacity or 0, 0))
     end
     if isGreaseGun(item) or isCartridge(item) then
-        local grams = item.getFillUnitFillLevel ~= nil and item:getFillUnitFillLevel(1) or 0
+        local tier, grams = getGreaseTier(item)
         local amount = string.format(getText("ads_activity_source_grams"), math.floor(grams + 0.5))
-        local fillTypeName = g_fillTypeManager:getFillTypeNameByIndex(item:getFillUnitFillType(1))
-        local tier = grams > 0 and ADS_Consumables ~= nil and ADS_Consumables.GREASE_FILL_TYPES ~= nil
-            and ADS_Consumables.GREASE_FILL_TYPES[fillTypeName] or nil
         local contents = amount
-        if tier ~= nil then
+        if tier ~= nil and not omitTierText then
             contents = getText("ads_grease_type_short_" .. string.lower(tier)) .. ", " .. amount
         end
         return string.format("%s (%s)", item:getFullName(), contents)
@@ -385,6 +455,11 @@ function M.getItemLabel(item)
         return name
     end
     return item:getFullName()
+end
+
+--- Display name of a stored or held item.
+function M.getItemLabel(item)
+    return formatItemLabel(item, false)
 end
 
 --- Icon of an item: {icon = path} or {caseTile = n} (tool case atlas).
@@ -432,11 +507,15 @@ function M.getMenuOptions(vehicle, player)
     for slot = 1, count do
         local item = items[slot]
         if item ~= nil then
-            local label = M.getItemLabel(item)
+            local badges = M.getItemBadges(item)
+            local label = formatItemLabel(item, false)
+            local wheelLabel = badges ~= nil and formatItemLabel(item, true) or label
+            local takeFormat = getText("ads_vehicle_toolbox_take")
             local icon = M.getItemIcon(item)
             options[slot] = {
-                enabled = free, text = string.format(getText("ads_vehicle_toolbox_take"), label), label = label,
-                icon = icon.icon, caseTile = icon.caseTile
+                enabled = free, text = string.format(takeFormat, label), label = label,
+                wheelText = wheelLabel ~= label and string.format(takeFormat, wheelLabel) or nil,
+                badges = badges, icon = icon.icon, caseTile = icon.caseTile
             }
         else
             options[slot] = {

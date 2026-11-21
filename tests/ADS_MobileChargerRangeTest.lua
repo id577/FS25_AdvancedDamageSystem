@@ -3,7 +3,7 @@ g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/items/ADS_HandTools.lua")
 local M, key = adsHandTools, "spec_ADS_TEST.adsHandTools"
-local positions = { [1] = {0, 0, 0}, [2] = {5.01, 0, 0}, [3] = {4, 0, 0} }
+local positions = { [1] = {0, 0, 0}, [2] = {8.01, 0, 0}, [3] = {4, 0, 0} }
 entityExists = function(id) return positions[id] ~= nil end
 getWorldTranslation = function(id) return unpack(positions[id]) end
 localDirectionToWorld = function(_, x, y, z) return x, y, z end
@@ -58,21 +58,21 @@ local function hint()
     M.onDraw(tool)
 end
 hint()
-assert(context == nil and notice == "Too far from charger (max 5 m)", "out-of-range target shows a notice, not connect")
+assert(context == nil and notice == "Too far from charger (max 8 m)", "out-of-range target shows a notice, not connect")
 tool.isServer = true
 assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle), "server rejects distances over the limit")
 assert(warnings[#warnings] == notice and establishes == 0, "server feedback matches the range notice")
-positions[2][1] = 5
+positions[2][1] = 8
 hint()
-assert(context == "Connect CLAAS" and notice == nil, "exactly five metres allows connection")
+assert(context == "Connect CLAAS" and notice == nil, "exactly eight metres allows connection")
 tool.isServer = true
 assert(M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle) and establishes == 1, "server accepts the same boundary")
-positions[2][1] = 5.01
+positions[2][1] = 8.01
 hint()
 assert(context == "Disconnect CLAAS", "connected target retains the disconnect hint")
 
 -- An updated config changes both hint and server validation, without a
--- hardcoded five-metre threshold in either consumer.
+-- hardcoded eight-metre threshold in either consumer.
 toolSpec.connectedVehicleA = nil
 ADS_Config.HAND_TOOLS.MOBILE_CHARGER_MAX_CONNECTION_DISTANCE = 6
 positions[2][1] = 6.01
@@ -86,6 +86,25 @@ hint()
 assert(context == "Connect CLAAS" and notice == nil)
 tool.isServer = true
 assert(M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle))
+
+-- The field service skid's leads are longer than the charger's.
+toolSpec.connectedVehicleA = nil
+vehicle.spec_AdvancedDamageSystem.externalPowerConnection = nil
+ADS_FieldServiceSkid = {
+    isStation = function(object) return object == source end,
+    canUseSupply = function() return true end
+}
+positions[2][1] = 12.01
+hint()
+assert(context == nil and notice == "Too far from charger (max 12 m)", "skid leads use the skid range")
+positions[2][1] = 12
+hint()
+assert(context == "Connect CLAAS" and notice == nil, "exactly twelve metres reaches from the skid")
+tool.isServer = true
+assert(M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle), "server accepts the skid range")
+ADS_FieldServiceSkid = nil
+toolSpec.connectedVehicleA = nil
+vehicle.spec_AdvancedDamageSystem.externalPowerConnection = nil
 
 -- Existing event layout carries the refusal string unchanged to a client.
 Class = function(class) return { __index = class } end

@@ -77,19 +77,20 @@ vehicles["basegame:data/vehicles/agrifac/lightOptitraxx/lightOptitraxx.xml"] = {
     }
 }
 
--- Krone BiG X 1180 forage harvester (1156 hp): 220 l/min, 210 bar, header lift 4500 kg.
+-- Krone BiG X 1180 forage harvester (1156 hp): 220 l/min, 210 bar.
 vehicles["basegame:data/vehicles/krone/bigX1180/bigX1180.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 210, frontLiftCapacityKg = 4500,
+            pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 210, frontLiftCapacityKg = 5000,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
-        "Hydraulic capacity and circuit estimates retained by analogy with the CLAAS JAGUAR 990 TERRA TRAC.",
+        "FS25 lift capacity: Kemper 390 Plus (4000 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
+        "Work pump and circuit estimates retained by analogy with the CLAAS JAGUAR 990 TERRA TRAC.",
         "KRONE BiG X 1180 specification: Liebherr V12 common rail: https://www.krone-agriculture.com/en/products/forage-harvesters/big-x-680-780-880-1180",
         "KRONE BiG X 1180 operating instructions, sections 20.3 and 23.1: cleaning gun, hose connections and air reservoir: https://manualzz.com/doc/62480070/krone-big-x-1180-operating-instructions"
     }
@@ -99,6 +100,7 @@ vehicles["basegame:data/vehicles/krone/bigX1180/bigX1180.xml"] = {
 -- units are mechanically driven, so mower engine power does not imply huge oil flow.
 vehicles["basegame:data/vehicles/krone/bigM450/bigM450.xml"] = {
     features = {
+        servicePoints = {hydraulicOilHose = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -108,6 +110,7 @@ vehicles["basegame:data/vehicles/krone/bigM450/bigM450.xml"] = {
         }
     },
     references = {
+        "KRONE BiG M 450 CV operator manual, hydraulic oil tank: stored drain hose opens the tank valve when connected. https://manualzz.com/doc/81518268/krone-ba-big-m-450-cv--bm105-14--operating-instructions",
         "KRONE BiG M 450 brochure: mower units driven through belts and driveshafts, hydraulic height/ground-pressure control: https://www.kroneamerica.com/siteart/pdf/BiG_M_450_US_web.pdf",
         "KRONE BiG M 450 product data: 449 hp Stage V Liebherr diesel: https://www.krone-agriculture.com/en/products/mower-conditioner/big-m-450",
         "KRONE operating instructions: hydraulic steering cylinder; air-conditioning and SCR compressors are documented, but no service-air outlet was found: https://manualzz.com/doc/62479286/krone-big-m-450-cr--bm105-17--operating-instructions",

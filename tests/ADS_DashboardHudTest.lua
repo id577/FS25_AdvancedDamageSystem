@@ -658,6 +658,40 @@ for channel = 1, 4 do
 end
 assert(activations.oil and activations.warning, "fan priority preserves hidden warning sounds")
 hud.updateFanReversalLamp = originalFanLamp
+
+hud.syncIndicatorActivation = nil
+spec.activeIndicators = {}
+local played = 0
+ADS_Audio = {play = function(_, sample)
+    assert(sample == "vehicle.warning")
+    played = played + 1
+    return true
+end}
+local batteryLit = true
+local batteryIndicator = {color = C.CRITICAL, switchOn = function() return batteryLit end,
+    switchOff = function() return not batteryLit end}
+spec.activeIndicators.battery = batteryIndicator
+g_currentMission.time = 5000
+draw()
+assert(hud.indicatorRuntime.battery.isLit and played == 0, "low voltage still lights the lamp silently")
+batteryIndicator.breakdownSoundSeverity = 2
+draw()
+assert(played == 1, "a component fault is audible even when the lamp is already on")
+batteryLit = false; draw()
+g_currentMission.time = 10000
+batteryLit = true; draw()
+assert(hud.indicatorRuntime.battery.isLit and played == 1, "another dip during the same fault stays silent")
+batteryIndicator.breakdownSoundSeverity = 3
+draw()
+assert(played == 2, "a critical component fault still triggers its sound")
+batteryIndicator.breakdownSoundSeverity = nil
+draw()
+assert(played == 2, "remaining undervoltage stays silent after a fault clears")
+g_currentMission.time = 15000
+batteryIndicator.breakdownSoundSeverity = 2
+draw()
+assert(played == 3, "a new component fault can sound again")
+
 vehicle.getIsADSExcluded = function() return true end; draw()
 hud:drawSpeedMeterDepth(meter)
 assert(#texts == 0 and #draws == 0, "excluded vehicles retain their native HUD")

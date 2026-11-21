@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="Duração da Inspeção"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Define quanto tempo demora uma inspeção de campo antes do turno, em segundos reais."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache da Inspeção Pré-Turno"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Depois de concluir uma inspeção pré-turno, repeti-la no mesmo veículo demora apenas 1 segundo. A cache é reposta quando o motor arranca ou após 5 minutos."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Depois de concluir uma inspeção pré-turno, repeti-la no mesmo veículo demora apenas 1 segundo. A cache é reposta quando o motor arranca ou após 15 minutos."/>
         <text name="ads_ws_header_title" text="Oficina"/>
         <text name="ads_settings_section_gameplay" text="Jogabilidade"/>
         <text name="ads_exhaustSmoke_label" text="Efeitos de fumo"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="Recolher fluidos escoados"/>
         <text name="ads_usedFluids_tooltip" text="Controla a recolha automática de resíduos ao drenar pelo menu e durante a manutenção."/>
         <text name="ads_puddleFadeSpeed_label" text="Desaparecimento de manchas de fluidos"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez com que desaparecem as manchas de óleo e de líquido de refrigeração no chão. A duração normal depende da superfície e corre em tempo de jogo: em betão e asfalto o óleo fica dias, em gravilha e relva horas, um campo trabalhado absorve-o numa hora. O líquido de refrigeração seca mais depressa. A última opção remove as manchas em cerca de 10 segundos."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez com que desaparecem as manchas de óleo e de líquido de refrigeração no chão. A duração normal depende da superfície e corre em tempo de jogo: em betão e asfalto o óleo fica dias, em gravilha e relva horas, um campo trabalhado absorve-o numa hora. O líquido de refrigeração seca mais depressa. A última opção remove as manchas em cerca de 10 segundos. Uma máquina de lavar a alta pressão remove uma mancha em cerca de seis segundos."/>
         <text name="ads_puddleFadeSpeed_instant" text="Quase instantâneo"/>
         <text name="ads_manualDrain_label" text="Drenagem manual de fluidos"/>
         <text name="ads_manualDrain_tooltip" text="Drene pelos bujões e reutilize os tambores comprados após a entrega. Quando desativado, a drenagem está disponível no menu e o concessionário leva os tambores comprados."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="Data da última inspeção"/>
         <text name="ads_ws_state_outdated" text="desatualizado"/>
         <text name="ads_service_interval_button" text="Intervalo de manutenção"/>
+        <text name="ads_battery_terminals_disconnect" text="Desligar os terminais da bateria"/>
+        <text name="ads_battery_terminals_connect" text="Ligar os terminais da bateria"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="Os terminais da bateria estão desligados."/>
+        <text name="ads_battery_terminals_remove_external_power" text="Desligue primeiro os cabos de ligação ou o carregador."/>
         <text name="ads_ws_header_status_overline" text="Estado"/>
         <text name="ads_ws_header_status_open" text="Aberto"/>
         <text name="ads_ws_header_status_closed" text="Fechado"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="Restante após a drenagem: %s"/>
         <text name="ads_drain_nothing" text="Não há nada a drenar."/>
         <text name="ads_drain_not_applicable" text="Este veículo não tem esse sistema de fluidos."/>
-        <text name="ads_drain_manual_instructions" text="Coloque o tabuleiro móvel ou o tabuleiro portátil sob o bujão. Retire a chave de roquete da mala, aponte para o bujão e inicie a drenagem. Bombeie o resíduo do tabuleiro móvel para um tambor comprado. Entregue o conteúdo do tabuleiro portátil ao concessionário. Para drenar por este menu, desative Drenagem manual de fluidos nas definições de jogo."/>
+        <text name="ads_drain_manual_instructions" text="Escolha Mangueiras de drenagem no menu radial do veículo e pegue na mangueira do fluido. Aponte-a para um tambor de resíduos, o carrinho de 65 l ou o recipiente de 18 l. O botão principal abre e fecha a mangueira. Use o roquete nos fluidos com bujão de drenagem. Guarde a mangueira com R ou clicando no ponto onde a pegou."/>
         <text name="ads_service_point_drain_oil" text="Drenar o óleo do motor"/>
         <text name="ads_drain_forecast_spill" text="Vai derramar no chão"/>
         <text name="ads_drain_forecast_no_room" text="Pouco espaço no recipiente: %s livres de %s"/>
@@ -1749,7 +1753,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalo de manutenção"/>
         <text name="ads_tutorial_service_interval_message" text="Sabia que pode definir um intervalo de manutenção personalizado na inspeção antes do turno ou no menu da oficina? É um contador de horas de funcionamento: quando expira, o painel lembra que o veículo precisa de serviço.&#10;&#10;O intervalo costuma ser ajustado à mudança do óleo do motor. Com as suas definições atuais, o intervalo recomendado é de cerca de %s horas de funcionamento.&#10;&#10;Importante: o contador não verifica o estado do óleo nem dos outros consumíveis. Inspecione-os em separado e antecipe o serviço quando necessário."/>
         <text name="ads_tutorial_self_service_title" text="Automanutenção"/>
-        <text name="ads_tutorial_self_service_message" text="A propósito: no ADS pode manter algumas partes do veículo por conta própria: substituir os consumíveis elegíveis, completar fluidos e lubrificar componentes. Fica mais barato do que ir à oficina, mas ocupa o seu tempo. Os materiais, peças e ferramentas necessários encontram-se na loja.&#10;&#10;Com a chave de roquete na mão, olhe para um ponto de manutenção e prima o botão principal da ferramenta para desapertar o bujão. Com uma bateria ou um filtro de ar bem seguro nas mãos, aponte para o respetivo ponto no veículo e prima o botão principal para o substituir. Continue a olhar para o ponto até o anel de progresso terminar; a peça retirada volta para as suas mãos.&#10;&#10;Para retirar uma peça sem a substituir, escolha Remover filtro de ar e bateria no menu radial do veículo com as mãos vazias e clique no ponto de remoção correspondente.&#10;&#10;Para atestar, aponte o bidão ou a pistola do distribuidor de óleo para o bocal destacado e mantenha premido o botão principal da ferramenta. Na inspeção manual, verifique o nível e a qualidade do fluido no mesmo ponto."/>
+        <text name="ads_tutorial_self_service_message" text="A propósito: no ADS pode manter algumas partes do veículo por conta própria: substituir os consumíveis elegíveis, completar fluidos e lubrificar componentes. Fica mais barato do que ir à oficina, mas ocupa o seu tempo. Os materiais, peças e ferramentas necessários encontram-se na loja.&#10;&#10;Com a chave de roquete na mão, olhe para um ponto de manutenção e prima o botão principal da ferramenta para desapertar o bujão. Com uma bateria ou um filtro de ar bem seguro nas mãos, aponte para o respetivo ponto no veículo e prima o botão principal para o substituir. Continue a olhar para o ponto até o anel de progresso terminar; a peça retirada volta para as suas mãos.&#10;&#10;Para retirar uma peça sem a substituir, escolha Remover filtro de ar e bateria no menu radial do veículo com as mãos vazias e clique no ponto de remoção correspondente.&#10;&#10;Para atestar, aponte o bidão ou a pistola do distribuidor de óleo para o bocal destacado e mantenha premido o botão principal da ferramenta. Na inspeção manual, verifique o nível e a qualidade do fluido no mesmo ponto.&#10;&#10;Escolha Mangueiras de drenagem no menu radial do veículo e pegue na mangueira do fluido. Aponte-a para um tambor de resíduos, o carrinho de 65 l ou o recipiente de 18 l. O botão principal abre e fecha a mangueira. Use o roquete nos fluidos com bujão de drenagem. Guarde a mangueira com R ou clicando no ponto onde a pegou."/>
         <text name="ads_tutorial_grease_selection_title" text="Qual graxa escolher?"/>
         <text name="ads_tutorial_grease_selection_message" text="Sabia que cada graxa do ADS tem a sua finalidade?&#10;&#10;Universal — serve para tudo, prática para trabalhos variados.&#10;Alta carga (MoS2) — para cargas e ambientes húmidos: fusos de direção, eixo dianteiro, braços do carregador e engates. Menos indicada para uso a alta velocidade.&#10;Rolamentos — para peças em rotação rápida: conjuntos de trabalho das ceifeiras e juntas do cardan da TDF. Menos indicada para cargas de impacto.&#10;&#10;Uma graxa inadequada consome-se mais depressa que a universal. Para a substituir, continue a bombear no ponto já cheio: a graxa nova empurrará a velha."/>
         <text name="ads_tutorial_part_tiers_title" text="Em que diferem as peças sobresselentes?"/>
@@ -1845,7 +1849,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Patinagem das rodas"/>
         <text name="ads_tutorial_wheel_slip_message" text="Parece que as suas rodas estão a patinar bastante. Talvez até esteja atolado agora e sem muita paciência para conselhos, mas lembre-se disto: a patinagem das rodas é um dos fatores mais destrutivos para a transmissão e vai aproximar bastante a sua próxima visita à oficina."/>
         <text name="ads_tutorial_battery_low_title" text="Bateria fraca"/>
-        <text name="ads_tutorial_battery_low_message" text="Parece que a bateria da sua máquina está quase descarregada. Isto pode ser causado por um longo período parada, tempo frio, desgaste da bateria ou uma falha elétrica.&#10;&#10;Se o motor não pegar, faça uma chupeta a partir de outro veículo com os Cabos de ligação, use um Arrancador auxiliar ou substitua a bateria."/>
+        <text name="ads_tutorial_battery_low_message" text="Parece que a bateria da sua máquina está quase descarregada. Isto pode ser causado por um longo período parada, tempo frio, desgaste da bateria ou uma falha elétrica.&#10;&#10;Se o motor não pegar, faça uma chupeta a partir de outro veículo com os Cabos de ligação, use um Arrancador auxiliar ou substitua a bateria.&#10;&#10;Se a máquina ficar parada por muito tempo, desligue os terminais no submenu radial de configuração do veículo para evitar que a bateria descarregue. Volte a ligá-los antes de arrancar."/>
         <text name="ads_tutorial_throttle_control_title" text="Controlo do acelerador"/>
         <text name="ads_tutorial_throttle_control_message" text="Ao jogar com o teclado, pode limitar o acelerador para reduzir o esforço do motor durante acelerações intensas. Por predefinição, mantenha Alt esquerdo premido e use a roda do rato para definir o limite pretendido, sem premir W. Pode ajustá-lo com o veículo parado, em andamento ou com o controlo de velocidade ativo. O novo limite aplica-se imediatamente a W e ao controlo de velocidade, que permanece ativo. Para acelerar temporariamente a fundo durante a condução manual, mantenha W + Ctrl premidos."/>
 
@@ -2828,6 +2832,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="Capacidade de líquido de refrigeração"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="Tamanho do filtro de ar"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="O radiador precisa de ser soprado"/>
+        <text name="ads_drain_hoses" text="Mangueiras de drenagem"/>
+        <text name="ads_drain_hose_name" text="Mangueira de drenagem do veículo"/>
+        <text name="ads_drain_hose_toggle" text="Abrir / fechar a mangueira"/>
+        <text name="ads_drain_hose_return" text="Guardar a mangueira"/>
+        <text name="ads_drain_hose_take" text="Pegar na mangueira"/>
     </texts>
 </l10n>
 

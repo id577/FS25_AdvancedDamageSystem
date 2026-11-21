@@ -314,7 +314,7 @@
         <text name="ads_fieldInspectionDuration_label" text="점검 소요 시간"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="작업 시작 전 현장 점검에 걸리는 시간을 실제 초 단위로 설정합니다."/>
         <text name="ads_preShiftInspectionCache_label" text="근무 전 점검 캐시"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="근무 전 점검을 마친 뒤 같은 차량을 다시 점검하면 1초밖에 걸리지 않습니다. 엔진을 시동하거나 5분이 지나면 캐시가 초기화됩니다."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="근무 전 점검을 마친 뒤 같은 차량을 다시 점검하면 1초밖에 걸리지 않습니다. 엔진을 시동하거나 15분이 지나면 캐시가 초기화됩니다."/>
         <text name="ads_ws_header_title" text="정비소"/>
         <text name="ads_settings_section_gameplay" text="게임플레이"/>
         <text name="ads_exhaustSmoke_label" text="연기 효과"/>
@@ -322,7 +322,7 @@
         <text name="ads_usedFluids_label" text="배출 유체 수거"/>
         <text name="ads_usedFluids_tooltip" text="메뉴에서 배출하거나 정비할 때 폐액을 자동으로 수거할지 설정합니다."/>
         <text name="ads_puddleFadeSpeed_label" text="액체 얼룩 사라짐 속도"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="바닥의 오일 및 냉각수 얼룩이 사라지는 속도입니다. 기본 지속 시간은 표면에 따라 다르며 게임 시간 기준입니다: 콘크리트와 아스팔트에서는 오일이 며칠, 자갈과 잔디에서는 몇 시간 남고, 경작한 밭은 한 시간 안에 흡수합니다. 냉각수는 더 빨리 마릅니다. 마지막 옵션은 약 10초 만에 얼룩을 지웁니다."/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="바닥의 오일 및 냉각수 얼룩이 사라지는 속도입니다. 기본 지속 시간은 표면에 따라 다르며 게임 시간 기준입니다: 콘크리트와 아스팔트에서는 오일이 며칠, 자갈과 잔디에서는 몇 시간 남고, 경작한 밭은 한 시간 안에 흡수합니다. 냉각수는 더 빨리 마릅니다. 마지막 옵션은 약 10초 만에 얼룩을 지웁니다. 고압 세척기로 얼룩을 씻어 내는 데 약 6초가 걸립니다."/>
         <text name="ads_puddleFadeSpeed_instant" text="거의 즉시"/>
         <text name="ads_manualDrain_label" text="수동 유체 배출"/>
         <text name="ads_manualDrain_tooltip" text="배출 플러그로 유체를 빼고 수거 후 구입한 드럼을 재사용합니다. 끄면 메뉴에서 배출할 수 있고 판매점이 구입한 드럼을 가져갑니다."/>
@@ -471,6 +471,10 @@
         <text name="ads_ws_label_last_inspection" text="최근 점검 날짜"/>
         <text name="ads_ws_state_outdated" text="오래됨"/>
         <text name="ads_service_interval_button" text="정비 주기"/>
+        <text name="ads_battery_terminals_disconnect" text="배터리 단자 분리"/>
+        <text name="ads_battery_terminals_connect" text="배터리 단자 연결"/>
+        <text name="ads_battery_terminals_disconnected_warning" text="배터리 단자가 분리되어 있습니다."/>
+        <text name="ads_battery_terminals_remove_external_power" text="먼저 점프 케이블이나 충전기를 분리하세요."/>
         <text name="ads_ws_header_status_overline" text="상태"/>
         <text name="ads_ws_header_status_open" text="영업 중"/>
         <text name="ads_ws_header_status_closed" text="닫힘"/>
@@ -1707,7 +1711,7 @@
         <text name="ads_drain_remaining" text="배출 후 잔량: %s"/>
         <text name="ads_drain_nothing" text="배출할 것이 없습니다."/>
         <text name="ads_drain_not_applicable" text="이 차량에는 그러한 유체 시스템이 없습니다."/>
-        <text name="ads_drain_manual_instructions" text="배출 플러그 아래에 받이를 놓으세요. 공구함에서 래칫을 꺼내 플러그를 조준하고 배출을 시작하세요. 카트의 폐액은 구입한 드럼으로 펌핑하세요. 휴대용 받이의 내용물은 대리점에 인계하세요. 이 메뉴에서 배출하려면 게임 플레이 설정에서 수동 유체 배출을 끄세요."/>
+        <text name="ads_drain_manual_instructions" text="차량 원형 메뉴에서 배출 호스를 선택하고 해당 액체의 호스를 잡으세요. 폐액 드럼통, 65 l 배출 카트 또는 18 l 받침통으로 향하게 하세요. 기본 도구 버튼으로 호스를 열고 닫습니다. 배출 플러그가 있는 액체에는 래칫을 사용하세요. R 키를 누르거나 호스를 잡았던 지점을 클릭하여 돌려놓으세요."/>
         <text name="ads_service_point_drain_oil" text="엔진 오일 배출"/>
         <text name="ads_drain_forecast_spill" text="바닥에 쏟아집니다"/>
         <text name="ads_drain_forecast_no_room" text="용기 공간 부족: %s 비어 있음 / 필요 %s"/>
@@ -1748,7 +1752,7 @@
         <text name="ads_tutorial_service_interval_title" text="정비 주기"/>
         <text name="ads_tutorial_service_interval_message" text="알고 계셨나요? 작업 전 점검이나 작업장 메뉴에서 나만의 정비 주기를 설정할 수 있습니다. 운행 시간 카운터이며, 만료되면 계기판이 차량 정비 알림을 표시합니다.&#10;&#10;주기는 보통 엔진오일 교체 주기에 맞춰 설정합니다. 현재 설정에서는 권장 주기가 약 %s 운행 시간입니다.&#10;&#10;중요: 이 카운터는 오일이나 다른 소모품의 상태를 확인하지 않습니다. 별도로 점검하고, 필요하다면 더 일찍 정비하세요."/>
         <text name="ads_tutorial_self_service_title" text="자가 정비"/>
-        <text name="ads_tutorial_self_service_message" text="참고로 ADS에서는 차량의 일부를 직접 정비할 수 있습니다. 해당되는 소모품을 교체하고, 유체를 보충하고, 구성품에 윤활을 합니다. 작업장을 방문하는 것보다 저렴하지만 시간이 듭니다. 필요한 자재, 부품, 공구는 상점에서 구입할 수 있습니다.&#10;&#10;라쳇 렌치를 들고 정비 지점을 바라본 뒤 도구의 기본 버튼을 눌러 플러그를 푸세요.&#10;&#10;보충하려면 용기나 오일 주입기 건으로 강조 표시된 주입구를 조준하고 도구의 주 버튼을 누르세요. 수동 점검 시 같은 지점에서 액체의 수위와 품질을 확인할 수 있습니다."/>
+        <text name="ads_tutorial_self_service_message" text="참고로 ADS에서는 차량의 일부를 직접 정비할 수 있습니다. 해당되는 소모품을 교체하고, 유체를 보충하고, 구성품에 윤활을 합니다. 작업장을 방문하는 것보다 저렴하지만 시간이 듭니다. 필요한 자재, 부품, 공구는 상점에서 구입할 수 있습니다.&#10;&#10;라쳇 렌치를 들고 정비 지점을 바라본 뒤 도구의 기본 버튼을 눌러 플러그를 푸세요.&#10;&#10;보충하려면 용기나 오일 주입기 건으로 강조 표시된 주입구를 조준하고 도구의 주 버튼을 누르세요. 수동 점검 시 같은 지점에서 액체의 수위와 품질을 확인할 수 있습니다.&#10;&#10;차량 원형 메뉴에서 배출 호스를 선택하고 해당 액체의 호스를 잡으세요. 폐액 드럼통, 65 l 배출 카트 또는 18 l 받침통으로 향하게 하세요. 기본 도구 버튼으로 호스를 열고 닫습니다. 배출 플러그가 있는 액체에는 래칫을 사용하세요. R 키를 누르거나 호스를 잡았던 지점을 클릭하여 돌려놓으세요."/>
         <text name="ads_tutorial_grease_selection_title" text="어떤 그리스를 선택해야 할까요?"/>
         <text name="ads_tutorial_grease_selection_message" text="알고 계셨나요? ADS의 각 그리스에는 고유한 용도가 있습니다.&#10;&#10;범용 — 어디에나 적합하며 다양한 작업에 편리합니다.&#10;고하중 (MoS2) — 하중과 습기 환경용: 킹핀, 전방 액슬, 로더 암, 연결 장치. 고속 운행에는 적합하지 않습니다.&#10;베어링 — 고속 회전 부품용: 콤바인 작업부와 PTO 조인트. 충격 하중에는 적합하지 않습니다.&#10;&#10;부적합한 그리스는 범용 그리스보다 더 빨리 소모됩니다. 교체하려면 포화 지점까지 계속 주입하세요: 새 그리스가 오래된 그리스를 밀어냅니다."/>
         <text name="ads_tutorial_part_tiers_title" text="예비 부품은 어떻게 다를까요?"/>
@@ -1844,7 +1848,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="휠 슬립"/>
         <text name="ads_tutorial_wheel_slip_message" text="바퀴가 심하게 헛돌고 있는 것 같습니다. 지금 이미 빠져서 조언을 들을 기분이 아닐 수도 있지만, 이것만은 기억하세요. 휠 슬립은 변속기에 가장 치명적인 요인 중 하나이며, 다음 정비소 방문 시점을 훨씬 앞당기게 됩니다."/>
         <text name="ads_tutorial_battery_low_title" text="배터리 약함"/>
-        <text name="ads_tutorial_battery_low_message" text="차량 배터리가 거의 방전된 것 같습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요."/>
+        <text name="ads_tutorial_battery_low_message" text="차량 배터리가 거의 방전된 것 같습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요.&#10;&#10;차량을 오래 세워 둘 때는 방전을 막기 위해 차량 설정 원형 하위 메뉴에서 배터리 단자를 분리하세요. 시동을 걸기 전에 다시 연결하세요."/>
         <text name="ads_tutorial_throttle_control_title" text="스로틀 제어"/>
         <text name="ads_tutorial_throttle_control_message" text="키보드로 플레이할 때 스로틀을 제한하여 강한 가속 시 엔진의 부담을 줄일 수 있습니다. 기본 설정에서는 왼쪽 Alt를 누른 상태에서 마우스 휠로 원하는 제한값을 설정하며, W를 누를 필요는 없습니다. 정차 중, 주행 중 또는 크루즈 컨트롤이 켜진 상태에서도 조절할 수 있습니다. 새 제한값은 W를 눌렀을 때와 크루즈 컨트롤에 즉시 적용되며, 크루즈 컨트롤은 계속 켜져 있습니다. 수동 운전 중 잠시 최대 가속을 사용하려면 W + Ctrl을 누르고 있으면 됩니다."/>
 
@@ -2827,6 +2831,11 @@
         <text name="ads_vs_field_fluidCapacities_coolantLiters" text="냉각수 용량"/>
         <text name="ads_vs_field_consumableGrades_airFilter" text="에어 필터 크기"/>
         <text name="ads_vs_field_capabilities_requiresBlowOut" text="라디에이터 블로잉 필요"/>
+        <text name="ads_drain_hoses" text="배출 호스"/>
+        <text name="ads_drain_hose_name" text="차량 배출 호스"/>
+        <text name="ads_drain_hose_toggle" text="호스 열기 / 닫기"/>
+        <text name="ads_drain_hose_return" text="호스 돌려놓기"/>
+        <text name="ads_drain_hose_take" text="호스 잡기"/>
     </texts>
 </l10n>
 

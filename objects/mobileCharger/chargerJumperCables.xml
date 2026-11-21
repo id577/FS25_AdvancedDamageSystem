@@ -29,7 +29,7 @@
         <holderType type="ADSCHARGERCABLES" node="0>"/>
     </storable>
 
-    <tethered warningText="$l10n_ads_charger_cables_range_warning" actionRange="3.5" range="5"/>
+    <tethered warningText="$l10n_ads_charger_cables_range_warning" actionRange="6" range="8"/>
 
     <i3dMappings>
         <i3dMapping id="graphics" node="0>0"/>

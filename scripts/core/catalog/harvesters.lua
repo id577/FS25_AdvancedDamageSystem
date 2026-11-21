@@ -10,23 +10,27 @@
 -- Dedicated machines (cotton pickers, root-crop harvesters) cannot carry other implements, so their pumps are sized
 -- generously to cover their own picking units, elevators and cleaners.
 -- frontLiftCapacityKg is the header (cutterbar/pickup/topper) lift capacity.
+-- For FS25 shop pairings, keep at least the heaviest matching header's mass times DESIGNED_TOOL_MARGIN.
 -- Where FS25 has no service-air selector, grain combine profiles represent
 -- a documented equipped trim when a factory cleaning system is offered.
 local vehicles = ADS_VehicleCatalog.vehicles
 
--- CLAAS LEXION 6900 class (~450 hp): Claude estimate 140 l/min, 205 bar, header lift 5500 kg.
+-- CLAAS LEXION 6900 class (~450 hp): Claude estimate 140 l/min, 205 bar.
 vehicles["basegame:data/vehicles/claas/lexion6900/lexion6900.xml"] = {
     features = {
+        servicePoints = {motorOilHose = true, hydraulicOilHose = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 205, frontLiftCapacityKg = 5500,
+            pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 205, frontLiftCapacityKg = 7100,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
-        "Claude estimate: all values (exact work-pump source not found; analog Lexion 7000/8000 scaled by power)",
+        "CLAAS LEXION 6900-5300 brochure: centrally routed engine and hydraulic oil drain hoses. https://cdn.claas.com/app/2022/lexion/download/lexion_6900_5300_en-int.pdf",
+        "FS25 lift capacity: Geringhoff NorthStar 1830 (5647 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
+        "Claude estimate: work hydraulics (exact work-pump source not found; analog Lexion 7000/8000 scaled by power)",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
         "CLAAS LEXION 6900-5300 brochure, pp. 60-61: maintenance package with compressor, reservoir and hose reel: https://cdn.claas.com/app/2022/lexion/download/lexion_6900_5300_en-int.pdf",
     }
@@ -35,6 +39,7 @@ vehicles["basegame:data/vehicles/claas/lexion6900/lexion6900.xml"] = {
 -- CLAAS LEXION 8000 (up to 790 hp): Claude estimate 170 l/min, 210 bar, header lift 7500 kg.
 vehicles["basegame:data/vehicles/claas/lexion8900/lexion8900.xml"] = {
     features = {
+        servicePoints = {motorOilHose = true, hydraulicOilHose = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -44,44 +49,46 @@ vehicles["basegame:data/vehicles/claas/lexion8900/lexion8900.xml"] = {
         }
     },
     references = {
+        "CLAAS LEXION 8900-7400 brochure: centrally routed engine and hydraulic oil drain hoses. https://cdn.claas.com/app/2022/lexion/download/lexion_8900-7400_en-uk.pdf",
         "Claude estimate: all values (exact work-pump source not found; large-combine class, header lift for 12 m+ headers)",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
         "CLAAS LEXION 8900-7400 brochure, pp. 64-65: compressor, reservoir and hose reel: https://cdn.claas.com/app/2022/lexion/download/lexion_8900-7400_en-uk.pdf",
     }
 }
 
--- CLAAS EVION 450 (258 hp): Claude estimate 100 l/min, 200 bar, header lift 3500 kg.
+-- CLAAS EVION 450 (258 hp): Claude estimate 100 l/min, 200 bar.
 vehicles["basegame:data/vehicles/claas/evion450/evion450.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 100, reliefPressureBar = 200, frontLiftCapacityKg = 3500,
+            pumpType = "loadSensing", pumpFlowLpm = 100, reliefPressureBar = 200, frontLiftCapacityKg = 3800,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
-        "Claude estimate: all values (exact work-pump source not found; small-combine class)",
+        "FS25 lift capacity: Capello Diamant 8 (3030 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
+        "Claude estimate: work hydraulics (exact work-pump source not found; small-combine class)",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
         "CLAAS EVION launch: common-rail B6.7 and optional cleaning compressor with three outlets: https://www.claas.com/de-at/presse/pressemitteilungen/2023-07-18-de-de-02-evion",
         "The FS25 model lists a maize header and is treated as the compressor-equipped MAXI trim: https://www.claas-rp.de/blueprint/servlet/resource/blob/2811808/7d8ef0619b29d83765c01d6a38bd589c/505797_23-dataRaw.pdf",
     }
 }
 
--- John Deere S7: published feederhouse lift 5200 kg; work flow 150 l/min and 210 bar remain class estimates,
--- independent of mechanical threshing power.
+-- John Deere S7: catalog lift accounts for the heaviest FS25 shop pairing.
 vehicles["basegame:data/vehicles/johnDeere/seriesS7/seriesS7.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, frontLiftCapacityKg = 5200,
+            pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, frontLiftCapacityKg = 7700,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
+        "FS25 lift capacity: John Deere C16F (6100 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
         "John Deere S7 manufacturer brochure, feederhouse lift 5200 kg: https://maszyny.agroefekt.pl/wp-content/uploads/2024/06/Broszura-S7.pdf",
         "Review estimate: work pump LS 150 l/min, 210 bar and circuit flags; exact pump specification not found",
         "John Deere MY2025 combine price pages, option 8649: factory-installed service compressor with air tank, hoses and wands: https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Combines_Less%20PUKs_01Feb2025.pdf",
@@ -89,18 +96,19 @@ vehicles["basegame:data/vehicles/johnDeere/seriesS7/seriesS7.xml"] = {
     }
 }
 
--- John Deere X9 1100: standard feederhouse lift 6150 kg. Work pump flow 170 l/min and 210 bar remain estimates.
+-- John Deere X9 1100: catalog lift accounts for the heaviest FS25 shop pairing.
 vehicles["basegame:data/vehicles/johnDeere/seriesX9/seriesX9.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 170, reliefPressureBar = 210, frontLiftCapacityKg = 6150,
+            pumpType = "loadSensing", pumpFlowLpm = 170, reliefPressureBar = 210, frontLiftCapacityKg = 7700,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
+        "FS25 lift capacity: John Deere C16F (6100 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
         "John Deere X9 brochure yy2414200, standard lift capacity 6150 kg, pp. 36-37; X9 family specification also published here: https://www.deere.ch/de/m%C3%A4hdrescher/serie-x/x9-1000/",
         "Review estimate: work pump type/flow/pressure and circuit flags; exact pump specification not found",
         "John Deere MY2024 X9 1100 price pages: compressor option and cleaning kit: https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Combines_Less%20PUKs_01Feb2024.pdf",
@@ -155,92 +163,97 @@ vehicles["basegame:data/vehicles/newHolland/chSeries/chSeries.xml"] = {
     }
 }
 
--- Case IH Axial-Flow 7160 (460 hp): Claude estimate 140 l/min, 210 bar, header lift 5500 kg.
+-- Case IH Axial-Flow 7160 (460 hp): Claude estimate 140 l/min, 210 bar.
 vehicles["basegame:data/vehicles/caseIH/axialFlow150/axialFlow150.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 210, frontLiftCapacityKg = 5500,
+            pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 210, frontLiftCapacityKg = 5700,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
-        "Claude estimate: all values (exact work-pump source not found; analog class 450 hp)",
+        "FS25 lift capacity: Geringhoff NorthStar 1230 FB (4500 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
+        "Claude estimate: work hydraulics (exact work-pump source not found; analog class 450 hp)",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
         "CNH 7160 Stage V parts catalog, compressor option 722525857: https://www.messicks.com/parts/new-holland/5802805921",
         "The matching compressor plumbing and offered 7160 compressed-air equipment support a service-air estimate; exact receiver and outlet layout unverified",
     }
 }
 
--- CLAAS JAGUAR 990 Terra Trac (925 hp): Claude estimate 180 l/min, 210 bar, header lift 3800 kg.
+-- CLAAS JAGUAR 990 Terra Trac (925 hp): Claude estimate 180 l/min, 210 bar.
 vehicles["basegame:data/vehicles/claas/jaguar990TT/jaguar990TT.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 180, reliefPressureBar = 210, frontLiftCapacityKg = 3800,
+            pumpType = "loadSensing", pumpFlowLpm = 180, reliefPressureBar = 210, frontLiftCapacityKg = 5000,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
-        "Hydraulic capacity and circuit estimates retained for the large forage harvester.",
+        "FS25 lift capacity: CLAAS Orbis 900 and Kemper 390 Plus (4000 kg each) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
+        "Work pump and circuit estimates retained for the large forage harvester.",
         "CLAAS JAGUAR 900/900 TERRA TRAC brochure: cleaning hose reel and air gun: https://www.claas.com/caas/v1/media/1339736/data/708a70ee64bce65085fc26867d73ef67",
         "FS25 jaguar990TT.xml also declares an airDoubleRed supply coupling."
     }
 }
 
--- John Deere 9000 forage harvester (770 hp): Claude estimate 150 l/min, 210 bar, header lift 3500 kg.
+-- John Deere 9000 forage harvester (770 hp): Claude estimate 150 l/min, 210 bar.
 vehicles["basegame:data/vehicles/johnDeere/series9000/series9000.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, frontLiftCapacityKg = 3500,
+            pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, frontLiftCapacityKg = 5000,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
-        "Hydraulic capacity and circuit estimates retained for the large forage harvester.",
+        "FS25 lift capacity: John Deere 390 Plus (4000 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
+        "Work pump and circuit estimates retained for the large forage harvester.",
         "John Deere 9000 brochure: factory air compressor and common-rail engines; ADS models the 9700 with service air: https://www.deere.com.au/assets/pdfs/common/products/hay-forage/jd1458-9000-brochure-web.pdf",
         "John Deere 9700 maintenance guide: 40 L main compressed-air reservoir: https://www.deere.com/assets/pdfs/common/qrg/9700-self-propelled-forage-harvester-sn-619000-619999.pdf"
     }
 }
 
--- New Holland FR 780 (775 hp): Claude estimate 150 l/min, 210 bar, header lift 3500 kg.
+-- New Holland FR 780 (775 hp): Claude estimate 150 l/min, 210 bar.
 vehicles["basegame:data/vehicles/newHolland/fr780/fr780.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, frontLiftCapacityKg = 3500,
+            pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, frontLiftCapacityKg = 5000,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
-        "Hydraulic capacity and circuit estimates retained by analogy with the John Deere 9000.",
+        "FS25 lift capacity: New Holland 900 SFI (4000 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
+        "Work pump and circuit estimates retained by analogy with the John Deere 9000.",
         "New Holland FR780 Stage V brochure: Cursor 16 common rail and optional air compressor; ADS models the equipped trim: https://assets.cnhindustrial.com/nhag/nar/en-us/assets/pdf/forage-equipment/fr-forage-cruiser-brochure-us-en.pdf",
         "New Holland FR launch brochure: two hose outlets for cleaning on machines equipped with the on-board air compressor: https://assets.cnhindustrial.com/nhag/nar/en-us/assets/pdf/forage-equipment/fr-forage-cruiser-sp-launch-document-us-en.pdf"
     }
 }
 
--- Fendt Katana (650 hp): Claude estimate 130 l/min, 200 bar, header lift 3200 kg.
+-- Fendt Katana (650 hp): Claude estimate 130 l/min, 200 bar.
 vehicles["basegame:data/vehicles/fendt/katana/katana.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
-            pumpType = "loadSensing", pumpFlowLpm = 130, reliefPressureBar = 200, frontLiftCapacityKg = 3200,
+            pumpType = "loadSensing", pumpFlowLpm = 130, reliefPressureBar = 200, frontLiftCapacityKg = 5000,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
-        "Hydraulic capacity and circuit estimates retained for the 650 hp machine.",
+        "FS25 lift capacity: Kemper 390 Plus (4000 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
+        "Work pump and circuit estimates retained for the 650 hp machine.",
         "Fendt Katana 650/850 brochure, pp. 20-21: standard compressed-air system with three service quick couplings: https://www.fendt.com/int/geneva-assets/article/95936/65901-fendtkatana-2201-gb-web.pdf"
     }
 }
@@ -249,6 +262,7 @@ vehicles["basegame:data/vehicles/fendt/katana/katana.xml"] = {
 -- multiple separately controlled pumps.
 vehicles["basegame:data/vehicles/ropa/tiger6S/tiger6S.xml"] = {
     features = {
+        servicePoints = {motorOilHose = true, hydraulicOilHose = true, coolantHose = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -259,6 +273,7 @@ vehicles["basegame:data/vehicles/ropa/tiger6S/tiger6S.xml"] = {
         }
     },
     references = {
+        "ROPA Tiger 6S operator manual, maintenance: supplied screw-on drain hose for engine oil, hydraulic tank and coolant valves. https://de.scribd.com/document/542689098/Ropa-Tiger-6S-Betriebsanleitung",
         "HANSA-FLEX Hydraulikpresse 3/2021: Tiger 6S has 15 hydraulic pumps (11 variable axial piston), 19 oil motors: https://www.hansa-flex.de/fileadmin/hansaflex/News_and_Events/Hydraulikpresse/2021/HP_3-2021_lowres_doppelseitig.pdf",
         "Review estimate: 600 l/min aggregate work capacity at 1600 rpm, 280 bar, 5000 kg lift and circuit flags; approximate continuous work budget 400 l/min at 180 bar (120 kW), 200 l/min reserve; propulsion excluded, no manufacturer aggregate flow found",
         "ROPA Tiger 6S technical data: 796 hp common-rail Volvo Penta TWD1683VE: https://www.ropa-maschinenbau.de/us/products/beet-harvester/tiger-6s/technical-data/",

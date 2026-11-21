@@ -825,6 +825,10 @@ local function adsOnInputFieldInspection(inputComponent, actionName, inputValue,
         adsResetInspectionHoldState()
         return
     end
+    if ADS_DrainHose ~= nil and ADS_DrainHose.handleReturnInput(inputComponent.player, inputValue) then
+        adsResetInspectionHoldState()
+        return
+    end
     adsSyncInspectionHandTool(inputComponent.player)
     if adsHasEquipmentAction(inputComponent.player) then
         adsResetInspectionHoldState()
@@ -1012,7 +1016,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
                 and ADS_PlayerWorkshop.isImpactWrench(held))
             or (adsHandTools ~= nil and adsHandTools.isGreaseGun ~= nil and adsHandTools.isGreaseGun(held))
             or (adsHandTools ~= nil and adsHandTools.isVehicleAirGun ~= nil and adsHandTools.isVehicleAirGun(held))
-        if held == nil or pointTool or pourKey ~= nil then
+        if held == nil or pointTool or pourKey ~= nil or (ADS_DrainHose ~= nil and ADS_DrainHose.getSpec(held) ~= nil) then
             ADS_ServicePointHud.update(player, held, not ADS_PlayerWorkshop.isLocalWorking(), pourKey)
         else
             ADS_ServicePointHud.clear()
@@ -1021,15 +1025,16 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     adsSetWorkAction(workTarget)
 
     local hasInspectionTarget = adsInspectionVehicle ~= nil and adsCanisterTarget == nil
-    local isActive = not adsHasEquipmentAction(player) and (hasInspectionTarget or adsInspectionConsumeUntilRelease)
+    local hasDrainHose = ADS_DrainHose ~= nil and ADS_DrainHose.getSpec(player:getHeldHandTool()) ~= nil
+    local isActive = hasDrainHose or not adsHasEquipmentAction(player) and (hasInspectionTarget or adsInspectionConsumeUntilRelease)
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
     -- The action may be active solely to consume R. F1 needs a target. With the impact wrench the
     -- R hold (self-service window) has no vanilla prompt: the wrench wheel offers the window too.
     g_inputBinding:setActionEventTextVisibility(adsInspectionActionId,
-        isActive and hasInspectionTarget and adsSelfRepairWrench == nil)
+        isActive and (hasDrainHose or hasInspectionTarget and adsSelfRepairWrench == nil))
 
     if isActive then
-        local textKey = adsSelfRepairWrench ~= nil and "ads_self_repair_hold_to_open"
+        local textKey = hasDrainHose and "ads_drain_hose_return" or adsSelfRepairWrench ~= nil and "ads_self_repair_hold_to_open"
             or "ads_field_inspection_hold_to_start"
         local text = adsSelfRepairBlockText or g_i18n:getText(textKey)
         g_inputBinding:setActionEventText(adsInspectionActionId, text)

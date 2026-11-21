@@ -808,12 +808,17 @@ local function getObjectDistance(objectA, objectB)
     return MathUtil.vector3Length(bx - ax, by - ay, bz - az)
 end
 
-local function getMobileChargerMaxDistance()
-    return ((ADS_Config or {}).HAND_TOOLS or {}).MOBILE_CHARGER_MAX_CONNECTION_DISTANCE or 5.0
+-- The field service skid carries longer leads than the mobile charger.
+local function getMobileChargerMaxDistance(source)
+    local config = ADS_Config or {}
+    if source ~= nil and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source) then
+        return (config.FIELD_SERVICE_SKID or {}).CHARGER_MAX_CONNECTION_DISTANCE or 12.0
+    end
+    return (config.HAND_TOOLS or {}).MOBILE_CHARGER_MAX_CONNECTION_DISTANCE or 8.0
 end
 
 local function isMobileChargerInRange(source, vehicle)
-    return getObjectDistance(source, vehicle) <= getMobileChargerMaxDistance()
+    return getObjectDistance(source, vehicle) <= getMobileChargerMaxDistance(source)
 end
 
 local function isMobileChargerConnectionValid(handTool, vehicle)
@@ -974,7 +979,7 @@ local function getJumperCablesHint(handTool, spec, vehicle)
             local source = getMobileChargerSource(handTool)
             if source == nil then return nil end
             if not isMobileChargerInRange(source, normalizeConnectedVehicle(vehicle)) then
-                return nil, string.format(g_i18n:getText("ads_charger_cables_too_far"), getMobileChargerMaxDistance())
+                return nil, string.format(g_i18n:getText("ads_charger_cables_too_far"), getMobileChargerMaxDistance(source))
             end
             return formatHint("ads_hint_jumper_connect", vehicle)
         end
@@ -3693,7 +3698,7 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
     elseif state == "chargerTooFar" then
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_charger_cables_too_far"),
-            getMobileChargerMaxDistance()), 2200)
+            getMobileChargerMaxDistance(getMobileChargerSource(self))), 2200)
     elseif state == "jumperInvalid" then
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_impossible_to_connect"), 2200)
     end

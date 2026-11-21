@@ -1,5 +1,8 @@
 <handTools>
     <types>
+        <type name="adsDrainHose" parent="base" xmlFile="objects/drainHose/drainHose.xml">
+            <specialization name="adsDrainHose"/>
+        </type>
         <!-- Retired type is loaded only so adsHandTools can remove it from old savegames. -->
         <type name="greaseGun" parent="base" xmlFile="objects/greaseGun/greaseGun.xml">
             <specialization name="adsHandTools"/>
@@ -100,6 +103,7 @@
     </types>
 
     <specializations>
+        <specialization name="adsDrainHose" className="ADS_DrainHose" filename="scripts/items/ADS_DrainHose.lua"/>
         <specialization
             name="adsHandTools"
             className="adsHandTools"
