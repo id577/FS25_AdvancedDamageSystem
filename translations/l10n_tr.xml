@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Siparişi temizle"/>
         <text name="ads_parts_total" text="Toplam"/>
         <text name="ads_parts_confirm" text="%d parça %s karşılığında satın alınsın mı? Mağazaya teslim edilecekler."/>
+        <text name="ads_parts_confirm_vehicle" text="%d parça %s karşılığında satın alınsın mı? Araca teslim edilecek."/>
+        <text name="ads_parts_confirm_workshop" text="%d parça %s karşılığında satın alınsın mı? &quot;%s&quot; atölyesine teslim edilecek."/>
         <text name="ads_parts_delivered" text="%d parça mağazanın teslim noktasına teslim edildi."/>
         <text name="ads_parts_delivery" text="Teslimat"/>
         <text name="ads_parts_delivery_store" text="Mağazadan teslim alma"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="Fan henüz hazır değil, bir dakika sonra tekrar deneyin"/>
         <text name="ads_fan_reversal_clean" text="Radyatör zaten yeterince temiz"/>
         <text name="ads_fan_reversal_fanBroken" text="Soğutma fanı tamamen arızalı. Temizlemeden önce onarın."/>
+        <text name="ads_fan_reversal_settings_title" text="Ters dönebilen fan ayarları"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Otomatik üfleme"/>
+        <text name="ads_fan_reversal_settings_off" text="Devre dışı"/>
+        <text name="ads_fan_reversal_settings_hint" text="Süre yalnızca motor çalışırken ilerler."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Bidonu al / bırak"/>
         <text name="input_ADS_ITEM_DESTROY" text="Tutulan eşyayı yok et"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Neredeyse anında"/>
         <text name="ads_manualDrain_label" text="Sıvıları elle boşaltma"/>
         <text name="ads_manualDrain_tooltip" text="Sıvıları tahliye tapalarından boşaltın ve teslimattan sonra satın alınan varilleri yeniden kullanın. Kapalıyken menüden boşaltabilirsiniz ve bayi satın alınan varilleri alır."/>
+        <text name="ads_instantEvacuation_label" text="Anında kurtarma"/>
+        <text name="ads_instantEvacuation_tooltip" text="Araçları anında teslim eder. Kapalıyken kurtarma bir oyun saati sürer ve hareketten önce iptal edilebilir."/>
         <text name="ads_smokeSettings_title" text="Duman Ayarları"/>
         <text name="ads_smokeSettings_open" text="Ayarla"/>
         <text name="ads_smokeSettings_tooltip" text="Dumanın ömrünü, boyutunu ve yayılma sıklığını ayarlar."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="Tam denetim kusurlu bir parça buldu. Çok daha hızlı aşınır; değişmesi önerilir ve parça garanti süresindeyken bayide ücretsizdir."/>
         <text name="ads_ws_warranty_price" text="Garanti"/>
         <text name="ads_ws_evacuation" text="Kurtarma"/>
-        <text name="ads_ws_evacuation_in_development" text="Bu özellik geliştirme aşamasında."/>
+        <text name="ads_evacuation_destination" text="Varış yeri"/>
+        <text name="ads_evacuation_cost" text="Kurtarma ücreti"/>
+        <text name="ads_evacuation_action" text="Kurtarma çağır"/>
+        <text name="ads_evacuation_noPermission" text="Çiftliğinin bu aracı çektirme yetkisi yok."/>
+        <text name="ads_evacuation_tooFar" text="Kurtarma talebi için aracın yanına gel."/>
+        <text name="ads_evacuation_busy" text="Motoru durdur, araçtan in ve devam eden işleri tamamla."/>
+        <text name="ads_evacuation_attached" text="Önce ekipmanları ayır ve sabitlenmiş yükü indir."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Bu varış yeri kullanılamıyor."/>
+        <text name="ads_evacuation_alreadyThere" text="Araç zaten bu atölyede."/>
+        <text name="ads_evacuation_noSpace" text="Varış yerinde boş alan yok."/>
+        <text name="ads_evacuation_priceChanged" text="Ücret değişti. Yeni teklifi kontrol et."/>
+        <text name="ads_evacuation_insufficientFunds" text="Yeterli para yok."/>
+        <text name="ads_evacuation_pending" text="Kurtarma talebi gönderiliyor…"/>
+        <text name="ads_evacuation_complete" text="Araç seçilen varış yerine ulaştı."/>
+        <text name="ads_evacuation_duration" text="Teslim süresi"/>
+        <text name="ads_evacuation_instant" text="Anında"/>
+        <text name="ads_evacuation_delayed" text="%d oyun saati sonra"/>
+        <text name="ads_evacuation_modeChanged" text="Teslim süresi değişti. Yeni teklifi kontrol et."/>
+        <text name="ads_evacuation_scheduled" text="Kurtarma planlandı. İptal edip ücret iadesi almak için aracın yanındaki kırmızı işareti kullan."/>
+        <text name="ads_evacuation_cancel" text="Kurtarmayı iptal et"/>
+        <text name="ads_evacuation_cancelled" text="Kurtarma iptal edildi. Ücret iade edildi."/>
+        <text name="ads_evacuation_noOrder" text="Bu araç için bekleyen kurtarma talebi yok."/>
+        <text name="ads_evacuation_refunded" text="Kurtarma iptal edildi. Ücret iade edildi. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="Araç artık bu çiftlik için kullanılamıyor."/>
+        <text name="ads_evacuation_inProgress" text="Bu araç çekiliyor."/>
         <text name="ads_ws_nav_manage" text="SERVİS"/>
         <text name="ads_ws_manage_title" text="Servis yönetimi"/>
         <text name="ads_spec_state_unknown" text="Bilinmiyor"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Vardiya Öncesi Görsel Muayene"/>
         <text name="ads_inspection_automatic" text="Otomatik vardiya öncesi muayene"/>
         <text name="ads_inspection_manual" text="Manuel vardiya öncesi muayene"/>
+        <text name="ads_inspection_preshift" text="Vardiya Öncesi İnceleme"/>
         <text name="ads_inspection_point_unchanged" text="Zaten kontrol edildi, değişiklik yok"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Soğutma ve alternatör"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Filtreyi sök"/>
         <text name="ads_field_filter_install" text="Filtreyi tak"/>
         <text name="ads_field_filter_remove_first" text="Önce filtre, filtre pensesi ile sökülmelidir"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Bu filtre bu araca uymuyor"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Bu filtre bu araca uymuyor"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="Filtre söküldü ve yanınızda duruyor"/>
         <text name="ads_engine_start_missing_filter" text="Motor çalıştırılamıyor. Eksik parça: %s."/>
         <text name="ads_service_point_unavailable" text="Bu bakım noktası artık kullanılamıyor."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Zor Başlangıç"/>
         <text name="ads_tutorial_hard_start_message" text="%s modelinde motoru çalıştırmak zordur. Olası nedenler arasında düşük akü şarjı, donma sıcaklıkları veya aracın bir parçasının aşınması ya da arızalanması yer alır. Motoru çalıştırmak için kontak düğmesini basılı tutun. Unutmayın: uzun süre marş basmak marş motorunun aşınmasını hızlandırır."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritik Arıza"/>
-        <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s’niz artık kendi gücüyle hareket edemiyor. Araç yeterince onarılabilir durumdaysa, bir mobil servis arızayı geçici olarak giderebilir; böylece tam onarım için servise gidebilirsiniz. Aksi halde aracın servise anında kurtarılması için ödeme yapabilirsiniz."/>
+        <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s’niz artık kendi gücüyle hareket edemiyor. Araç yeterince onarılabilir durumdaysa, bir mobil servis arızayı geçici olarak giderebilir; böylece tam onarım için servise gidebilirsiniz. Aracı bayiye veya çiftlik atölyesine götürmek için aracın dairesel menüsünden Kurtarma seçeneğini kullanabilirsiniz."/>
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Bir makinede iki yağ"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s, kendi deposuna sahip ayrı bir iş hidroliğine sahip. Şanzıman UTTO yağıyla, hidrolik ise hidrolik yağıyla (HVLP 46) çalışır. Bunları ayrı ayrı kontrol edin ve bakımını yapın: her yağın kendi seviyesi, kalitesi ve filtresi vardır. HVLP&apos;yi yalnızca hidroliğe, UTTO&apos;yu yalnızca şanzımana koyun.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Kendin yap"/>
         <text name="ads_wrench_overview" text="Genel bakış"/>
         <text name="ads_wrench_choose_work" text="İş seç"/>
+        <text name="ads_wrench_auto_inspect" text="Otomatik inceleme"/>
+        <text name="ads_wrench_view_report" text="Raporu görüntüle"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Bu yazılım veya ayar zaten kurulu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Bu iş bu araç için uygun değil."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Elektronik motor kontrol ünitesi yok: mekanik kontrollü bir motorda yeniden programlanacak yazılım bulunmaz."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Taşıma modu"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Karayolu taşımacılığı ve çekme için ayar.&#10;20 km/sa üzerinde etkin dişli oranı -8%&#10;Maksimum hız +8% (en fazla +5 km/sa)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ters dönebilen soğutma fanı"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Soğutma fanı tahrikini yeni, ters dönebilen bir fanla değiştirir.&#10;Radyatördeki ve hava girişlerindeki tozu üflemek için motor çalışırken kabinde R tuşunu basılı tutun."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Soğutma fanı tahrikini yeni, ters dönebilen bir fanla değiştirir.&#10;Radyatördeki ve hava girişlerindeki tozu üflemek için motor çalışırken kabinde R tuşunu basılı tutun.&#10;Otomatik üfleme aralığını dairesel menüdeki araç ayarlarından seçin."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Servis havası kiti"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Hava tankı ve hızlı kaplini olan araç üstü basınçlı hava.&#10;Radyatörü ve hava girişlerini yerinde temizlemek için hava tabancasını (ayrı satılır) bağlayın."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Hırsızlık önleme sistemi"/>

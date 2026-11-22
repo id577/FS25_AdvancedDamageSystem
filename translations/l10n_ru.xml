@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Очистить заказ"/>
         <text name="ads_parts_total" text="Итого"/>
         <text name="ads_parts_confirm" text="Купить запчасти (%d шт.) за %s? Они будут доставлены в магазин."/>
+        <text name="ads_parts_confirm_vehicle" text="Купить запчасти (%d шт.) за %s? Они будут доставлены к технике."/>
+        <text name="ads_parts_confirm_workshop" text="Купить запчасти (%d шт.) за %s? Они будут доставлены в мастерскую «%s»."/>
         <text name="ads_parts_delivered" text="Запчасти (%d шт.) доставлены в точку доставки магазина."/>
         <text name="ads_parts_delivery" text="Доставка"/>
         <text name="ads_parts_delivery_store" text="Самовывоз из магазина"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="Вентилятор ещё не готов, повторите через минуту"/>
         <text name="ads_fan_reversal_clean" text="Радиатор и так достаточно чистый"/>
         <text name="ads_fan_reversal_fanBroken" text="Вентилятор охлаждения полностью неисправен. Для продувки требуется ремонт."/>
+        <text name="ads_fan_reversal_settings_title" text="Настройки реверсивного вентилятора"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Автоматическая продувка"/>
+        <text name="ads_fan_reversal_settings_off" text="Отключено"/>
+        <text name="ads_fan_reversal_settings_hint" text="Интервал отсчитывается только при работающем двигателе."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Взять / поставить канистру"/>
         <text name="input_ADS_ITEM_DESTROY" text="Уничтожить предмет в руках"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Почти мгновенно"/>
         <text name="ads_manualDrain_label" text="Ручной слив жидкостей"/>
         <text name="ads_manualDrain_tooltip" text="Сливайте через пробки и используйте купленные бочки повторно. Если выключить настройку, слив доступен через меню, а дилер забирает купленные бочки."/>
+        <text name="ads_instantEvacuation_label" text="Мгновенная эвакуация"/>
+        <text name="ads_instantEvacuation_tooltip" text="Доставлять технику сразу. При выключенной настройке новые заказы выполняются через игровой час, до отправки их можно отменить."/>
         <text name="ads_smokeSettings_title" text="Настройка дыма"/>
         <text name="ads_smokeSettings_open" text="Настроить"/>
         <text name="ads_smokeSettings_tooltip" text="Настройка времени жизни, размера и частоты выброса дыма."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="Полный осмотр выявил бракованную деталь. Она изнашивается намного быстрее; рекомендуется замена, у дилера она бесплатна, пока деталь на гарантии."/>
         <text name="ads_ws_warranty_price" text="По гарантии"/>
         <text name="ads_ws_evacuation" text="Эвакуация"/>
-        <text name="ads_ws_evacuation_in_development" text="Функция в разработке."/>
+        <text name="ads_evacuation_destination" text="Пункт назначения"/>
+        <text name="ads_evacuation_cost" text="Стоимость эвакуации"/>
+        <text name="ads_evacuation_action" text="Эвакуировать"/>
+        <text name="ads_evacuation_noPermission" text="У вашей фермы нет разрешения на эвакуацию этой техники."/>
+        <text name="ads_evacuation_tooFar" text="Подойдите к технике, чтобы вызвать эвакуатор."/>
+        <text name="ads_evacuation_busy" text="Заглушите двигатель, выйдите из техники и завершите текущие работы."/>
+        <text name="ads_evacuation_attached" text="Сначала отсоедините навесное оборудование и снимите закреплённый груз."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Этот пункт назначения недоступен."/>
+        <text name="ads_evacuation_alreadyThere" text="Техника уже находится у этой мастерской."/>
+        <text name="ads_evacuation_noSpace" text="В пункте назначения нет свободного места для техники."/>
+        <text name="ads_evacuation_priceChanged" text="Цена изменилась. Проверьте новую стоимость."/>
+        <text name="ads_evacuation_insufficientFunds" text="Недостаточно средств."/>
+        <text name="ads_evacuation_pending" text="Запрашиваем эвакуацию…"/>
+        <text name="ads_evacuation_complete" text="Техника доставлена в выбранный пункт."/>
+        <text name="ads_evacuation_duration" text="Время доставки"/>
+        <text name="ads_evacuation_instant" text="Мгновенно"/>
+        <text name="ads_evacuation_delayed" text="Через %d игровой час"/>
+        <text name="ads_evacuation_modeChanged" text="Режим эвакуации изменился. Проверьте новые условия."/>
+        <text name="ads_evacuation_scheduled" text="Эвакуация заказана. Красная метка у техники позволяет отменить заказ и вернуть деньги."/>
+        <text name="ads_evacuation_cancel" text="Отменить эвакуацию"/>
+        <text name="ads_evacuation_cancelled" text="Эвакуация отменена. Деньги возвращены."/>
+        <text name="ads_evacuation_noOrder" text="У этой техники нет ожидающей эвакуации."/>
+        <text name="ads_evacuation_refunded" text="Эвакуация отменена. Деньги возвращены. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="Техника больше недоступна этой ферме."/>
+        <text name="ads_evacuation_inProgress" text="Техника эвакуируется."/>
         <text name="ads_ws_nav_manage" text="МАСТЕРСКАЯ"/>
         <text name="ads_ws_manage_title" text="Управление мастерской"/>
         <text name="ads_spec_state_unknown" text="Неизвестно"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Предсменный визуальный осмотр"/>
         <text name="ads_inspection_automatic" text="Автоматический предсменный осмотр"/>
         <text name="ads_inspection_manual" text="Ручной предсменный осмотр"/>
+        <text name="ads_inspection_preshift" text="Предсменный осмотр"/>
         <text name="ads_inspection_point_unchanged" text="Уже осмотрено, изменений нет"/>
         <text name="ads_inspection_zone_engine" text="Двигатель"/>
         <text name="ads_inspection_zone_engineFront" text="Охлаждение и генератор"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Открутить фильтр"/>
         <text name="ads_field_filter_install" text="Установить фильтр"/>
         <text name="ads_field_filter_remove_first" text="Необходимо демонтировать фильтр с помощью съёмника фильтров"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Этот фильтр не подходит для этой техники"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Этот фильтр не подходит для этой техники"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="Фильтр снят и лежит возле вас"/>
         <text name="ads_engine_start_missing_filter" text="Запуск невозможен. Отсутствует: %s."/>
         <text name="ads_service_point_unavailable" text="Точка обслуживания больше недоступна."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Запуск затруднен"/>
         <text name="ads_tutorial_hard_start_message" text="Запуск двигателя %s затруднён. Возможные причины: низкий заряд аккумулятора, мороз либо износ или отказ одного из узлов техники. Чтобы запустить двигатель, удерживайте кнопку запуска. Помните: долгий запуск ускоряет износ стартера."/>
         <text name="ads_tutorial_critical_failure_title" text="Критическая поломка"/>
-        <text name="ads_tutorial_critical_failure_message" text="Вот это не повезло. Ваш %s больше не может передвигаться своим ходом. Если техника достаточно ремонтопригодна, мобильная мастерская может временно устранить неисправность, чтобы вы смогли доехать до мастерской для полноценного ремонта. В противном случае можно оплатить мгновенную эвакуацию техники в мастерскую."/>
+        <text name="ads_tutorial_critical_failure_message" text="Вот это не повезло. Ваш %s больше не может передвигаться своим ходом. Если техника достаточно ремонтопригодна, мобильная мастерская может временно устранить неисправность, чтобы вы смогли доехать до мастерской для полноценного ремонта. Чтобы доставить технику к дилеру или в свою мастерскую, выберите «Эвакуация» в радиальном меню техники."/>
         <text name="ads_tutorial_heavy_lift_title" text="Слишком тяжёлая навеска"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Два масла в одной машине"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="У %s отдельная рабочая гидравлика со своим баком. Трансмиссия работает на масле UTTO, гидравлика — на гидравлическом масле (HVLP 46). Проверяйте и обслуживайте их по отдельности: у каждого масла свой уровень, качество и фильтр. HVLP заливается только в гидравлику, UTTO — только в трансмиссию.&#10;&#10;Окно предсменного осмотра: удерживайте клавишу R, глядя на технику."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Своими руками"/>
         <text name="ads_wrench_overview" text="Обзор"/>
         <text name="ads_wrench_choose_work" text="Выбрать работу"/>
+        <text name="ads_wrench_auto_inspect" text="Авто-осмотр"/>
+        <text name="ads_wrench_view_report" text="Смотреть отчёт"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Эта прошивка или настройка уже установлена."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Эта работа недоступна для данной техники."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Нет электронного блока управления двигателем: у двигателя с механическим управлением нечего перепрошивать."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Режим «Транспорт»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Настройка для дороги и перевозок.&#10;Передаточное отношение -8% выше 20 км/ч&#10;Максимальная скорость +8%, но не более +5 км/ч."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Реверсивный вентилятор"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Замена привода вентилятора охлаждения на новый реверсивный.&#10;Удерживайте R в кабине при работающем двигателе, чтобы выдуть пыль из радиатора и воздухозаборников."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Замена привода вентилятора охлаждения на новый реверсивный.&#10;Удерживайте R в кабине при работающем двигателе, чтобы выдуть пыль из радиатора и воздухозаборников.&#10;Интервал автоматической продувки можно задать в разделе «Настройка техники» радиального меню."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Сервисный пневмокомплект"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Бортовой сжатый воздух с ресивером и быстроразъёмной муфтой.&#10;Подключите продувочный пистолет (продаётся отдельно), чтобы продуть радиатор и воздухозаборники прямо на месте."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Противоугонная система"/>

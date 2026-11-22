@@ -62,8 +62,13 @@ local NAME_ABOVE_ICON = 1
 local DIALOG_FRAME_HEIGHT = 110
 local ROW_HEIGHT = 40
 local ROW_SPACING = 4
+local CATALOG_VISIBLE_ROWS = 5
 local ORDER_VISIBLE_ROWS = 5
 -- Space of a section around its list: 10 below, title and divider above.
+local LIST_X = 12
+local LIST_WIDTH = 812
+local SLIDER_X = 832
+local SLIDER_INSET_Y = 4
 local LIST_BOTTOM = 10
 local LIST_HEADER = 46
 
@@ -156,6 +161,20 @@ local function getDeliveryText(option, vehicle)
     return getText("ads_parts_delivery_store", "Pickup at the shop")
 end
 
+local function getConfirmText(delivery, units, total)
+    local kinds = ADS_PartsShop.DELIVERY
+    local priceText = formatMoney(total)
+    if delivery ~= nil and delivery.kind == kinds.VEHICLE then
+        return string.format(getText("ads_parts_confirm_vehicle",
+            "Buy %d parts for %s? They will be delivered to the vehicle."), units, priceText)
+    elseif delivery ~= nil and delivery.kind == kinds.WORKSHOP then
+        return string.format(getText("ads_parts_confirm_workshop",
+            "Buy %d parts for %s? They will be delivered to the workshop \"%s\"."), units, priceText, tostring(delivery.name))
+    end
+    return string.format(getText("ads_parts_confirm",
+        "Buy %d parts for %s? They will be delivered to the shop."), units, priceText)
+end
+
 local function getTierBadge(entry, tier)
     if entry.isConsumable then
         return ADS_Utils.getTierBadge("consumable", ADS_PartsShop.getConsumableQuality(tier))
@@ -205,14 +224,37 @@ local function setBoundsPx(element, x, y, width, height)
     end
 end
 
+local function setSliderBoxBoundsPx(sliderBox, slider, x, y, height)
+    if sliderBox == nil then
+        return
+    end
+    local position = GuiUtils.getNormalizedScreenValues(string.format("%dpx %dpx", x, y))
+    sliderBox:setPosition(position[1], position[2])
+    if sliderBox.size ~= nil then
+        local size = GuiUtils.getNormalizedScreenValues(string.format("0px %dpx", height))
+        sliderBox:setSize(sliderBox.size[1], size[2])
+    end
+    if sliderBox.updateAbsolutePosition ~= nil then
+        sliderBox:updateAbsolutePosition()
+    elseif slider ~= nil and slider.updateAbsolutePosition ~= nil then
+        slider:updateAbsolutePosition()
+    end
+end
+
 -- One section block: border, surface, title and divider follow its height,
--- the list fills it below the divider.
-local function layoutSection(section, surface, title, divider, list, y, height)
+-- the list and its scrollbar fill it below the divider.
+local function layoutSection(section, surface, title, divider, list, sliderBox, slider, showSlider, y, height)
+    local listHeight = height - LIST_BOTTOM - LIST_HEADER
+    local sliderHeight = math.max(listHeight - SLIDER_INSET_Y * 2, 0)
     setBoundsPx(section, SECTION_X, y, SECTION_WIDTH, height)
     setBoundsPx(surface, 2, 2, SECTION_WIDTH - 4, height - 4)
     setBoundsPx(title, 20, height - 34)
     setBoundsPx(divider, 20, height - 38)
-    setBoundsPx(list, 12, LIST_BOTTOM, 826, height - LIST_BOTTOM - LIST_HEADER)
+    setBoundsPx(list, LIST_X, LIST_BOTTOM, LIST_WIDTH, listHeight)
+    setSliderBoxBoundsPx(sliderBox, slider, SLIDER_X, LIST_BOTTOM + SLIDER_INSET_Y, sliderHeight)
+    if sliderBox ~= nil then
+        sliderBox:setVisible(showSlider == true)
+    end
 end
 
 local function getSelectionRowColor()
@@ -453,11 +495,14 @@ function ADS_PartsDialog:layoutSections()
             local height = visibleRows * ROW_HEIGHT + (visibleRows - 1) * ROW_SPACING
                 + LIST_BOTTOM + LIST_HEADER
             layoutSection(self.orderSection, self.orderSurface, self.orderTitle, self.orderDivider,
-                self.orderList, y, height)
+                self.orderList, self.orderSliderBox, self.orderSlider, lines > ORDER_VISIBLE_ROWS, y, height)
             y = y + height + SECTION_GAP
         end
     end
     setBoundsPx(self.catalogSection, SECTION_X, y)
+    if self.catalogSliderBox ~= nil then
+        self.catalogSliderBox:setVisible(#(self.catalog or {}) > CATALOG_VISIBLE_ROWS)
+    end
     local iconY = y + CATALOG_HEIGHT + HEADER_ICON_ABOVE
     setBoundsPx(self.headerIcon, SECTION_X, iconY)
     setBoundsPx(self.titleText, 81, iconY + TITLE_ABOVE_ICON)
@@ -716,7 +761,7 @@ function ADS_PartsDialog:onClickBuy()
         target.pendingDelivery = delivery
         ADS_PartsPurchaseEvent.send(shopTarget == nil and target.vehicle or nil, items, total, shopTarget,
             {kind = delivery.kind, placeable = delivery.placeable})
-    end, self, string.format(getText("ads_parts_confirm"), self:getOrderUnits(), formatMoney(total)),
+    end, self, getConfirmText(delivery, self:getOrderUnits(), total),
         getText("ads_parts_title"))
 end
 

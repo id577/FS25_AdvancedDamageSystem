@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="주문 비우기"/>
         <text name="ads_parts_total" text="합계"/>
         <text name="ads_parts_confirm" text="부품 %d개를 %s에 구매하시겠습니까? 상점으로 배송됩니다."/>
+        <text name="ads_parts_confirm_vehicle" text="부품 %d개를 %s에 구매하시겠습니까? 차량 옆으로 배송됩니다."/>
+        <text name="ads_parts_confirm_workshop" text="부품 %d개를 %s에 구매하시겠습니까? 정비소 &quot;%s&quot;(으)로 배송됩니다."/>
         <text name="ads_parts_delivered" text="부품 %d개가 상점 배송 지점에 도착했습니다."/>
         <text name="ads_parts_delivery" text="배송"/>
         <text name="ads_parts_delivery_store" text="상점에서 수령"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="팬이 아직 준비되지 않았습니다. 1분 후 다시 시도하세요"/>
         <text name="ads_fan_reversal_clean" text="라디에이터가 이미 충분히 깨끗합니다"/>
         <text name="ads_fan_reversal_fanBroken" text="냉각 팬이 완전히 고장 났습니다. 청소 전에 수리하세요."/>
+        <text name="ads_fan_reversal_settings_title" text="역회전 팬 설정"/>
+        <text name="ads_fan_reversal_settings_automatic" text="자동 먼지 제거"/>
+        <text name="ads_fan_reversal_settings_off" text="꺼짐"/>
+        <text name="ads_fan_reversal_settings_hint" text="엔진이 작동하는 동안에만 시간이 계산됩니다."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="캐니스터 들기 / 내려놓기"/>
         <text name="input_ADS_ITEM_DESTROY" text="들고 있는 물건 파괴"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="거의 즉시"/>
         <text name="ads_manualDrain_label" text="수동 유체 배출"/>
         <text name="ads_manualDrain_tooltip" text="배출 플러그로 유체를 빼고 수거 후 구입한 드럼을 재사용합니다. 끄면 메뉴에서 배출할 수 있고 판매점이 구입한 드럼을 가져갑니다."/>
+        <text name="ads_instantEvacuation_label" text="즉시 견인"/>
+        <text name="ads_instantEvacuation_tooltip" text="장비를 즉시 운송합니다. 끄면 견인에 게임 시간으로 한 시간이 걸리며 출발 전에 취소할 수 있습니다."/>
         <text name="ads_smokeSettings_title" text="연기 설정"/>
         <text name="ads_smokeSettings_open" text="설정"/>
         <text name="ads_smokeSettings_tooltip" text="연기의 수명, 크기 및 배출 빈도를 조절합니다."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="정밀 점검에서 불량 부품이 발견되었습니다. 훨씬 빠르게 마모되므로 교체가 권장되며, 보증 기간 중에는 딜러에서 무상 교체됩니다."/>
         <text name="ads_ws_warranty_price" text="보증"/>
         <text name="ads_ws_evacuation" text="견인"/>
-        <text name="ads_ws_evacuation_in_development" text="이 기능은 개발 중입니다."/>
+        <text name="ads_evacuation_destination" text="목적지"/>
+        <text name="ads_evacuation_cost" text="견인 비용"/>
+        <text name="ads_evacuation_action" text="견인 요청"/>
+        <text name="ads_evacuation_noPermission" text="이 농장에는 이 장비를 견인할 권한이 없습니다."/>
+        <text name="ads_evacuation_tooFar" text="장비 옆에서 견인을 요청하세요."/>
+        <text name="ads_evacuation_busy" text="엔진을 끄고 장비에서 내린 뒤 진행 중인 작업을 마치세요."/>
+        <text name="ads_evacuation_attached" text="먼저 부착 장비를 분리하고 고정된 화물을 내리세요."/>
+        <text name="ads_evacuation_destinationUnavailable" text="이 목적지는 이용할 수 없습니다."/>
+        <text name="ads_evacuation_alreadyThere" text="장비가 이미 이 정비소에 있습니다."/>
+        <text name="ads_evacuation_noSpace" text="목적지에 빈 공간이 없습니다."/>
+        <text name="ads_evacuation_priceChanged" text="요금이 변경되었습니다. 새 견적을 확인하세요."/>
+        <text name="ads_evacuation_insufficientFunds" text="잔액이 부족합니다."/>
+        <text name="ads_evacuation_pending" text="견인 요청 중…"/>
+        <text name="ads_evacuation_complete" text="장비가 선택한 목적지에 도착했습니다."/>
+        <text name="ads_evacuation_duration" text="운송 시간"/>
+        <text name="ads_evacuation_instant" text="즉시"/>
+        <text name="ads_evacuation_delayed" text="게임 시간 %d시간 후"/>
+        <text name="ads_evacuation_modeChanged" text="견인 시간이 변경되었습니다. 새 견적을 확인하세요."/>
+        <text name="ads_evacuation_scheduled" text="견인이 예약되었습니다. 장비 옆의 빨간 표식으로 취소하고 환불받을 수 있습니다."/>
+        <text name="ads_evacuation_cancel" text="견인 취소"/>
+        <text name="ads_evacuation_cancelled" text="견인이 취소되었습니다. 요금이 환불되었습니다."/>
+        <text name="ads_evacuation_noOrder" text="이 장비에는 대기 중인 견인 요청이 없습니다."/>
+        <text name="ads_evacuation_refunded" text="견인이 취소되었습니다. 요금이 환불되었습니다. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="이 농장에서 더 이상 해당 장비를 사용할 수 없습니다."/>
+        <text name="ads_evacuation_inProgress" text="이 장비는 견인 중입니다."/>
         <text name="ads_ws_nav_manage" text="작업장"/>
         <text name="ads_ws_manage_title" text="작업장 관리"/>
         <text name="ads_spec_state_unknown" text="알 수 없음"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="운행 전 육안 점검"/>
         <text name="ads_inspection_automatic" text="자동 운행 전 점검"/>
         <text name="ads_inspection_manual" text="수동 운행 전 점검"/>
+        <text name="ads_inspection_preshift" text="작업 전 점검"/>
         <text name="ads_inspection_point_unchanged" text="이미 점검함, 변경 사항 없음"/>
         <text name="ads_inspection_zone_engine" text="엔진"/>
         <text name="ads_inspection_zone_engineFront" text="냉각 및 발전기"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="필터 풀기"/>
         <text name="ads_field_filter_install" text="필터 설치"/>
         <text name="ads_field_filter_remove_first" text="먼저 필터 플라이어로 필터를 분리해야 합니다"/>
-        <text name="ads_field_filter_wrong_vehicle" text="이 필터는 이 차량에 맞지 않습니다"/>
+        <text name="ads_field_filter_wrong_vehicle" text="이 필터는 이 차량에 맞지 않습니다"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="필터를 분리했습니다. 옆에 놓여 있습니다"/>
         <text name="ads_engine_start_missing_filter" text="엔진을 시동할 수 없습니다. 누락된 부품: %s."/>
         <text name="ads_service_point_unavailable" text="이 정비 지점은 더 이상 사용할 수 없습니다."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="시동 어려움"/>
         <text name="ads_tutorial_hard_start_message" text="%s 차량의 엔진 시동이 어렵습니다. 배터리 부족, 영하의 기온, 또는 차량 부품의 마모나 고장이 원인일 수 있습니다. 엔진을 시동하려면 시동 버튼을 길게 누르세요. 기억하세요. 시동을 오래 걸면 스타터 마모가 빨라집니다."/>
         <text name="ads_tutorial_critical_failure_title" text="치명적 고장"/>
-        <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 그렇지 않으면 차량을 작업장으로 즉시 회수하는 비용을 지불할 수 있습니다."/>
+        <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 장비의 원형 메뉴에서 견인을 선택하면 판매점이나 농장 정비소로 옮길 수 있습니다."/>
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="한 장비에 두 가지 오일"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s에는 자체 탱크가 있는 별도 작업 유압이 있습니다. 변속기는 UTTO 오일, 유압은 유압유(HVLP 46)를 사용합니다. 두 오일은 레벨, 품질, 필터가 각각 따로 있으니 따로 점검하고 정비하세요. HVLP는 유압에만, UTTO는 변속기에만 넣습니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="직접 수리"/>
         <text name="ads_wrench_overview" text="개요"/>
         <text name="ads_wrench_choose_work" text="작업 선택"/>
+        <text name="ads_wrench_auto_inspect" text="자동 점검"/>
+        <text name="ads_wrench_view_report" text="보고서 보기"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="이 소프트웨어 또는 설정은 이미 설치되어 있습니다."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="이 작업은 이 차량에 사용할 수 없습니다."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="전자식 엔진 제어 장치가 없습니다: 기계식으로 제어되는 엔진에는 다시 기록할 펌웨어가 없습니다."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="운송 모드"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="도로 수송과 견인을 위한 설정.&#10;20 km/h 초과 시 실효 기어비 -8%&#10;최고 속도 +8% (최대 +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="역회전 냉각 팬"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="냉각 팬 구동부를 새 역회전 팬으로 교체합니다.&#10;엔진이 켜진 상태에서 캐빈 안에서 R을 길게 눌러 라디에이터와 공기 흡입구의 먼지를 불어냅니다."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="냉각 팬 구동부를 새 역회전 팬으로 교체합니다.&#10;엔진이 켜진 상태에서 캐빈 안에서 R을 길게 눌러 라디에이터와 공기 흡입구의 먼지를 불어냅니다.&#10;원형 메뉴의 차량 설정에서 자동 먼지 제거 간격을 설정할 수 있습니다."/>
         <text name="ads_ws_additional_service_air_kit_name" text="정비용 공기 키트"/>
         <text name="ads_ws_additional_service_air_kit_description" text="공기 탱크와 퀵 커플링이 있는 차량 자체 압축 공기입니다.&#10;에어건(별매)을 연결하여 현장에서 라디에이터와 공기 흡입구를 불어 청소하세요."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="도난 방지 시스템"/>

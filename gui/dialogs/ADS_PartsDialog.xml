@@ -20,7 +20,7 @@
                 <RoundCorner profile="adsPartsSectionSurface" id="catalogSurface" size="846px 268px"/>
                 <Text profile="adsPartsSectionTitle" id="catalogTitle" position="20px 238px" text="$l10n_ads_parts_section_catalog"/>
                 <Bitmap profile="adsPartsSectionDivider" id="catalogDivider" position="20px 234px"/>
-                <SmoothList profile="adsPartsList" id="catalogList" size="826px 216px">
+                <SmoothList profile="adsPartsList" id="catalogList" size="812px 216px">
                     <ListItem profile="adsPartsListItem" name="catalogRowTemplate">
                         <RoundCorner profile="adsPartsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsPartsRowIcon" name="partIcon"/>
@@ -45,6 +45,9 @@
                         </Button>
                     </ListItem>
                 </SmoothList>
+                <ThreePartBitmap profile="adsPartsSliderBox" id="catalogSliderBox" position="832px 14px" height="208px" visible="false">
+                    <Slider profile="adsPartsListSlider" id="catalogSlider" dataElementId="catalogList"/>
+                </ThreePartBitmap>
             </RoundCorner>
 
             <!-- Order: the chosen parts with quality, quantity and price. Shown
@@ -54,7 +57,7 @@
                 <RoundCorner profile="adsPartsSectionSurface" id="orderSurface" size="846px 92px"/>
                 <Text profile="adsPartsSectionTitle" id="orderTitle" position="20px 62px" text="$l10n_ads_parts_section_order"/>
                 <Bitmap profile="adsPartsSectionDivider" id="orderDivider" position="20px 58px"/>
-                <SmoothList profile="adsPartsList" id="orderList" size="826px 40px">
+                <SmoothList profile="adsPartsList" id="orderList" size="812px 40px">
                     <ListItem profile="adsPartsListItem" name="orderRowTemplate">
                         <RoundCorner profile="adsPartsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsPartsRowIcon" name="partIcon"/>
@@ -72,6 +75,9 @@
                         </Button>
                     </ListItem>
                 </SmoothList>
+                <ThreePartBitmap profile="adsPartsSliderBox" id="orderSliderBox" position="832px 14px" height="32px" visible="false">
+                    <Slider profile="adsPartsListSlider" id="orderSlider" dataElementId="orderList"/>
+                </ThreePartBitmap>
             </RoundCorner>
 
             <!-- Options: delivery (pickup at the shop, the vehicle or an own

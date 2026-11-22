@@ -60,7 +60,7 @@
   <Shapes externalShapesFile="batteryTesterItem.i3d.shapes">
   </Shapes>
   <Scene>
-    <Shape name="batteryTesterItem" shapeId="60" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="1" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
+    <Shape name="batteryTesterItem" shapeId="60" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="1" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
       <TransformGroup name="graphics" translation="0 0.018 0" nodeId="2">
         <Shape name="testerBody" shapeId="59" nodeId="3" castsShadows="true" receiveShadows="true" materialIds="13,14,15,16,17,18,10,9,19" collision="false" clipDistance="50" />
         <TransformGroup name="parkedProbes" nodeId="4">

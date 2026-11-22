@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUI onOpen="onOpen" onClose="onClose">
+    <GuiElement profile="newLayer"/>
+    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+    <GuiElement profile="adsEvacuationDialog" id="dialogElement" with="anchorMiddleCenter">
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+        <GuiElement profile="fs25_dialogContentContainer">
+            <Bitmap profile="adsEvacuationHeaderIcon" id="headerIcon"/>
+            <Text profile="adsEvacuationTitle" id="titleText" text="$l10n_ads_ws_evacuation"/>
+            <Text profile="adsEvacuationVehicle" id="vehicleNameText" textLayoutMode="scrolling"/>
+
+            <RoundCorner profile="adsEvacuationDestinationBorder" id="destinationPanel">
+                <RoundCorner profile="adsEvacuationDestinationSurface"/>
+                <Text profile="adsEvacuationDestinationTitle" text="$l10n_ads_evacuation_destination"/>
+                <Bitmap profile="adsEvacuationDivider"/>
+                <MultiTextOption profile="adsEvacuationDestinationOption" id="destinationOption" onClick="onClickDestination"/>
+            </RoundCorner>
+
+            <RoundCorner profile="adsEvacuationCostSurface">
+                <GuiElement profile="adsEvacuationSummaryRow" position="0px 35px">
+                    <Bitmap profile="adsPartsSummaryIcon" id="durationIcon"/>
+                    <Text profile="adsEvacuationSummaryLabel" text="$l10n_ads_evacuation_duration"/>
+                    <Text profile="adsEvacuationSummaryValue" id="durationText"/>
+                </GuiElement>
+                <GuiElement profile="adsEvacuationSummaryRow" position="0px 4px">
+                    <Bitmap profile="adsPartsSummaryIcon" id="costIcon"/>
+                    <Text profile="adsEvacuationSummaryLabel" text="$l10n_ads_evacuation_cost"/>
+                    <Text profile="adsEvacuationSummaryTotal" id="costText"/>
+                </GuiElement>
+            </RoundCorner>
+            <Text profile="adsEvacuationStatus" id="statusText" visible="false"/>
+        </GuiElement>
+
+        <BoxLayout profile="fs25_dialogButtonBox">
+            <Button profile="buttonOK" id="evacuateButton" text="$l10n_ads_evacuation_action" onClick="onClickEvacuate"/>
+            <Button profile="buttonBack" id="backButton" text="$l10n_button_back" onClick="onClickBack" focusInit="onOpen"/>
+        </BoxLayout>
+    </GuiElement>
+
+    <GuiProfiles>
+        <Profile name="adsEvacuationDialog" extends="fs25_dialogBg"><size value="434px 390px"/></Profile>
+        <Profile name="adsEvacuationHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 227px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsEvacuationTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 252px"/><size value="318px 30px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsEvacuationVehicle" extends="adsEvacuationTitle"><position value="81px 228px"/><size value="318px 22px"/><textSize value="14px"/><textBold value="false"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
+
+        <Profile name="adsEvacuationDestinationBorder" extends="adsWsMainPanelBorder"><position value="15px 108px"/><size value="384px 106px"/><cornerSize value="0.34"/></Profile>
+        <Profile name="adsEvacuationDestinationSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="380px 102px"/><cornerSize value="0.26"/></Profile>
+        <Profile name="adsEvacuationDestinationTitle" extends="adsEvacuationTitle"><position value="20px 69px"/><size value="344px 25px"/><textSize value="13px"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsEvacuationDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 65px"/><size value="344px 1px"/></Profile>
+        <Profile name="adsEvacuationDestinationOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 12px"/><size value="344px 36px"/><defaultProfileText value="adsEvacuationOptionText"/></Profile>
+        <Profile name="adsEvacuationOptionText" extends="adsEvacuationTitle"><position value="36px 0px"/><size value="272px 36px"/><textSize value="17px"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textDisabledColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textLayoutMode value="scrolling"/></Profile>
+
+        <Profile name="adsEvacuationCostSurface" extends="adsPartsSummarySurface"><size value="384px 70px"/></Profile>
+        <Profile name="adsEvacuationSummaryRow" extends="adsPartsSummaryRow"><size value="384px 31px"/></Profile>
+        <Profile name="adsEvacuationSummaryLabel" extends="adsPartsSummaryLabel"><size value="170px 31px"/></Profile>
+        <Profile name="adsEvacuationSummaryValue" extends="adsPartsSummaryValue"><position value="220px 0px"/><size value="144px 31px"/></Profile>
+        <Profile name="adsEvacuationSummaryTotal" extends="adsPartsSummaryTotal"><position value="220px 0px"/><size value="144px 31px"/></Profile>
+        <Profile name="adsEvacuationStatus" extends="adsEvacuationTitle"><position value="35px 98px"/><size value="344px 30px"/><textSize value="12px"/><textBold value="false"/><textColor value="1 0.52 0.02 1"/><textMaxNumLines value="2"/></Profile>
+    </GuiProfiles>
+</GUI>

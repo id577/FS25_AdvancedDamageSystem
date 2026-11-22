@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Svuota ordine"/>
         <text name="ads_parts_total" text="Totale"/>
         <text name="ads_parts_confirm" text="Acquistare %d ricambi per %s? Verranno consegnati al negozio."/>
+        <text name="ads_parts_confirm_vehicle" text="Acquistare %d ricambi per %s? Verranno consegnati al veicolo."/>
+        <text name="ads_parts_confirm_workshop" text="Acquistare %d ricambi per %s? Verranno consegnati all'officina &quot;%s&quot;."/>
         <text name="ads_parts_delivered" text="%d ricambi sono stati consegnati al punto di consegna del negozio."/>
         <text name="ads_parts_delivery" text="Consegna"/>
         <text name="ads_parts_delivery_store" text="Ritiro al negozio"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="La ventola non è ancora pronta, riprova tra un minuto"/>
         <text name="ads_fan_reversal_clean" text="Il radiatore è già abbastanza pulito"/>
         <text name="ads_fan_reversal_fanBroken" text="La ventola di raffreddamento è completamente guasta. Riparala prima della pulizia."/>
+        <text name="ads_fan_reversal_settings_title" text="Impostazioni della ventola reversibile"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Soffiaggio automatico"/>
+        <text name="ads_fan_reversal_settings_off" text="Disattivato"/>
+        <text name="ads_fan_reversal_settings_hint" text="L’intervallo viene conteggiato solo a motore acceso."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Prendere / posare il bidone"/>
         <text name="input_ADS_ITEM_DESTROY" text="Distruggi l&apos;oggetto tenuto"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Quasi istantaneo"/>
         <text name="ads_manualDrain_label" text="Scarico manuale dei fluidi"/>
         <text name="ads_manualDrain_tooltip" text="Scarica dai tappi e riutilizza i fusti acquistati dopo la consegna. Se disattivato, lo scarico è disponibile nel menu e il concessionario ritira i fusti acquistati."/>
+        <text name="ads_instantEvacuation_label" text="Recupero immediato"/>
+        <text name="ads_instantEvacuation_tooltip" text="Consegna subito i veicoli. Se disattivato, i nuovi recuperi richiedono un’ora di gioco e si possono annullare prima della partenza."/>
         <text name="ads_smokeSettings_title" text="Impostazioni fumo"/>
         <text name="ads_smokeSettings_open" text="Configura"/>
         <text name="ads_smokeSettings_tooltip" text="Regola durata, dimensioni e frequenza di emissione del fumo."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="L&apos;ispezione completa ha trovato una parte difettosa. Si consuma molto più in fretta; se ne raccomanda la sostituzione, gratuita dal concessionario finché la parte è in garanzia."/>
         <text name="ads_ws_warranty_price" text="Garanzia"/>
         <text name="ads_ws_evacuation" text="Recupero"/>
-        <text name="ads_ws_evacuation_in_development" text="Questa funzione è in sviluppo."/>
+        <text name="ads_evacuation_destination" text="Destinazione"/>
+        <text name="ads_evacuation_cost" text="Costo del recupero"/>
+        <text name="ads_evacuation_action" text="Richiedi recupero"/>
+        <text name="ads_evacuation_noPermission" text="La tua azienda non è autorizzata a far recuperare questo veicolo."/>
+        <text name="ads_evacuation_tooFar" text="Avvicinati al veicolo per richiedere il recupero."/>
+        <text name="ads_evacuation_busy" text="Spegni il motore, scendi e termina i lavori in corso."/>
+        <text name="ads_evacuation_attached" text="Sgancia prima gli attrezzi e scarica il carico fissato."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Questa destinazione non è disponibile."/>
+        <text name="ads_evacuation_alreadyThere" text="Il veicolo è già presso questa officina."/>
+        <text name="ads_evacuation_noSpace" text="Non c’è spazio libero alla destinazione."/>
+        <text name="ads_evacuation_priceChanged" text="Il prezzo è cambiato. Controlla il nuovo preventivo."/>
+        <text name="ads_evacuation_insufficientFunds" text="Fondi insufficienti."/>
+        <text name="ads_evacuation_pending" text="Richiesta di recupero in corso…"/>
+        <text name="ads_evacuation_complete" text="Il veicolo è arrivato alla destinazione scelta."/>
+        <text name="ads_evacuation_duration" text="Tempo di consegna"/>
+        <text name="ads_evacuation_instant" text="Immediato"/>
+        <text name="ads_evacuation_delayed" text="Tra %d ora di gioco"/>
+        <text name="ads_evacuation_modeChanged" text="Il tempo di consegna è cambiato. Controlla il nuovo preventivo."/>
+        <text name="ads_evacuation_scheduled" text="Recupero programmato. Usa il segnale rosso vicino al veicolo per annullare e ricevere il rimborso."/>
+        <text name="ads_evacuation_cancel" text="Annulla recupero"/>
+        <text name="ads_evacuation_cancelled" text="Recupero annullato. Pagamento rimborsato."/>
+        <text name="ads_evacuation_noOrder" text="Nessun recupero in attesa per questo veicolo."/>
+        <text name="ads_evacuation_refunded" text="Recupero annullato. Pagamento rimborsato. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="Il veicolo non è più disponibile per questa azienda."/>
+        <text name="ads_evacuation_inProgress" text="Questo veicolo è in fase di recupero."/>
         <text name="ads_ws_nav_manage" text="OFFICINA"/>
         <text name="ads_ws_manage_title" text="Gestione dell&apos;officina"/>
         <text name="ads_spec_state_unknown" text="Sconosciuto"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Ispezione visiva pre-turno"/>
         <text name="ads_inspection_automatic" text="Ispezione automatica pre-turno"/>
         <text name="ads_inspection_manual" text="Ispezione manuale pre-turno"/>
+        <text name="ads_inspection_preshift" text="Ispezione pre-turno"/>
         <text name="ads_inspection_point_unchanged" text="Già controllato, nessun cambiamento"/>
         <text name="ads_inspection_zone_engine" text="Motore"/>
         <text name="ads_inspection_zone_engineFront" text="Raffreddamento e alternatore"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Svitare il filtro"/>
         <text name="ads_field_filter_install" text="Installare il filtro"/>
         <text name="ads_field_filter_remove_first" text="Prima occorre smontare il filtro con la pinza per filtri"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Questo filtro non è adatto a questo veicolo"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Questo filtro non è adatto a questo veicolo"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="Il filtro è stato rimosso ed è accanto a te"/>
         <text name="ads_engine_start_missing_filter" text="Impossibile avviare il motore. Manca: %s."/>
         <text name="ads_service_point_unavailable" text="Questo punto di manutenzione non è più disponibile."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Avviamento difficile"/>
         <text name="ads_tutorial_hard_start_message" text="Avviare il motore del %s è difficile. Le cause possibili includono una batteria scarica, temperature sotto zero o l'usura o il guasto di un componente del veicolo. Per avviare il motore, tieni premuto il pulsante di accensione. Ricorda: un avviamento prolungato accelera l'usura del motorino d'avviamento."/>
         <text name="ads_tutorial_critical_failure_title" text="Guasto critico"/>
-        <text name="ads_tutorial_critical_failure_message" text="Beh, che sfortuna. Il tuo %s non può più muoversi con i propri mezzi. Se il veicolo è sufficientemente manutenibile, un&apos;officina mobile può riparare temporaneamente il guasto così potrai raggiungere un&apos;officina per una riparazione completa. Altrimenti, puoi pagare per il recupero immediato del veicolo in officina."/>
+        <text name="ads_tutorial_critical_failure_message" text="Beh, che sfortuna. Il tuo %s non può più muoversi con i propri mezzi. Se il veicolo è sufficientemente manutenibile, un&apos;officina mobile può riparare temporaneamente il guasto così potrai raggiungere un&apos;officina per una riparazione completa. Scegli «Recupero» nel menu radiale del veicolo per farlo trasportare al concessionario o a un’officina dell’azienda."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attrezzo troppo pesante"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Due oli in una macchina"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s ha un&apos;idraulica di lavoro separata con serbatoio proprio. La trasmissione usa olio UTTO, l&apos;idraulica olio idraulico (HVLP 46). Controllali e mantienili separatamente: ogni olio ha livello, qualità e filtro propri. Versa l&apos;HVLP solo nell&apos;idraulica e l&apos;UTTO solo nella trasmissione.&#10;&#10;Tieni premuto R guardando il veicolo per aprire l&apos;ispezione pre-lavoro."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Fai da te"/>
         <text name="ads_wrench_overview" text="Panoramica"/>
         <text name="ads_wrench_choose_work" text="Scegli intervento"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-ispezione"/>
+        <text name="ads_wrench_view_report" text="Vedi rapporto"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Questo firmware o questa impostazione è già installata."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Questo intervento non è disponibile per questo veicolo."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Nessuna centralina elettronica del motore: un motore a controllo meccanico non ha software da riprogrammare."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Modalità «Trasporto»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Configurazione per trasporto stradale e traino.&#10;Rapporto effettivo -8% oltre 20 km/h&#10;Velocità massima +8% (limitata a +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventola reversibile"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Sostituisce il comando della ventola con una nuova ventola reversibile.&#10;Tieni premuto R in cabina a motore acceso per espellere la polvere dal radiatore e dalle prese d'aria."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Sostituisce il comando della ventola con una nuova ventola reversibile.&#10;Tieni premuto R in cabina a motore acceso per espellere la polvere dal radiatore e dalle prese d'aria.&#10;Imposta l’intervallo di soffiaggio automatico nelle impostazioni del veicolo del menu radiale."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Kit aria di servizio"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Aria compressa di bordo con serbatoio e innesto rapido.&#10;Collega la pistola di soffiaggio (venduta a parte) per pulire radiatore e prese d’aria sul posto."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Sistema antifurto"/>

@@ -127,7 +127,7 @@
     </Materials>
     <Shapes externalShapesFile="fuelFilter.i3d.shapes" />
     <Scene>
-        <Shape name="fuelFilter" shapeId="1" nodeId="1" dynamic="true" nonRenderable="true" materialIds="1" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" staticFriction="1" dynamicFriction="1">
+        <Shape name="fuelFilter" shapeId="1" nodeId="1" dynamic="true" ccd="true" nonRenderable="true" materialIds="1" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" staticFriction="1" dynamicFriction="1">
             <Shape name="visual" shapeId="2" nodeId="2" collision="false" castsShadows="true" receiveShadows="true" clipDistance="60" materialIds="2,3,4,5,6,7">
                 <Shape name="labelSurface" shapeId="3" nodeId="3" collision="false" castsShadows="true" receiveShadows="true" clipDistance="60" materialIds="8,9" />
             </Shape>

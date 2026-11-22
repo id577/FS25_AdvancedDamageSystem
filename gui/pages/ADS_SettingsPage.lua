@@ -243,6 +243,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_manualDrain"},
     {"ads_usedFluids"},
     {"ads_puddleFadeSpeed"},
+    {"ads_instantEvacuation"},
     {"ads_workshopOpenHour", "dealerSchedule"},
     {"ads_workshopCloseHour", "dealerSchedule"},
 }
@@ -520,6 +521,13 @@ function M:initializeSettingsPageControls(targetPage)
     -- ----------------------------------------------------------
 
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_gameplay"))
+
+    page.ads_instantEvacuation = M:addBinaryOption(
+        page,
+        "onInstantEvacuationChanged",
+        g_i18n:getText("ads_instantEvacuation_label"),
+        g_i18n:getText("ads_instantEvacuation_tooltip")
+    )
 
     -- Smoke controls are suspended while the exhaust presets are being tuned.
     -- Keep callbacks and saved/networked settings for compatibility.
@@ -1036,6 +1044,9 @@ function M:updateADSSettings(currentPage)
     if currentPage.ads_manualDrain ~= nil then
         currentPage.ads_manualDrain:setIsChecked(pending.manualDrainEnabled ~= false, false, false)
     end
+    if currentPage.ads_instantEvacuation ~= nil then
+        currentPage.ads_instantEvacuation:setIsChecked(pending.instantEvacuation == true, false, false)
+    end
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
     currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
     currentPage.ads_hudShowLightSymbols:setIsChecked(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS == true, false, false)
@@ -1405,6 +1416,10 @@ end
 
 function M:onManualDrainChanged(state)
     setPendingValue("manualDrainEnabled", state == BinaryOptionElement.STATE_RIGHT)
+end
+
+function M:onInstantEvacuationChanged(state)
+    setPendingValue("instantEvacuation", state == BinaryOptionElement.STATE_RIGHT)
 end
 
 -- ----------------------------------------------------------

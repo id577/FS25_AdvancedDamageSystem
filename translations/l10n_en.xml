@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Clear order"/>
         <text name="ads_parts_total" text="Total"/>
         <text name="ads_parts_confirm" text="Buy %d parts for %s? They will be delivered to the shop."/>
+        <text name="ads_parts_confirm_vehicle" text="Buy %d parts for %s? They will be delivered to the vehicle."/>
+        <text name="ads_parts_confirm_workshop" text="Buy %d parts for %s? They will be delivered to the workshop &quot;%s&quot;."/>
         <text name="ads_parts_delivered" text="%d parts have been delivered to the shop delivery point."/>
         <text name="ads_parts_delivery" text="Delivery"/>
         <text name="ads_parts_delivery_store" text="Pickup at the shop"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="The fan is cooling down, try again in a minute"/>
         <text name="ads_fan_reversal_clean" text="The radiator is already clean enough"/>
         <text name="ads_fan_reversal_fanBroken" text="The cooling fan has completely failed. Repair it before starting blow-out."/>
+        <text name="ads_fan_reversal_settings_title" text="Reversible fan settings"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Automatic blow-out"/>
+        <text name="ads_fan_reversal_settings_off" text="Disabled"/>
+        <text name="ads_fan_reversal_settings_hint" text="The interval counts only while the engine is running."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Take / put down canister"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destroy held item"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Almost instant"/>
         <text name="ads_manualDrain_label" text="Manual fluid draining"/>
         <text name="ads_manualDrain_tooltip" text="Drain through service plugs and reuse purchased drums after handover. When off, menu draining is available and the dealer takes the purchased drums."/>
+        <text name="ads_instantEvacuation_label" text="Instant evacuation"/>
+        <text name="ads_instantEvacuation_tooltip" text="Deliver vehicles immediately. With this off, new evacuations take one game hour and can be cancelled before departure."/>
         <text name="ads_smokeSettings_title" text="Smoke Settings"/>
         <text name="ads_smokeSettings_open" text="Configure"/>
         <text name="ads_smokeSettings_tooltip" text="Adjust the lifespan, size and emission rate of smoke."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="The complete inspection found a defective part. It wears out much faster; replacement is recommended and is free of charge at the dealer while the part is under warranty."/>
         <text name="ads_ws_warranty_price" text="Warranty"/>
         <text name="ads_ws_evacuation" text="Evacuation"/>
-        <text name="ads_ws_evacuation_in_development" text="This feature is in development."/>
+        <text name="ads_evacuation_destination" text="Destination"/>
+        <text name="ads_evacuation_cost" text="Evacuation cost"/>
+        <text name="ads_evacuation_action" text="Evacuate"/>
+        <text name="ads_evacuation_noPermission" text="This farm cannot evacuate this vehicle."/>
+        <text name="ads_evacuation_tooFar" text="Stand next to the vehicle to request evacuation."/>
+        <text name="ads_evacuation_busy" text="Stop the engine, leave the vehicle and finish any work in progress."/>
+        <text name="ads_evacuation_attached" text="Detach implements and unload any secured cargo first."/>
+        <text name="ads_evacuation_destinationUnavailable" text="This destination is unavailable."/>
+        <text name="ads_evacuation_alreadyThere" text="The vehicle is already at this workshop."/>
+        <text name="ads_evacuation_noSpace" text="No free parking space at the destination."/>
+        <text name="ads_evacuation_priceChanged" text="The price changed. Check the updated quote."/>
+        <text name="ads_evacuation_insufficientFunds" text="Not enough money."/>
+        <text name="ads_evacuation_pending" text="Requesting evacuation…"/>
+        <text name="ads_evacuation_complete" text="The vehicle has arrived at the selected destination."/>
+        <text name="ads_evacuation_duration" text="Travel time"/>
+        <text name="ads_evacuation_instant" text="Instant"/>
+        <text name="ads_evacuation_delayed" text="In %d game hour"/>
+        <text name="ads_evacuation_modeChanged" text="Evacuation timing changed. Check the updated quote."/>
+        <text name="ads_evacuation_scheduled" text="Evacuation scheduled. Use the red marker by the vehicle to cancel and get a refund."/>
+        <text name="ads_evacuation_cancel" text="Cancel evacuation"/>
+        <text name="ads_evacuation_cancelled" text="Evacuation cancelled. Payment refunded."/>
+        <text name="ads_evacuation_noOrder" text="This vehicle has no pending evacuation."/>
+        <text name="ads_evacuation_refunded" text="Evacuation cancelled. Payment refunded. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="The vehicle is no longer available to this farm."/>
+        <text name="ads_evacuation_inProgress" text="This vehicle is being evacuated."/>
         <text name="ads_ws_nav_manage" text="WORKSHOP"/>
         <text name="ads_ws_manage_title" text="Workshop management"/>
         <text name="ads_spec_state_unknown" text="Unknown"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Pre-Shift Visual Inspection"/>
         <text name="ads_inspection_automatic" text="Automatic Pre-Shift Inspection"/>
         <text name="ads_inspection_manual" text="Manual Pre-Shift Inspection"/>
+        <text name="ads_inspection_preshift" text="Pre-Shift Inspection"/>
         <text name="ads_inspection_point_unchanged" text="Already checked, nothing has changed"/>
         <text name="ads_inspection_zone_engine" text="Engine"/>
         <text name="ads_inspection_zone_engineFront" text="Cooling and alternator"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Unscrew filter"/>
         <text name="ads_field_filter_install" text="Install filter"/>
         <text name="ads_field_filter_remove_first" text="The filter must first be removed with the filter pliers"/>
-        <text name="ads_field_filter_wrong_vehicle" text="This filter does not fit this vehicle"/>
+        <text name="ads_field_filter_wrong_vehicle" text="This filter does not fit this vehicle"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="The filter has been removed and is lying next to you"/>
         <text name="ads_engine_start_missing_filter" text="Cannot start engine. Missing: %s."/>
         <text name="ads_service_point_unavailable" text="This service point is no longer available."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Hard Start"/>
         <text name="ads_tutorial_hard_start_message" text="Starting the engine on the %s is difficult. Possible causes include a low battery, freezing temperatures, or wear or failure of one of the vehicle's components. To start the engine, hold down the ignition button. Remember: prolonged cranking accelerates starter wear."/>
         <text name="ads_tutorial_critical_failure_title" text="Critical Failure"/>
-        <text name="ads_tutorial_critical_failure_message" text="Well, that is bad luck. Your %s can no longer move under its own power. If the vehicle is maintainable enough, a mobile workshop can temporarily fix the fault so you can drive to a workshop for a full repair. Otherwise, you can pay for instant vehicle recovery to the workshop."/>
+        <text name="ads_tutorial_critical_failure_message" text="Well, that is bad luck. Your %s can no longer move under its own power. If the vehicle is maintainable enough, a mobile workshop can temporarily fix the fault so you can drive to a workshop for a full repair. You can also choose Evacuation in the vehicle radial menu to pay for transport to the dealer or a farm workshop."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attachment Too Heavy"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Two Oils in One Machine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s has separate work hydraulics with its own tank. The transmission runs on UTTO oil, the hydraulics on hydraulic oil (HVLP 46). Check and service them separately: each oil has its own level, quality and filter. Pour HVLP only into the hydraulics and UTTO only into the transmission.&#10;&#10;Hold R while looking at the vehicle to open the pre-operation inspection."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Self-service"/>
         <text name="ads_wrench_overview" text="Overview"/>
         <text name="ads_wrench_choose_work" text="Choose work"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-inspect"/>
+        <text name="ads_wrench_view_report" text="View report"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="This firmware or setting is already installed."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="This work is not available for this vehicle."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="No electronic engine control unit: a mechanically controlled engine has no firmware to rewrite."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transport mode"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Setup for road transport and hauling.&#10;Effective gearing -8% above 20 km/h&#10;Top speed +8% (capped at +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Reversible cooling fan"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Replaces the cooling fan drive with a new reversible one.&#10;Hold R in the cab with the engine running to blow dust out of the radiator and air intakes."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Replaces the cooling fan drive with a new reversible one.&#10;Hold R in the cab with the engine running to blow dust out of the radiator and air intakes.&#10;Set the automatic blow-out interval under Vehicle setup in the radial menu."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Service air kit"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Onboard compressed air with a reservoir and a quick coupling.&#10;Connect the blow gun (sold separately) to clean the radiator and air intakes on site."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Anti-theft system"/>

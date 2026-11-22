@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Rendelés törlése"/>
         <text name="ads_parts_total" text="Összesen"/>
         <text name="ads_parts_confirm" text="Megveszed az alkatrészeket (%d db) %s összegért? A boltba szállítják őket."/>
+        <text name="ads_parts_confirm_vehicle" text="Megveszed az alkatrészeket (%d db) %s összegért? A járműhöz szállítjuk őket."/>
+        <text name="ads_parts_confirm_workshop" text="Megveszed az alkatrészeket (%d db) %s összegért? A(z) „%s” műhelybe szállítjuk őket."/>
         <text name="ads_parts_delivered" text="%d alkatrészt szállítottak a bolt átvételi pontjára."/>
         <text name="ads_parts_delivery" text="Szállítás"/>
         <text name="ads_parts_delivery_store" text="Átvétel a boltban"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="A ventilátor még nem áll készen, próbáld újra egy perc múlva"/>
         <text name="ads_fan_reversal_clean" text="A hűtő már elég tiszta"/>
         <text name="ads_fan_reversal_fanBroken" text="A hűtőventilátor teljesen meghibásodott. Tisztítás előtt javítsa meg."/>
+        <text name="ads_fan_reversal_settings_title" text="Irányváltós ventilátor beállításai"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Automatikus kifúvatás"/>
+        <text name="ads_fan_reversal_settings_off" text="Kikapcsolva"/>
+        <text name="ads_fan_reversal_settings_hint" text="Az idő mérése csak járó motornál történik."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Kanna felvétele / letétele"/>
         <text name="input_ADS_ITEM_DESTROY" text="Kézben lévő tárgy megsemmisítése"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Szinte azonnal"/>
         <text name="ads_manualDrain_label" text="Folyadékok kézi leeresztése"/>
         <text name="ads_manualDrain_tooltip" text="A folyadék a leeresztőcsavaron át távozik, a vásárolt hordók leadás után újra használhatók. Kikapcsolva a menüből is leereszthetsz, a kereskedő pedig elviszi a vásárolt hordókat."/>
+        <text name="ads_instantEvacuation_label" text="Azonnali elszállítás"/>
+        <text name="ads_instantEvacuation_tooltip" text="Azonnal leszállítja a járműveket. Kikapcsolva az elszállítás egy játékórát vesz igénybe, és indulásig lemondható."/>
         <text name="ads_smokeSettings_title" text="Füstbeállítások"/>
         <text name="ads_smokeSettings_open" text="Beállítás"/>
         <text name="ads_smokeSettings_tooltip" text="A füst élettartamának, méretének és kibocsátási gyakoriságának beállítása."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="A teljes átvizsgálás hibás alkatrészt talált. Ez sokkal gyorsabban kopik; a cseréje ajánlott, és a kereskedőnél garanciálisan ingyenes."/>
         <text name="ads_ws_warranty_price" text="Garancia"/>
         <text name="ads_ws_evacuation" text="Elszállítás"/>
-        <text name="ads_ws_evacuation_in_development" text="Ez a funkció fejlesztés alatt áll."/>
+        <text name="ads_evacuation_destination" text="Célállomás"/>
+        <text name="ads_evacuation_cost" text="Elszállítás díja"/>
+        <text name="ads_evacuation_action" text="Elszállítás kérése"/>
+        <text name="ads_evacuation_noPermission" text="A gazdaságod nem jogosult elszállíttatni ezt a járművet."/>
+        <text name="ads_evacuation_tooFar" text="Állj a jármű mellé az elszállítás kéréséhez."/>
+        <text name="ads_evacuation_busy" text="Állítsd le a motort, szállj ki, és fejezd be a folyamatban lévő munkát."/>
+        <text name="ads_evacuation_attached" text="Előbb csatold le a munkaeszközöket, és rakodj le minden rögzített rakományt."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Ez a célállomás nem érhető el."/>
+        <text name="ads_evacuation_alreadyThere" text="A jármű már ennél a műhelynél van."/>
+        <text name="ads_evacuation_noSpace" text="Nincs szabad hely a célállomáson."/>
+        <text name="ads_evacuation_priceChanged" text="Az ár megváltozott. Ellenőrizd az új ajánlatot."/>
+        <text name="ads_evacuation_insufficientFunds" text="Nincs elég pénz."/>
+        <text name="ads_evacuation_pending" text="Elszállítás igénylése…"/>
+        <text name="ads_evacuation_complete" text="A jármű megérkezett a kiválasztott helyre."/>
+        <text name="ads_evacuation_duration" text="Szállítás ideje"/>
+        <text name="ads_evacuation_instant" text="Azonnal"/>
+        <text name="ads_evacuation_delayed" text="%d játékóra múlva"/>
+        <text name="ads_evacuation_modeChanged" text="Az elszállítás ideje megváltozott. Ellenőrizd az új ajánlatot."/>
+        <text name="ads_evacuation_scheduled" text="Elszállítás megrendelve. A jármű melletti piros jelölővel lemondhatod és visszakaphatod a díjat."/>
+        <text name="ads_evacuation_cancel" text="Elszállítás lemondása"/>
+        <text name="ads_evacuation_cancelled" text="Elszállítás lemondva. A díjat visszatérítettük."/>
+        <text name="ads_evacuation_noOrder" text="Ehhez a járműhöz nincs függő elszállítás."/>
+        <text name="ads_evacuation_refunded" text="Elszállítás törölve. A díjat visszatérítettük. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="A jármű már nem érhető el a gazdaság számára."/>
+        <text name="ads_evacuation_inProgress" text="Ez a jármű elszállítás alatt áll."/>
         <text name="ads_ws_nav_manage" text="MŰHELY"/>
         <text name="ads_ws_manage_title" text="Műhelykezelés"/>
         <text name="ads_spec_state_unknown" text="Ismeretlen"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Műszak előtti vizuális átvizsgálás"/>
         <text name="ads_inspection_automatic" text="Automatikus műszak előtti átvizsgálás"/>
         <text name="ads_inspection_manual" text="Kézi műszak előtti átvizsgálás"/>
+        <text name="ads_inspection_preshift" text="Műszak előtti ellenőrzés"/>
         <text name="ads_inspection_point_unchanged" text="Már ellenőrizve, nincs változás"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Hűtés és generátor"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Szűrő lecsavarása"/>
         <text name="ads_field_filter_install" text="Szűrő beszerelése"/>
         <text name="ads_field_filter_remove_first" text="A szűrőt előbb ki kell szerelni a szűrőfogóval"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Ez a szűrő nem illik ehhez a járműhöz"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Ez a szűrő nem illik ehhez a járműhöz"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="A szűrőt kiszerelted, melletted fekszik"/>
         <text name="ads_engine_start_missing_filter" text="A motor nem indítható. Hiányzik: %s."/>
         <text name="ads_service_point_unavailable" text="Ez a szervizpont már nem érhető el."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Nehéz indítás"/>
         <text name="ads_tutorial_hard_start_message" text="Nehéz beindítani ezt: %s. Lehetséges okok: gyenge akkumulátor, fagyos hőmérséklet, vagy a jármű valamely alkatrészének kopása vagy meghibásodása. A motor indításához tartsd nyomva az indítógombot. Ne feledd: a hosszú indítózás gyorsítja az önindító kopását."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritikus meghibásodás"/>
-        <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Ha a jármű elég jól javítható, egy mobil műhely ideiglenesen elhárítja a hibát, hogy eljuthass a műhelybe a teljes javításra. Ellenkező esetben fizethetsz a jármű azonnali műhelybe szállításáért."/>
+        <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Ha a jármű elég jól javítható, egy mobil műhely ideiglenesen elhárítja a hibát, hogy eljuthass a műhelybe a teljes javításra. A jármű körmenüjében az „Elszállítás” ponttal a kereskedőhöz vagy a gazdaság műhelyébe szállíttathatod a járművet."/>
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Két olaj egy gépben"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="A(z) %s különálló munkahidraulikával és saját tartállyal rendelkezik. A sebességváltó UTTO-olajjal, a hidraulika hidraulikaolajjal (HVLP 46) működik. Ellenőrizd és szervizeld őket külön: mindkét olajnak saját szintje, minősége és szűrője van. A HVLP csak a hidraulikába, az UTTO csak a sebességváltóba kerüljön.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Saját kezűleg"/>
         <text name="ads_wrench_overview" text="Áttekintés"/>
         <text name="ads_wrench_choose_work" text="Munka kiválasztása"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-átvizsgálás"/>
+        <text name="ads_wrench_view_report" text="Jelentés megtekintése"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ez a szoftver vagy beállítás már telepítve van."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ez a munka nem érhető el ehhez a járműhöz."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Nincs elektronikus motorvezérlő egység: a mechanikus vezérlésű motort nem lehet átprogramozni."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Szállítási mód"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Beállítás közúti szállításhoz és vontatáshoz.&#10;Effektív áttétel -8% 20 km/h felett&#10;Végsebesség +8% (legfeljebb +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Irányváltós ventilátor"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="A hűtőventilátor hajtását új, irányváltós ventilátorra cseréli.&#10;Járó motornál tartsd nyomva az R-t a fülkében, hogy kifújd a port a hűtőből és a légbeömlőkből."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="A hűtőventilátor hajtását új, irányváltós ventilátorra cseréli.&#10;Járó motornál tartsd nyomva az R-t a fülkében, hogy kifújd a port a hűtőből és a légbeömlőkből.&#10;Az automatikus kifúvatás időközét a körmenü járműbeállításaiban adhatod meg."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Szerviz sűrítettlevegő-készlet"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Fedélzeti sűrített levegő tartállyal és gyorscsatlakozóval.&#10;Csatlakoztasd a lefúvató pisztolyt (külön kapható), és fúvasd ki a hűtőt és a légbeömlőket a helyszínen."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Lopásgátló rendszer"/>

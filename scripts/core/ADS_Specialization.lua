@@ -696,6 +696,7 @@ source(g_currentModDirectory .. "scripts/core/workshop/ADS_MobileWorkshop.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_OwnWorkshop.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_PlayerWorkshop.lua")
 source(g_currentModDirectory .. "scripts/ADS_UsedVehicles.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_Evacuation.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_RepairContracts.lua")
 
 -- ==========================================================
@@ -843,6 +844,7 @@ function AdvancedDamageSystem.registerEventListeners(vehicleType)
 end
 
 function AdvancedDamageSystem.registerOverwrittenFunctions(vehicleType)
+    ADS_Evacuation.registerOverwrittenFunctions(vehicleType)
     ADS_VehiclePerformance.registerOverwrittenFunctions(vehicleType)
     ADS_VehicleState.registerOverwrittenFunctions(vehicleType)
     ADS_Components.registerOverwrittenFunctions(vehicleType)
@@ -1583,7 +1585,10 @@ local function syncBlinkingWarning(vehicle, dt)
                 end
             end
 
-            if candidateMessage == nil and AdvancedDamageSystem.hasCVTTransmission(vehicle) then
+            local hasTransmissionTemp = AdvancedDamageSystem.hasCVTTransmission(vehicle)
+                or (ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getTransmissionType ~= nil
+                    and ADS_VehicleProfile.getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL)
+            if candidateMessage == nil and hasTransmissionTemp then
                 local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
                 if transmissionTemperature >= ADS_Config.FACTORS.TRANSMISSION_OVERHEAT.TEMPERATURE_THRESHOLD + 5
                     and rpmLoad > 0.75 then
@@ -1853,6 +1858,9 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
 
     if spec.radiatorFanReversal ~= nil then
         ADS_Consumables.updateRadiatorFanReversal(self, dt, options)
+    end
+    if not inactive and (spec.radiatorFanAutoIntervalMinutes or 0) > 0 then
+        ADS_Consumables.updateRadiatorFanAutoCycle(self, dt)
     end
 
     if inactive then

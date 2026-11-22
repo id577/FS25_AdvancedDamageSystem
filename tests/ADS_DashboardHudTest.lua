@@ -564,7 +564,20 @@ motorState, g_time = 4, nil; draw()
 spec.engineTemperature = 20; draw()
 assert(hud.indicators.coolant.icon.color[3] == ADS_VehiclePerformance.COLORS.COOL[3],
     "cold-engine indication keeps its existing colour")
-spec.engineTemperature = 91
+spec.engineTemperature = 110; draw()
+assert(hud.indicators.coolant.icon.color[1] == ADS_VehiclePerformance.COLORS.CRITICAL[1]
+    and hud.indicators.coolant.icon.color[2] == ADS_VehiclePerformance.COLORS.CRITICAL[2],
+    "engine coolant lamp turns critical at 110 C without a boundary gap")
+spec.engineTemperature = 91; spec.transmissionTemperature = 95; draw()
+assert(hud.indicators.transmission.icon.color[2] == ADS_VehiclePerformance.COLORS.WARNING[2]
+    and hud.indicators.coolant.icon.color[2] == ADS_Hud.DASHBOARD_ARC.inactiveColor[2],
+    "transmission overheat lights the transmission lamp yellow first without lighting coolant")
+spec.transmissionTemperature = 110; draw()
+assert(hud.indicators.transmission.icon.color[1] == ADS_VehiclePerformance.COLORS.CRITICAL[1]
+    and hud.indicators.transmission.icon.color[2] == ADS_VehiclePerformance.COLORS.CRITICAL[2]
+    and hud.indicators.coolant.icon.color[2] == ADS_Hud.DASHBOARD_ARC.inactiveColor[2],
+    "transmission overheat escalates to critical red on the transmission lamp at 110 C")
+spec.transmissionTemperature = 76
 fahrenheit = true; draw()
 assert(texts[2].text == "196°F" and texts[3].text == "169°F" and texts[5].text == "104°F",
     "all three temperatures respect the Fahrenheit preference")

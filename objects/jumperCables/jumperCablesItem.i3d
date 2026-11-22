@@ -19,7 +19,7 @@
   </Materials>
   <Shapes externalShapesFile="jumperCablesItem.i3d.shapes" />
   <Scene>
-    <Shape name="jumperCablesItem" shapeId="5" nodeId="10" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
+    <Shape name="jumperCablesItem" shapeId="5" nodeId="10" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
       <TransformGroup name="graphics" translation="0 0.042 0.058" nodeId="11">
         <TransformGroup name="leftPair" nodeId="12">
           <TransformGroup name="aRedLeft" translation="-0.16 0.016 0" rotation="-70 -15 -5" nodeId="21">

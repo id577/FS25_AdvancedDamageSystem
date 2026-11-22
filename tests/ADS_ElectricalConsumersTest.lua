@@ -225,7 +225,8 @@ equal(ADS_ServicePointHud.getSetupWheelOptions(vehicle)[2].label, "ads_battery_t
     "connected terminals offer the disconnect action")
 spec.consumables.battery.installed = false
 equal(E.hasBatteryTerminals(vehicle), false, "removed battery has no terminal action")
-equal(#ADS_ServicePointHud.getSetupWheelOptions(vehicle), 1, "removed battery leaves the service interval action")
+equal(#ADS_ServicePointHud.getSetupWheelOptions(vehicle), 2,
+    "removed battery leaves the service interval and fan settings actions")
 spec.consumables.battery.installed = true
 vehicle.started = true
 equal(E.setBatteryTerminalsServer(vehicle, player, true), false, "running engine prevents disconnection")

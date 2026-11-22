@@ -36,7 +36,7 @@
   </Shapes>
 
   <Scene>
-    <Shape name="greaseCartridge" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="50" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+    <Shape name="greaseCartridge" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="50" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
       <TransformGroup name="triggers" nodeId="2">
         <Shape name="dynamicMountTrigger" shapeId="2" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" clipDistance="100" nodeId="3" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="2"/>
       </TransformGroup>

@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Tyhjennä tilaus"/>
         <text name="ads_parts_total" text="Yhteensä"/>
         <text name="ads_parts_confirm" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan kauppaan."/>
+        <text name="ads_parts_confirm_vehicle" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan ajoneuvolle."/>
+        <text name="ads_parts_confirm_workshop" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan korjaamoon &quot;%s&quot;."/>
         <text name="ads_parts_delivered" text="%d varaosaa toimitettiin kaupan toimituspisteeseen."/>
         <text name="ads_parts_delivery" text="Toimitus"/>
         <text name="ads_parts_delivery_store" text="Nouto kaupasta"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="Tuuletin ei ole vielä valmis, yritä minuutin päästä"/>
         <text name="ads_fan_reversal_clean" text="Jäähdytin on jo riittävän puhdas"/>
         <text name="ads_fan_reversal_fanBroken" text="Jäähdytyspuhallin on täysin rikki. Korjaa se ennen puhdistusta."/>
+        <text name="ads_fan_reversal_settings_title" text="Suunnanvaihtotuulettimen asetukset"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Automaattinen puhdallus"/>
+        <text name="ads_fan_reversal_settings_off" text="Pois käytöstä"/>
+        <text name="ads_fan_reversal_settings_hint" text="Aikaa lasketaan vain moottorin käydessä."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Ota / laske kanisteri"/>
         <text name="input_ADS_ITEM_DESTROY" text="Tuhoa kädessä oleva esine"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Lähes heti"/>
         <text name="ads_manualDrain_label" text="Nesteiden tyhjennys käsin"/>
         <text name="ads_manualDrain_tooltip" text="Tyhjennä nesteet tulppien kautta ja käytä ostetut tynnyrit uudelleen luovutuksen jälkeen. Kun asetus on pois, tyhjennys onnistuu valikosta ja jälleenmyyjä vie ostetut tynnyrit."/>
+        <text name="ads_instantEvacuation_label" text="Välitön hinaus"/>
+        <text name="ads_instantEvacuation_tooltip" text="Toimittaa ajoneuvot heti. Kun asetus on pois käytöstä, hinaus kestää yhden pelitunnin ja sen voi perua ennen lähtöä."/>
         <text name="ads_smokeSettings_title" text="Savuasetukset"/>
         <text name="ads_smokeSettings_open" text="Säädä"/>
         <text name="ads_smokeSettings_tooltip" text="Säädä savun kestoa, kokoa ja päästötiheyttä."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="Täydellinen tarkastus löysi viallisen osan. Se kuluu paljon nopeammin; vaihtoa suositellaan, ja se on jälleenmyyjällä maksuton, kun osa on takuussa."/>
         <text name="ads_ws_warranty_price" text="Takuu"/>
         <text name="ads_ws_evacuation" text="Hinaus"/>
-        <text name="ads_ws_evacuation_in_development" text="Tämä ominaisuus on kehitteillä."/>
+        <text name="ads_evacuation_destination" text="Määränpää"/>
+        <text name="ads_evacuation_cost" text="Hinauksen hinta"/>
+        <text name="ads_evacuation_action" text="Hinaa"/>
+        <text name="ads_evacuation_noPermission" text="Tilallasi ei ole oikeutta hinata tätä ajoneuvoa."/>
+        <text name="ads_evacuation_tooFar" text="Siirry ajoneuvon viereen tilataksesi hinauksen."/>
+        <text name="ads_evacuation_busy" text="Sammuta moottori, poistu ajoneuvosta ja viimeistele keskeneräiset työt."/>
+        <text name="ads_evacuation_attached" text="Irrota työlaitteet ja pura kiinnitetty kuorma ensin."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Tämä määränpää ei ole käytettävissä."/>
+        <text name="ads_evacuation_alreadyThere" text="Ajoneuvo on jo tällä korjaamolla."/>
+        <text name="ads_evacuation_noSpace" text="Määränpäässä ei ole vapaata tilaa."/>
+        <text name="ads_evacuation_priceChanged" text="Hinta muuttui. Tarkista uusi tarjous."/>
+        <text name="ads_evacuation_insufficientFunds" text="Rahat eivät riitä."/>
+        <text name="ads_evacuation_pending" text="Hinausta pyydetään…"/>
+        <text name="ads_evacuation_complete" text="Ajoneuvo saapui valittuun määränpäähän."/>
+        <text name="ads_evacuation_duration" text="Toimitusaika"/>
+        <text name="ads_evacuation_instant" text="Heti"/>
+        <text name="ads_evacuation_delayed" text="%d pelitunnin kuluttua"/>
+        <text name="ads_evacuation_modeChanged" text="Hinauksen kesto muuttui. Tarkista uusi tarjous."/>
+        <text name="ads_evacuation_scheduled" text="Hinaus on tilattu. Voit perua tilauksen ja saada maksun takaisin ajoneuvon punaisesta merkistä."/>
+        <text name="ads_evacuation_cancel" text="Peru hinaus"/>
+        <text name="ads_evacuation_cancelled" text="Hinaus peruttu. Maksu palautettu."/>
+        <text name="ads_evacuation_noOrder" text="Tällä ajoneuvolla ei ole avoinna olevaa hinaustilausta."/>
+        <text name="ads_evacuation_refunded" text="Hinaus peruttu. Maksu palautettu. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="Ajoneuvo ei ole enää tämän tilan käytettävissä."/>
+        <text name="ads_evacuation_inProgress" text="Tätä ajoneuvoa hinataan."/>
         <text name="ads_ws_nav_manage" text="KORJAAMO"/>
         <text name="ads_ws_manage_title" text="Korjaamon hallinta"/>
         <text name="ads_spec_state_unknown" text="Tuntematon"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Vuoron aloituksen visuaalinen tarkastus"/>
         <text name="ads_inspection_automatic" text="Automaattinen tarkastus ennen työvuoroa"/>
         <text name="ads_inspection_manual" text="Manuaalinen tarkastus ennen työvuoroa"/>
+        <text name="ads_inspection_preshift" text="Käyttöönottotarkastus"/>
         <text name="ads_inspection_point_unchanged" text="Jo tarkastettu, ei muutoksia"/>
         <text name="ads_inspection_zone_engine" text="Moottori"/>
         <text name="ads_inspection_zone_engineFront" text="Jäähdytys ja laturi"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Kierrä suodatin irti"/>
         <text name="ads_field_filter_install" text="Asenna suodatin"/>
         <text name="ads_field_filter_remove_first" text="Suodatin on ensin irrotettava suodatinpihdeillä"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Tämä suodatin ei sovi tähän ajoneuvoon"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Tämä suodatin ei sovi tähän ajoneuvoon"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="Suodatin on irrotettu ja on vieressäsi"/>
         <text name="ads_engine_start_missing_filter" text="Moottori ei käynnisty. Puuttuu: %s."/>
         <text name="ads_service_point_unavailable" text="Tämä huoltopiste ei ole enää käytettävissä."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Vaikea käynnistys"/>
         <text name="ads_tutorial_hard_start_message" text="%s:n moottorin käynnistäminen on vaikeaa. Mahdollisia syitä ovat heikko akku, pakkaset tai jonkin ajoneuvon osan kuluminen tai vika. Käynnistä moottori pitämällä käynnistyspainiketta pohjassa. Muista: pitkä starttaus nopeuttaa käynnistimen kulumista."/>
         <text name="ads_tutorial_critical_failure_title" text="Kriittinen vika"/>
-        <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Jos ajoneuvo on riittävän huollettavissa, liikkuva korjaamo voi korjata vian väliaikaisesti, jotta pääset korjaamolle täyskorjaukseen. Muussa tapauksessa voit maksaa ajoneuvon välittömästä hinauspalvelusta korjaamolle."/>
+        <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Jos ajoneuvo on riittävän huollettavissa, liikkuva korjaamo voi korjata vian väliaikaisesti, jotta pääset korjaamolle täyskorjaukseen. Valitse ajoneuvon säteisvalikosta Hinaus, jos haluat kuljettaa sen jälleenmyyjälle tai tilan korjaamolle."/>
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Kaksi öljyä yhdessä koneessa"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="Koneessa %s on erillinen työhydrauliikka omalla säiliöllä. Vaihteisto käyttää UTTO-öljyä, hydrauliikka hydrauliöljyä (HVLP 46). Tarkasta ja huolla ne erikseen: kummallakin öljyllä on oma tasonsa, laatunsa ja suodattimensa. Kaada HVLP vain hydrauliikkaan ja UTTO vain vaihteistoon.&#10;&#10;Avaa käyttöä edeltävä tarkastus pitämällä R pohjassa ja katsomalla konetta."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Itse korjaus"/>
         <text name="ads_wrench_overview" text="Yleiskatsaus"/>
         <text name="ads_wrench_choose_work" text="Valitse työ"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-tarkastus"/>
+        <text name="ads_wrench_view_report" text="Näytä raportti"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tämä ohjelmisto tai asetus on jo asennettu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tämä työ ei ole saatavilla tälle ajoneuvolle."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Ei sähköistä moottorinohjainta: mekaanisesti ohjatussa moottorissa ei ole ohjelmistoa, jota voisi ohjelmoida uudelleen."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Kuljetustila"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Säätö tiekuljetuksiin ja vetoon.&#10;Tehollinen välitys -8% yli 20 km/h&#10;Huippunopeus +8% (enintään +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Suunnanvaihtotuuletin"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vaihtaa jäähdytystuulettimen käytön uuteen suunnanvaihtotuulettimeen.&#10;Pidä R pohjassa ohjaamossa moottorin käydessä puhaltaaksesi pölyn jäähdyttimestä ja ilmanottoaukoista."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vaihtaa jäähdytystuulettimen käytön uuteen suunnanvaihtotuulettimeen.&#10;Pidä R pohjassa ohjaamossa moottorin käydessä puhaltaaksesi pölyn jäähdyttimestä ja ilmanottoaukoista.&#10;Aseta automaattisen puhalluksen aikaväli säteittäisvalikon ajoneuvoasetuksissa."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Huollon paineilmasarja"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Ajoneuvon oma paineilma säiliöllä ja pikaliittimellä.&#10;Liitä puhalluspistooli (myydään erikseen) ja puhdista jäähdytin ja ilmanotot paikan päällä."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Varkaudenestojärjestelmä"/>

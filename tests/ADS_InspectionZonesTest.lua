@@ -323,6 +323,7 @@ assertEqual(M.getOpenZoneInspectionScope(vehicle, LEVELS.CONSUMABLES), nil, "a c
 report = M.getConfirmedData(vehicle)
 assertEqual(report.latestPerformanceInspection.entry, zoneEntry, "the latest performance comes from the completed scan")
 assertEqual(report.latestInspection.entry, fullEntry, "zone scans leave the separate workshop confirmation in place")
+assertEqual(report.inspectionStale, false, "a completed zone scan clears the stale inspection flag")
 assertEqual(report.items.components.cylinderPistonCranktrain.fields.resource, 0.5, "the merged reading is confirmed")
 assertEqual(M.getConfirmedComponentStatus(report, "cylinderPistonCranktrain"), M.COMPONENT_STATUS.FAULT,
     "a found fault resolves to the fault status")

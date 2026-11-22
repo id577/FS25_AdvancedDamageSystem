@@ -60,7 +60,7 @@
   <Shapes externalShapesFile="airFilter.i3d.shapes">
   </Shapes>
   <Scene>
-    <Shape name="airFilter" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="17" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+    <Shape name="airFilter" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="17" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
       <TransformGroup name="beltHulls" nodeId="18">
         <TransformGroup name="beltHulls_L" nodeId="19">
           <Shape name="beltSingle_L" shapeId="2" nodeId="20" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="4" collision="false" />

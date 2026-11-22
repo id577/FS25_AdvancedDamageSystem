@@ -30,7 +30,7 @@
   <!-- v2 (18 L): body with D-loop handles and the halved spout, DD-65 style label on the +X wall.
        Source: 1_other_data/drainPan/v2/dp_build_v2.py -->
   <Scene>
-    <Shape name="drainPan" shapeId="2" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="15" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+    <Shape name="drainPan" shapeId="2" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="15" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
       <Shape name="drainPan_body" shapeId="1" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1">
         <Shape name="drainPan_label" shapeId="3" nodeId="17" castsShadows="false" receiveShadows="false" materialIds="5"/>
         <TransformGroup name="drainPan_streamOutlet" translation="-0.296006 0.119225 0" rotation="96.8428 -90 0" nodeId="18"/>

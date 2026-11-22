@@ -97,3 +97,63 @@ function ADS_RadiatorFanReversalEvent.request(vehicle)
     end
     return false
 end
+
+-- ==========================================================
+--                    AUTOMATIC BLOW-OUT
+-- ==========================================================
+
+-- Clients request an interval; the authoritative value travels in the
+-- consumables stream, including on join.
+ADS_RadiatorFanSettingsEvent = {}
+local M = ADS_RadiatorFanSettingsEvent
+local settingsEventMt = Class(M, Event)
+InitEventClass(M, "ADS_RadiatorFanSettingsEvent")
+
+function M.emptyNew()
+    return Event.new(settingsEventMt)
+end
+
+function M.new(vehicle, minutes)
+    local self = M.emptyNew()
+    self.vehicle = vehicle
+    self.minutes = minutes
+    return self
+end
+
+function M:writeStream(streamId, connection)
+    NetworkUtil.writeNodeObject(streamId, self.vehicle)
+    streamWriteUInt8(streamId, self.minutes)
+end
+
+function M:readStream(streamId, connection)
+    self.vehicle = NetworkUtil.readNodeObject(streamId)
+    self.minutes = streamReadUInt8(streamId)
+    self:run(connection)
+end
+
+function M:run(connection)
+    if canManageVehicle(connection, self.vehicle) then
+        ADS_Consumables.setRadiatorFanAutoInterval(self.vehicle, self.minutes)
+    end
+end
+
+function M.getLocalBlockReason(vehicle)
+    local reason = ADS_Consumables.getRadiatorFanSettingsBlockReason(vehicle)
+    if reason ~= nil then return reason end
+    if g_currentMission == nil or g_currentMission:getFarmId() ~= vehicle:getOwnerFarmId() then
+        return "unavailable"
+    end
+    return nil
+end
+
+function M.send(vehicle, minutes)
+    if M.getLocalBlockReason(vehicle) ~= nil or not ADS_Consumables.isRadiatorFanAutoIntervalValid(minutes) then
+        return false
+    end
+    if g_server ~= nil then
+        return ADS_Consumables.setRadiatorFanAutoInterval(vehicle, minutes)
+    end
+    if g_client == nil then return false end
+    g_client:getServerConnection():sendEvent(M.new(vehicle, minutes))
+    return true
+end

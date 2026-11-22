@@ -3224,7 +3224,34 @@ function ADS_WorkshopDialog:buildServiceData()
     self:updateNavigationAvailability()
 end
 
+-- SmoothListElement:reloadData(true) updates section heights but can keep
+-- reusing an active cell built from the previous template (e.g. compact vs.
+-- expanded). Clearing active list items first forces fresh template lookup
+-- while preserving the scroll position.
+local function reloadServiceList(list)
+    if list == nil then
+        return
+    end
+    local viewOffset = list.viewOffset
+    if list.deleteListItems ~= nil then
+        list:deleteListItems()
+    end
+    list:reloadData(true)
+    if viewOffset ~= nil and viewOffset > 0 and list.viewOffset ~= viewOffset and list.scrollTo ~= nil then
+        list:scrollTo(viewOffset)
+    end
+end
+
+local function queueServiceListReload(self, list)
+    if list == nil then
+        return
+    end
+    self.pendingServiceListReloads = self.pendingServiceListReloads or {}
+    self.pendingServiceListReloads[list] = true
+end
+
 function ADS_WorkshopDialog:setupServiceLists()
+    self.pendingServiceListReloads = nil
     for _, list in ipairs({
         self.overviewList,
         self.maintenanceList,
@@ -3235,8 +3262,8 @@ function ADS_WorkshopDialog:setupServiceLists()
             list:setDataSource(self)
             list:setDelegate(self)
             -- Sections are rebuilt together with the data, otherwise stale
-            -- headers stay attached to the new rows.
-            list:reloadData(true)
+            -- headers or compact/expanded cells stay attached to the new rows.
+            reloadServiceList(list)
         end
     end
     if self.orderList ~= nil then
@@ -3496,7 +3523,7 @@ function ADS_WorkshopDialog:onClickServiceRow(list, section, index)
     end
 
     self.expandedServiceRows[row.expansionKey] = not (self.expandedServiceRows[row.expansionKey] == true)
-    list:reloadData(true)
+    queueServiceListReload(self, list)
 end
 
 function ADS_WorkshopDialog:onClickExpandServiceRow(button)
@@ -3507,7 +3534,7 @@ function ADS_WorkshopDialog:onClickExpandServiceRow(button)
     end
 
     self.expandedServiceRows[row.expansionKey] = not (self.expandedServiceRows[row.expansionKey] == true)
-    list:reloadData(true)
+    queueServiceListReload(self, list)
 end
 
 local function configureDynamicAction(self, button, icon, surface, selectedSurface, actionId, iconFilename)
@@ -5085,6 +5112,7 @@ function ADS_WorkshopDialog:onClose()
     ADS_VehicleSummaryTooltip.hide(self, true)
     self:hideWorkshopEquipmentTooltip()
     self.orderRefreshPending = nil
+    self.pendingServiceListReloads = nil
     self.partsInventory = nil
     self.orderPartsById = nil
     self.isDialogOpen = false
@@ -5295,14 +5323,6 @@ local STATUS_BLOCK_PRESENTATIONS = {
         descriptionKey = "ads_ws_status_unknown_description",
         descriptionFallback = "Inspect the vehicle to learn its condition"
     },
-    outdated = {
-        accent = {0.655, 0.545, 0.980, 1},
-        icon = "workshop_status_unknown.dds",
-        titleKey = "ads_ws_status_outdated_title",
-        titleFallback = "Data outdated",
-        descriptionKey = "ads_ws_status_outdated_description",
-        descriptionFallback = "Repeat the vehicle inspection"
-    },
     success = {
         accent = {0.482, 0.726, 0.098, 1},
         icon = "workshop_status_normal.dds",
@@ -5335,17 +5355,24 @@ function ADS_WorkshopDialog:updateInspectionState()
     self:updateServiceProgressText()
 
     local staleHoursText = nil
-    if not showProgress and inspectionStale
-        and inspectionReport.latestInspection ~= nil then
-        local elapsedHours = math.max(
-            tonumber(inspectionReport.latestInspection.elapsedHours) or 0,
-            0
-        )
-        staleHoursText = formatElapsedHours(elapsedHours)
+    if not showProgress and inspectionStale then
+        local latest = inspectionReport.latestInspection
+        local latestPerf = inspectionReport.latestPerformanceInspection
+        local elapsedHours = nil
+        if latest ~= nil then
+            elapsedHours = math.max(tonumber(latest.elapsedHours) or 0, 0)
+        end
+        if latestPerf ~= nil then
+            local perfHours = math.max(tonumber(latestPerf.elapsedHours) or 0, 0)
+            elapsedHours = elapsedHours ~= nil and math.min(elapsedHours, perfHours) or perfHours
+        end
+        if elapsedHours ~= nil then
+            staleHoursText = formatElapsedHours(elapsedHours)
+        end
     end
 
-    -- The small stale-data banner stays on the maintenance and repair pages.
-    -- The overview explains the same situation with the large status block.
+    -- The stale-data banner is shown across overview, maintenance and repair,
+    -- while the overview status block keeps showing the last known state.
     local warningText = staleHoursText ~= nil
         and string.format(
             getLocalizedText(
@@ -5370,13 +5397,16 @@ function ADS_WorkshopDialog:updateInspectionState()
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.critical
     elseif recommendedCount > 0 then
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.warning
-    elseif staleHoursText ~= nil then
-        statusPresentation = STATUS_BLOCK_PRESENTATIONS.outdated
-    elseif not inspectionStale and not hasRecommendations then
+    elseif not hasRecommendations then
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.success
     end
 
     for _, entry in ipairs({
+        {
+            self.overviewDataWarning,
+            self.overviewDataWarningText,
+            self.overviewDataWarningIcon
+        },
         {
             self.maintenanceDataWarning,
             self.maintenanceDataWarningText,
@@ -5399,9 +5429,6 @@ function ADS_WorkshopDialog:updateInspectionState()
                 entry[3], entry[2], 770, 18, 6, 6, warningText, 11
             )
         end
-    end
-    if self.overviewDataWarning ~= nil then
-        self.overviewDataWarning:setVisible(false)
     end
     if self.overviewStatusBlock ~= nil then
         self.overviewStatusBlock:setVisible(statusPresentation ~= nil)
@@ -5528,9 +5555,12 @@ function ADS_WorkshopDialog:updateInspectionState()
     end
 
     -- Hidden banners must not reserve their space.
-    local overviewListHeight = statusPresentation ~= nil and 383 or 498
-    setElementBoundsPx(self.overviewList, 20, 20, 770, overviewListHeight)
     local sideListHeight = warningText ~= nil and 460 or 498
+    setElementBoundsPx(self.overviewStatusBlock, 20, warningText ~= nil and 379 or 411, 770, 101)
+    local overviewListHeight = statusPresentation ~= nil
+        and (warningText ~= nil and 351 or 383)
+        or sideListHeight
+    setElementBoundsPx(self.overviewList, 20, 20, 770, overviewListHeight)
     setElementBoundsPx(self.repairList, 20, 20, 770, sideListHeight)
     -- Without service packages the maintenance list takes their space.
     local showPackages = ADS_Workshop.offersServicePackages(getWorkshopContext(self))
@@ -5544,7 +5574,7 @@ function ADS_WorkshopDialog:updateInspectionState()
 
     if self.overviewList ~= nil then
         self.overviewList:setVisible(showOverview)
-        self.overviewList:reloadData(true)
+        reloadServiceList(self.overviewList)
     end
     if self.overviewEmptyText ~= nil then
         self.overviewEmptyText:setText(hasData
@@ -5692,6 +5722,16 @@ function ADS_WorkshopDialog:update(dt)
             self:refreshOrderSummary()
             self:setupServiceLists()
             self:updateHeaderTime()
+        end
+    end
+
+    if self.pendingServiceListReloads ~= nil then
+        local pending = self.pendingServiceListReloads
+        self.pendingServiceListReloads = nil
+        if self.isDialogOpen then
+            for list in pairs(pending) do
+                reloadServiceList(list)
+            end
         end
     end
 

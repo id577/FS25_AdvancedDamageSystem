@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Bestelling wissen"/>
         <text name="ads_parts_total" text="Totaal"/>
         <text name="ads_parts_confirm" text="%d onderdelen kopen voor %s? Ze worden bij de winkel afgeleverd."/>
+        <text name="ads_parts_confirm_vehicle" text="%d onderdelen kopen voor %s? Ze worden bij het voertuig afgeleverd."/>
+        <text name="ads_parts_confirm_workshop" text="%d onderdelen kopen voor %s? Ze worden in werkplaats &quot;%s&quot; afgeleverd."/>
         <text name="ads_parts_delivered" text="%d onderdelen zijn afgeleverd bij het afleverpunt van de winkel."/>
         <text name="ads_parts_delivery" text="Levering"/>
         <text name="ads_parts_delivery_store" text="Afhalen in de winkel"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="De ventilator is nog niet klaar, probeer het over een minuut opnieuw"/>
         <text name="ads_fan_reversal_clean" text="De radiateur is al schoon genoeg"/>
         <text name="ads_fan_reversal_fanBroken" text="De koelventilator is volledig defect. Repareer deze voor het schoonblazen."/>
+        <text name="ads_fan_reversal_settings_title" text="Instellingen omkeerbare ventilator"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Automatisch uitblazen"/>
+        <text name="ads_fan_reversal_settings_off" text="Uitgeschakeld"/>
+        <text name="ads_fan_reversal_settings_hint" text="Het interval telt alleen bij draaiende motor."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Jerrycan oppakken / neerzetten"/>
         <text name="input_ADS_ITEM_DESTROY" text="Vastgehouden voorwerp vernietigen"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Bijna direct"/>
         <text name="ads_manualDrain_label" text="Vloeistoffen handmatig aftappen"/>
         <text name="ads_manualDrain_tooltip" text="Tap af via de pluggen en hergebruik gekochte vaten na inlevering. Uitgeschakeld kun je via het menu aftappen en neemt de dealer de gekochte vaten mee."/>
+        <text name="ads_instantEvacuation_label" text="Directe berging"/>
+        <text name="ads_instantEvacuation_tooltip" text="Levert voertuigen direct af. Als de optie uitstaat, duurt een nieuwe berging één speluur en kun je vóór vertrek annuleren."/>
         <text name="ads_smokeSettings_title" text="Rookinstellingen"/>
         <text name="ads_smokeSettings_open" text="Instellen"/>
         <text name="ads_smokeSettings_tooltip" text="Pas de levensduur, grootte en uitstootfrequentie van rook aan."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="De volledige inspectie heeft een defect onderdeel gevonden. Het slijt veel sneller; vervanging wordt aanbevolen en is gratis bij de dealer zolang het onderdeel onder garantie valt."/>
         <text name="ads_ws_warranty_price" text="Garantie"/>
         <text name="ads_ws_evacuation" text="Berging"/>
-        <text name="ads_ws_evacuation_in_development" text="Deze functie is in ontwikkeling."/>
+        <text name="ads_evacuation_destination" text="Bestemming"/>
+        <text name="ads_evacuation_cost" text="Bergingskosten"/>
+        <text name="ads_evacuation_action" text="Bergen"/>
+        <text name="ads_evacuation_noPermission" text="Je boerderij heeft geen toestemming om dit voertuig te laten bergen."/>
+        <text name="ads_evacuation_tooFar" text="Ga naast het voertuig staan om berging aan te vragen."/>
+        <text name="ads_evacuation_busy" text="Zet de motor uit, stap uit en rond lopende werkzaamheden af."/>
+        <text name="ads_evacuation_attached" text="Koppel aanbouwwerktuigen los en laad vastgezette lading eerst uit."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Deze bestemming is niet beschikbaar."/>
+        <text name="ads_evacuation_alreadyThere" text="Het voertuig staat al bij deze werkplaats."/>
+        <text name="ads_evacuation_noSpace" text="Er is geen vrije plek op de bestemming."/>
+        <text name="ads_evacuation_priceChanged" text="De prijs is gewijzigd. Bekijk de nieuwe prijsopgave."/>
+        <text name="ads_evacuation_insufficientFunds" text="Onvoldoende geld."/>
+        <text name="ads_evacuation_pending" text="Berging wordt aangevraagd…"/>
+        <text name="ads_evacuation_complete" text="Het voertuig is op de gekozen bestemming aangekomen."/>
+        <text name="ads_evacuation_duration" text="Levertijd"/>
+        <text name="ads_evacuation_instant" text="Direct"/>
+        <text name="ads_evacuation_delayed" text="Over %d speluur"/>
+        <text name="ads_evacuation_modeChanged" text="De levertijd is gewijzigd. Bekijk de nieuwe prijsopgave."/>
+        <text name="ads_evacuation_scheduled" text="Berging gepland. Gebruik de rode markering bij het voertuig om te annuleren en je geld terug te krijgen."/>
+        <text name="ads_evacuation_cancel" text="Berging annuleren"/>
+        <text name="ads_evacuation_cancelled" text="Berging geannuleerd. Betaling teruggestort."/>
+        <text name="ads_evacuation_noOrder" text="Er staat geen berging voor dit voertuig gepland."/>
+        <text name="ads_evacuation_refunded" text="Berging geannuleerd. Betaling teruggestort. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="Het voertuig is niet meer beschikbaar voor deze boerderij."/>
+        <text name="ads_evacuation_inProgress" text="Dit voertuig wordt geborgen."/>
         <text name="ads_ws_nav_manage" text="WERKPLAATS"/>
         <text name="ads_ws_manage_title" text="Werkplaatsbeheer"/>
         <text name="ads_spec_state_unknown" text="Onbekend"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Visuele inspectie vóór dienst"/>
         <text name="ads_inspection_automatic" text="Automatische inspectie vóór dienst"/>
         <text name="ads_inspection_manual" text="Handmatige inspectie vóór dienst"/>
+        <text name="ads_inspection_preshift" text="Inspectie vóór dienst"/>
         <text name="ads_inspection_point_unchanged" text="Al gecontroleerd, niets veranderd"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Koeling en dynamo"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Filter losschroeven"/>
         <text name="ads_field_filter_install" text="Filter monteren"/>
         <text name="ads_field_filter_remove_first" text="Het filter moet eerst met de filtertang worden gedemonteerd"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Dit filter past niet op dit voertuig"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Dit filter past niet op dit voertuig"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="Het filter is verwijderd en ligt naast je"/>
         <text name="ads_engine_start_missing_filter" text="De motor kan niet starten. Ontbreekt: %s."/>
         <text name="ads_service_point_unavailable" text="Dit onderhoudspunt is niet meer beschikbaar."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Moeilijk starten"/>
         <text name="ads_tutorial_hard_start_message" text="De motor van de %s start moeilijk. Mogelijke oorzaken zijn een lege accu, vorst, of slijtage of uitval van een van de onderdelen van het voertuig. Houd de startknop ingedrukt om de motor te starten. Onthoud: lang starten versnelt de slijtage van de startmotor."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritieke storing"/>
-        <text name="ads_tutorial_critical_failure_message" text="Tja, pech gehad. Je %s kan niet meer op eigen kracht rijden. Als het voertuig goed genoeg onderhoudbaar is, kan een mobiele werkplaats de storing tijdelijk verhelpen zodat je naar een werkplaats kunt rijden voor een volledige reparatie. Anders kun je betalen voor directe berging naar de werkplaats."/>
+        <text name="ads_tutorial_critical_failure_message" text="Tja, pech gehad. Je %s kan niet meer op eigen kracht rijden. Als het voertuig goed genoeg onderhoudbaar is, kan een mobiele werkplaats de storing tijdelijk verhelpen zodat je naar een werkplaats kunt rijden voor een volledige reparatie. Kies «Berging» in het radiale voertuigmenu om het voertuig naar de dealer of een werkplaats van je boerderij te laten brengen."/>
         <text name="ads_tutorial_heavy_lift_title" text="Werktuig te zwaar"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Twee oliesoorten in één machine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s heeft een aparte werkhydrauliek met eigen tank. De transmissie loopt op UTTO-olie, de hydrauliek op hydraulische olie (HVLP 46). Controleer en onderhoud ze apart: elke olie heeft een eigen peil, kwaliteit en filter. Giet HVLP alleen in de hydrauliek en UTTO alleen in de transmissie.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Zelf repareren"/>
         <text name="ads_wrench_overview" text="Overzicht"/>
         <text name="ads_wrench_choose_work" text="Werk kiezen"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-inspectie"/>
+        <text name="ads_wrench_view_report" text="Rapport bekijken"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Deze firmware of instelling is al geïnstalleerd."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Dit werk is niet beschikbaar voor dit voertuig."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Geen elektronische motorregeleenheid: een mechanisch geregelde motor heeft geen software om te herprogrammeren."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transportmodus"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afstelling voor wegtransport en vervoer.&#10;Effectieve overbrenging -8% boven 20 km/u&#10;Topsnelheid +8% (maximaal +5 km/u)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Omkeerbare koelventilator"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vervangt de ventilatoraandrijving door een nieuwe omkeerbare ventilator.&#10;Houd R ingedrukt in de cabine met draaiende motor om stof uit de radiateur en de luchtinlaten te blazen."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vervangt de ventilatoraandrijving door een nieuwe omkeerbare ventilator.&#10;Houd R ingedrukt in de cabine met draaiende motor om stof uit de radiateur en de luchtinlaten te blazen.&#10;Stel het interval voor automatisch uitblazen in via de voertuiginstellingen in het radiale menu."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Persluchtset voor onderhoud"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Perslucht aan boord met reservoir en snelkoppeling.&#10;Sluit het blaaspistool (los verkrijgbaar) aan om radiateur en luchtinlaten ter plekke schoon te blazen."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Antidiefstalsysteem"/>

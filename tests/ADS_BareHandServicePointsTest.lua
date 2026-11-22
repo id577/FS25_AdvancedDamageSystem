@@ -174,8 +174,8 @@ assert(ADS_Config.HUD.SHOW_SERVICE_POINTS == true and hudSaves == 1, "Alt+R stor
 key(Input.KEY_r, true) -- OS key repeat must not toggle twice.
 tick()
 ADS_ServicePointHud.draw()
-assert(automaticIconDraws == 1 and manualIconDraws == 1 and ADS_ServicePointHud.getFocus() == vehicle,
-    "the expanded inspection wheel draws the manual and automatic icons")
+assert(manualIconDraws == 1 and ADS_ServicePointHud.getFocus() == vehicle,
+    "the expanded inspection wheel draws the pre-shift inspection icon")
 assert(events.points.active and events.points.visible and events.points.text == "ads_service_points_hide",
     "looking at a vehicle retains Hide")
 -- Reach must use the displayed point, not the unreachable center of a tall body.
@@ -204,7 +204,7 @@ key(Input.KEY_r, false)
 key(Input.KEY_lalt, false)
 tick()
 ADS_ServicePointHud.draw()
-assert(markerDraws == 1 and automaticIconDraws == 1 and manualIconDraws == 1
+assert(markerDraws == 1 and manualIconDraws == 1
     and ADS_ServicePointHud.getFocus() == nil, "second press hides the inspection HUD")
 assert(events.points.text == "ads_service_points_show", "disabled mode restores Show")
 aimed = false
@@ -226,14 +226,16 @@ key(Input.KEY_lalt, true)
 key(Input.KEY_r, true)
 key(Input.KEY_lalt, false)
 for _ = 1, 12 do tick() end
-assert(inspections == 0, "releasing Alt cannot start a pre-shift inspection")
+assert(menuSounds["ui.radial.select"] == nil, "releasing Alt cannot start a pre-shift inspection")
 key(Input.KEY_r, false)
--- A fresh unmodified R still performs the existing hold action.
+-- A fresh unmodified R starts pre-shift Auto-inspect.
 for _ = 1, 3 do tick() end
 key(Input.KEY_r, true)
 for _ = 1, 8 do tick() end
 key(Input.KEY_r, false)
-assert(inspections == 1, "plain R inspection remains functional")
+assert(menuSounds["ui.radial.select"] == 1, "plain R hold starts pre-shift Auto-inspect")
+ADS_ServicePointHud.clear()
+menuSounds["ui.radial.select"] = nil
 -- Rebinding can replace both parts of the shortcut.
 pointBinding.axisNames = {"KEY_lshift", "KEY_g"}
 local beforeRemap = ADS_ServicePointHud.getHandsEnabled()
@@ -251,18 +253,18 @@ pointBinding.axisNames = {"KEY_g"}
 key(Input.KEY_g, true)
 assert(ADS_ServicePointHud.getHandsEnabled() == beforeRemap, "a single-key binding also toggles")
 key(Input.KEY_g, false)
-assert(inspections == 1, "rebinding does not start inspection")
+assert(menuSounds["ui.radial.select"] == nil, "rebinding does not start inspection")
 -- The hub is not an implicit automatic action; a sector must be selected.
 if not ADS_ServicePointHud.getHandsEnabled() then ADS_ServicePointHud.toggleHands() end
 aimed, aimX, aimY = true, 0.5, 0.5
 tick(); tick(); tick()
 ADS_ServicePointHud.startAction(player)
-assert(inspections == 1, "clicking the hub cannot start an inspection")
+assert(menuSounds["ui.radial.select"] == nil, "clicking the hub cannot start an inspection")
 local opened = menuSounds["ui.radial.open"]
 tick()
 assert(menuSounds["ui.radial.open"] == opened, "an expanded inspection wheel does not replay open")
 assert(menuSounds["ui.radial.select"] == nil, "clicking the neutral hub has no selection sound")
-local wheelLabels = {"ads_inspection_automatic", "ads_inspection_manual", "ads_inspection_call_mobile_service",
+local wheelLabels = {"ads_inspection_preshift", "ads_inspection_call_mobile_service",
     "ads_vs_radial", "ads_parts_button", "ads_service_points_dismantle_parts"}
 local function aimAtChoice(index, count)
     local angle = (index - 1) * 2 * math.pi / count
@@ -276,22 +278,14 @@ for degrees = 0, 359 do
     local expected = wheelLabels[math.floor((degrees + 0.25) / (360 / #wheelLabels) + 0.5) % #wheelLabels + 1]
     assert(choice == expected, "all vehicle actions stay selectable throughout their full angular extent")
 end
--- Automatic stays above; manual follows clockwise in the expanded menu.
+-- Pre-shift inspection stays at the top of the expanded menu and enters manual point mode.
 aimX, aimY = 0.5, 0.5 - 0.092
 tick()
 local target, _, label = ADS_ServicePointHud.getFocus()
-assert(target == vehicle and label == "ads_inspection_automatic", "automatic sector exposes its action")
+assert(target == vehicle and label == "ads_inspection_preshift", "pre-shift sector exposes its action")
 local hovered = menuSounds["ui.radial.hover"]
 tick()
 assert(menuSounds["ui.radial.hover"] == hovered, "a stationary inspection choice sounds only once")
-ADS_ServicePointHud.startAction(player)
-assert(inspections == 2, "automatic sector starts the existing inspection")
-assert(menuSounds["ui.radial.select"] == nil, "a refused automatic start has no success sound")
-assert(menuSounds["ui.radial.denied"] == 1, "a refused automatic start answers with the denied sound")
-aimAtChoice(2, #wheelLabels)
-tick()
-target, _, label = ADS_ServicePointHud.getFocus()
-assert(target == vehicle and label == "ads_inspection_manual", "manual sector exposes its action")
 rendered = {}
 ADS_ServicePointHud.draw()
 local fullWheel = assert(findRendered("servicePointWheel.dds")).height
@@ -324,7 +318,7 @@ projectedFluids = {}
 for _ = 1, 3 do tick() end
 assert(next(projectedFluids) ~= nil, "looking away does not end manual inspection near the vehicle")
 project, aimed = keepProjection, keepAimed
-assert(inspections == 2, "manual mode does not run the automatic inspection")
+assert(inspections == 0, "manual mode does not run the automatic inspection")
 assert(menuSounds["ui.radial.select"] == 1, "entering manual inspection plays one selection sound")
 -- Standalone fluid markers use the same hover sound without a submenu.
 aimX, aimY = 0.8, 0.8
@@ -624,12 +618,11 @@ project = function(x, _, z)
 end
 for _ = 1, 10 do g_time = g_time + 100; ADS_ServicePointHud.update(player, nil, true) end
 local _, _, wheelLabel = ADS_ServicePointHud.getFocus()
-assert(wheelLabel == "ads_inspection_automatic" or wheelLabel == "ads_inspection_manual",
+assert(wheelLabel == "ads_inspection_preshift",
     "after back a wheel option takes focus")
-local selectsBefore, inspectionsBefore = menuSounds["ui.radial.select"], inspections
+local selectsBefore = menuSounds["ui.radial.select"]
 ADS_ServicePointHud.startAction(player)
--- Manual re-enters with a select sound; automatic asks the vehicle (this mock refuses it).
-assert(menuSounds["ui.radial.select"] == selectsBefore + 1 or inspections == inspectionsBefore + 1,
+assert(menuSounds["ui.radial.select"] == selectsBefore + 1,
     "after back a wheel option is clickable")
 project = projectWheel
 ADS_ServicePointHud.clear()
@@ -669,43 +662,20 @@ ADS_ServicePointHud.clear()
 tick(); tick(); tick()
 assert(next(projectedFluids) == nil, "clearing interaction state exits manual mode")
 tick(); tick()
-aimX, aimY = 0.5, 0.5 - 0.092
-tick()
-vehicle.startFieldVisualInspectionProcess = function(self)
-    self.spec_AdvancedDamageSystem.fieldInspection = {isActive = true, elapsedTime = 0, duration = 1000}
-    return true
-end
-local beforeAutomaticSelect = menuSounds["ui.radial.select"]
-ADS_ServicePointHud.startAction(player)
-assert(ADS_PlayerInput.getInspectionProgress(vehicle) == 0, "automatic choice starts a real timed activity")
-assert(menuSounds["ui.radial.select"] == beforeAutomaticSelect + 1, "an accepted automatic start plays one selection sound")
-rendered = {}
-ADS_ServicePointHud.draw()
-local selectedIcon = assert(findRendered("automaticInspection.dds"))
-local startX, startY = selectedIcon.x + selectedIcon.width / 2, selectedIcon.y + selectedIcon.height / 2
-local function renderActiveAt(dt)
-    g_time = g_time + dt
-    ADS_ServicePointHud.update(player, nil, true)
-    rendered = {}
-    ADS_ServicePointHud.draw()
-    local icon = assert(findRendered("automaticInspection.dds"))
-    return icon.x + icon.width / 2, icon.y + icon.height / 2
-end
-local midX, midY = renderActiveAt(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2)
-assert(findRendered("servicePointWheel.dds") ~= nil, "automatic selection keeps the contracting sectors visible")
-assert(math.abs(midY - aimY) < math.abs(startY - aimY), "the selected process icon moves toward the hub")
-local endX, endY = renderActiveAt(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2)
-assert(math.abs(endX - aimX) < 1e-9 and math.abs(endY - aimY) < 1e-9,
-    "the process uses its selected icon centered on the original world marker")
-assert(findRendered("servicePointWheel.dds") == nil and findRendered("tractor_medium.dds") == nil,
-    "the running process replaces the wheel and generic inspection icon")
-assert(findRendered("servicePointProgress.dds") ~= nil, "the process marker carries its progress ring")
-assert(ADS_ServicePointHud.isInspectionTarget(vehicle),
-    "the automatic activity retains the vehicle while the reticle is over its selected sector")
+-- R-hold shortcut starts pre-shift Auto-inspect and opens the report on completion.
+local reportShown = 0
+ADS_InspectionDialog.show = function(v) if v == vehicle then reportShown = reportShown + 1 end end
+ADS_Hud.setHandActivity, ADS_Hud.clearHandActivity = function() end, function() end
+assert(ADS_ServicePointHud.startPreShiftAutoInspect(vehicle, player),
+    "R-hold pre-shift auto-inspect starts cleanly")
 -- The native cab interaction point may be distant or report infinity here.
 vehicle.size = {width = 8, length = 18, height = 5, widthOffset = 1, lengthOffset = -2}
 vehicle.getDistanceToNode = function() return math.huge end
 playerX, playerZ = 1, 8
+vehicle.startFieldVisualInspectionProcess = function(self)
+    self.spec_AdvancedDamageSystem.fieldInspection = {isActive = true, elapsedTime = 0, duration = 1000}
+    return true
+end
 ADS_Consumables.advanceFieldVisualInspection = function(self, dt)
     local inspection = self.spec_AdvancedDamageSystem.fieldInspection
     inspection.elapsedTime = inspection.elapsedTime + dt
@@ -715,6 +685,8 @@ ADS_Consumables.cancelFieldVisualInspection = function(self)
     self.spec_AdvancedDamageSystem.fieldInspection.isActive = false
 end
 ADS_Hud.setFieldInspectionActivity, ADS_Hud.clearFieldInspectionActivity = function() end, function() end
+ADS_ServicePointHud.clear()
+assert(ADS_PlayerInput.startInspection(vehicle), "direct field inspection still starts")
 tick()
 assert(ADS_PlayerInput.getInspectionProgress(vehicle) == 0.1,
     "an inspection continues beside a long combine even outside its cab interaction radius")

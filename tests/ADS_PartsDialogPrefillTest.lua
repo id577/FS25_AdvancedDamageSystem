@@ -89,10 +89,11 @@ print("ADS_PartsDialog: successful reply closes; failed reply preserves menu pas
         function e:setVisible(v) self.visible = v end
         return e
     end
-    local d = setmetatable({deliveryOptions = {{kind = 1}, {kind = 2}}, deliveryIndex = 1},
+    local d = setmetatable({deliveryOptions = {{kind = 1}, {kind = 2}}, deliveryIndex = 1, catalog = {1, 2, 3, 4, 5}},
         {__index = ADS_PartsDialog})
     for _, name in ipairs({"optionsSection", "orderSection", "orderSurface", "orderTitle", "orderDivider",
-        "orderList", "catalogSection", "summarySurface", "totalRow", "unitsRow", "deliveryFeeRow",
+        "orderList", "orderSliderBox", "orderSlider", "catalogSection", "catalogSliderBox",
+        "summarySurface", "totalRow", "unitsRow", "deliveryFeeRow",
         "headerIcon", "titleText", "vehicleNameText", "dialogElement"}) do
         d[name] = element()
     end
@@ -100,12 +101,16 @@ print("ADS_PartsDialog: successful reply closes; failed reply preserves menu pas
     d:layoutSections()
     equal(d.optionsSection.visible, false, "no options without an order")
     equal(d.orderSection.visible, false, "no order block without an order")
+    equal(d.catalogSliderBox.visible, false, "no catalog scrollbar for five or fewer parts")
     equal(d.catalogSection.y, 102, "catalog right above the summary")
     equal(d.dialogElement.h, 102 + 272 + 13 + 54 + 110, "window as high as its content")
+    d.catalog = {1, 2, 3, 4, 5, 6}
     d.orderLines = {1, 2, 3}
     d:layoutSections()
+    equal(d.catalogSliderBox.visible, true, "catalog scrollbar shown above five parts")
     equal(d.orderSection.visible, true, "order block shown")
     equal(d.orderList.h, 3 * 40 + 2 * 4, "order list fits three lines")
+    equal(d.orderSliderBox.visible, false, "no order scrollbar for five or fewer lines")
     equal(d.catalogSection.y, d.orderSection.y + d.orderSection.h + 10, "catalog above the order")
     equal(d.deliveryFeeRow.visible, false, "no fee row for pickup")
     d.deliveryIndex = 2
@@ -114,6 +119,48 @@ print("ADS_PartsDialog: successful reply closes; failed reply preserves menu pas
     equal(d.deliveryFeeRow.visible, true, "fee row with a delivery")
     equal(d.summarySurface.h, 3 * 31 + 8, "summary grows by the fee row")
     equal(d.orderList.h, 5 * 40 + 4 * 4, "at most five rows, then it scrolls")
+    equal(d.orderSliderBox.visible, true, "order scrollbar shown above five lines")
+    equal(d.orderSliderBox.h, d.orderList.h - 8, "order scrollbar stays within list bounds")
     equal(d.headerIcon.y, d.catalogSection.y + 272 + 13, "header above the catalog")
     print("ADS_PartsDialog: dynamic layout passed")
+end)()
+
+-- Purchase confirmation text follows the selected delivery destination.
+;(function()
+    local shownText = nil
+    YesNoDialog = {show = function(_, _, text) shownText = text end}
+    g_i18n = {
+        getText = function(_, key)
+            local map = {
+                ads_parts_title = "Spare parts",
+                ads_parts_confirm = "Shop %d %s",
+                ads_parts_confirm_vehicle = "Vehicle %d %s",
+                ads_parts_confirm_workshop = "Workshop %d %s %s"
+            }
+            return map[key] or key
+        end,
+        formatMoney = function(_, value) return "$" .. tostring(value) end
+    }
+    ADS_PartsShop.quoteOrder = function() return 100, nil, 1 end
+    local d = setmetatable({
+        vehicle = vehicle,
+        catalog = catalog,
+        order = {radiator = {tier = "OEM", count = 1}},
+        deliveryOptions = {
+            {kind = ADS_PartsShop.DELIVERY.STORE},
+            {kind = ADS_PartsShop.DELIVERY.VEHICLE},
+            {kind = ADS_PartsShop.DELIVERY.WORKSHOP, name = "Main Yard"}
+        },
+        deliveryIndex = 1,
+        requestPending = false
+    }, {__index = ADS_PartsDialog})
+    d:onClickBuy()
+    equal(shownText, "Shop 1 $100", "store confirmation names shop")
+    d.deliveryIndex = 2
+    d:onClickBuy()
+    equal(shownText, "Vehicle 1 $100", "vehicle confirmation names vehicle")
+    d.deliveryIndex = 3
+    d:onClickBuy()
+    equal(shownText, "Workshop 1 $100 Main Yard", "workshop confirmation names workshop")
+    print("ADS_PartsDialog: delivery-specific confirmation text passed")
 end)()

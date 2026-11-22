@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Bestellung leeren"/>
         <text name="ads_parts_total" text="Gesamt"/>
         <text name="ads_parts_confirm" text="%d Ersatzteile für %s kaufen? Sie werden zum Shop geliefert."/>
+        <text name="ads_parts_confirm_vehicle" text="%d Ersatzteile für %s kaufen? Sie werden zum Fahrzeug geliefert."/>
+        <text name="ads_parts_confirm_workshop" text="%d Ersatzteile für %s kaufen? Sie werden in die Werkstatt „%s“ geliefert."/>
         <text name="ads_parts_delivered" text="%d Ersatzteile wurden zum Lieferpunkt des Shops geliefert."/>
         <text name="ads_parts_delivery" text="Lieferung"/>
         <text name="ads_parts_delivery_store" text="Abholung im Shop"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="Der Lüfter ist noch nicht bereit, in einer Minute erneut versuchen"/>
         <text name="ads_fan_reversal_clean" text="Der Kühler ist bereits sauber genug"/>
         <text name="ads_fan_reversal_fanBroken" text="Der Kühlerlüfter ist vollständig defekt. Vor dem Ausblasen reparieren."/>
+        <text name="ads_fan_reversal_settings_title" text="Einstellungen des Umkehrlüfters"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Automatisches Ausblasen"/>
+        <text name="ads_fan_reversal_settings_off" text="Deaktiviert"/>
+        <text name="ads_fan_reversal_settings_hint" text="Das Intervall läuft nur bei laufendem Motor."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Kanister aufnehmen / abstellen"/>
         <text name="input_ADS_ITEM_DESTROY" text="Gehaltenen Gegenstand zerstören"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Fast sofort"/>
         <text name="ads_manualDrain_label" text="Flüssigkeiten manuell ablassen"/>
         <text name="ads_manualDrain_tooltip" text="Flüssigkeiten über Ablassschrauben ablassen und gekaufte Fässer nach der Abgabe wiederverwenden. Ausgeschaltet ist der Ablass im Menü verfügbar und der Händler nimmt die gekauften Fässer mit."/>
+        <text name="ads_instantEvacuation_label" text="Sofortige Bergung"/>
+        <text name="ads_instantEvacuation_tooltip" text="Fahrzeuge sofort bringen lassen. Ist die Option aus, dauern neue Bergungen eine Spielstunde und können vor dem Transport storniert werden."/>
         <text name="ads_smokeSettings_title" text="Raucheinstellungen"/>
         <text name="ads_smokeSettings_open" text="Anpassen"/>
         <text name="ads_smokeSettings_tooltip" text="Lebensdauer, Größe und Ausstoßrate des Rauchs einstellen."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="Die vollständige Inspektion hat ein defektes Teil gefunden. Es verschleißt deutlich schneller; ein Wechsel wird empfohlen und ist beim Händler kostenlos, solange das Teil in der Garantie ist."/>
         <text name="ads_ws_warranty_price" text="Garantie"/>
         <text name="ads_ws_evacuation" text="Bergung"/>
-        <text name="ads_ws_evacuation_in_development" text="Diese Funktion befindet sich in der Entwicklung."/>
+        <text name="ads_evacuation_destination" text="Ziel"/>
+        <text name="ads_evacuation_cost" text="Bergungskosten"/>
+        <text name="ads_evacuation_action" text="Bergen"/>
+        <text name="ads_evacuation_noPermission" text="Dein Hof darf dieses Fahrzeug nicht bergen lassen."/>
+        <text name="ads_evacuation_tooFar" text="Stell dich zum Fahrzeug, um die Bergung anzufordern."/>
+        <text name="ads_evacuation_busy" text="Stelle den Motor ab, steige aus und beende laufende Arbeiten."/>
+        <text name="ads_evacuation_attached" text="Kupple zuerst Anbaugeräte ab und entlade gesicherte Ladung."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Dieses Ziel ist nicht verfügbar."/>
+        <text name="ads_evacuation_alreadyThere" text="Das Fahrzeug befindet sich bereits an dieser Werkstatt."/>
+        <text name="ads_evacuation_noSpace" text="Am Ziel ist kein Stellplatz frei."/>
+        <text name="ads_evacuation_priceChanged" text="Der Preis hat sich geändert. Prüfe das neue Angebot."/>
+        <text name="ads_evacuation_insufficientFunds" text="Nicht genügend Geld."/>
+        <text name="ads_evacuation_pending" text="Bergung wird angefordert…"/>
+        <text name="ads_evacuation_complete" text="Das Fahrzeug wurde zum gewählten Ziel gebracht."/>
+        <text name="ads_evacuation_duration" text="Transportzeit"/>
+        <text name="ads_evacuation_instant" text="Sofort"/>
+        <text name="ads_evacuation_delayed" text="In %d Spielstunde"/>
+        <text name="ads_evacuation_modeChanged" text="Die Transportzeit hat sich geändert. Prüfe das neue Angebot."/>
+        <text name="ads_evacuation_scheduled" text="Bergung beauftragt. Über die rote Markierung am Fahrzeug kannst du stornieren und erhältst dein Geld zurück."/>
+        <text name="ads_evacuation_cancel" text="Bergung stornieren"/>
+        <text name="ads_evacuation_cancelled" text="Bergung storniert. Zahlung erstattet."/>
+        <text name="ads_evacuation_noOrder" text="Für dieses Fahrzeug liegt kein Bergungsauftrag vor."/>
+        <text name="ads_evacuation_refunded" text="Bergung abgebrochen. Zahlung erstattet. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="Das Fahrzeug steht diesem Hof nicht mehr zur Verfügung."/>
+        <text name="ads_evacuation_inProgress" text="Dieses Fahrzeug wird geborgen."/>
         <text name="ads_ws_nav_manage" text="WERKSTATT"/>
         <text name="ads_ws_manage_title" text="Werkstattverwaltung"/>
         <text name="ads_spec_state_unknown" text="Unbekannt"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Sichtprüfung vor Schichtbeginn"/>
         <text name="ads_inspection_automatic" text="Automatische Prüfung vor Schichtbeginn"/>
         <text name="ads_inspection_manual" text="Manuelle Prüfung vor Schichtbeginn"/>
+        <text name="ads_inspection_preshift" text="Vorschichtprüfung"/>
         <text name="ads_inspection_point_unchanged" text="Bereits geprüft, keine Veränderung"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Kühlung und Lichtmaschine"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Filter abschrauben"/>
         <text name="ads_field_filter_install" text="Filter montieren"/>
         <text name="ads_field_filter_remove_first" text="Der Filter muss zuerst mit der Filterzange ausgebaut werden"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Dieser Filter passt nicht zu diesem Fahrzeug"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Dieser Filter passt nicht zu diesem Fahrzeug"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="Der Filter wurde ausgebaut und liegt neben dir"/>
         <text name="ads_engine_start_missing_filter" text="Motorstart nicht möglich. Es fehlt: %s."/>
         <text name="ads_service_point_unavailable" text="Dieser Wartungspunkt ist nicht mehr verfügbar."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Schwieriger Start"/>
         <text name="ads_tutorial_hard_start_message" text="Der Motor Ihres %s springt nur schwer an. Mögliche Ursachen sind eine schwache Batterie, Frost oder Verschleiß bzw. Ausfall eines Bauteils des Fahrzeugs. Halten Sie zum Starten die Starttaste gedrückt. Denken Sie daran: Langes Orgeln beschleunigt den Verschleiß des Anlassers."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritischer Ausfall"/>
-        <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Ist das Fahrzeug wartungsfreundlich genug, kann eine mobile Werkstatt den Fehler vorübergehend beheben, sodass Sie zur vollständigen Reparatur in eine Werkstatt fahren können. Andernfalls können Sie die sofortige Bergung des Fahrzeugs in die Werkstatt bezahlen."/>
+        <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Ist das Fahrzeug wartungsfreundlich genug, kann eine mobile Werkstatt den Fehler vorübergehend beheben, sodass Sie zur vollständigen Reparatur in eine Werkstatt fahren können. Über „Bergung“ im Radialmenü können Sie das Fahrzeug gegen Gebühr zum Händler oder zu einer Hofwerkstatt bringen lassen."/>
         <text name="ads_tutorial_heavy_lift_title" text="Anbaugerät zu schwer"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Zwei Öle in einer Maschine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s hat eine separate Arbeitshydraulik mit eigenem Tank. Das Getriebe läuft mit UTTO-Öl, die Hydraulik mit Hydrauliköl (HVLP 46). Prüfe und warte beide getrennt: Jedes Öl hat eigenen Stand, eigene Qualität und eigenen Filter. HVLP nur in die Hydraulik, UTTO nur ins Getriebe füllen.&#10;&#10;Die Kontrolle vor Arbeitsbeginn öffnet sich, wenn du R gedrückt hältst und auf das Fahrzeug schaust."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Selbst reparieren"/>
         <text name="ads_wrench_overview" text="Übersicht"/>
         <text name="ads_wrench_choose_work" text="Arbeit wählen"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-Inspektion"/>
+        <text name="ads_wrench_view_report" text="Bericht ansehen"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Diese Software oder Einstellung ist bereits installiert."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Diese Arbeit ist für dieses Fahrzeug nicht verfügbar."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Kein elektronisches Motorsteuergerät: Ein mechanisch geregelter Motor hat keine Software, die sich umprogrammieren lässt."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transportmodus"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Einstellung für Straßentransport und Zugarbeit.&#10;Effektive Übersetzung -8% über 20 km/h&#10;Höchstgeschwindigkeit +8% (begrenzt auf +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Umkehrlüfter"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Ersetzt den Lüfterantrieb durch einen neuen Umkehrlüfter.&#10;Bei laufendem Motor in der Kabine R halten, um Staub aus dem Kühler und den Lufteinlässen zu blasen."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Ersetzt den Lüfterantrieb durch einen neuen Umkehrlüfter.&#10;Bei laufendem Motor in der Kabine R halten, um Staub aus dem Kühler und den Lufteinlässen zu blasen.&#10;Das Intervall für das automatische Ausblasen lässt sich unter Fahrzeug-Setup im Radialmenü festlegen."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Druckluft-Servicesatz"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Bordeigene Druckluft mit Vorratsbehälter und Schnellkupplung.&#10;Schließe die Ausblaspistole (separat erhältlich) an, um Kühler und Lufteinlässe vor Ort auszublasen."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Diebstahlsicherung"/>

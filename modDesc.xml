@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.12.1.4</version>
+    <version>0.12.1.5</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,18 +12,21 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.12.1.5:
+- Added paid evacuation to the dealer or a farm workshop from the vehicle radial menu. It takes one game hour by default and can be cancelled for a full refund. Gameplay settings offer instant evacuation. Return trips use the current vehicle location, and failed deliveries show the reason.
+- The vehicle radial menu now has a single Pre-Shift Inspection entry; Auto-inspect scans the remaining points in pre-shift and impact wrench inspections and then shows View report, while holding R runs Auto-inspect and opens the report automatically.
+- Set the automatic blow-out interval for reversible fans in the Vehicle setup radial menu.
+- Manual fluid changes after a full drain now count as complete at 85% fill.
+- On CVT and powershift vehicles, the transmission warning lamp now lights yellow from 95 °C and red from 110 °C.
+- Fixed dropped service items falling through the ground, the grease gun reload animation and coolant hose pickup on the mobile service station in multiplayer.
+- Improved zone inspection progress indicators and outdated-data warnings, fixed expanded row details sometimes failing to appear in workshop Overview and maintenance log lists, added spare parts scrollbars, fixed the spare parts order confirmation destination text and excluded push carts from ADS.
+
 Changelog 0.12.1.4:
-- Service drain hoses across self-propelled combines, large harvesters and mowers fill waste containers, pour toward the crosshair with a short forward jet, play fluid sounds and return by R or their pickup point.
-- Extended the pre-shift inspection cache to 15 minutes.
-- External oil and coolant leaks leave growing puddles while vehicles are parked with the engine off. A pressure washer clears stains in about six seconds.
-- Reduced cooling fan volume and muffled the sound in the cab.
-- Corrected lift capacities for base-game combines and forage harvesters so they can raise their matching headers.
-- The battery lamp sounds only for component faults. Repeated voltage dips no longer retrigger the sound.
-- Longer hoses and cables: 8 m on the oil dispenser, drain cart, compressor, mobile charger and a machine's own air line; 12 m on the mobile service station.
-- The pushable workshop carts (65 L drain cart, oil dispenser, compressor and mobile charger) now accelerate smoothly without wheel slip and reach 8 km/h forward and 5 km/h in reverse.
-- Radial menus now use rounded-corner label plaques and show size and quality badges beside parts and consumables; the manual battery inspection card now shows its size, quality and hours since replacement.
-- The Vehicle setup radial submenu includes the service interval and battery terminals. Disconnecting the terminals prevents parked battery drain and shows an in-cab warning. Administrators can also edit the vehicle setup.
-- In impact wrench repair mode, starting a component repair replaces the radial menu with the component's icon and a progress ring, and a red Cancel work button under Back cancels the active order directly.
+- Added built-in service drain hoses to self-propelled combines, large harvesters and mowers for draining used fluids directly into waste containers.
+- Oil and coolant leaks now form puddles under parked vehicles with the engine off. Wash away the stains with a pressure washer.
+- The Vehicle setup radial menu lets you set the service interval and disconnect the battery to prevent drain while parked.
+- The impact wrench shows repair progress for the selected component and lets you cancel the job from the radial menu.
+- Fixed base-game combines and forage harvesters that could not lift their matching headers.
 
 Changelog 0.12.1.3:
 - New DP-18 portable drain pan. Collect up to 18 L of used oil or coolant and pour it directly into a purchased waste drum.
@@ -241,18 +244,21 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.12.1.5:
+- Die kostenpflichtige Bergung zum Händler oder zur Hofwerkstatt ist über das Fahrzeug-Radialmenü verfügbar. Sie dauert standardmäßig eine Spielstunde und kann mit voller Erstattung storniert werden. In den Spieleinstellungen ist auch die sofortige Bergung möglich. Rückfahrten berücksichtigen den aktuellen Standort, und bei fehlgeschlagener Zustellung wird der Grund für die Erstattung angezeigt.
+- Das Fahrzeug-Radialmenü hat jetzt einen einzigen Eintrag „Vorschichtprüfung“; die Auto-Inspektion prüft alle verbleibenden Punkte in Vorschicht- und Schlagschrauber-Inspektionen und zeigt danach „Bericht ansehen“, während Halten von R die Auto-Inspektion startet und den Bericht am Ende automatisch öffnet.
+- Das Intervall für das automatische Ausblasen mit dem Umkehrlüfter lässt sich im Radialmenü unter „Fahrzeug-Setup“ einstellen.
+- Manuelle Flüssigkeitswechsel nach vollständigem Ablassen gelten jetzt ab 85 % Füllstand als abgeschlossen.
+- Bei CVT- und Lastschaltgetrieben leuchtet die Getriebewarnleuchte jetzt ab 95 °C gelb und ab 110 °C rot.
+- Korrigiert wurden das Durchfallen von Wartungszubehör durch den Boden, die Animation beim Kartuschenwechsel an der Fettpresse und das Greifen des Kühlmittelschlauchs an der mobilen Servicestation im Mehrspielermodus.
+- Verbesserte Fortschrittsanzeigen bei Zoneninspektionen und Warnungen für veraltete Daten, behoben, dass aufgeklappte Zeilendetails in der Werkstatt-Übersicht und im Wartungsprotokoll teils leer blieben, Scrollbalken in den Ersatzteillisten, korrigierter Lieferort in der Ersatzteil-Bestellbestätigung und Ausschluss von Schiebekarren aus ADS.
+
 Changelog 0.12.1.4:
-- Service-Ablassschläuche für selbstfahrende Mähdrescher, große Erntemaschinen und Mäher füllen Altflüssigkeitsbehälter, gießen mit einem kurzen Strahl zum Fadenkreuz, spielen Flüssigkeitsgeräusche und lassen sich per R oder am Aufnahmepunkt zurücklegen.
-- Der Cache für die Vorschichtprüfung gilt jetzt 15 Minuten.
-- Bei äußeren Öl- und Kühlmittellecks bilden sich unter Fahrzeugen mit ausgeschaltetem Motor wachsende Pfützen. Ein Hochdruckreiniger entfernt die Flecken in etwa sechs Sekunden.
-- Der Kühlerlüfter ist leiser und in der Kabine stärker gedämpft.
-- Die Hubkraft der Mähdrescher und Feldhäcksler aus dem Basisspiel wurde korrigiert, damit sie ihre passenden Vorsätze anheben können.
-- Die Batteriekontrollleuchte gibt nur bei Bauteildefekten einen Warnton aus. Wiederholte Spannungseinbrüche lösen den Ton nicht erneut aus.
-- Längere Schläuche und Kabel: 8 m an Ölspender, Ablasswagen, Kompressor, mobilem Ladegerät und an der Druckluft der Maschine; 12 m an der mobilen Servicestation.
-- Die schiebbaren Werkstattwagen (65-l-Ablasswagen, Ölspender, Kompressor und mobiles Ladegerät) beschleunigen jetzt flüssig ohne Radschlupf und erreichen 8 km/h vorwärts sowie 5 km/h rückwärts.
-- Radialmenüs nutzen jetzt abgerundete Beschriftungsfelder mit Größen- und Qualitätsplaketten neben Ersatzteilen und Verbrauchsmaterialien; die Batteriekarte der manuellen Prüfung zeigt nun Größe, Qualität und Betriebsstunden seit dem Austausch.
-- Das Radial-Untermenü „Fahrzeug-Setup“ enthält das Wartungsintervall und die Batterieklemmen. Getrennte Klemmen verhindern ein Entladen im Stand und lösen in der Kabine eine Warnung aus. Administratoren können dort auch das Fahrzeug-Setup bearbeiten.
-- Im Reparaturmodus des Schlagschraubers ersetzt nach Auswahl eines Bauteils dessen Symbol mit Fortschrittsring das Radialmenü, und eine rote Schaltfläche unter Zurück bricht den laufenden Auftrag direkt ab.
+- Selbstfahrende Mähdrescher, große Erntemaschinen und Mäher haben jetzt fest verbaute Ablassschläuche, mit denen sich Altflüssigkeiten direkt in Auffangbehälter ablassen lassen.
+- Auslaufendes Öl und Kühlmittel bilden unter abgestellten Fahrzeugen mit ausgeschaltetem Motor Pfützen. Die Flecken lassen sich mit einem Hochdruckreiniger entfernen.
+- Im Radialmenü „Fahrzeug-Setup“ lässt sich das Wartungsintervall einstellen und die Batterie abklemmen, damit sie sich im Stand nicht entlädt.
+- Reparaturen mit dem Schlagschrauber zeigen jetzt den Fortschritt am gewählten Bauteil und lassen sich direkt im Radialmenü abbrechen.
+- Mähdrescher und Feldhäcksler aus dem Basisspiel können ihre passenden Vorsätze wieder anheben.
 
 Changelog 0.12.1.3:
 - Neue tragbare Auffangwanne DP-18. Sie fasst bis zu 18 l Altöl oder gebrauchtes Kühlmittel und lässt sich direkt in ein gekauftes Sammelfass entleeren.
@@ -463,18 +469,21 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.12.1.5:
+- Le remorquage payant vers le concessionnaire ou un atelier de la ferme se commande depuis le menu radial du véhicule. Il prend une heure de jeu par défaut, peut être annulé avec remboursement intégral et peut être rendu immédiat dans les paramètres. Les trajets retour se basent sur la position actuelle et les échecs de livraison indiquent la raison du remboursement.
+- Le menu radial du véhicule regroupe désormais la vérification dans un seul bouton « Inspection avant prise de poste » ; « Auto-inspection » contrôle les points restants puis laisse place à « Voir le rapport », et maintenir R lance l’auto-inspection en ouvrant le rapport automatiquement à la fin.
+- L’intervalle de soufflage automatique des ventilateurs réversibles se règle dans le menu radial de configuration du véhicule.
+- Après une vidange complète, le remplacement manuel du fluide est considéré comme terminé dès 85 % de remplissage.
+- Sur les boîtes CVT et powershift, le témoin de transmission s’allume désormais en jaune à partir de 95 °C et en rouge à partir de 110 °C.
+- Correction des accessoires d’entretien qui traversaient le sol en tombant, de l’animation de changement de cartouche de la pompe à graisse et de la prise du tuyau de liquide de refroidissement sur la station de service mobile en multijoueur.
+- Amélioration de l’affichage des inspections par zone et des avertissements de données obsolètes, correction des détails de lignes dépliées parfois absents dans l’Aperçu de l’atelier et le journal d’entretien, ajout de barres de défilement dans les listes de pièces détachées, correction du lieu de livraison dans la confirmation de commande de pièces et exclusion des chariots à pousser d’ADS.
+
 Changelog 0.12.1.4:
-- Tuyaux de vidange sur les moissonneuses-batteuses, grandes récolteuses et faucheuses automotrices vers les récipients de déchets, avec embout relevé et un court jet vers le viseur, bruit d’écoulement et rangement par R ou au point de prise.
-- Le cache de l’inspection avant la prise de service dure désormais 15 minutes.
-- Les fuites externes d’huile et de liquide de refroidissement forment des flaques qui s’agrandissent sous les véhicules à l’arrêt, moteur coupé. Un nettoyeur haute pression efface les taches en environ six secondes.
-- Le ventilateur de refroidissement est moins bruyant et son bruit est atténué en cabine.
-- Correction de la capacité de levage des moissonneuses-batteuses et des ensileuses du jeu de base pour qu’elles puissent relever leurs têtes de récolte compatibles.
-- Le témoin de batterie émet un signal sonore uniquement en cas de défaillance d’un composant. Les chutes de tension répétées ne relancent plus le signal.
-- Tuyaux et câbles plus longs : 8 m sur le distributeur d'huile, le chariot de vidange, le compresseur, le chargeur mobile et l'air comprimé de la machine ; 12 m sur la station de service mobile.
-- Les chariots d'atelier poussables (chariot de vidange 65 l, distributeur d'huile, compresseur et chargeur mobile) accélèrent désormais sans patinage et atteignent 8 km/h en marche avant et 5 km/h en marche arrière.
-- Les menus radiaux utilisent désormais des étiquettes à coins arrondis avec les badges de taille et de qualité à côté des pièces et consommables ; la fiche d’inspection manuelle de la batterie affiche désormais sa taille, sa qualité et les heures depuis le remplacement.
-- Le sous-menu radial « Configuration du véhicule » regroupe l’intervalle d’entretien et les cosses de batterie. Débrancher les cosses évite la décharge à l’arrêt et affiche un avertissement en cabine. Les administrateurs peuvent aussi modifier la configuration du véhicule.
-- En mode réparation à la clé à chocs, la sélection d’un composant remplace le menu radial par son icône entourée d’une barre de progression, et un bouton rouge sous Retour annule directement l’ordre en cours.
+- Ajout de tuyaux de vidange intégrés aux moissonneuses-batteuses, grandes récolteuses et faucheuses automotrices pour récupérer les fluides usagés directement dans des récipients de collecte.
+- Les fuites d’huile et de liquide de refroidissement forment désormais des flaques sous les véhicules stationnés, moteur coupé. Les taches s’effacent au nettoyeur haute pression.
+- Le menu radial « Configuration du véhicule » permet de régler l’intervalle d’entretien et de débrancher la batterie pour éviter sa décharge à l’arrêt.
+- Les réparations à la clé à chocs affichent désormais la progression pour la pièce sélectionnée et peuvent être annulées directement depuis le menu radial.
+- Les moissonneuses-batteuses et les ensileuses du jeu de base peuvent de nouveau relever leurs têtes de récolte compatibles.
 
 Changelog 0.12.1.3:
 - Nouveau bac de vidange portable DP-18. Il recueille jusqu’à 18 L d’huile ou de liquide de refroidissement usagés et se vide directement dans un fût de récupération acheté.

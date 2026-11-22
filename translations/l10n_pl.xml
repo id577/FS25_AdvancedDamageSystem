@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Wyczyść zamówienie"/>
         <text name="ads_parts_total" text="Razem"/>
         <text name="ads_parts_confirm" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do sklepu."/>
+        <text name="ads_parts_confirm_vehicle" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do pojazdu."/>
+        <text name="ads_parts_confirm_workshop" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do warsztatu „%s”."/>
         <text name="ads_parts_delivered" text="Części (%d szt.) dostarczono do punktu dostaw sklepu."/>
         <text name="ads_parts_delivery" text="Dostawa"/>
         <text name="ads_parts_delivery_store" text="Odbiór w sklepie"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="Wentylator nie jest jeszcze gotowy, spróbuj za minutę"/>
         <text name="ads_fan_reversal_clean" text="Chłodnica jest już wystarczająco czysta"/>
         <text name="ads_fan_reversal_fanBroken" text="Wentylator chłodzenia jest całkowicie uszkodzony. Napraw go przed przedmuchiwaniem."/>
+        <text name="ads_fan_reversal_settings_title" text="Ustawienia wentylatora rewersyjnego"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Automatyczne przedmuchiwanie"/>
+        <text name="ads_fan_reversal_settings_off" text="Wyłączone"/>
+        <text name="ads_fan_reversal_settings_hint" text="Czas jest odliczany tylko przy pracującym silniku."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Podnieś / odłóż kanister"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zniszcz trzymany przedmiot"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Prawie natychmiast"/>
         <text name="ads_manualDrain_label" text="Ręczne spuszczanie płynów"/>
         <text name="ads_manualDrain_tooltip" text="Spuszczaj płyny przez korki i używaj kupionych beczek ponownie po oddaniu. Po wyłączeniu płyny można spuszczać z menu, a dealer zabiera kupione beczki."/>
+        <text name="ads_instantEvacuation_label" text="Natychmiastowe holowanie"/>
+        <text name="ads_instantEvacuation_tooltip" text="Dostarcza pojazdy od razu. Po wyłączeniu holowanie trwa jedną godzinę w grze i można je anulować przed odjazdem."/>
         <text name="ads_smokeSettings_title" text="Ustawienia dymu"/>
         <text name="ads_smokeSettings_open" text="Dostosuj"/>
         <text name="ads_smokeSettings_tooltip" text="Reguluje czas trwania, rozmiar i częstotliwość emisji dymu."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="Peilna inspekcja wykazała wadliwą część. Zużywa się znacznie szybciej; zaleca się wymianę, która jest bezpłatna u dealera, gdy część jest na gwarancji."/>
         <text name="ads_ws_warranty_price" text="Gwarancja"/>
         <text name="ads_ws_evacuation" text="Holowanie"/>
-        <text name="ads_ws_evacuation_in_development" text="Ta funkcja jest w przygotowaniu."/>
+        <text name="ads_evacuation_destination" text="Miejsce docelowe"/>
+        <text name="ads_evacuation_cost" text="Koszt holowania"/>
+        <text name="ads_evacuation_action" text="Odholuj"/>
+        <text name="ads_evacuation_noPermission" text="Twoje gospodarstwo nie ma uprawnień do holowania tego pojazdu."/>
+        <text name="ads_evacuation_tooFar" text="Podejdź do pojazdu, aby zamówić holowanie."/>
+        <text name="ads_evacuation_busy" text="Wyłącz silnik, wysiądź i zakończ trwające prace."/>
+        <text name="ads_evacuation_attached" text="Najpierw odczep osprzęt i rozładuj zabezpieczony ładunek."/>
+        <text name="ads_evacuation_destinationUnavailable" text="To miejsce docelowe jest niedostępne."/>
+        <text name="ads_evacuation_alreadyThere" text="Pojazd już znajduje się przy tym warsztacie."/>
+        <text name="ads_evacuation_noSpace" text="Brak wolnego miejsca u celu."/>
+        <text name="ads_evacuation_priceChanged" text="Cena się zmieniła. Sprawdź nową wycenę."/>
+        <text name="ads_evacuation_insufficientFunds" text="Brak środków."/>
+        <text name="ads_evacuation_pending" text="Zamawianie holowania…"/>
+        <text name="ads_evacuation_complete" text="Pojazd dotarł do wybranego miejsca."/>
+        <text name="ads_evacuation_duration" text="Czas dostawy"/>
+        <text name="ads_evacuation_instant" text="Natychmiast"/>
+        <text name="ads_evacuation_delayed" text="Za %d godz. w grze"/>
+        <text name="ads_evacuation_modeChanged" text="Czas dostawy się zmienił. Sprawdź nową wycenę."/>
+        <text name="ads_evacuation_scheduled" text="Holowanie zamówione. Użyj czerwonego znacznika przy pojeździe, aby anulować i odzyskać pieniądze."/>
+        <text name="ads_evacuation_cancel" text="Anuluj holowanie"/>
+        <text name="ads_evacuation_cancelled" text="Holowanie anulowane. Płatność zwrócona."/>
+        <text name="ads_evacuation_noOrder" text="Dla tego pojazdu nie ma oczekującego holowania."/>
+        <text name="ads_evacuation_refunded" text="Holowanie anulowane. Płatność zwrócona. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="Pojazd nie jest już dostępny dla tego gospodarstwa."/>
+        <text name="ads_evacuation_inProgress" text="Ten pojazd jest w trakcie holowania."/>
         <text name="ads_ws_nav_manage" text="WARSZTAT"/>
         <text name="ads_ws_manage_title" text="Zarządzanie warsztatem"/>
         <text name="ads_spec_state_unknown" text="Nieustalony"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Inspekcja wstępna przed pracą"/>
         <text name="ads_inspection_automatic" text="Automatyczna inspekcja przed pracą"/>
         <text name="ads_inspection_manual" text="Ręczna inspekcja przed pracą"/>
+        <text name="ads_inspection_preshift" text="Przegląd przed zmianą"/>
         <text name="ads_inspection_point_unchanged" text="Już sprawdzono, brak zmian"/>
         <text name="ads_inspection_zone_engine" text="Silnik"/>
         <text name="ads_inspection_zone_engineFront" text="Chłodzenie i alternator"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Odkręć filtr"/>
         <text name="ads_field_filter_install" text="Zamontuj filtr"/>
         <text name="ads_field_filter_remove_first" text="Najpierw należy zdemontować filtr szczypcami do filtrów"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Ten filtr nie pasuje do tego pojazdu"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Ten filtr nie pasuje do tego pojazdu"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="Filtr został wykręcony i leży obok ciebie"/>
         <text name="ads_engine_start_missing_filter" text="Nie można uruchomić silnika. Brakuje części: %s."/>
         <text name="ads_service_point_unavailable" text="Ten punkt obsługi jest już niedostępny."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Trudny rozruch"/>
         <text name="ads_tutorial_hard_start_message" text="Uruchomienie silnika w %s jest utrudnione. Możliwe przyczyny to słaby akumulator, ujemne temperatury albo zużycie lub awaria któregoś podzespołu pojazdu. Aby uruchomić silnik, przytrzymaj przycisk zapłonu. Pamiętaj: długie kręcenie rozrusznikiem przyspiesza jego zużycie."/>
         <text name="ads_tutorial_critical_failure_title" text="Krytyczna awaria"/>
-        <text name="ads_tutorial_critical_failure_message" text="No cóż, to pech. Twój %s nie może już poruszać się o własnych siłach. Jeśli pojazd ma wystarczającą łatwość serwisowania, warsztat mobilny może tymczasowo usunąć usterkę, żebyś dojechał do warsztatu na pełną naprawę. W przeciwnym razie możesz zapłacić za natychmiastowe odholowanie pojazdu do warsztatu."/>
+        <text name="ads_tutorial_critical_failure_message" text="No cóż, to pech. Twój %s nie może już poruszać się o własnych siłach. Jeśli pojazd ma wystarczającą łatwość serwisowania, warsztat mobilny może tymczasowo usunąć usterkę, żebyś dojechał do warsztatu na pełną naprawę. Wybierz „Holowanie” w menu kołowym pojazdu, aby przewieźć go do dilera lub warsztatu gospodarstwa."/>
         <text name="ads_tutorial_heavy_lift_title" text="Zbyt ciężki osprzęt"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dwa oleje w jednej maszynie"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s ma osobną hydraulikę roboczą z własnym zbiornikiem. Skrzynia biegów pracuje na oleju UTTO, hydraulika na oleju hydraulicznym (HVLP 46). Sprawdzaj i serwisuj je osobno: każdy olej ma własny poziom, jakość i filtr. HVLP wlewaj tylko do hydrauliki, a UTTO tylko do skrzyni biegów.&#10;&#10;Przytrzymaj R, patrząc na pojazd, aby otworzyć przegląd przed pracą."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Samodzielnie"/>
         <text name="ads_wrench_overview" text="Przegląd"/>
         <text name="ads_wrench_choose_work" text="Wybierz pracę"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-inspekcja"/>
+        <text name="ads_wrench_view_report" text="Zobacz raport"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ten software lub ustawienie jest już zainstalowane."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ta praca nie jest dostępna dla tego pojazdu."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Brak elektronicznego sterownika silnika: silnika ze sterowaniem mechanicznym nie da się przeprogramować."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Tryb «Transport»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Ustawienie do transportu drogowego i ciągnięcia.&#10;Efektywne przełożenie -8% powyżej 20 km/h&#10;Prędkość maksymalna +8% (maks. +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Wentylator rewersyjny"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Wymienia napęd wentylatora chłodnicy na nowy wentylator rewersyjny.&#10;Przytrzymaj R w kabinie przy pracującym silniku, aby wydmuchać kurz z chłodnicy i wlotów powietrza."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Wymienia napęd wentylatora chłodnicy na nowy wentylator rewersyjny.&#10;Przytrzymaj R w kabinie przy pracującym silniku, aby wydmuchać kurz z chłodnicy i wlotów powietrza.&#10;Ustaw odstęp między automatycznymi przedmuchami w ustawieniach pojazdu w menu kołowym."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Serwisowy zestaw pneumatyczny"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Pokładowe sprężone powietrze ze zbiornikiem i szybkozłączem.&#10;Podłącz pistolet do przedmuchiwania (sprzedawany osobno), aby przedmuchać chłodnicę i wloty powietrza na miejscu."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="System antykradzieżowy"/>

@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Limpar encomenda"/>
         <text name="ads_parts_total" text="Total"/>
         <text name="ads_parts_confirm" text="Comprar %d peças por %s? Serão entregues na loja."/>
+        <text name="ads_parts_confirm_vehicle" text="Comprar %d peças por %s? Serão entregues no veículo."/>
+        <text name="ads_parts_confirm_workshop" text="Comprar %d peças por %s? Serão entregues na oficina &quot;%s&quot;."/>
         <text name="ads_parts_delivered" text="%d peças foram entregues no ponto de entrega da loja."/>
         <text name="ads_parts_delivery" text="Entrega"/>
         <text name="ads_parts_delivery_store" text="Levantamento na loja"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="A ventoinha ainda não está pronta, tente daqui a um minuto"/>
         <text name="ads_fan_reversal_clean" text="O radiador já está suficientemente limpo"/>
         <text name="ads_fan_reversal_fanBroken" text="A ventoinha de arrefecimento está totalmente avariada. Repare-a antes da limpeza."/>
+        <text name="ads_fan_reversal_settings_title" text="Definições da ventoinha reversível"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Limpeza automática"/>
+        <text name="ads_fan_reversal_settings_off" text="Desativado"/>
+        <text name="ads_fan_reversal_settings_hint" text="O intervalo só é contado com o motor ligado."/>
         <text name="ads_throttle_wheel_input" text="RODA DO RATO"/>
         <text name="input_ADS_CANISTER_GRIP" text="Tomar / largar bidão"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destruir objeto na mão"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Quase instantâneo"/>
         <text name="ads_manualDrain_label" text="Drenagem manual de fluidos"/>
         <text name="ads_manualDrain_tooltip" text="Drene pelos bujões e reutilize os tambores comprados após a entrega. Quando desativado, a drenagem está disponível no menu e o concessionário leva os tambores comprados."/>
+        <text name="ads_instantEvacuation_label" text="Reboque imediato"/>
+        <text name="ads_instantEvacuation_tooltip" text="Entrega os veículos imediatamente. Com a opção desativada, o reboque leva uma hora de jogo e pode ser cancelado antes da partida."/>
         <text name="ads_smokeSettings_title" text="Definições de fumo"/>
         <text name="ads_smokeSettings_open" text="Configurar"/>
         <text name="ads_smokeSettings_tooltip" text="Ajusta a duração, o tamanho e a frequência de emissão do fumo."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="A inspeção completa encontrou uma peça defeituosa. Desgasta-se muito mais depressa; recomenda-se a substituição, gratuita no concessionário enquanto a peça estiver em garantia."/>
         <text name="ads_ws_warranty_price" text="Garantia"/>
         <text name="ads_ws_evacuation" text="Reboque"/>
-        <text name="ads_ws_evacuation_in_development" text="Esta funcionalidade está em desenvolvimento."/>
+        <text name="ads_evacuation_destination" text="Destino"/>
+        <text name="ads_evacuation_cost" text="Custo do reboque"/>
+        <text name="ads_evacuation_action" text="Rebocar"/>
+        <text name="ads_evacuation_noPermission" text="A tua quinta não tem autorização para rebocar este veículo."/>
+        <text name="ads_evacuation_tooFar" text="Aproxima-te do veículo para pedir o reboque."/>
+        <text name="ads_evacuation_busy" text="Desliga o motor, sai do veículo e termina os trabalhos em curso."/>
+        <text name="ads_evacuation_attached" text="Desengata primeiro as alfaias e descarrega a carga presa."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Este destino não está disponível."/>
+        <text name="ads_evacuation_alreadyThere" text="O veículo já se encontra nesta oficina."/>
+        <text name="ads_evacuation_noSpace" text="Não há espaço livre no destino."/>
+        <text name="ads_evacuation_priceChanged" text="O preço mudou. Confere o novo orçamento."/>
+        <text name="ads_evacuation_insufficientFunds" text="Dinheiro insuficiente."/>
+        <text name="ads_evacuation_pending" text="A pedir o reboque…"/>
+        <text name="ads_evacuation_complete" text="O veículo chegou ao destino escolhido."/>
+        <text name="ads_evacuation_duration" text="Tempo de entrega"/>
+        <text name="ads_evacuation_instant" text="Imediato"/>
+        <text name="ads_evacuation_delayed" text="Em %d hora de jogo"/>
+        <text name="ads_evacuation_modeChanged" text="O prazo mudou. Confere o novo orçamento."/>
+        <text name="ads_evacuation_scheduled" text="Reboque agendado. Usa o marcador vermelho junto do veículo para cancelar e receber o reembolso."/>
+        <text name="ads_evacuation_cancel" text="Cancelar reboque"/>
+        <text name="ads_evacuation_cancelled" text="Reboque cancelado. Pagamento reembolsado."/>
+        <text name="ads_evacuation_noOrder" text="Não há reboque pendente para este veículo."/>
+        <text name="ads_evacuation_refunded" text="Reboque cancelado. Pagamento reembolsado. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="O veículo já não está disponível para esta quinta."/>
+        <text name="ads_evacuation_inProgress" text="Este veículo está a ser rebocado."/>
         <text name="ads_ws_nav_manage" text="OFICINA"/>
         <text name="ads_ws_manage_title" text="Gestão da oficina"/>
         <text name="ads_spec_state_unknown" text="Desconhecido"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Inspeção visual antes do início do turno"/>
         <text name="ads_inspection_automatic" text="Inspeção automática antes do turno"/>
         <text name="ads_inspection_manual" text="Inspeção manual antes do turno"/>
+        <text name="ads_inspection_preshift" text="Inspeção Pré-Turno"/>
         <text name="ads_inspection_point_unchanged" text="Já verificado, nada mudou"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Arrefecimento e alternador"/>
@@ -1825,7 +1858,7 @@
         <text name="ads_tutorial_hard_start_title" text="Arranque difícil"/>
         <text name="ads_tutorial_hard_start_message" text="Está difícil ligar o motor do %s. As causas possíveis incluem bateria fraca, temperaturas negativas ou o desgaste ou a falha de um componente do veículo. Para ligar o motor, mantenha premido o botão de arranque. Lembre-se: um arranque prolongado acelera o desgaste do motor de arranque."/>
         <text name="ads_tutorial_critical_failure_title" text="Falha crítica"/>
-        <text name="ads_tutorial_critical_failure_message" text="Bem, que azar. O seu %s já não consegue mover-se pelos seus próprios meios. Se o veículo tiver facilidade de manutenção suficiente, uma oficina móvel pode reparar temporariamente a falha para chegar a uma oficina e fazer uma reparação completa. Caso contrário, pode pagar o recupero imediato do veículo para a oficina."/>
+        <text name="ads_tutorial_critical_failure_message" text="Bem, que azar. O seu %s já não consegue mover-se pelos seus próprios meios. Se o veículo tiver facilidade de manutenção suficiente, uma oficina móvel pode reparar temporariamente a falha para chegar a uma oficina e fazer uma reparação completa. No menu radial do veículo, escolhe «Reboque» para o transportar até ao concessionário ou a uma oficina da quinta."/>
         <text name="ads_tutorial_heavy_lift_title" text="Alfaias demasiado pesadas"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dois óleos numa máquina"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s tem hidráulica de trabalho separada com depósito próprio. A transmissão usa óleo UTTO e a hidráulica, óleo hidráulico (HVLP 46). Verifique e faça a manutenção separadamente: cada óleo tem o seu nível, qualidade e filtro. Coloque HVLP só na hidráulica e UTTO só na transmissão.&#10;&#10;Mantenha R premido a olhar para o veículo para abrir a inspeção pré-operação."/>
@@ -2457,6 +2490,8 @@
         <text name="ads_spec_workshop_player" text="Por conta própria"/>
         <text name="ads_wrench_overview" text="Visão geral"/>
         <text name="ads_wrench_choose_work" text="Escolher trabalho"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-inspeção"/>
+        <text name="ads_wrench_view_report" text="Ver relatório"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Este software ou afinação já está instalado."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Este trabalho não está disponível para este veículo."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Sem unidade de controlo eletrónico do motor: um motor de controlo mecânico não tem software para reprogramar."/>
@@ -2605,7 +2640,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Modo «Transporte»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afinação para transporte rodoviário e reboque.&#10;Relação de transmissão efetiva -8% acima de 20 km/h&#10;Velocidade máxima +8% (limitada a +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventoinha reversível"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Substitui o acionamento da ventoinha por uma ventoinha reversível nova.&#10;Mantenha R na cabine com o motor ligado para expelir o pó do radiador e das entradas de ar."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Substitui o acionamento da ventoinha por uma ventoinha reversível nova.&#10;Mantenha R na cabine com o motor ligado para expelir o pó do radiador e das entradas de ar.&#10;Defina o intervalo da limpeza automática na configuração do veículo no menu radial."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Kit de ar de serviço"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Ar comprimido de bordo com reservatório e engate rápido.&#10;Ligue a pistola de sopro (vendida à parte) para limpar o radiador e as entradas de ar no local."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Sistema antirroubo"/>

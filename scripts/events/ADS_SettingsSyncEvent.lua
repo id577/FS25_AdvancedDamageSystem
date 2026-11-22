@@ -65,7 +65,8 @@ local SETTINGS_SCHEMA = {
     { "usedFluidsEnabled", "bool", { "USED_FLUIDS", "ENABLED" } },
     { "ownWorkshopContractorStaff", "bool", { "MAINTENANCE", "OWN_WORKSHOP", "CONTRACTOR_STAFF_ENABLED" } },
     { "manualDrainEnabled", "bool", { "USED_FLUIDS", "MANUAL_DRAIN_ENABLED" } },
-    { "puddleFadeSpeed", "float", { "SERVICE_POINTS", "FIELD_DRAIN", "PUDDLE_FADE_SPEED" } }
+    { "puddleFadeSpeed", "float", { "SERVICE_POINTS", "FIELD_DRAIN", "PUDDLE_FADE_SPEED" } },
+    { "instantEvacuation", "bool", { "MAINTENANCE", "EVACUATION", "INSTANT" } }
 }
 
 local STREAM_WRITERS = {

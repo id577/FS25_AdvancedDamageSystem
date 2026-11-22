@@ -49,6 +49,8 @@ source(modDirectory .. "gui/dialogs/ADS_SellItemDialog.lua")
 source(modDirectory .. "gui/pages/ADS_InGameMenuFrame.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_WorkOrderConfirmationDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
+source(modDirectory .. "gui/dialogs/workshop/ADS_EvacuationDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_RadiatorFanSettingsDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ReplacementHoursDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_SmokeSettingsDialog.lua")
@@ -89,6 +91,7 @@ source(modDirectory .. "scripts/events/ADS_WorkOrderRequestEvent.lua")
 source(modDirectory .. "scripts/events/ADS_WorkOrderCancelEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PlayerWorkEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ServiceIntervalEvent.lua")
+source(modDirectory .. "scripts/events/ADS_EvacuationEvent.lua")
 source(modDirectory .. "scripts/events/ADS_BatteryTerminalsEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ConsumableActionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PartsPurchaseEvent.lua")
@@ -292,15 +295,18 @@ function M.registerSpecializationToVehicles()
         if getIsSupportedVehicleType(vehicleType, vehicle) then
             local isMotorized = false
             local hasNotADS = true
+            local isPushHandTool = false
             for name in pairs(vehicle.specializationsByName) do
                 if name == "motorized" then
                     isMotorized = true
                 elseif name == "AdvancedDamageSystem" then
                     hasNotADS = false
+                elseif string.find(string.lower(name), "pushhandtool", 1, true) ~= nil then
+                    isPushHandTool = true
                 end
             end
 
-            if hasNotADS and isMotorized then
+            if hasNotADS and isMotorized and not isPushHandTool then
                 local specObject = g_specializationManager:getSpecializationObjectByName(specName)
                 if specObject then
                     vehicle.specializationsByName[specName] = specObject
@@ -364,6 +370,8 @@ function M:onStartMission()
     ADS_SellItemDialog.register()
     ADS_WorkOrderConfirmationDialog.register()
     ADS_ServiceIntervalDialog.register()
+    ADS_EvacuationDialog.register()
+    ADS_RadiatorFanSettingsDialog.register()
     ADS_InspectionSetupDialog.register()
     ADS_WorkshopTypeDialog.register()
     ADS_WelcomeDialog.register()
@@ -1047,6 +1055,7 @@ local function updateWorkshopAvailability(dt)
     end
     workshopUpdateElapsed = elapsed
     M:forceWorkshopUpdate()
+    if ADS_Evacuation ~= nil then ADS_Evacuation.processServer() end
 end
 
 -- ==========================================================
@@ -1190,6 +1199,7 @@ end
 
 function M:deleteMap()
     ADS_Canisters.resetFillTypeAvailability()
+    if ADS_Evacuation ~= nil then ADS_Evacuation.reset() end
     ADS_UsedFluids.reset()
     ADS_ServicePointHud.delete()
     ADS_FieldDrain.reset()

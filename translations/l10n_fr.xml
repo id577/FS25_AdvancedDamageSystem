@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Vider la commande"/>
         <text name="ads_parts_total" text="Total"/>
         <text name="ads_parts_confirm" text="Acheter %d pièces pour %s ? Elles seront livrées au magasin."/>
+        <text name="ads_parts_confirm_vehicle" text="Acheter %d pièces pour %s ? Elles seront livrées au véhicule."/>
+        <text name="ads_parts_confirm_workshop" text="Acheter %d pièces pour %s ? Elles seront livrées à l'atelier « %s »."/>
         <text name="ads_parts_delivered" text="%d pièces ont été livrées au point de livraison du magasin."/>
         <text name="ads_parts_delivery" text="Livraison"/>
         <text name="ads_parts_delivery_store" text="Retrait au magasin"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="Le ventilateur n'est pas encore prêt, réessayez dans une minute"/>
         <text name="ads_fan_reversal_clean" text="Le radiateur est déjà assez propre"/>
         <text name="ads_fan_reversal_fanBroken" text="Le ventilateur de refroidissement est en panne complète. Réparez-le avant le nettoyage."/>
+        <text name="ads_fan_reversal_settings_title" text="Réglages du ventilateur réversible"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Soufflage automatique"/>
+        <text name="ads_fan_reversal_settings_off" text="Désactivé"/>
+        <text name="ads_fan_reversal_settings_hint" text="L’intervalle est compté uniquement lorsque le moteur tourne."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Prendre / poser le bidon"/>
         <text name="input_ADS_ITEM_DESTROY" text="Détruire l&apos;objet tenu"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Presque instantané"/>
         <text name="ads_manualDrain_label" text="Vidange manuelle des fluides"/>
         <text name="ads_manualDrain_tooltip" text="Vidange par les bouchons et réutilisation des fûts achetés après la remise. Une fois désactivée, la vidange se fait depuis le menu et le concessionnaire emporte les fûts achetés."/>
+        <text name="ads_instantEvacuation_label" text="Remorquage immédiat"/>
+        <text name="ads_instantEvacuation_tooltip" text="Livre les véhicules immédiatement. Si cette option est désactivée, le remorquage prend une heure de jeu et peut être annulé avant le départ."/>
         <text name="ads_smokeSettings_title" text="Réglages de fumée"/>
         <text name="ads_smokeSettings_open" text="Configurer"/>
         <text name="ads_smokeSettings_tooltip" text="Règle la durée de vie, la taille et la fréquence d’émission de la fumée."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="L&apos;inspection complète a trouvé une pièce défectueuse. Elle s&apos;use beaucoup plus vite ; son remplacement est recommandé et est gratuit chez le concessionnaire tant que la pièce est sous garantie."/>
         <text name="ads_ws_warranty_price" text="Garantie"/>
         <text name="ads_ws_evacuation" text="Remorquage"/>
-        <text name="ads_ws_evacuation_in_development" text="Cette fonctionnalité est en développement."/>
+        <text name="ads_evacuation_destination" text="Destination"/>
+        <text name="ads_evacuation_cost" text="Coût du remorquage"/>
+        <text name="ads_evacuation_action" text="Remorquer"/>
+        <text name="ads_evacuation_noPermission" text="Votre ferme ne peut pas faire remorquer ce véhicule."/>
+        <text name="ads_evacuation_tooFar" text="Approchez-vous du véhicule pour demander le remorquage."/>
+        <text name="ads_evacuation_busy" text="Coupez le moteur, quittez le véhicule et terminez les travaux en cours."/>
+        <text name="ads_evacuation_attached" text="Détachez les outils et déchargez le matériel arrimé."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Cette destination est indisponible."/>
+        <text name="ads_evacuation_alreadyThere" text="Le véhicule est déjà à cet atelier."/>
+        <text name="ads_evacuation_noSpace" text="Il n’y a pas de place libre à destination."/>
+        <text name="ads_evacuation_priceChanged" text="Le prix a changé. Vérifiez le nouveau devis."/>
+        <text name="ads_evacuation_insufficientFunds" text="Fonds insuffisants."/>
+        <text name="ads_evacuation_pending" text="Demande de remorquage en cours…"/>
+        <text name="ads_evacuation_complete" text="Le véhicule est arrivé à la destination choisie."/>
+        <text name="ads_evacuation_duration" text="Délai de livraison"/>
+        <text name="ads_evacuation_instant" text="Immédiat"/>
+        <text name="ads_evacuation_delayed" text="Dans %d heure de jeu"/>
+        <text name="ads_evacuation_modeChanged" text="Le délai a changé. Vérifiez le nouveau devis."/>
+        <text name="ads_evacuation_scheduled" text="Remorquage programmé. Le marqueur rouge près du véhicule permet d’annuler et d’obtenir un remboursement."/>
+        <text name="ads_evacuation_cancel" text="Annuler le remorquage"/>
+        <text name="ads_evacuation_cancelled" text="Remorquage annulé. Paiement remboursé."/>
+        <text name="ads_evacuation_noOrder" text="Aucun remorquage en attente pour ce véhicule."/>
+        <text name="ads_evacuation_refunded" text="Remorquage annulé. Paiement remboursé. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="Le véhicule n’est plus disponible pour cette ferme."/>
+        <text name="ads_evacuation_inProgress" text="Ce véhicule est en cours de remorquage."/>
         <text name="ads_ws_nav_manage" text="ATELIER"/>
         <text name="ads_ws_manage_title" text="Gestion de l&apos;atelier"/>
         <text name="ads_spec_state_unknown" text="Inconnu"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Inspection visuelle avant la prise de poste"/>
         <text name="ads_inspection_automatic" text="Inspection automatique avant la prise de poste"/>
         <text name="ads_inspection_manual" text="Inspection manuelle avant la prise de poste"/>
+        <text name="ads_inspection_preshift" text="Inspection avant prise de poste"/>
         <text name="ads_inspection_point_unchanged" text="Déjà vérifié, rien n’a changé"/>
         <text name="ads_inspection_zone_engine" text="Moteur"/>
         <text name="ads_inspection_zone_engineFront" text="Refroidissement et alternateur"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Dévisser le filtre"/>
         <text name="ads_field_filter_install" text="Installer le filtre"/>
         <text name="ads_field_filter_remove_first" text="Le filtre doit d’abord être démonté avec la pince à filtre"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Ce filtre ne convient pas à ce véhicule"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Ce filtre ne convient pas à ce véhicule"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="Le filtre a été retiré et se trouve à côté de vous"/>
         <text name="ads_engine_start_missing_filter" text="Impossible de démarrer le moteur. Pièce manquante : %s."/>
         <text name="ads_service_point_unavailable" text="Ce point d’entretien n’est plus disponible."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Démarrage difficile"/>
         <text name="ads_tutorial_hard_start_message" text="Le démarrage du moteur sur le %s est difficile. Les causes possibles incluent une batterie faible, des températures négatives ou l'usure ou la défaillance d'un composant du véhicule. Pour démarrer le moteur, maintenez le bouton de démarrage enfoncé. Rappel : un long démarrage accélère l'usure du démarreur."/>
         <text name="ads_tutorial_critical_failure_title" text="Panne critique"/>
-        <text name="ads_tutorial_critical_failure_message" text="Eh bien, pas de chance. Votre %s est complètement immobilisé et ne peut plus se déplacer par ses propres moyens. Si le véhicule est suffisamment maintenable, un atelier mobile peut réparer temporairement la panne afin que vous puissiez rejoindre un atelier pour une réparation complète. Sinon, vous pouvez payer le dépannage immédiat du véhicule jusqu'à l'atelier."/>
+        <text name="ads_tutorial_critical_failure_message" text="Eh bien, pas de chance. Votre %s est complètement immobilisé et ne peut plus se déplacer par ses propres moyens. Si le véhicule est suffisamment maintenable, un atelier mobile peut réparer temporairement la panne afin que vous puissiez rejoindre un atelier pour une réparation complète. Dans le menu radial du véhicule, choisissez « Remorquage » pour le faire transporter au concessionnaire ou à un atelier de la ferme."/>
         <text name="ads_tutorial_heavy_lift_title" text="Outil trop lourd"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Deux huiles dans une machine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s possède une hydraulique de travail séparée avec son propre réservoir. La transmission fonctionne à l&apos;huile UTTO, l&apos;hydraulique à l&apos;huile hydraulique (HVLP 46). Contrôlez et entretenez-les séparément : chaque huile a son niveau, sa qualité et son filtre. Versez la HVLP uniquement dans l&apos;hydraulique et l&apos;UTTO uniquement dans la transmission.&#10;&#10;Maintenez R en regardant le véhicule pour ouvrir l&apos;inspection avant travail."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Soi-même"/>
         <text name="ads_wrench_overview" text="Aperçu"/>
         <text name="ads_wrench_choose_work" text="Choisir l&apos;intervention"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-inspection"/>
+        <text name="ads_wrench_view_report" text="Voir le rapport"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ce logiciel ou réglage est déjà installé."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ce travail n'est pas disponible pour ce véhicule."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Pas de calculateur moteur électronique : un moteur à gestion mécanique n'a aucun logiciel à reprogrammer."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Mode «Transport»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Réglage pour le transport routier et le remorquage.&#10;Rapport de transmission effectif -8% au-delà de 20 km/h&#10;Vitesse maximale +8% (plafonnée à +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventilateur réversible"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Remplace l'entraînement du ventilateur par un ventilateur réversible neuf.&#10;Maintenez R dans la cabine, moteur en marche, pour chasser la poussière du radiateur et des prises d'air."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Remplace l'entraînement du ventilateur par un ventilateur réversible neuf.&#10;Maintenez R dans la cabine, moteur en marche, pour chasser la poussière du radiateur et des prises d'air.&#10;Réglez l’intervalle de soufflage automatique dans la configuration du véhicule du menu radial."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Kit d’air de service"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Air comprimé embarqué avec réservoir et raccord rapide.&#10;Branchez la soufflette (vendue séparément) pour souffler le radiateur et les entrées d’air sur place."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Système antivol"/>

@@ -883,6 +883,8 @@ local function adsOnInputFieldInspection(inputComponent, actionName, inputValue,
 
         if adsSelfRepairWrench ~= nil then
             adsTriggerSelfRepair(adsInspectionHoldVehicle)
+        elseif ADS_ServicePointHud ~= nil and ADS_ServicePointHud.startPreShiftAutoInspect ~= nil then
+            ADS_ServicePointHud.startPreShiftAutoInspect(adsInspectionHoldVehicle, inputComponent.player)
         else
             M.startInspection(adsInspectionHoldVehicle)
         end

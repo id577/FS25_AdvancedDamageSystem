@@ -5547,6 +5547,9 @@ local function buildConfirmedData(vehicle, logEntries)
         local freshness = resolveFreshness(report.latestPerformanceInspection.source)
         report.latestPerformanceInspection.elapsedHours = freshness.elapsedHours
         report.latestPerformanceInspection.stale = freshness.stale == true
+        if report.latestInspection == nil or not freshness.stale then
+            report.inspectionStale = freshness.stale == true
+        end
     end
 
     -- Compatibility view for existing consumers.

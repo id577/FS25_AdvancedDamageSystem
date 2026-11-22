@@ -318,12 +318,12 @@ local replacementPour = {pourVehicle = replacementVehicle, pourConsumableKey = "
 pourLiters(replacementPour, supply(100, 10), 4)
 near(replacementOil.lastReplacementOperatingHours, 50, "partial fresh fill keeps old replacement time")
 equal(replacementPour.pourLogEntry.isCompleted, false, "partial replacement is recorded as unfinished")
-pourLiters(replacementPour, supply(100, 10), 6)
-equal(replacementOil.manualReplacementPending, false, "full fresh fill finishes replacement")
+pourLiters(replacementPour, supply(100, 10), 4.5)
+equal(replacementOil.manualReplacementPending, false, "fresh fill reaching 85% finishes replacement")
 near(replacementOil.lastReplacementOperatingHours, 150, "replacement counter uses real hours")
 equal(replacementPour.pourLogEntry.procedureType, types.REPLACE_FLUID, "oil change appears in history")
 equal(replacementPour.pourLogEntry.isCompleted, true, "oil change becomes completed")
-near(replacementPour.pourLogEntry.liters, 10, "several canisters form one fluid work")
+near(replacementPour.pourLogEntry.liters, 8.5, "several canisters form one fluid work")
 local clientVehicle = vehicle()
 clientVehicle.isServer = false
 equal(M.recordManualService(clientVehicle, types.TOP_UP_FLUID, "motorOil", "PREMIUM", 10, 1), nil,

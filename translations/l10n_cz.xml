@@ -193,6 +193,8 @@
         <text name="ads_parts_clear" text="Vyprázdnit objednávku"/>
         <text name="ads_parts_total" text="Celkem"/>
         <text name="ads_parts_confirm" text="Koupit díly (%d ks) za %s? Budou doručeny do obchodu."/>
+        <text name="ads_parts_confirm_vehicle" text="Koupit díly (%d ks) za %s? Budou doručeny k vozidlu."/>
+        <text name="ads_parts_confirm_workshop" text="Koupit díly (%d ks) za %s? Budou doručeny do dílny „%s“."/>
         <text name="ads_parts_delivered" text="Díly (%d ks) byly doručeny na výdejní místo obchodu."/>
         <text name="ads_parts_delivery" text="Doručení"/>
         <text name="ads_parts_delivery_store" text="Osobní odběr v obchodě"/>
@@ -239,6 +241,10 @@
         <text name="ads_fan_reversal_coolingDown" text="Ventilátor ještě není připraven, zkuste to za minutu"/>
         <text name="ads_fan_reversal_clean" text="Chladič je už dostatečně čistý"/>
         <text name="ads_fan_reversal_fanBroken" text="Ventilátor chlazení je zcela porouchaný. Před profukem jej opravte."/>
+        <text name="ads_fan_reversal_settings_title" text="Nastavení reverzního ventilátoru"/>
+        <text name="ads_fan_reversal_settings_automatic" text="Automatické vyfukování"/>
+        <text name="ads_fan_reversal_settings_off" text="Vypnuto"/>
+        <text name="ads_fan_reversal_settings_hint" text="Interval se počítá pouze při běžícím motoru."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Vzít / položit kanystr"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zničit držený předmět"/>
@@ -326,6 +332,8 @@
         <text name="ads_puddleFadeSpeed_instant" text="Téměř okamžitě"/>
         <text name="ads_manualDrain_label" text="Ruční vypouštění kapalin"/>
         <text name="ads_manualDrain_tooltip" text="Vypouštějte přes zátky a po odevzdání znovu použijte koupené sudy. Po vypnutí lze vypouštět v nabídce a prodejce si koupené sudy odveze."/>
+        <text name="ads_instantEvacuation_label" text="Okamžitý odtah"/>
+        <text name="ads_instantEvacuation_tooltip" text="Doručí vozidla ihned. Po vypnutí trvá nový odtah jednu herní hodinu a do odjezdu jej lze zrušit."/>
         <text name="ads_smokeSettings_title" text="Nastavení kouře"/>
         <text name="ads_smokeSettings_open" text="Nastavit"/>
         <text name="ads_smokeSettings_tooltip" text="Nastavuje životnost, velikost a četnost vypouštění kouře."/>
@@ -499,7 +507,31 @@
         <text name="ads_ws_component_description_defect" text="Úplná prohlídka odhalila vadný díl. Opotřebovává se mnohem rychleji; doporučuje se výměna, která je u prodejce zdarma, dokud je díl v záruce."/>
         <text name="ads_ws_warranty_price" text="Záruka"/>
         <text name="ads_ws_evacuation" text="Odtah"/>
-        <text name="ads_ws_evacuation_in_development" text="Tato funkce je ve vývoji."/>
+        <text name="ads_evacuation_destination" text="Cíl"/>
+        <text name="ads_evacuation_cost" text="Cena odtahu"/>
+        <text name="ads_evacuation_action" text="Odtáhnout"/>
+        <text name="ads_evacuation_noPermission" text="Vaše farma nemá oprávnění odtáhnout toto vozidlo."/>
+        <text name="ads_evacuation_tooFar" text="Pro objednání odtahu se postavte k vozidlu."/>
+        <text name="ads_evacuation_busy" text="Vypněte motor, vystupte a dokončete probíhající práce."/>
+        <text name="ads_evacuation_attached" text="Nejdříve odpojte nářadí a vyložte připevněný náklad."/>
+        <text name="ads_evacuation_destinationUnavailable" text="Tento cíl není dostupný."/>
+        <text name="ads_evacuation_alreadyThere" text="Vozidlo už je v této dílně."/>
+        <text name="ads_evacuation_noSpace" text="V cíli není volné místo."/>
+        <text name="ads_evacuation_priceChanged" text="Cena se změnila. Zkontrolujte novou nabídku."/>
+        <text name="ads_evacuation_insufficientFunds" text="Nedostatek peněz."/>
+        <text name="ads_evacuation_pending" text="Objednává se odtah…"/>
+        <text name="ads_evacuation_complete" text="Vozidlo dorazilo na vybrané místo."/>
+        <text name="ads_evacuation_duration" text="Doba přepravy"/>
+        <text name="ads_evacuation_instant" text="Ihned"/>
+        <text name="ads_evacuation_delayed" text="Za %d herní hodinu"/>
+        <text name="ads_evacuation_modeChanged" text="Doba odtahu se změnila. Zkontrolujte novou nabídku."/>
+        <text name="ads_evacuation_scheduled" text="Odtah je objednán. U červené značky u vozidla jej můžete zrušit a dostat peníze zpět."/>
+        <text name="ads_evacuation_cancel" text="Zrušit odtah"/>
+        <text name="ads_evacuation_cancelled" text="Odtah zrušen. Platba vrácena."/>
+        <text name="ads_evacuation_noOrder" text="Pro toto vozidlo není objednaný odtah."/>
+        <text name="ads_evacuation_refunded" text="Odtah zrušen. Platba vrácena. %s"/>
+        <text name="ads_evacuation_vehicleUnavailable" text="Vozidlo už není pro tuto farmu dostupné."/>
+        <text name="ads_evacuation_inProgress" text="Toto vozidlo čeká na odtah."/>
         <text name="ads_ws_nav_manage" text="DÍLNA"/>
         <text name="ads_ws_manage_title" text="Správa dílny"/>
         <text name="ads_spec_state_unknown" text="Neznámý"/>
@@ -1380,6 +1412,7 @@
         <text name="ads_inspection_dialog_title" text="Vizuální prohlídka před směnou"/>
         <text name="ads_inspection_automatic" text="Automatická prohlídka před směnou"/>
         <text name="ads_inspection_manual" text="Ruční prohlídka před směnou"/>
+        <text name="ads_inspection_preshift" text="Předsměnová kontrola"/>
         <text name="ads_inspection_point_unchanged" text="Již zkontrolováno, beze změny"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Chlazení a alternátor"/>
@@ -1725,7 +1758,9 @@
         <text name="ads_field_filter_remove" text="Odšroubovat filtr"/>
         <text name="ads_field_filter_install" text="Namontovat filtr"/>
         <text name="ads_field_filter_remove_first" text="Nejprve demontujte filtr kleštěmi na filtry"/>
-        <text name="ads_field_filter_wrong_vehicle" text="Tento filtr se nehodí pro tento stroj"/>
+        <text name="ads_field_filter_wrong_vehicle" text="Tento filtr se nehodí pro tento stroj"/>
+
+
         <text name="ads_field_filter_removed_nearby" text="Filtr byl vyšroubován a leží vedle vás"/>
         <text name="ads_engine_start_missing_filter" text="Motor nelze nastartovat. Chybí %s."/>
         <text name="ads_service_point_unavailable" text="Toto servisní místo již není dostupné."/>
@@ -1824,7 +1859,7 @@
         <text name="ads_tutorial_hard_start_title" text="Těžký start"/>
         <text name="ads_tutorial_hard_start_message" text="Startování motoru u %s je obtížné. Možné příčiny: slabá baterie, mrazivé teploty nebo opotřebení či porucha některého dílu vozidla. Pro nastartování držte tlačítko zapalování. Pamatujte: dlouhé startování zrychluje opotřebení startéru."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritické selhání"/>
-        <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Pokud je vozidlo dostatečně udržovatelné, mobilní dílna může závadu dočasně opravit, abyste dojeli do dílny na kompletní opravu. Jinak můžete zaplatit okamžité odtažení vozidla do dílny."/>
+        <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Pokud je vozidlo dostatečně udržovatelné, mobilní dílna může závadu dočasně opravit, abyste dojeli do dílny na kompletní opravu. V radiálním menu vozidla můžete zvolit „Odtah“ a nechat vozidlo odvézt k prodejci nebo do dílny farmy."/>
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dva oleje v jednom stroji"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s má samostatnou pracovní hydrauliku s vlastní nádrží. Převodovka pracuje s olejem UTTO, hydraulika s hydraulickým olejem (HVLP 46). Kontrolujte a servisujte je zvlášť: každý olej má vlastní hladinu, kvalitu a filtr. HVLP lijte jen do hydrauliky a UTTO jen do převodovky.&#10;&#10;Kontrolu před prací otevřete podržením R při pohledu na stroj."/>
@@ -2456,6 +2491,8 @@
         <text name="ads_spec_workshop_player" text="Svépomocí"/>
         <text name="ads_wrench_overview" text="Přehled"/>
         <text name="ads_wrench_choose_work" text="Vybrat práci"/>
+        <text name="ads_wrench_auto_inspect" text="Auto-inspekce"/>
+        <text name="ads_wrench_view_report" text="Zobrazit zprávu"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tento software nebo nastavení je již nainstalováno."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tato práce není pro toto vozidlo dostupná."/>
         <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Chybí elektronická řídicí jednotka motoru: motor s mechanickým řízením nelze přeprogramovat."/>
@@ -2604,7 +2641,7 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Režim «Přeprava»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Nastavení pro silniční dopravu a tahání.&#10;Efektivní převod -8% nad 20 km/h&#10;Maximální rychlost +8% (max. +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Reverzní ventilátor"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Nahradí pohon chladicího ventilátoru novým reverzním.&#10;Podržte R v kabině při běžícím motoru a vyfoukejte prach z chladiče a přívodů vzduchu."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Nahradí pohon chladicího ventilátoru novým reverzním.&#10;Podržte R v kabině při běžícím motoru a vyfoukejte prach z chladiče a přívodů vzduchu.&#10;Interval automatického vyfukování nastavíte v nastavení stroje v kruhové nabídce."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Servisní vzduchová sada"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Palubní stlačený vzduch se vzdušníkem a rychlospojkou.&#10;Připojte ofukovací pistoli (prodává se zvlášť) a vyfoukejte chladič a sání vzduchu přímo na místě."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Systém proti krádeži"/>

@@ -50,7 +50,6 @@ local function update(v, dt, options) M.updateRadiatorFanReversal(v, dt, options
 near(config.DURATION, 9500, "blade adjustment precedes the eight-second fan cycle")
 near(config.COOLDOWN, 0, "cycles have no cooldown by default")
 near(config.HOLD_DURATION, 1000, "one-second hold starts a cycle")
-equal(config.AUTOMATIC_INTERVAL, nil, "no automatic mode")
 for _, example in ipairs({{1, 0.36}, {0.60, 0.28}, {0.30, 0.22}}) do
     local v = vehicle(example[1])
     local state = start(v)
@@ -304,6 +303,113 @@ for _, elapsed in ipairs({1499, 1500, 1501, 2499, 2500, 2501, 3499, 3500, 3501, 
         "intake flow integration is independent of step at " .. elapsed)
 end
 
+-- The automatic schedule counts running time and uses the same cleaning cycle.
+local automatic = vehicle(1)
+local autoSpec = automatic.spec_AdvancedDamageSystem
+local interval = 5 * 60000
+equal(autoSpec.radiatorFanAutoIntervalMinutes, 0, "automatic blow-out is off by default")
+M.updateRadiatorFanAutoCycle(automatic, interval)
+equal(autoSpec.radiatorFanReversal, nil, "default does not start a cycle")
+for _, invalid in ipairs({-5, 3, 5.5, 65}) do
+    equal(M.setRadiatorFanAutoInterval(automatic, invalid), false, "unsupported choice is refused")
+end
+automatic.installed = false
+equal(M.setRadiatorFanAutoInterval(automatic, 5), false, "settings require an installed fan")
+automatic.installed, automatic.running = true, false
+assert(M.setRadiatorFanAutoInterval(automatic, 5), "settings can be changed with the engine off")
+equal(automatic.dirtyCalls, 1, "interval change is synchronized")
+M.updateRadiatorFanAutoCycle(automatic, interval)
+equal(autoSpec.radiatorFanReversal, nil, "parked time cannot trigger a cycle")
+automatic.running = true
+M.updateRadiatorFanAutoCycle(automatic, interval - 1)
+equal(autoSpec.radiatorFanReversal, nil, "cycle waits for the full interval")
+automatic.servicing = true
+M.updateRadiatorFanAutoCycle(automatic, interval)
+equal(autoSpec.radiatorFanReversal, nil, "servicing pauses the schedule")
+automatic.servicing = false
+M.updateRadiatorFanAutoCycle(automatic, 1)
+equal(autoSpec.radiatorFanReversal.active, true, "automatic cycle starts at the interval")
+update(automatic, config.DURATION)
+near(autoSpec.radiatorClogging, 0.36, "automatic cycle uses the standard cleaning balance")
+M.updateRadiatorFanAutoCycle(automatic, interval - 1)
+equal(autoSpec.radiatorFanReversal.active, false, "automatic cycle waits between starts")
+M.updateRadiatorFanAutoCycle(automatic, 1)
+equal(autoSpec.radiatorFanReversal.active, true, "automatic cycle repeats")
+update(automatic, config.DURATION)
+assert(M.setRadiatorFanAutoInterval(automatic, 0))
+M.updateRadiatorFanAutoCycle(automatic, interval)
+equal(autoSpec.radiatorFanReversal.active, false, "turning off prevents further starts")
+
+-- Persistence and both network sync paths retain the selected interval.
+assert(M.setRadiatorFanAutoInterval(automatic, 60))
+local stored = {}
+local xml = {
+    setValue = function(_, key, value) stored[key] = value end,
+    getValue = function(_, key, default) if stored[key] ~= nil then return stored[key] end return default end
+}
+local restored = vehicle(0)
+local restoredSpec = restored.spec_AdvancedDamageSystem
+M.saveState(automatic, xml, "vehicle.ads")
+M.loadState(restored, xml, "vehicle.ads")
+equal(restoredSpec.radiatorFanAutoIntervalMinutes, 60, "save/load retains the interval")
+stored["vehicle.ads#radiatorFanAutoIntervalMinutes"] = nil
+M.loadState(restored, xml, "vehicle.ads")
+equal(restoredSpec.radiatorFanAutoIntervalMinutes, 0, "legacy save defaults to off")
+
+local function writer(kind)
+    return function(stream, value)
+        stream[#stream + 1] = {kind, value}
+        return value
+    end
+end
+local function reader(kind)
+    return function(stream)
+        stream.cursor = (stream.cursor or 0) + 1
+        local entry = stream[stream.cursor]
+        equal(entry[1], kind, "stream field type")
+        return entry[2]
+    end
+end
+streamWriteFloat32, streamReadFloat32 = writer("float"), reader("float")
+streamWriteUInt8, streamReadUInt8 = writer("byte"), reader("byte")
+streamWriteBool, streamReadBool = writer("bool"), reader("bool")
+bitAND = function(mask, flag) return mask == flag and flag or 0 end
+restored.isServer = false
+local initialStream = {}
+M.writeStream(automatic, initialStream)
+M.readStream(restored, initialStream)
+equal(restoredSpec.radiatorFanAutoIntervalMinutes, 60, "joining client receives the interval")
+assert(M.setRadiatorFanAutoInterval(automatic, 15))
+local updateStream = {}
+M.writeUpdateStream(automatic, updateStream, autoSpec.adsDirtyFlag_consumables)
+M.readUpdateStream(restored, updateStream)
+equal(restoredSpec.radiatorFanAutoIntervalMinutes, 15, "connected client receives the updated interval")
+M.updateRadiatorFanAutoCycle(restored, interval * 3)
+equal(restoredSpec.radiatorFanReversal, nil, "client does not run a second cycle")
+
+-- Only a valid request from the owning farm can change the server's interval.
+Class = function(event) return {__index = event} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+InitEventClass = function() end
+NetworkUtil = {writeNodeObject = writer("vehicle"), readNodeObject = reader("vehicle")}
+g_currentMission = {userManager = {getUserIdByConnection = function(_, connection) return connection.farmId end}}
+g_farmManager = {getFarmByUserId = function(_, farmId) return {farmId = farmId} end}
+automatic.getOwnerFarmId = function() return 1 end
+automatic.getIsSynchronized = function() return true end
+dofile("scripts/events/ADS_RadiatorFanReversalEvent.lua")
+local settingsEvent = ADS_RadiatorFanSettingsEvent
+local function request(farmId, minutes, fromServer)
+    local stream = {}
+    settingsEvent.new(automatic, minutes):writeStream(stream)
+    settingsEvent.emptyNew():readStream(stream, {farmId = farmId, getIsServer = function() return fromServer end})
+end
+request(2, 10, false)
+request(1, 8, false)
+request(1, 10, true)
+equal(autoSpec.radiatorFanAutoIntervalMinutes, 15, "unpermitted requests leave the interval unchanged")
+request(1, 10, false)
+equal(autoSpec.radiatorFanAutoIntervalMinutes, 10, "owner's valid request changes the server interval")
+
 -- Exercise the real local console entry point; remote routing is tested separately.
 g_currentMission = {getIsServer = function() return true end}
 g_localPlayer = {getCurrentVehicle = function() return v end}
@@ -320,7 +426,7 @@ v.installed = true
 commands:reverseFan("status")
 equal(v.spec_AdvancedDamageSystem.radiatorFanReversal, nil, "status does not start a cycle")
 commands:reverseFan("auto")
-equal(v.spec_AdvancedDamageSystem.radiatorFanReversal, nil, "automatic mode no longer exists")
+equal(v.spec_AdvancedDamageSystem.radiatorFanReversal, nil, "console auto argument does not start a cycle")
 commands:reverseFan()
 equal(v.spec_AdvancedDamageSystem.radiatorFanReversal.active, true, "default command starts a cycle")
 commands:reverseFan("stop")

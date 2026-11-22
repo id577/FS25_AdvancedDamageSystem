@@ -1781,6 +1781,7 @@ end
 function M.canInspect(vehicle, player)
     if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
         or vehicle:getIsADSExcluded() then return false end
+    if ADS_Evacuation ~= nil and ADS_Evacuation.getPending(vehicle) ~= nil then return false end
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return true end
     local access = g_currentMission ~= nil and g_currentMission.accessHandler or nil
     return access == nil

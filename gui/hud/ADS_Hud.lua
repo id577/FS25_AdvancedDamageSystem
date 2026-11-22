@@ -2576,16 +2576,31 @@ function ADS_Hud:drawDashboard()
             end
 
             local vehicleHasCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
+            local hasTransmissionTemp = ADS_VehicleProfile.getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL
             local isNotHeated =
-            (spec.engineTemperature < ADS_Config.FACTORS.COLD_ENGINE.TEMPERATURE_THRESHOLD) or
-            (vehicleHasCVT and not AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.FACTORS.COLD_TRANSMISSION.TEMPERATURE_THRESHOLD) or
-            (vehicleHasCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
+                (spec.engineTemperature < ADS_Config.FACTORS.COLD_ENGINE.TEMPERATURE_THRESHOLD) or
+                (vehicleHasCVT and not AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.FACTORS.COLD_TRANSMISSION.TEMPERATURE_THRESHOLD) or
+                (vehicleHasCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
 
-            if hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and isNotHeated then targetColor = colors.COOL
-            elseif hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and spec.engineTemperature > 99 and spec.engineTemperature < 110 then targetColor = colors.WARNING
-            elseif hudIndicatorId == self.indicators.coolant.name and spec.engineTemperature > 110 then targetColor = colors.CRITICAL end
-            if vehicleHasCVT and hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and spec.transmissionTemperature > 99 and spec.transmissionTemperature < 110 then targetColor = colors.WARNING
-            elseif vehicleHasCVT and hudIndicatorId == self.indicators.coolant.name and spec.transmissionTemperature > 110 then targetColor = colors.CRITICAL end
+            if hudIndicatorId == self.indicators.coolant.name then
+                if spec.engineTemperature >= 110 then
+                    targetColor = colors.CRITICAL
+                elseif targetColor == colors.DEFAULT and spec.engineTemperature > 99 then
+                    targetColor = colors.WARNING
+                elseif targetColor == colors.DEFAULT and isNotHeated then
+                    targetColor = colors.COOL
+                end
+            elseif hudIndicatorId == self.indicators.transmission.name and hasTransmissionTemp then
+                local transTemp = tonumber(spec.transmissionTemperature)
+                local warnTemp = ADS_Config.FACTORS.TRANSMISSION_OVERHEAT.TEMPERATURE_THRESHOLD or 95
+                if transTemp ~= nil then
+                    if transTemp >= 110 then
+                        targetColor = colors.CRITICAL
+                    elseif targetColor == colors.DEFAULT and transTemp >= warnTemp then
+                        targetColor = colors.WARNING
+                    end
+                end
+            end
 
             if hudIndicatorId == self.indicators.service.name and isServiceOverdue then
                 targetColor = colors.WARNING

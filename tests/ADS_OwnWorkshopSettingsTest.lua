@@ -119,11 +119,14 @@ equal(defaults.ownWorkshopEquipmentPrice, 1)
 equal(defaults.ownWorkshopUpgradeDuration, 1)
 config.MANAGEMENT_ENABLED = false
 config.CONTRACTOR_STAFF_ENABLED = false
+equal(ADS_Config.getDefaultSettingValue("MAINTENANCE.EVACUATION.INSTANT"), false)
+ADS_Config.MAINTENANCE.EVACUATION.INSTANT = true
 local event = ADS_SettingsSyncEvent.new()
 event:writeStream(1)
 local received = ADS_SettingsSyncEvent.emptyNew()
 received:readStream(1, nil)
 equal(cursor, #stream)
+equal(received.instantEvacuation, true)
 equal(received.ownWorkshopManagement, false)
 equal(received.ownWorkshopContractorStaff, false)
 equal(received.ownWorkshopSalary, 0)
@@ -154,6 +157,8 @@ getXMLBool = getXMLFloat
 ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
 equal(ADS_Config.saveToXMLFile(), true)
 equal(xmlValues["advancedDamageSystem.MANUAL_DRAIN_ENABLED"], false)
+equal(xmlValues["advancedDamageSystem.INSTANT_EVACUATION"], true)
+ADS_Config.MAINTENANCE.EVACUATION.INSTANT = false
 ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
 config.MANAGEMENT_ENABLED = true
 config.SALARY_MULTIPLIER = 1
@@ -162,6 +167,7 @@ config.EQUIPMENT_PRICE_MULTIPLIER = 1
 config.UPGRADE_TIME_MULTIPLIER = 3
 ADS_Config.loadFromXMLFile()
 equal(ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED, false)
+equal(ADS_Config.MAINTENANCE.EVACUATION.INSTANT, true)
 equal(config.MANAGEMENT_ENABLED, false)
 equal(config.CONTRACTOR_STAFF_ENABLED, false)
 equal(config.SALARY_MULTIPLIER, 0)
@@ -174,9 +180,12 @@ for _, key in ipairs({"MANAGEMENT_ENABLED", "CONTRACTOR_STAFF_ENABLED", "SALARY_
 end
 ADS_Config._loaded = false
 xmlValues["advancedDamageSystem.MANUAL_DRAIN_ENABLED"] = nil
+ADS_Config.MAINTENANCE.EVACUATION.INSTANT = ADS_Config.getDefaultSettingValue("MAINTENANCE.EVACUATION.INSTANT")
+xmlValues["advancedDamageSystem.INSTANT_EVACUATION"] = nil
 ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = ADS_Config.getDefaultSettingValue("USED_FLUIDS.MANUAL_DRAIN_ENABLED")
 ADS_Config.loadFromXMLFile()
 equal(ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED, true)
+equal(ADS_Config.MAINTENANCE.EVACUATION.INSTANT, false)
 equal(config.MANAGEMENT_ENABLED, true)
 equal(config.CONTRACTOR_STAFF_ENABLED, true)
 equal(config.SALARY_MULTIPLIER, 1)

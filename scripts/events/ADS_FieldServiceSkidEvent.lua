@@ -46,13 +46,13 @@ end
 
 function HolderEvent:writeStream(streamId)
     NetworkUtil.writeNodeObject(streamId, self.station)
-    streamWriteUIntN(streamId, self.index - 1, 3)
+    streamWriteUIntN(streamId, self.index - 1, 4)
     streamWriteBool(streamId, self.take)
 end
 
 function HolderEvent:readStream(streamId, connection)
     local station = NetworkUtil.readNodeObject(streamId)
-    local index = streamReadUIntN(streamId, 3) + 1
+    local index = streamReadUIntN(streamId, 4) + 1
     local take = streamReadBool(streamId)
     if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
         and station:getIsSynchronized() then

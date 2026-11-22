@@ -1625,7 +1625,9 @@ function M:updateScreen()
         ) or false
     self.totalBreakdownsCountValue:setVisible(not breakdownsBadgeApplied)
     for _, list in ipairs({self.logTable, self.detailsList, self.vehicleSpecsList}) do
-        list:setDataSource(self); list:setDelegate(self); list:reloadData(list == self.detailsList)
+        list:setDataSource(self); list:setDelegate(self)
+        if list == self.detailsList and list.deleteListItems ~= nil then list:deleteListItems() end
+        list:reloadData(list == self.detailsList)
     end
     if self.selectedLogIndex ~= nil then self.logTable:setSelectedItem(1, self.selectedLogIndex, false, false) end
     self.logTable:setVisible(#self.logData > 0); self.emptylogText:setVisible(#self.logData == 0)
@@ -1921,10 +1923,25 @@ function M:populateCellForItemInSection(list, section, index, cell)
     end
 end
 
+-- SmoothListElement:reloadData(true) updates section heights but can keep
+-- reusing an active cell built from the previous template (e.g. compact vs.
+-- expanded or another tab). Clearing active items forces fresh template lookup.
+local function reloadDetailsList(list, keepScroll)
+    if list == nil then return end
+    local viewOffset = keepScroll and list.viewOffset or nil
+    if list.deleteListItems ~= nil then
+        list:deleteListItems()
+    end
+    list:reloadData(true)
+    if viewOffset ~= nil and viewOffset > 0 and list.viewOffset ~= viewOffset and list.scrollTo ~= nil then
+        list:scrollTo(viewOffset)
+    end
+end
+
 function M:onRowClick(row)
     if row == nil or row.indexInSection == nil then return end
-    self.selectedLogIndex, self.expandedRows = row.indexInSection, {}
-    self:rebuildHistoricalData(); self.detailsList:reloadData(true); self.vehicleSpecsList:reloadData(); self:updateTabState()
+    self.selectedLogIndex, self.expandedRows, self.detailsListReloadPending = row.indexInSection, {}, nil
+    self:rebuildHistoricalData(); reloadDetailsList(self.detailsList, false); self.vehicleSpecsList:reloadData(); self:updateTabState()
 end
 
 -- ====================================================================
@@ -1935,12 +1952,13 @@ function M:onClickDetailRow(list, section, index)
     local data = self:getCurrentSections()[section]
     local row = data ~= nil and data.items[index] or nil
     if row == nil or row.noExpand == true then return end
-    self.expandedRows[row] = not (self.expandedRows[row] == true); self.detailsList:reloadData(true)
+    self.expandedRows[row] = not (self.expandedRows[row] == true)
+    self.detailsListReloadPending = true
 end
 
 function M:setSelectedTab(tab)
-    self.selectedTab, self.expandedRows = tab, {}
-    self.detailsList:reloadData(true); self:updateTabState()
+    self.selectedTab, self.expandedRows, self.detailsListReloadPending = tab, {}, nil
+    reloadDetailsList(self.detailsList, false); self:updateTabState()
 end
 
 function M:onClickConsumables() self:setSelectedTab(TAB_CONSUMABLES) end
@@ -1963,6 +1981,10 @@ end
 function M:onClickBack() self:close() end
 function M:update(dt)
     M:superClass().update(self, dt)
+    if self.detailsListReloadPending then
+        self.detailsListReloadPending = nil
+        reloadDetailsList(self.detailsList, true)
+    end
     ADS_VehicleSummaryTooltip.update(self, dt)
 end
 
@@ -1974,5 +1996,6 @@ function M:onClose(superFunc)
     ADS_VehicleSummaryTooltip.hide(self, true)
     self.vehicle, self.logData, self.selectedEntry = nil, nil, nil
     self.expandedRows = {}
+    self.detailsListReloadPending = nil
     g_messageCenter:unsubscribeAll(self)
 end

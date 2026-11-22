@@ -43,8 +43,8 @@
 -- most releasable dirt, followed by a quadratic flow decay. Integration and
 -- client dust share one curve.
 -- The workshop upgrade state REVERSIBLE_COOLING_FAN owns installation; the
--- driver starts each cycle manually. Cycle and cooldown timers are transient,
--- server-owned state; existing clogging fields are saved and synchronized.
+-- driver can start one cycle manually or configure a per-vehicle interval.
+-- The interval is saved and synchronized; cycle and countdown state is server-only.
 -- Client dust reuses the independent exhaust renderer, never vehicle meshes.
 -- A hand blower aimed at a loose air filter emits smaller puffs of the same dust.
 -- Each birth captures world position, vehicle motion and weather wind; short
@@ -1016,6 +1016,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
             "Full manual drain awaiting a fresh fill")
     end
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#radiatorClogging", "Radiator clogging level")
+    schemaSavegame:register(XMLValueType.INT, baseKey .. "#radiatorFanAutoIntervalMinutes", "Automatic fan reversal interval in minutes (0 disables it)")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#airIntakeClogging", "Air intake clogging level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#level", "Motor oil level")
@@ -1164,6 +1165,8 @@ function M.initializeState(vehicle)
     spec.airIntakeClogging = M.DEFAULTS.CLOGGING
     spec.radiatorClogging = M.DEFAULTS.CLOGGING
     spec.radiatorFanReversal = nil
+    spec.radiatorFanAutoIntervalMinutes = 0
+    spec.radiatorFanAutoElapsed = 0
     spec.radiatorFanDustError = nil
     spec.transmissionHydraulicLubricationLevel = M.DEFAULTS.LEVEL
     spec.hydraulicLubricationLevel = M.DEFAULTS.LEVEL
@@ -1946,8 +1949,8 @@ function M.addFluidVolume(vehicle, consumableKey, liters, tier, skipDirty)
     applyAddedFluidTier(state, consumableKey, tier, oldLevel)
 
     -- A partial canister or a pause is not proof of a finished oil change.
-    -- The same minimum as workshop service completes a drained system.
-    local minimum = sanitizeNumber(ADS_Config.CONSUMABLES.FLUID_SERVICE_LEVEL_MIN, 0.96, 0, 1)
+    -- Reaching the normal level band completes a drained system.
+    local minimum = sanitizeNumber(ADS_Config.CONSUMABLES.MANUAL_FLUID_REPLACEMENT_MIN_LEVEL, 0.85, 0, 1)
     if state.manualReplacementPending == true and newLevel >= minimum then
         state.manualReplacementPending = false
         recordReplacementTime(vehicle, state)
@@ -2541,6 +2544,7 @@ function M.saveState(vehicle, xmlFile, key)
     local coolant = consumables.coolant
     local consumablesKey = key .. ".consumables"
     xmlFile:setValue(key .. "#radiatorClogging", math.max(spec.radiatorClogging or 0, 0))
+    xmlFile:setValue(key .. "#radiatorFanAutoIntervalMinutes", spec.radiatorFanAutoIntervalMinutes or 0)
     xmlFile:setValue(key .. "#airIntakeClogging", math.max(spec.airIntakeClogging or 0, 0))
     xmlFile:setValue(consumablesKey .. ".workUnitLubrication#level", sanitizeNumber(consumables.workUnitLubrication.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".chassisLubrication#level", sanitizeNumber(consumables.chassisLubrication.level, 1.0, 0.0, 1.0))
@@ -2650,6 +2654,9 @@ function M.loadState(vehicle, xmlFile, key)
     local consumables = spec.consumables
     local consumablesKey = key .. ".consumables"
     spec.radiatorClogging = math.max(xmlFile:getValue(key .. "#radiatorClogging", spec.radiatorClogging), 0)
+    local fanInterval = xmlFile:getValue(key .. "#radiatorFanAutoIntervalMinutes", 0)
+    spec.radiatorFanAutoIntervalMinutes = M.isRadiatorFanAutoIntervalValid(fanInterval) and fanInterval or 0
+    spec.radiatorFanAutoElapsed = 0
     spec.airIntakeClogging = math.max(xmlFile:getValue(key .. "#airIntakeClogging", spec.airIntakeClogging), 0)
     consumables.workUnitLubrication.level = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".workUnitLubrication#level", M.DEFAULTS.LEVEL),
@@ -2941,6 +2948,7 @@ function M.writeStream(vehicle, streamId)
     for _, consumableKey in ipairs(MANUAL_FLUID_KEYS) do
         streamWriteBool(streamId, consumables[consumableKey].manualReplacementPending == true)
     end
+    streamWriteUInt8(streamId, spec.radiatorFanAutoIntervalMinutes or 0)
 end
 
 function M.readStream(vehicle, streamId)
@@ -3003,6 +3011,8 @@ function M.readStream(vehicle, streamId)
     for _, consumableKey in ipairs(MANUAL_FLUID_KEYS) do
         consumables[consumableKey].manualReplacementPending = streamReadBool(streamId)
     end
+    local fanInterval = streamReadUInt8(streamId)
+    spec.radiatorFanAutoIntervalMinutes = M.isRadiatorFanAutoIntervalValid(fanInterval) and fanInterval or 0
     updateDerivedOilState(vehicle)
 end
 
@@ -4432,9 +4442,9 @@ function M.hasReversibleFan(vehicle)
         and vehicle:hasBreakdown(M.REVERSIBLE_FAN_STATE_ID) == true
 end
 
-local function getFanReversalBlockReason(vehicle, requireMotor)
+function M.getRadiatorFanSettingsBlockReason(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or not vehicle.isServer
+    if spec == nil or vehicle.isDeleted
         or ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.ENABLED ~= true
         or vehicle:getIsADSExcluded() then
         return "unavailable"
@@ -4449,10 +4459,35 @@ local function getFanReversalBlockReason(vehicle, requireMotor)
         or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)) then
         return "unavailable"
     end
+    return nil
+end
+
+local function getFanReversalBlockReason(vehicle)
+    if vehicle == nil or not vehicle.isServer then return "unavailable" end
+    local reason = M.getRadiatorFanSettingsBlockReason(vehicle)
+    if reason ~= nil then return reason end
     if vehicle:isUnderService() then return "underService" end
-    if requireMotor and not vehicle:getIsMotorStarted() then return "engineStopped" end
+    if not vehicle:getIsMotorStarted() then return "engineStopped" end
     if getFanSpeedLimit(vehicle) <= 0 then return "fanBroken" end
     return nil
+end
+
+function M.isRadiatorFanAutoIntervalValid(minutes)
+    local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL
+    return type(minutes) == "number" and minutes >= 0 and minutes <= config.AUTO_INTERVAL_MAX_MINUTES
+        and minutes % config.AUTO_INTERVAL_STEP_MINUTES == 0
+end
+
+function M.setRadiatorFanAutoInterval(vehicle, minutes)
+    if vehicle == nil or not vehicle.isServer or not M.isRadiatorFanAutoIntervalValid(minutes)
+        or M.getRadiatorFanSettingsBlockReason(vehicle) ~= nil then return false end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec.radiatorFanAutoIntervalMinutes ~= minutes then
+        spec.radiatorFanAutoIntervalMinutes = minutes
+        spec.radiatorFanAutoElapsed = 0
+        M.raiseDirty(vehicle)
+    end
+    return true
 end
 
 --- Aborts a running cycle without undoing the dirt already removed. The
@@ -4466,10 +4501,10 @@ function M.stopRadiatorFanReversal(vehicle)
     return true
 end
 
---- Starts one manual blow-out cycle on the server. Returns false and a code
+--- Starts one blow-out cycle on the server. Returns false and a code
 --- of M.FAN_REVERSAL_REASONS when the cycle cannot start.
 function M.startRadiatorFanReversal(vehicle)
-    local reason = getFanReversalBlockReason(vehicle, true)
+    local reason = getFanReversalBlockReason(vehicle)
     if reason ~= nil then return false, reason end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.radiatorFanReversal
@@ -4491,8 +4526,22 @@ function M.startRadiatorFanReversal(vehicle)
     state.lastRemoved = 0
     state.lastAirIntakeRemoved = 0
     state.cooldownRemaining = sanitizeNumber(config.COOLDOWN, 0, 0)
+    spec.radiatorFanAutoElapsed = 0
     syncRadiatorFanPresentation(vehicle, 0)
     return true
+end
+
+function M.updateRadiatorFanAutoCycle(vehicle, dt)
+    if not vehicle.isServer then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local interval = (spec.radiatorFanAutoIntervalMinutes or 0) * 60000
+    if interval == 0 or ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.ENABLED ~= true or not M.hasReversibleFan(vehicle)
+        or vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() or vehicle:isUnderService() then
+        return
+    end
+    -- Keep a due cycle pending if the same guards as manual blow-out block it.
+    spec.radiatorFanAutoElapsed = math.min(spec.radiatorFanAutoElapsed + dt, interval)
+    if spec.radiatorFanAutoElapsed >= interval then M.startRadiatorFanReversal(vehicle) end
 end
 
 -- Uses elapsed simulation time from the existing distributed vehicle cycle.
@@ -4505,7 +4554,7 @@ function M.updateRadiatorFanReversal(vehicle, dt, options)
     local oldClogging = spec.radiatorClogging
     local oldAirIntakeClogging = spec.airIntakeClogging
     local efficiency = getFanSpeedLimit(vehicle)
-    local blocked = getFanReversalBlockReason(vehicle, true) ~= nil
+    local blocked = getFanReversalBlockReason(vehicle) ~= nil
         or (options ~= nil and options.inactive == true)
     if blocked then
         state.active = false

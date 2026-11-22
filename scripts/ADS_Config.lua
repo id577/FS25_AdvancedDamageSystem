@@ -2198,6 +2198,10 @@ ADS_Config = {
         FLUID_SERVICE_LEVEL_MIN = 0.96,
         FLUID_SERVICE_LEVEL_MAX = 0.99,
 
+        -- A manual refill after a full drain counts as a completed fluid change
+        -- once the level reaches this threshold (matching the normal level band).
+        MANUAL_FLUID_REPLACEMENT_MIN_LEVEL = 0.85,
+
         -- Legacy damage-only initialization API. Ownership histories use
         -- VEHICLE_INITIALIZATION and the normal degradation rates below.
         INITIAL_CONDITION = {
@@ -2867,13 +2871,15 @@ ADS_Config = {
         -- Simulation milliseconds; cooldown is measured from cycle start.
         -- Global availability does not install the reversible fan on any
         -- vehicle: the workshop upgrade (REVERSIBLE_COOLING_FAN) owns it.
-        -- The driver starts a cycle by holding the input for HOLD_DURATION
-        -- real milliseconds.
+        -- The driver can start a cycle by holding the input for HOLD_DURATION.
+        -- Automatic intervals are counted in real minutes with the engine running.
         RADIATOR_FAN_REVERSAL = {
             ENABLED = true,
             DURATION = 9500, -- 1.5 s blade adjustment followed by the existing 8 s fan cycle.
             COOLDOWN = 0,
             HOLD_DURATION = 1000,
+            AUTO_INTERVAL_STEP_MINUTES = 5,
+            AUTO_INTERVAL_MAX_MINUTES = 60,
             RESIDUAL_CLOGGING = 0.20, -- Shared radiator / exterior air-intake floor at full efficiency.
             MAX_RESIDUAL_CLOGGING = 0.50, -- Floor approached as available fan speed drops to zero.
             REMOVAL_SHARE = 0.80, -- Fraction above the floor removed from each channel per cycle.
@@ -3528,6 +3534,30 @@ ADS_Config = {
                 PROGRESS_REDUCTION = 0.25,
                 PRICE_SHARE = 0.25,
                 LABOR_HOURS = 0.5
+            }
+        },
+
+        -- Local transport: dispatch/loading fee and loaded road distance.
+        -- The store class sets a minimum; mass (kg) and width (m) raise it
+        -- for unusually large machines or vehicles in custom store categories.
+        EVACUATION = {
+            INSTANT = false,
+            DELAY_HOURS = 1,
+            REQUEST_DISTANCE = 6,
+            ROAD_FACTOR = 1.25,
+            ROUND = 5,
+            CATEGORY_CLASS = {
+                TRACTORSS = 2, TRACTORSM = 2, TRACTORSL = 3, TRUCKS = 3,
+                FRONTLOADERVEHICLES = 2, TELELOADERVEHICLES = 2, WHEELLOADERVEHICLES = 3,
+                FORESTRYHARVESTERS = 3, FORESTRYFORWARDERS = 3,
+                HARVESTERS = 4, FORAGEHARVESTERS = 4, POTATOHARVESTING = 4,
+                BEETHARVESTING = 4
+            },
+            RATES = {
+                {CALLOUT = 150, PER_KM = 3, MIN_MASS = 0, MIN_WIDTH = 0},
+                {CALLOUT = 325, PER_KM = 4.5, MIN_MASS = 3500, MIN_WIDTH = 2.6},
+                {CALLOUT = 575, PER_KM = 5.5, MIN_MASS = 9000, MIN_WIDTH = 3.2},
+                {CALLOUT = 850, PER_KM = 7, MIN_MASS = 18000, MIN_WIDTH = 4}
             }
         },
 
@@ -5149,7 +5179,7 @@ ADS_Config = {
             -- Leave the lever's plane before bringing the long cartridge in.
             CYLINDER_OFFSET = { 0.105, -0.12, 0.05 },
             ROD_PULL_METERS = 0.16,
-            UNSCREW_DEGREES = 180,
+            UNSCREW_DEGREES = -180,
             CARTRIDGE_APPROACH_METERS = 0.10,
             CARTRIDGE_CLEARANCE_METERS = 0.205
         },
@@ -5778,6 +5808,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "OWN_WORKSHOP_UPGRADE_TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.UPGRADE_TIME_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },
     { xmlKey = "SELF_REPAIR_SECONDS_PER_NORM_HOUR", valueType = "float", configPath = "MAINTENANCE.PLAYER_WORKSHOP.SECONDS_PER_NORM_HOUR" },
     { xmlKey = "DEALER_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE", aliases = { "ALWAYS_AVAILABLE" } },
+    { xmlKey = "INSTANT_EVACUATION", valueType = "bool", configPath = "MAINTENANCE.EVACUATION.INSTANT" },
     -- TODO(workshop-differentiation): restore together with the commented-out
     -- ADS_SettingsPage rows once mobile and owned workshops stop being 24/7;
     -- the always-available flags are read through ADS_Workshop schedules.
