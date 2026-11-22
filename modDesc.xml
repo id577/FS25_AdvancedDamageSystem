@@ -18,7 +18,7 @@ Changelog 0.12.1.5:
 - Set the automatic blow-out interval for reversible fans in the Vehicle setup radial menu.
 - Manual fluid changes after a full drain now count as complete at 85% fill.
 - On CVT and powershift vehicles, the transmission warning lamp now lights yellow from 95 °C and red from 110 °C.
-- Fixed dropped service items falling through the ground, the grease gun reload animation and coolant hose pickup on the mobile service station in multiplayer.
+- Fixed dropped service items falling through the ground, the grease gun reload animation, a Lua error while updating tool case visuals before load finishes and coolant hose pickup on the mobile service station in multiplayer.
 - Improved zone inspection progress indicators and outdated-data warnings, fixed expanded row details sometimes failing to appear in workshop Overview and maintenance log lists, added spare parts scrollbars, fixed the spare parts order confirmation destination text and excluded push carts from ADS.
 
 Changelog 0.12.1.4:
@@ -250,7 +250,7 @@ Changelog 0.12.1.5:
 - Das Intervall für das automatische Ausblasen mit dem Umkehrlüfter lässt sich im Radialmenü unter „Fahrzeug-Setup“ einstellen.
 - Manuelle Flüssigkeitswechsel nach vollständigem Ablassen gelten jetzt ab 85 % Füllstand als abgeschlossen.
 - Bei CVT- und Lastschaltgetrieben leuchtet die Getriebewarnleuchte jetzt ab 95 °C gelb und ab 110 °C rot.
-- Korrigiert wurden das Durchfallen von Wartungszubehör durch den Boden, die Animation beim Kartuschenwechsel an der Fettpresse und das Greifen des Kühlmittelschlauchs an der mobilen Servicestation im Mehrspielermodus.
+- Korrigiert wurden das Durchfallen von Wartungszubehör durch den Boden, die Animation beim Kartuschenwechsel an der Fettpresse, ein Lua-Fehler beim Aktualisieren der Werkzeugkoffer-Visualisierung vor Abschluss des Ladens und das Greifen des Kühlmittelschlauchs an der mobilen Servicestation im Mehrspielermodus.
 - Verbesserte Fortschrittsanzeigen bei Zoneninspektionen und Warnungen für veraltete Daten, behoben, dass aufgeklappte Zeilendetails in der Werkstatt-Übersicht und im Wartungsprotokoll teils leer blieben, Scrollbalken in den Ersatzteillisten, korrigierter Lieferort in der Ersatzteil-Bestellbestätigung und Ausschluss von Schiebekarren aus ADS.
 
 Changelog 0.12.1.4:
@@ -475,7 +475,7 @@ Changelog 0.12.1.5:
 - L’intervalle de soufflage automatique des ventilateurs réversibles se règle dans le menu radial de configuration du véhicule.
 - Après une vidange complète, le remplacement manuel du fluide est considéré comme terminé dès 85 % de remplissage.
 - Sur les boîtes CVT et powershift, le témoin de transmission s’allume désormais en jaune à partir de 95 °C et en rouge à partir de 110 °C.
-- Correction des accessoires d’entretien qui traversaient le sol en tombant, de l’animation de changement de cartouche de la pompe à graisse et de la prise du tuyau de liquide de refroidissement sur la station de service mobile en multijoueur.
+- Correction des accessoires d’entretien qui traversaient le sol en tombant, de l’animation de changement de cartouche de la pompe à graisse, d’une erreur Lua lors de la mise à jour des visuels de la mallette à outils avant la fin du chargement et de la prise du tuyau de liquide de refroidissement sur la station de service mobile en multijoueur.
 - Amélioration de l’affichage des inspections par zone et des avertissements de données obsolètes, correction des détails de lignes dépliées parfois absents dans l’Aperçu de l’atelier et le journal d’entretien, ajout de barres de défilement dans les listes de pièces détachées, correction du lieu de livraison dans la confirmation de commande de pièces et exclusion des chariots à pousser d’ADS.
 
 Changelog 0.12.1.4:

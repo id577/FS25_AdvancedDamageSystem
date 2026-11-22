@@ -538,6 +538,8 @@ ADS_Canisters.copyToolItemPaint = function(item, resolveTarget)
 end
 M.updateToolVisuals(case)
 assert(painted, "the lower drawer shows the tester's own selected paint")
+-- An unloaded case (spec table created before onLoad) must not crash on update.
+M.updateToolVisuals({isClient = true, [key] = {}})
 M.onDelete(case)
 assert(lookAction == nil, "deleting the last case removes the native action")
 

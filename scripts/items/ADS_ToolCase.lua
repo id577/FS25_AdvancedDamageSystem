@@ -398,7 +398,7 @@ end
 --- Called by ADS_VehicleToolBox whenever it refreshes the stored items.
 function M.updateToolVisuals(case)
     local spec = getSpec(case)
-    if spec == nil or not case.isClient then return end
+    if spec == nil or spec.toolVisuals == nil or not case.isClient then return end
     local tools = {}
     local items, count = ADS_VehicleToolBox.getSlots(case)
     for slot = 1, count do
