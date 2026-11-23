@@ -30,7 +30,8 @@
 -- replacement history, including after removal and blower cleaning.
 -- CLOGGING_SPEED scales both exterior channels, independently of filter wear.
 -- Both channels share total environment multipliers; harvesting supersedes field work.
--- LUBRICATION_DRYING_SPEED scales grease loss at all four points in every mode.
+-- LUBRICATION_DRYING_SPEED scales grease loss while the engine runs. Engine-off
+-- grease loss follows the game calendar at fixed rates.
 -- Reversible-fan cleaning clears the radiator and exterior air intakes with a
 -- shared residual-floor rule; the internal air filter remains a service item.
 -- Hired-worker blow-outs (ADS_AIWorker) act at once: radiator and intakes as a
@@ -827,28 +828,45 @@ end
 
 local function createAirIntakeDebugData()
     return {
-        fieldFactor = 1.0,
-        dustFactor = 0.0,
-        debrisFactor = 0.0,
-        wetness = 0,
-        wetnessFactor = 1.0,
-        baseWetnessFactor = 1.0,
-        isOnField = false,
-        hasDust = false,
-        hasDebris = false,
-        totalMultiplier = 0.0
+        dust = 0.0,
+        debris = 0.0,
+        mud = 0.0,
+        externalSource = 0.0,
+        engineAirflow = 0.0,
+        rpmRatio = 0.0,
+        motorLoad = 0.0,
+        ramAir = 0.0,
+        internalMultiplier = 0.0,
+        cloggingSpeed = 1.0,
+        totalMultiplier = 0.0,
+        cloggingToAdd = 0.0,
+        cloggingToAddPerInterval = 0.0,
+        ratePerHour = 0.0
     }
 end
 
 local function createAirFilterDebugData()
     return {
-        isOnField = false,
-        hasDust = false,
-        hasDebris = false,
+        airFilterTier = "ORIGINAL",
+        tierCloggingMultiplier = 1.0,
+        removableMultiplier = 2.0,
+        installed = true,
+        dust = 0.0,
+        debris = 0.0,
+        mud = 0.0,
+        externalSource = 0.0,
+        rpmRatio = 0.0,
+        motorLoad = 0.0,
+        internalMultiplier = 0.0,
         totalMultiplier = 0.0,
         cloggingToAdd = 0.0,
         cloggingToAddPerInterval = 0.0,
-        airFilterClogging = 0.0
+        ratePerHour = 0.0,
+        permanentCloggingToAdd = 0.0,
+        permanentCloggingToAddPerInterval = 0.0,
+        permanentRatePerHour = 0.0,
+        airFilterClogging = 0.0,
+        permanentClogging = 0.0
     }
 end
 
@@ -913,17 +931,18 @@ end
 
 local function createRadiatorDebugData()
     return {
-        fieldFactor = 1.0,
-        dustFactor = 0.0,
-        debrisFactor = 0.0,
-        workFactor = 1.0,
-        wetness = 0,
-        wetnessFactor = 1.0,
-        baseWetnessFactor = 1.0,
-        isOnField = false,
-        hasDust = false,
-        hasDebris = false,
-        totalMultiplier = 0.0
+        dust = 0.0,
+        debris = 0.0,
+        mud = 0.0,
+        externalSource = 0.0,
+        fanSpeed = 0.0,
+        ramAir = 0.0,
+        internalMultiplier = 0.0,
+        cloggingSpeed = 1.0,
+        totalMultiplier = 0.0,
+        cloggingToAdd = 0.0,
+        cloggingToAddPerInterval = 0.0,
+        ratePerHour = 0.0
     }
 end
 
@@ -2463,15 +2482,6 @@ function M.normalizeCloggingState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.radiatorClogging = math.clamp(tonumber(spec.radiatorClogging) or 0, 0.0, 1.0)
     spec.airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0.0, 1.0)
-
-    if vehicle.spec_washable ~= nil and vehicle.setDirtAmount ~= nil and vehicle.getDirtAmount ~= nil then
-        local currentDirtAmount = math.clamp(tonumber(vehicle:getDirtAmount()) or 0, 0.0, 1.0)
-        local requiredDirtAmount = math.max(spec.radiatorClogging or 0, spec.airIntakeClogging or 0)
-        if requiredDirtAmount > currentDirtAmount + 0.0001 then
-            vehicle:setDirtAmount(requiredDirtAmount)
-        end
-    end
-
     M.raiseDirty(vehicle)
 end
 
@@ -3578,82 +3588,207 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     dbg.oilFilterClogging = oilFilter.clogging
 end
 
--- Configured values are totals; debug factors remain additive contributions.
-local function getExternalCloggingFactors(isOnField, hasDust, hasDebris)
-    local multipliers = ADS_Config.CONSUMABLES.CLOGGING_ENVIRONMENT
-    local fieldFactor = isOnField and multipliers.FIELD or multipliers.OUTSIDE_FIELD
-    local workFactor = hasDust and multipliers.WORKING or fieldFactor
-    local harvestFactor = hasDebris and multipliers.HARVESTING or workFactor
-    return fieldFactor, workFactor - fieldFactor, harvestFactor - workFactor
+local function getCloggingSourceValues(spec)
+    local sources = spec ~= nil and spec.cloggingSources or nil
+    if sources == nil then
+        return 0, 0, 0
+    end
+    return math.max(tonumber(sources.dust) or 0, 0),
+        math.max(tonumber(sources.debris) or 0, 0),
+        math.max(tonumber(sources.mud) or 0, 0)
 end
 
-local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
+local function getExternalCloggingIntervalHours(maintenanceInterval)
+    local baseInterval = math.max(
+        tonumber(ADS_Config.MAINTENANCE ~= nil and ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5,
+        0.0001
+    )
+    local safeInterval = math.max(
+        tonumber(maintenanceInterval) or ADS_Config.getConsumablesWearIntervalHours(),
+        0.0001
+    )
+    local CC = ADS_Config.CONSUMABLES.CLOGGING_COMPONENTS or {}
+    local exponent = sanitizeNumber(CC.EXTERNAL_INTERVAL_EXPONENT, 0.4, 0, 2)
+    return baseInterval * ((safeInterval / baseInterval) ^ exponent)
+end
+
+local function computeWeightedCloggingSource(dust, debris, mud, weights)
+    if weights == nil then
+        return 0
+    end
+    local raw = dust * (tonumber(weights.DUST) or 0)
+        + debris * (tonumber(weights.DEBRIS) or 0)
+        + mud * (tonumber(weights.MUD) or 0)
+    if raw <= 0 then
+        return 0
+    end
+    local CC = ADS_Config.CONSUMABLES.CLOGGING_COMPONENTS or {}
+    local exponent = sanitizeNumber(CC.SOURCE_EXPONENT, 0.5, 0.1, 2.0)
+    return raw ^ exponent
+end
+
+local function getCloggingRamAirFlow(speed)
+    local fanConfig = ADS_Config.THERMAL ~= nil and ADS_Config.THERMAL.FAN or nil
+    local fullSpeed = sanitizeNumber(fanConfig ~= nil and fanConfig.RAM_AIR_FULL_SPEED, 100, 1, 1000)
+    return math.clamp(sanitizeNumber(speed, 0, 0, 1000) / fullSpeed, 0, 1)
+end
+
+local function getCloggingEngineAirflow(vehicle, spec, motorLoadOverride)
+    if vehicle == nil or vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
+        return 0, 0, 0
+    end
+    local rpmRatio = 1.0
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if motor ~= nil and motor.getMaxRpm ~= nil and motor.getLastModulatedMotorRpm ~= nil then
+        local maxRpm = sanitizeNumber(motor:getMaxRpm(), 0, 0)
+        if maxRpm > 0 then
+            rpmRatio = math.clamp(sanitizeNumber(motor:getLastModulatedMotorRpm(), 0, 0) / maxRpm, 0, 1)
+        end
+    end
+    local rawLoad = motorLoadOverride
+    if rawLoad == nil then
+        rawLoad = spec ~= nil and spec.dynamicMotorLoad
+            or (vehicle.getMotorLoadPercentage ~= nil and vehicle:getMotorLoadPercentage())
+            or 0
+    end
+    local motorLoad = math.clamp(tonumber(rawLoad) or 0, 0, 1)
+    local CC = ADS_Config.CONSUMABLES.CLOGGING_COMPONENTS or {}
+    local loadBase = sanitizeNumber(CC.ENGINE_AIRFLOW_LOAD_BASE, 0.4, 0, 1)
+    local airflow = math.clamp(rpmRatio * (loadBase + (1 - loadBase) * motorLoad), 0, 1)
+    return airflow, rpmRatio, motorLoad
+end
+
+local function getRadiatorInternalMultiplier(vehicle, speed)
+    local fanSpeed
+    if ADS_Thermal ~= nil and ADS_Thermal.getCoolingFanSpeed ~= nil then
+        fanSpeed = math.clamp(tonumber(ADS_Thermal.getCoolingFanSpeed(vehicle)) or 0, 0, 1)
+    else
+        fanSpeed = (vehicle ~= nil and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()) and 1.0 or 0.0
+    end
+    local ramAir = getCloggingRamAirFlow(speed)
+    return math.clamp(math.sqrt(fanSpeed * fanSpeed + ramAir * ramAir), 0, 1), fanSpeed, ramAir
+end
+
+local function resetAirSupplyDebugRates(spec)
+    local intakeDbg = spec.debugData.airIntake
+    intakeDbg.engineAirflow = 0
+    intakeDbg.rpmRatio = 0
+    intakeDbg.motorLoad = 0
+    intakeDbg.ramAir = 0
+    intakeDbg.internalMultiplier = 0
+    intakeDbg.totalMultiplier = 0
+    intakeDbg.cloggingToAdd = 0
+    intakeDbg.cloggingToAddPerInterval = 0
+    intakeDbg.ratePerHour = 0
+
+    local filterDbg = spec.debugData.airFilter
+    local airFilter = spec.consumables ~= nil and spec.consumables.airFilter or nil
+    if airFilter ~= nil then
+        M.normalizeAirFilterState(airFilter)
+        local tierName = normalizeOilTier(airFilter.tier)
+        local tiersConfig = ADS_Config.CONSUMABLES.AIR_FILTER_TIERS or {}
+        local tierConfig = tiersConfig[tierName] or tiersConfig.ORIGINAL or {}
+        filterDbg.airFilterTier = tierName
+        filterDbg.tierCloggingMultiplier = sanitizeNumber(tierConfig.CLOGGING_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
+        filterDbg.installed = airFilter.installed ~= false
+        filterDbg.airFilterClogging = math.clamp(tonumber(airFilter.clogging) or 0, 0, 1)
+        filterDbg.permanentClogging = math.clamp(tonumber(airFilter.permanentClogging) or 0, 0, 1)
+    end
+    filterDbg.rpmRatio = 0
+    filterDbg.motorLoad = 0
+    filterDbg.internalMultiplier = 0
+    filterDbg.totalMultiplier = 0
+    filterDbg.cloggingToAdd = 0
+    filterDbg.cloggingToAddPerInterval = 0
+    filterDbg.ratePerHour = 0
+    filterDbg.permanentCloggingToAdd = 0
+    filterDbg.permanentCloggingToAddPerInterval = 0
+    filterDbg.permanentRatePerHour = 0
+end
+
+local function updateAirSupplyState(vehicle, spec, motorLoad, speed, dtMultiplier, maintenanceInterval)
     local C = ADS_Config.CONSUMABLES
+    local CC = C.CLOGGING_COMPONENTS or {}
     local safeDtMultiplier = math.max(tonumber(dtMultiplier) or 0, 0)
+    local safeInterval = math.max(tonumber(maintenanceInterval) or ADS_Config.getConsumablesWearIntervalHours(), 0.0001)
     local safeSpeed = math.max(tonumber(speed) or 0, 0)
     local airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0.0, 1.0)
     local airFilter = M.normalizeAirFilterState(spec.consumables.airFilter)
     local airFilterInstalled = airFilter.installed ~= false
     local airFilterClogging = math.clamp(tonumber(airFilter.clogging) or 0, 0.0, 1.0)
-    local dirtLevel = math.clamp(tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0, 0.0, 1.0)
-    local isOnField = vehicle.getIsOnField ~= nil and vehicle:getIsOnField() or false
-    local hasDust = isOnField and spec.isImplementLowered and safeSpeed > 0.1
-    local hasDebris = spec.isHarvesting == true
+    local dust, debris, mud = getCloggingSourceValues(spec)
+    local engineAirflow, rpmRatio, clampedLoad = getCloggingEngineAirflow(vehicle, spec, motorLoad)
+    local ramAir = getCloggingRamAirFlow(safeSpeed)
 
     spec.debugData = spec.debugData or {}
-    spec.debugData.airIntake = spec.debugData.airIntake or {}
-    spec.debugData.airFilter = spec.debugData.airFilter or {}
+    spec.debugData.airIntake = spec.debugData.airIntake or createAirIntakeDebugData()
+    spec.debugData.airFilter = spec.debugData.airFilter or createAirFilterDebugData()
+
+    local intakeDbg = spec.debugData.airIntake
+    intakeDbg.dust = dust
+    intakeDbg.debris = debris
+    intakeDbg.mud = mud
 
     if not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") then
         airIntakeClogging = 0.0
+        intakeDbg.externalSource = 0
+        intakeDbg.engineAirflow = 0
+        intakeDbg.rpmRatio = 0
+        intakeDbg.motorLoad = 0
+        intakeDbg.ramAir = 0
+        intakeDbg.internalMultiplier = 0
+        intakeDbg.cloggingSpeed = sanitizeNumber(C.CLOGGING_SPEED, 1.0, 0, 10)
+        intakeDbg.totalMultiplier = 0
+        intakeDbg.cloggingToAdd = 0
+        intakeDbg.cloggingToAddPerInterval = 0
+        intakeDbg.ratePerHour = 0
     else
-        local weather = g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather or nil
-        local wetness = math.clamp(tonumber(weather ~= nil and weather:getGroundWetness() or 0) or 0, 0.0, 1.0)
-        local fieldFactor, dustFactor, debrisFactor = getExternalCloggingFactors(isOnField, hasDust, hasDebris)
-        local totalMultiplier = (1.0 - wetness) * (fieldFactor + dustFactor + debrisFactor) * C.CLOGGING_SPEED
-        local intakeCloggingToAdd = (C.AIR_INTAKE_CLOGGING_RATE or 0) * totalMultiplier * safeDtMultiplier
+        local externalSource = computeWeightedCloggingSource(dust, debris, mud, CC.AIR_INTAKE)
+        local engineShare = sanitizeNumber(CC.AIR_INTAKE_ENGINE_SHARE, 0.8, 0, 1)
+        local ramShare = sanitizeNumber(CC.AIR_INTAKE_RAM_SHARE, 0.2, 0, 1)
+        local internalMultiplier = math.clamp(engineShare * engineAirflow + ramShare * ramAir, 0, 1)
+        local cloggingSpeed = sanitizeNumber(C.CLOGGING_SPEED, 1.0, 0, 10)
+        local totalMultiplier = externalSource * internalMultiplier * cloggingSpeed
+        local intakeInterval = getExternalCloggingIntervalHours(safeInterval)
+        local intervalScale = safeInterval / intakeInterval
+        local ratePerInterval = (C.AIR_INTAKE_CLOGGING_RATE or 0) * totalMultiplier
+        local ratePerHour = ratePerInterval / intakeInterval
+        local intakeCloggingToAdd = ratePerInterval * safeDtMultiplier * intervalScale
 
-        if safeSpeed > 0.5 and airIntakeClogging < dirtLevel then
-            airIntakeClogging = math.min(airIntakeClogging + intakeCloggingToAdd, dirtLevel)
-        elseif airIntakeClogging > dirtLevel then
-            airIntakeClogging = dirtLevel
-        end
+        airIntakeClogging = math.min(airIntakeClogging + intakeCloggingToAdd, 1.0)
 
-        local intakeDbg = spec.debugData.airIntake
-        intakeDbg.fieldFactor = fieldFactor
-        intakeDbg.dustFactor = dustFactor
-        intakeDbg.debrisFactor = debrisFactor
-        intakeDbg.wetness = wetness
-        intakeDbg.wetnessFactor = 1.0 - wetness
-        intakeDbg.baseWetnessFactor = 1.0 - wetness
-        intakeDbg.isOnField = isOnField
-        intakeDbg.hasDust = hasDust
-        intakeDbg.hasDebris = hasDebris
+        intakeDbg.externalSource = externalSource
+        intakeDbg.engineAirflow = engineAirflow
+        intakeDbg.rpmRatio = rpmRatio
+        intakeDbg.motorLoad = clampedLoad
+        intakeDbg.ramAir = ramAir
+        intakeDbg.internalMultiplier = internalMultiplier
+        intakeDbg.cloggingSpeed = cloggingSpeed
         intakeDbg.totalMultiplier = totalMultiplier
         intakeDbg.cloggingToAdd = intakeCloggingToAdd
-        intakeDbg.cloggingToAddPerInterval = safeDtMultiplier > 0 and intakeCloggingToAdd / safeDtMultiplier or 0
+        intakeDbg.cloggingToAddPerInterval = ratePerHour * safeInterval
+        intakeDbg.ratePerHour = ratePerHour
     end
 
     local airFilterTierName = normalizeOilTier(airFilter.tier)
     local tiersConfig = C.AIR_FILTER_TIERS or {}
     local tierConfig = tiersConfig[airFilterTierName] or tiersConfig.ORIGINAL or {}
     local tierCloggingMultiplier = sanitizeNumber(tierConfig.CLOGGING_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
-
-    local environmentMultiplier = math.max(
-        1.0,
-        hasDust and C.AIR_FILTER_FIELD_CLOGGING_MULTIPLIER or 1.0,
-        hasDebris and C.AIR_FILTER_HARVEST_CLOGGING_MULTIPLIER or 1.0
-    )
-    local filterMultiplier = environmentMultiplier * tierCloggingMultiplier
-    local filterCloggingToAdd = (C.AIR_FILTER_CLOGGING_RATE or 0) * filterMultiplier * safeDtMultiplier
-    local permanentCloggingToAdd = filterCloggingToAdd
-    filterCloggingToAdd = filterCloggingToAdd * getAirFilterRemovableMultiplier()
+    local removableMultiplier = getAirFilterRemovableMultiplier()
+    local filterExternalSource = computeWeightedCloggingSource(dust, debris, mud, CC.AIR_FILTER)
+    local filterTotalMultiplier = filterExternalSource * engineAirflow * tierCloggingMultiplier
+    local permanentRatePerInterval = (C.AIR_FILTER_CLOGGING_RATE or 0) * filterTotalMultiplier
+    local currentRatePerInterval = permanentRatePerInterval * removableMultiplier
+    local permanentCloggingToAdd = permanentRatePerInterval * safeDtMultiplier
+    local filterCloggingToAdd = currentRatePerInterval * safeDtMultiplier
 
     if airFilterInstalled then
         airFilter.permanentClogging = math.min(airFilter.permanentClogging + permanentCloggingToAdd, 1.0)
         airFilterClogging = math.min(airFilterClogging + filterCloggingToAdd, 1.0)
         airFilter.clogging = airFilterClogging
     else
+        permanentRatePerInterval = 0
+        currentRatePerInterval = 0
         filterCloggingToAdd = 0
         permanentCloggingToAdd = 0
     end
@@ -3663,16 +3798,24 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     local filterDbg = spec.debugData.airFilter
     filterDbg.airFilterTier = airFilterTierName
     filterDbg.tierCloggingMultiplier = tierCloggingMultiplier
-    filterDbg.isOnField = isOnField
-    filterDbg.hasDust = hasDust
-    filterDbg.hasDebris = hasDebris
-    filterDbg.totalMultiplier = filterMultiplier
+    filterDbg.removableMultiplier = removableMultiplier
+    filterDbg.installed = airFilterInstalled
+    filterDbg.dust = dust
+    filterDbg.debris = debris
+    filterDbg.mud = mud
+    filterDbg.externalSource = filterExternalSource
+    filterDbg.rpmRatio = rpmRatio
+    filterDbg.motorLoad = clampedLoad
+    filterDbg.internalMultiplier = engineAirflow
+    filterDbg.totalMultiplier = filterTotalMultiplier
     filterDbg.cloggingToAdd = filterCloggingToAdd
-    filterDbg.cloggingToAddPerInterval = safeDtMultiplier > 0 and filterCloggingToAdd / safeDtMultiplier or 0
+    filterDbg.cloggingToAddPerInterval = currentRatePerInterval
+    filterDbg.ratePerHour = currentRatePerInterval / safeInterval
     filterDbg.airFilterClogging = airFilterClogging
     filterDbg.permanentClogging = airFilter.permanentClogging
-    filterDbg.permanentCloggingToAddPerInterval = safeDtMultiplier > 0
-        and permanentCloggingToAdd / safeDtMultiplier or 0
+    filterDbg.permanentCloggingToAdd = permanentCloggingToAdd
+    filterDbg.permanentCloggingToAddPerInterval = permanentRatePerInterval
+    filterDbg.permanentRatePerHour = permanentRatePerInterval / safeInterval
 end
 
 function M.updateEngineConsumables(self, dt)
@@ -3699,6 +3842,7 @@ function M.updateEngineConsumables(self, dt)
         dbg.engineDepositEquivalentRate = 0
         dbg.engineDepositDeltaPerSecond = 0
         dbg.engineDepositIsIdling = false
+        resetAirSupplyDebugRates(spec)
         return
     end
 
@@ -3711,7 +3855,7 @@ function M.updateEngineConsumables(self, dt)
 
     updateEngineDepositState(self, spec, motorLoad, speed, dt)
     updateMotorLubState(self, spec, motorLoad, motorTemp, dtMultiplier)
-    updateAirSupplyState(self, spec, speed, dtMultiplier)
+    updateAirSupplyState(self, spec, motorLoad, speed, dtMultiplier, maintenanceInterval)
 end
 
 -- ==========================================================
@@ -4302,59 +4446,60 @@ end
 
 function M.updateRadiatorClogging(self, dt)
     local C = ADS_Config.CONSUMABLES
+    local CC = C.CLOGGING_COMPONENTS or {}
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
-        return
-    end
-
-    if not AdvancedDamageSystem.getVehicleCapability(self, "requiresBlowOut") then
-        spec.radiatorClogging = 0
         return
     end
 
     ensureDebugData(spec)
     local dbg = spec.debugData.radiator
 
-    local dirtLevel = self:getDirtAmount()
-    local lastSpeed = self:getLastSpeed()
-    local washableSpec = self.spec_washable
-    local weather = g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather or nil
-    local wetness = weather ~= nil and weather:getGroundWetness() or 0
-    local baseWetnessFactor = math.max(1 - wetness, 0)
-    local wetnessFactor = math.max(baseWetnessFactor ^ 3, 0)
-    local isOnField = self:getIsOnField()
-    local hasDust = isOnField and spec.isImplementLowered and lastSpeed > 0.1
-    local hasDebris = spec.isHarvesting
-    local fieldFactor, dustFactor, debrisFactor = getExternalCloggingFactors(isOnField, hasDust, hasDebris)
-
-    dbg.fieldFactor = fieldFactor
-    dbg.dustFactor = dustFactor
-    dbg.debrisFactor = debrisFactor
-    dbg.wetness = wetness
-    dbg.wetnessFactor = wetnessFactor
-    dbg.baseWetnessFactor = baseWetnessFactor
-    dbg.isOnField = isOnField
-    dbg.hasDust = hasDust
-    dbg.hasDebris = hasDebris
-    dbg.totalMultiplier = 0.0
-
-    if lastSpeed > 0.5 and spec.radiatorClogging < dirtLevel then
-        if washableSpec == nil then
-            return
-        end
-
-        local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
-        local dirtDuration = (washableSpec.dirtDuration or 0) * C.RADIATOR_CLOGGING_RATE * (5 / maintenanceInterval)
-        local totalMultiplier = wetnessFactor * (fieldFactor + dustFactor + debrisFactor) * C.CLOGGING_SPEED
-        dbg.totalMultiplier = totalMultiplier
-
-        local change = dirtDuration * totalMultiplier * dt
-        spec.radiatorClogging = math.min(spec.radiatorClogging + change, dirtLevel)
-    else
-        if spec.radiatorClogging > dirtLevel then
-            spec.radiatorClogging = dirtLevel
-        end
+    if not AdvancedDamageSystem.getVehicleCapability(self, "requiresBlowOut") then
+        spec.radiatorClogging = 0
+        dbg.dust = 0
+        dbg.debris = 0
+        dbg.mud = 0
+        dbg.externalSource = 0
+        dbg.fanSpeed = 0
+        dbg.ramAir = 0
+        dbg.internalMultiplier = 0
+        dbg.cloggingSpeed = sanitizeNumber(C.CLOGGING_SPEED, 1.0, 0, 10)
+        dbg.totalMultiplier = 0
+        dbg.cloggingToAdd = 0
+        dbg.cloggingToAddPerInterval = 0
+        dbg.ratePerHour = 0
+        return
     end
+
+    local safeDt = math.max(tonumber(dt) or 0, 0)
+    local lastSpeed = self.getLastSpeed ~= nil and math.max(tonumber(self:getLastSpeed()) or 0, 0) or 0
+    local dust, debris, mud = getCloggingSourceValues(spec)
+    local externalSource = computeWeightedCloggingSource(dust, debris, mud, CC.RADIATOR)
+    local internalMultiplier, fanSpeed, ramAir = getRadiatorInternalMultiplier(self, lastSpeed)
+    local cloggingSpeed = sanitizeNumber(C.CLOGGING_SPEED, 1.0, 0, 10)
+    local totalMultiplier = externalSource * internalMultiplier * cloggingSpeed
+    local maintenanceInterval = math.max(tonumber(ADS_Config.getConsumablesWearIntervalHours()) or 5, 0.0001)
+    local radiatorInterval = getExternalCloggingIntervalHours(maintenanceInterval)
+    local dtMultiplier = safeDt / (radiatorInterval * 60 * 60 * 1000)
+    local ratePerInterval = (C.RADIATOR_CLOGGING_RATE or 0) * totalMultiplier
+    local ratePerHour = ratePerInterval / radiatorInterval
+    local change = ratePerInterval * dtMultiplier
+
+    spec.radiatorClogging = math.min(math.max(tonumber(spec.radiatorClogging) or 0, 0) + change, 1.0)
+
+    dbg.dust = dust
+    dbg.debris = debris
+    dbg.mud = mud
+    dbg.externalSource = externalSource
+    dbg.fanSpeed = fanSpeed
+    dbg.ramAir = ramAir
+    dbg.internalMultiplier = internalMultiplier
+    dbg.cloggingSpeed = cloggingSpeed
+    dbg.totalMultiplier = totalMultiplier
+    dbg.cloggingToAdd = change
+    dbg.cloggingToAddPerInterval = ratePerHour * maintenanceInterval
+    dbg.ratePerHour = ratePerHour
 end
 
 -- ----------------------------------------------------------
@@ -5280,15 +5425,19 @@ local function getLubricationDtMultiplier(dt)
 end
 
 local function getIsWetWeather(options)
-    local weather = options ~= nil and options.inactive == true and options.weather
-        or (ADS_Main ~= nil and ADS_Main.currentWeather or nil)
+    local weather = ADS_Main ~= nil and ADS_Main.currentWeather or nil
+    if options ~= nil and (options.inactive == true or options.parkedMonths ~= nil) then
+        weather = options.weather
+    end
     local isHail = (WeatherType.HAIL ~= nil and weather == WeatherType.HAIL)
         or (WeatherType.HALL ~= nil and weather == WeatherType.HALL)
     return weather == WeatherType.RAIN or weather == WeatherType.SNOW or isHail
 end
 
 local function getIsVehicleUnderRoof(vehicle, spec, options)
-    if options ~= nil and options.inactive == true then return options.isUnderRoof == true end
+    if options ~= nil and (options.inactive == true or options.parkedMonths ~= nil) then
+        return options.isUnderRoof == true
+    end
     if spec ~= nil and spec.isUnderRoof ~= nil then
         return spec.isUnderRoof == true
     end
@@ -5304,20 +5453,16 @@ end
 -- mode (parked, idling, road) is the same for every grease.
 local NO_GREASE_CHANNELS = {load = 0, speed = 0}
 
--- Parked with the engine off at an open point (hitch, loader, work unit):
--- drying, slower under a roof; the rain part goes through the water
--- resistance of the grease.
-local function getParkedOpenPointMultipliers(setting, isUnderRoof, isRaining)
-    if isUnderRoof then
-        local multiplier = setting("PARKED_ROOF", 0.1)
-        return 1.0, multiplier, multiplier, true, false, false, "parked roof", NO_GREASE_CHANNELS
-    end
-    local multiplier = setting("PARKED_OUTSIDE", 0.2)
-    if isRaining and multiplier > 0 then
-        local envMultiplier = setting("PARKED_RAIN", 0.4) / multiplier
-        return envMultiplier, multiplier, envMultiplier * multiplier, false, true, false, "parked rain", NO_GREASE_CHANNELS
-    end
-    return 1.0, multiplier, multiplier, false, false, false, "parked", NO_GREASE_CHANNELS
+local PARKED_GREASE_CHANNELS = {parked = true}
+
+-- Engine-off rates are fractions per calendar month. Only the open points
+-- (hitch, loader, work unit) collect rain while stationary.
+local function getParkedPointMultipliers(isUnderRoof, isRaining)
+    local config = ADS_Config.CONSUMABLES.PARKED_LUBRICATION
+    local multiplier = isUnderRoof and config.UNDER_ROOF or config.OUTSIDE
+    local envMultiplier = isRaining and config.RAIN_MULTIPLIER or 1.0
+    local mode = isUnderRoof and "parked roof" or (isRaining and "parked rain" or "parked")
+    return envMultiplier, multiplier, envMultiplier * multiplier, isUnderRoof, isRaining, false, mode, PARKED_GREASE_CHANNELS
 end
 
 -- Channel factors of the grease in a point: CONSUMABLES.GREASE_TYPES mixed
@@ -5348,7 +5493,7 @@ end
 
 -- The grease type scales the load and speed parts of the mode and the rain
 -- part of the weather multiplier.
-local function applyLubricationReduction(spec, consumableKey, baseRate, envMultiplier, activeMultiplier, isUnderRoof, isWet, isActive, dtMultiplier, dbg, channels)
+local function applyLubricationReduction(spec, consumableKey, baseRate, envMultiplier, activeMultiplier, isUnderRoof, isWet, isActive, dtMultiplier, dbg, channels, options)
     local lubrication = spec.consumables[consumableKey]
     local loadFactor, speedFactor, waterFactor, shares = getGreaseTypeFactors(lubrication)
     channels = channels or NO_GREASE_CHANNELS
@@ -5360,9 +5505,16 @@ local function applyLubricationReduction(spec, consumableKey, baseRate, envMulti
         envMultiplier = 1 + (envMultiplier - 1) * waterFactor
     end
     local rate = math.max(tonumber(baseRate) or 0, 0)
-    local dryingSpeed = sanitizeNumber(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 1.0, 0.0)
-    local mult = math.max(envMultiplier * activeMultiplier, 0.0) * dryingSpeed
-    local levelToReduce = rate * mult * dtMultiplier
+    local mult = math.max(envMultiplier * activeMultiplier, 0.0)
+    local elapsed = dtMultiplier
+    if channels.parked then
+        rate = 1.0
+        elapsed = math.max(options ~= nil and tonumber(options.parkedMonths) or 0, 0)
+    else
+        mult = mult * sanitizeNumber(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 1.0, 0.0)
+    end
+    local lossPerStepUnit = rate * mult
+    local levelToReduce = lossPerStepUnit * elapsed
     lubrication.level = math.max(
         sanitizeNumber(lubrication.level, M.DEFAULTS.LEVEL, 0.0, 1.0) - levelToReduce,
         0.0
@@ -5377,7 +5529,8 @@ local function applyLubricationReduction(spec, consumableKey, baseRate, envMulti
     dbg.isWet = isWet
     dbg.isActive = isActive
     dbg.levelToReduce = levelToReduce
-    dbg.levelToReducePerInterval = dtMultiplier > 0 and levelToReduce / dtMultiplier or 0
+    dbg.levelToReducePerInterval = not channels.parked and lossPerStepUnit or 0
+    dbg.levelToReducePerGameMonth = channels.parked and lossPerStepUnit or nil
     dbg.level = lubrication.level
 end
 
@@ -5427,7 +5580,7 @@ local function calculateWorkUnitLubricationMultipliers(vehicle, spec, options)
         and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
 
     if not isMotorStarted then
-        return getParkedOpenPointMultipliers(setting, isUnderRoof, isRaining)
+        return getParkedPointMultipliers(isUnderRoof, isRaining)
     end
 
     local isTurnedOn, hasTree = getWorkUnitRunState(vehicle)
@@ -5491,7 +5644,8 @@ function M.updateWorkUnitLubrication(self, dtMultiplier, options)
         isActive,
         dtMultiplier,
         dbg,
-        channels
+        channels,
+        options
     )
 end
 
@@ -5511,11 +5665,12 @@ local function calculateChassisLubricationMultipliers(vehicle, spec, options)
     local isMoving = isMotorStarted and speed > setting("MOVING_SPEED", 0.5)
     local isOnField = isMoving and vehicle.getIsOnField ~= nil and vehicle:getIsOnField() == true
 
-    local mode, modeMultiplier
     if not isMotorStarted then
-        mode = isUnderRoof and "parked roof" or "parked"
-        modeMultiplier = isUnderRoof and setting("PARKED_ROOF", 0.1) or setting("PARKED_OUTSIDE", 0.2)
-    elseif not isMoving then
+        return getParkedPointMultipliers(isUnderRoof, false)
+    end
+
+    local mode, modeMultiplier
+    if not isMoving then
         mode = "idle"
         modeMultiplier = setting("IDLE", 0.2)
     elseif isOnField then
@@ -5555,7 +5710,8 @@ function M.updateChassisLubrication(self, dtMultiplier, options)
         isActive,
         dtMultiplier,
         dbg,
-        channels
+        channels,
+        options
     )
 end
 
@@ -5619,7 +5775,7 @@ local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds, o
 
     if not isMotorStarted then
         local envMultiplier, modeMultiplier, totalMultiplier, isRoof, isParkedWet, isActive, mode, channels =
-            getParkedOpenPointMultipliers(setting, isUnderRoof, isWet)
+            getParkedPointMultipliers(isUnderRoof, isWet)
         return envMultiplier, modeMultiplier, totalMultiplier, isRoof, isParkedWet, isActive, mode, channels, loadRatio
     end
 
@@ -5665,7 +5821,8 @@ function M.updateLoaderLubrication(self, dtMultiplier, options)
         isActive,
         dtMultiplier,
         dbg,
-        channels
+        channels,
+        options
     )
 end
 
@@ -5705,7 +5862,7 @@ local function calculateHitchLubricationMultipliers(vehicle, spec, options)
         and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
 
     if not isMotorStarted then
-        return getParkedOpenPointMultipliers(setting, isUnderRoof, isWet)
+        return getParkedPointMultipliers(isUnderRoof, isWet)
     end
 
     local speed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
@@ -5717,7 +5874,7 @@ local function calculateHitchLubricationMultipliers(vehicle, spec, options)
     if isHitchMoving then
         mode, modeMultiplier = "lifting", setting("MOVING", 3.0)
     elseif isMoving and hasLowered then
-        mode, modeMultiplier = "lowered", setting("LOWERED", 1.0)
+        mode, modeMultiplier = "lowered", setting("LOWERED", 0.8)
     elseif isMoving and hasRaised then
         mode, modeMultiplier = "raised", setting("LIFTED", 0.7)
     else
@@ -5726,7 +5883,7 @@ local function calculateHitchLubricationMultipliers(vehicle, spec, options)
     local channels = {load = mode ~= "idle" and modeMultiplier or 0, speed = 0}
     if isPtoDriving then
         mode = mode .. "+pto"
-        channels.speed = setting("PTO", 0.7)
+        channels.speed = setting("PTO", 0.4)
         modeMultiplier = modeMultiplier + channels.speed
     end
 
@@ -5754,7 +5911,8 @@ function M.updateHitchLubrication(self, dtMultiplier, options)
         isActive,
         dtMultiplier,
         dbg,
-        channels
+        channels,
+        options
     )
 end
 
@@ -5801,9 +5959,19 @@ function M.applyHydraulicBurstLoss(vehicle, dt)
     end
 end
 
-function M.updateConsumableSystems(self, dt)
+function M.updateConsumableSystems(self, dt, options)
     if self:getIsOperating() and self.propertyState ~= 4 then
         self:updateRadiatorClogging(dt)
+    elseif self.spec_AdvancedDamageSystem ~= nil and self.spec_AdvancedDamageSystem.debugData ~= nil
+        and self.spec_AdvancedDamageSystem.debugData.radiator ~= nil then
+        local radDbg = self.spec_AdvancedDamageSystem.debugData.radiator
+        radDbg.fanSpeed = 0
+        radDbg.ramAir = 0
+        radDbg.internalMultiplier = 0
+        radDbg.totalMultiplier = 0
+        radDbg.cloggingToAdd = 0
+        radDbg.cloggingToAddPerInterval = 0
+        radDbg.ratePerHour = 0
     end
 
     self:updateEngineConsumables(dt)
@@ -5812,7 +5980,7 @@ function M.updateConsumableSystems(self, dt)
     M.applyHydraulicBurstLoss(self, dt)
     self:updateFuelFilterConsumable(dt)
     self:updateCoolantConsumable(dt)
-    self:updateLubricationPoints(dt)
+    self:updateLubricationPoints(dt, options)
 end
 
 function M.getLowestSupportedLubricationLevel(vehicle)
@@ -6412,12 +6580,15 @@ local function buildDebugDetailLines(definition, debugData)
             )
         }
     elseif definition.group == "lubrication" then
+        local monthlyLoss = debugData.levelToReducePerGameMonth
+        local loss = monthlyLoss ~= nil and string.format("%.3f%%/game month", monthlyLoss * 100)
+            or string.format("%.3f%%/h", getPerHourPercent(debugData.levelToReducePerInterval))
         return {
             string.format(
-                "base %.3f | multiplier %.3f | loss %.3f%%/h",
+                "base %.3f | multiplier %.3f | loss %s",
                 tonumber(debugData.baseRate) or 0,
                 tonumber(debugData.totalMultiplier) or 1,
-                getPerHourPercent(debugData.levelToReducePerInterval)
+                loss
             ),
             string.format(
                 "inputs work %.3f | drive %.3f | dirt %.3f | moisture %.3f | vibration %.3f | steering %.3f",
@@ -6462,12 +6633,13 @@ local function buildDebugDetailLines(definition, debugData)
     end
     return {
         string.format(
-            "multiplier %.3f | field %s | dust %s | debris %s | wetness %.3f",
+            "multiplier %.3f | src %.2f | int %.2f | dust %.2f | debris %.2f | mud %.2f",
             tonumber(debugData.totalMultiplier) or 0,
-            tostring(debugData.isOnField == true),
-            tostring(debugData.hasDust == true),
-            tostring(debugData.hasDebris == true),
-            tonumber(debugData.wetness) or 0
+            tonumber(debugData.externalSource) or 0,
+            tonumber(debugData.internalMultiplier) or 0,
+            tonumber(debugData.dust) or 0,
+            tonumber(debugData.debris) or 0,
+            tonumber(debugData.mud) or 0
         )
     }
 end

@@ -49,17 +49,16 @@ dofile("scripts/core/ADS_Consumables.lua")
 local M = ADS_Consumables
 
 local WORK = {
-    road = {onField = false, lowered = false, harvesting = false},
-    field = {onField = true, lowered = true, harvesting = false},
-    harvest = {onField = true, lowered = true, harvesting = true}
+    road = {dust = 0.375, debris = 0.0, mud = 0.0, load = 0.35},
+    field = {dust = 1.90, debris = 0.0, mud = 0.0, load = 0.85},
+    harvest = {dust = 2.09, debris = 2.50, mud = 0.0, load = 0.90}
 }
 
 local function cloggingAfterHours(tier, work, hours)
     local spec = {
-        dynamicMotorLoad = 0.6,
+        dynamicMotorLoad = work.load,
         engineTemperature = 88,
-        isImplementLowered = work.lowered,
-        isHarvesting = work.harvesting,
+        cloggingSources = {dust = work.dust, debris = work.debris, mud = work.mud},
         fuelState = {smoothedUsageRatio = 0.35},
         consumables = {
             motorOil = {level = 1.0, quality = 1.0, tier = "ORIGINAL"},
@@ -76,32 +75,29 @@ local function cloggingAfterHours(tier, work, hours)
         end,
         getLastSpeed = function()
             return 10
-        end,
-        getIsOnField = function()
-            return work.onField
         end
     }
     local stepMs = 60 * 1000
     for _ = 1, math.floor(hours * 60) do
         M.updateEngineConsumables(vehicle, stepMs)
     end
-    return spec.consumables.airFilter.clogging
+    return spec.consumables.airFilter.clogging, spec.consumables.airFilter.permanentClogging
 end
 
-assertNear(cloggingAfterHours("LIZARD", WORK.road, 5), 0.47, 0.02,
-    "a Lizard air filter is rated for one basic interval on the road")
-assertNear(cloggingAfterHours("PREMIUM", WORK.field, 5), 0.47, 0.02,
-    "a Premium air filter is rated for one basic interval of field work in dust")
--- Original is rated for mixed field work: between the road and full dust.
-local originalRoad = cloggingAfterHours("ORIGINAL", WORK.road, 5)
-local originalField = cloggingAfterHours("ORIGINAL", WORK.field, 5)
-assertTrue(originalRoad < 0.47 and originalField > 0.5,
-    "an Original air filter copes with mixed field work only")
-assertTrue(cloggingAfterHours("PREMIUM", WORK.road, 10) < 0.5,
-    "a Premium air filter lasts two basic intervals on the road")
-assertTrue(cloggingAfterHours("LIZARD", WORK.field, 5) > 0.9,
-    "field dust chokes a Lizard air filter within one interval")
-assertTrue(cloggingAfterHours("PREMIUM", WORK.harvest, 5) > 0.5,
-    "harvesting overloads even a Premium air filter within the interval")
+local lizardRoadCur, lizardRoadPerm = cloggingAfterHours("LIZARD", WORK.road, 5)
+assertTrue(lizardRoadCur < 0.5 and lizardRoadPerm < 0.25,
+    "even a Lizard air filter easily survives a basic interval on the road")
+local origFieldCur, origFieldPerm = cloggingAfterHours("ORIGINAL", WORK.field, 5)
+assertTrue(origFieldCur > 0.5 and origFieldPerm < 0.62,
+    "an Original air filter needs blow-out during heavy tillage and stays near 50-60% permanent")
+local premFieldCur, premFieldPerm = cloggingAfterHours("PREMIUM", WORK.field, 5)
+assertTrue(premFieldPerm < 0.45,
+    "a Premium air filter retains comfortable permanent headroom after heavy tillage")
+local lizardFieldCur, lizardFieldPerm = cloggingAfterHours("LIZARD", WORK.field, 5)
+assertTrue(lizardFieldPerm > 0.65 and lizardFieldCur >= 1.0,
+    "heavy tillage overloads a Lizard air filter within one interval")
+local premHarvestCur, premHarvestPerm = cloggingAfterHours("PREMIUM", WORK.harvest, 5)
+assertTrue(premHarvestCur > 0.5 and premHarvestPerm < 0.50,
+    "extreme harvesting requires blow-out on Premium without exhausting its permanent life")
 
 print("ADS_AirFilterTierTest: PASS")

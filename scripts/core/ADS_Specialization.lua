@@ -1708,6 +1708,30 @@ local function getSimulationTime()
     return (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
 end
 
+-- Fractional periods keep the same loss per month on every days-per-month setting.
+local function getLubricationCalendarTime()
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    if environment == nil or environment.dayTime == nil then return nil end
+    local days = math.max(tonumber(environment.daysPerPeriod) or 1, 1)
+    local day = (tonumber(environment.currentDayInPeriod) or 1) - 1
+    local month = (tonumber(environment.currentYear) or 0) * 12 + (tonumber(environment.currentPeriod) or 1)
+    return month + math.clamp((day + environment.dayTime / 86400000) / days, 0, 1)
+end
+
+local sampledWeatherSource, sampledWeatherTime, sampledWeatherType
+local function getParkedWeather(now)
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    local weather = environment ~= nil and environment.weather or nil
+    if weather == nil or weather.getCurrentWeatherType == nil then
+        return ADS_Main ~= nil and ADS_Main.currentWeather or nil
+    end
+    if sampledWeatherSource ~= weather or sampledWeatherTime ~= now then
+        sampledWeatherSource, sampledWeatherTime = weather, now
+        sampledWeatherType = weather:getCurrentWeatherType()
+    end
+    return sampledWeatherType
+end
+
 local function getInactiveUpdateDelay()
     local config = ADS_Config.MAIN
     return math.max(tonumber(config.INACTIVE_UPDATE_DELAY) or 2000, config.UPDATE_DELAY)
@@ -1720,10 +1744,17 @@ local function getSimulationErrorTrace(message)
     return tostring(message)
 end
 
-local function runScheduledSimulation(vehicle, schedule, elapsed, inactive)
+local function runScheduledSimulation(vehicle, schedule, elapsed, inactive, calendarTime)
     if elapsed <= 0 then return end
     schedule.updating = true
     local options = inactive and {inactive = true, isUnderRoof = schedule.isUnderRoof, weather = schedule.weather} or nil
+    local parked = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() ~= true
+    if calendarTime ~= nil and (inactive or parked) then
+        options = options or {isUnderRoof = vehicle.spec_AdvancedDamageSystem.isUnderRoof == true,
+            weather = getParkedWeather(getSimulationTime())}
+        options.parkedMonths = math.max(calendarTime - (schedule.lastUpdateCalendarTime or calendarTime), 0)
+    end
+    schedule.lastUpdateCalendarTime = calendarTime
     local ok, message = xpcall(function()
         vehicle:adsUpdate(elapsed, options)
     end, getSimulationErrorTrace)
@@ -1739,14 +1770,17 @@ function AdvancedDamageSystem.flushInactiveSimulation(vehicle, keepSlow)
     if vehicle == nil or not vehicle.isServer or schedule == nil or not schedule.slow
         or schedule.updating or vehicle:getIsADSExcluded() then return end
     local now = getSimulationTime()
-    runScheduledSimulation(vehicle, schedule, math.max(now - schedule.lastUpdateTime, 0), true)
+    local calendarTime = getLubricationCalendarTime()
+    runScheduledSimulation(vehicle, schedule, math.max(now - schedule.lastUpdateTime, 0), true, calendarTime)
     schedule.lastUpdateTime, schedule.lastSampleTime = now, now
+    schedule.lastSampleCalendarTime = calendarTime
     if not keepSlow then schedule.inactiveSince, schedule.slow = nil, false end
 end
 
 function AdvancedDamageSystem.updateScheduledSimulation(vehicle, initialDt)
     local spec = vehicle.spec_AdvancedDamageSystem
     local now = getSimulationTime()
+    local calendarTime = getLubricationCalendarTime()
     local inactive = ADS_VehicleState.getIsSimulationInactive(vehicle)
     local schedule = spec.adsUpdateSchedule
     if schedule == nil or now < schedule.lastSampleTime then
@@ -1755,12 +1789,13 @@ function AdvancedDamageSystem.updateScheduledSimulation(vehicle, initialDt)
             and inactive and slowDelay > ADS_Config.MAIN.UPDATE_DELAY
         local idleAge = resumeInactive and math.max(tonumber(ADS_Config.MAIN.INACTIVE_AFTER) or 30000, 0) or 0
         schedule = {lastUpdateTime = now, lastSampleTime = now, slow = resumeInactive,
+            lastUpdateCalendarTime = calendarTime, lastSampleCalendarTime = calendarTime,
             inactiveSince = inactive and now - idleAge or nil, isUnderRoof = spec.isUnderRoof == true,
             slowDelay = slowDelay, nextInactiveTime = resumeInactive and now + math.random() * slowDelay or nil,
-            weather = ADS_Main ~= nil and ADS_Main.currentWeather or nil}
+            weather = getParkedWeather(now)}
         spec.adsUpdateSchedule = schedule
         spec.adsUpdateInactiveOnLoad = false
-        runScheduledSimulation(vehicle, schedule, initialDt, resumeInactive)
+        runScheduledSimulation(vehicle, schedule, initialDt, resumeInactive, calendarTime)
         return
     end
     if schedule.updating or now == schedule.lastSampleTime then return end
@@ -1770,19 +1805,21 @@ function AdvancedDamageSystem.updateScheduledSimulation(vehicle, initialDt)
             -- A change without a pre-action hook is only known at this sample.
             -- Previously sampled time stays passive; only this final sampling
             -- interval may count as active, as in the original main cycle.
-            runScheduledSimulation(vehicle, schedule, schedule.lastSampleTime - schedule.lastUpdateTime, true)
+            runScheduledSimulation(vehicle, schedule, schedule.lastSampleTime - schedule.lastUpdateTime, true,
+                schedule.lastSampleCalendarTime)
             schedule.lastUpdateTime = schedule.lastSampleTime
         end
         schedule.inactiveSince, schedule.slow = nil, false
-        runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, false)
+        runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, false, calendarTime)
         schedule.lastUpdateTime = now
     else
         schedule.inactiveSince = schedule.inactiveSince or now
-        local weather = ADS_Main ~= nil and ADS_Main.currentWeather or nil
+        local weather = getParkedWeather(now)
         if schedule.slow and (schedule.isUnderRoof ~= (spec.isUnderRoof == true) or schedule.weather ~= weather) then
             -- A roof/weather change splits old passive rates at the previous
             -- sample, just like an unhooked wake-up splits passive/active time.
-            runScheduledSimulation(vehicle, schedule, schedule.lastSampleTime - schedule.lastUpdateTime, true)
+            runScheduledSimulation(vehicle, schedule, schedule.lastSampleTime - schedule.lastUpdateTime, true,
+                schedule.lastSampleCalendarTime)
             schedule.lastUpdateTime = schedule.lastSampleTime
         end
         schedule.isUnderRoof, schedule.weather = spec.isUnderRoof == true, weather
@@ -1791,7 +1828,7 @@ function AdvancedDamageSystem.updateScheduledSimulation(vehicle, initialDt)
         local canSlow = slowDelay > config.UPDATE_DELAY
             and now - schedule.inactiveSince >= math.max(tonumber(config.INACTIVE_AFTER) or 30000, 0)
         if not schedule.slow or not canSlow then
-            runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, schedule.slow)
+            runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, schedule.slow, calendarTime)
             schedule.lastUpdateTime = now
             if canSlow and not schedule.slow then
                 -- Keep parked vehicles spread over the entire slow interval,
@@ -1806,7 +1843,7 @@ function AdvancedDamageSystem.updateScheduledSimulation(vehicle, initialDt)
                 schedule.slowDelay = slowDelay
             end
             if now >= schedule.nextInactiveTime then
-                runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, true)
+                runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, true, calendarTime)
                 schedule.lastUpdateTime = now
                 schedule.nextInactiveTime = now + slowDelay - (now - schedule.nextInactiveTime) % slowDelay
             end
@@ -1814,6 +1851,7 @@ function AdvancedDamageSystem.updateScheduledSimulation(vehicle, initialDt)
         schedule.isUnderRoof = spec.isUnderRoof == true
     end
     schedule.lastSampleTime = now
+    schedule.lastSampleCalendarTime = calendarTime
 end
 
 -- Only the inactive mode is saved. Timing and phase are transient server state;
@@ -1871,7 +1909,7 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
         if self:isUnderService() then
             self:processService(dt, options)
         else
-            self:updateConsumableSystems(dt)
+            self:updateConsumableSystems(dt, options)
             self:updateBreakdownSystems(dt)
         end
     end

@@ -7491,6 +7491,9 @@ function M.completeService(vehicle)
         local ctx = ADS_Workshop.getContext(spec.workshopType, vehicle)
         if ADS_Workshop.hasFeature(ctx, "vehicleCleaning") then
             vehicle:setDirtAmount(0)
+            if ADS_Consumables ~= nil and ADS_Consumables.blowOutRadiatorAndAirIntake ~= nil then
+                ADS_Consumables.blowOutRadiatorAndAirIntake(vehicle)
+            end
         end
     end
     if serviceType == states.MAINTENANCE then

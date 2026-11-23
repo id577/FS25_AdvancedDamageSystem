@@ -225,16 +225,31 @@ local function greaseVehicle(started, roof)
 end
 for _, roof in ipairs({false, true}) do
     stopped, lateWake = greaseVehicle(false, roof), greaseVehicle(true, not roof)
-    ADS_Main = {currentWeather = WeatherType.RAIN}
+    ADS_Main = {currentWeather = WeatherType.SUN}
     ADS_Consumables.updateLubricationPoints(stopped, 2000)
-    ADS_Main.currentWeather = WeatherType.SUN
-    ADS_Consumables.updateLubricationPoints(lateWake, 2000,
-        {inactive = true, isUnderRoof = roof, weather = WeatherType.RAIN})
     for _, key in ipairs(greaseKeys) do
-        near(lateWake.spec_AdvancedDamageSystem.consumables[key].level,
-            stopped.spec_AdvancedDamageSystem.consumables[key].level, 1e-12,
-            key .. " keeps old parked/roof/rain conditions")
-        assert(lateWake.spec_AdvancedDamageSystem.consumables[key].level < 1, key .. " still ages while parked")
+        near(stopped.spec_AdvancedDamageSystem.consumables[key].level, 1, 1e-12,
+            key .. " does not age without elapsed calendar time")
     end
+
+    local parked = {parkedMonths = 1, isUnderRoof = roof, weather = WeatherType.RAIN}
+    ADS_Consumables.updateLubricationPoints(stopped, 2000, parked)
+    parked.inactive = true
+    ADS_Consumables.updateLubricationPoints(lateWake, 2000, parked)
+    for _, key in ipairs(greaseKeys) do
+        local loss = roof and 0.04 or (key == "chassisLubrication" and 0.12 or 0.216)
+        near(stopped.spec_AdvancedDamageSystem.consumables[key].level, 1 - loss, 1e-12,
+            key .. " follows the monthly roof and ORIGINAL water resistance rates")
+        near(lateWake.spec_AdvancedDamageSystem.consumables[key].level, 1 - loss, 1e-12,
+            key .. " uses the parked snapshot after wake-up")
+    end
+end
+
+for _, example in ipairs({{"LIZARD", 0.36}, {"PREMIUM", 0.336}}) do
+    local object = greaseVehicle(false, false)
+    object.spec_AdvancedDamageSystem.consumables.hitchLubrication.tier = example[1]
+    ADS_Consumables.updateLubricationPoints(object, 2000, {parkedMonths = 1, weather = WeatherType.RAIN})
+    near(object.spec_AdvancedDamageSystem.consumables.hitchLubrication.level, 1 - example[2], 1e-12,
+        example[1] .. " scales only the rain increase")
 end
 print(string.format("ADS_InactiveModelsTest: PASS (%d assertions)", assertions))

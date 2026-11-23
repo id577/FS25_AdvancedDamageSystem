@@ -1670,7 +1670,9 @@ local function buildConsumableDebugView(vehicle, spec)
                     radClogRate * 100
                 ),
                 detailLines = {
-                    string.format("field: %s | dust: %s | debris: %s | wetness: %.3f | mult: x%.2f", tostring(radDbg.isOnField == true), tostring(radDbg.hasDust == true), tostring(radDbg.hasDebris == true), tonumber(radDbg.baseWetnessFactor or 1) or 1, tonumber(radDbg.totalMultiplier or 1) or 1),
+                    vehicle.isServer
+                        and string.format("src: %.2f | int: x%.2f (fan %.2f, ram %.2f) | mult: x%.2f", tonumber(radDbg.externalSource or 0) or 0, tonumber(radDbg.internalMultiplier or 0) or 0, tonumber(radDbg.fanSpeed or 0) or 0, tonumber(radDbg.ramAir or 0) or 0, tonumber(radDbg.totalMultiplier or 0) or 0)
+                        or "telemetry: server only (host)",
                     "Use service air compressor / blower tool to blow out radiator fins"
                 }
             })
@@ -1688,13 +1690,26 @@ local function buildConsumableDebugView(vehicle, spec)
         local airFilterDbg = debugData.airFilter or {}
         local airIntakeDbg = debugData.airIntake or {}
         local airFilterClogRate = perHourRate(airFilterDbg.cloggingToAddPerInterval)
+        local airIntakeClogRate = perHourRate(airIntakeDbg.cloggingToAddPerInterval)
         local airSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0, 1)
+        local filterClogForSupply = (consumables.airFilter ~= nil and consumables.airFilter.installed ~= false)
+            and math.clamp(tonumber(consumables.airFilter.clogging) or 0, 0, 1) or 0
+        local intakeClogForSupply = (capabilities.requiresBlowOut == true)
+            and math.clamp(tonumber(spec.airIntakeClogging) or 0, 0, 1) or 0
+        local dominantAirRate
+        if intakeClogForSupply > filterClogForSupply then
+            dominantAirRate = airIntakeClogRate
+        elseif filterClogForSupply > intakeClogForSupply then
+            dominantAirRate = airFilterClogRate
+        else
+            dominantAirRate = math.max(airFilterClogRate, airIntakeClogRate)
+        end
 
         local section = {
             id = "airIntake",
             title = "AIR INTAKE",
             resource = airSupplyLevel,
-            ratePerHour = -airFilterClogRate,
+            ratePerHour = -dominantAirRate,
             warningThreshold = warnGeneral,
             criticalThreshold = critGeneral,
             threshold = critGeneral,
@@ -1722,7 +1737,9 @@ local function buildConsumableDebugView(vehicle, spec)
                     airFilterClogRate * 100
                 ),
                 detailLines = {
-                    string.format("field: %s | dust: %s | debris: %s | mult: x%.2f", tostring(airFilterDbg.isOnField == true), tostring(airFilterDbg.hasDust == true), tostring(airFilterDbg.hasDebris == true), tonumber(airFilterDbg.totalMultiplier or 1) or 1),
+                    vehicle.isServer
+                        and string.format("src: %.2f | int: x%.2f (rpm %.2f, load %.2f) | tier: %s x%.2f | mult: x%.2f", tonumber(airFilterDbg.externalSource or 0) or 0, tonumber(airFilterDbg.internalMultiplier or 0) or 0, tonumber(airFilterDbg.rpmRatio or 0) or 0, tonumber(airFilterDbg.motorLoad or 0) or 0, tostring(airFilterDbg.airFilterTier or "ORIGINAL"), tonumber(airFilterDbg.tierCloggingMultiplier or 1) or 1, tonumber(airFilterDbg.totalMultiplier or 0) or 0)
+                        or "telemetry: server only (host)",
                     "Clogged air filter restricts engine intake airflow, reducing torque and increasing fuel burn"
                 }
             })
@@ -1767,7 +1784,9 @@ local function buildConsumableDebugView(vehicle, spec)
                     intakeClogRate * 100
                 ),
                 detailLines = {
-                    string.format("field: %s | dust: %s | debris: %s | wetness: %.3f | mult: x%.2f", tostring(airIntakeDbg.isOnField == true), tostring(airIntakeDbg.hasDust == true), tostring(airIntakeDbg.hasDebris == true), tonumber(airIntakeDbg.wetness or 0) or 0, tonumber(airIntakeDbg.totalMultiplier or 1) or 1),
+                    vehicle.isServer
+                        and string.format("src: %.2f | int: x%.2f (eng %.2f, ram %.2f) | mult: x%.2f", tonumber(airIntakeDbg.externalSource or 0) or 0, tonumber(airIntakeDbg.internalMultiplier or 0) or 0, tonumber(airIntakeDbg.engineAirflow or 0) or 0, tonumber(airIntakeDbg.ramAir or 0) or 0, tonumber(airIntakeDbg.totalMultiplier or 0) or 0)
+                        or "telemetry: server only (host)",
                     "Clean with manual blower or compressed air line"
                 }
             })
@@ -3257,12 +3276,19 @@ end
 --                              CLOGGING SOURCES
 -- =====================================================================================
 
--- Presentation only: ADS_VehicleState owns the dust / debris / mud indices (server cache).
--- One row per index: a short bar on a 0..3 scale (tick at 1.0, ordinary field work), its value
--- and the calculation; then dryness, surface, weather and the active work behind them.
+-- Presentation only: ADS_Consumables owns radiator / intake / air-filter clogging and
+-- ADS_VehicleState owns the dust / debris / mud source indices (server cache).
+-- Top block: 3 component clogging bars (0..100%, 50% effects tick, double bar for air-filter
+-- permanent clogging) with level %, +%/h rate, internal multiplier calculation, and D/B/M weights.
+-- Bottom block: 3 source bars (0..3, tick at 1.0) with formula and grouped context on the right.
 local CLOGGING_SOURCE_BAR_MAX = 3
 local CLOGGING_SOURCE_COLORS = {
     header = {0.95, 0.80, 0.45, 1},
+    componentsHeader = {0.58, 0.82, 0.98, 1},
+    radiator = {0.42, 0.78, 0.96, 1},
+    intake = {0.56, 0.86, 0.56, 1},
+    filter = {0.95, 0.72, 0.32, 1},
+    filterPermanent = {0.92, 0.36, 0.28, 1},
     dust = {0.92, 0.74, 0.42, 1},
     debris = {0.70, 0.88, 0.36, 1},
     mud = {0.78, 0.56, 0.40, 1},
@@ -3285,20 +3311,150 @@ local function formatCloggingFactor(value)
     return string.format("%.2f", tonumber(value) or 0)
 end
 
+local function formatCloggingWeights(weights, externalSource, suffix)
+    local dustW = tonumber(weights ~= nil and weights.DUST) or 0
+    local debrisW = tonumber(weights ~= nil and weights.DEBRIS) or 0
+    local mudW = tonumber(weights ~= nil and weights.MUD) or 0
+    return string.format("D %.2f / B %.2f / M %.2f -> src %.2f%s",
+        dustW, debrisW, mudW, tonumber(externalSource) or 0, suffix or "")
+end
+
 local function buildCloggingSourcesView(vehicle, spec)
     local view = {rows = {}, lineCount = 0}
     local function addRow(row)
         table.insert(view.rows, row)
     end
-    addRow({kind = "header", text = "SOURCES AROUND THE MACHINE  (preview, not applied to clogging yet)",
-        color = CLOGGING_SOURCE_COLORS.header})
+
+    local C = ADS_Config ~= nil and ADS_Config.CONSUMABLES or {}
+    local CC = C.CLOGGING_COMPONENTS or {}
+    local effectTick = math.clamp(tonumber(CC.EFFECT_THRESHOLD) or 0.5, 0, 1)
+    local loadBase = tonumber(CC.ENGINE_AIRFLOW_LOAD_BASE) or 0.4
+    local engineShare = tonumber(CC.AIR_INTAKE_ENGINE_SHARE) or 0.8
+    local ramShare = tonumber(CC.AIR_INTAKE_RAM_SHARE) or 0.2
+    local debugData = spec.debugData or {}
+    local radDbg = debugData.radiator or {}
+    local intakeDbg = debugData.airIntake or {}
+    local filterDbg = debugData.airFilter or {}
+    local capabilities = spec.adsVehicleCapabilities or {}
+    local hasBlowOut = capabilities.requiresBlowOut == true
+    local hasAirFilter = ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
+        and spec.consumables ~= nil and spec.consumables.airFilter ~= nil
+
+    addRow({kind = "header", text = "CLOGGING COMPONENTS  (tick = 50% effects threshold)",
+        color = CLOGGING_SOURCE_COLORS.componentsHeader, height = 1.25})
+
+    -- 1. Radiator
+    local isServer = vehicle.isServer == true
+    local radClog = math.clamp(tonumber(spec.radiatorClogging) or 0, 0, 1)
+    local radRatePerHour = (tonumber(radDbg.ratePerHour) or 0) * 100
+    local radInternal = tonumber(radDbg.internalMultiplier) or 0
+    local radWeights = formatCloggingWeights(CC.RADIATOR, radDbg.externalSource,
+        string.format(" | spd x%.2f", tonumber(radDbg.cloggingSpeed or C.CLOGGING_SPEED) or 1))
+    addRow({
+        kind = "componentBar",
+        label = "RADIATOR",
+        progress = hasBlowOut and radClog or 0,
+        tick = effectTick,
+        color = hasBlowOut and CLOGGING_SOURCE_COLORS.radiator or CLOGGING_SOURCE_COLORS.inactive,
+        value = hasBlowOut and string.format("%.1f%%", radClog * 100) or "N/A",
+        rate = not hasBlowOut and "-" or (isServer and string.format("+%.1f%%/h", radRatePerHour) or "server only"),
+        internalText = not hasBlowOut and "not applicable" or (isServer
+            and string.format("int %.2f = hypot(fan %.2f, ram %.2f)",
+                radInternal, tonumber(radDbg.fanSpeed) or 0, tonumber(radDbg.ramAir) or 0)
+            or "telemetry: server only (host)"),
+        weightsText = (hasBlowOut and isServer) and radWeights or ""
+    })
+
+    -- 2. Air Intake
+    local intakeClog = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0, 1)
+    local intakeRatePerHour = (tonumber(intakeDbg.ratePerHour) or 0) * 100
+    local intakeInternal = tonumber(intakeDbg.internalMultiplier) or 0
+    local intakeWeights = formatCloggingWeights(CC.AIR_INTAKE, intakeDbg.externalSource,
+        string.format(" | spd x%.2f", tonumber(intakeDbg.cloggingSpeed or C.CLOGGING_SPEED) or 1))
+    addRow({
+        kind = "componentBar",
+        label = "INTAKE",
+        progress = hasBlowOut and intakeClog or 0,
+        tick = effectTick,
+        color = hasBlowOut and CLOGGING_SOURCE_COLORS.intake or CLOGGING_SOURCE_COLORS.inactive,
+        value = hasBlowOut and string.format("%.1f%%", intakeClog * 100) or "N/A",
+        rate = not hasBlowOut and "-" or (isServer and string.format("+%.1f%%/h", intakeRatePerHour) or "server only"),
+        internalText = not hasBlowOut and "not applicable" or (isServer
+            and string.format("int %.2f = %.1f*eng %.2f + %.1f*ram %.2f",
+                intakeInternal, engineShare, tonumber(intakeDbg.engineAirflow) or 0,
+                ramShare, tonumber(intakeDbg.ramAir) or 0)
+            or "telemetry: server only (host)"),
+        weightsText = (hasBlowOut and isServer) and intakeWeights or ""
+    })
+
+    -- 3. Air Filter (double bar: current removable + permanent floor)
+    local airFilter = hasAirFilter and spec.consumables.airFilter or nil
+    local filterInstalled = airFilter ~= nil and airFilter.installed ~= false
+    local filterClog = airFilter ~= nil and math.clamp(tonumber(airFilter.clogging) or 0, 0, 1) or 0
+    local filterPerm = airFilter ~= nil and math.clamp(tonumber(airFilter.permanentClogging) or 0, 0, 1) or 0
+    local filterRatePerHour = (tonumber(filterDbg.ratePerHour) or 0) * 100
+    local filterPermRatePerHour = (tonumber(filterDbg.permanentRatePerHour) or 0) * 100
+    local filterInternal = tonumber(filterDbg.internalMultiplier) or 0
+    local tierLabel = tostring(filterDbg.airFilterTier or (airFilter ~= nil and airFilter.tier) or "ORIG")
+    if tierLabel == "ORIGINAL" then
+        tierLabel = "ORIG"
+    elseif tierLabel == "PREMIUM" then
+        tierLabel = "PREM"
+    elseif tierLabel == "LIZARD" then
+        tierLabel = "LIZ"
+    end
+    local filterWeights = formatCloggingWeights(CC.AIR_FILTER, filterDbg.externalSource,
+        string.format(" | %s x%.2f", tierLabel, tonumber(filterDbg.tierCloggingMultiplier) or 1))
+    local filterValueText
+    if not hasAirFilter then
+        filterValueText = "N/A"
+    elseif not filterInstalled then
+        filterValueText = "NO FILTER"
+    else
+        filterValueText = string.format("%.1f%% (P %.1f%%)", filterClog * 100, filterPerm * 100)
+    end
+    local filterActive = hasAirFilter and filterInstalled
+    addRow({
+        kind = "componentBar",
+        label = "FILTER",
+        progress = filterActive and filterClog or 0,
+        secondaryProgress = filterActive and filterPerm or 0,
+        secondaryColor = CLOGGING_SOURCE_COLORS.filterPermanent,
+        tick = effectTick,
+        color = filterActive and CLOGGING_SOURCE_COLORS.filter or CLOGGING_SOURCE_COLORS.inactive,
+        value = filterValueText,
+        rate = not filterActive and "-" or (isServer
+            and string.format("+%.1f%%/h (P +%.1f)", filterRatePerHour, filterPermRatePerHour)
+            or "server only"),
+        internalText = not hasAirFilter and "not applicable"
+            or (not filterInstalled and "filter removed"
+            or (isServer
+                and string.format("int %.2f = rpm %.2f*(%.1f+%.1f*load %.2f)",
+                    filterInternal, tonumber(filterDbg.rpmRatio) or 0, loadBase, 1 - loadBase,
+                    tonumber(filterDbg.motorLoad) or 0)
+                or string.format("telemetry: server only (host) | %s", tierLabel))),
+        weightsText = (filterActive and isServer) and filterWeights or ""
+    })
+
+    addRow({kind = "spacer", height = 0.5})
+    addRow({kind = "header", text = "SOURCES AROUND THE MACHINE",
+        color = CLOGGING_SOURCE_COLORS.header, height = 1.25})
+
+    local function finalizeLineCount()
+        local total = 0
+        for _, row in ipairs(view.rows) do
+            total = total + (row.height or 1.0)
+        end
+        view.lineCount = total
+        return view
+    end
 
     local state = spec.cloggingSources
     if not vehicle.isServer or state == nil then
         addRow({kind = "text", text = vehicle.isServer and "sources: waiting for the first 500 ms snapshot"
             or "sources: server only (host)"})
-        view.lineCount = #view.rows
-        return view
+        return finalizeLineCount()
     end
 
     local surface, work, weather = state.surface, state.work, state.weather
@@ -3307,44 +3463,15 @@ local function buildCloggingSourcesView(vehicle, spec)
     local cropText = work.debrisKind == "harvest" and string.format(" %s/%s", tostring(work.crop or "?"),
         tostring(work.cropClass or "?")) or ""
 
-    -- One row per index: bar, value and the calculation behind it.
-    local function addBar(label, value, target, color, formula)
-        local arrow = math.abs(target - value) > 0.005 and string.format(" -> %.2f", target) or ""
-        addRow({kind = "bar", label = label, progress = value / CLOGGING_SOURCE_BAR_MAX,
-            tick = 1 / CLOGGING_SOURCE_BAR_MAX, value = string.format("%.2f%s", value, arrow),
-            color = value > 0.005 and color or CLOGGING_SOURCE_COLORS.inactive,
-            formula = formula, formulaColor = color})
-    end
-    addBar("DUST", state.dust, state.targetDust, CLOGGING_SOURCE_COLORS.dust, string.format(
-        "= (surface %s [%s] x %s + work %s [%s]) x dry %s",
-        formatCloggingFactor(surface.dust), surfaceLabel, speedText,
-        formatCloggingFactor(work.dust), tostring(work.dustKind or "none"),
-        formatCloggingFactor(weather.dryness)))
-    addBar("DEBRIS", state.debris, state.targetDebris, CLOGGING_SOURCE_COLORS.debris, string.format(
-        "= work %s [%s%s] x wet %s",
-        formatCloggingFactor(work.debris), tostring(work.debrisKind or "none"), cropText,
-        formatCloggingFactor(weather.debrisWetFactor)))
-    addBar("MUD", state.mud, state.targetMud, CLOGGING_SOURCE_COLORS.mud, string.format(
-        "= surface %s [%s] x %s x wet %s",
-        formatCloggingFactor(surface.mud), surfaceLabel, speedText, formatCloggingFactor(weather.mudWetFactor)))
-    addRow({kind = "metrics", label = "dryness", text = string.format(
-        "%s = wet x%s | rain x%s | drought x%s | heat x%s",
-        formatCloggingFactor(weather.dryness), formatCloggingFactor(weather.wetnessFactor),
-        formatCloggingFactor(weather.rainFactor), formatCloggingFactor(weather.droughtFactor),
-        formatCloggingFactor(weather.heatFactor))})
-
-    local countParts = {}
-    for surfaceId, count in pairs(surface.counts or {}) do
-        table.insert(countParts, string.format("%s %d", CLOGGING_SURFACE_LABELS[surfaceId] or surfaceId, count))
-    end
-    table.sort(countParts)
-    addRow({kind = "metrics", label = "surface", text = string.format("wheels %d/%d on ground: %s",
-        surface.groundedWheels, surface.wheelCount, #countParts > 0 and table.concat(countParts, ", ") or "-")})
-    addRow({kind = "metrics", label = "weather", text = string.format(
-        "ground wetness %.0f%% | rain %.2f | %s | no rain %s",
-        weather.wetness * 100, weather.rain,
-        weather.temperature ~= nil and string.format("%.1f C", weather.temperature) or "temp -",
-        weather.hoursSinceRain ~= nil and string.format("%.1f h", weather.hoursSinceRain) or "-")})
+    -- Grouped context shown on the right of the three bar rows.
+    local weatherDetail = string.format(
+        "wet %.0f%% (x%s) | rain %.2f (x%s) | no rain %s (x%s) | %s (x%s)",
+        weather.wetness * 100, formatCloggingFactor(weather.wetnessFactor),
+        weather.rain, formatCloggingFactor(weather.rainFactor),
+        weather.hoursSinceRain ~= nil and string.format("%.1fh", weather.hoursSinceRain) or "-",
+        formatCloggingFactor(weather.droughtFactor),
+        weather.temperature ~= nil and string.format("%.1fC", weather.temperature) or "temp -",
+        formatCloggingFactor(weather.heatFactor))
 
     local workParts = {}
     for _, entry in ipairs(work.entries or {}) do
@@ -3352,11 +3479,40 @@ local function buildCloggingSourcesView(vehicle, spec)
             tostring(entry.kind), entry.crop ~= nil and (" " .. tostring(entry.crop)) or "",
             formatCloggingFactor(entry.dust), formatCloggingFactor(entry.debris)))
     end
-    addRow({kind = "metrics", label = "work", text = #workParts > 0 and table.concat(workParts, " | ")
-        or "none (implements raised/off, or below working speed)"})
+    local workDetail = #workParts > 0 and table.concat(workParts, " | ") or "none (off/raised or slow)"
 
-    view.lineCount = #view.rows
-    return view
+    local countParts = {}
+    for surfaceId, count in pairs(surface.counts or {}) do
+        table.insert(countParts, string.format("%s %d", CLOGGING_SURFACE_LABELS[surfaceId] or surfaceId, count))
+    end
+    table.sort(countParts)
+    local surfaceDetail = string.format("wheels %d/%d: %s",
+        surface.groundedWheels, surface.wheelCount, #countParts > 0 and table.concat(countParts, ", ") or "-")
+
+    -- Three rows: bar, value, calculation, and related context on the right.
+    local function addBar(label, value, target, color, formula, detailLabel, detailText)
+        local arrow = math.abs(target - value) > 0.005 and string.format(" -> %.2f", target) or ""
+        addRow({kind = "bar", label = label, progress = value / CLOGGING_SOURCE_BAR_MAX,
+            tick = 1 / CLOGGING_SOURCE_BAR_MAX, value = string.format("%.2f%s", value, arrow),
+            color = value > 0.005 and color or CLOGGING_SOURCE_COLORS.inactive,
+            formula = formula, formulaColor = color,
+            detailLabel = detailLabel, detailText = detailText})
+    end
+    addBar("DUST", state.dust, state.targetDust, CLOGGING_SOURCE_COLORS.dust, string.format(
+        "= (surface %s [%s] x %s + work %s [%s]) x dry %s",
+        formatCloggingFactor(surface.dust), surfaceLabel, speedText,
+        formatCloggingFactor(work.dust), tostring(work.dustKind or "none"),
+        formatCloggingFactor(weather.dryness)), "weather", weatherDetail)
+    addBar("DEBRIS", state.debris, state.targetDebris, CLOGGING_SOURCE_COLORS.debris, string.format(
+        "= work %s [%s%s] x wet %s",
+        formatCloggingFactor(work.debris), tostring(work.debrisKind or "none"), cropText,
+        formatCloggingFactor(weather.debrisWetFactor)), "work", workDetail)
+    addBar("MUD", state.mud, state.targetMud, CLOGGING_SOURCE_COLORS.mud, string.format(
+        "= surface %s [%s] x %s x wet %s",
+        formatCloggingFactor(surface.mud), surfaceLabel, speedText, formatCloggingFactor(weather.mudWetFactor)),
+        "surface", surfaceDetail)
+
+    return finalizeLineCount()
 end
 
 local function drawCloggingSourcesSection(context, view)
@@ -3366,6 +3522,7 @@ local function drawCloggingSourcesSection(context, view)
     local mutedColor = {0.62, 0.66, 0.72, 1}
     local trackColor = {0.13, 0.14, 0.17, 0.95}
     local tickColor = {0.86, 0.89, 0.94, 0.9}
+    local dividerColor = {mutedColor[1], mutedColor[2], mutedColor[3], 0.3}
     local function fittedText(x, y, maxWidth, value, color, bold, size)
         size = size or textSize
         local measuredWidth = getTextWidth(size, value)
@@ -3374,21 +3531,57 @@ local function drawCloggingSourcesSection(context, view)
         end
         context.queueText(x, y, size, value, color, bold)
     end
-    for index, row in ipairs(view.rows) do
-        local y = context.topY - (index - 1) * lineHeight
-        if row.kind == "header" then
+    local y = context.topY
+    for _, row in ipairs(view.rows) do
+        if row.kind == "spacer" then
+            -- Vertical gap between subsections.
+        elseif row.kind == "header" then
             local color = row.color or mutedColor
             context.queueRectangle(context.x, y - lineHeight * 0.85, width * 0.006, lineHeight * 0.7, color)
             fittedText(context.x + width * 0.014, y, width * 0.8, row.text, color, true)
             context.queueRectangle(context.x, y - lineHeight * 0.95, width,
                 math.max(lineHeight * 0.04, 0.0004), {color[1], color[2], color[3], 0.35})
-        elseif row.kind == "bar" then
-            -- Label | short bar | value | calculation, all on one line.
-            local barX = context.x + width * 0.08
-            local barWidth = width * 0.18
+        elseif row.kind == "componentBar" then
+            -- Label | bar (50% tick, double bar for filter permanent) | % | +%/h | internal calc | weights.
+            local barX = context.x + width * 0.072
+            local barWidth = width * 0.110
             local barHeight = lineHeight * 0.5
             local barY = y - lineHeight * 0.72
-            fittedText(context.x, y, width * 0.07, row.label, row.color, true)
+            fittedText(context.x, y, width * 0.068, row.label, row.color, true)
+            context.queueRectangle(barX, barY, barWidth, barHeight, trackColor)
+            local progress = math.clamp(row.progress or 0, 0, 1)
+            if progress > 0 then
+                context.queueRectangle(barX, barY, barWidth * progress, barHeight, row.color)
+            end
+            local secondary = math.clamp(row.secondaryProgress or 0, 0, 1)
+            if secondary > 0 and row.secondaryColor ~= nil then
+                context.queueRectangle(barX, barY, barWidth * secondary, barHeight, row.secondaryColor)
+                context.queueRectangle(barX + barWidth * secondary - width * 0.001, barY,
+                    width * 0.001, barHeight, {1, 0.92, 0.88, 0.9})
+            end
+            -- Tick at 50% (negative effects threshold).
+            context.queueRectangle(barX + barWidth * math.clamp(row.tick or 0.5, 0, 1) - width * 0.0015,
+                barY - barHeight * 0.25, width * 0.0015, barHeight * 1.5, tickColor)
+            fittedText(context.x + width * 0.190, y, width * 0.105, row.value or "", row.color, true)
+            fittedText(context.x + width * 0.300, y, width * 0.115, row.rate or "",
+                CLOGGING_SOURCE_COLORS.value, false, textSize * 0.95)
+            context.queueRectangle(context.x + width * 0.422, y - lineHeight * 0.82,
+                math.max(width * 0.001, 0.0005), lineHeight * 0.68, dividerColor)
+            fittedText(context.x + width * 0.428, y, width * 0.294, row.internalText or "",
+                CLOGGING_SOURCE_COLORS.value, false, textSize * 0.95)
+            if row.weightsText ~= nil and row.weightsText ~= "" then
+                context.queueRectangle(context.x + width * 0.728, y - lineHeight * 0.82,
+                    math.max(width * 0.001, 0.0005), lineHeight * 0.68, dividerColor)
+                fittedText(context.x + width * 0.734, y, width * 0.266, row.weightsText,
+                    mutedColor, false, textSize * 0.95)
+            end
+        elseif row.kind == "bar" then
+            -- Label | short bar | value | calculation | grouped context, all on one line.
+            local barX = context.x + width * 0.06
+            local barWidth = width * 0.10
+            local barHeight = lineHeight * 0.5
+            local barY = y - lineHeight * 0.72
+            fittedText(context.x, y, width * 0.055, row.label, row.color, true)
             context.queueRectangle(barX, barY, barWidth, barHeight, trackColor)
             local progress = math.clamp(row.progress or 0, 0, 1)
             if progress > 0 then
@@ -3397,17 +3590,24 @@ local function drawCloggingSourcesSection(context, view)
             -- The tick marks index 1.0, ordinary field work.
             context.queueRectangle(barX + barWidth * math.clamp(row.tick or 0, 0, 1) - width * 0.0015,
                 barY - barHeight * 0.25, width * 0.0015, barHeight * 1.5, tickColor)
-            fittedText(context.x + width * 0.27, y, width * 0.10, row.value, row.color, true)
+            fittedText(context.x + width * 0.168, y, width * 0.082, row.value, row.color, true)
             if row.formula ~= nil then
-                fittedText(context.x + width * 0.38, y, width * 0.62, row.formula,
+                local formulaMaxWidth = row.detailText ~= nil and width * 0.36 or width * 0.74
+                fittedText(context.x + width * 0.256, y, formulaMaxWidth, row.formula,
                     row.formulaColor or row.color, false, textSize * 0.95)
             end
-        elseif row.kind == "metrics" then
-            fittedText(context.x, y, width * 0.09, row.label, mutedColor, false)
-            fittedText(context.x + width * 0.10, y, width * 0.90, row.text, CLOGGING_SOURCE_COLORS.value, false, textSize * 0.95)
+            if row.detailText ~= nil then
+                context.queueRectangle(context.x + width * 0.622, y - lineHeight * 0.82,
+                    math.max(width * 0.001, 0.0005), lineHeight * 0.68, dividerColor)
+                fittedText(context.x + width * 0.630, y, width * 0.055, row.detailLabel or "",
+                    mutedColor, false, textSize * 0.95)
+                fittedText(context.x + width * 0.690, y, width * 0.310, row.detailText,
+                    CLOGGING_SOURCE_COLORS.value, false, textSize * 0.95)
+            end
         else
             fittedText(context.x, y, width, row.text, row.color or mutedColor, false, textSize * 0.85)
         end
+        y = y - (row.height or 1.0) * lineHeight
     end
 end
 
@@ -3970,16 +4170,8 @@ function M.drawActiveVehicleHUD(self)
     local cloggingLines = {}
     local vehicleCapabilities = spec.adsVehicleCapabilities or {}
     local weatherFactor = tonumber((ADS_Main ~= nil and ADS_Main.currentWeatherFactor) or 1.0) or 1.0
-    local dirtLevel = tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0
-    local radiatorClogging = tonumber(spec.radiatorClogging or 0) or 0
     local lubricationLevel = ADS_Consumables.getLowestSupportedLubricationLevel(vehicle)
     local paintState = math.max(1 - (tonumber(vehicle.getWearTotalAmount ~= nil and vehicle:getWearTotalAmount() or 0) or 0), 0)
-    local radiatorDbg = spec.debugData.radiator or {}
-    local radiatorMultiplier = tonumber(radiatorDbg.totalMultiplier or 0) or 0
-    local cloggingIsOnField = radiatorDbg.isOnField == true
-    local cloggingHasDust = radiatorDbg.hasDust == true
-    local cloggingHasDebris = radiatorDbg.hasDebris == true
-    local cloggingWetnessFactor = tonumber(radiatorDbg.baseWetnessFactor or 1) or 1
     local operatingHours = 0
     local currentOperatingSeconds = 0
     if vehicle.getOperatingTime ~= nil then
@@ -4037,17 +4229,6 @@ function M.drawActiveVehicleHUD(self)
         capabilityFlag(vehicleCapabilities.brakeBreakdowns),
         capabilityFlag(vehicleCapabilities.steeringLinkageBreakdowns)
     ), {0.8, 0.9, 1, 1}, 0.90)
-
-    addLine(cloggingLines, string.format(
-        "Clogging: Dirt %.2f%% | Rad: %.2f%% (%s) | field: %s, dust: %s, derbis: %s, wtf: %.3f",
-        asPercent(dirtLevel),
-        asPercent(radiatorClogging),
-        formatAppliedMultiplier(radiatorMultiplier),
-        tostring(cloggingIsOnField),
-        tostring(cloggingHasDust),
-        tostring(cloggingHasDebris),
-        cloggingWetnessFactor
-    ), {1, 1, 1, 1}, 0.95)
 
     local factorEntries = ADS_Factors ~= nil and ADS_Factors.getDisplayEntries ~= nil
         and ADS_Factors.getDisplayEntries(vehicle)

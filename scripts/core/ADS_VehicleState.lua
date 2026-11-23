@@ -2023,8 +2023,8 @@ end
 -- work): DUST from the wheels' surface and dusty work, killed by moisture;
 -- DEBRIS from crop and grass work, barely affected by moisture; MUD thrown up
 -- from wet ground. The indices ease toward their targets so dust lingers
--- after the implement is raised. Preview only: the clogging simulation does
--- not read them yet. Transient server state, no save or network payload.
+-- after the implement is raised. Consumed by ADS_Consumables for radiator,
+-- air-intake and air-filter clogging. Transient server state, no save or network payload.
 
 local function createCloggingSourcesState()
     return {
@@ -2229,9 +2229,20 @@ local function updateCloggingWork(vehicle, spec, work, config, speed)
             isWorking = isImplementWorking(object)
         end
         if isWorking then
+            local onField = nil
             for _, rule in ipairs(config.WORK_SPECIALIZATIONS) do
                 if object[rule.spec] ~= nil and not (isHead and rule.kind == "harvest") then
-                    addWorkKind(work, config, rule.kind, name, object)
+                    if rule.fieldOnly == true then
+                        if onField == nil then
+                            onField = (object.getIsOnField ~= nil and object:getIsOnField() == true)
+                                or (vehicle.getIsOnField ~= nil and vehicle:getIsOnField() == true)
+                        end
+                        if onField then
+                            addWorkKind(work, config, rule.kind, name, object)
+                        end
+                    else
+                        addWorkKind(work, config, rule.kind, name, object)
+                    end
                 end
             end
         end
@@ -2297,9 +2308,10 @@ local function updateCloggingSources(vehicle, dt)
     updateCloggingWeather(state.weather, config)
 
     local surface, work, weather = state.surface, state.work, state.weather
-    state.targetDust = (surface.dust * state.speedFactor + work.dust) * weather.dryness
-    state.targetDebris = work.debris * weather.debrisWetFactor
-    state.targetMud = surface.mud * state.speedFactor * weather.mudWetFactor
+    local maxIndex = tonumber(config.MAX_INDEX) or 3.0
+    state.targetDust = math.min((surface.dust * state.speedFactor + work.dust) * weather.dryness, maxIndex)
+    state.targetDebris = math.min(work.debris * weather.debrisWetFactor, maxIndex)
+    state.targetMud = math.min(surface.mud * state.speedFactor * weather.mudWetFactor, maxIndex)
 
     state.dust = easeCloggingIndex(state.dust, state.targetDust, dt, config)
     state.debris = easeCloggingIndex(state.debris, state.targetDebris, dt, config)

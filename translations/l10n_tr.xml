@@ -314,15 +314,15 @@
         <text name="ads_workshopCloseHour_label" text="Bayi Kapanış Saati"/>
         <text name="ads_workshopCloseHour_tooltip" text="Bayi atölyesinin kapandığı saat. Bu saatten sonra bayi çalışmaları duraklatılır; mobil ve kendi atölyeniz günün her saati çalışır."/>
         <text name="ads_cloggingSpeed_label" text="Tıkanma Hızı"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Radyatör ve hava girişinin tıkanma hızını ayarlar. Tamamen kirli bir araçla kuru ve tozlu tarlada hava girişi için örnek: %100 ayarında %50 tıkanma, yağ ömrünün yaklaşık %50’si kadar; %200 ayarında yaklaşık %25’i kadar sürer. Varsayılan 5 saatlik yağ ömründe bu süreler sırasıyla yaklaşık 2 saat 30 dakika ve 1 saat 15 dakikadır. Gerçek hız araca, neme ve dış kirliliğe bağlıdır."/>
-        <text name="ads_lubricationDryingSpeed_label" text="Gres Kuruma Hızı"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Dört grubun tamamında gres kaybını ayarlar: çalışma ünitesi, ön aks ve direksiyon, yükleyici ekipmanı ve askı sistemi. Çalışma sırasındaki tüketimi, park hâlinde kurumayı ve yağmurla yıkanmayı etkiler. %100 normal hızdır; %200 ayarında gres yarı süre, %50 ayarında iki kat süre dayanır."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Radyatör ve hava girişinin tıkanma hızını ayarlar. Varsayılan 5 saatlik yağ aralığında kuru hasat sırasında referans: %100’de radyatörün %50 tıkanması yaklaşık 2–2,5 saat, %200’de yaklaşık 1–1,2 saat sürer. Gerçek hız; zemin yüzeyine, aktif işe, hava durumuna, fan hızına ve motor yüküne bağlıdır."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Gres Tüketim Hızı"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Motor çalışırken dört yağlama noktasındaki gres tüketimini ayarlar. %200 ayarında gres yarı süre, %50 ayarında iki kat süre dayanır. Motor kapalıyken gres kaybı oyun içi takvime göre hesaplanır."/>
         <text name="ads_fieldInspectionDuration_label" text="Denetim Süresi"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi saha denetiminin ne kadar süreceğini, gerçek saniye cinsinden belirler."/>
         <text name="ads_preShiftInspectionCache_label" text="Vardiya öncesi Denetim Önbelleği"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Tamamlanan bir vardiya öncesi denetimden sonra aynı aracın tekrar denetlenmesi yalnızca 1 saniye sürer. Önbellek, motor çalıştırıldığında veya 15 dakika sonra sıfırlanır."/>
         <text name="ads_ws_header_title" text="Servis"/>
-        <text name="ads_settings_section_gameplay" text="Oynanış"/>
+        <text name="ads_settings_section_gameplay" text="Oynanış ve Denge"/>
         <text name="ads_exhaustSmoke_label" text="Duman Efektleri"/>
         <text name="ads_exhaustSmoke_tooltip" text="ADS egzoz dumanını açar veya kapatır. Kapatıldığında aracın standart egzozu etkin kalır."/>
         <text name="ads_usedFluids_label" text="Boşaltılan sıvıları topla"/>
@@ -404,7 +404,7 @@
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Bakım aralıklarını yeniden hesapla"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Tüm ADS araçlarının bakım aralıklarını seçilen sarf malzemesi aşınma oranına göre yeniden hesaplamak istediğinizden emin misiniz? Aralıklar (özel olanlar dahil) ve geçmiş bakım saatleri orantılı ölçeklenir. Bakım ilerlemesi ve gerçek çalışma saatleri korunur. Seçilen ayarlar hemen uygulanır."/>
         <text name="ads_rescaleServiceIntervals_result" text="%d araçta bakım aralıkları yeniden hesaplandı."/>
-        <text name="ads_consumablesWear_tooltip" text="Sarf malzemelerin ne kadar hızlı aşınacağını belirler. %100 temel hızdır: motor yağı yaklaşık 5 çalışma saati dayanırken diğer sarf malzemeleri (hidrolik yağı, soğutma sıvısı, filtreler, gres) daha uzun süre dayanır. %200 — aşınma iki kat hızlı, %50 — yarı hızda. Yeni araçların varsayılan bakım aralığı da aynı şekilde ölçeklenir, böylece bakım yağı değişim zamanına denk gelir."/>
+        <text name="ads_consumablesWear_tooltip" text="Sarf malzemelerin ne kadar hızlı aşınacağını belirler. Her sarf malzemesi kullanıma ve çalışma koşullarına göre farklı hızda aşınır. %200 ayarında aşınma iki kat, %50 ayarında yarı hızdadır. Yeni araçların varsayılan bakım aralığı da aynı şekilde ölçeklenir, böylece bakım yağı değişim zamanına denk gelir. Motor kapalıyken bu çarpan gres kaybını etkilemez."/>
         <text name="ads_vehicleLifespan_tooltip" text="Bileşen kaynak tüketiminin temel hızını belirler. Saat değeri, normal kullanımda ve ek aşınma faktörleri olmadan nominalLife = 1 olan bir bileşenin tahmini ömrünü gösterir."/>
         <text name="ads_passiveWear_tooltip" text="Araç çalışmıyorken her bileşen için ayrı tanımlanan pasif aşınmayı etkinleştirir. Araç kapalı alanda tutulduğunda pasif aşınma oluşmaz."/>
         <text name="ads_systemStressRate_tooltip" text="Aşırı yük, aşırı ısınma, kayma ve diğer ağır kullanım faktörlerinin bileşenlerde oluşturduğu stres için ek çarpandır. Zaten aktif olan bir arızanın oluşturduğu stresi etkilemez."/>
@@ -682,7 +682,7 @@
         <text name="ads_ws_tip_component_radiator_factors" text="düşük seviye ve kötü soğutma sıvısı kalitesi, güçlü titreşim ve kötü hava aşınmayı ve gerilim birikimini hızlandırır. Sıvı seviyesini kontrol edin ve zamanında değiştirin."/>
         <text name="ads_ws_tip_component_radiator_wear" text="ağır aşınma soğutma sıvısı kaçaklarına yol açar. Seviye yavaşça düşer, soğutma zayıflar ve aşırı ısınma riski artar."/>
         <text name="ads_ws_tip_component_radiator_failure" text="kaçak artar ve kullanıma devam edilirse kötüleşebilir. İncelemede peteklerde sıvı izleri görülebilir. Seviyeyi kontrol edip radyatör onarımı veya değişimi planlayın."/>
-        <text name="ads_ws_tip_component_radiator_service" text="kirli petekler soğutmayı ayrıca azaltır; tozu ve bitki artıklarını hava ile temizleyin. Üfleme radyatörü temizler; kaçağı gidermek için onarım veya değiştirme gerekir."/>
+        <text name="ads_ws_tip_component_radiator_service" text="tıkalı petekler soğutmayı ayrı olarak azaltır; toz, bitki artıkları ve çamuru üfleyerek temizleyin. Üfleme radyatörü temizler; sızıntıyı gidermek onarım veya değişim gerektirir."/>
         <text name="ads_ws_tip_component_coolantPump_purpose" text="Soğutma sıvısını motor ve radyatör boyunca dolaştırır."/>
         <text name="ads_ws_tip_component_coolantPump_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s motor çalışma saatidir[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına, bakıma ve yüklere bağlıdır."/>
         <text name="ads_ws_tip_component_coolantPump_activity" text="rölanti dahil motor çalıştığı sürece aktif olarak aşınır. Rölantide aşınmayı azaltan ayrı bir mod yoktur."/>
@@ -1464,7 +1464,7 @@
         <text name="ads_inspection_tip_intro_airFilter_states" text="Filtrenin kirlenme derecesini gösterir. Hava tutmak durumu iyileştirebilir, ancak havayla temizlenemeyen kir zamanla birikir."/>
         <text name="ads_inspection_tip_intro_internalFilter_states" text="İç filtrenin kirlenmesi normal bir dış muayenede değerlendirilemez."/>
         <text name="ads_inspection_tip_intro_battery_states" text="Akünün yaşlanma belirtilerini gösterir. Durum ve şarj farklıdır: sağlam bir akü boş, yıpranmış bir akü ise tam dolu olabilir."/>
-        <text name="ads_inspection_tip_airFilter_info" text="Motora giren havayı temizler. Çalışırken, özellikle tarlada ve hasatta kirlenir. Yoğun kir hava akışını sınırlar; gücü azaltabilir ve motor aşınmasını artırabilir.&#10;Filtre sökülüp hava ile temizlenebilir. Bu, kirin bir kısmını giderir; kalıcı birikimi ortadan kaldırmaz ve düzenli değişimin yerini tutmaz."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Motora giren havayı temizler. Başlıca ince toz nedeniyle tıkanır — en hızlı toprak işleme, kireçleme ve yüksek motor yükü altında kuru hasatta kirlenir. Ağır kirlenme hava akışını kısıtlar, gücü düşürebilir ve motor aşınmasını artırabilir.&#10;Filtre sökülüp üflenebilir. Üfleme kirin bir kısmını giderir, ancak kalıcı kirlenmeyi ortadan kaldırmaz ve periyodik değişimin yerini tutmaz."/>
         <text name="ads_inspection_tip_oilFilter_info" text="Motor yağındaki kirleri tutar. Yoğun çalışma kirlenmeyi artırır. Filtre tıkandıkça baypas valfinden daha fazla kir geçer ve yağ kalitesi daha hızlı düşer."/>
         <text name="ads_inspection_tip_fuelFilter_info" text="Yakıtla gelen kirleri tutar. Filtreden ne kadar çok yakıt geçerse o kadar hızlı kirlenir. Ciddi tıkanma yakıt akışını sınırlar ve motor gücünü azaltabilir."/>
         <text name="ads_inspection_tip_hydraulicOilFilter_info" text="İlgili sistemlerin yağındaki kir ve aşınma parçacıklarını tutar. Yoğun çalışma kirlenmeyi hızlandırır. Tıkandıkça daha az kir tutar ve yağ kalitesi daha hızlı düşer."/>
@@ -1485,7 +1485,7 @@
         <text name="ads_inspection_tip_battery_oxidation" text="Yaşlanma belirtileri; kapasite ve marş performansı azalıyor."/>
         <text name="ads_inspection_tip_battery_corrosion" text="Belirgin yaşlanma belirtileri. Değişime hazırlanın."/>
         <text name="ads_inspection_tip_battery_dismantled" text="Akü sökülmüş. Çalıştırmadan önce takın."/>
-        <text name="ads_inspection_tip_service_airFilter" text="Mevcut ayarlarda [b]%s çalışma saatinde[/b] bir değişim önerilir. Tozlu koşullar daha erken hava temizliği ve değişim gerektirebilir."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Mevcut ayarlarla temel değişim aralığı her [b]%s çalışma saatidir[/b]. Tozlu koşullarda daha erken üfleme ve değişim gerekebilir; yol ve hafif işlerde ise filtre daha uzun süre dayanabilir."/>
         <text name="ads_inspection_tip_service_oilFilter" text="Mevcut ayarlarda motor yağıyla birlikte [b]%s çalışma saatinde[/b] bir değişim önerilir."/>
         <text name="ads_inspection_tip_service_internalFilter" text="Mevcut ayarlarda [b]%s çalışma saatinde[/b] bir değişim önerilir. Yoğun çalışma daha erken bakım gerektirebilir."/>
         <text name="ads_inspection_tip_service_battery" text="Durumuna göre değiştirilir: bakım planında sabit değişim aralığı yoktur."/>
@@ -1496,13 +1496,13 @@
         <text name="ads_inspection_tip_transmissionOilFilter_info" text="İlgili sistemlerin yağındaki kir ve aşınma parçacıklarını tutar. Yoğun çalışma kirlenmeyi hızlandırır. Tıkandıkça daha az kir tutar ve yağ kalitesi daha hızlı düşer."/>
         <text name="ads_inspection_tip_title_clogging" text="Kirlenme"/>
         <text name="ads_inspection_tip_external_not_applicable" text="Radyatör ve hava girişlerini üfleyerek temizleme bu araç için geçerli değildir."/>
-        <text name="ads_inspection_tip_radiator_info" text="Motorun ve ilgili soğutma sistemlerinin ısısını uzaklaştırır. Çalışırken, özellikle kuru havada ve hasatta toz ve bitki artıkları birikir. Kir soğutmayı azaltır ve yük altında aşırı ısınma riskini artırır.&#10;Radyatör sökülmeden hava üfleyiciyle temizlenebilir."/>
+        <text name="ads_inspection_tip_radiator_info" text="Motordaki ve ilgili soğutma sistemlerindeki ısıyı uzaklaştırır. Çalışma sırasında — özellikle hasatta, kuru havada ve ıslak zeminde — toz, bitki artıkları ve çamur birikir. Kirlenme soğutmayı azaltır ve yük altında aşırı ısınma riskini artırır.&#10;Radyatör sökülmeden hava tabancası veya tersine dönebilen fan ile temizlenebilir."/>
         <text name="ads_inspection_tip_intro_radiator_states" text="Radyatör dış yüzeyinin kirlenmesini gösterir. Daha fazla kir, daha kötü ısı dağılımı demektir. Hava tutmak kiri azaltır ve soğutma verimini geri getirir."/>
         <text name="ads_inspection_tip_radiator_clean" text="Belirgin kirlenme yok. Henüz hava temizliği gerekmiyor."/>
         <text name="ads_inspection_tip_radiator_slightly_dirty" text="Soğutma biraz daha zayıf. Uzun ağır çalışma öncesi hava tutmanız önerilir."/>
         <text name="ads_inspection_tip_radiator_dirty" text="Kir soğutmayı belirgin azaltıyor. Radyatöre hava tutun ve sıcaklıkları izleyin."/>
         <text name="ads_inspection_tip_radiator_critically_clogged" text="Yoğun kir yük altında aşırı ısınma riskini artırır. Ağır işe devam etmeden radyatöre hava tutun."/>
-        <text name="ads_inspection_tip_airIntake_info" text="Motora hava sağlar. Çalışırken toz ve bitki artıkları birikir. Ciddi tıkanma havayı sınırlar: motor güç kaybeder, daha çok yakıt tüketir ve daha fazla aşınır.&#10;Hava girişi sökülmeden üfleyiciyle temizlenebilir. Bu işlem hava filtresi bakımının yerini tutmaz."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Motora hava sağlar. Çalışma sırasında — özellikle hasatta ve kuru havada — bitki artıkları ve toz birikir. Ağır tıkanma hava akışını kısıtlar: motor güç kaybeder, daha fazla yakıt tüketir ve ek aşınma yaşar.&#10;Hava girişi sökülmeden hava tabancası veya tersine dönebilen fan ile temizlenebilir. Temizlenmesi hava filtresi bakımının yerini tutmaz."/>
         <text name="ads_inspection_tip_intro_airIntake_states" text="Dış hava girişinin kirlenmesini gösterir. Ciddi tıkanma motor havasını sınırlar. Hava tutmak kiri azaltır; hava filtresini ayrıca kontrol edin."/>
         <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Girişteki kir henüz hava akışını sınırlamıyor. Önleyici hava temizliği önerilir."/>
         <text name="ads_inspection_tip_airIntake_dirty" text="Kir hava akışını sınırlar, gücü azaltır, yakıt tüketimini ve motor aşınmasını artırır. Hava temizliği gerekiyor."/>
@@ -1773,11 +1773,11 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radyatör ve Hava Girişinde Kirlenme"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Aracınızın radyatörü ve hava girişleri oldukça tıkanmış görünüyor.&#10;&#10;Kirli bir radyatör ısıyı verimli bir şekilde dağıtamaz ve tıkanmış hava girişleri motora giden hava akışını kısıtlayabilir. Bu durum, gücü düşürür ve yakıt tüketimini artırır.&#10;&#10;Bunları bir yıkama istasyonunda veya mağazadaki hava kompresörünün hava tabancasıyla temizleyebilirsiniz. Saha servis istasyonunda da üfleme tabancası bulunur.&#10;&#10;R tuşunu basılı tutarken araca bakarak radyatör ve hava girişlerinin durumunu kontrol edebilirsiniz."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Aracınızın radyatörü ve hava girişleri ciddi şekilde tıkanmış görünüyor.&#10;&#10;Kirli bir radyatör ısıyı verimli şekilde atamaz ve tıkalı hava girişleri motora giden hava akışını kısıtlar. Bu durum gücü düşürür ve yakıt tüketimini artırır.&#10;&#10;Bunları bir hava tabancasıyla (kompresör, araç üstü basınçlı hava kiti veya mobil servis istasyonundan) ya da takılıysa tersine dönebilen soğutma fanıyla temizleyebilirsiniz.&#10;&#10;Radyatör ve hava girişlerinin durumunu inceleme ile kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Yakında Yağlama Gerekli"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="%s yakında yağlama gerektirecek.&#10;&#10;GHS'de çeşitli parçaların yağlama seviyesi zamanla azalır; özellikle ilgili parça yoğun kullanıldığında ve yağmurlu havalarda daha hızlı düşer.&#10;&#10;Mağazadan bir Gres Tabancası alın ve makinenizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini inceleme yoluyla kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun."/>
+        <text name="ads_tutorial_needs_lubrication_message" text="%s yakında yağlama gerektirecek.&#10;&#10;GHS'de çeşitli parçaların yağlama seviyesi zamanla azalır; özellikle ilgili parça yoğun kullanıldığında ve yağmurlu havalarda daha hızlı düşer.&#10;&#10;Mağazadan bir Gres Tabancası alın ve makinenizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini inceleme yoluyla kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun veya aracın dairesel menüsünden manuel incelemeyi başlatın."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Acil Yağlama Gerekli"/>
-        <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s aracınızın acilen yağlamaya ihtiyacı var.&#10;&#10;ADS&apos;de çeşitli bileşenlerin yağlama seviyesi zamanla istikrarlı biçimde düşer; özellikle ilgili bileşen çok kullanıldığında ve hava nemliyken.&#10;&#10;Mağazadan bir gres tabancası alın ve makinelerinizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini denetimle kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
+        <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s aracınızın acilen yağlamaya ihtiyacı var.&#10;&#10;ADS&apos;de çeşitli bileşenlerin yağlama seviyesi zamanla istikrarlı biçimde düşer; özellikle ilgili bileşen çok kullanıldığında ve hava nemliyken.&#10;&#10;Mağazadan bir gres tabancası alın ve makinelerinizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini denetimle kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun veya aracın dairesel menüsünden manuel incelemeyi başlatın."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Kiralık Araç"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
         <text name="ads_tutorial_needs_repair_title" text="Araç Arızası"/>
@@ -1803,7 +1803,7 @@
         <text name="ads_tutorial_hot_weather_title" text="Sıcak Hava"/>
         <text name="ads_tutorial_hot_weather_message" text="Bugün hava gerçekten çok sıcak. Böyle havalarda, radyatörün temizliğine özellikle dikkat etmeli ve motoru aşırı yüklemekten kaçınmalısınız — aksi takdirde motorun aşırı ısınması an meselesi olur.&#10;&#10;Unutmayın: Makineye bakarken R tuşunu basılı tutarak radyatörün durumunu her zaman gözle kontrol edebilirsiniz; ayrıca Hava Üfleyici ile de temizleyebilirsiniz."/>
         <text name="ads_tutorial_wet_weather_title" text="Ne hava ama!"/>
-        <text name="ads_tutorial_wet_weather_message" text="Bugün hava berbat. Nem; kablolara, alternatöre ve radyatöre zarar verir, bu yüzden motor çalışırken bu parçalar daha hızlı aşınır.&#10;&#10;Bu havada açıkta kalan parçalarda — hareketli aksam, askı düzenekleri ve yükleyiciler — yağlama da daha hızlı tükenir. Bu arada, makineyi motor kapalıyken kapalı bir alanda saklamak yağ kaybını yarıya indirir ve yağışın etkilerini önler."/>
+        <text name="ads_tutorial_wet_weather_message" text="Bugün hava berbat. Nem; kablolara, alternatöre ve radyatöre zarar verir, bu yüzden motor çalışırken bu parçalar daha hızlı aşınır.&#10;&#10;Bu havada açıkta kalan parçalarda — hareketli aksam, askı düzenekleri ve yükleyiciler — yağlama da daha hızlı tükenir. Bu arada, makineyi motor kapalıyken kapalı bir alanda saklamak yağ kaybını azaltır ve yağışın etkilerini önler."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motor Yağı Seviyesi Düşük"/>
         <text name="ads_tutorial_motor_oil_level_message" text="Motor yağı seviyeniz düşüyor. Sorun ciddileşmeden yağı kendiniz veya bir serviste tamamlayın. Az yağ motorun yağlanmasını azaltır; motor daha sıcak çalışır ve daha hızlı aşınır.&#10;&#10;Mevcut seviyeyi vardiya öncesi denetim penceresinde kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="Motor Yağı Seviyesi Kritik Düzeyde Düşük"/>
@@ -1903,9 +1903,9 @@
         <text name="ads_grease_badge_lizard" text="Evrensel"/>
         <text name="ads_grease_badge_original" text="Ağır hizmet"/>
         <text name="ads_grease_badge_premium" text="Rulman"/>
-        <text name="ads_grease_cartridge_function_lizard" text="Evrensel: her nokta için, tüm makineye tek kartuş"/>
+        <text name="ads_grease_cartridge_function_lizard" text="Üniversal: tüm yağlama noktaları için dengeli bir seçim."/>
         <text name="ads_grease_cartridge_function_original" text="Ağır hizmet (MoS2): mafsal pimleri, üç nokta askı, yükleyici kolu – yükler ve su"/>
-        <text name="ads_grease_cartridge_function_premium" text="Rulman: biçerdöver iş üniteleri, PTO mafsalları – hız ve ısı"/>
+        <text name="ads_grease_cartridge_function_premium" text="Rulman gresi: biçerdöver çalışma üniteleri ve hızlı dönen kuyruk mili mafsalları için."/>
         <text name="ads_grease_gun_function_refill" text="Boş satılır, gres kartuşlarıyla doldurulur"/>
         <text name="ads_grease_box_name" text="Gres Kartuşları, 10 × 400 g kutu"/>
         <text name="ads_grease_box_function" text="Kollu gres tabancası için 10 kartuş. Tabanca doğrudan kutudan doldurulur"/>

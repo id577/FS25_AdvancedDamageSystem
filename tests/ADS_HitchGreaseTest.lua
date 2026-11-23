@@ -1,7 +1,7 @@
 -- Hitch grease tests (scripts/core/ADS_Consumables.lua): the loss follows the
 -- work of the three-point hitch (empty, raised or lowered implement), a
--- running PTO shaft and rain; moderate use reaches the 50% threshold in about
--- half the basic interval.
+-- running PTO shaft and rain; moderate use reaches the 50% threshold in
+-- just over three hours.
 -- Run with a Lua 5.1+ host: dofile("tests/ADS_HitchGreaseTest.lua")
 
 local function assertTrue(condition, message)
@@ -126,27 +126,21 @@ local hRaised = hoursToHalf({{"idle", 6}, {"raised", 54}})
 local hTrailer = hoursToHalf({{"trailer", 60}})
 local hBaler = hoursToHalf({{"baler", 60}})
 local hTrailedCultivator = hoursToHalf({{"trailedCultivator", 60}})
-local hParked = hoursToHalf({{"parked", 60}})
-local hParkedRain = hoursToHalf({{"parked", 60}}, {rain = true})
-local hParkedRoof = hoursToHalf({{"parked", 60}}, {roof = true, rain = true})
-print(string.format("hitch grease hours to 50%%: moderate %.2f plough %.2f mower %.2f mower+rain %.2f raised %.2f trailer %.1f baler %.2f parked %.1f/%.1f/%.1f",
-    hModerate, hPlough, hMower, hMowerRain, hRaised, hTrailer, hBaler, hParked, hParkedRain, hParkedRoof))
+print(string.format("hitch grease hours to 50%%: moderate %.2f plough %.2f mower %.2f mower+rain %.2f raised %.2f trailer %.1f baler %.2f",
+    hModerate, hPlough, hMower, hMowerRain, hRaised, hTrailer, hBaler))
 
-assertNear(hModerate, 2.5, 0.1, "moderate use needs one top-up per basic interval")
-assertTrue(hPlough > 2.6 and hPlough < 2.85, "ploughing loads the links")
-assertTrue(hMower > 1.5 and hMower < 1.7, "a PTO implement also works the shaft joints")
-assertTrue(hMowerRain > 1.15 and hMowerRain < 1.35, "rain washes the open joints out")
+assertNear(hModerate, 3.2, 0.1, "moderate use gives over three hours before the grease reaches half")
+assertTrue(hPlough > 3.25 and hPlough < 3.50, "ploughing loads the links")
+assertTrue(hMower > 2.15 and hMower < 2.40, "a PTO implement also works the shaft joints")
+assertTrue(hMowerRain > 1.65 and hMowerRain < 1.90, "rain washes the open joints out")
 assertTrue(hRaised > 3.7 and hRaised < 4.0, "transport with a raised implement is lighter")
 assertNear(hTrailer, 12.5, 0.2, "a trailer does not load the three-point hitch")
 assertNear(hTrailedCultivator, 12.5, 0.2, "a trailed implement pulls through the drawbar")
-assertNear(hBaler, 2.5 / 0.9, 0.1, "a trailed baler only works the PTO shaft")
-assertNear(hParked, 12.5, 0.2, "parked outside the grease dries")
-assertNear(hParkedRain, 6.25, 0.1, "parked in the rain the open joints wash out")
-assertNear(hParkedRoof, 25, 0.3, "under a roof the grease dries slower and stays dry")
+assertNear(hBaler, 2.5 / 0.6, 0.1, "a trailed baler only works the PTO shaft")
 
 print(string.format("hitch grease: lifting non-stop %.2f h, plough with headlands %.2f h", hLifting, hPloughHeadlands))
 assertNear(hLifting, 2.5 / 3.0, 0.05, "raising and lowering is the hardest work for the hitch")
-assertTrue(hPloughHeadlands < 2.5 and hPloughHeadlands > 2.0, "headland turns add to the field work")
+assertTrue(hPloughHeadlands < hPlough and hPloughHeadlands > 2.5, "headland turns add to the field work")
 assertNear(hTrailerHitchMoving, 12.5, 0.2, "a moving trailer joint is not the three-point hitch")
 
 print("ADS_HitchGreaseTest: PASS")

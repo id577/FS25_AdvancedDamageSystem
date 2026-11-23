@@ -100,18 +100,12 @@ local hModerate = hoursToHalf(moderate)
 local hRoad = hoursToHalf({{"idle", 6}, {"road", 54}})
 local hField = hoursToHalf({{"idle", 6}, {"field", 54}})
 local hFieldRain = hoursToHalf({{"idle", 6}, {"field", 54}}, {rain = true})
-local hParked = hoursToHalf({{"parked", 60}})
-local hParkedRoof = hoursToHalf({{"parked", 60}}, {roof = true})
-local hParkedRain = hoursToHalf({{"parked", 60}}, {rain = true})
-print(string.format("chassis grease hours to 50%%: moderate %.2f road %.2f field %.2f field+rain %.2f parked %.1f roof %.1f",
-    hModerate, hRoad, hField, hFieldRain, hParked, hParkedRoof))
+print(string.format("chassis grease hours to 50%%: moderate %.2f road %.2f field %.2f field+rain %.2f",
+    hModerate, hRoad, hField, hFieldRain))
 
 assertNear(hModerate, 2.5, 0.1, "moderate use needs one top-up per basic interval")
 assertTrue(hRoad > 3.6 and hRoad < 4.4, "road transport is light on the kingpins")
 assertTrue(hField > 1.7 and hField < 2.0, "field work is hard on the kingpins")
 assertTrue(hFieldRain > 1.15 and hFieldRain < 1.4, "mud in the rain washes the grease out")
-assertNear(hParked, 12.5, 0.2, "parked outside the grease dries slowly")
-assertNear(hParkedRoof, 25, 0.3, "under a roof it dries slower")
-assertNear(hParkedRain, hParked, 0.5, "rain does not reach the kingpins of a parked vehicle")
 
 print("ADS_ChassisGreaseTest: PASS")

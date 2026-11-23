@@ -79,7 +79,8 @@ local function makeVehicle(id)
     end
     vehicle.adsUpdate = function(self, dt, options)
         self.calls[#self.calls + 1] = {dt = dt, inactive = options ~= nil and options.inactive == true,
-            time = g_currentMission.time}
+            time = g_currentMission.time, parkedMonths = options ~= nil and options.parkedMonths or nil,
+            weather = options ~= nil and options.weather or nil}
         AdvancedDamageSystem.adsUpdate(self, dt, options)
     end
     return vehicle
@@ -733,5 +734,52 @@ local passiveOptions = {inactive = true, isUnderRoof = true}
 AdvancedDamageSystem.adsUpdate(fanVehicle, 2000, passiveOptions)
 equal(fanDt, 2000, "fan receives the full passive step")
 equal(fanOptions, passiveOptions, "fan receives old passive context")
+-- A calendar jump (such as sleep) uses calendar days, including across a
+-- length change at the next month. Initialization and repeated saves add zero.
+local dayMs = 24 * 3600 * 1000
+local environment = {currentYear = 1, currentPeriod = 4, daysPerPeriod = 3,
+    currentDayInPeriod = 3, dayTime = 18 * 3600 * 1000}
+g_currentMission.environment = environment
+local stored = makeVehicle(401)
+AdvancedDamageSystem.updateScheduledSimulation(stored, 250)
+near(stored.calls[#stored.calls].parkedMonths, 0, 1e-12, "loading does not repeat earlier months")
+environment.currentPeriod, environment.currentDayInPeriod, environment.daysPerPeriod = 5, 1, 1
+environment.dayTime = dayMs / 4
+tick(stored, 250)
+near(stored.calls[#stored.calls].parkedMonths, 0.25 + 0.25 / 3, 1e-12,
+    "sleep charges the fraction of each of the two months")
+while stored.spec_AdvancedDamageSystem.adsUpdateSchedule.slow ~= true do tick(stored, 250) end
+environment.dayTime = dayMs / 2
+g_currentMission.time = g_currentMission.time + 125
+AdvancedDamageSystem.flushInactiveSimulation(stored, true)
+near(stored.calls[#stored.calls].parkedMonths, 0.25, 1e-12, "save settles the remaining calendar interval")
+local storedCalls = #stored.calls
+AdvancedDamageSystem.flushInactiveSimulation(stored, true)
+equal(#stored.calls, storedCalls, "same-time save does not settle the calendar twice")
+stored.motorState = MotorState.ON
+AdvancedDamageSystem.flushInactiveSimulation(stored)
+environment.dayTime = dayMs * 0.75
+tick(stored, 250)
+equal(stored.calls[#stored.calls].parkedMonths, nil, "working hours do not count as storage time")
+
+-- Carry elapsed calendar time through the scheduler's weather split.
+local sampledWeather = 1
+environment.weather = {getCurrentWeatherType = function() return sampledWeather end}
+stored = makeVehicle(402)
+park(stored)
+environment.dayTime = dayMs * 0.8
+tick(stored, 250)
+sampledWeather = 2
+environment.dayTime = dayMs * 0.85
+tick(stored, 250)
+near(stored.calls[#stored.calls].parkedMonths, 0.05, 1e-12, "old weather gets the sampled calendar interval")
+equal(stored.calls[#stored.calls].weather, 1, "old interval preserves the live weather sample")
+environment.dayTime = dayMs * 0.875
+g_currentMission.time = g_currentMission.time + 125
+AdvancedDamageSystem.flushInactiveSimulation(stored, true)
+near(stored.calls[#stored.calls].parkedMonths, 0.075, 1e-12, "new weather gets the rest of the calendar interval")
+equal(stored.calls[#stored.calls].weather, 2, "new interval uses the new weather sample")
+g_currentMission.environment = nil
+
 print(string.format("ADS_InactiveSimulationTest: PASS (%d assertions; fleet active %.1f, parked %.1f calls)",
     assertions, activeCalls / 20, parkedCalls / 271))

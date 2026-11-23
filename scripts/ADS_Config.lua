@@ -554,8 +554,7 @@ ADS_Config = {
         -- Clogging sources around the vehicle (500 ms group): DUST (fine particles,
         -- killed by moisture), DEBRIS (chaff, straw, grass, chips; moisture barely
         -- matters) and MUD (wet ground thrown up by the wheels). Index 1.0 is about
-        -- ordinary field work. Preview only: not yet consumed by radiator,
-        -- air-intake or air-filter clogging; shown in the debug Clogging section.
+        -- ordinary field work; consumed by radiator, air-intake and air-filter clogging.
         --   dust   = (surface dust x speed + work dust) x dryness
         --   debris = work debris x crop x (1 - DEBRIS_WETNESS_INFLUENCE x wetness)
         --   mud    = surface mud x speed x wetness
@@ -563,6 +562,8 @@ ADS_Config = {
             -- Indices ease toward their targets: dust rises quickly, settles slowly.
             RISE_TIME_MS = 4000,
             FALL_TIME_MS = 12000,
+            -- Upper cap on target dust / debris / mud (matches the 0..3 debug scale).
+            MAX_INDEX = 3.0,
             -- km/h: wheels are sampled and raise dust/mud only above this speed.
             MIN_MOVING_SPEED = 0.5,
             -- km/h at which wheel-raised dust and mud reach x1.
@@ -576,12 +577,12 @@ ADS_Config = {
             TERRAIN_PAVED_MAX_DEPTH = 0.1,
             TERRAIN_SOFT_MIN_DEPTH = 0.8,
             SURFACES = {
-                paved = {DUST = 0.1, MUD = 0.0},
-                hardTerrain = {DUST = 0.6, MUD = 0.5},
-                softTerrain = {DUST = 0.3, MUD = 0.6},
-                grass = {DUST = 0.2, MUD = 0.4},
-                fieldCrop = {DUST = 0.4, MUD = 0.8},
-                fieldSoil = {DUST = 0.8, MUD = 1.0},
+                paved = {DUST = 0.25, MUD = 0.0},
+                hardTerrain = {DUST = 0.6, MUD = 1.2},
+                softTerrain = {DUST = 0.3, MUD = 1.8},
+                grass = {DUST = 0.2, MUD = 0.8},
+                fieldCrop = {DUST = 0.4, MUD = 2.0},
+                fieldSoil = {DUST = 0.8, MUD = 2.5},
                 heap = {DUST = 0.5, MUD = 0.3},
                 snow = {DUST = 0.0, MUD = 0.2}
             },
@@ -624,6 +625,8 @@ ADS_Config = {
                 forestry = {DUST = 0.2, DEBRIS = 1.5}
             },
             -- Implement specialization -> work kind (every match counts).
+            -- fieldOnly rules require the implement or tractor to be on a field
+            -- so a lowered plow/cultivator on a road does not raise field dust.
             WORK_SPECIALIZATIONS = {
                 {spec = "spec_combine", kind = "harvest"},
                 {spec = "spec_mulcher", kind = "mulching"},
@@ -632,13 +635,13 @@ ADS_Config = {
                 {spec = "spec_windrower", kind = "raking"},
                 {spec = "spec_baler", kind = "pickup"},
                 {spec = "spec_forageWagon", kind = "pickup"},
-                {spec = "spec_plow", kind = "tillage"},
-                {spec = "spec_cultivator", kind = "tillage"},
-                {spec = "spec_ridgeFormer", kind = "tillage"},
-                {spec = "spec_stonePicker", kind = "tillage"},
-                {spec = "spec_roller", kind = "rolling"},
-                {spec = "spec_sowingMachine", kind = "seeding"},
-                {spec = "spec_weeder", kind = "weeding"},
+                {spec = "spec_plow", kind = "tillage", fieldOnly = true},
+                {spec = "spec_cultivator", kind = "tillage", fieldOnly = true},
+                {spec = "spec_ridgeFormer", kind = "tillage", fieldOnly = true},
+                {spec = "spec_stonePicker", kind = "tillage", fieldOnly = true},
+                {spec = "spec_roller", kind = "rolling", fieldOnly = true},
+                {spec = "spec_sowingMachine", kind = "seeding", fieldOnly = true},
+                {spec = "spec_weeder", kind = "weeding", fieldOnly = true},
                 {spec = "spec_woodCrusher", kind = "forestry"},
                 {spec = "spec_stumpCutter", kind = "forestry"},
                 {spec = "spec_woodHarvester", kind = "forestry"}
@@ -2347,10 +2350,10 @@ ADS_Config = {
             MOTOR_OIL_CONTAMINATION_RATE_MULTIPLIER = 10.0
         },
 
-        -- Clogging per interval on the road (no dust). Field dust and
-        -- harvesting use the stronger environment multiplier, without stacking.
+        -- Clogging per maintenance interval at weighted external source = 1.0
+        -- and internal airflow multiplier = 1.0.
         -- The air filter is renewed in the basic service (every interval).
-        AIR_FILTER_CLOGGING_RATE = 0.47,
+        AIR_FILTER_CLOGGING_RATE = 0.70,
         -- Permanent clogging retains the base rate; removable clogging grows
         -- this many times faster. Effective clogging cannot fall below permanent.
         AIR_FILTER_REMOVABLE_CLOGGING_MULTIPLIER = 2.0,
@@ -2358,11 +2361,8 @@ ADS_Config = {
         AIR_FILTER_CLEANING_SPEED = 0.05,
         -- Installing a filter at or above this clogging keeps replacement history.
         AIR_FILTER_USED_CLOGGING_THRESHOLD = 0.01,
-        AIR_FILTER_FIELD_CLOGGING_MULTIPLIER = 1.5,
-        AIR_FILTER_HARVEST_CLOGGING_MULTIPLIER = 2.0,
         AIR_FILTER_DEFAULT_TIER = "ORIGINAL",
-        -- Permanent clogging over one 5 h basic interval: Lizard reaches 47%
-        -- on the road, Original ~49% in field dust, Premium 47% while harvesting.
+        -- Tier multipliers for air-filter clogging speed.
         AIR_FILTER_TIERS = {
             LIZARD = {
                 CLOGGING_RATE_MULTIPLIER = 1.00
@@ -2374,15 +2374,27 @@ ADS_Config = {
                 CLOGGING_RATE_MULTIPLIER = 0.50
             }
         },
-        AIR_INTAKE_CLOGGING_RATE = 0.5,
-        -- Fraction of the vehicle's native dirt rate used for radiator clogging.
-        RADIATOR_CLOGGING_RATE = 0.125,
-        -- Total environment multipliers shared by the radiator and air intake.
-        CLOGGING_ENVIRONMENT = {
-            OUTSIDE_FIELD = 1.0,
-            FIELD = 1.5,
-            WORKING = 2.0,
-            HARVESTING = 3.0
+        AIR_INTAKE_CLOGGING_RATE = 1.14,
+        RADIATOR_CLOGGING_RATE = 1.26,
+        -- Source weights (dust / debris / mud) and internal airflow curves per component.
+        -- Effective external source = (dust * DUST + debris * DEBRIS + mud * MUD) ^ SOURCE_EXPONENT;
+        -- internal multiplier is clamped to 0..1.
+        CLOGGING_COMPONENTS = {
+            -- Sublinear response compresses extreme-vs-road spread while keeping 0->0 and 1->1.
+            SOURCE_EXPONENT = 0.50,
+            -- Sublinear oil-interval scaling for radiator & air intake: keeps 5 h unchanged
+            -- while slowing down gently toward realistic ~15 h shift intervals at 500 h oil life.
+            EXTERNAL_INTERVAL_EXPONENT = 0.40,
+            -- Engine air consumption: rpmRatio * (LOAD_BASE + (1 - LOAD_BASE) * motorLoad).
+            ENGINE_AIRFLOW_LOAD_BASE = 0.4,
+            -- Air intake internal multiplier: ENGINE_SHARE * engineAirflow + RAM_SHARE * ramAir.
+            AIR_INTAKE_ENGINE_SHARE = 0.8,
+            AIR_INTAKE_RAM_SHARE = 0.2,
+            -- Negative effects threshold (50% clogging).
+            EFFECT_THRESHOLD = 0.5,
+            RADIATOR = {DUST = 0.25, DEBRIS = 0.50, MUD = 0.25},
+            AIR_INTAKE = {DUST = 0.35, DEBRIS = 0.60, MUD = 0.05},
+            AIR_FILTER = {DUST = 0.90, DEBRIS = 0.10, MUD = 0.00}
         },
 
         HYDRAULIC_OIL_BURN_RATE = 0.01,
@@ -2708,6 +2720,14 @@ ADS_Config = {
             }
         },
 
+        -- Fraction lost per in-game month with the engine off. Rain only washes
+        -- out open points and the added loss is scaled by grease water resistance.
+        PARKED_LUBRICATION = {
+            UNDER_ROOF = 0.04,
+            OUTSIDE = 0.12,
+            RAIN_MULTIPLIER = 3.0
+        },
+
         -- Work-unit grease (threshing drive, chains, cutter bars, harvester
         -- head): loss per interval at WORK_UNIT_LUBRICATION mode x weather
         -- multiplier 1.0. Moderate combine use (10% standing, 15% driving,
@@ -2717,11 +2737,6 @@ ADS_Config = {
         WORK_UNIT_LUBRICATION = {
             -- Speed [km/h] above which the vehicle counts as driving.
             MOVING_SPEED = 0.5,
-            -- Engine off: the grease ages and dries; the open bearings and
-            -- chains wash out in the rain.
-            PARKED_ROOF = 0.1,
-            PARKED_OUTSIDE = 0.2,
-            PARKED_RAIN = 0.4,
             -- Engine running, the unit switched off (standing or driving).
             IDLE = 0.2,
             -- The unit running without work (headland, unloading, standing):
@@ -2748,9 +2763,6 @@ ADS_Config = {
         CHASSIS_LUBRICATION = {
             -- Speed [km/h] above which the vehicle counts as driving.
             MOVING_SPEED = 0.5,
-            -- Engine off: the grease ages and dries (slower under a roof).
-            PARKED_ROOF = 0.1,
-            PARKED_OUTSIDE = 0.2,
             -- Engine running, standing: the kingpins hardly move.
             IDLE = 0.2,
             -- Driving: the road is smooth with little steering; the field
@@ -2774,11 +2786,6 @@ ADS_Config = {
             -- Loader work lasts this long [s] after the last boom movement,
             -- so a whole scoop-drive-dump cycle counts as work.
             WORK_HOLD_SECONDS = 30,
-            -- Engine off: the grease ages and dries; the open pins wash out
-            -- in the rain.
-            PARKED_ROOF = 0.1,
-            PARKED_OUTSIDE = 0.2,
-            PARKED_RAIN = 0.4,
             -- Engine running, no loader work: standing / driving with the
             -- tool weight swaying on the pins.
             IDLE = 0.2,
@@ -2798,28 +2805,23 @@ ADS_Config = {
         -- interval at HITCH_LUBRICATION mode x weather multiplier 1.0.
         -- Moderate use (20% standing or pulling a trailer, 15% transport with
         -- a raised implement, 35% work without PTO, 30% work with PTO)
-        -- averages x1.0 and reaches the 50% threshold in about 2.5 h.
+        -- averages x0.79 and reaches the 50% threshold in about 3.2 h.
         HITCH_LUBRICATION_REDUCE_RATE = 1.0,
         HITCH_LUBRICATION = {
             -- Speed [km/h] above which the vehicle counts as driving.
             MOVING_SPEED = 0.5,
-            -- Engine off: the grease ages and dries; the open joints wash
-            -- out in the rain.
-            PARKED_ROOF = 0.1,
-            PARKED_OUTSIDE = 0.2,
-            PARKED_RAIN = 0.4,
             -- Engine running, the three-point hitch empty or only a trailer.
             IDLE = 0.2,
             -- Driving with a raised mounted implement: weight and swaying.
             LIFTED = 0.7,
             -- Driving with a lowered mounted implement: draft through the links.
-            LOWERED = 1.0,
+            LOWERED = 0.8,
             -- The hitch raising or lowering an implement (standing or driving):
             -- the whole weight swings on the pins under the lift cylinders.
             -- The strongest mode; a few seconds per headland turn.
             MOVING = 3.0,
             -- Added while the PTO drives a connected shaft (cross joints).
-            PTO = 0.7,
+            PTO = 0.4,
             -- Rain with the engine running.
             RAIN = 1.3
         },
@@ -2865,7 +2867,7 @@ ADS_Config = {
         GREASE_HARVEST_WORK_UNIT_MULTIPLIER = 3,
 
         CLOGGING_SPEED = 1.0,
-        -- Shared grease loss multiplier for all four points, including parked drying and rain washout.
+        -- Shared grease loss multiplier for all four points while the engine runs.
         LUBRICATION_DRYING_SPEED = 1.0,
         CLEANING_SPEED = 0.05,
         -- Simulation milliseconds; cooldown is measured from cycle start.

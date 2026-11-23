@@ -134,13 +134,10 @@ local hLight = hoursToHalf(repeated(lightCycle, 9, {{"idle", 60}}))
 local hHeavyRain = hoursToHalf(repeated(heavyCycle, 9, {{"idle", 60}}), {rain = true})
 local hDriving = hoursToHalf({{"driving", 600}})
 local hIdle = hoursToHalf({{"idle", 600}})
-local hParked = hoursToHalf({{"parked", 600}})
-local hParkedRain = hoursToHalf({{"parked", 600}}, {rain = true})
-local hParkedRoof = hoursToHalf({{"parked", 600}}, {roof = true, rain = true})
 -- After the last boom movement the work mode holds for 30 s, then driving.
 local hCarryLong = hoursToHalf({{"lightLift", 5}, {"lightCarry", 295}})
-print(string.format("loader grease hours to 50%%: moderate %.2f heavy %.2f light %.2f heavy+rain %.2f driving %.2f idle %.1f parked %.1f/%.1f/%.1f long carry %.2f",
-    hModerate, hHeavy, hLight, hHeavyRain, hDriving, hIdle, hParked, hParkedRain, hParkedRoof, hCarryLong))
+print(string.format("loader grease hours to 50%%: moderate %.2f heavy %.2f light %.2f heavy+rain %.2f driving %.2f idle %.1f long carry %.2f",
+    hModerate, hHeavy, hLight, hHeavyRain, hDriving, hIdle, hCarryLong))
 
 assertNear(hModerate, 2.45, 0.15, "moderate use needs one top-up per basic interval")
 assertTrue(hHeavy > 1.4 and hHeavy < 1.65, "heavy loads wear the boom pins fastest")
@@ -148,9 +145,6 @@ assertTrue(hLight > 2.1 and hLight < 2.4, "light loading is gentler")
 assertTrue(hHeavyRain < hHeavy * 0.8, "rain washes the open pins out")
 assertNear(hDriving, 6.25, 0.1, "driving between jobs is not loader work")
 assertNear(hIdle, 12.5, 0.2, "standing with the engine running")
-assertNear(hParked, 12.5, 0.2, "parked outside the grease dries")
-assertNear(hParkedRain, 6.25, 0.1, "parked in the rain the open pins wash out")
-assertNear(hParkedRoof, 25, 0.3, "under a roof the grease dries slower and stays dry")
 assertTrue(hCarryLong > 4.0 and hCarryLong < 6.25, "the work mode holds 30 s after the boom stops, then driving")
 
 print("ADS_LoaderGreaseTest: PASS")

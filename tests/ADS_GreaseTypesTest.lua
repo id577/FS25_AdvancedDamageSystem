@@ -180,10 +180,11 @@ local oldest = newVehicle()
 M.loadState(oldest, newXml(), "v")
 assertTrue(state(oldest).tier == "ORIGINAL", "savegames without grease data hold the Original slot")
 
--- The shared drying speed scales every point in active and parked simulation.
+-- Both settings scale working grease loss and leave calendar drying unchanged.
 do
     local originalCapability = AdvancedDamageSystem.getVehicleCapability
     local originalSpeed = ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED
+    local originalWear = ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER
     AdvancedDamageSystem.getVehicleCapability = function() return true end
     local points = {
         workUnit = "workUnitLubrication", chassis = "chassisLubrication",
@@ -191,6 +192,7 @@ do
     }
     local function simulate(setting, wet, inactive, steps)
         ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED = setting
+        ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = setting
         ADS_Main.currentWeather = wet and WeatherType.RAIN or WeatherType.SUN
         local vehicle = newVehicle()
         vehicle.getIsMotorStarted = function() return not inactive end
@@ -208,7 +210,8 @@ do
             spec.consumables[key].level = 0.9
             spec.consumables[key].greaseShares = {LIZARD = 0.5, ORIGINAL = 0.5}
         end
-        local options = inactive and {inactive = true, isUnderRoof = not wet, weather = ADS_Main.currentWeather} or nil
+        local options = inactive and {inactive = true, parkedMonths = 0.2 / steps,
+            isUnderRoof = not wet, weather = ADS_Main.currentWeather} or nil
         for _ = 1, steps do M.updateLubricationPoints(vehicle, 60000 / steps, options) end
         return spec
     end
@@ -221,12 +224,14 @@ do
                 for debugKey, key in pairs(points) do
                     local baseLoss = 0.9 - baseline.consumables[key].level
                     assertTrue(baseLoss > 0, key .. " has a nonzero reference loss")
-                    assertNear(0.9 - coarse.consumables[key].level, baseLoss * setting, 0.000001,
-                        key .. " follows drying speed in every mode")
+                    local lossScale = inactive and 1 or setting * setting
+                    assertNear(0.9 - coarse.consumables[key].level, baseLoss * lossScale, 0.000001,
+                        key .. " scales with both settings only while running")
                     assertNear(fine.consumables[key].level, coarse.consumables[key].level, 0.000001,
                         key .. " preserves time-step consistency")
-                    assertNear(coarse.debugData.lubricationPoints[debugKey].levelToReducePerInterval,
-                        baseline.debugData.lubricationPoints[debugKey].levelToReducePerInterval * setting,
+                    local rateKey = inactive and "levelToReducePerGameMonth" or "levelToReducePerInterval"
+                    assertNear(coarse.debugData.lubricationPoints[debugKey][rateKey],
+                        baseline.debugData.lubricationPoints[debugKey][rateKey] * (inactive and 1 or setting),
                         0.000001, key .. " debug rate includes drying speed")
                     assertNear(coarse.consumables[key].greaseShares.ORIGINAL, 0.5, 0.000001,
                         key .. " keeps the grease mixture")
@@ -236,6 +241,7 @@ do
     end
     AdvancedDamageSystem.getVehicleCapability = originalCapability
     ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED = originalSpeed
+    ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = originalWear
 end
 
 print("ADS_GreaseTypesTest: PASS")

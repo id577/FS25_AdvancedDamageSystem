@@ -25,16 +25,26 @@ dofile("scripts/core/ADS_Consumables.lua")
 local M = ADS_Consumables
 local HOUR = 3600000
 
-local function vehicle(tier, field, harvest)
+local function vehicle(tier, sources, options)
+    options = options or {}
+    local rpmRatio = options.rpmRatio ~= nil and options.rpmRatio or 1.0
+    local load = options.load ~= nil and options.load or 1.0
+    local speed = options.speed ~= nil and options.speed or 10
     local result = {
-        isServer = true, started = true, field = field, speed = 10, dirtyCount = 0,
+        isServer = true, started = true, speed = speed, dirtyCount = 0,
         spec_AdvancedDamageSystem = {
-            adsDirtyFlag_consumables = 1, dynamicMotorLoad = 0.6,
-            engineTemperature = 88, isImplementLowered = field, isHarvesting = harvest
+            adsDirtyFlag_consumables = 1, dynamicMotorLoad = load,
+            engineTemperature = 88,
+            cloggingSources = sources or {dust = 1.0, debris = 0.0, mud = 0.0}
         },
         getIsMotorStarted = function(self) return self.started end,
         getLastSpeed = function(self) return self.speed end,
-        getIsOnField = function(self) return self.field end,
+        getMotor = function()
+            return {
+                getMaxRpm = function() return 2000 end,
+                getLastModulatedMotorRpm = function() return 2000 * rpmRatio end
+            }
+        end,
         getOperatingTime = function() return 0 end,
         raiseDirtyFlags = function(self) self.dirtyCount = self.dirtyCount + 1 end
     }
@@ -47,18 +57,21 @@ local function filter(vehicle)
     return vehicle.spec_AdvancedDamageSystem.consumables.airFilter
 end
 
--- Public update path: all quality tiers, environmental overlap and frame distribution.
+-- Public update path: all quality tiers, weighted sources, engine airflow and frame distribution.
 for _, tier in ipairs({"LIZARD", "ORIGINAL", "PREMIUM"}) do
     for _, case in ipairs({
-        {field = false, harvest = false, multiplier = 1},
-        {field = true, harvest = false, multiplier = 1.5},
-        {field = false, harvest = true, multiplier = 2},
-        {field = true, harvest = true, multiplier = 2}
+        {sources = {dust = 1.0, debris = 0.0, mud = 0.0}, rpmRatio = 1.0, load = 1.0},
+        {sources = {dust = 1.5, debris = 2.0, mud = 0.8}, rpmRatio = 0.8, load = 0.6},
+        {sources = {dust = 0.0, debris = 1.5, mud = 1.0}, rpmRatio = 0.5, load = 0.0}
     }) do
-        local coarse = vehicle(tier, case.field, case.harvest)
-        local fine = vehicle(tier, case.field, case.harvest)
-        local permanentRate = 0.47 * ADS_Config.CONSUMABLES.AIR_FILTER_TIERS[tier].CLOGGING_RATE_MULTIPLIER
-            * case.multiplier / 5
+        local coarse = vehicle(tier, case.sources, {rpmRatio = case.rpmRatio, load = case.load})
+        local fine = vehicle(tier, case.sources, {rpmRatio = case.rpmRatio, load = case.load})
+        local rawSource = case.sources.dust * 0.90 + case.sources.debris * 0.10 + case.sources.mud * 0.00
+        local expectedSource = rawSource > 0 and (rawSource ^ ADS_Config.CONSUMABLES.CLOGGING_COMPONENTS.SOURCE_EXPONENT) or 0
+        local expectedInternal = case.rpmRatio * (0.4 + 0.6 * case.load)
+        local permanentRate = ADS_Config.CONSUMABLES.AIR_FILTER_CLOGGING_RATE
+            * ADS_Config.CONSUMABLES.AIR_FILTER_TIERS[tier].CLOGGING_RATE_MULTIPLIER
+            * expectedSource * expectedInternal / 5
         M.updateEngineConsumables(coarse, HOUR)
         for _ = 1, 60 do M.updateEngineConsumables(fine, HOUR / 60) end
         near(filter(coarse).permanentClogging, permanentRate, tier .. " permanent rate")
@@ -70,81 +83,83 @@ for _, tier in ipairs({"LIZARD", "ORIGINAL", "PREMIUM"}) do
     end
 end
 
--- The external-clogging setting scales both channels, independently of the filter.
+-- External-clogging setting, weighted sources, internal airflow and no dirtLevel cap.
 do
     local originalCapability = AdvancedDamageSystem.getVehicleCapability
-    local originalWeather = g_currentMission.environment.weather
+    local originalThermal = ADS_Thermal
     local originalSpeed = ADS_Config.CONSUMABLES.CLOGGING_SPEED
     AdvancedDamageSystem.getVehicleCapability = function(_, key) return key == "requiresBlowOut" end
-    for _, wetness in ipairs({0, 0.5, 1}) do
-        g_currentMission.environment.weather = {getGroundWetness = function() return wetness end}
-        for _, setting in ipairs({0.1, 1, 2, 3}) do
-            ADS_Config.CONSUMABLES.CLOGGING_SPEED = setting
-            local coarse, fine = vehicle("ORIGINAL", true), vehicle("ORIGINAL", true)
-            for _, target in ipairs({coarse, fine}) do
-                target.spec_washable = {fieldMultiplier = 2, dirtDuration = 1 / (3 * HOUR)}
-                target.getDirtAmount = function() return 1 end
-            end
-            M.updateEngineConsumables(coarse, HOUR / 60)
-            M.updateRadiatorClogging(coarse, HOUR / 60)
-            for _ = 1, 60 do
-                M.updateEngineConsumables(fine, HOUR / 3600)
-                M.updateRadiatorClogging(fine, HOUR / 3600)
-            end
-            local spec = coarse.spec_AdvancedDamageSystem
-            near(spec.airIntakeClogging, 2 * (1 - wetness) * setting / (10 * 60),
-                "setting scales external air-intake clogging")
-            near(spec.radiatorClogging, 2 * (1 - wetness) ^ 3 * setting / (24 * 60),
-                "setting scales radiator clogging")
-            near(fine.spec_AdvancedDamageSystem.airIntakeClogging, spec.airIntakeClogging,
-                "intake setting preserves time-step consistency")
-            near(fine.spec_AdvancedDamageSystem.radiatorClogging, spec.radiatorClogging,
-                "radiator setting preserves time-step consistency")
-            near(filter(coarse).clogging, 0.47 * 0.70 * 1.5 * 2 / (5 * 60),
-                "external-clogging setting does not change internal filter wear")
-        end
-    end
-    -- Tooltip reference: dry dusty field work and a dirty body.
-    g_currentMission.environment.weather = {getGroundWetness = function() return 0 end}
-    for _, setting in ipairs({1, 2}) do
+    ADS_Thermal = {getCoolingFanSpeed = function(v) return v.fanSpeed or 0.6 end}
+
+    local exp = ADS_Config.CONSUMABLES.CLOGGING_COMPONENTS.SOURCE_EXPONENT
+    local sources = {dust = 1.0, debris = 2.0, mud = 0.5}
+    local radSrc = (1.0 * 0.25 + 2.0 * 0.50 + 0.5 * 0.25) ^ exp
+    local intakeSrc = (1.0 * 0.35 + 2.0 * 0.60 + 0.5 * 0.05) ^ exp
+    local filterSrc = (1.0 * 0.90 + 2.0 * 0.10 + 0.5 * 0.00) ^ exp
+    local rpmRatio, load, speed, fanSpeed = 0.8, 0.5, 20, 0.6
+    local engFlow = rpmRatio * (0.4 + 0.6 * load)
+    local ramAir = speed / ADS_Config.THERMAL.FAN.RAM_AIR_FULL_SPEED
+    local radInt = math.min(math.sqrt(fanSpeed * fanSpeed + ramAir * ramAir), 1)
+    local intakeInt = math.min(0.8 * engFlow + 0.2 * ramAir, 1)
+
+    for _, setting in ipairs({0.1, 1, 2, 3}) do
         ADS_Config.CONSUMABLES.CLOGGING_SPEED = setting
-        local target = vehicle("ORIGINAL", true)
-        target.spec_washable = {fieldMultiplier = 2}
-        target.getDirtAmount = function() return 1 end
-        M.updateEngineConsumables(target, 5 * HOUR * 0.5 / setting)
-        near(target.spec_AdvancedDamageSystem.airIntakeClogging, 0.5,
-            "tooltip oil-life percentage reaches 50 percent intake clogging")
-        target.getDirtAmount = function() return 0.3 end
-        M.updateEngineConsumables(target, HOUR / 60)
-        near(target.spec_AdvancedDamageSystem.airIntakeClogging, 0.3,
-            "washing still caps the intake at body dirt")
-    end
-    -- Standard vehicle parameters: verify the published times from clean to 50%.
-    ADS_Config.CONSUMABLES.CLOGGING_SPEED = 1
-    for _, case in ipairs({
-        {field = false, lowered = false, harvest = false, multiplier = 1, radiatorMinutes = 360, intakeMinutes = 300},
-        {field = true, lowered = false, harvest = false, multiplier = 1.5, radiatorMinutes = 240, intakeMinutes = 200},
-        {field = true, lowered = true, harvest = false, multiplier = 2, radiatorMinutes = 180, intakeMinutes = 150},
-        {field = true, lowered = true, harvest = true, multiplier = 3, radiatorMinutes = 120, intakeMinutes = 100},
-        {field = true, lowered = false, harvest = true, multiplier = 3, radiatorMinutes = 120, intakeMinutes = 100}
-    }) do
-        local radiator, intake = vehicle("ORIGINAL", case.field, case.harvest), vehicle("ORIGINAL", case.field, case.harvest)
-        for _, target in ipairs({radiator, intake}) do
-            target.spec_AdvancedDamageSystem.isImplementLowered = case.lowered
-            target.spec_washable = {fieldMultiplier = 9, dirtDuration = 1 / (90 * 60000)}
-            target.getDirtAmount = function() return 1 end
+        local coarse = vehicle("ORIGINAL", sources, {rpmRatio = rpmRatio, load = load, speed = speed})
+        local fine = vehicle("ORIGINAL", sources, {rpmRatio = rpmRatio, load = load, speed = speed})
+        coarse.fanSpeed, fine.fanSpeed = fanSpeed, fanSpeed
+        -- Even with zero vehicle body dirt, clogging is no longer capped by dirtLevel.
+        coarse.getDirtAmount = function() return 0 end
+        fine.getDirtAmount = function() return 0 end
+
+        M.updateEngineConsumables(coarse, HOUR / 60)
+        M.updateRadiatorClogging(coarse, HOUR / 60)
+        for _ = 1, 60 do
+            M.updateEngineConsumables(fine, HOUR / 3600)
+            M.updateRadiatorClogging(fine, HOUR / 3600)
         end
-        M.updateRadiatorClogging(radiator, case.radiatorMinutes * 60000)
-        M.updateEngineConsumables(intake, case.intakeMinutes * 60000)
-        near(radiator.spec_AdvancedDamageSystem.radiatorClogging, 0.5, "radiator time to 50 percent")
-        near(intake.spec_AdvancedDamageSystem.airIntakeClogging, 0.5, "intake time to 50 percent")
-        near(radiator.spec_AdvancedDamageSystem.debugData.radiator.totalMultiplier, case.multiplier,
-            "radiator uses the configured environment total")
-        near(intake.spec_AdvancedDamageSystem.debugData.airIntake.totalMultiplier, case.multiplier,
-            "intake shares the environment total without the native dirt multiplier")
+        local spec = coarse.spec_AdvancedDamageSystem
+        local radRate = ADS_Config.CONSUMABLES.RADIATOR_CLOGGING_RATE
+        local intakeRate = ADS_Config.CONSUMABLES.AIR_INTAKE_CLOGGING_RATE
+        local filterRate = ADS_Config.CONSUMABLES.AIR_FILTER_CLOGGING_RATE
+        near(spec.airIntakeClogging, intakeRate * intakeSrc * intakeInt * setting / (5 * 60),
+            "setting scales external air-intake clogging without dirt cap")
+        near(spec.radiatorClogging, radRate * radSrc * radInt * setting / (5 * 60),
+            "setting scales radiator clogging without dirt cap")
+        near(fine.spec_AdvancedDamageSystem.airIntakeClogging, spec.airIntakeClogging,
+            "intake setting preserves time-step consistency")
+        near(fine.spec_AdvancedDamageSystem.radiatorClogging, spec.radiatorClogging,
+            "radiator setting preserves time-step consistency")
+        near(filter(coarse).clogging, filterRate * 0.70 * filterSrc * engFlow * 2 / (5 * 60),
+            "external-clogging setting does not change internal filter wear")
+        near(spec.debugData.radiator.ratePerHour, radRate * radSrc * radInt * setting / 5,
+            "radiator debug rate per hour")
+        near(spec.debugData.airIntake.ratePerHour, intakeRate * intakeSrc * intakeInt * setting / 5,
+            "air intake debug rate per hour")
+        near(spec.debugData.airFilter.ratePerHour, filterRate * 0.70 * filterSrc * engFlow * 2 / 5,
+            "air filter debug rate per hour")
     end
+
+    -- Sublinear oil-interval scaling for radiator & air intake (p = 0.4), linear for air filter.
+    ADS_Config.CONSUMABLES.CLOGGING_SPEED = 1
+    ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 0.01 -- 500 h oil interval (100x slower)
+    local slow = vehicle("ORIGINAL", sources, {rpmRatio = rpmRatio, load = load, speed = speed})
+    slow.fanSpeed = fanSpeed
+    M.updateEngineConsumables(slow, HOUR)
+    M.updateRadiatorClogging(slow, HOUR)
+    local extInterval = 5 * (100 ^ ADS_Config.CONSUMABLES.CLOGGING_COMPONENTS.EXTERNAL_INTERVAL_EXPONENT)
+    near(slow.spec_AdvancedDamageSystem.radiatorClogging,
+        ADS_Config.CONSUMABLES.RADIATOR_CLOGGING_RATE * radSrc * radInt / extInterval,
+        "radiator slows sublinearly (p=0.4) at 500h oil interval")
+    near(slow.spec_AdvancedDamageSystem.airIntakeClogging,
+        ADS_Config.CONSUMABLES.AIR_INTAKE_CLOGGING_RATE * intakeSrc * intakeInt / extInterval,
+        "air intake slows sublinearly (p=0.4) at 500h oil interval")
+    near(filter(slow).permanentClogging,
+        ADS_Config.CONSUMABLES.AIR_FILTER_CLOGGING_RATE * 0.70 * filterSrc * engFlow / 500,
+        "air filter scales linearly with 500h oil interval")
+    ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 1
+
     AdvancedDamageSystem.getVehicleCapability = originalCapability
-    g_currentMission.environment.weather = originalWeather
+    ADS_Thermal = originalThermal
     ADS_Config.CONSUMABLES.CLOGGING_SPEED = originalSpeed
 end
 
@@ -163,18 +178,23 @@ M.updateEngineConsumables(removed, HOUR)
 near(filter(removed).clogging, 0, "removed filter does not clog")
 near(filter(removed).permanentClogging, 0, "removed filter does not age")
 
+local defaultFilterSrc = 0.90 ^ ADS_Config.CONSUMABLES.CLOGGING_COMPONENTS.SOURCE_EXPONENT
+local defaultFilterRate = ADS_Config.CONSUMABLES.AIR_FILTER_CLOGGING_RATE
 ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 2
 local accelerated = vehicle()
 M.updateEngineConsumables(accelerated, HOUR)
-near(filter(accelerated).permanentClogging, 0.1316, "wear setting scales permanent clogging")
-near(filter(accelerated).clogging, 0.2632, "wear setting scales current clogging")
+near(filter(accelerated).permanentClogging, defaultFilterRate * 0.70 * defaultFilterSrc * 2 / 5,
+    "wear setting scales permanent clogging")
+near(filter(accelerated).clogging, defaultFilterRate * 0.70 * defaultFilterSrc * 2 * 2 / 5,
+    "wear setting scales current clogging")
 ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 1
 
 local saturated = vehicle()
 filter(saturated).clogging, filter(saturated).permanentClogging = 1, 0.4
 M.updateEngineConsumables(saturated, HOUR)
 near(filter(saturated).clogging, 1, "current clogging remains capped")
-near(filter(saturated).permanentClogging, 0.4658, "permanent clogging keeps growing after saturation")
+near(filter(saturated).permanentClogging, 0.4 + defaultFilterRate * 0.70 * defaultFilterSrc / 5,
+    "permanent clogging keeps growing after saturation")
 M.initializeSyncState(saturated)
 filter(saturated).permanentClogging = 0.5
 assert(M.markDirty(saturated), "permanent-only change must synchronize")

@@ -517,7 +517,7 @@ function M:initializeSettingsPageControls(targetPage)
     )
 
     -- ----------------------------------------------------------
-    --                         GAMEPLAY
+    --                    GAMEPLAY AND BALANCE
     -- ----------------------------------------------------------
 
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_gameplay"))
@@ -562,6 +562,33 @@ function M:initializeSettingsPageControls(targetPage)
         M.steps.puddleFadeSpeed.texts,
         g_i18n:getText("ads_puddleFadeSpeed_label"),
         g_i18n:getText("ads_puddleFadeSpeed_tooltip")
+    )
+    page.ads_cloggingSpeed = M:addMultiTextOption(
+        page,
+        "onCloggingSpeedChanged",
+        M.steps.cloggingSpeed.texts,
+        g_i18n:getText("ads_cloggingSpeed_label"),
+        g_i18n:getText("ads_cloggingSpeed_tooltip")
+    )
+    page.ads_lubricationDryingSpeed = M:addMultiTextOption(
+        page,
+        "onLubricationDryingSpeedChanged",
+        M.steps.lubricationDryingSpeed.texts,
+        g_i18n:getText("ads_lubricationDryingSpeed_label"),
+        g_i18n:getText("ads_lubricationDryingSpeed_tooltip")
+    )
+    page.ads_fieldInspectionDuration = M:addMultiTextOption(
+        page,
+        "onFieldInspectionDurationChanged",
+        M.steps.fieldInspectionDuration.texts,
+        g_i18n:getText("ads_fieldInspectionDuration_label"),
+        g_i18n:getText("ads_fieldInspectionDuration_tooltip")
+    )
+    page.ads_preShiftInspectionCache = M:addBinaryOption(
+        page,
+        "onPreShiftInspectionCacheChanged",
+        g_i18n:getText("ads_preShiftInspectionCache_label"),
+        g_i18n:getText("ads_preShiftInspectionCache_tooltip")
     )
 
     -- ----------------------------------------------------------
@@ -795,39 +822,6 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_idleCurrent_tooltip")
     )
 
-    -- ----------------------------------------------------------
-    --                         FIELD CARE
-    -- ----------------------------------------------------------
-
-    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_preshift_maintenance"))
-
-    page.ads_cloggingSpeed = M:addMultiTextOption(
-        page,
-        "onCloggingSpeedChanged",
-        M.steps.cloggingSpeed.texts,
-        g_i18n:getText("ads_cloggingSpeed_label"),
-        g_i18n:getText("ads_cloggingSpeed_tooltip")
-    )
-    page.ads_lubricationDryingSpeed = M:addMultiTextOption(
-        page,
-        "onLubricationDryingSpeedChanged",
-        M.steps.lubricationDryingSpeed.texts,
-        g_i18n:getText("ads_lubricationDryingSpeed_label"),
-        g_i18n:getText("ads_lubricationDryingSpeed_tooltip")
-    )
-    page.ads_fieldInspectionDuration = M:addMultiTextOption(
-        page,
-        "onFieldInspectionDurationChanged",
-        M.steps.fieldInspectionDuration.texts,
-        g_i18n:getText("ads_fieldInspectionDuration_label"),
-        g_i18n:getText("ads_fieldInspectionDuration_tooltip")
-    )
-    page.ads_preShiftInspectionCache = M:addBinaryOption(
-        page,
-        "onPreShiftInspectionCacheChanged",
-        g_i18n:getText("ads_preShiftInspectionCache_label"),
-        g_i18n:getText("ads_preShiftInspectionCache_tooltip")
-    )
     -- ----------------------------------------------------------
     --                         AI AND OTHER
     -- ----------------------------------------------------------

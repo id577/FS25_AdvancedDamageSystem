@@ -121,17 +121,14 @@ local hHeavyRain = hoursToHalf({{"idle", 120}, {"harvestHeavy", 1080}}, {rain = 
 local hLight = hoursToHalf({{"idle", 120}, {"harvestLight", 1080}})
 local hDriving = hoursToHalf({{"driving", 600}})
 local hRunning = hoursToHalf({{"running", 600}})
-local hParked = hoursToHalf({{"parked", 600}})
-local hParkedRain = hoursToHalf({{"parked", 600}}, {rain = true})
-local hParkedRoof = hoursToHalf({{"parked", 600}}, {roof = true, rain = true})
 -- A combine driving on the field with the threshing on but no crop flow is
 -- not working; a mower is working when lowered on the field.
 local hCombineNoCrop = hoursToHalf({{"mowing", 600}})
 local hMowing = hoursToHalf({{"mowing", 600}}, {combine = false})
 local hMowerRaised = hoursToHalf({{"mowerRaisedOnField", 600}}, {combine = false})
 local hFelling = hoursToHalf({{"felling", 600}}, {combine = false})
-print(string.format("work-unit grease hours to 50%%: moderate %.2f heavy %.2f heavy+rain %.2f light %.2f driving %.1f running %.2f parked %.1f/%.1f/%.1f combine-no-crop %.2f mowing %.2f mower-raised %.2f felling %.2f",
-    hModerate, hHeavy, hHeavyRain, hLight, hDriving, hRunning, hParked, hParkedRain, hParkedRoof, hCombineNoCrop, hMowing, hMowerRaised, hFelling))
+print(string.format("work-unit grease hours to 50%%: moderate %.2f heavy %.2f heavy+rain %.2f light %.2f driving %.1f running %.2f combine-no-crop %.2f mowing %.2f mower-raised %.2f felling %.2f",
+    hModerate, hHeavy, hHeavyRain, hLight, hDriving, hRunning, hCombineNoCrop, hMowing, hMowerRaised, hFelling))
 
 assertNear(hModerate, 2.5, 0.12, "moderate combine use needs one top-up per basic interval")
 assertTrue(hHeavy > 1.6 and hHeavy < 1.8, "harvesting at full load wears the work unit fastest")
@@ -139,9 +136,6 @@ assertTrue(hHeavyRain > 1.2 and hHeavyRain < 1.4, "wet crop washes the grease ou
 assertTrue(hLight > 2.2 and hLight < 2.4, "a light crop is gentler")
 assertNear(hDriving, 12.5, 0.2, "driving with the unit off")
 assertNear(hRunning, 2.5 / 0.8, 0.05, "the unit running without work")
-assertNear(hParked, 12.5, 0.2, "parked outside the grease dries")
-assertNear(hParkedRain, 6.25, 0.1, "parked in the rain the open chains wash out")
-assertNear(hParkedRoof, 25, 0.3, "under a roof the grease dries slower and stays dry")
 assertNear(hCombineNoCrop, 2.5 / 0.8, 0.05, "a combine works only with crop flow")
 assertNear(hMowing, 2.5 / 1.4, 0.05, "a self-propelled mower works lowered on the field")
 assertNear(hMowerRaised, 2.5 / 0.8, 0.05, "a raised mower only runs")

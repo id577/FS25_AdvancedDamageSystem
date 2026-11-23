@@ -314,15 +314,15 @@
         <text name="ads_workshopCloseHour_label" text="딜러 닫는 시간"/>
         <text name="ads_workshopCloseHour_tooltip" text="딜러 정비소가 닫는 시간입니다. 이 시간 이후에는 딜러 작업이 중지되며, 이동식 정비소와 자체 정비소는 24시간 운영됩니다."/>
         <text name="ads_cloggingSpeed_label" text="이물질 축적 속도"/>
-        <text name="ads_cloggingSpeed_tooltip" text="라디에이터와 흡기구의 막힘 속도를 조절합니다. 차량이 완전히 더러운 상태로 건조하고 먼지 많은 밭에서 작업할 때 흡기구의 예시: 설정 100%에서는 50%까지 막히는 데 오일 수명의 약 50%, 설정 200%에서는 약 25%가 걸립니다. 기본 오일 수명 5시간 기준으로 각각 약 2시간 30분과 1시간 15분입니다. 실제 속도는 차량, 습도 및 외부 오염도에 따라 달라집니다."/>
-        <text name="ads_lubricationDryingSpeed_label" text="그리스 건조 속도"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="작업 장치, 전륜 및 조향 장치, 로더 장비, 히치의 네 부분 모두에서 그리스 감소 속도를 조절합니다. 작업 중 소모, 주차 중 건조, 빗물에 의한 유실에 모두 적용됩니다. 100%는 기본 속도이며, 200%에서는 그리스가 절반의 시간 동안, 50%에서는 두 배의 시간 동안 유지됩니다."/>
+        <text name="ads_cloggingSpeed_tooltip" text="라디에이터와 공기 흡입구의 막힘 속도를 조절합니다. 기본 5시간 오일 교환 주기 기준 건조한 수확 작업 참고치: 100%에서 라디에이터 50% 막힘까지 약 2~2.5시간, 200%에서는 약 1~1.2시간이 걸립니다. 실제 속도는 노면, 작업 종류, 날씨, 냉각 팬 속도 및 엔진 부하에 따라 달라집니다."/>
+        <text name="ads_lubricationDryingSpeed_label" text="그리스 소모 속도"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="엔진이 작동하는 동안 네 지점의 그리스 소모 속도를 조절합니다. 200%에서는 그리스가 절반의 시간 동안, 50%에서는 두 배의 시간 동안 유지됩니다. 엔진이 꺼져 있을 때는 게임 내 달력에 따라 그리스가 줄어듭니다."/>
         <text name="ads_fieldInspectionDuration_label" text="점검 소요 시간"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="작업 시작 전 현장 점검에 걸리는 시간을 실제 초 단위로 설정합니다."/>
         <text name="ads_preShiftInspectionCache_label" text="근무 전 점검 캐시"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="근무 전 점검을 마친 뒤 같은 차량을 다시 점검하면 1초밖에 걸리지 않습니다. 엔진을 시동하거나 15분이 지나면 캐시가 초기화됩니다."/>
         <text name="ads_ws_header_title" text="정비소"/>
-        <text name="ads_settings_section_gameplay" text="게임플레이"/>
+        <text name="ads_settings_section_gameplay" text="게임플레이 및 밸런스"/>
         <text name="ads_exhaustSmoke_label" text="연기 효과"/>
         <text name="ads_exhaustSmoke_tooltip" text="ADS 배기 연기를 켜거나 끕니다. 끄면 차량의 기본 배기 효과가 유지됩니다."/>
         <text name="ads_usedFluids_label" text="배출 유체 수거"/>
@@ -404,7 +404,7 @@
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="정비 주기 재계산"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="모든 ADS 차량의 정비 주기를 선택한 소모품 마모 속도에 맞춰 재계산하시겠습니까? 주기(사용자 지정 포함)와 경과 정비 시간이 비례 조정됩니다. 정비 진행 상황과 실제 운행 시간은 유지됩니다. 선택한 설정이 즉시 적용됩니다."/>
         <text name="ads_rescaleServiceIntervals_result" text="%d대의 차량 정비 주기를 재계산했습니다."/>
-        <text name="ads_consumablesWear_tooltip" text="소모품이 마모되어 교체되는 속도를 조절합니다. 100%는 기본 속도로, 엔진 오일은 약 5시간 정도 가고 다른 소모품(유압 오일, 냉각수, 필터, 그리스)은 더 오래 갑니다. 200%는 마모가 두 배 빨라지고, 50%는 절반의 속도가 됩니다. 새 장비의 기본 정비 주기도 같은 비율로 조정되어, 정비 시점이 오일 교체 시점과 거의 맞습니다."/>
+        <text name="ads_consumablesWear_tooltip" text="소모품이 마모되어 교체되는 속도를 조절합니다. 소모품마다 사용 방식과 작업 환경에 따라 마모 속도가 다릅니다. 200%에서는 두 배 빠르게, 50%에서는 절반의 속도로 마모됩니다. 새 장비의 기본 정비 주기도 같은 비율로 조정되어, 정비 시점이 오일 교체 시점과 거의 맞습니다. 엔진이 꺼져 있을 때는 이 배율이 그리스 감소에 영향을 주지 않습니다."/>
         <text name="ads_vehicleLifespan_tooltip" text="부품 자원 소모의 기본 속도를 설정합니다. 표시 시간은 추가 마모 요인이 없는 정상 운전에서 nominalLife = 1인 부품의 예상 수명입니다."/>
         <text name="ads_passiveWear_tooltip" text="차량이 작동하지 않을 때 구성 요소별 패시브 마모를 활성화합니다. 차량이 지붕 아래에 있으면 패시브 마모가 발생하지 않습니다."/>
         <text name="ads_systemStressRate_tooltip" text="과부하, 과열, 휠 슬립 및 기타 가혹한 운전 요인이 부품에 주는 스트레스의 추가 배율입니다. 이미 활성화된 고장이 만드는 스트레스에는 영향을 주지 않습니다."/>
@@ -682,7 +682,7 @@
         <text name="ads_ws_tip_component_radiator_factors" text="부족하거나 품질이 낮은 냉각수, 강한 진동 및 악천후가 마모와 스트레스 축적을 가속합니다. 냉각수 수준을 확인하고 제때 교환하세요."/>
         <text name="ads_ws_tip_component_radiator_wear" text="심하게 마모되면 냉각수가 새기 시작합니다. 수준이 점차 낮아져 냉각이 나빠지고 과열 위험이 커집니다."/>
         <text name="ads_ws_tip_component_radiator_failure" text="누수가 심해지고 계속 사용하면 더 악화될 수 있습니다. 점검에서 냉각 핀의 냉각수 흔적을 발견할 수 있습니다. 수준을 확인하고 라디에이터 수리 또는 교체를 계획하세요."/>
-        <text name="ads_ws_tip_component_radiator_service" text="핀의 오염은 별도로 냉각 성능을 떨어뜨립니다. 바람으로 먼지와 식물 잔해를 제거하세요. 바람은 라디에이터를 청소하며 누수 해결에는 수리 또는 교체가 필요합니다."/>
+        <text name="ads_ws_tip_component_radiator_service" text="막힌 냉각 핀은 별도로 냉각 성능을 저하시킵니다. 먼지, 식물 잔여물, 진흙을 불어내십시오. 에어 청소는 라디에이터를 깨끗하게 하지만 누수 해결에는 수리나 교체가 필요합니다."/>
         <text name="ads_ws_tip_component_coolantPump_purpose" text="냉각수를 엔진과 라디에이터로 순환시킵니다."/>
         <text name="ads_ws_tip_component_coolantPump_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 엔진 가동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급, 정비 및 부하에 따라 달라집니다."/>
         <text name="ads_ws_tip_component_coolantPump_activity" text="공회전을 포함하여 엔진이 작동하는 내내 적극적으로 마모됩니다. 공회전 중 마모가 줄어드는 별도 모드는 없습니다."/>
@@ -1464,7 +1464,7 @@
         <text name="ads_inspection_tip_intro_airFilter_states" text="필터의 오염 정도를 나타냅니다. 에어 청소로 상태가 나아질 수 있지만, 공기로 제거할 수 없는 오염은 점차 쌓입니다."/>
         <text name="ads_inspection_tip_intro_internalFilter_states" text="내부 필터의 오염은 일반적인 외관 점검으로 평가할 수 없습니다."/>
         <text name="ads_inspection_tip_intro_battery_states" text="배터리 노화의 징후를 보여줍니다. 상태와 충전량은 별개입니다. 정상 배터리도 방전될 수 있고, 노후 배터리도 완충될 수 있습니다."/>
-        <text name="ads_inspection_tip_airFilter_info" text="엔진으로 들어가는 공기를 정화합니다. 작업 중, 특히 밭일과 수확 중에 오염됩니다. 심한 오염은 공기 공급을 제한해 출력을 낮추고 엔진 마모를 늘릴 수 있습니다.&#10;필터를 탈거해 에어로 청소할 수 있습니다. 일부 오염은 제거되지만 누적된 영구 오염은 없어지지 않으므로 정기 교체가 필요합니다."/>
+        <text name="ads_inspection_tip_airFilter_info" text="엔진으로 들어가는 공기를 정화합니다. 주로 미세 먼지에 의해 막히며, 높은 엔진 부하에서의 경운, 석회 살포, 건조한 수확 작업 시 가장 빠르게 오염됩니다. 심한 오염은 공기 흐름을 제한하고 출력을 낮추며 엔진 마모를 증가시킬 수 있습니다.&#10;필터는 탈거해 에어로 불어낼 수 있습니다. 에어 청소는 일부 먼지를 제거하지만 누적된 영구 오염을 없애거나 정기 교체를 대체할 수는 없습니다."/>
         <text name="ads_inspection_tip_oilFilter_info" text="엔진 오일의 이물질을 걸러냅니다. 강도 높은 작업은 오염을 늘립니다. 필터가 막히면 바이패스 밸브로 더 많은 이물질이 통과하며 오일 품질이 더 빨리 저하됩니다."/>
         <text name="ads_inspection_tip_fuelFilter_info" text="연료에 섞인 이물질을 걸러냅니다. 통과하는 연료가 많을수록 더 빨리 오염됩니다. 심하게 막히면 연료 공급이 제한되어 엔진 출력이 낮아질 수 있습니다."/>
         <text name="ads_inspection_tip_hydraulicOilFilter_info" text="해당 계통 오일의 이물질과 마모 입자를 걸러냅니다. 강도 높은 작업은 오염을 가속합니다. 필터가 막히면 걸러내는 이물질이 줄어 오일 품질이 더 빨리 저하됩니다."/>
@@ -1485,7 +1485,7 @@
         <text name="ads_inspection_tip_battery_oxidation" text="노화 징후가 있으며 용량과 시동 성능이 감소하고 있습니다."/>
         <text name="ads_inspection_tip_battery_corrosion" text="뚜렷한 노화 징후가 있습니다. 교체를 준비하세요."/>
         <text name="ads_inspection_tip_battery_dismantled" text="배터리가 탈거되었습니다. 운용 전에 장착하세요."/>
-        <text name="ads_inspection_tip_service_airFilter" text="현재 설정에서 권장 교체 주기는 [b]%s 작동 시간[/b]입니다. 먼지가 많으면 에어 청소와 교체가 더 일찍 필요할 수 있습니다."/>
+        <text name="ads_inspection_tip_service_airFilter" text="현재 설정 기준 기본 교체 주기는 [b]%s 작동 시간[/b]마다입니다. 먼지가 많은 환경에서는 더 이른 청소와 교체가 필요할 수 있으며, 도로 주행이나 가벼운 작업에서는 더 오래 사용할 수 있습니다."/>
         <text name="ads_inspection_tip_service_oilFilter" text="현재 설정에서 엔진 오일과 함께 [b]%s 작동 시간[/b]마다 교체를 권장합니다."/>
         <text name="ads_inspection_tip_service_internalFilter" text="현재 설정에서 [b]%s 작동 시간[/b]마다 교체를 권장합니다. 고강도 작업에서는 더 이른 정비가 필요할 수 있습니다."/>
         <text name="ads_inspection_tip_service_battery" text="상태에 따라 교체합니다. 정비 계획에 고정 교체 주기는 없습니다."/>
@@ -1496,13 +1496,13 @@
         <text name="ads_inspection_tip_transmissionOilFilter_info" text="해당 계통 오일의 이물질과 마모 입자를 걸러냅니다. 강도 높은 작업은 오염을 가속합니다. 필터가 막히면 걸러내는 이물질이 줄어 오일 품질이 더 빨리 저하됩니다."/>
         <text name="ads_inspection_tip_title_clogging" text="오염"/>
         <text name="ads_inspection_tip_external_not_applicable" text="이 차량에는 라디에이터와 공기 흡입구 에어 청소가 적용되지 않습니다."/>
-        <text name="ads_inspection_tip_radiator_info" text="엔진과 관련 냉각 계통의 열을 방출합니다. 작업 중, 특히 건조한 날씨와 수확 중에 먼지와 작물 잔해가 쌓입니다. 오염은 냉각을 약화하고 부하 상태의 과열 위험을 높입니다.&#10;라디에이터는 분해 없이 에어 블로어로 청소할 수 있습니다."/>
+        <text name="ads_inspection_tip_radiator_info" text="엔진과 관련 냉각 시스템의 열을 방출합니다. 작업 중 특히 수확 시, 건조한 날씨 및 젖은 지면에서 먼지, 작물 잔여물, 진흙이 쌓입니다. 오염은 냉각 성능을 떨어뜨리고 부하 시 과열 위험을 높입니다.&#10;라디에이터는 분해 없이 에어건이나 역회전 냉각 팬으로 청소할 수 있습니다."/>
         <text name="ads_inspection_tip_intro_radiator_states" text="라디에이터 외부 표면의 오염을 나타냅니다. 오염이 많을수록 열 방출이 약해집니다. 에어 청소는 오염을 줄이고 냉각 효율을 회복합니다."/>
         <text name="ads_inspection_tip_radiator_clean" text="뚜렷한 오염이 없습니다. 아직 에어 청소가 필요하지 않습니다."/>
         <text name="ads_inspection_tip_radiator_slightly_dirty" text="냉각 효율이 약간 낮아졌습니다. 장시간 중작업 전에 에어 청소를 권장합니다."/>
         <text name="ads_inspection_tip_radiator_dirty" text="오염이 냉각을 뚜렷하게 약화합니다. 라디에이터를 청소하고 온도를 확인하세요."/>
         <text name="ads_inspection_tip_radiator_critically_clogged" text="심한 오염으로 부하 상태의 과열 위험이 커집니다. 중작업을 계속하기 전에 라디에이터를 청소하세요."/>
-        <text name="ads_inspection_tip_airIntake_info" text="엔진에 공기를 공급합니다. 작업 중 먼지와 작물 잔해가 쌓입니다. 심하게 막히면 공기가 제한되어 엔진 출력은 낮아지고 연료 소비와 마모는 늘어납니다.&#10;흡입구는 분해 없이 에어 블로어로 청소할 수 있습니다. 이 청소가 에어 필터 정비를 대체하지는 않습니다."/>
+        <text name="ads_inspection_tip_airIntake_info" text="엔진에 공기를 공급합니다. 작업 중 특히 수확 시와 건조한 날씨에 작물 잔여물과 먼지가 쌓입니다. 심하게 막히면 공기 흐름이 제한되어 엔진 출력이 떨어지고 연료 소비와 마모가 증가합니다.&#10;흡입구는 분해 없이 에어건이나 역회전 냉각 팬으로 청소할 수 있습니다. 흡입구 청소가 에어 필터 정비를 대신하지는 않습니다."/>
         <text name="ads_inspection_tip_intro_airIntake_states" text="외부 공기 흡입구의 오염을 나타냅니다. 심한 막힘은 엔진 공기 공급을 제한합니다. 에어 청소는 오염을 줄이며, 에어 필터는 별도로 점검해야 합니다."/>
         <text name="ads_inspection_tip_airIntake_slightly_dirty" text="흡입구 오염이 아직 공기 공급을 제한하지 않습니다. 예방적 에어 청소를 권장합니다."/>
         <text name="ads_inspection_tip_airIntake_dirty" text="오염으로 공기가 제한되어 출력이 줄고 연료 소비와 엔진 마모가 늘어납니다. 에어 청소가 필요합니다."/>
@@ -1773,11 +1773,11 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="라디에이터 및 흡기구 오염"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 공기 압축기의 에어건으로 청소할 수 있습니다. 이동식 정비 스테이션에도 에어건이 있습니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 공기 흡입구가 심하게 막힌 것으로 보입니다.&#10;&#10;더러운 라디에이터는 열을 효율적으로 방출하지 못하며, 막힌 공기 흡입구는 엔진으로 들어가는 공기 흐름을 제한합니다. 이로 인해 출력이 저하되고 연료 소비가 늘어납니다.&#10;&#10;에어건(에어 컴프레서, 차량 내장 압축공기 키트 또는 이동식 정비 스테이션)이나 장착된 경우 역회전 냉각 팬으로 청소할 수 있습니다.&#10;&#10;차량을 바라보며 R 키를 길게 눌러 점검하면 라디에이터와 공기 흡입구 상태를 확인할 수 있습니다."/>
         <text name="ads_tutorial_needs_lubrication_title" text="곧 윤활 필요"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="%s 차량은 곧 윤활이 필요합니다.&#10;&#10;ADS에서는 여러 부품의 윤활 수준이 시간이 지나면서 꾸준히 낮아지며, 특히 해당 부품을 혹독하게 사용하거나 비 오는 날씨에 더 빠르게 떨어집니다.&#10;&#10;상점에서 그리스 건을 구입해 기계를 정기적으로 윤활하세요.&#10;&#10;윤활 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
+        <text name="ads_tutorial_needs_lubrication_message" text="%s 차량은 곧 윤활이 필요합니다.&#10;&#10;ADS에서는 여러 부품의 윤활 수준이 시간이 지나면서 꾸준히 낮아지며, 특히 해당 부품을 혹독하게 사용하거나 비 오는 날씨에 더 빠르게 떨어집니다.&#10;&#10;상점에서 그리스 건을 구입해 기계를 정기적으로 윤활하세요.&#10;&#10;윤활 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요. 또는 차량의 원형 메뉴에서 수동 점검을 시작하세요."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="긴급 윤활 필요"/>
-        <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s에 긴급히 윤활이 필요합니다.&#10;&#10;ADS에서는 다양한 구성품의 윤활 수준이 시간이 지남에 따라 꾸준히 줄어듭니다. 특히 해당 구성품을 많이 사용하거나 날씨가 습할 때 더욱 그렇습니다.&#10;&#10;상점에서 그리스건을 구입해 장비를 정기적으로 윤활하세요.&#10;&#10;윤활 수준은 점검으로 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
+        <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s에 긴급히 윤활이 필요합니다.&#10;&#10;ADS에서는 다양한 구성품의 윤활 수준이 시간이 지남에 따라 꾸준히 줄어듭니다. 특히 해당 구성품을 많이 사용하거나 날씨가 습할 때 더욱 그렇습니다.&#10;&#10;상점에서 그리스건을 구입해 장비를 정기적으로 윤활하세요.&#10;&#10;윤활 수준은 점검으로 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요. 또는 차량의 원형 메뉴에서 수동 점검을 시작하세요."/>
         <text name="ads_tutorial_leased_vehicle_title" text="리스 차량"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: 오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
         <text name="ads_tutorial_needs_repair_title" text="차량 이상"/>
@@ -1803,7 +1803,7 @@
         <text name="ads_tutorial_hot_weather_title" text="더운 날씨"/>
         <text name="ads_tutorial_hot_weather_message" text="오늘은 정말 덥네요. 이런 날씨에는 라디에이터 청결 상태를 더욱 세심하게 확인하고 엔진 과부하를 피해야 합니다. 그렇지 않으면 과열은 시간문제입니다.&#10;&#10;기억하세요. 차량을 바라보며 R 키를 길게 눌러 시각 점검으로 라디에이터 상태를 확인할 수 있고, Air Blower로 청소도 할 수 있습니다."/>
         <text name="ads_tutorial_wet_weather_title" text="정말 궂은 날씨"/>
-        <text name="ads_tutorial_wet_weather_message" text="오늘 날씨가 정말 안 좋네요. 습기는 배선, 발전기, 라디에이터에 좋지 않아 엔진이 돌아가는 동안 이 부품들이 더 빨리 마모됩니다.&#10;&#10;이런 날씨에는 노출된 부품 — 움직이는 부분, 견인 장치, 로더 — 의 윤활도 더 빨리 소모됩니다. 참고로 엔진을 끄고 실내에 보관하면 윤활 손실이 절반으로 줄고 강수의 영향도 막을 수 있습니다."/>
+        <text name="ads_tutorial_wet_weather_message" text="오늘 날씨가 정말 안 좋네요. 습기는 배선, 발전기, 라디에이터에 좋지 않아 엔진이 돌아가는 동안 이 부품들이 더 빨리 마모됩니다.&#10;&#10;이런 날씨에는 노출된 부품 — 움직이는 부분, 견인 장치, 로더 — 의 윤활도 더 빨리 소모됩니다. 참고로 엔진을 끄고 실내에 보관하면 윤활 손실이 줄고 강수의 영향도 막을 수 있습니다."/>
         <text name="ads_tutorial_motor_oil_level_title" text="엔진오일 수준이 낮음"/>
         <text name="ads_tutorial_motor_oil_level_message" text="엔진오일 수준이 떨어지고 있습니다. 문제가 심각해지기 전에 직접 또는 작업장에서 오일을 보충하세요. 오일이 부족하면 엔진 윤활이 부족해져 더 뜨겁게 작동하고 마모가 빨라집니다.&#10;&#10;현재 수준은 작업 전 점검 창에서 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="엔진오일 수준이 위험 수준으로 낮음"/>
@@ -1903,9 +1903,9 @@
         <text name="ads_grease_badge_lizard" text="범용"/>
         <text name="ads_grease_badge_original" text="고하중"/>
         <text name="ads_grease_badge_premium" text="베어링"/>
-        <text name="ads_grease_cartridge_function_lizard" text="범용: 모든 주유점, 한 카트리지로 기계 전체"/>
+        <text name="ads_grease_cartridge_function_lizard" text="범용: 모든 윤활 지점에 무난하게 사용할 수 있습니다."/>
         <text name="ads_grease_cartridge_function_original" text="고하중 (MoS2): 킹핀, 3점 링크, 로더 붐 – 하중과 물"/>
-        <text name="ads_grease_cartridge_function_premium" text="베어링: 콤바인 작업부, PTO 유니버설 조인트 – 회전과 열"/>
+        <text name="ads_grease_cartridge_function_premium" text="베어링용: 콤바인의 작업 장치와 빠르게 회전하는 동력인출장치(PTO) 축 관절에 적합합니다."/>
         <text name="ads_grease_gun_function_refill" text="빈 상태로 판매, 그리스 카트리지로 충전"/>
         <text name="ads_grease_box_name" text="그리스 카트리지, 10개입 × 400 g"/>
         <text name="ads_grease_box_function" text="레버식 그리스건용 카트리지 10개. 그리스건은 상자에서 바로 충전됩니다"/>
