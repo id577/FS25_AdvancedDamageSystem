@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.12.1.5</version>
+    <version>0.12.1.6</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,9 +12,14 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.12.1.6:
+- Fixed a Lua error when joining a dedicated server with items stored in toolboxes.
+- Fixed a Lua error when holding R for a pre-shift inspection with interaction points hidden. This mode uses the HUD progress bar and inspection sound, then opens the report.
+- Restored manual inspection markers to their original locations on tractors such as Paul Modding’s Fendt 600 Vario.
+
 Changelog 0.12.1.5:
 - Added paid evacuation to the dealer or a farm workshop from the vehicle radial menu. It takes one game hour by default and can be cancelled for a full refund. Gameplay settings offer instant evacuation. Return trips use the current vehicle location, and failed deliveries show the reason.
-- The vehicle radial menu now has a single Pre-Shift Inspection entry; Auto-inspect scans the remaining points in pre-shift and impact wrench inspections and then shows View report, while holding R runs Auto-inspect and opens the report automatically.
+- One radial entry opens Pre-Shift Inspection. Auto-inspect checks remaining pre-shift or impact wrench points before offering the report. Holding R opens the pre-shift report on completion.
 - Set the automatic blow-out interval for reversible fans in the Vehicle setup radial menu.
 - Manual fluid changes after a full drain now count as complete at 85% fill.
 - On CVT and powershift vehicles, the transmission warning lamp now lights yellow from 95 °C and red from 110 °C.
@@ -244,9 +249,14 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.12.1.6:
+- Ein Lua-Fehler beim Beitritt zu einem Dedicated Server mit Gegenständen in Werkzeugkästen wurde behoben.
+- Ein Lua-Fehler beim Starten der Vorschichtprüfung durch Halten von R bei ausgeblendeten Interaktionspunkten wurde behoben. Die Prüfung läuft mit Fortschrittsbalken und Prüfgeräusch und öffnet danach den Bericht.
+- Die Markierungen der manuellen Inspektion sitzen bei Traktoren wie dem Fendt 600 Vario von Paul Modding wieder an ihrer ursprünglichen Position.
+
 Changelog 0.12.1.5:
 - Die kostenpflichtige Bergung zum Händler oder zur Hofwerkstatt ist über das Fahrzeug-Radialmenü verfügbar. Sie dauert standardmäßig eine Spielstunde und kann mit voller Erstattung storniert werden. In den Spieleinstellungen ist auch die sofortige Bergung möglich. Rückfahrten berücksichtigen den aktuellen Standort, und bei fehlgeschlagener Zustellung wird der Grund für die Erstattung angezeigt.
-- Das Fahrzeug-Radialmenü hat jetzt einen einzigen Eintrag „Vorschichtprüfung“; die Auto-Inspektion prüft alle verbleibenden Punkte in Vorschicht- und Schlagschrauber-Inspektionen und zeigt danach „Bericht ansehen“, während Halten von R die Auto-Inspektion startet und den Bericht am Ende automatisch öffnet.
+- Ein Radialmenü-Eintrag öffnet die Vorschichtprüfung. Die Auto-Inspektion prüft verbleibende Vorschicht- oder Schlagschrauber-Prüfpunkte und bietet danach den Bericht an. R gedrückt halten startet die Vorschichtprüfung mit anschließendem Bericht.
 - Das Intervall für das automatische Ausblasen mit dem Umkehrlüfter lässt sich im Radialmenü unter „Fahrzeug-Setup“ einstellen.
 - Manuelle Flüssigkeitswechsel nach vollständigem Ablassen gelten jetzt ab 85 % Füllstand als abgeschlossen.
 - Bei CVT- und Lastschaltgetrieben leuchtet die Getriebewarnleuchte jetzt ab 95 °C gelb und ab 110 °C rot.
@@ -469,9 +479,14 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.12.1.6:
+- Correction d’une erreur Lua à la connexion à un serveur dédié quand des objets sont rangés dans des caisses à outils.
+- Correction d’une erreur Lua en maintenant R pour lancer l’inspection avant prise de poste lorsque les points d’interaction sont masqués. L’inspection affiche une barre de progression, joue son signal sonore et ouvre le rapport à la fin.
+- Les repères d’inspection manuelle retrouvent leur position d’origine sur les tracteurs comme le Fendt 600 Vario de Paul Modding.
+
 Changelog 0.12.1.5:
 - Le remorquage payant vers le concessionnaire ou un atelier de la ferme se commande depuis le menu radial du véhicule. Il prend une heure de jeu par défaut, peut être annulé avec remboursement intégral et peut être rendu immédiat dans les paramètres. Les trajets retour se basent sur la position actuelle et les échecs de livraison indiquent la raison du remboursement.
-- Le menu radial du véhicule regroupe désormais la vérification dans un seul bouton « Inspection avant prise de poste » ; « Auto-inspection » contrôle les points restants puis laisse place à « Voir le rapport », et maintenir R lance l’auto-inspection en ouvrant le rapport automatiquement à la fin.
+- Une seule entrée du menu radial ouvre l’inspection avant prise de poste. L’auto-inspection vérifie les points restants de cette inspection ou de celle à la clé à chocs, puis propose le rapport. Maintenir R lance l’inspection avant prise de poste et ouvre le rapport à la fin.
 - L’intervalle de soufflage automatique des ventilateurs réversibles se règle dans le menu radial de configuration du véhicule.
 - Après une vidange complète, le remplacement manuel du fluide est considéré comme terminé dès 85 % de remplissage.
 - Sur les boîtes CVT et powershift, le témoin de transmission s’allume désormais en jaune à partir de 95 °C et en rouge à partir de 110 °C.

@@ -225,4 +225,30 @@ for _, key in ipairs({"airFilter", "battery", "radiator", "airIntake", "chassisL
     assert(S.getPointInfo(crawler, key).source == "inferred", key .. " inferred on a tracked tractor")
 end
 checkApart(crawler, "tracked")
+-- A wide tractor may put the interaction on a side surface without moving the inspection marker.
+local wideBody = rigidTractor(true)
+wideBody.size = {width = 3.6, height = 3.3, length = 5.2, lengthOffset = 0.1}
+CollisionFlag = {VEHICLE = 4}
+function getParent() return 0 end
+function localDirectionToWorld(_, x, y, z) return x, y, z end
+function raycastAll(x, y, z, dx, _, _, length, callback, probe)
+    local sideX = -dx * 0.80
+    local hitDistance = (sideX - x) / dx
+    if hitDistance >= 0 and hitDistance <= length then
+        probe[callback](probe, wideBody.rootNode, sideX, y, z, hitDistance)
+    end
+end
+
+local radiator, radiatorReach = S.getInspectionPointOffset(wideBody, "radiator", true)
+assert(radiator == S.getPointInfo(wideBody, "radiator").marker and radiator[1] == 0,
+    "the radiator stays visible at the grille")
+assert(radiatorReach.exteriorSide == 1 and radiatorReach ~= radiator,
+    "the radiator can still be checked from the side")
+local filler = S.getInspectionFluidOffset(wideBody, "motorOil")
+local oilCheck, oilReach = S.getInspectionFluidOffset(wideBody, "motorOil", true)
+assert(oilCheck == S.getFluidAccessOffset(wideBody, "motorOil") and oilCheck ~= filler,
+    "the manual oil check keeps its original marker")
+assert(filler.exteriorSide == 1 and oilReach == filler,
+    "pouring and side access still use the reachable filler position")
+
 print("ADS tractor inspection points: wheeled, hints, hitch, articulated steering and tracked passed")

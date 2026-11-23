@@ -157,6 +157,14 @@ assert(events.points.active and events.points.visible and events.points.text == 
 assert(events.points.down and not events.points.up and not events.points.always,
     "the full binding uses a native press event")
 aimed = true
+tick()
+key(Input.KEY_r, true)
+key(Input.KEY_r, false)
+key(Input.KEY_r, true)
+for _ = 1, 8 do tick() end
+key(Input.KEY_r, false)
+assert(inspections == 1, "holding R with hidden points starts the timed field inspection")
+inspections = 0
 key(Input.KEY_r, true)
 key(Input.KEY_lalt, true)
 tick()
@@ -228,12 +236,14 @@ key(Input.KEY_lalt, false)
 for _ = 1, 12 do tick() end
 assert(menuSounds["ui.radial.select"] == nil, "releasing Alt cannot start a pre-shift inspection")
 key(Input.KEY_r, false)
--- A fresh unmodified R starts pre-shift Auto-inspect.
+-- A fresh unmodified R starts Auto-inspect when the points are enabled.
+if not ADS_ServicePointHud.getHandsEnabled() then ADS_ServicePointHud.toggleHands() end
 for _ = 1, 3 do tick() end
 key(Input.KEY_r, true)
 for _ = 1, 8 do tick() end
 key(Input.KEY_r, false)
-assert(menuSounds["ui.radial.select"] == 1, "plain R hold starts pre-shift Auto-inspect")
+assert(menuSounds["ui.radial.select"] == 1 and inspections == 0,
+    "holding R with visible points starts pre-shift Auto-inspect")
 ADS_ServicePointHud.clear()
 menuSounds["ui.radial.select"] = nil
 -- Rebinding can replace both parts of the shortcut.

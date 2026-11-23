@@ -763,10 +763,10 @@ local function getPointOffset(target, key)
         if points[key].wrenchFilter then
             return ADS_ServicePoints.getFilterInteractionOffset(target, key)
         end
-        if points[key].inspectionPoint then return ADS_ServicePoints.getInspectionPointOffset(target, key) end
+        if points[key].inspectionPoint then return ADS_ServicePoints.getInspectionPointOffset(target, key, not dismantleMode) end
         if points[key].finding then return ADS_ServicePoints.getFindingOffset(target, points[key].componentId) end
         if points[key].zone then return ADS_ServicePoints.getInspectionZoneOffset(target, points[key].zoneId) end
-        return ADS_ServicePoints.getInspectionFluidOffset(target, key)
+        return ADS_ServicePoints.getInspectionFluidOffset(target, key, true)
     end
     if usingPart then return ADS_Canisters.getInstallPointOffset(target, key, serviceTool) end
     if usingGrease then return ADS_ServicePoints.getLubricationPointOffset(target, key) end
@@ -2377,6 +2377,11 @@ local function projectPoint(point, camera, px, py, pz)
         if distance <= config.FLUID_ACCESS.POUR_DISTANCE then return aim end
     elseif serviceTool == nil then
         if distance <= (point.key == "inspection" and config.INSPECTION_USE_DISTANCE or config.USE_DISTANCE) then return aim end
+        -- Visual tractor checks can be aimed at the part from a reachable side position.
+        local reach = point.drainOffset
+        if reach ~= nil and reach.exteriorSide ~= nil and ADS_ServicePoints.isDrainWithinReach(vehicle, reach, px, py, pz) then
+            return aim
+        end
     elseif ADS_ServicePoints.isDrainWithinReach(vehicle, point.drainOffset, px, py, pz) then return aim end
 end
 

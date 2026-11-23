@@ -59,7 +59,9 @@
 -- The blow gun's air outlet (getAirSupplyOffset) uses the red trailer supply coupling
 -- or, without one, the engine-side body side; it exists only on machines with service air.
 -- Deep inferred points can expose a separate interaction anchor at the accessible
--- side of the machine. The underlying service geometry still defines spill and outlet positions.
+-- side of the machine. On tractors with inferred axle geometry, visual checks keep
+-- their marker at the service bay and can also use the side anchor for reach.
+-- The underlying service geometry still defines spill and outlet positions.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
@@ -1658,7 +1660,12 @@ local function getExteriorOffsets(vehicle, kind)
     return points
 end
 
-local function resolveInteractionOffset(vehicle, kind, key, marker, reach, authored)
+local function keepsTractorInspectionMarker(vehicle)
+    local geometry = getInferredGeometry(vehicle)
+    return geometry and geometry.tractorBodyHalfWidth ~= nil
+end
+
+local function resolveInteractionOffset(vehicle, kind, key, marker, reach, authored, keepMarker)
     if marker == nil or authored then return marker, reach end
     local points = getExteriorOffsets(vehicle, kind)
     local exterior = points[key]
@@ -1666,7 +1673,7 @@ local function resolveInteractionOffset(vehicle, kind, key, marker, reach, autho
         exterior = buildExteriorOffset(vehicle, marker) or false
         points[key] = exterior
     end
-    return exterior or marker, exterior or reach
+    return keepMarker and marker or exterior or marker, exterior or reach
 end
 
 -- The native node still belongs to the original fuel unit. Only the nozzle's aim point moves.
@@ -1822,12 +1829,13 @@ function M.getFluidAccessOffset(vehicle, key)
     if point ~= nil then return point.marker, point.marker end
 end
 
--- Manual checks and pouring share the accessible interaction position.
-function M.getInspectionFluidOffset(vehicle, key)
+-- Pouring uses the accessible filler. A visual tractor check keeps its original marker.
+function M.getInspectionFluidOffset(vehicle, key, forInspection)
     if fluidAccessCatalogPaths[key] == nil or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
     local point = getFluidAccessInfo(vehicle, key)
     if point ~= nil then
-        return resolveInteractionOffset(vehicle, "fluid", key, point.marker, point.marker, point.source == "catalog")
+        return resolveInteractionOffset(vehicle, "fluid", key, point.marker, point.marker, point.source == "catalog",
+            forInspection and keepsTractorInspectionMarker(vehicle))
     end
 end
 
@@ -1938,12 +1946,13 @@ function M.getPointOffset(vehicle, key)
     if point ~= nil then return point.marker, point.reach end
 end
 
--- Manual inspection: the same geometry, only where the machine has this part.
-function M.getInspectionPointOffset(vehicle, key)
+-- Applicable service points, with the original tractor marker for visual checks.
+function M.getInspectionPointOffset(vehicle, key, forInspection)
     local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
     local point = entry ~= nil and entry[key] or nil
     if point ~= nil and point.applicable then
-        return resolveInteractionOffset(vehicle, "manual", key, point.marker, point.reach, point.source == "catalog")
+        return resolveInteractionOffset(vehicle, "manual", key, point.marker, point.reach, point.source == "catalog",
+            forInspection and keepsTractorInspectionMarker(vehicle))
     end
 end
 
@@ -2190,7 +2199,7 @@ end
 -- Places a point beside the first anchor of the list ({point key, lift m, shift along m})
 -- the vehicle has, in the anchor's own frame, then moves it apart from the visible manual
 -- points and from the points placed before in the same cache (placed.list).
-local function placeBesideAnchor(vehicle, anchors, placed)
+local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
     local config = ADS_Config.SERVICE_POINTS
     local anchor, base = anchors[1], nil
     for _, candidate in ipairs(anchors) do
@@ -2212,16 +2221,16 @@ local function placeBesideAnchor(vehicle, anchors, placed)
     local _, rootY = getRootPosition(vehicle, offset)
     if rootY + lift > limits.maxY then lift = -math.abs(lift) end
     offset[2], offset[3] = offset[2] + lift, offset[3] + (anchor[3] or 0)
-    offset = buildExteriorOffset(vehicle, offset) or offset
+    if not keepMarker then offset = buildExteriorOffset(vehicle, offset) or offset end
 
     -- Apart from the visible points and the points placed before, by moving up or down.
     local occupied = {}
     for _, key in ipairs(M.DRAIN_KEYS) do
-        local marker = M.getInspectionFluidOffset(vehicle, key)
+        local marker = M.getInspectionFluidOffset(vehicle, key, true)
         if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
     end
     for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
-        local marker = M.getInspectionPointOffset(vehicle, key)
+        local marker = M.getInspectionPointOffset(vehicle, key, true)
         if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
     end
     for _, other in ipairs(placed.list) do occupied[#occupied + 1] = {getRootPosition(vehicle, other)} end
@@ -2249,7 +2258,7 @@ local function placeBesideAnchor(vehicle, anchors, placed)
     end
     if not found then offset[1], offset[2] = baseX, baseY end
     placed.list[#placed.list + 1] = offset
-    return offset
+    return offset, keepMarker and buildExteriorOffset(vehicle, offset) or offset
 end
 
 local findingAnchorLists = {}
@@ -2261,7 +2270,8 @@ function M.getFindingOffset(vehicle, componentId)
         placed = {byId = {}, list = {}}
         findingCache[vehicle] = placed
     end
-    if placed.byId[componentId] ~= nil then return placed.byId[componentId] end
+    local point = placed.byId[componentId]
+    if point ~= nil then return point.marker, point.reach end
 
     local anchors = ADS_Config.SERVICE_POINTS.FINDING_ANCHORS
     local anchor = anchors[componentId] or anchors.DEFAULT
@@ -2270,9 +2280,9 @@ function M.getFindingOffset(vehicle, componentId)
         list = {anchor}
         findingAnchorLists[anchor] = list
     end
-    local offset = placeBesideAnchor(vehicle, list, placed)
-    placed.byId[componentId] = offset
-    return offset
+    local marker, reach = placeBesideAnchor(vehicle, list, placed, keepsTractorInspectionMarker(vehicle))
+    placed.byId[componentId] = {marker = marker, reach = reach}
+    return marker, reach
 end
 
 -- ==========================================================
@@ -2375,8 +2385,12 @@ function M.drawDebugPoints()
         return
     end
     for _, key in ipairs(M.DRAIN_KEYS) do
-        local marker = M.getInspectionFluidOffset(vehicle, key)
-        if marker ~= nil then drawPointGizmo(vehicle, marker, key .. " [check/fill]") end
+        local marker = M.getInspectionFluidOffset(vehicle, key, true)
+        local filler = M.getInspectionFluidOffset(vehicle, key)
+        if marker ~= nil then
+            drawPointGizmo(vehicle, marker, key .. (marker == filler and " [check/fill]" or " [check]"))
+        end
+        if filler ~= nil and filler ~= marker then drawPointGizmo(vehicle, filler, key .. " [fill access]") end
         local interaction = M.getDrainInteractionOffset(vehicle, key)
         if interaction ~= nil and interaction.exteriorSide ~= nil then
             drawPointGizmo(vehicle, interaction, key .. " [drain access]")
@@ -2388,7 +2402,7 @@ function M.drawDebugPoints()
     for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
         local point = entry ~= nil and entry[key] or nil
         if point ~= nil then
-            local marker = M.getInspectionPointOffset(vehicle, key) or point.marker
+            local marker = M.getInspectionPointOffset(vehicle, key, true) or point.marker
             drawPointGizmo(vehicle, marker, string.format("%s [%s]%s", key, point.source,
                 point.applicable and "" or " n/a"))
         end

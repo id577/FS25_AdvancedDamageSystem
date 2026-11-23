@@ -1004,7 +1004,8 @@ local function updateClient(dt)
         for _, id in pairs(state.ids) do
             if id ~= 0 then
                 local item = NetworkUtil.getObject(id)
-                if item ~= nil and not item.isDeleted then
+                -- A joining client can resolve the object before its components load.
+                if item ~= nil and not item.isDeleted and item.components ~= nil then
                     if not ADS_Canisters.isParked(item) then
                         ADS_Canisters.applyParkLocal(item, true)
                     else
