@@ -48,7 +48,7 @@
 -- Every ADS hand tool keeps the native first-person reticle above service overlays.
 -- While holding a service item, its vehicle point outlines pulse, including the aimed point.
 -- Nearby grease cartridges and boxes show markers; the aimed point carries reload progress.
--- Empty hands can select firm-grip items and loaded containers by their world pickup points.
+-- Empty hands can take one item from a loaded pallet or cartridge box via its world pickup point.
 -- Canisters and the oil dispenser show the inspection point for the fluid they carry.
 -- The grease gun in hand shows the lubrication points (the manual-inspection ones). The
 -- gun's own held action greases the aimed point (getGreaseTarget); the HUD only aims.

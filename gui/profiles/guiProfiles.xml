@@ -1023,10 +1023,6 @@
         <position value="1320px -49px"/>
         <size value="12px 452px"/>
     </Profile>
-    <Profile name="ads_menuInvFooterBox" extends="baseReference" with="anchorBottomLeft pivotBottomLeft">
-        <size value="1316px 30px"/>
-        <position value="0px -16px"/>
-    </Profile>
     <!-- Settings page of the fleet menu. The rows repeat the fleet table card
          (same surface, 37px, 13px label), the sections repeat the workshop list
          header: a green uppercase title with a divider under it. -->

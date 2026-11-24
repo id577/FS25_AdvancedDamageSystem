@@ -85,9 +85,7 @@ function M:run(connection)
     end
 
     if self.action == M.ACTION.TELEPORT then
-        if player ~= nil then
-            ADS_Inventory.teleportToPlayerServer(object, player)
-        end
+        ADS_Inventory.resetToolToStoreServer(object, farmId)
     elseif self.action == M.ACTION.SELL then
         local isMasterUser = user ~= nil and user.getIsMasterUser ~= nil and user:getIsMasterUser() or false
         ADS_Inventory.sellItemServer(object, farmId, userId, isMasterUser)
@@ -104,7 +102,7 @@ function M.send(action, object)
         local player = g_localPlayer
         local farmId = mission ~= nil and mission:getFarmId() or (player ~= nil and player.farmId or nil)
         if action == M.ACTION.TELEPORT then
-            return ADS_Inventory.teleportToPlayerServer(object, player)
+            return ADS_Inventory.resetToolToStoreServer(object, farmId)
         elseif action == M.ACTION.SELL then
             local userId = mission ~= nil and mission.playerUserId or nil
             local isMasterUser = mission ~= nil and mission.isMasterUser == true

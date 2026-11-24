@@ -5682,11 +5682,7 @@ ADS_Config = {
         -- Minimum share of purchase price paid when selling tools/equipment remotely from the menu.
         TOOL_SELL_MIN_RATIO = 0.50,
         -- Discount factor applied to current vehicle:getSellPrice() when selling tools/equipment remotely.
-        TOOL_SELL_DISCOUNT_FACTOR = 0.70,
-        -- Distance in front of the player (m) when teleporting a lost tool from the ground.
-        TELEPORT_FORWARD_DISTANCE = 2.0,
-        -- Extra height above terrain/floor (m) to avoid clipping on teleport.
-        TELEPORT_HEIGHT_OFFSET = 0.15
+        TOOL_SELL_DISCOUNT_FACTOR = 0.70
     }
 }
 

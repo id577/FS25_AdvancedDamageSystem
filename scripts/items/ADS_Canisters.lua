@@ -1554,7 +1554,7 @@ local function validateGrip(player, vehicle)
     return true
 end
 
---- World pickup points use the same access, reach and stock rules as firm grip.
+--- Pickup points extract one item from a pallet or cartridge box using the firm-grip rules.
 function M.canUsePickupPoint(player, vehicle)
     if player == nil or player.isDeleted or getHandsHeldNode(player) ~= nil
         or (player.getIsHoldingHandTool ~= nil and player:getIsHoldingHandTool())
@@ -1566,7 +1566,8 @@ function M.canUsePickupPoint(player, vehicle)
     if ADS_GreaseBox ~= nil and ADS_GreaseBox.getGramsPerCartridge(vehicle) ~= nil then
         return M.canTakeCartridgeFromBox(player, vehicle) and M.canTakeIntoHands(player)
     end
-    return validateGrip(player, vehicle)
+    return ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isExtractablePallet(vehicle)
+        and validateGrip(player, vehicle)
 end
 
 local function restoreFailedGrip(vehicle, onFailed)

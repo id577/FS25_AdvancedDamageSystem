@@ -249,10 +249,10 @@
                 <GuiElement profile="ads_menuInvTableArea" id="invTableArea">
                     <GuiElement profile="ads_menuInvSectionBox" id="invToolsSection" position="0px 0px">
                         <GuiElement profile="ads_menuInvTableHeaderBox" id="invToolsHeader">
-                            <Text profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" text="$l10n_ads_ingame_menu_inv_header_tool"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" text="$l10n_ads_ingame_menu_inv_header_details"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" text="$l10n_ads_ingame_menu_inv_header_location"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" text="$l10n_ads_ingame_menu_header_price"/>
+                            <Button profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" name="name" text="$l10n_ads_ingame_menu_inv_header_tool" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" name="detail" text="$l10n_ads_ingame_menu_inv_header_details" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" name="location" text="$l10n_ads_ingame_menu_inv_header_location" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" name="price" text="$l10n_ads_ingame_menu_header_price" onClick="onClickInventorySortHeader"/>
                             <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
                             <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
                         </GuiElement>
@@ -280,18 +280,15 @@
                                 <Slider profile="ads_menuDockedSlider" id="invToolsSlider" dataElementId="invToolsList"/>
                             </ThreePartBitmap>
                         </ThreePartBitmap>
-                        <GuiElement profile="ads_menuInvFooterBox" id="invToolsFooter">
-                            <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
-                        </GuiElement>
                     </GuiElement>
 
                     <GuiElement profile="ads_menuInvSectionBox" id="invConsumablesSection" position="0px 0px" visible="false">
                         <GuiElement profile="ads_menuInvTableHeaderBox" id="invConsumablesHeader">
-                            <Text profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" text="$l10n_ads_ingame_menu_inv_header_consumable"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" text="$l10n_ads_ingame_menu_inv_header_class"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="523px 0px" size="240px 40px" text="$l10n_ads_ingame_menu_inv_header_quantity"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" text="$l10n_ads_ingame_menu_inv_header_location"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" text="$l10n_ads_ingame_menu_header_price"/>
+                            <Button profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" name="name" text="$l10n_ads_ingame_menu_inv_header_consumable" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" name="class" text="$l10n_ads_ingame_menu_inv_header_class" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="523px 0px" size="240px 40px" name="quantity" text="$l10n_ads_ingame_menu_inv_header_quantity" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" name="location" text="$l10n_ads_ingame_menu_inv_header_location" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" name="price" text="$l10n_ads_ingame_menu_header_price" onClick="onClickInventorySortHeader"/>
                             <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
                             <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
                         </GuiElement>
@@ -320,18 +317,15 @@
                                 <Slider profile="ads_menuDockedSlider" id="invConsumablesSlider" dataElementId="invConsumablesList"/>
                             </ThreePartBitmap>
                         </ThreePartBitmap>
-                        <GuiElement profile="ads_menuInvFooterBox" id="invConsumablesFooter">
-                            <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
-                        </GuiElement>
                     </GuiElement>
 
                     <GuiElement profile="ads_menuInvSectionBox" id="invPartsSection" position="0px 0px" visible="false">
                         <GuiElement profile="ads_menuInvTableHeaderBox" id="invPartsHeader">
-                            <Text profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" text="$l10n_ads_ingame_menu_inv_header_part"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" text="$l10n_ads_ingame_menu_inv_header_status"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="523px 0px" size="240px 40px" text="$l10n_ads_ingame_menu_inv_header_for_vehicle"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" text="$l10n_ads_ingame_menu_inv_header_location"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" text="$l10n_ads_ingame_menu_header_price"/>
+                            <Button profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" name="name" text="$l10n_ads_ingame_menu_inv_header_part" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" name="status" text="$l10n_ads_ingame_menu_inv_header_status" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="523px 0px" size="240px 40px" name="vehicle" text="$l10n_ads_ingame_menu_inv_header_for_vehicle" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" name="location" text="$l10n_ads_ingame_menu_inv_header_location" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" name="price" text="$l10n_ads_ingame_menu_header_price" onClick="onClickInventorySortHeader"/>
                             <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
                             <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
                         </GuiElement>
@@ -360,12 +354,12 @@
                                 <Slider profile="ads_menuDockedSlider" id="invPartsSlider" dataElementId="invPartsList"/>
                             </ThreePartBitmap>
                         </ThreePartBitmap>
-                        <GuiElement profile="ads_menuInvFooterBox" id="invPartsFooter">
-                            <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
-                        </GuiElement>
                     </GuiElement>
 
                     <Text profile="ads_textHeaderGrey" id="inventoryEmptyTableText" text="$l10n_ads_ingame_menu_inv_empty_tools" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
+                </GuiElement>
+                <GuiElement profile="ads_menuFooterBox" id="inventoryTableFooter">
+                    <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
                 </GuiElement>
                 <Text profile="ads_textHeaderGrey" id="inventoryEmptyAllText" text="$l10n_ads_ingame_menu_inv_empty_all" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
             </GuiElement>
@@ -402,7 +396,7 @@
 
         <GuiElement profile="ads_menuDetailBox" id="detailBox">
             <Bitmap profile="fs25_vehiclesDetailsImageBg" position="0px 0px">
-                <Bitmap profile="fs25_vehiclesDetailsImage" id="itemDetailsImage"/>
+                <Bitmap profile="fs25_vehiclesDetailsImage" id="itemDetailsImage" imageUVs="0 0 1 1"/>
             </Bitmap>
             <InGameMapPreview profile="fs25_vehiclesIngameMap" id="itemDetailsMap" position="270px 12px"/>
             <Text profile="fs25_vehiclesDetailsName" id="itemDetailsName" position="530px 5px"/>

@@ -12,7 +12,18 @@ end
 MathUtil = {
     round = function(v) return math.floor(v + 0.5) end,
     vector2Length = function(x, z) return math.sqrt(x * x + z * z) end,
-    vector3Length = function(x, y, z) return math.sqrt(x * x + y * y + z * z) end
+    vector3Length = function(x, y, z) return math.sqrt(x * x + y * y + z * z) end,
+    getYRotationFromDirection = function(dx, dz) return math.atan2(dx or 0, dz or 0) end
+}
+
+local blockStoreSpawns = false
+PlacementUtil = {
+    getPlace = function(places)
+        if blockStoreSpawns or places == nil or places[1] == nil then
+            return nil
+        end
+        return 510, 10.0, 520, places[1]
+    end
 }
 
 bit32 = {
@@ -79,7 +90,12 @@ function setAngularVelocity(node, ax, ay, az)
     zeroedNodes[node].ang = { ax, ay, az }
 end
 
-function fileExists()
+function fileExists(filename)
+    if filename:match("^/mod/images/icons/") then
+        local handle = io.open(filename:sub(6), "rb")
+        if handle == nil then return false end
+        handle:close()
+    end
     return true
 end
 
@@ -142,6 +158,11 @@ dofile("scripts/ADS_Config.lua")
 local heldByMap = {}
 local parkedSet = {}
 ADS_Canisters = {
+    CASE_TOOL_ITEMS = {
+        "objects/toolBox/impactWrenchItem.xml",
+        "objects/toolBox/ratchetItem.xml",
+        "objects/toolBox/filterPliersItem.xml"
+    },
     isToolItem = function(v) return v.flags and v.flags.isToolItem == true end,
     isCanister = function(v) return v.flags and v.flags.isCanister == true end,
     isGreaseCartridgeItem = function(v) return v.flags and v.flags.isGreaseCartridge == true end,
@@ -292,7 +313,11 @@ local function makeVehicle(opts)
             self.movedTo = { x = x, y = y, z = z, rx = rx, ry = ry, rz = rz }
             self.rootNode.x, self.rootNode.y, self.rootNode.z = x, y, z
         end,
+        vehicleDirtyFlag = 7,
+        removeFromPhysics = function(self) self.removedFromPhysics = true end,
+        addToPhysics = function(self) self.addedToPhysics = true end,
         raiseActive = function(self) self.raised = true end,
+        raiseDirtyFlags = function(self, flag) self.dirtyFlagsRaised = flag end,
         delete = function(self) self.isDeleted = true end
     }
     if opts.specs then
@@ -402,6 +427,10 @@ g_currentMission = {
     placeableSystem = {
         placeables = { storagePlaceable }
     },
+    storeSpawnPlaces = {
+        { startX = 500, startY = 10, startZ = 500, width = 20, length = 20, dirPerpX = 1, dirPerpZ = 0 }
+    },
+    usedStorePlaces = {},
     connectionsToPlayer = {},
     accessHandler = { canPlayerAccess = function() return true end }
 }
@@ -417,11 +446,46 @@ local checkedToolIcons = {}
 for _, t in ipairs(collected.tools) do
     assert(t.iconFilename ~= nil and not t.iconFilename:find("%.xml%.dds$"),
         "Tools must use menu/radial icons instead of store thumbnails: " .. tostring(t.iconFilename))
-    checkedToolIcons[t.object] = t.iconFilename
+    checkedToolIcons[t.object] = t
 end
-assert(checkedToolIcons[toolCase] == "/mod/images/icons/service/toolCase.dds", "Tool case uses toolCase icon")
-assert(checkedToolIcons[wrench] == "/mod/images/icons/workshop/workshop_repair.dds", "Impact wrench uses workshop_repair fallback icon")
-assert(checkedToolIcons[skid] == "/mod/images/icons/service/radial/mobileService.dds", "Field service skid uses mobileService icon")
+assert(checkedToolIcons[toolCase].iconFilename == "/mod/images/icons/service/toolCase.dds"
+    and checkedToolIcons[toolCase].iconTile == 0, "Tool case uses its atlas tile")
+assert(checkedToolIcons[wrench].iconFilename == "/mod/images/icons/service/toolCase.dds"
+    and checkedToolIcons[wrench].iconTile == 1, "Impact wrench uses its atlas tile")
+assert(checkedToolIcons[wrench].imageFilename == wrench.configFileName .. ".dds",
+    "Impact wrench keeps its store thumbnail for the detail panel")
+assert(checkedToolIcons[skid].iconFilename == "/mod/images/icons/service/radial/mobileService.dds"
+    and checkedToolIcons[skid].iconTile == nil, "Field service skid uses the full mobileService texture")
+
+local equipmentIcons = {
+    ["greaseGun/greaseGunItem.xml"] = "workshop/workshop_lubrication.dds",
+    ["drainPan/drainPan.xml"] = "inventory/portableDrainPan.dds",
+    ["tractorJack/tractorJack.xml"] = "workshop/workshop_symbol_jack.dds",
+    ["farmJack/farmJack.xml"] = "workshop/workshop_symbol_jack.dds",
+    ["airCompressor/airCompressor.xml"] = "inventory/airCompressor.dds",
+    ["mobileCharger/mobileCharger.xml"] = "workshop/workshop_performance_battery_charge.dds",
+    ["oilDrainCart/oilDrainCart.xml"] = "inventory/fluidDrainCart.dds",
+    ["oilDispenser/oilDispenser.xml"] = "inventory/oilDispenserTrolley.dds",
+    ["fieldServiceSkid/fieldServiceSkid.xml"] = "service/radial/mobileService.dds",
+    ["airGun/airGunItem.xml"] = "service/radial/airBlower.dds",
+    ["batteryTester/batteryTesterItem.xml"] = "service/batteryTester.dds",
+    ["jumperCables/jumperCablesItem.xml"] = "service/jumperCables.dds"
+}
+local missionVehicles = g_currentMission.vehicleSystem.vehicles
+local equipmentVehicles = {}
+local expectedEquipmentIcons = {}
+for filename, icon in pairs(equipmentIcons) do
+    local vehicle = makeVehicle({ xml = "/mod/objects/" .. filename })
+    table.insert(equipmentVehicles, vehicle)
+    expectedEquipmentIcons[vehicle] = "/mod/images/icons/" .. icon
+end
+g_currentMission.vehicleSystem.vehicles = equipmentVehicles
+local equipmentRows = ADS_Inventory.collectItems(1, player1).tools
+g_currentMission.vehicleSystem.vehicles = missionVehicles
+assert(#equipmentRows == #equipmentVehicles)
+for _, row in ipairs(equipmentRows) do
+    assert(row.iconFilename == expectedEquipmentIcons[row.object] and row.iconTile == nil, row.object.configFileName)
+end
 
 local foundPackBadges, foundWasteBadges = false, false
 for _, c in ipairs(collected.consumables) do
@@ -432,9 +496,26 @@ for _, c in ipairs(collected.consumables) do
     elseif c.object == wastePallet then
         foundWasteBadges = true
         assert(type(c.badges) == "table" and #c.badges == 1, "Waste pallet emits waste badge")
+        assert(c.imageFilename == wastePallet.configFileName .. ".dds"
+            and c.iconFilename == "/mod/images/icons/inventory/usedFluids.dds")
+    elseif c.object == greaseBox then
+        assert(c.imageFilename == greaseBox.configFileName .. ".dds"
+            and c.iconFilename == "/mod/images/icons/inventory/greaseCartridgesBox.dds")
     end
 end
 assert(foundPackBadges and foundWasteBadges, "Consumable badges verified")
+
+local usedOil = makeVehicle({ xml = "/mod/objects/oilBarrel/usedOil.xml", flags = { isWastePallet = true } })
+local wasteDrums = makeVehicle({ xml = "/mod/objects/oilBarrel/wasteDrums.xml", flags = { isWastePallet = true } })
+g_currentMission.vehicleSystem.vehicles = {usedOil, wasteDrums}
+local wasteRows = ADS_Inventory.collectItems(1, player1).consumables
+g_currentMission.vehicleSystem.vehicles = missionVehicles
+local wasteIcons = {}
+for _, row in ipairs(wasteRows) do
+    if row.object ~= nil then wasteIcons[row.object] = row.iconFilename end
+end
+assert(wasteIcons[usedOil] == "/mod/images/icons/inventory/usedOil.dds")
+assert(wasteIcons[wasteDrums] == "/mod/images/icons/inventory/usedFluids.dds")
 
 local foundStoragePart, foundOwnedFilter, foundOrphanPart = false, false, false
 for _, p in ipairs(collected.parts) do
@@ -443,6 +524,7 @@ for _, p in ipairs(collected.parts) do
         assert(p.location == ADS_Inventory.LOCATION.STORAGE)
         assert(p.canTeleport == false and p.canSell == false)
         assert(p.hasMatchingVehicle == true, "Storage part for owned tractor should match")
+        assert(p.iconFilename == "/mod/images/icons/service/components/alternator.dds")
         assert(type(p.badges) == "table" and #p.badges == 2 and p.badges[1].text == "component:OEM")
     elseif p.object == oilFilter then
         foundOwnedFilter = true
@@ -473,11 +555,19 @@ assert(ADS_Inventory.canTeleport(canister, 1) == false, "Consumables cannot tele
 assert(ADS_Inventory.canTeleport(oilFilter, 1) == false, "Parts cannot teleport")
 assert(ADS_Inventory.canTeleport(wrench, 2) == false, "Other farm cannot teleport")
 
-local okTp = ADS_Inventory.teleportToPlayerServer(wrench, player1)
-assert(okTp == true and wrench.movedTo ~= nil, "Teleport moved ground tool")
-assert(math.abs(wrench.movedTo.x - 10) < 0.01 and math.abs(wrench.movedTo.z - 12) < 0.01, "Placed 2m in front of player")
-assert(math.abs(wrench.movedTo.y - 10.15) < 0.01, "Placed 0.15m above floor/terrain")
-assert(zeroedNodes[wrench.components[1].node] ~= nil, "Velocities zeroed on teleport")
+local okTp = ADS_Inventory.resetToolToStoreServer(wrench, 1)
+assert(okTp == true and wrench.movedTo ~= nil, "Reset moved ground tool")
+assert(math.abs(wrench.movedTo.x - 510) < 0.01 and math.abs(wrench.movedTo.y - 10) < 0.01 and math.abs(wrench.movedTo.z - 520) < 0.01,
+    "Placed at store spawn slot")
+assert(math.abs(wrench.movedTo.ry - math.pi / 2) < 0.01, "Oriented to store spawn direction")
+assert(wrench.removedFromPhysics == true and wrench.addedToPhysics == true, "Physics cycled cleanly")
+assert(wrench.dirtyFlagsRaised == 7, "Vehicle dirty flags raised")
+assert(zeroedNodes[wrench.components[1].node] ~= nil, "Velocities zeroed on shop reset")
+
+blockStoreSpawns = true
+assert(ADS_Inventory.resetToolToStoreServer(drainPan, 1) == false and drainPan.movedTo == nil,
+    "Returns false and leaves tool untouched when no shop spawn slot is free")
+blockStoreSpawns = false
 
 -- ==========================================================
 -- 4. SELL QUOTES, BLOCKS & SETTLEMENT
@@ -558,7 +648,8 @@ g_currentMission.connectionsToPlayer[serverConn] = player1
 
 local recvTp = ADS_InventoryActionEvent.emptyNew()
 recvTp:readStream(stream, serverConn)
-assert(compressor.movedTo ~= nil, "Client->server TELEPORT event executed for farm player")
+assert(compressor.movedTo ~= nil and math.abs(compressor.movedTo.x - 510) < 0.01 and math.abs(compressor.movedTo.z - 520) < 0.01,
+    "Client->server TELEPORT event resets tool to shop spawn")
 
 local sellStream = {}
 local sentSell = ADS_InventoryActionEvent.new(ADS_InventoryActionEvent.ACTION.SELL, canister)
@@ -578,5 +669,46 @@ g_currentMission.connectionsToPlayer[managerConn] = player1
 local recvSellOk = ADS_InventoryActionEvent.emptyNew()
 recvSellOk:readStream(sellStream, managerConn)
 assert(canister.isDeleted == true, "Farm manager SELL event executed on server")
+
+-- ==========================================================
+-- 6. INVENTORY COLUMN SORTING
+-- ==========================================================
+dofile("gui/pages/ADS_InventoryPage.lua")
+
+local toolRows = {
+    { uniqueId = "t1", name = "Wrench", detailText = "-", location = "ground", distance = 250, locationText = "On ground - 250 m", sellPrice = 100 },
+    { uniqueId = "t2", name = "Compressor", detailText = "-", location = "ground", distance = 12, locationText = "On ground - 12 m", sellPrice = 800 },
+    { uniqueId = "t3", name = "Case", detailText = "3/8 slots", location = "toolbox", locationText = "Toolbox: Fendt", sellPrice = 450 }
+}
+ADS_InventoryPage.sortRows(toolRows, "price", true)
+assert(toolRows[1].uniqueId == "t1" and toolRows[2].uniqueId == "t3" and toolRows[3].uniqueId == "t2", "Tools price asc")
+ADS_InventoryPage.sortRows(toolRows, "price", false)
+assert(toolRows[1].uniqueId == "t2" and toolRows[2].uniqueId == "t3" and toolRows[3].uniqueId == "t1", "Tools price desc")
+ADS_InventoryPage.sortRows(toolRows, "location", true)
+assert(toolRows[1].uniqueId == "t2" and toolRows[2].uniqueId == "t1" and toolRows[3].uniqueId == "t3", "Tools location numeric ground distance")
+ADS_InventoryPage.sortRows(toolRows, "name", true)
+assert(toolRows[1].uniqueId == "t3" and toolRows[2].uniqueId == "t2" and toolRows[3].uniqueId == "t1", "Tools name asc")
+
+local consRows = {
+    { uniqueId = "c1", name = "Battery", badges = { { text = "S" }, { text = "Original" } }, quantityText = "3 pcs" },
+    { uniqueId = "c2", name = "Oil", badges = { { text = "Premium" } }, quantityText = "10.0 / 30 l" },
+    { uniqueId = "c3", name = "Drum", badges = { { text = "Lizard" } }, quantityText = "800 l (4)" }
+}
+ADS_InventoryPage.sortRows(consRows, "quantity", true)
+assert(consRows[1].uniqueId == "c1" and consRows[2].uniqueId == "c2" and consRows[3].uniqueId == "c3", "Consumables quantity numeric asc (3 < 10 < 800)")
+ADS_InventoryPage.sortRows(consRows, "class", true)
+assert(consRows[1].uniqueId == "c3" and consRows[2].uniqueId == "c2" and consRows[3].uniqueId == "c1", "Consumables class badge text asc")
+
+local partRows = {
+    { uniqueId = "p1", name = "Filter B", badges = { { text = "OEM" }, { text = "new" } }, vehicleLabel = "JOHNDEERE 8R", isStorage = false, sellPrice = 90 },
+    { uniqueId = "p2", name = "Filter A", badges = { { text = "Aftermarket" }, { text = "new" } }, vehicleLabel = "CASE IH", isStorage = false, sellPrice = 45 },
+    { uniqueId = "p3", name = "Alternator", badges = { { text = "OEM" }, { text = "used" } }, vehicleLabel = "FENDT 724", isStorage = true, sellPrice = 0 }
+}
+ADS_InventoryPage.sortRows(partRows, "vehicle", true)
+assert(partRows[1].uniqueId == "p2" and partRows[2].uniqueId == "p3" and partRows[3].uniqueId == "p1", "Parts vehicle asc")
+ADS_InventoryPage.sortRows(partRows, "status", true)
+assert(partRows[1].uniqueId == "p2" and partRows[2].uniqueId == "p1" and partRows[3].uniqueId == "p3", "Parts status asc")
+ADS_InventoryPage.sortRows(partRows, "price", true)
+assert(partRows[1].uniqueId == "p3" and partRows[2].uniqueId == "p2" and partRows[3].uniqueId == "p1", "Parts storage sorted before priced world items asc")
 
 print("ADS_InventoryTest: PASS")

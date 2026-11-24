@@ -42,34 +42,26 @@ local ICON_COMPONENTS = "images/icons/service/components/"
 local ICON_PART_FALLBACK = "images/icons/workshop/workshop_part_replacement.dds"
 local ICON_TOOL_FALLBACK = "images/icons/workshop/workshop_repair.dds"
 local ICON_TOOL_CASE = "images/icons/service/toolCase.dds"
-local ICON_BATTERY_TESTER = "images/icons/service/batteryTester.dds"
-local ICON_JUMPER_CABLES = "images/icons/service/jumperCables.dds"
-local ICON_GREASE_GUN = "images/icons/workshop/workshop_lubrication.dds"
-local ICON_DRAIN_PAN = "images/icons/workshop/badge_drain_fluid.dds"
-local ICON_USED_FLUIDS = "images/icons/workshop/badge_used_fluids.dds"
+local ICON_USED_OIL = "images/icons/inventory/usedOil.dds"
+local ICON_USED_FLUIDS = "images/icons/inventory/usedFluids.dds"
 local ICON_CARTRIDGE = "images/icons/service/radial/greaseCartridge.dds"
-local ICON_GREASE_BOX = "images/icons/service/consumables/greaseReload.dds"
-local ICON_JACK = "images/icons/workshop/workshop_symbol_jack.dds"
-local ICON_MOBILE_CHARGER = "images/icons/workshop/workshop_performance_battery_charge.dds"
-local ICON_AIR_BLOWER = "images/icons/service/radial/airBlower.dds"
-local ICON_OIL_DRAIN = "images/icons/service/radial/oilDrainHose.dds"
-local ICON_OIL_DISPENSER = "images/icons/service/fieldServiceSkid/motorOilGun.dds"
-local ICON_FIELD_SERVICE_SKID = "images/icons/service/radial/mobileService.dds"
+local ICON_GREASE_BOX = "images/icons/inventory/greaseCartridgesBox.dds"
+local ICON_CONSUMABLE_FALLBACK = "images/icons/workshop/workshop_consumables.dds"
 
-local TOOL_PATH_PREFIXES = {
-    "objects/toolbox/",
-    "objects/greasegun/",
-    "objects/airgun/",
-    "objects/batterytester/",
-    "objects/jumpercables/",
-    "objects/drainpan/",
-    "objects/tractorjack/",
-    "objects/farmjack/",
-    "objects/aircompressor/",
-    "objects/oildispenser/",
-    "objects/oildraincart/",
-    "objects/mobilecharger/",
-    "objects/fieldserviceskid/"
+local TOOL_ICONS = {
+    toolbox = ICON_TOOL_CASE,
+    greasegun = "images/icons/workshop/workshop_lubrication.dds",
+    airgun = "images/icons/service/radial/airBlower.dds",
+    batterytester = "images/icons/service/batteryTester.dds",
+    jumpercables = "images/icons/service/jumperCables.dds",
+    drainpan = "images/icons/inventory/portableDrainPan.dds",
+    tractorjack = "images/icons/workshop/workshop_symbol_jack.dds",
+    farmjack = "images/icons/workshop/workshop_symbol_jack.dds",
+    aircompressor = "images/icons/inventory/airCompressor.dds",
+    oildispenser = "images/icons/inventory/oilDispenserTrolley.dds",
+    oildraincart = "images/icons/inventory/fluidDrainCart.dds",
+    mobilecharger = "images/icons/workshop/workshop_performance_battery_charge.dds",
+    fieldserviceskid = "images/icons/service/radial/mobileService.dds"
 }
 
 local TOOL_TYPE_NAMES = {
@@ -88,6 +80,22 @@ local PARTS_PATH_PREFIXES = {
     "objects/engineoilfilter/",
     "objects/fuelfilter/",
     "objects/hydraulicoilfilter/"
+}
+
+local FILTER_ICON_IDS = {
+    engineoilfilter = "oilFilter",
+    fuelfilter = "fuelFilter",
+    hydraulicoilfilter = "hydraulicOilFilter"
+}
+
+-- Use item-specific symbols in the consumables list regardless of the store thumbnail.
+local CONSUMABLE_ICON_OVERRIDES = {
+    ["objects/airfilter/airfilter.xml"] = ICON_CONSUMABLES .. "airFilter.dds",
+    ["objects/greasecartridge/greasecartridgebox.xml"] = ICON_GREASE_BOX,
+    ["objects/greasecartridge/greasecartridgebox5.xml"] = ICON_GREASE_BOX,
+    ["objects/oilbarrel/usedoil.xml"] = ICON_USED_OIL,
+    ["objects/oilbarrel/usedcoolant.xml"] = ICON_USED_FLUIDS,
+    ["objects/oilbarrel/wastedrums.xml"] = ICON_USED_FLUIDS
 }
 
 local CONSUMABLE_PATH_PREFIXES = {
@@ -158,6 +166,10 @@ local function matchesAnyPrefix(subpath, prefixes)
     return false
 end
 
+local function getObjectFolder(subpath)
+    return subpath:match("^objects/([^/]+)/")
+end
+
 local function getTextSafe(key, fallback)
     if g_i18n ~= nil and key ~= nil then
         if g_i18n.hasText == nil or g_i18n:hasText(key) then
@@ -185,6 +197,16 @@ local function resolveIconPath(relPath)
         return (MOD_DIRECTORY or "") .. relPath
     end
     return nil
+end
+
+local function getStoreImage(storeItem)
+    local filename = storeItem ~= nil and storeItem.imageFilename or nil
+    if filename == nil or filename == ""
+        or normalizePath(filename):match("images/icons/mod/icon_ads%.dds$")
+        or (fileExists ~= nil and not fileExists(filename)) then
+        return nil
+    end
+    return filename
 end
 
 local function getStoreItem(filename)
@@ -420,7 +442,7 @@ function M.classifyConfigFilename(filename)
         return M.CATEGORY.PARTS
     end
 
-    if matchesAnyPrefix(subpath, TOOL_PATH_PREFIXES) then
+    if TOOL_ICONS[getObjectFolder(subpath)] ~= nil then
         return M.CATEGORY.TOOLS
     end
 
@@ -796,67 +818,57 @@ end
 --                     DISPLAY METADATA
 -- ==========================================================
 
-local function resolveToolIconPath(subpath)
-    subpath = subpath or ""
-    local iconRel = ICON_TOOL_FALLBACK
-    if subpath == "objects/toolbox/toolbox.xml" then
-        iconRel = ICON_TOOL_CASE
-    elseif subpath == "objects/batterytester/batterytesteritem.xml" then
-        iconRel = ICON_BATTERY_TESTER
-    elseif subpath == "objects/jumpercables/jumpercablesitem.xml" then
-        iconRel = ICON_JUMPER_CABLES
-    elseif subpath == "objects/airgun/airgunitem.xml" or subpath:sub(1, 22) == "objects/aircompressor/" then
-        iconRel = ICON_AIR_BLOWER
-    elseif subpath:sub(1, 18) == "objects/greasegun/" then
-        iconRel = ICON_GREASE_GUN
-    elseif subpath:sub(1, 17) == "objects/drainpan/" then
-        iconRel = ICON_DRAIN_PAN
-    elseif subpath:sub(1, 20) == "objects/tractorjack/" or subpath:sub(1, 17) == "objects/farmjack/" then
-        iconRel = ICON_JACK
-    elseif subpath:sub(1, 22) == "objects/mobilecharger/" then
-        iconRel = ICON_MOBILE_CHARGER
-    elseif subpath:sub(1, 21) == "objects/oildraincart/" then
-        iconRel = ICON_OIL_DRAIN
-    elseif subpath:sub(1, 21) == "objects/oildispenser/" then
-        iconRel = ICON_OIL_DISPENSER
-    elseif subpath:sub(1, 25) == "objects/fieldserviceskid/" then
-        iconRel = ICON_FIELD_SERVICE_SKID
+local function resolveToolIcon(subpath)
+    local iconRel = TOOL_ICONS[getObjectFolder(subpath)]
+    local iconPath = resolveIconPath(iconRel)
+    if iconPath ~= nil and iconRel == ICON_TOOL_CASE then
+        for slot, filename in ipairs(ADS_Canisters.CASE_TOOL_ITEMS) do
+            if subpath == string.lower(filename) then
+                return iconPath, slot
+            end
+        end
+        return iconPath, 0
     end
-    return resolveIconPath(iconRel) or resolveIconPath(ICON_TOOL_FALLBACK)
+    return iconPath or resolveIconPath(ICON_TOOL_FALLBACK)
 end
 
-local function getVehicleIconPath(vehicle, category)
-    local subpath = extractObjectSubpath(vehicle.configFileName) or ""
-    local storeItem = getStoreItem(vehicle.configFileName)
-    local storeImage = storeItem ~= nil and storeItem.imageFilename or nil
+local function resolvePartIcon(subpath, componentId)
+    if componentId == "" then
+        componentId = nil
+    end
+    componentId = componentId or FILTER_ICON_IDS[getObjectFolder(subpath)] or ""
+    return resolveIconPath(ICON_CONSUMABLES .. componentId .. ".dds")
+        or resolveIconPath(ICON_COMPONENTS .. componentId .. ".dds")
+        or resolveIconPath(ICON_PART_FALLBACK)
+end
+
+local function getVehicleIcon(vehicle, category, subpath, storeImage)
+    if category == M.CATEGORY.TOOLS then
+        return resolveToolIcon(subpath)
+    end
 
     if category == M.CATEGORY.PARTS then
-        if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox ~= nil and ADS_SparePartsBox.isBox(vehicle) then
-            local state = ADS_SparePartsBox.getState(vehicle)
-            local componentId = state ~= nil and state.componentId or ""
-            return resolveIconPath(ICON_CONSUMABLES .. componentId .. ".dds")
-                or resolveIconPath(ICON_COMPONENTS .. componentId .. ".dds")
-                or resolveIconPath(ICON_PART_FALLBACK)
-                or storeImage
-        end
-        return resolveIconPath(ICON_PART_FALLBACK) or storeImage
+        local state = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.getState ~= nil
+            and ADS_SparePartsBox.getState(vehicle) or nil
+        return resolvePartIcon(subpath, state ~= nil and state.componentId or nil) or storeImage
     end
 
     if category == M.CATEGORY.CONSUMABLES then
+        local fallback = storeImage or resolveIconPath(ICON_CONSUMABLE_FALLBACK)
         if ADS_Canisters ~= nil and ADS_Canisters.getCanisterFluid ~= nil then
             local _, _, _, info = ADS_Canisters.getCanisterFluid(vehicle)
             if info ~= nil and info.consumableKey ~= nil then
-                return resolveIconPath(ICON_CONSUMABLES .. info.consumableKey .. ".dds") or storeImage
+                return resolveIconPath(ICON_CONSUMABLES .. info.consumableKey .. ".dds") or fallback
             end
         end
         if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
             local partState = ADS_ConsumablePack.getPartState(vehicle)
             if partState ~= nil and partState.targetId ~= nil then
-                return resolveIconPath(ICON_CONSUMABLES .. partState.targetId .. ".dds") or storeImage
+                return resolveIconPath(ICON_CONSUMABLES .. partState.targetId .. ".dds") or fallback
             end
         end
         if ADS_UsedFluids ~= nil and ADS_UsedFluids.isPallet ~= nil and ADS_UsedFluids.isPallet(vehicle) then
-            return resolveIconPath(ICON_USED_FLUIDS) or storeImage
+            return resolveIconPath(ICON_USED_FLUIDS) or fallback
         end
         if getSpec(vehicle, "adsBarrelPallet") ~= nil and vehicle.getFillUnitFillType ~= nil then
             local fillType = vehicle:getFillUnitFillType(1)
@@ -867,21 +879,18 @@ local function getVehicleIconPath(vehicle, category)
             local info = ADS_Canisters ~= nil and ADS_Canisters.getFluidInfo ~= nil
                 and ADS_Canisters.getFluidInfo(fillType) or nil
             if info ~= nil and info.consumableKey ~= nil then
-                return resolveIconPath(ICON_CONSUMABLES .. info.consumableKey .. ".dds") or storeImage
+                return resolveIconPath(ICON_CONSUMABLES .. info.consumableKey .. ".dds") or fallback
             end
         end
         if getSpec(vehicle, "adsGreaseBox") ~= nil then
-            return resolveIconPath(ICON_GREASE_BOX) or storeImage
+            return resolveIconPath(ICON_GREASE_BOX) or fallback
         end
         if ADS_Canisters ~= nil and ADS_Canisters.isGreaseCartridgeItem ~= nil
             and ADS_Canisters.isGreaseCartridgeItem(vehicle) then
-            return resolveIconPath(ICON_CARTRIDGE) or storeImage
+            return resolveIconPath(ICON_CARTRIDGE) or fallback
         end
-        return storeImage or resolveIconPath(ICON_PART_FALLBACK)
+        return fallback
     end
-
-    -- Tools & equipment: always use menu/radial icons rather than store thumbnails.
-    return resolveToolIconPath(subpath)
 end
 
 local function makeTierBadge(tierKind, tierKey)
@@ -1188,6 +1197,13 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
     local quote = M.getSellQuote(vehicle)
     local sellPrice = quote ~= nil and quote.payout or 0
     local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
+    local subpath = extractObjectSubpath(vehicle.configFileName) or ""
+    local iconPath = resolveIconPath(CONSUMABLE_ICON_OVERRIDES[subpath])
+    local storeImage = category ~= M.CATEGORY.PARTS and getStoreImage(storeItem) or nil
+    local iconTile
+    if iconPath == nil then
+        iconPath, iconTile = getVehicleIcon(vehicle, category, subpath, storeImage)
+    end
 
     local entry = {
         object = vehicle,
@@ -1195,8 +1211,9 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
         category = category,
         isStorage = false,
         storeItem = storeItem,
-        imageFilename = storeItem ~= nil and storeItem.imageFilename or nil,
-        iconFilename = getVehicleIconPath(vehicle, category),
+        imageFilename = storeImage,
+        iconFilename = iconPath,
+        iconTile = iconTile,
         locationInfo = locInfo,
         location = locInfo.location,
         locationText = M.formatLocationText(locInfo),
@@ -1276,9 +1293,8 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
 
     local baseName = storeItem ~= nil and storeItem.name or xmlFilename
     local subpath = extractObjectSubpath(xmlFilename) or ""
-    local iconPath = category == M.CATEGORY.TOOLS and resolveToolIconPath(subpath)
-        or (storeItem ~= nil and storeItem.imageFilename)
-        or resolveIconPath(ICON_PART_FALLBACK)
+    local iconOverride = resolveIconPath(CONSUMABLE_ICON_OVERRIDES[subpath])
+    local storeImage = category ~= M.CATEGORY.PARTS and getStoreImage(storeItem) or nil
 
     local entry = {
         object = nil,
@@ -1286,8 +1302,7 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         category = category,
         isStorage = true,
         storeItem = storeItem,
-        imageFilename = storeItem ~= nil and storeItem.imageFilename or nil,
-        iconFilename = iconPath,
+        imageFilename = storeImage,
         locationInfo = locInfo,
         location = M.LOCATION.STORAGE,
         locationText = M.formatLocationText(locInfo),
@@ -1301,9 +1316,11 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
     }
 
     if category == M.CATEGORY.TOOLS then
+        entry.iconFilename, entry.iconTile = resolveToolIcon(subpath)
         entry.name = baseName
         entry.detailText = "-"
     elseif category == M.CATEGORY.CONSUMABLES then
+        entry.iconFilename = iconOverride or storeImage or resolveIconPath(ICON_CONSUMABLE_FALLBACK)
         entry.name = baseName
         entry.classText = "-"
         entry.badges = {}
@@ -1318,11 +1335,7 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         local def = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
             and part.componentId ~= nil and ADS_Components.getComponentDefinition(part.componentId) or nil
         local partName = def ~= nil and def.name ~= nil and getTextSafe(def.name, baseName) or baseName
-        if part.componentId ~= nil then
-            entry.iconFilename = resolveIconPath(ICON_CONSUMABLES .. part.componentId .. ".dds")
-                or resolveIconPath(ICON_COMPONENTS .. part.componentId .. ".dds")
-                or iconPath
-        end
+        entry.iconFilename = resolvePartIcon(subpath, part.componentId)
         local vehicleLabel = part.vehicleName or ""
         if part.brandName ~= nil and part.brandName ~= "" and part.brandName ~= "NONE"
             and vehicleLabel ~= "" and not vehicleLabel:find(part.brandName, 1, true) then
@@ -1419,71 +1432,55 @@ end
 --                     SERVER ACTIONS
 -- ==========================================================
 
-local function computeTeleportPose(player)
-    local cfg = ADS_Config ~= nil and ADS_Config.INVENTORY_MENU or {}
-    local forwardDist = tonumber(cfg.TELEPORT_FORWARD_DISTANCE) or 2.0
-    local heightOffset = tonumber(cfg.TELEPORT_HEIGHT_OFFSET) or 0.15
-
-    if player.getIsInVehicle ~= nil and player:getIsInVehicle() and player.getCurrentVehicle ~= nil then
-        local currentVehicle = player:getCurrentVehicle()
-        if currentVehicle ~= nil and not currentVehicle.isDeleted then
-            local x, y, z = ADS_Utils.getDropPositionBesideVehicle(currentVehicle, 0)
-            local _, rotY = 0, 0
-            if currentVehicle.rootNode ~= nil and currentVehicle.rootNode ~= 0 and getWorldRotation ~= nil then
-                _, rotY = getWorldRotation(currentVehicle.rootNode)
-            end
-            return x, y, z, rotY or 0
-        end
-    end
-
-    local x, y, z
-    local rotY = 0
-    if player.rootNode ~= nil and player.rootNode ~= 0 and localToWorld ~= nil then
-        x, y, z = localToWorld(player.rootNode, 0, 0, forwardDist)
-        if getWorldRotation ~= nil then
-            _, rotY = getWorldRotation(player.rootNode)
-        end
-    elseif player.getPosition ~= nil then
-        local px, py, pz = player:getPosition()
-        local yaw = player.getYaw ~= nil and player:getYaw() or 0
-        rotY = yaw or 0
-        if px ~= nil then
-            x = px - math.sin(rotY) * forwardDist
-            y = py
-            z = pz - math.cos(rotY) * forwardDist
-        end
-    end
-
-    if x == nil then
+local function findStoreSpawnPose(vehicle)
+    local mission = g_currentMission
+    if mission == nil or mission.storeSpawnPlaces == nil
+        or PlacementUtil == nil or PlacementUtil.getPlace == nil then
         return nil
     end
 
-    if g_terrainNode ~= nil and getTerrainHeightAtWorldPos ~= nil then
-        local terrainY = getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z)
-        y = math.max(y or terrainY, terrainY) + heightOffset
-    else
-        y = (y or 0) + heightOffset
+    local size = vehicle.size or {
+        width = 1.0,
+        length = 1.0,
+        height = 1.0,
+        widthOffset = 0,
+        lengthOffset = 0
+    }
+    local x, y, z, place = PlacementUtil.getPlace(
+        mission.storeSpawnPlaces,
+        size,
+        mission.usedStorePlaces or {},
+        true,
+        true,
+        false,
+        true
+    )
+    if place ~= nil and x ~= nil then
+        local rotY = (MathUtil ~= nil and MathUtil.getYRotationFromDirection ~= nil)
+            and MathUtil.getYRotationFromDirection(place.dirPerpX, place.dirPerpZ) or 0
+        return x, y, z, rotY
     end
 
-    return x, y, z, rotY or 0
+    return nil
 end
 
-function M.teleportToPlayerServer(vehicle, player)
-    if g_server == nil or player == nil or player.isDeleted then
+function M.resetToolToStoreServer(vehicle, farmId)
+    if g_server == nil or not M.canTeleport(vehicle, farmId) or vehicle.setAbsolutePosition == nil then
         return false
     end
 
-    local farmId = player.farmId or (player.getFarmId ~= nil and player:getFarmId() or nil)
-    if not M.canTeleport(vehicle, farmId) then
+    local x, y, z, rotY = findStoreSpawnPose(vehicle)
+    if x == nil then
         return false
     end
 
-    local x, y, z, rotY = computeTeleportPose(player)
-    if x == nil or vehicle.setAbsolutePosition == nil then
-        return false
+    if vehicle.removeFromPhysics ~= nil then
+        vehicle:removeFromPhysics()
     end
-
-    vehicle:setAbsolutePosition(x, y, z, 0, rotY, 0)
+    vehicle:setAbsolutePosition(x, y, z, 0, rotY or 0, 0)
+    if vehicle.addToPhysics ~= nil then
+        vehicle:addToPhysics()
+    end
     for _, component in ipairs(vehicle.components or {}) do
         if component.node ~= nil and component.node ~= 0 then
             if setLinearVelocity ~= nil then
@@ -1497,8 +1494,19 @@ function M.teleportToPlayerServer(vehicle, player)
     if vehicle.raiseActive ~= nil then
         vehicle:raiseActive()
     end
+    if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
+        vehicle:raiseDirtyFlags(vehicle.vehicleDirtyFlag)
+    end
 
     return true
+end
+
+function M.teleportToPlayerServer(vehicle, player)
+    if player == nil or player.isDeleted then
+        return false
+    end
+    local farmId = player.farmId or (player.getFarmId ~= nil and player:getFarmId() or nil)
+    return M.resetToolToStoreServer(vehicle, farmId)
 end
 
 function M.sellItemServer(vehicle, farmId, userId, isMasterUser)

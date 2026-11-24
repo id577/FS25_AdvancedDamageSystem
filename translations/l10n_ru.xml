@@ -314,7 +314,8 @@
         <text name="ads_ingame_menu_inv_empty_consumables" text="Нет расходников ADS"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="Нет запчастей ADS"/>
         <text name="ads_ingame_menu_inv_empty_all" text="У вас нет инструментов, расходников или запчастей ADS"/>
-        <text name="ads_ingame_menu_inv_teleport" text="Телепортировать ко мне"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Сбросить инструмент"/>
+        <text name="ads_ingame_menu_inv_teleport_confirm" text="Вернуть %s в магазин?"/>
         <text name="ads_ingame_menu_inv_sell" text="Продать"/>
         <text name="ads_ingame_menu_inv_sell_confirm" text="Продать %s удалённо за %s?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Утилизировать %s удалённо за %s?"/>

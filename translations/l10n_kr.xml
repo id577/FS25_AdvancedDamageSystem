@@ -314,7 +314,8 @@
         <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
         <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
-        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Reset Tool"/>
+        <text name="ads_ingame_menu_inv_teleport_confirm" text="Reset %s to the shop?"/>
         <text name="ads_ingame_menu_inv_sell" text="Sell"/>
         <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>

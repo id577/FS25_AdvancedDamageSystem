@@ -987,7 +987,7 @@ do
 
     local canisters = {rootNode = 101, cargo = "canister", count = 4, x = 0}
     local filters = {rootNode = 102, cargo = "airFilter", count = 3, x = 0.4}
-    local batteries = {rootNode = 103, cargo = "battery", count = 2, x = 0.8}
+    local batteries = {rootNode = 103, cargo = "battery", count = 1, x = 0.8}
     local box = {rootNode = 104, x = 1.2, getFillUnitFillLevel = function() return 400 end,
         ["spec_ADS_TEST.adsGreaseBox"] = {gramsPerCartridge = 400, slotCount = 5}}
     local distant = {rootNode = 105, cargo = "canister", count = 3, x = 2.5}
@@ -1035,11 +1035,17 @@ do
         and findRendered("battery.dds") and findRendered("greaseCartridge.dds"))
     assert(hud.getPickupFocus(player) == filters and scans == 1)
 
-    for index, item in ipairs({filters, batteries, canisters, box, loose}) do
+    for index, item in ipairs({filters, batteries, canisters, box}) do
         aimedX = item.x
         hud.updatePickupPoints(player)
         assert(hud.takeAtPickupPoint(player) and requests[index] == item)
     end
+    aimedX = loose.x
+    assert(ADS_Canisters.isGrippable(loose), "the loose battery still supports firm grip")
+    hud.updatePickupPoints(player)
+    assert(hud.getPickupFocus(player) == nil, "a nearby loose item has no pickup point")
+    hud.updatePickupPoints(player, loose)
+    assert(not hud.takeAtPickupPoint(player) and #requests == 4, "aiming directly at a loose item adds no pickup point")
     assert(scans == 1, "moving the reticle does not rescan nearby physics objects")
     aimedX = distant.x
     hud.updatePickupPoints(player)
@@ -1050,7 +1056,7 @@ do
     aimedX = filters.x
     hud.updatePickupPoints(player)
     wall = true
-    assert(hud.takeAtPickupPoint(player) and #requests == 5, "a new obstacle blocks a previously focused click")
+    assert(hud.takeAtPickupPoint(player) and #requests == 4, "a new obstacle blocks a previously focused click")
     wall = false
     filters.count = 0
     g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS

@@ -938,6 +938,7 @@ function M:updateDetailsPanel(vehicle)
     if self.itemDetailsImage ~= nil then
         self.itemDetailsImage:setVisible(true)
         self.itemDetailsImage:setImageFilename(storeItem.imageFilename or vehicle:getImageFilename())
+        self.itemDetailsImage:setImageUVs(GuiOverlay.STATE_NORMAL, unpack(Overlay.DEFAULT_UVS))
     end
     if self.itemDetailsName ~= nil then
         self.itemDetailsName:setText(vehicle:getFullName())
@@ -1481,6 +1482,12 @@ end
 function M:onClickInventoryCategory(button)
     if ADS_InventoryPage ~= nil then
         ADS_InventoryPage.onClickCategory(self, button)
+    end
+end
+
+function M:onClickInventorySortHeader(element)
+    if ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.onClickSortHeader(self, element)
     end
 end
 

@@ -10,8 +10,7 @@
         <functions>
             <function>$l10n_ads_barrel_pallet_used_oil_function</function>
         </functions>
-        <!-- TODO: render a dedicated icon (yellow drums) with the icon generator; the item is hidden from the shop. -->
-        <image>images/pictures/store/barrelPallet_motorOil.dds</image>
+        <image>images/icons/inventory/usedOil.dds</image>
         <price>0</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>false</canBeSold>

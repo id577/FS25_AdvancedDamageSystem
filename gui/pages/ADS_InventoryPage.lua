@@ -8,7 +8,7 @@ ADS_InventoryPage = ADS_InventoryPage or {}
 
 local M = ADS_InventoryPage
 
-M.ROW_TELEPORT_ICON = "images/icons/workshop/workshop_evacuation.dds"
+M.ROW_TELEPORT_ICON = "images/icons/inventory/teleport.dds"
 M.ROW_SELL_ICON = "images/icons/workshop/own_plan_sell.dds"
 
 local LIST_SPECS = {
@@ -18,7 +18,6 @@ local LIST_SPECS = {
         listField = "invToolsList",
         headerField = "invToolsHeader",
         sliderField = "invToolsSliderBox",
-        footerField = "invToolsFooter",
         navButtonField = "invNavToolsButton",
         navSelectionField = "invNavToolsSelection",
         navIconField = "invNavToolsIcon",
@@ -33,7 +32,6 @@ local LIST_SPECS = {
         listField = "invConsumablesList",
         headerField = "invConsumablesHeader",
         sliderField = "invConsumablesSliderBox",
-        footerField = "invConsumablesFooter",
         navButtonField = "invNavConsumablesButton",
         navSelectionField = "invNavConsumablesSelection",
         navIconField = "invNavConsumablesIcon",
@@ -48,7 +46,6 @@ local LIST_SPECS = {
         listField = "invPartsList",
         headerField = "invPartsHeader",
         sliderField = "invPartsSliderBox",
-        footerField = "invPartsFooter",
         navButtonField = "invNavPartsButton",
         navSelectionField = "invNavPartsSelection",
         navIconField = "invNavPartsIcon",
@@ -210,6 +207,108 @@ local function applyBadgePair(cell, badges)
     return true
 end
 
+local function safeLower(value)
+    return string.lower(tostring(value or ""))
+end
+
+local function extractBadgeText(row, fallback)
+    if row ~= nil and type(row.badges) == "table" and #row.badges > 0 then
+        local parts = {}
+        for _, badge in ipairs(row.badges) do
+            if badge.text ~= nil and badge.text ~= "" then
+                parts[#parts + 1] = badge.text
+            end
+        end
+        if #parts > 0 then
+            return table.concat(parts, " ")
+        end
+    end
+    return fallback or ""
+end
+
+local function parseLeadingNumber(text)
+    if type(text) ~= "string" then
+        return nil
+    end
+    local numStr = text:match("^%s*([+-]?%d+%.?%d*)")
+    return numStr ~= nil and tonumber(numStr) or nil
+end
+
+local function compareDirectional(va, vb, ascending)
+    if va == vb then
+        return nil
+    end
+    if ascending then
+        return va < vb
+    end
+    return va > vb
+end
+
+local function compareRowsByColumn(a, b, column, ascending)
+    if column == "quantity" then
+        local na = parseLeadingNumber(a.quantityText) or -math.huge
+        local nb = parseLeadingNumber(b.quantityText) or -math.huge
+        local cmp = compareDirectional(na, nb, ascending)
+        if cmp ~= nil then
+            return cmp
+        end
+        return compareDirectional(safeLower(a.quantityText), safeLower(b.quantityText), ascending)
+    elseif column == "location" then
+        local bucketA = safeLower(a.location or a.locationText)
+        local bucketB = safeLower(b.location or b.locationText)
+        local bucketCmp = compareDirectional(bucketA, bucketB, ascending)
+        if bucketCmp ~= nil then
+            return bucketCmp
+        end
+        if a.distance ~= nil and b.distance ~= nil then
+            local distCmp = compareDirectional(tonumber(a.distance) or 0, tonumber(b.distance) or 0, ascending)
+            if distCmp ~= nil then
+                return distCmp
+            end
+        end
+        return compareDirectional(safeLower(a.locationText), safeLower(b.locationText), ascending)
+    elseif column == "price" then
+        local pa = a.isStorage and -math.huge or (tonumber(a.sellPrice) or 0)
+        local pb = b.isStorage and -math.huge or (tonumber(b.sellPrice) or 0)
+        return compareDirectional(pa, pb, ascending)
+    elseif column == "detail" then
+        return compareDirectional(safeLower(a.detailText), safeLower(b.detailText), ascending)
+    elseif column == "class" then
+        return compareDirectional(safeLower(extractBadgeText(a, a.classText)), safeLower(extractBadgeText(b, b.classText)), ascending)
+    elseif column == "status" then
+        return compareDirectional(safeLower(extractBadgeText(a, a.statusText)), safeLower(extractBadgeText(b, b.statusText)), ascending)
+    elseif column == "vehicle" then
+        return compareDirectional(safeLower(a.vehicleLabel), safeLower(b.vehicleLabel), ascending)
+    end
+
+    return compareDirectional(safeLower(a.name), safeLower(b.name), ascending)
+end
+
+function M.sortRows(rows, column, ascending)
+    if type(rows) ~= "table" then
+        return rows
+    end
+    local col = column or "name"
+    local asc = ascending ~= false
+
+    table.sort(rows, function(a, b)
+        local cmp = compareRowsByColumn(a, b, col, asc)
+        if cmp ~= nil then
+            return cmp
+        end
+
+        local na = safeLower(a.name)
+        local nb = safeLower(b.name)
+        if na ~= nb then
+            return na < nb
+        end
+
+        return tostring(a.uniqueId or "") < tostring(b.uniqueId or "")
+    end)
+
+    return rows
+end
+
 -- ==========================================================
 --                         LIFECYCLE
 -- ==========================================================
@@ -221,9 +320,12 @@ function M.resetState(frame)
     frame.invRows = { tools = {}, consumables = {}, parts = {} }
     frame.invSelectedIndex = { tools = 1, consumables = 1, parts = 1 }
     frame.invSelectedUniqueId = { tools = nil, consumables = nil, parts = nil }
+    frame.invSortColumn = { tools = "name", consumables = "name", parts = "name" }
+    frame.invSortAsc = { tools = true, consumables = true, parts = true }
     frame.invActiveCategory = "tools"
     frame.invSelectedCategory = nil
     frame.invReloading = false
+    frame.pendingTeleportObject = nil
     frame.pendingSellObject = nil
 end
 
@@ -257,6 +359,7 @@ function M.onFrameClose(frame)
         end
     end
     frame.invSelectedIndex = { tools = 1, consumables = 1, parts = 1 }
+    frame.pendingTeleportObject = nil
     frame.pendingSellObject = nil
 end
 
@@ -334,6 +437,9 @@ function M.applyActiveCategoryView(frame)
         if frame.inventoryEmptyAllText ~= nil then
             frame.inventoryEmptyAllText:setVisible(true)
         end
+        if frame.inventoryTableFooter ~= nil then
+            frame.inventoryTableFooter:setVisible(false)
+        end
         frame.invSelectedCategory = nil
         M.updateDetailsPanel(frame)
         return
@@ -370,10 +476,6 @@ function M.applyActiveCategoryView(frame)
         if listEl ~= nil then
             listEl:setVisible(showSection)
         end
-        local footerEl = frame[spec.footerField]
-        if footerEl ~= nil then
-            footerEl:setVisible(showSection)
-        end
         local sliderEl = frame[spec.sliderField]
         if sliderEl ~= nil then
             sliderEl:setVisible(showSection and (#rows > VISIBLE_ROWS))
@@ -387,6 +489,9 @@ function M.applyActiveCategoryView(frame)
     if frame.inventoryEmptyTableText ~= nil then
         frame.inventoryEmptyTableText:setVisible(#activeRows == 0)
         frame.inventoryEmptyTableText:setText(g_i18n:getText(activeSpec.emptyKey))
+    end
+    if frame.inventoryTableFooter ~= nil then
+        frame.inventoryTableFooter:setVisible(#activeRows > 0)
     end
 
     frame.invSelectedCategory = (#activeRows > 0) and activeSpec.key or nil
@@ -409,6 +514,9 @@ function M.reload(frame)
 
     for _, spec in ipairs(LIST_SPECS) do
         local rows = frame.invRows[spec.key] or {}
+        local sortCol = frame.invSortColumn ~= nil and frame.invSortColumn[spec.key] or "name"
+        local sortAsc = frame.invSortAsc == nil or frame.invSortAsc[spec.key] ~= false
+        M.sortRows(rows, sortCol, sortAsc)
         local listEl = frame[spec.listField]
         local index = restoreListSelection(listEl, rows, frame.invSelectedUniqueId[spec.key])
         frame.invSelectedIndex[spec.key] = index
@@ -417,6 +525,22 @@ function M.reload(frame)
 
     frame.invReloading = false
     M.applyActiveCategoryView(frame)
+end
+
+local function setItemImage(element, filename, tile)
+    element:setVisible(filename ~= nil and filename ~= "")
+    if filename == nil or filename == "" then
+        return
+    end
+
+    element:setImageFilename(filename)
+    -- Reused list cells can switch between atlas tiles and full textures.
+    if tile ~= nil then
+        local uvs = GuiUtils.getUVs({tile % 4 * 128, math.floor(tile / 4) * 128, 128, 128}, {512, 256})
+        element:setImageUVs(GuiOverlay.STATE_NORMAL, unpack(uvs))
+    else
+        element:setImageUVs(GuiOverlay.STATE_NORMAL, unpack(Overlay.DEFAULT_UVS))
+    end
 end
 
 function M.updateDetailsPanel(frame)
@@ -435,13 +559,7 @@ function M.updateDetailsPanel(frame)
     end
 
     if frame.itemDetailsImage ~= nil then
-        local hideImage = ADS_Inventory ~= nil and row.category == ADS_Inventory.CATEGORY.PARTS
-        local imagePath = not hideImage and (row.imageFilename or row.iconFilename) or nil
-        local hasImage = imagePath ~= nil and imagePath ~= ""
-        frame.itemDetailsImage:setVisible(hasImage)
-        if hasImage then
-            frame.itemDetailsImage:setImageFilename(imagePath)
-        end
+        setItemImage(frame.itemDetailsImage, row.imageFilename)
     end
 
     if frame.itemDetailsName ~= nil then
@@ -516,10 +634,8 @@ function M.populateCellForItemInSection(frame, list, index, cell)
     local sellIcon = cell:getAttribute("sellIcon")
 
     if itemIcon ~= nil then
-        local iconFilename = row.iconFilename or ""
-        itemIcon:setVisible(iconFilename ~= "")
-        if iconFilename ~= "" then
-            itemIcon:setImageFilename(iconFilename)
+        setItemImage(itemIcon, row.iconFilename, row.iconTile)
+        if row.iconFilename ~= nil then
             itemIcon:setImageColor(nil, 1, 1, 1, 1)
         end
     end
@@ -645,6 +761,43 @@ function M.onClickCategory(frame, button)
     frame:updateActionButtons()
 end
 
+function M.onClickSortHeader(frame, element)
+    local column = element ~= nil and element.name or nil
+    if frame == nil or column == nil or column == "" then
+        return
+    end
+    if frame.invRows == nil then
+        M.resetState(frame)
+    end
+
+    local category = frame.invActiveCategory or "tools"
+    if frame.invSortColumn[category] == column then
+        frame.invSortAsc[category] = not frame.invSortAsc[category]
+    else
+        frame.invSortColumn[category] = column
+        frame.invSortAsc[category] = true
+    end
+
+    if frame.playSample ~= nil and GuiSoundPlayer ~= nil and GuiSoundPlayer.SOUND_SAMPLES ~= nil then
+        frame:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
+    end
+
+    local rows = frame.invRows[category] or {}
+    M.sortRows(rows, frame.invSortColumn[category], frame.invSortAsc[category])
+
+    local spec = getSpecByKey(category)
+    if spec ~= nil then
+        local index = restoreListSelection(frame[spec.listField], rows, frame.invSelectedUniqueId[category])
+        frame.invSelectedIndex[category] = index
+        frame.invSelectedUniqueId[category] = rows[index] ~= nil and rows[index].uniqueId or nil
+    end
+
+    M.updateDetailsPanel(frame)
+    if frame.updateActionButtons ~= nil then
+        frame:updateActionButtons()
+    end
+end
+
 function M.onClickTeleport(frame, element)
     local row = element ~= nil and element.adsInvRow or nil
     if row == nil or row.object == nil or ADS_InventoryActionEvent == nil then
@@ -656,7 +809,34 @@ function M.onClickTeleport(frame, element)
         return
     end
 
-    if ADS_InventoryActionEvent.send(ADS_InventoryActionEvent.ACTION.TELEPORT, row.object) then
+    local message = string.format(
+        g_i18n:getText("ads_ingame_menu_inv_teleport_confirm"),
+        row.name or ""
+    )
+
+    frame.pendingTeleportObject = row.object
+    YesNoDialog.show(
+        M.onTeleportConfirmed,
+        frame,
+        message,
+        g_i18n:getText("ads_ingame_menu_inv_teleport")
+    )
+end
+
+function M.onTeleportConfirmed(frame, yes)
+    local object = frame.pendingTeleportObject
+    frame.pendingTeleportObject = nil
+    if not yes or object == nil or object.isDeleted or ADS_InventoryActionEvent == nil then
+        return
+    end
+
+    local mission = g_currentMission
+    local farmId = mission ~= nil and mission:getFarmId() or nil
+    if ADS_Inventory == nil or not ADS_Inventory.canTeleport(object, farmId) then
+        return
+    end
+
+    if ADS_InventoryActionEvent.send(ADS_InventoryActionEvent.ACTION.TELEPORT, object) then
         frame:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
         M.reload(frame)
         frame:updateActionButtons()
