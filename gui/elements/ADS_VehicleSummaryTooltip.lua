@@ -1,10 +1,12 @@
--- Shared vehicle-summary help for inspection, workshop and maintenance log.
+--- Shared vehicle characteristics and summary help for inspection, workshop and
+-- maintenance log. The header shows nominal hydraulic specifications.
 -- A whole metric row is one hover target, including its icon, label and values.
 -- Warranty and leasing chips share header layout and a periodic status refresh.
 -- Saved XML supplies the frame and line template; body lines are cloned once
 -- as needed. Text is measured only after the existing workshop hover delay.
 ADS_VehicleSummaryTooltip = ADS_VehicleSummaryTooltip or {}
 local M = ADS_VehicleSummaryTooltip
+local modDirectory = g_currentModDirectory
 
 -- ====================================================================
 -- PRESENTATION
@@ -28,8 +30,120 @@ local TARGETS = {
     {row = "summaryLogCostRow", title = "ads_log_total_cost_title", text = "ads_summary_tip_log_cost"},
     {row = "summaryLogHourlyCostRow", title = "ads_log_cost_per_hour_title", text = "ads_summary_tip_log_cost_per_hour"},
     {row = "summaryLogServicesRow", title = "ads_log_services_completed_title", text = "ads_summary_tip_log_services"},
-    {row = "summaryLogBreakdownsRow", title = "ads_log_total_breakdowns_count_title", text = "ads_summary_tip_log_breakdowns"}
+    {row = "summaryLogBreakdownsRow", title = "ads_log_total_breakdowns_count_title", text = "ads_summary_tip_log_breakdowns"},
+    {row = "summaryPumpRow", title = "ads_vs_tab_hydraulics", details = true},
+    {row = "summaryReliefRow", title = "ads_vs_field_hydraulics_reliefPressureBar", details = true},
+    {row = "summaryLiftRow", title = "ads_summary_lift_capacity", details = true}
 }
+
+-- ====================================================================
+-- VEHICLE CHARACTERISTICS
+-- ====================================================================
+
+local SPEC_ICONS = {
+    summaryPumpIcon = "service/components/mainHydraulicPump.dds",
+    summaryReliefIcon = "service/components/hydraulicValveBlock.dds",
+    summaryLiftIcon = "service/components/workEquipmentHydraulicCylinders.dds"
+}
+
+local LIFT_CHARACTERISTICS = {
+    {side = "front", key = "frontLift", shortLabel = "ads_air_blower_zone_front", field = "frontLiftCapacityKg"},
+    {side = "rear", key = "rearLift", shortLabel = "ads_air_blower_zone_rear", field = "rearLiftCapacityKg"},
+    {side = "boom", key = "boomLift", shortLabel = "ads_lubrication_point_loader", field = "boomLiftCapacityKg"}
+}
+
+local function addDetail(lines, label, value, source)
+    if source == "estimate" then
+        value = string.format("%s (%s)", value, g_i18n:getText("ads_vs_source_estimate"))
+    end
+    lines[#lines + 1] = g_i18n:getText(label) .. " · " .. value
+end
+
+local function booleanText(value)
+    return g_i18n:getText(value and "ads_vs_value_true" or "ads_vs_value_false")
+end
+
+local function formatSpec(value, unit)
+    return g_i18n:formatNumber(value, 0) .. " " .. unit
+end
+
+local function markEstimate(value, source)
+    return source == "estimate" and "≈" .. value or value
+end
+
+local function updateHydraulicCharacteristics(vehicle, dialog, details)
+    local pump = ADS_Hydraulic.resolvePump(vehicle)
+    local sources = pump.sources
+    local flow = formatSpec(pump.maxFlow, g_i18n:getText("ads_vs_unit_lpm"))
+    local pressure = formatSpec(pump.relief, g_i18n:getText("ads_vs_unit_bar"))
+    local pumpType = g_i18n:getText("ads_vs_value_" .. pump.type)
+    dialog.summaryPumpValue:setText(markEstimate(pumpType, sources.type) .. " · " .. markEstimate(flow, sources.maxFlow))
+    dialog.summaryReliefValue:setText(markEstimate(pressure, sources.relief))
+
+    local pumpLines = {}
+    addDetail(pumpLines, "ads_vs_field_hydraulics_pumpType", pumpType, sources.type)
+    addDetail(pumpLines, "ads_vs_field_hydraulics_pumpFlowLpm", flow, sources.maxFlow)
+    addDetail(pumpLines, "ads_vs_field_hydraulics_ratedRpm",
+        formatSpec(pump.ratedRpm, g_i18n:getText("ads_vs_unit_rpm")), sources.ratedRpm)
+    addDetail(pumpLines, "ads_vs_field_hydraulics_sharedTransmissionCircuit",
+        booleanText(pump.sharedTransmissionCircuit), sources.sharedTransmissionCircuit)
+    local oilLabel = pump.sharedTransmissionCircuit and "ads_inspection_hydraulic_fluid" or "ads_inspection_hydraulic_oil"
+    pumpLines[#pumpLines + 1] = g_i18n:getText(oilLabel)
+    addDetail(pumpLines, "ads_vs_field_hydraulics_powerSteering", booleanText(pump.powerSteering))
+    if pump.powerSteering then
+        addDetail(pumpLines, "ads_vs_field_hydraulics_separateSteeringPump", booleanText(pump.separateSteeringPump))
+    end
+    details.summaryPumpRow = table.concat(pumpLines, "\n")
+
+    local pressureLines = {}
+    addDetail(pressureLines, "ads_vs_field_hydraulics_reliefPressureBar", pressure, sources.relief)
+    details.summaryReliefRow = table.concat(pressureLines, "\n")
+
+    local supportsLift = ADS_Hydraulic.getOwnHitches(vehicle)
+    local hasBoom = ADS_Hydraulic.hasOwnBoom(vehicle)
+    local liftValues, liftLines = {}, {}
+    for _, lift in ipairs(LIFT_CHARACTERISTICS) do
+        if supportsLift[lift.side] or (lift.side == "boom" and hasBoom) then
+            local capacity = formatSpec(pump[lift.key], g_i18n:getText("ads_vs_unit_kg"))
+            liftValues[#liftValues + 1] = g_i18n:getText(lift.shortLabel) .. " " .. markEstimate(capacity, sources[lift.key])
+            addDetail(liftLines, "ads_vs_field_hydraulics_" .. lift.field, capacity, sources[lift.key])
+        end
+    end
+    if #liftValues > 0 then
+        dialog.summaryLiftValue:setText(table.concat(liftValues, " · "))
+        details.summaryLiftRow = table.concat(liftLines, "\n")
+    end
+end
+
+local function updateVehicleCharacteristics(dialog)
+    local panel = dialog.vehicleSummarySpecs
+    if panel == nil then return end
+    local vehicle = dialog.vehicle
+    local visible = vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded()
+    panel:setVisible(visible)
+    if not visible then return end
+
+    if dialog.vehicleSummaryDetails == nil then
+        for name, filename in pairs(SPEC_ICONS) do
+            dialog[name]:setImageFilename(modDirectory .. "images/icons/" .. filename)
+        end
+    end
+    local details = {}
+    if ADS_Hydraulic.hasWorkHydraulics(vehicle) then
+        updateHydraulicCharacteristics(vehicle, dialog, details)
+        dialog.summaryLiftRow:setVisible(details.summaryLiftRow ~= nil)
+    else
+        dialog.summaryPumpValue:setText("—")
+        dialog.summaryReliefValue:setText("—")
+        dialog.summaryLiftValue:setText("—")
+        dialog.summaryLiftRow:setVisible(true)
+    end
+    dialog.vehicleSummaryDetails = details
+end
+
+-- ====================================================================
+-- TOOLTIP PRESENTATION
+-- ====================================================================
 
 local function isVisible(element)
     while element ~= nil do
@@ -40,10 +154,12 @@ local function isVisible(element)
 end
 
 local function getHoveredTarget(dialog)
+    local details = dialog.vehicleSummaryDetails
     for _, target in ipairs(TARGETS) do
         local row = dialog[target.row]
         for _, element in ipairs({row, target.label ~= nil and dialog[target.label] or nil}) do
-            if element ~= nil and isVisible(element)
+            if element ~= nil and (not target.details or (details ~= nil and details[target.row] ~= nil))
+                and isVisible(element)
                 and GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
                     element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2]) then
                 return target, row or element
@@ -95,7 +211,7 @@ local function showTooltip(dialog, target, row, remainingText)
     local width = getNormalizedScreenValues(600, 0)
     local padding = GuiUtils.getNormalizedScreenValues("20px 16px")
     local lineHeight = measure.absSize[2]
-    local text = g_i18n:getText(target.text)
+    local text = target.details and dialog.vehicleSummaryDetails[target.row] or g_i18n:getText(target.text)
     if target.setting ~= nil then text = string.format(text, g_i18n:getText(target.setting)) end
     if target.labels ~= nil then
         local labels = {}
@@ -190,7 +306,10 @@ end
 
 function M.hide(dialog, resetHeader)
     dialog.vehicleSummaryTooltipState = nil
-    if resetHeader then dialog.vehicleSummaryBadgeState = nil end
+    if resetHeader then
+        dialog.vehicleSummaryBadgeState = nil
+        if dialog.vehicleSummarySpecs ~= nil then dialog.vehicleSummarySpecs:setVisible(false) end
+    end
     if dialog.vehicleSummaryTooltipBox ~= nil then dialog.vehicleSummaryTooltipBox:setVisible(false) end
 end
 
@@ -201,6 +320,7 @@ function M.update(dialog, dt)
         return
     end
     local headerTick = updateHeaderBadges(dialog, dt)
+    if headerTick then updateVehicleCharacteristics(dialog) end
     if not g_inputBinding:getShowMouseCursor()
         or g_gui.currentListener == nil or g_gui.currentListener.target ~= dialog
         or g_lastMousePosX == nil or g_lastMousePosY == nil then
@@ -225,10 +345,15 @@ function M.update(dialog, dt)
                 state.remainingText = showTooltip(dialog, target, row, remainingText)
             end
         end
+        if target.details and state.details ~= dialog.vehicleSummaryDetails[target.row] then
+            state.details = dialog.vehicleSummaryDetails[target.row]
+            showTooltip(dialog, target, row)
+        end
         return
     end
     state.elapsed = state.elapsed + dt
     if state.elapsed >= ADS_Config.MAINTENANCE.WORKSHOP.EQUIPMENT_TOOLTIP_DELAY then
         state.remainingText = showTooltip(dialog, target, row)
+        if target.details then state.details = dialog.vehicleSummaryDetails[target.row] end
     end
 end

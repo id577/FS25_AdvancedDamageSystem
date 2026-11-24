@@ -21,7 +21,8 @@ VehiclePropertyState = { OWNED = 1 }
 VehicleLoadingState = { OK = 1, ERROR = 2 }
 Utils = { getFilename = function(filename, directory) return (directory or "") .. filename end }
 ADS_Electrical = { DEFAULTS = { BATTERY_SOC = 0.9 } }
-ADS_Config = { HAND_TOOLS = { CANISTER_POUR_MAX_VEHICLE_DISTANCE = 6 } }
+dofile("scripts/ADS_Config.lua")
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
 ADS_ServiceMaterial = { setCost = function() end }
 function localToWorld(_, x, y, z) return x, y, z end
 
@@ -47,6 +48,8 @@ dofile("scripts/core/ADS_Consumables.lua")
 local normalizeAirFilterState = ADS_Consumables.normalizeAirFilterState
 ADS_Consumables = {
     normalizeAirFilterState = normalizeAirFilterState,
+    FIELD_FILTER_KEYS = ADS_Consumables.FIELD_FILTER_KEYS,
+    isFieldFilter = ADS_Consumables.isFieldFilter,
     PART_BLOCK_REASONS = REASONS,
     getPartRemoveBlockReason = function(vehicle, key, player)
         assert(player ~= nil, "the rules get the acting player")
@@ -224,6 +227,7 @@ assertEqual(dropped[SPEC].state.health, 0.3, "replaced part keeps its state")
 assertEqual(#grips, gripCount, "no grip for a gone player")
 
 -- Point removal uses the part anchor, not the cab/body distance, and rechecks after loading.
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
 local pointReach = false
 player.getIsInVehicle = function() return false end
 getWorldTranslation = function() return 0, 0, 0 end
@@ -272,5 +276,53 @@ assertEqual(returnedFilter[SPEC].state.permanentClogging, 0.4, "returned filter 
 vehicle.isServer = false
 assertEqual(ADS_ConsumablePack.spawnRemovedPartServer(vehicle, "battery", replacedState, {1, 2, 3}), false,
     "client cannot return a stock part")
+
+-- An inspection request from a connected player uses the same physical part
+-- and removal sync as the pliers for every liquid filter.
+dofile("scripts/core/ADS_FieldFilters.lua")
+Class = function(class) return {__index = class} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+InitEventClass = function() end
+dofile("scripts/events/ADS_CanisterEvent.lua")
+local connection = {getIsServer = function() return false end}
+g_currentMission = {connectionsToPlayer = {[connection] = player}}
+local function requestRemoval(key)
+    local event = ADS_CanisterEvent.new(ADS_CanisterEvent.ACTION.DISMANTLE_REQUEST)
+    event.vehicle, event.consumableKey = vehicle, key
+    event:run(connection)
+end
+local finishFilterLoad
+ADS_SparePartsBox = {spawnBox = function(target, key, tier, options)
+    assert(target == vehicle and finishFilterLoad == nil)
+    assert(tier == "AFTERMARKET" and options.isUsed and options.partState.resource == 0.7)
+    finishFilterLoad = function()
+        local filter = newPart(key)
+        finishFilterLoad = nil
+        options.callback(filter)
+        return filter
+    end
+    return true
+end}
+ADS_ServicePoints.getFilterOffset = function() end
+vehicle.isServer = true
+for _, key in ipairs(ADS_Consumables.FIELD_FILTER_KEYS) do
+    installed[key] = true
+    requestRemoval(key)
+    assert(finishFilterLoad == nil and installed[key], "manual mode rejects the inspection request")
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
+    requestRemoval(key)
+    assert(finishFilterLoad ~= nil and installed[key], "the part stays installed until loading completes")
+    requestRemoval(key)
+    local filter = finishFilterLoad()
+    assert(not installed[key] and grips[#grips] == filter and broadcasts[#broadcasts] == key,
+        "the inspection hands over the removed filter and synchronizes its slot")
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
+end
+
+installed.oilFilter = true
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
+requestRemoval("oilFilter")
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
+assert(finishFilterLoad().isDeleted and installed.oilFilter, "a mode change cancels a pending inspection removal")
 
 print("ADS_PartDismantleTest: PASS")

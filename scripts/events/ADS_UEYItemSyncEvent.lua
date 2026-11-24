@@ -61,8 +61,9 @@ function ADS_UEYItemSyncEvent:run(connection)
         AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self.vehicle)
     end
 
-    item.price = math.max(self.price or 1, 1)
-    item.minPrice = math.clamp(self.minPrice or item.price, 1, item.price)
+    local price = math.max(self.price or 1, 1)
+    local minPrice = math.clamp(self.minPrice or price, 1, price)
+    ADS_UsedVehicles.setUEYItemPrices(self.vehicle, item, price, minPrice)
     item.operatingTime = math.max(self.operatingTime or 0, 0)
     item.age = self.vehicle.age
 end

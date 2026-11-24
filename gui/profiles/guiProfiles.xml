@@ -592,6 +592,27 @@
         <imageUVs value="0 0 1 1"/>
         <imageColor value="1 1 1 1"/>
     </Profile>
+    <!-- Third column shared by the workshop, inspection and maintenance log. -->
+    <Profile name="adsVehicleSummarySpecs" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="1055px 40px"/><size value="325px 136px"/>
+    </Profile>
+    <Profile name="adsVehicleSummarySpecRow" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <size value="325px 34px"/>
+    </Profile>
+    <Profile name="adsVehicleSummarySpecLabel" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="28px 6px"/><size value="103px 24px"/>
+        <textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/>
+        <textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/><textLayoutMode value="resize"/>
+    </Profile>
+    <Profile name="adsVehicleSummarySpecValue" extends="adsVehicleSummarySpecLabel">
+        <position value="135px 6px"/><size value="190px 24px"/>
+        <textBold value="false"/><textUpperCase value="false"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
     <Profile name="shopListAttributeIconReliability" extends="shopListAttributeIconLifeTime">
         <imageSliceId value="ads_WorkshopVehicleAttributes.reliability"/>
     </Profile>
@@ -898,6 +919,112 @@
     <Profile name="ads_menuFooterBox" extends="baseReference" with="anchorBottomStretchingX">
         <size value="100% 30px"/>
         <!-- Keep the lower separator fixed when the table is raised by 16px. -->
+        <position value="0px -16px"/>
+    </Profile>
+    <!-- Inventory page: workshop-style sidebar buttons on the left and one full-height table on the right. -->
+    <Profile name="ads_menuInvNavContainer" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <!-- Align top edge with first table row (40px header + 3px separator + 4px gap = -47px). -->
+        <position value="0px -47px"/>
+        <size value="200px 463px"/>
+    </Profile>
+    <Profile name="ads_menuInvNavButton" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <size value="200px 78px"/>
+        <focusOnHighlight value="true"/>
+        <updateChildrenState value="false"/>
+        <ignorePressedOverlayState value="true"/>
+    </Profile>
+    <Profile name="ads_menuInvNavButtonBorder" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 0px"/>
+        <size value="200px 78px"/>
+        <color value="0.02217 0.02315 0.02029 1"/>
+        <cornerSize value="0.32"/>
+    </Profile>
+    <Profile name="ads_menuInvNavButtonSurface" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="2px 2px"/>
+        <size value="196px 74px"/>
+        <color value="0.006 0.006 0.0055 1"/>
+        <cornerSize value="0.24"/>
+    </Profile>
+    <Profile name="ads_menuInvNavButtonSelected" extends="ads_menuInvNavButtonSurface">
+        <color value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_menuInvNavIcon" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="14px 19px"/>
+        <size value="40px 40px"/>
+        <imageSize value="512 512"/>
+        <imageSliceId value="noSlice"/>
+        <imageUVs value="0 0 1 1"/>
+        <imageColor value="$preset_fs25_colorMainLight"/>
+        <imageFocusedColor value="$preset_fs25_colorMainLight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainLight"/>
+        <imageSelectedColor value="$preset_fs25_colorMainLight"/>
+        <imageDisabledColor value="0.25 0.25 0.24 0.55"/>
+    </Profile>
+    <Profile name="ads_menuInvNavText" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="62px 0px"/>
+        <size value="126px 78px"/>
+        <textSize value="13px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textMaxNumLines value="2"/>
+        <textLineHeightScale value="0.95"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <Profile name="ads_menuInvTableArea" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <position value="216px 0px"/>
+        <size value="1334px 510px"/>
+    </Profile>
+    <Profile name="ads_menuInvSectionBox" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <position value="0px 0px"/>
+        <size value="1334px 510px"/>
+    </Profile>
+    <Profile name="ads_menuInvTableHeaderBox" extends="fs25_statisticsHeaderBox" with="anchorTopLeft pivotTopLeft">
+        <position value="0px 0px"/>
+        <size value="1316px 40px"/>
+        <height value="40px"/>
+    </Profile>
+    <Profile name="ads_menuInvHeaderSeparator" extends="fs25_lineSeparatorBottom">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px -3px"/>
+        <size value="1316px 3px"/>
+    </Profile>
+    <Profile name="ads_menuInvHeaderFirst" extends="ads_menuHeaderButtonFirst">
+        <textSize value="14px"/>
+        <textMaxNumLines value="2"/>
+    </Profile>
+    <Profile name="ads_menuInvHeaderCenter" extends="ads_menuHeaderButtonCenter">
+        <textSize value="14px"/>
+        <textMaxNumLines value="2"/>
+    </Profile>
+    <Profile name="ads_menuInvList" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <!-- 40px header + 3px separator + 4px gap = -47px. -->
+        <position value="0px -47px"/>
+        <size value="1316px 456px"/>
+        <listItemSpacing value="4px"/>
+    </Profile>
+    <Profile name="ads_menuInvListItem" extends="ads_menuTableListItem">
+        <height value="37px"/>
+    </Profile>
+    <Profile name="ads_menuInvRowDivider" extends="ads_menuTableRowDivider">
+        <size value="1309px 0.5px"/>
+    </Profile>
+    <Profile name="ads_menuInvSliderBg" extends="fs25_sliderDockedBg" with="anchorTopLeft pivotTopLeft">
+        <position value="1320px -49px"/>
+        <size value="12px 452px"/>
+    </Profile>
+    <Profile name="ads_menuInvFooterBox" extends="baseReference" with="anchorBottomLeft pivotBottomLeft">
+        <size value="1316px 30px"/>
         <position value="0px -16px"/>
     </Profile>
     <!-- Settings page of the fleet menu. The rows repeat the fleet table card

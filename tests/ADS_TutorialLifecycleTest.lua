@@ -355,7 +355,11 @@ local mainSource = source("scripts/ADS_Main.lua")
 local unloadStart = assert(mainSource:find("function M:deleteMap()", 1, true))
 local unloadEnd = assert(mainSource:find("--                         BOOTSTRAP", unloadStart, true))
 ADS_SettingsPage = {reset = function() end}
-ADS_Canisters = {releaseAssets = function() end, resetFillTypeAvailability = function() end}
+ADS_Canisters = {
+    releaseAssets = function() end,
+    resetFillTypeAvailability = function() end,
+    resetPendingParkStates = function() end
+}
 ADS_UsedFluids = {reset = function() end}
 ADS_ServicePointHud = {delete = function() end}
 ADS_FieldDrain = {reset = function() end}

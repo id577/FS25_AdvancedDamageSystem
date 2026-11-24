@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="%s uitsluiten van ADS? ADS simuleert dan geen slijtage en staat meer. Je kunt het weer opnemen onder Overige voertuigen."/>
         <text name="ads_ingame_menu_empty_active" text="Geen ADS-voertuigen beschikbaar"/>
         <text name="ads_ingame_menu_empty_service" text="Er zijn momenteel geen voertuigen in onderhoud"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Standaardwaarden Herstellen"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Verdwijnen van vloeistofvlekken"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Hoe snel olie- en koelvloeistofvlekken op de grond verdwijnen. De normale duur hangt af van de ondergrond en loopt in speltijd: op beton en asfalt blijft olie dagen liggen, op grind en gras uren, een bewerkt veld neemt het binnen een uur op. Koelvloeistof droogt sneller. De laatste optie verwijdert vlekken in ongeveer 10 seconden. Een hogedrukreiniger verwijdert een vlek in ongeveer zes seconden."/>
         <text name="ads_puddleFadeSpeed_instant" text="Bijna direct"/>
-        <text name="ads_manualDrain_label" text="Vloeistoffen handmatig aftappen"/>
-        <text name="ads_manualDrain_tooltip" text="Tap af via de pluggen en hergebruik gekochte vaten na inlevering. Uitgeschakeld kun je via het menu aftappen en neemt de dealer de gekochte vaten mee."/>
+        <text name="ads_simplifiedService_label" text="Vereenvoudigd aftappen en demonteren"/>
+        <text name="ads_simplifiedService_tooltip" text="Toont tijdens de inspectie voor de werkdag knoppen om vloeistoffen af te tappen en filters of de accu te verwijderen. In de handmatige modus kun je gekochte vaten na inlevering hergebruiken."/>
         <text name="ads_instantEvacuation_label" text="Directe berging"/>
         <text name="ads_instantEvacuation_tooltip" text="Levert voertuigen direct af. Als de optie uitstaat, duurt een nieuwe berging één speluur en kun je vóór vertrek annuleren."/>
         <text name="ads_smokeSettings_title" text="Rookinstellingen"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="Nee"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Hefvermogen"/>
         <text name="ads_summary_tip_value" text="Links: de geschatte huidige verkoopwaarde. Rechts: de nieuwprijs met dezelfde configuratie.&#10;De waardering houdt rekening met onderdelen, verbruiksmiddelen, defecten en lak. Onderhoud en reparaties kunnen de waarde verhogen, maar maken het voertuig op zichzelf niet weer als nieuw."/>
         <text name="ads_summary_tip_age" text="Leeftijd in spelmaanden. Stijgt met de spelkalender, ook als het voertuig niet wordt gebruikt.&#10;Reparaties, onderhoud en vervanging van onderdelen zetten de leeftijd niet terug."/>
         <text name="ads_summary_tip_hours" text="Totale bedrijfsuren over de levensduur van het voertuig. Stijgen wanneer de motor draait.&#10;Reparaties en onderhoud zetten dit getal niet terug. Uren sinds afzonderlijke verbruiksmiddelwissels worden apart bijgehouden."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="De vervuiling beperkt de luchttoevoer nog niet. Verwijderen en uitblazen wordt aanbevolen."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="Sterke vervuiling hindert de luchttoevoer. Blaas het filter uit; vervang het als de staat niet verbetert."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Het filter is verwijderd. Werken zonder versnelt olievervuiling en afzettingen in de motor."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Het filter moet worden verwijderd om de staat te beoordelen. Deze melding alleen betekent geen defect. Gebruik een werkplaats of verwijder het zelf met een slagmoersleutel."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Verwijder het filter met een filtertang of laat de staat ervan in de werkplaats controleren. Deze melding alleen betekent geen defect."/>
+        <text name="ads_consumable_help_drain_title" text="Aftappen"/>
+        <text name="ads_consumable_help_remove_title" text="Demonteren"/>
+        <text name="ads_consumable_help_drain_plug" text="Plaats een opvangbak of aftapwagen onder het gemarkeerde aftappunt voor ‘%s’. Zet de motor uit. Richt de ratel op het aftappunt en druk op de primaire gereedschapsknop. Draai de plug met de ratel weer vast om het aftappen voortijdig te stoppen."/>
+        <text name="ads_consumable_help_drain_hose" text="Zet de motor uit. Kies ‘%s’ in het ronde voertuigmenu en pak de slang bij ‘%s’. Richt de slang in een afvalvat, opvangbak of aftapwagen. Met de primaire gereedschapsknop open en sluit je de slang. Druk na afloop op R om de slang terug te leggen."/>
+        <text name="ads_consumable_help_drain_unavailable" text="Dit voertuig heeft voor deze vloeistof geen toegankelijk handmatig aftappunt."/>
+        <text name="ads_consumable_help_drain_shortcut" text="Kies ‘%s’ in de inspectie voor de werkdag en selecteer de hoeveelheid."/>
+        <text name="ads_consumable_help_remove_safety" text="Zet de motor uit en schakel het contact uit."/>
+        <text name="ads_consumable_help_remove_pliers" text="Pak de filtertang, richt op het punt voor ‘%s’ en kies ‘%s’. Het verwijderde filter ligt naast je."/>
+        <text name="ads_consumable_help_remove_hand" text="Maak je handen vrij. Kies ‘%s’ in het ronde voertuigmenu. Klik op het punt voor ‘%s’ en blijf ernaar kijken totdat de ring vol is. Je krijgt het verwijderde onderdeel in handen."/>
+        <text name="ads_consumable_help_remove_shortcut" text="Kies met lege handen ‘%s’ in de inspectie voor de werkdag om het onderdeel in handen te nemen."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="Het filter is gedemonteerd. De motor start pas weer als het filter is teruggeplaatst of door een nieuw is vervangen."/>
         <text name="ads_inspection_tip_battery_serviceable" text="De accu is bruikbaar."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Tekenen van veroudering; capaciteit en startvermogen nemen af."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Resterend na aftappen: %s"/>
         <text name="ads_drain_nothing" text="Er is niets om af te tappen."/>
         <text name="ads_drain_not_applicable" text="Dit voertuig heeft zo'n vloeistofsysteem niet."/>
-        <text name="ads_drain_manual_instructions" text="Kies Aftapslangen in het radiale voertuigmenu en pak de slang voor de vloeistof. Richt deze in een afvalvat, de aftapwagen van 65 l of de bak van 18 l. De primaire knop opent en sluit de slang. Gebruik de ratel voor vloeistoffen met een aftapplug. Leg de slang terug met R of door op het opnamepunt te klikken."/>
         <text name="ads_service_point_drain_oil" text="Motorolie aftappen"/>
         <text name="ads_drain_forecast_spill" text="Loopt op de grond"/>
         <text name="ads_drain_forecast_no_room" text="Te weinig ruimte in de opvangbak: %s vrij van %s"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="Zelf repareren"/>
         <text name="ads_wrench_overview" text="Overzicht"/>
         <text name="ads_wrench_choose_work" text="Werk kiezen"/>
+        <text name="ads_wrench_buy_component" text="%s kopen"/>
+        <text name="ads_wrench_cart_added" text="Toegevoegd aan winkelwagen. Open ‘%s’ om te bestellen."/>
+        <text name="ads_wrench_cart_quality_changed" text="Kwaliteit gewijzigd. Open ‘%s’ om te bestellen."/>
         <text name="ads_wrench_auto_inspect" text="Auto-inspectie"/>
         <text name="ads_wrench_view_report" text="Rapport bekijken"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Deze firmware of instelling is al geïnstalleerd."/>

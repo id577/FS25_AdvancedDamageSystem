@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="Kizárod a(z) %s járművet az ADS-ből? Az ADS nem szimulálja tovább a kopását és állapotát. Az Egyéb járművek alatt újra felveheted."/>
         <text name="ads_ingame_menu_empty_active" text="Nincs elérhető ADS jármű"/>
         <text name="ads_ingame_menu_empty_service" text="Jelenleg nincs jármű szervizben"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Alapértelmezett Beállítások"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Folyadékfoltok eltűnése"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Milyen gyorsan tűnnek el az olaj- és hűtőfolyadékfoltok a talajon. A szokásos idő a felülettől függ és játékidőben telik: betonon és aszfalton az olaj napokig marad, kavicson és füvön órákig, a megművelt föld egy óra alatt beszívja. A hűtőfolyadék gyorsabban szárad. Az utolsó lehetőség kb. 10 másodperc alatt eltünteti a foltokat. A magasnyomású mosó körülbelül hat másodperc alatt eltávolít egy foltot."/>
         <text name="ads_puddleFadeSpeed_instant" text="Szinte azonnal"/>
-        <text name="ads_manualDrain_label" text="Folyadékok kézi leeresztése"/>
-        <text name="ads_manualDrain_tooltip" text="A folyadék a leeresztőcsavaron át távozik, a vásárolt hordók leadás után újra használhatók. Kikapcsolva a menüből is leereszthetsz, a kereskedő pedig elviszi a vásárolt hordókat."/>
+        <text name="ads_simplifiedService_label" text="Egyszerűsített leeresztés és kiszerelés"/>
+        <text name="ads_simplifiedService_tooltip" text="Megjeleníti a folyadékok leeresztésére, valamint a szűrők és az akkumulátor kiszerelésére szolgáló gombokat a műszak előtti ellenőrzésben. Kézi módban a vásárolt hordók leadás után újra használhatók."/>
         <text name="ads_instantEvacuation_label" text="Azonnali elszállítás"/>
         <text name="ads_instantEvacuation_tooltip" text="Azonnal leszállítja a járműveket. Kikapcsolva az elszállítás egy játékórát vesz igénybe, és indulásig lemondható."/>
         <text name="ads_smokeSettings_title" text="Füstbeállítások"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="Nem"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Emelőképesség"/>
         <text name="ads_summary_tip_value" text="Balra: a becsült jelenlegi eladási érték. Jobbra: az új jármű ára azonos konfigurációval.&#10;A becslés figyelembe veszi az alkatrészek és fogyóanyagok állapotát, a hibákat és a fényezést. Karbantartás és javítás növelheti az értéket, de önmagában nem teszi újszerűvé a járművet."/>
         <text name="ads_summary_tip_age" text="A jármű kora játékbeli hónapokban. A játéknaptárral nő, használaton kívül is.&#10;Javítás, karbantartás és alkatrészcsere nem nullázza a kort."/>
         <text name="ads_summary_tip_hours" text="A jármű teljes élettartama alatti üzemórák. Járó motornál növekednek.&#10;Javítás és karbantartás nem nullázza ezt az értéket. Az egyes fogyóanyagok cseréje óta eltelt órákat külön követjük."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="A szennyeződés még nem korlátozza a légáramot. Kiszerelés és kifúvatás ajánlott."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="Az erős szennyeződés rontja a légellátást. Fúvasd ki a szűrőt; ha nem javul, cseréld ki."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="A szűrő ki van szerelve. Nélküle gyorsabb az olajszennyeződés és a motor lerakódásképződése."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Az állapot felméréséhez ki kell szerelni a szűrőt. Ez az üzenet önmagában nem jelent hibát. Vedd igénybe a műhelyt, vagy szereld ki ütvecsavarozóval."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Az állapot felméréséhez szereld ki a szűrőt szűrőleszedő fogóval, vagy vizsgáltasd meg műhelyben. Ez az üzenet önmagában nem jelent hibát."/>
+        <text name="ads_consumable_help_drain_title" text="Leeresztés"/>
+        <text name="ads_consumable_help_remove_title" text="Kiszerelés"/>
+        <text name="ads_consumable_help_drain_plug" text="Tegyél leeresztőtálcát vagy gyűjtőkocsit a(z) „%s” jelölt leeresztési pontja alá. Állítsd le a motort. Irányítsd a racsnis kulcsot a pontra, és nyomd meg az eszköz elsődleges gombját. Ha előbb akarod leállítani a leeresztést, húzd meg a csavart a racsnis kulccsal."/>
+        <text name="ads_consumable_help_drain_hose" text="Állítsd le a motort. Válaszd a(z) „%s” menüpontot a jármű körmenüjében, és vedd fel a tömlőt a(z) „%s” pontnál. Irányítsd hulladékgyűjtő hordóba, leeresztőtálcába vagy gyűjtőkocsiba. Az eszköz elsődleges gombjával nyithatod és zárhatod a tömlőt. Ha végeztél, az R billentyűvel tedd vissza."/>
+        <text name="ads_consumable_help_drain_unavailable" text="Ezen a járművön nincs hozzáférhető kézi leeresztési pont ehhez a folyadékhoz."/>
+        <text name="ads_consumable_help_drain_shortcut" text="A műszak előtti ellenőrzésben válaszd a(z) „%s” gombot, majd add meg a mennyiséget."/>
+        <text name="ads_consumable_help_remove_safety" text="Állítsd le a motort és kapcsold ki a gyújtást."/>
+        <text name="ads_consumable_help_remove_pliers" text="Vedd kézbe a szűrőleszedő fogót, célozz a(z) „%s” pontra, és válaszd a(z) „%s” műveletet. A kiszerelt szűrő melletted marad."/>
+        <text name="ads_consumable_help_remove_hand" text="Ürítsd ki a kezed. Válaszd a(z) „%s” menüpontot a jármű körmenüjében. Kattints a(z) „%s” pontra, és nézz rá, amíg a gyűrű megtelik. A kiszerelt alkatrész a kezedbe kerül."/>
+        <text name="ads_consumable_help_remove_shortcut" text="A műszak előtti ellenőrzésben üres kézzel válaszd a(z) „%s” gombot az alkatrész átvételéhez."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="A szűrőt kiszerelték. A motor addig nem indul, amíg a szűrőt vissza nem szerelik vagy újra nem cserélik."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Az akkumulátor használható."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Öregedési jelek; csökken a kapacitás és az indítóképesség."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Leeresztés után marad: %s"/>
         <text name="ads_drain_nothing" text="Nincs mit leereszteni."/>
         <text name="ads_drain_not_applicable" text="Ehhez a járműhöz nincs ilyen folyadékrendszer."/>
-        <text name="ads_drain_manual_instructions" text="Válaszd a Leeresztőtömlők pontot a jármű körmenüjében, és vedd fel a folyadék tömlőjét. Irányítsd hulladékhordóba, a 65 l-es kocsiba vagy a 18 l-es tálcába. Az elsődleges gomb nyitja és zárja a tömlőt. Leeresztőcsavaros folyadékokhoz használd a racsnit. Tedd vissza a tömlőt az R gombbal vagy a felvételi pontjára kattintva."/>
         <text name="ads_service_point_drain_oil" text="Motorolaj leeresztése"/>
         <text name="ads_drain_forecast_spill" text="A földre folyik"/>
         <text name="ads_drain_forecast_no_room" text="Kevés a hely az edényben: %s szabad a(z) %s-ből"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="Saját kezűleg"/>
         <text name="ads_wrench_overview" text="Áttekintés"/>
         <text name="ads_wrench_choose_work" text="Munka kiválasztása"/>
+        <text name="ads_wrench_buy_component" text="%s vásárlása"/>
+        <text name="ads_wrench_cart_added" text="A kosárba került. A rendeléshez nyisd meg a(z) „%s” menüt."/>
+        <text name="ads_wrench_cart_quality_changed" text="A minőség módosult. A rendeléshez nyisd meg a(z) „%s” menüt."/>
         <text name="ads_wrench_auto_inspect" text="Auto-átvizsgálás"/>
         <text name="ads_wrench_view_report" text="Jelentés megtekintése"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ez a szoftver vagy beállítás már telepítve van."/>

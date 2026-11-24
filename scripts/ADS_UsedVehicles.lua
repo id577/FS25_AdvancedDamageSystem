@@ -4,7 +4,8 @@ local M = ADS_UsedVehicles
 
 -- First handover creates one server-side ownership history. Components and
 -- consumables own its physical calculations; no vanilla resale discount is
--- converted into mechanical wear. UEY keeps its offer/negotiation factors,
+-- converted into mechanical wear. UEY normally keeps its offer/negotiation
+-- factors, with rare appraisal-based prices for freshly generated stock.
 -- RedTape keeps its hour scaling and mission service baseline. Generated
 -- physical state uses the existing save and stream formats.
 -- A live UEY listing allows inspections only, like a repair contract before
@@ -12,6 +13,7 @@ local M = ADS_UsedVehicles
 -- work order at any workshop. Every other procedure and all hands-on work
 -- (fluids, grease, parts, blowing out, charging) stay refused. Sale access is
 -- queried from UEY inventory so purchasing immediately unlocks normal service.
+-- Player trade-ins use the ADS appraisal for quotes, validation and resale.
 -- Other mods that sell vehicles get the same rules for their listings by
 -- registering a seller (M.registerSeller).
 -- The listed vehicle belongs to the yard (farm 0), so the farm that orders
@@ -1022,8 +1024,115 @@ function M.migrateRedTapeServiceBaseline(vehicle)
 end
 
 -- ==========================================================
+--                        UEY PLAYER SALES
+-- ==========================================================
+
+local function withUEYSaleAppraisal(vehicle, operation, ...)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or vehicle.getIsADSExcluded == nil
+            or Vehicle == nil or Vehicle.calculateSellPrice == nil then
+        return operation(...)
+    end
+
+    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    if storeItem == nil then
+        return operation(...)
+    end
+
+    -- UEY calls the game's static formula directly. Substitute only the
+    -- targeted valuation and restore it before UEY continues the transaction.
+    local calculateSellPrice = Vehicle.calculateSellPrice
+    Vehicle.calculateSellPrice = function(item, ...)
+        if item == storeItem then
+            Vehicle.calculateSellPrice = calculateSellPrice
+            local appraisal = ADS_Components.getSellPrice(vehicle, function() return nil end)
+            if appraisal ~= nil then return appraisal end
+        end
+        return calculateSellPrice(item, ...)
+    end
+
+    local ok, result = pcall(operation, ...)
+    Vehicle.calculateSellPrice = calculateSellPrice
+    if not ok then error(result, 0) end
+    return result
+end
+
+function M.installUEYPlayerSalePricing(uey)
+    local dialog = uey.SellBarterDialog
+    local inventory = uey.YardInventory
+    local saleEvent = uey.VehicleSoldEvent
+    if type(dialog) ~= "table" or type(dialog.getBaseValue) ~= "function"
+            or type(inventory) ~= "table" or type(inventory.createItemFromVehicle) ~= "function"
+            or type(saleEvent) ~= "table" or type(saleEvent.run) ~= "function" then
+        return false
+    end
+
+    local getBaseValue = dialog.getBaseValue
+    dialog.getBaseValue = function(vehicle)
+        return withUEYSaleAppraisal(vehicle, getBaseValue, vehicle)
+    end
+
+    local createItemFromVehicle = inventory.createItemFromVehicle
+    inventory.createItemFromVehicle = function(self, vehicle, purchasePrice)
+        return withUEYSaleAppraisal(vehicle, createItemFromVehicle, self, vehicle, purchasePrice)
+    end
+
+    local runSaleEvent = saleEvent.run
+    saleEvent.run = function(self, connection)
+        if connection:getIsServer() then
+            return runSaleEvent(self, connection)
+        end
+        local vehicle = NetworkUtil.getObject(self.vehicleId)
+        return withUEYSaleAppraisal(vehicle, runSaleEvent, self, connection)
+    end
+    return true
+end
+
+-- ==========================================================
 --                        UEY INITIALIZATION
 -- ==========================================================
+
+function M.setUEYItemPrices(vehicle, item, price, minPrice)
+    local priceChanged = item.price ~= price
+    item.price = price
+    item.minPrice = minPrice
+    if not priceChanged then return end
+
+    -- UEY can render its price plate before ADS values the spawned vehicle.
+    local environment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local renderer = environment ~= nil and environment.PriceTagRenderer or nil
+    if renderer ~= nil and renderer.tags ~= nil and renderer.tags[vehicle] ~= nil
+            and renderer.removeTag ~= nil and renderer.addTag ~= nil then
+        renderer.removeTag(vehicle)
+        renderer.addTag(vehicle, item)
+    end
+end
+
+local function getUEYListingPrices(item, appraisal, priceFactor, barterFactor)
+    if item.adsNewListing then
+        local pricing = ADS_Config.UEY_PRICING
+        local roll = math.random()
+        if roll < pricing.DEAL_CHANCE then
+            local ratio = pricing.DEAL_MIN_PRICE_RATIO
+                + math.random() * (pricing.DEAL_MAX_PRICE_RATIO - pricing.DEAL_MIN_PRICE_RATIO)
+            local price = math.max(math.floor(appraisal * ratio), 1)
+            local minPrice = math.max(
+                math.ceil(price * (1 - pricing.DEAL_MAX_BARTER_DISCOUNT)),
+                math.floor(appraisal * pricing.DEAL_MIN_PRICE_RATIO)
+            )
+            return price, minPrice, "DEAL"
+        end
+        if roll < pricing.DEAL_CHANCE + pricing.OVERPRICED_CHANCE then
+            local ratio = pricing.OVERPRICED_MIN_PRICE_RATIO
+                + math.random() * (pricing.OVERPRICED_MAX_PRICE_RATIO - pricing.OVERPRICED_MIN_PRICE_RATIO)
+            local price = math.max(math.floor(appraisal * ratio), 1)
+            return price, math.ceil(price * (1 - pricing.OVERPRICED_MAX_BARTER_DISCOUNT)), "OVERPRICED"
+        end
+    end
+
+    local price = math.max(math.floor(appraisal * priceFactor), 1)
+    local minPrice = math.clamp(math.floor(appraisal * priceFactor * barterFactor), 1, price)
+    return price, minPrice, "STANDARD"
+end
 
 local function initializeUEYVehicle(vehicle, item)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -1108,8 +1217,8 @@ local function initializeUEYVehicle(vehicle, item)
 
     local adsBasePrice = math.max(tonumber(vehicle:getSellPrice()) or 1, 1)
 
-    local rawADSPrice = math.max(math.floor(adsBasePrice * priceRandomFactor), 1)
-    local rawADSMinPrice = math.max(math.floor(adsBasePrice * priceRandomFactor * barterFactor), 1)
+    local newPrice, newMinPrice, offerType = getUEYListingPrices(item, adsBasePrice, priceRandomFactor, barterFactor)
+    item.adsNewListing = nil
 
     local directSellMultiplier = 1
     if EconomyManager ~= nil then
@@ -1122,12 +1231,9 @@ local function initializeUEYVehicle(vehicle, item)
     )
     immediateShopPrice = math.max(immediateShopPrice, 1)
 
-    local newPrice = math.max(rawADSPrice, 1)
-    local newMinPrice = math.clamp(rawADSMinPrice, 1, newPrice)
     local immediateResaleDifference = immediateShopPrice - newMinPrice
 
-    item.price = newPrice
-    item.minPrice = newMinPrice
+    M.setUEYItemPrices(vehicle, item, newPrice, newMinPrice)
 
     ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
     ADS_UEYItemSyncEvent.sendToClients(vehicle, item)
@@ -1157,14 +1263,13 @@ local function initializeUEYVehicle(vehicle, item)
         rawBarterFactor
     ))
     log_dbg(string.format(
-        "[UEY] ADS pricing: nativeOfferBase=%.2f generatedCondition=%.4f actualCondition=%.4f adsBase=%.2f directSell=%.2f rawPrice=%d rawMin=%d finalPrice=%d finalMin=%d immediateResaleDifference=%.2f immediateResaleProfitPossible=%s",
+        "[UEY] ADS pricing: nativeOfferBase=%.2f generatedCondition=%.4f actualCondition=%.4f adsBase=%.2f directSell=%.2f offer=%s finalPrice=%d finalMin=%d immediateResaleDifference=%.2f immediateResaleProfitPossible=%s",
         ueyBasePrice,
         targetCondition,
         tonumber(spec.conditionLevel) or 0,
         adsBasePrice,
         immediateShopPrice,
-        rawADSPrice,
-        rawADSMinPrice,
+        offerType,
         newPrice,
         newMinPrice,
         immediateResaleDifference,

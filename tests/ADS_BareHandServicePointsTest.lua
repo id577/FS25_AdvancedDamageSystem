@@ -968,4 +968,96 @@ do
     assert(returned == 2, "R reaches the hose return action")
     ADS_ServicePointHud.clear()
 end
+-- World pickup points reuse firm-grip eligibility and requests. The reticle
+-- can select a projected point without hitting the object's pickup collider.
+do
+    dofile("scripts/items/ADS_Canisters.lua")
+    dofile("scripts/items/ADS_GreaseBox.lua")
+    dofile("scripts/items/ADS_VehicleToolBox.lua")
+    VehiclePropertyState = {OWNED = 1, SHOP_CONFIG = 2}
+    CollisionFlag.DYNAMIC_OBJECT = 32
+    MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end}
+    function fileExists(path)
+        local file = io.open(path, "rb")
+        if file == nil then return false end
+        file:close()
+        return true
+    end
+    ADS_Workshop = {canUseServiceTools = function(item) return item.access ~= false end}
+
+    local canisters = {rootNode = 101, cargo = "canister", count = 4, x = 0}
+    local filters = {rootNode = 102, cargo = "airFilter", count = 3, x = 0.4}
+    local batteries = {rootNode = 103, cargo = "battery", count = 2, x = 0.8}
+    local box = {rootNode = 104, x = 1.2, getFillUnitFillLevel = function() return 400 end,
+        ["spec_ADS_TEST.adsGreaseBox"] = {gramsPerCartridge = 400, slotCount = 5}}
+    local distant = {rootNode = 105, cargo = "canister", count = 3, x = 2.5}
+    local loose = {rootNode = 106, x = -0.5, loose = true, cargo = "battery"}
+    local items = {canisters, filters, batteries, box, distant, loose}
+    local byNode = {}
+    for _, item in ipairs(items) do byNode[item.rootNode] = item end
+    ADS_ConsumablePack = {
+        isPack = function(item) return item ~= nil and item.cargo ~= nil end,
+        isExtractablePallet = function(item) return item.count ~= nil and item.count > 0 end,
+        isGrippable = function(item) return item.loose == true end,
+        isCanisterPallet = function(item) return item.cargo == "canister" end,
+        getPartState = function(item) return {targetId = item.cargo} end
+    }
+    g_currentMission.getNodeObject = function(_, node) return byNode[node] end
+    getWorldTranslation = function(node)
+        if byNode[node] ~= nil then return byNode[node].x, 0, 0 end
+        if node == player.rootNode then return 0, 0, 0 end
+        return 0, 1.6, 1
+    end
+    getParent = function() return 0 end
+    local scans = 0
+    overlapSphere = function(_, _, _, radius, callback, target)
+        assert(radius == 1.5)
+        scans = scans + 1
+        for _, item in ipairs(items) do target[callback](target, item.rootNode) end
+        target[callback](target, filters.rootNode)
+    end
+    local wall = false
+    raycastAll = function(_, _, _, _, _, _, _, callback, probe)
+        if wall then probe[callback](probe, 999) end
+    end
+    local aimedX = filters.x
+    project = function(x) return 0.5 + (x - aimedX) * 0.15, 0.5, 0.5 end
+    local requests = {}
+    ADS_CanisterEvent = {sendGripRequest = function(item) requests[#requests + 1] = item end}
+    player.currentHandTool = hands
+    local hud = ADS_ServicePointHud
+    hud.clear(true)
+    if hud.getHandsEnabled() then hud.toggleHands() end
+    hud.updatePickupPoints(player)
+    rendered = {}
+    hud.draw()
+    assert(findRendered("badge_used_fluids.dds") and findRendered("airFilter.dds")
+        and findRendered("battery.dds") and findRendered("greaseCartridge.dds"))
+    assert(hud.getPickupFocus(player) == filters and scans == 1)
+
+    for index, item in ipairs({filters, batteries, canisters, box, loose}) do
+        aimedX = item.x
+        hud.updatePickupPoints(player)
+        assert(hud.takeAtPickupPoint(player) and requests[index] == item)
+    end
+    assert(scans == 1, "moving the reticle does not rescan nearby physics objects")
+    aimedX = distant.x
+    hud.updatePickupPoints(player)
+    assert(hud.getPickupFocus(player) == nil, "distant items require a direct look target")
+    hud.updatePickupPoints(player, distant)
+    assert(hud.getPickupFocus(player) == distant, "an aimed item uses the full firm-grip reach")
+
+    aimedX = filters.x
+    hud.updatePickupPoints(player)
+    wall = true
+    assert(hud.takeAtPickupPoint(player) and #requests == 5, "a new obstacle blocks a previously focused click")
+    wall = false
+    filters.count = 0
+    g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+    hud.updatePickupPoints(player)
+    assert(hud.getPickupFocus(player) == nil, "empty pallets have no extraction point")
+    player.currentHandTool = canister
+    hud.updatePickupPoints(player)
+    assert(not hud.takeAtPickupPoint(player), "held tools keep their own primary input")
+end
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

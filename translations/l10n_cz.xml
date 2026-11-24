@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="Vyřadit %s z ADS? ADS přestane simulovat jeho opotřebení a stav. Znovu ho můžete zařadit v části Ostatní vozidla."/>
         <text name="ads_ingame_menu_empty_active" text="Nejsou k dispozici žádná ADS vozidla"/>
         <text name="ads_ingame_menu_empty_service" text="V servisu aktuálně nejsou žádná vozidla"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Výchozí Nastavení"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Mizení skvrn kapalin"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Jak rychle mizí skvrny oleje a chladicí kapaliny na zemi. Běžná doba závisí na povrchu a běží v herním čase: na betonu a asfaltu vydrží olej dny, na štěrku a trávě hodiny, zpracované pole ho vsákne za hodinu. Chladicí kapalina vysychá rychleji. Poslední volba odstraní skvrny zhruba za 10 sekund. Vysokotlaký čistič smyje skvrnu přibližně za šest sekund."/>
         <text name="ads_puddleFadeSpeed_instant" text="Téměř okamžitě"/>
-        <text name="ads_manualDrain_label" text="Ruční vypouštění kapalin"/>
-        <text name="ads_manualDrain_tooltip" text="Vypouštějte přes zátky a po odevzdání znovu použijte koupené sudy. Po vypnutí lze vypouštět v nabídce a prodejce si koupené sudy odveze."/>
+        <text name="ads_simplifiedService_label" text="Zjednodušené vypouštění a demontáž"/>
+        <text name="ads_simplifiedService_tooltip" text="Zapne tlačítka v předstartovní kontrole pro vypouštění kapalin a demontáž filtrů nebo baterie. V ručním režimu lze po odevzdání znovu použít koupené sudy."/>
         <text name="ads_instantEvacuation_label" text="Okamžitý odtah"/>
         <text name="ads_instantEvacuation_tooltip" text="Doručí vozidla ihned. Po vypnutí trvá nový odtah jednu herní hodinu a do odjezdu jej lze zrušit."/>
         <text name="ads_smokeSettings_title" text="Nastavení kouře"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="Ne"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Nosnost"/>
         <text name="ads_summary_tip_value" text="Vlevo: odhadovaná současná prodejní hodnota. Vpravo: cena nového stroje ve stejné konfiguraci.&#10;Odhad zohledňuje stav součástí a spotřebního materiálu, závady a lak. Údržba a opravy mohou hodnotu zvýšit, ale samy nevrátí stroj do nového stavu."/>
         <text name="ads_summary_tip_age" text="Stáří stroje v herních měsících. Roste s herním kalendářem, i když se stroj nepoužívá.&#10;Opravy, údržba ani výměna součástí stáří nenulují."/>
         <text name="ads_summary_tip_hours" text="Celkové motohodiny za celou dobu provozu stroje. Přibývají při běžícím motoru.&#10;Opravy ani údržba údaj nenulují. Motohodiny od výměny jednotlivých spotřebních dílů se sledují zvlášť."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="Znečištění zatím neomezuje přívod vzduchu. Doporučuje se vyjmout a vyfoukat."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="Silné znečištění omezuje vzduch. Filtr vyfoukej; pokud se stav nezlepší, vyměň ho."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Filtr je vyjmutý. Provoz bez něj urychluje znečištění oleje a tvorbu usazenin v motoru."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Pro posouzení stavu je nutné filtr vyjmout. Samotná zpráva neznamená závadu. Využij dílnu nebo ho demontuj sám pomocí rázového utahováku."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Stav filtru zjistíte po demontáži kleštěmi na filtry nebo po kontrole v servisu. Samotná zpráva neznamená závadu."/>
+        <text name="ads_consumable_help_drain_title" text="Vypouštění"/>
+        <text name="ads_consumable_help_remove_title" text="Demontáž"/>
+        <text name="ads_consumable_help_drain_plug" text="Pod označený vypouštěcí bod pro „%s“ postavte záchytnou vanu nebo vypouštěcí vozík. Vypněte motor. Namiřte ráčnu na vypouštěcí bod a stiskněte hlavní tlačítko nástroje. Chcete-li vypouštění ukončit dříve, dotáhněte zátku ráčnou."/>
+        <text name="ads_consumable_help_drain_hose" text="Vypněte motor. V kruhové nabídce vozidla vyberte „%s“ a vezměte hadici u bodu „%s“. Namiřte ji do sudu na odpadní kapaliny, záchytné vany nebo vypouštěcího vozíku. Hlavní tlačítko nástroje hadici otevírá a zavírá. Po dokončení ji vraťte klávesou R."/>
+        <text name="ads_consumable_help_drain_unavailable" text="Toto vozidlo nemá pro tuto kapalinu přístupný bod pro ruční vypouštění."/>
+        <text name="ads_consumable_help_drain_shortcut" text="V předstartovní kontrole stiskněte „%s“ a zvolte množství."/>
+        <text name="ads_consumable_help_remove_safety" text="Vypněte motor a zapalování."/>
+        <text name="ads_consumable_help_remove_pliers" text="Vezměte kleště na filtry, namiřte na bod „%s“ a zvolte „%s“. Demontovaný filtr bude ležet vedle vás."/>
+        <text name="ads_consumable_help_remove_hand" text="Uvolněte si ruce. V kruhové nabídce vozidla vyberte „%s“. Klikněte na bod „%s“ a dívejte se na něj, dokud se kruh nezaplní. Demontovaný díl dostanete do rukou."/>
+        <text name="ads_consumable_help_remove_shortcut" text="V předstartovní kontrole stiskněte „%s“ s prázdnýma rukama a díl převezměte."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="Filtr byl demontován. Motor nenastartuje, dokud filtr nebude znovu namontován nebo nahrazen novým."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Baterie je vhodná k použití."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Známky stárnutí; kapacita a startovací výkon klesají."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Zbude po vypuštění: %s"/>
         <text name="ads_drain_nothing" text="Není co vypouštět."/>
         <text name="ads_drain_not_applicable" text="Toto vozidlo nemá takový kapalinový systém."/>
-        <text name="ads_drain_manual_instructions" text="V kruhovém menu vozidla vyberte Vypouštěcí hadice a vezměte hadici pro danou kapalinu. Namiřte ji do sudu na odpad, vozíku 65 l nebo vany 18 l. Hlavní tlačítko hadici otevírá a zavírá. Pro kapaliny s vypouštěcí zátkou použijte ráčnu. Hadici vraťte klávesou R nebo kliknutím na místo, kde jste ji vzali."/>
         <text name="ads_service_point_drain_oil" text="Vypustit motorový olej"/>
         <text name="ads_drain_forecast_spill" text="Vyteče na zem"/>
         <text name="ads_drain_forecast_no_room" text="V nádobě je málo místa: volno %s z %s"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="Svépomocí"/>
         <text name="ads_wrench_overview" text="Přehled"/>
         <text name="ads_wrench_choose_work" text="Vybrat práci"/>
+        <text name="ads_wrench_buy_component" text="Koupit díl: %s"/>
+        <text name="ads_wrench_cart_added" text="Přidáno do košíku. Objednávku dokončíte v nabídce „%s“."/>
+        <text name="ads_wrench_cart_quality_changed" text="Kvalita změněna. Objednávku dokončíte v nabídce „%s“."/>
         <text name="ads_wrench_auto_inspect" text="Auto-inspekce"/>
         <text name="ads_wrench_view_report" text="Zobrazit zprávu"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tento software nebo nastavení je již nainstalováno."/>

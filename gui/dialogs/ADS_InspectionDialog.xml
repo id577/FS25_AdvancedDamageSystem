@@ -86,6 +86,24 @@
                         <Text profile="adsWsVehicleValueRight" id="lastInspectionElement" text="-" textLayoutMode="scrolling"/>
                     </GuiElement>
                 </BoxLayout>
+
+                <GuiElement profile="adsVehicleSummarySpecs" id="vehicleSummarySpecs" visible="false">
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryPumpRow" position="0px 102px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryPumpIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_vs_tab_hydraulics"/>
+                        <Text profile="adsVehicleSummarySpecValue" id="summaryPumpValue"/>
+                    </GuiElement>
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryReliefRow" position="0px 68px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryReliefIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_debug_hy_relief_setting"/>
+                        <Text profile="adsVehicleSummarySpecValue" id="summaryReliefValue"/>
+                    </GuiElement>
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryLiftRow" position="0px 34px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryLiftIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_summary_lift_capacity" textMaxNumLines="2" textMinSize="8px"/>
+                        <Text profile="adsVehicleSummarySpecValue" id="summaryLiftValue" position="135px 3px" size="190px 28px" textMaxNumLines="2" textMinSize="8px"/>
+                    </GuiElement>
+                </GuiElement>
             </GuiElement>
 
             <GuiElement profile="adsInspectionWsLowerLayout" id="inspectionLowerLayout">

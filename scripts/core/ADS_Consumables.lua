@@ -137,8 +137,12 @@ local fieldFilterNameKeys = {
     transmissionHydraulicOilFilter = "ads_ws_consumable_transmission_hydraulic_filter",
     hydraulicOilFilter = "ads_ws_consumable_hydraulic_filter"
 }
+function M.isFieldFilter(key)
+    return fieldFilterNameKeys[key] ~= nil
+end
+
 local function canTransferPart(key)
-    return M.DISMANTLE_KEYS[key] == true or fieldFilterNameKeys[key] ~= nil
+    return M.DISMANTLE_KEYS[key] == true or M.isFieldFilter(key)
 end
 
 function M.getFieldFilterNameKey(key, vehicle)
@@ -1696,8 +1700,9 @@ local function getMaintenanceDependencies(vehicle)
     local result = {}
     local factors = getMaintenanceConfig().COMPONENT_FACTORS or {}
     for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
-        local active = ADS_Components.isComponentActive(vehicle, definition)
-            or ADS_Components.isComponentIdle(vehicle, definition)
+        local active = ADS_Components.doesComponentApplyFactors ~= nil
+            and ADS_Components.doesComponentApplyFactors(vehicle, definition)
+            or ADS_Components.isComponentActive(vehicle, definition)
         for consumableKey in pairs(factors) do
             local factorIds = M.isConsumableApplicable(vehicle, consumableKey)
                 and M.getMaintenanceFactorIds(vehicle, consumableKey, factors) or {}
@@ -1720,8 +1725,11 @@ local function isMaintenanceConsumableActive(vehicle, key, dependencies)
         or key == "fuelFilter" or key == "coolant" then
         return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
     end
-    for _, component in ipairs(dependencies or {}) do
-        if component.active then return true end
+    if dependencies ~= nil and #dependencies > 0 then
+        for _, component in ipairs(dependencies) do
+            if component.active then return true end
+        end
+        return false
     end
     if key == "battery" then
         return ADS_Components.ACTIVITY_RULES[ADS_Components.ACTIVITY_MODES.ELECTRICAL_ACTIVE](vehicle)
@@ -5826,26 +5834,6 @@ function M.updateLoaderLubrication(self, dtMultiplier, options)
     )
 end
 
--- Mounted implements on the three-point hitch (ADS_VehicleState implement
--- chain): whether any of them is lowered, raised, or being raised or lowered.
-local function getThreePointImplementState(spec)
-    local implementJointType = (AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT) or 1
-    local hasLowered, hasRaised, isHitchMoving = false, false, false
-    for _, implement in ipairs(spec.implements or {}) do
-        if implement.isHead ~= true and implement.jointTypeId == implementJointType then
-            if implement.isMoving == true then
-                isHitchMoving = true
-            end
-            if implement.isLowered == true then
-                hasLowered = true
-            else
-                hasRaised = true
-            end
-        end
-    end
-    return hasLowered, hasRaised, isHitchMoving
-end
-
 -- Hitch grease: the work of the three-point hitch (empty, raised or lowered
 -- implement) sets the loss, a running PTO shaft adds to it, rain washes the
 -- open joints out (CONSUMABLES.HITCH_LUBRICATION).
@@ -5867,7 +5855,7 @@ local function calculateHitchLubricationMultipliers(vehicle, spec, options)
 
     local speed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
     local isMoving = speed > setting("MOVING_SPEED", 0.5)
-    local hasLowered, hasRaised, isHitchMoving = getThreePointImplementState(spec)
+    local hasLowered, hasRaised, isHitchMoving = ADS_VehicleState.getThreePointImplementState(vehicle)
     local isPtoDriving = spec.isPtoActive == true and spec.hasConnectedPto == true
 
     local mode, modeMultiplier

@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="Виключити %s з ADS? ADS перестане моделювати її знос і стан. Повернути техніку можна у вкладці «Інша техніка»."/>
         <text name="ads_ingame_menu_empty_active" text="Техніки ADS не знайдено"/>
         <text name="ads_ingame_menu_empty_service" text="Зараз немає техніки на обслуговуванні"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Налаштування за Замовчуванням"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Зникнення плям рідин"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Як швидко зникають плями оливи та ОР на землі. Звичайний строк залежить від поверхні й іде за ігровим часом: на бетоні та асфальті олива тримається днями, на гравії та траві — годинами, оране поле вбирає її за годину. ОР висихає швидше. Останній пункт прибирає плями приблизно за 10 секунд. Мийка високого тиску змиває пляму приблизно за шість секунд."/>
         <text name="ads_puddleFadeSpeed_instant" text="Майже миттєво"/>
-        <text name="ads_manualDrain_label" text="Ручний злив рідин"/>
-        <text name="ads_manualDrain_tooltip" text="Зливайте через пробки й використовуйте куплені бочки повторно. Якщо вимкнути налаштування, злив доступний через меню, а дилер забирає куплені бочки."/>
+        <text name="ads_simplifiedService_label" text="Спрощений злив і демонтаж"/>
+        <text name="ads_simplifiedService_tooltip" text="Показує кнопки в передзмінному огляді для зливу рідин і зняття фільтрів або акумулятора. У ручному режимі куплені бочки можна використовувати повторно після здавання."/>
         <text name="ads_instantEvacuation_label" text="Миттєва евакуація"/>
         <text name="ads_instantEvacuation_tooltip" text="Доставляє техніку миттєво. Якщо вимкнено, евакуація триває одну ігрову годину, а до відправлення її можна скасувати."/>
         <text name="ads_smokeSettings_title" text="Налаштування диму"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="Ні"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Вантажопідйомність"/>
         <text name="ads_summary_tip_value" text="Ліворуч — розрахункова поточна вартість продажу техніки. Праворуч — ціна нової техніки в такій самій конфігурації.&#10;Оцінка враховує стан компонентів і витратних матеріалів, несправності та лакофарбове покриття. Обслуговування й ремонт можуть підвищити вартість, але самі не повертають техніку до нового стану."/>
         <text name="ads_summary_tip_age" text="Вік техніки в ігрових місяцях. Зростає з плином ігрового календаря, навіть якщо техніка не використовується.&#10;Ремонт, обслуговування та заміна компонентів не обнуляють вік."/>
         <text name="ads_summary_tip_hours" text="Загальне напрацювання техніки за весь строк експлуатації. Зростає під час роботи двигуна.&#10;Ремонт і обслуговування не обнуляють цей показник. Напрацювання після заміни окремих витратних матеріалів враховується окремо."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="Забруднення поки не обмежує подачу повітря. Рекомендується зняти й продути."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="Сильне забруднення погіршує подачу повітря. Продуйте фільтр; якщо стан не відновлюється, замініть."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Фільтр знято. Робота без нього прискорює забруднення оливи та утворення відкладень у двигуні."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Для оцінки стану необхідно зняти фільтр. Сам цей напис не означає несправність. Скористайтеся майстернею або демонтуйте його самостійно гайковертом."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Щоб оцінити стан, зніміть фільтр знімачем або зверніться до майстерні. Сам цей напис не означає несправність."/>
+        <text name="ads_consumable_help_drain_title" text="Злив"/>
+        <text name="ads_consumable_help_remove_title" text="Демонтаж"/>
+        <text name="ads_consumable_help_drain_plug" text="Підставте зливний піддон або пересувну зливну ванну під позначену точку «%s». Заглушіть двигун. Наведіть тріскачку на точку зливу й натисніть основну кнопку інструмента. Щоб зупинити злив раніше, закрутіть пробку тріскачкою."/>
+        <text name="ads_consumable_help_drain_hose" text="Заглушіть двигун. У радіальному меню техніки виберіть «%s» і візьміть шланг біля точки «%s». Спрямуйте його в бочку для відходів, зливний піддон або пересувну зливну ванну. Основна кнопка інструмента відкриває й закриває шланг. Після завершення поверніть шланг клавішею R."/>
+        <text name="ads_consumable_help_drain_unavailable" text="На цій машині немає доступної точки для ручного зливу цієї рідини."/>
+        <text name="ads_consumable_help_drain_shortcut" text="У передзмінному огляді натисніть «%s» і виберіть об’єм."/>
+        <text name="ads_consumable_help_remove_safety" text="Заглушіть двигун і вимкніть запалювання."/>
+        <text name="ads_consumable_help_remove_pliers" text="Візьміть знімач фільтрів, наведіться на точку «%s» і виберіть «%s». Знятий фільтр залишиться поруч із вами."/>
+        <text name="ads_consumable_help_remove_hand" text="Звільніть руки. У радіальному меню техніки виберіть «%s». Натисніть на точку «%s» і дивіться на неї, доки кільце не заповниться. Знята деталь опиниться в руках."/>
+        <text name="ads_consumable_help_remove_shortcut" text="У передзмінному огляді натисніть «%s» із вільними руками, щоб узяти деталь."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="Фільтр знято. Двигун не запуститься, доки фільтр не буде встановлено назад або замінено новим."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Батарея придатна до експлуатації."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Ознаки старіння; запас ємності та пускові можливості знижуються."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Залишиться після зливу: %s"/>
         <text name="ads_drain_nothing" text="Зливати нічого."/>
         <text name="ads_drain_not_applicable" text="У цієї техніки немає такої системи."/>
-        <text name="ads_drain_manual_instructions" text="Виберіть «Зливні шланги» в радіальному меню техніки та візьміть шланг потрібної рідини. Спрямуйте його в бочку для відходів, візок на 65 л або піддон на 18 л. Основна кнопка відкриває та закриває шланг. Для рідин зі зливною пробкою використовуйте тріскачку. Поверніть шланг клавішею R або натисканням на точку, де його взяли."/>
         <text name="ads_service_point_drain_oil" text="Злити моторну оливу"/>
         <text name="ads_drain_forecast_spill" text="Проллється на землю"/>
         <text name="ads_drain_forecast_no_room" text="У ємності мало місця: вільно %s з %s"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="Власноруч"/>
         <text name="ads_wrench_overview" text="Огляд"/>
         <text name="ads_wrench_choose_work" text="Вибрати роботу"/>
+        <text name="ads_wrench_buy_component" text="Купити %s"/>
+        <text name="ads_wrench_cart_added" text="Додано до кошика. Оформлення в меню «%s»."/>
+        <text name="ads_wrench_cart_quality_changed" text="Грейд змінено. Оформлення в меню «%s»."/>
         <text name="ads_wrench_auto_inspect" text="Авто-огляд"/>
         <text name="ads_wrench_view_report" text="Переглянути звіт"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ця прошивка або налаштування вже встановлені."/>

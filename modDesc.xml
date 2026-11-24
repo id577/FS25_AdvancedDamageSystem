@@ -13,11 +13,20 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.12.2.0:
+- Used Equipment Yards uses ADS appraisals when buying and reselling player vehicles. Newly generated stock occasionally lists 5–20% below or above appraisal.
+- The impact wrench’s repair wheel lists spare part prices by quality, confirms your selection below the wheel and highlights the Parts button for checkout.
+- Simplified draining and removal adds pre-shift inspection buttons for fluids, all applicable filters and the battery. Inspection and workshop tooltips explain which tools to use for draining or removal. Replacement hours stay aligned and editable in both modes.
 - Reworked radiator, air-intake and air-filter clogging around three environmental sources: dust, crop/grass debris and mud, driven by wheel surface, driving speed, active implements, harvested crop and weather (ground wetness, rain, drought and heat).
 - Each component reacts to its own mix of sources and airflow: the radiator responds to debris, dust and mud with fan speed and ram air; the air intake mainly catches debris and dust via engine airflow and ram air; the air filter clogs primarily from fine dust based on engine RPM and load.
 - Radiator and air-intake clogging are no longer tied to exterior vehicle dirt and must be cleaned by blowing out (compressed air, reversible fan or maintenance) rather than washing.
+- Strengthened the cooling penalty of a clogged radiator above 50% clogging (up to 50% cooling loss at 100% by default, mild below 50%).
 - Hitch grease lasts longer when driving with a lowered implement or running the PTO.
 - Parked equipment loses grease by the in-game calendar: 4 percentage points per month under cover and 12 outdoors. Rain speeds up loss at exposed points according to the grease's water resistance. The grease tips explain storage and servicing.
+- Disengaged assemblies such as the three-point hitch, PTO, and work units no longer take factor wear or stress (including low grease) while idle, and trailed implements no longer activate three-point hitch wear.
+- Fixed a Lua error when syncing stored or held items while joining a dedicated server.
+- Added the Inventory tab in the ADS menu with tables for tools & equipment, consumables and spare parts, minimap preview, free teleportation for lost ground tools and discounted remote selling.
+- With empty hands, click world markers to pick up loose items or take one canister, filter, battery or grease cartridge from its container.
+- Vehicle summaries show pump type, flow, relief pressure and lift capacities, with dashes for vehicles without hydraulics.
 
 Changelog 0.12.1.6:
 - Fixed a Lua error when joining a dedicated server with items stored in toolboxes.
@@ -257,11 +266,20 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.12.2.0:
+- Used Equipment Yards legt beim An- und Weiterverkauf von Spielerfahrzeugen den ADS-Schätzwert zugrunde. Neu erzeugte Fahrzeuge kosten gelegentlich 5–20 % weniger oder mehr.
+- Das Reparaturmenü des Schlagschraubers zeigt Ersatzteilpreise nach Qualität, bestätigt die Auswahl unter dem Radialmenü und hebt die Schaltfläche „Ersatzteile“ für die Bestellung hervor.
+- Die vereinfachte Bedienung fügt der Inspektion vor Arbeitsbeginn Schaltflächen zum Ablassen von Flüssigkeiten und zum Ausbau aller vorhandenen Filter und der Batterie hinzu. Die Hinweise in der Inspektion und Werkstatt erklären, welche Werkzeuge zum Ablassen oder Ausbauen nötig sind. Die Stunden seit dem Wechsel bleiben in beiden Modi ausgerichtet und bearbeitbar.
 - Die Verschmutzung von Kühler, Lufteinlass und Luftfilter wurde auf drei Umgebungsquellen umgestellt: Staub, Ernte-/Grasreste und Schlamm – abhängig von Untergrund, Fahrgeschwindigkeit, aktiven Arbeitsgeräten, Erntegut und Wetter (Bodenfeuchte, Regen, Trockenheit und Hitze).
 - Jede Komponente reagiert unterschiedlich auf Quellen und Luftstrom: der Kühler auf Erntereste, Staub und Schlamm je nach Lüfterdrehzahl und Fahrtwind; der Lufteinlass vor allem auf Erntereste und Staub über Motorluftstrom und Fahrtwind; der Luftfilter vorwiegend auf Feinstaub je nach Motordrehzahl und Last.
 - Die Verschmutzung von Kühler und Lufteinlass ist nicht mehr an den äußeren Fahrzeugschmutz gekoppelt und wird nur durch Ausblasen (Druckluft, Umkehrlüfter oder Wartung) statt durch Waschen gereinigt.
+- Die Kühlleistungseinbuße durch einen verschmutzten Kühler wurde ab 50 % Verschmutzung verstärkt (standardmäßig bis zu 50 % Verlust bei 100 %, unter 50 % moderat).
 - Das Schmierfett am Dreipunkt-Kraftheber hält bei der Fahrt mit abgesenktem Gerät oder bei laufender Zapfwelle länger.
 - Bei abgestellten Maschinen richtet sich der Schmierfettverlust nach dem Spielkalender: 4 Prozentpunkte pro Monat unter Dach und 12 im Freien. Regen erhöht den Verlust an offenen Schmierstellen je nach Wasserbeständigkeit des Fetts. Die Hinweise zur Schmierung erklären Lagerung und Wartung.
+- Nicht genutzte Baugruppen wie Dreipunkt-Kraftheber, Zapfwelle und Arbeitsaggregate erhalten im Ruhezustand keinen Faktorverschleiß oder Stress mehr (einschließlich Fettmangel), und gezogene Anhänger aktivieren den Dreipunkt-Kraftheber nicht mehr.
+- Ein Lua-Fehler beim Synchronisieren verstauter oder gehaltener Gegenstände beim Beitritt zu einem Dedicated Server wurde behoben.
+- Neuer Tab „Inventar“ im ADS-Menü mit Tabellen für Werkzeuge und Ausrüstung, Verbrauchsmaterialien und Ersatzteile, Minikarten-Vorschau, kostenloser Teleportation verlorener Bodenwerkzeuge und rabattiertem Fernverkauf.
+- Mit freien Händen lassen sich lose Gegenstände sowie einzelne Kanister, Filter, Batterien und Fettkartuschen per Klick auf ihre Markierung aufnehmen.
+- Die Fahrzeugübersicht zeigt Pumpentyp, Fördermenge, Begrenzungsdruck und Hubkräfte. Bei Fahrzeugen ohne Hydraulik stehen dort Striche.
 
 Changelog 0.12.1.6:
 - Ein Lua-Fehler beim Beitritt zu einem Dedicated Server mit Gegenständen in Werkzeugkästen wurde behoben.
@@ -494,11 +512,20 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.12.2.0:
+- Used Equipment Yards utilise l’estimation ADS pour racheter et revendre les véhicules des joueurs. Les véhicules générés coûtent parfois 5 à 20 % de moins ou de plus que leur estimation.
+- Le menu de réparation de la clé à chocs affiche les prix par qualité, confirme la sélection sous le menu et met en évidence le bouton « Pièces » pour passer commande.
+- La vidange et la dépose simplifiées ajoutent à l’inspection des boutons pour vidanger les fluides et déposer tous les filtres présents ainsi que la batterie. Les infobulles de l’inspection et de l’atelier expliquent quels outils utiliser pour la vidange ou la dépose. Les heures depuis le remplacement sont alignées et restent modifiables dans les deux modes.
 - Refonte de l’encrassement du radiateur, de l’admission d’air et du filtre à air autour de trois sources environnementales : poussière, débris de récolte/d’herbe et boue, selon la surface sous les roues, la vitesse, les outils actifs, la culture récoltée et la météo (humidité du sol, pluie, sécheresse et chaleur).
 - Chaque composant réagit selon ses propres poids et flux d’air : le radiateur aux débris, à la poussière et à la boue selon la vitesse du ventilateur et le flux d’air dynamique ; l’admission d’air surtout aux débris et à la poussière via le débit d’air moteur et le flux dynamique ; le filtre à air principalement à la poussière fine selon le régime et la charge du moteur.
 - L’encrassement du radiateur et de l’admission d’air n’est plus lié à la salissure extérieure du véhicule et se nettoie uniquement par soufflage (air comprimé, ventilateur réversible ou entretien) plutôt qu’au lavage.
+- Renforcement de la perte de refroidissement d’un radiateur encrassé au-delà de 50 % (jusqu’à 50 % de perte à 100 % par défaut, modérée en dessous de 50 %).
 - La graisse du relevage dure plus longtemps en déplacement avec un outil abaissé ou lorsque la prise de force tourne.
 - À l’arrêt, la graisse se dégrade selon le calendrier du jeu : 4 points de pourcentage par mois à l’abri et 12 dehors. La pluie accélère la perte aux points exposés selon la résistance à l’eau de la graisse. Les conseils de graissage expliquent le remisage et l’entretien.
+- Les ensembles non utilisés tels que le relevage trois points, la prise de force et les organes de travail ne subissent plus d’usure ni de stress liés aux facteurs (y compris le manque de graisse) au repos, et les outils traînés n’activent plus le relevage trois points.
+- Correction d’une erreur Lua lors de la synchronisation des objets rangés ou tenus à la connexion à un serveur dédié.
+- Nouvel onglet « Inventaire » dans le menu ADS regroupant outils et équipements, consommables et pièces de rechange, avec aperçu sur minicarte, téléportation gratuite des outils posés au sol et vente à distance avec décote.
+- Les mains libres, cliquez sur les repères pour ramasser des objets ou prendre un bidon, un filtre, une batterie ou une cartouche de graisse dans son emballage.
+- Les fiches des véhicules affichent le type de pompe, le débit, la pression limite et les capacités de levage. Des tirets signalent l’absence d’hydraulique.
 
 Changelog 0.12.1.6:
 - Correction d’une erreur Lua à la connexion à un serveur dédié quand des objets sont rangés dans des caisses à outils.

@@ -147,6 +147,7 @@ ADS_Consumables = {
     end
 }
 dofile("scripts/ADS_Config.lua")
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
 ADS_Components = {
     APPLICABILITY = {CVT_TRANSMISSION = "cvtTransmission", FINITE_HARVEST_HOPPER = "finiteHarvestHopper",
         DIRECT_HARVEST_CONVEYOR = "directHarvestConveyor"},
@@ -314,7 +315,7 @@ local function bind(key, hydraulics, supported)
     local isFinding = key == "findingsNone" or key == "findingsSuspicious"
     if isFinding then row = buildFindings(key == "findingsSuspicious" and {"observed symptom"} or {})[1] end
     if isExternal then row.consumableKey, row.target = nil, key end
-    local isPart = not isExternal and not isGrease and not isFinding and key ~= "motorOil" and key ~= "transmissionHydraulicOil" and key ~= "coolant"
+    local isPart = not isExternal and not isGrease and not isFinding and key ~= "motorOil" and key ~= "transmissionHydraulicOil" and key ~= "hydraulicOil" and key ~= "coolant"
     dialog.technicalFluidsList:setVisible(not isPart and not isExternal and not isGrease and not isFinding)
     dialog.filtersList:setVisible(isPart)
     dialog.coolingAndAirList:setVisible(isExternal)
@@ -890,6 +891,76 @@ local filterCell = {getAttribute = function() return nil end}
 dialog:populateCellForItemInSection(dialog.filtersList, 1, 1, filterCell)
 check(filterCell.adsFluidTooltipRow == dialog.filtersData[1], "filter rows bind their own tooltip data")
 
+-- Rebinding a visible cell in either mode updates actions and the space they use.
+do
+    local columns = {}
+    for _, name in ipairs({"inspectionCondition", "inspectionReplacement", "inspectionReplacementText",
+        "inspectionLevelContainer", "inspectionCapacity", "inspectionCapacityText", "inspectionHoursAction"}) do
+        columns[name] = element(0, 0.03)
+    end
+    local serviceCell = {size = {1350 / 1920, 37 / 1080}, getAttribute = function(_, name) return columns[name] end}
+    columns.inspectionDrainAction = element(1240 / 1920, 92 / 1920)
+    columns.inspectionLevelContainer:setSize(420 / 1920, nil)
+    columns.inspectionCapacity:setSize(110 / 1920, nil)
+    local function checkVolumeCentered(rightEdge)
+        local level, volume = columns.inspectionLevelContainer, columns.inspectionCapacity
+        local leftGap = volume.position[1] - level.position[1] - level.size[1]
+        local rightGap = rightEdge - volume.position[1] - volume.size[1]
+        check(leftGap > 0 and math.abs(leftGap - rightGap) < 1e-6, "volume is centered past the level bar")
+        check(columns.inspectionCapacityText.position[1] == volume.position[1], "volume label stays inside its pill")
+    end
+    local fluidRow = {consumableKey = "motorOil", supported = true, showBar = true}
+    dialog.technicalFluidsData = {fluidRow}
+    local function bindFluid()
+        dialog:populateCellForItemInSection(dialog.technicalFluidsList, 1, 1, serviceCell)
+    end
+    bindFluid()
+    local capacityX = columns.inspectionCapacity.position[1]
+    local fluidHoursX = columns.inspectionReplacement.position[1]
+    checkVolumeCentered(columns.inspectionDrainAction.position[1])
+    check(columns.inspectionDrainAction.visible and columns.inspectionHoursAction.visible, "enabled fluid actions")
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
+    bindFluid()
+    check(not columns.inspectionDrainAction.visible and columns.inspectionHoursAction.visible, "manual mode keeps the pencil")
+    checkVolumeCentered(serviceCell.size[1])
+    local manualFluidHoursX = columns.inspectionReplacement.position[1]
+    local manualPencilX = columns.inspectionHoursAction.position[1]
+    local opened
+    ADS_ReplacementHoursDialog = {show = function(vehicle, key) opened = {vehicle, key} end}
+    dialog:onClickReplacementHours(columns.inspectionHoursAction)
+    check(opened and opened[1] == dialog.vehicle and opened[2] == fluidRow.consumableKey,
+        "the pencil opens replacement hours in manual mode")
+    ADS_ReplacementHoursDialog = nil
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
+    fluidRow.supported = false
+    bindFluid()
+    check(columns.inspectionCapacity.position[1] == capacityX and not columns.inspectionDrainAction.visible,
+        "restored layout keeps the button hidden for an unsupported fluid")
+
+    columns.inspectionDrainAction = nil
+    columns.inspectionRemoveAction = element(0, 0.04)
+    local filterRow = {consumableKey = "fuelFilter", supported = true, installed = true}
+    dialog.filtersData = {filterRow}
+    local function bindFilter()
+        dialog:populateCellForItemInSection(dialog.filtersList, 1, 1, serviceCell)
+    end
+    bindFilter()
+    check(columns.inspectionReplacement.position[1] == fluidHoursX, "simplified mode aligns replacement hours")
+    check(columns.inspectionRemoveAction.visible and columns.inspectionRemoveAction.adsConsumableKey == "fuelFilter",
+        "an installed fuel filter can be removed from the menu")
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
+    bindFilter()
+    check(not columns.inspectionRemoveAction.visible and columns.inspectionHoursAction.visible, "manual filter row keeps the pencil")
+    check(columns.inspectionReplacement.position[1] == manualFluidHoursX
+        and columns.inspectionHoursAction.position[1] == manualPencilX, "manual mode aligns replacement hours and pencils")
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
+    filterRow.installed = false
+    bindFilter()
+    check(columns.inspectionReplacement.position[1] == fluidHoursX
+        and not columns.inspectionRemoveAction.visible and not columns.inspectionHoursAction.visible,
+        "rebinding an empty slot restores columns and hides its actions")
+end
+
 -- Workshop Maintenance uses the same content and renderer with its own field names.
 dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
 local inspection = dialog
@@ -958,6 +1029,76 @@ local function bindWorkshop(key, hydraulics, expanded, page)
     workshop:populateCellForItemInSection(list, 1, 1, cell)
     return row
 end
+
+-- Both menus show service instructions on the name and icon, using the
+-- vehicle's drain equipment and the current shortcut setting.
+do
+    local getText = g_i18n.getText
+    local helpText = {
+        ads_consumable_help_drain_plug = "Use the ratchet on %s.",
+        ads_consumable_help_drain_hose = "Use %s at %s.",
+        ads_consumable_help_drain_unavailable = "No manual drain point.",
+        ads_consumable_help_drain_shortcut = "In the report use %s.",
+        ads_consumable_help_remove_pliers = "Use filter pliers at %s and choose %s.",
+        ads_consumable_help_remove_hand = "Open %s and pick the point for %s.",
+        ads_consumable_help_remove_safety = "Turn off the ignition.",
+        ads_consumable_help_remove_shortcut = "In the report use %s with empty hands.",
+        ads_inspection_action_drain = "Drain",
+        ads_inspection_action_remove = "Remove",
+        ads_drain_hoses = "Drain hoses",
+        ads_field_filter_remove = "Unscrew filter",
+        ads_service_points_dismantle_parts = "Remove air filter and battery"
+    }
+    g_i18n.getText = function(self, key) return helpText[key] or getText(self, key) end
+    ADS_ServicePoints = {getDrainOffset = function(vehicle, key)
+        return vehicle.drainUnavailable ~= key and {0, 0, 0} or nil
+    end}
+    ADS_DrainHose = {hasHose = function(vehicle, key) return vehicle.hoseFluid == key end}
+
+    dialog, g_gui.currentListener.target = inspection, inspection
+    for _, key in ipairs({"motorOil", "transmissionHydraulicOil", "hydraulicOil", "coolant"}) do
+        bind(key, true, true)
+        ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
+        local text = hover("inspectionTitle")
+        check(text:find("Use the ratchet on " .. key, 1, true) and not text:find("In the report use Drain", 1, true),
+            "physical plug instructions name the fluid and omit the disabled shortcut")
+        inspection.vehicle.hoseFluid = key
+        ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
+        text = hover("inspectionIcon")
+        check(text:find("Use Drain hoses at " .. key, 1, true) and text:find("In the report use Drain", 1, true)
+            and not text:find("ratchet", 1, true), "a hose replaces the plug instructions for that fluid")
+        inspection.vehicle.hoseFluid = nil
+    end
+    inspection.vehicle.drainUnavailable = "motorOil"
+    bind("motorOil", true, true)
+    check(hover("inspectionTitle"):find("No manual drain point", 1, true), "a missing point gets its own explanation")
+    inspection.vehicle.drainUnavailable = nil
+    bind("coolant", true, false)
+    check(not hover("inspectionTitle"):find("Use the ratchet", 1, true), "unsupported fluids get no service steps")
+
+    dialog, g_gui.currentListener.target = workshop, workshop
+    workshop.vehicle.hoseFluid = "hydraulicOil"
+    bindWorkshop("hydraulicOil", true, false)
+    check(hover("partName"):find("Use Drain hoses at hydraulicOil", 1, true), "workshop resolves hose instructions too")
+    workshop.vehicle.hoseFluid = nil
+    for _, key in ipairs({"fuelFilter", "oilFilter", "transmissionHydraulicOilFilter", "hydraulicOilFilter"}) do
+        bindWorkshop(key, true, false)
+        local text = hover("partName")
+        check(text:find("Use filter pliers at " .. key, 1, true) and text:find("Unscrew filter", 1, true),
+            "each internal filter uses the pliers instructions")
+    end
+    for _, key in ipairs({"airFilter", "battery"}) do
+        bindWorkshop(key, true, false)
+        local text = hover("partIcon")
+        check(text:find("Remove air filter and battery", 1, true) and text:find("point for " .. key, 1, true)
+            and text:find("In the report use Remove with empty hands", 1, true),
+            "air filter and battery explain the hand removal and the shortcut")
+    end
+
+    ADS_ServicePoints, ADS_DrainHose = nil, nil
+    g_i18n.getText = getText
+end
+
 for _, definition in ipairs({
     {"motorOil", true, "motorOil"}, {"transmissionHydraulicOil", true, "hydraulicOil"},
     {"transmissionHydraulicOil", false, "transmissionOil"}, {"coolant", true, "coolant"},

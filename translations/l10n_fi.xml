@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="Poistetaanko %s ADS:stä? ADS lakkaa simuloimasta sen kulumista ja kuntoa. Voit lisätä sen takaisin kohdassa Muut ajoneuvot."/>
         <text name="ads_ingame_menu_empty_active" text="Ei ADS-ajoneuvoja saatavilla"/>
         <text name="ads_ingame_menu_empty_service" text="Yhtään ajoneuvoa ei ole tällä hetkellä huollossa"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Oletusasetukset"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Nestetahrojen häviäminen"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Kuinka nopeasti öljy- ja jäähdytysnestetahrat katoavat maasta. Normaali kesto riippuu alustasta ja kulkee pelin ajassa: betonilla ja asfaltilla öljy säilyy päiviä, soralla ja nurmella tunteja, muokattu pelto imee sen tunnissa. Jäähdytysneste kuivuu nopeammin. Viimeinen vaihtoehto poistaa tahrat noin 10 sekunnissa. Painepesuri poistaa tahran noin kuudessa sekunnissa."/>
         <text name="ads_puddleFadeSpeed_instant" text="Lähes heti"/>
-        <text name="ads_manualDrain_label" text="Nesteiden tyhjennys käsin"/>
-        <text name="ads_manualDrain_tooltip" text="Tyhjennä nesteet tulppien kautta ja käytä ostetut tynnyrit uudelleen luovutuksen jälkeen. Kun asetus on pois, tyhjennys onnistuu valikosta ja jälleenmyyjä vie ostetut tynnyrit."/>
+        <text name="ads_simplifiedService_label" text="Yksinkertaistettu tyhjennys ja irrotus"/>
+        <text name="ads_simplifiedService_tooltip" text="Näyttää tyhjennys- ja irrotuspainikkeet vuoroa edeltävässä tarkastuksessa nesteille, suodattimille ja akulle. Käsikäyttötilassa ostetut tynnyrit voi käyttää uudelleen luovutuksen jälkeen."/>
         <text name="ads_instantEvacuation_label" text="Välitön hinaus"/>
         <text name="ads_instantEvacuation_tooltip" text="Toimittaa ajoneuvot heti. Kun asetus on pois käytöstä, hinaus kestää yhden pelitunnin ja sen voi perua ennen lähtöä."/>
         <text name="ads_smokeSettings_title" text="Savuasetukset"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="Ei"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Nostokyky"/>
         <text name="ads_summary_tip_value" text="Vasemmalla: arvioitu nykyinen myyntiarvo. Oikealla: uuden ajoneuvon hinta samalla kokoonpanolla.&#10;Arvio huomioi osien ja kulutustarvikkeiden kunnon, viat ja maalipinnan. Huolto ja korjaukset voivat nostaa arvoa, mutta eivät yksin palauta ajoneuvoa uuden veroiseksi."/>
         <text name="ads_summary_tip_age" text="Ajoneuvon ikä pelikuukausina. Kasvaa pelikalenterin mukana, vaikka ajoneuvoa ei käytettäisi.&#10;Korjaukset, huolto ja osien vaihto eivät nollaa ikää."/>
         <text name="ads_summary_tip_hours" text="Ajoneuvon kaikki käyttötunnit koko käyttöajalta. Kasvavat moottorin käydessä.&#10;Korjaukset ja huolto eivät nollaa lukemaa. Kulutustarvikkeiden vaihdon jälkeisiä tunteja seurataan erikseen."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="Lika ei vielä rajoita ilmansaantia. Irrottamista ja puhaltamista suositellaan."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="Runsas lika heikentää ilmansaantia. Puhalla suodatin; vaihda se, jos kunto ei parane."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Suodatin on irrotettu. Käyttö ilman sitä nopeuttaa öljyn likaantumista ja moottorin karstoittumista."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Kunnon arviointi edellyttää suodattimen irrottamista. Tämä ilmoitus ei itsessään tarkoita vikaa. Käytä korjaamoa tai irrota suodatin itse mutterinvääntimellä."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Tarkista kunto irrottamalla suodatin suodatinpihdeillä tai tarkastuttamalla se korjaamolla. Tämä ilmoitus ei itsessään tarkoita vikaa."/>
+        <text name="ads_consumable_help_drain_title" text="Tyhjennys"/>
+        <text name="ads_consumable_help_remove_title" text="Irrotus"/>
+        <text name="ads_consumable_help_drain_plug" text="Aseta keräysastia tai tyhjennysvaunu kohteen ”%s” merkityn tyhjennyspisteen alle. Sammuta moottori. Tähtää räikällä tyhjennyspisteeseen ja paina työkalun ensisijaista painiketta. Kiristä tulppa räikällä, jos haluat keskeyttää tyhjennyksen."/>
+        <text name="ads_consumable_help_drain_hose" text="Sammuta moottori. Valitse ajoneuvon säteittäisvalikosta ”%s” ja ota letku kohdasta ”%s”. Suuntaa letku jäteastiaan, keräysastiaan tai tyhjennysvaunuun. Työkalun ensisijainen painike avaa ja sulkee letkun. Palauta letku lopuksi painamalla R."/>
+        <text name="ads_consumable_help_drain_unavailable" text="Tässä ajoneuvossa ei ole tälle nesteelle käyttökelpoista käsityhjennyspistettä."/>
+        <text name="ads_consumable_help_drain_shortcut" text="Valitse vuoroa edeltävässä tarkastuksessa ”%s” ja valitse määrä."/>
+        <text name="ads_consumable_help_remove_safety" text="Sammuta moottori ja katkaise virta."/>
+        <text name="ads_consumable_help_remove_pliers" text="Ota suodatinpihdit, tähtää kohtaan ”%s” ja valitse ”%s”. Irrotettu suodatin jää viereesi."/>
+        <text name="ads_consumable_help_remove_hand" text="Vapauta kätesi. Valitse ajoneuvon säteittäisvalikosta ”%s”. Napsauta kohtaa ”%s” ja katso sitä, kunnes rengas täyttyy. Irrotettu osa tulee käsiisi."/>
+        <text name="ads_consumable_help_remove_shortcut" text="Valitse vuoroa edeltävässä tarkastuksessa ”%s” tyhjin käsin, niin saat osan käsiisi."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="Suodatin on irrotettu. Moottori ei käynnisty ennen kuin suodatin asennetaan takaisin tai vaihdetaan uuteen."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Akku on käyttökelpoinen."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Ikääntymisen merkkejä; kapasiteetti ja käynnistyskyky heikkenevät."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Jäljellä tyhjennyksen jälkeen: %s"/>
         <text name="ads_drain_nothing" text="Ei mitään tyhjennettävää."/>
         <text name="ads_drain_not_applicable" text="Tässä ajoneuvossa ei ole tällaista nestejärjestelmää."/>
-        <text name="ads_drain_manual_instructions" text="Valitse ajoneuvon säteittäisvalikosta Tyhjennysletkut ja ota nesteen letku. Suuntaa se jätetynnyriin, 65 l:n tyhjennysvaunuun tai 18 l:n astiaan. Pääpainike avaa ja sulkee letkun. Käytä räikkää nesteille, joissa on tyhjennystulppa. Palauta letku R-näppäimellä tai napsauttamalla sen ottopistettä."/>
         <text name="ads_service_point_drain_oil" text="Tyhjennä moottoriöljy"/>
         <text name="ads_drain_forecast_spill" text="Valuu maahan"/>
         <text name="ads_drain_forecast_no_room" text="Astiassa liian vähän tilaa: vapaana %s / %s"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="Itse korjaus"/>
         <text name="ads_wrench_overview" text="Yleiskatsaus"/>
         <text name="ads_wrench_choose_work" text="Valitse työ"/>
+        <text name="ads_wrench_buy_component" text="Osta osa: %s"/>
+        <text name="ads_wrench_cart_added" text="Lisätty ostoskoriin. Tee tilaus avaamalla ”%s”."/>
+        <text name="ads_wrench_cart_quality_changed" text="Laatu vaihdettu. Tee tilaus avaamalla ”%s”."/>
         <text name="ads_wrench_auto_inspect" text="Auto-tarkastus"/>
         <text name="ads_wrench_view_report" text="Näytä raportti"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tämä ohjelmisto tai asetus on jo asennettu."/>

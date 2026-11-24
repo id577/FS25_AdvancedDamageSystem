@@ -23,7 +23,10 @@
             <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[3]" text="$l10n_ads_ingame_menu_section_other" onClick="onClickOtherSection">
                 <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
             </Button>
-            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_ads_settings_title" onClick="onClickSettingsSection">
+            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_ads_ingame_menu_section_inventory" onClick="onClickInventorySection">
+                <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
+            </Button>
+            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[5]" text="$l10n_ads_settings_title" onClick="onClickSettingsSection">
                 <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
             </Button>
         </BoxLayout>
@@ -215,6 +218,160 @@
         </GuiElement>
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[4]">
+            <GuiElement profile="ads_menuTableContainer" id="inventoryTableContainer">
+                <GuiElement profile="ads_menuInvNavContainer" id="invNavContainer">
+                    <Button profile="ads_menuInvNavButton" id="invNavToolsButton" name="tools" onClick="onClickInventoryCategory" position="0px 0px">
+                        <RoundCorner profile="ads_menuInvNavButtonBorder">
+                            <RoundCorner profile="ads_menuInvNavButtonSurface"/>
+                            <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavToolsSelection" visible="false"/>
+                        </RoundCorner>
+                        <Bitmap profile="ads_menuInvNavIcon" id="invNavToolsIcon"/>
+                        <Text profile="ads_menuInvNavText" id="invNavToolsText" text="$l10n_ads_ingame_menu_inv_section_tools"/>
+                    </Button>
+                    <Button profile="ads_menuInvNavButton" id="invNavConsumablesButton" name="consumables" onClick="onClickInventoryCategory" position="0px -86px">
+                        <RoundCorner profile="ads_menuInvNavButtonBorder">
+                            <RoundCorner profile="ads_menuInvNavButtonSurface"/>
+                            <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavConsumablesSelection" visible="false"/>
+                        </RoundCorner>
+                        <Bitmap profile="ads_menuInvNavIcon" id="invNavConsumablesIcon"/>
+                        <Text profile="ads_menuInvNavText" id="invNavConsumablesText" text="$l10n_ads_ingame_menu_inv_section_consumables"/>
+                    </Button>
+                    <Button profile="ads_menuInvNavButton" id="invNavPartsButton" name="parts" onClick="onClickInventoryCategory" position="0px -172px">
+                        <RoundCorner profile="ads_menuInvNavButtonBorder">
+                            <RoundCorner profile="ads_menuInvNavButtonSurface"/>
+                            <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavPartsSelection" visible="false"/>
+                        </RoundCorner>
+                        <Bitmap profile="ads_menuInvNavIcon" id="invNavPartsIcon"/>
+                        <Text profile="ads_menuInvNavText" id="invNavPartsText" text="$l10n_ads_ingame_menu_inv_section_parts"/>
+                    </Button>
+                </GuiElement>
+
+                <GuiElement profile="ads_menuInvTableArea" id="invTableArea">
+                    <GuiElement profile="ads_menuInvSectionBox" id="invToolsSection" position="0px 0px">
+                        <GuiElement profile="ads_menuInvTableHeaderBox" id="invToolsHeader">
+                            <Text profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" text="$l10n_ads_ingame_menu_inv_header_tool"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" text="$l10n_ads_ingame_menu_inv_header_details"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" text="$l10n_ads_ingame_menu_inv_header_location"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" text="$l10n_ads_ingame_menu_header_price"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
+                            <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
+                        </GuiElement>
+                        <SmoothList profile="ads_menuInvList" id="invToolsList">
+                            <ListItem profile="ads_menuInvListItem" id="invToolsTemplate" size="1316px 37px">
+                                <RoundCorner profile="ads_menuTableRowSurface"/>
+                                <Bitmap profile="ads_menuTableRowIcon" name="itemIcon"/>
+                                <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="260px 37px" name="itemNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="317px 0px" size="200px 37px" name="itemDetailText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="769px 0px" size="285px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1060px 0px" size="120px 37px" name="itemPriceText"/>
+                                <Button profile="ads_menuRowActionButton" position="1214px 3.5px" name="teleportButton" onClick="onClickInventoryTeleport" toolTip="$l10n_ads_ingame_menu_inv_teleport">
+                                    <RoundCorner profile="ads_menuRowActionButtonBg"/>
+                                    <Bitmap profile="ads_menuRowActionIcon" name="teleportIcon"/>
+                                </Button>
+                                <Button profile="ads_menuRowActionButton" position="1252px 3.5px" name="sellButton" onClick="onClickInventorySell" toolTip="$l10n_ads_ingame_menu_inv_sell">
+                                    <RoundCorner profile="ads_menuRowActionButtonBgDanger"/>
+                                    <Bitmap profile="ads_menuRowActionIcon" name="sellIcon"/>
+                                </Button>
+                                <Bitmap profile="ads_menuInvRowDivider"/>
+                            </ListItem>
+                        </SmoothList>
+                        <ThreePartBitmap profile="ads_menuInvSliderBg" id="invToolsSliderBox" visible="false">
+                            <ThreePartBitmap profile="ads_menuDockedSliderBox">
+                                <Slider profile="ads_menuDockedSlider" id="invToolsSlider" dataElementId="invToolsList"/>
+                            </ThreePartBitmap>
+                        </ThreePartBitmap>
+                        <GuiElement profile="ads_menuInvFooterBox" id="invToolsFooter">
+                            <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
+                        </GuiElement>
+                    </GuiElement>
+
+                    <GuiElement profile="ads_menuInvSectionBox" id="invConsumablesSection" position="0px 0px" visible="false">
+                        <GuiElement profile="ads_menuInvTableHeaderBox" id="invConsumablesHeader">
+                            <Text profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" text="$l10n_ads_ingame_menu_inv_header_consumable"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" text="$l10n_ads_ingame_menu_inv_header_class"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="523px 0px" size="240px 40px" text="$l10n_ads_ingame_menu_inv_header_quantity"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" text="$l10n_ads_ingame_menu_inv_header_location"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" text="$l10n_ads_ingame_menu_header_price"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
+                            <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
+                        </GuiElement>
+                        <SmoothList profile="ads_menuInvList" id="invConsumablesList">
+                            <ListItem profile="ads_menuInvListItem" id="invConsumablesTemplate" size="1316px 37px">
+                                <RoundCorner profile="ads_menuTableRowSurface"/>
+                                <Bitmap profile="ads_menuTableRowIcon" name="itemIcon"/>
+                                <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="260px 37px" name="itemNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="317px 0px" size="200px 37px" name="itemClassText" textLayoutMode="scrolling"/>
+                                <RoundCorner profile="ads_menuTableRowChip" name="chip1" visible="false"/>
+                                <Text profile="ads_menuTableRowChipText" name="chip1Text" visible="false"/>
+                                <RoundCorner profile="ads_menuTableRowChip" name="chip2" visible="false"/>
+                                <Text profile="ads_menuTableRowChipText" name="chip2Text" visible="false"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="523px 0px" size="240px 37px" name="itemQtyText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="769px 0px" size="285px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1060px 0px" size="120px 37px" name="itemPriceText"/>
+                                <Button profile="ads_menuRowActionButton" position="1252px 3.5px" name="sellButton" onClick="onClickInventorySell" toolTip="$l10n_ads_ingame_menu_inv_sell">
+                                    <RoundCorner profile="ads_menuRowActionButtonBgDanger"/>
+                                    <Bitmap profile="ads_menuRowActionIcon" name="sellIcon"/>
+                                </Button>
+                                <Bitmap profile="ads_menuInvRowDivider"/>
+                            </ListItem>
+                        </SmoothList>
+                        <ThreePartBitmap profile="ads_menuInvSliderBg" id="invConsumablesSliderBox" visible="false">
+                            <ThreePartBitmap profile="ads_menuDockedSliderBox">
+                                <Slider profile="ads_menuDockedSlider" id="invConsumablesSlider" dataElementId="invConsumablesList"/>
+                            </ThreePartBitmap>
+                        </ThreePartBitmap>
+                        <GuiElement profile="ads_menuInvFooterBox" id="invConsumablesFooter">
+                            <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
+                        </GuiElement>
+                    </GuiElement>
+
+                    <GuiElement profile="ads_menuInvSectionBox" id="invPartsSection" position="0px 0px" visible="false">
+                        <GuiElement profile="ads_menuInvTableHeaderBox" id="invPartsHeader">
+                            <Text profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" text="$l10n_ads_ingame_menu_inv_header_part"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" text="$l10n_ads_ingame_menu_inv_header_status"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="523px 0px" size="240px 40px" text="$l10n_ads_ingame_menu_inv_header_for_vehicle"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" text="$l10n_ads_ingame_menu_inv_header_location"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" text="$l10n_ads_ingame_menu_header_price"/>
+                            <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
+                            <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
+                        </GuiElement>
+                        <SmoothList profile="ads_menuInvList" id="invPartsList">
+                            <ListItem profile="ads_menuInvListItem" id="invPartsTemplate" size="1316px 37px">
+                                <RoundCorner profile="ads_menuTableRowSurface"/>
+                                <Bitmap profile="ads_menuTableRowIcon" name="itemIcon"/>
+                                <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="260px 37px" name="itemNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="317px 0px" size="200px 37px" name="itemStatusText" textLayoutMode="scrolling"/>
+                                <RoundCorner profile="ads_menuTableRowChip" name="chip1" visible="false"/>
+                                <Text profile="ads_menuTableRowChipText" name="chip1Text" visible="false"/>
+                                <RoundCorner profile="ads_menuTableRowChip" name="chip2" visible="false"/>
+                                <Text profile="ads_menuTableRowChipText" name="chip2Text" visible="false"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="523px 0px" size="240px 37px" name="itemVehicleText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="769px 0px" size="285px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1060px 0px" size="120px 37px" name="itemPriceText"/>
+                                <Button profile="ads_menuRowActionButton" position="1252px 3.5px" name="sellButton" onClick="onClickInventorySell" toolTip="$l10n_ads_ingame_menu_inv_sell">
+                                    <RoundCorner profile="ads_menuRowActionButtonBgDanger"/>
+                                    <Bitmap profile="ads_menuRowActionIcon" name="sellIcon"/>
+                                </Button>
+                                <Bitmap profile="ads_menuInvRowDivider"/>
+                            </ListItem>
+                        </SmoothList>
+                        <ThreePartBitmap profile="ads_menuInvSliderBg" id="invPartsSliderBox" visible="false">
+                            <ThreePartBitmap profile="ads_menuDockedSliderBox">
+                                <Slider profile="ads_menuDockedSlider" id="invPartsSlider" dataElementId="invPartsList"/>
+                            </ThreePartBitmap>
+                        </ThreePartBitmap>
+                        <GuiElement profile="ads_menuInvFooterBox" id="invPartsFooter">
+                            <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
+                        </GuiElement>
+                    </GuiElement>
+
+                    <Text profile="ads_textHeaderGrey" id="inventoryEmptyTableText" text="$l10n_ads_ingame_menu_inv_empty_tools" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
+                </GuiElement>
+                <Text profile="ads_textHeaderGrey" id="inventoryEmptyAllText" text="$l10n_ads_ingame_menu_inv_empty_all" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
+            </GuiElement>
+        </GuiElement>
+
+        <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[5]">
             <GuiElement profile="ads_menuSettingsContainer" id="settingsPage">
                 <ScrollingLayout profile="ads_menuSettingsLayout" id="settingsLayout">
                     <Text profile="fs25_settingsSectionHeader" name="sectionHeader" id="subTitlePrefab"/>

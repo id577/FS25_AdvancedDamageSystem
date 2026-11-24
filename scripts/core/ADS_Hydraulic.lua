@@ -225,8 +225,8 @@ function M.resolveSharedCircuit(vehicle, family)
     return resolve(vehicle, "sharedTransmissionCircuit", M.getSharedCircuitEstimate(family))
 end
 
-local function hasWorkHydraulics(vehicle)
-    return AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
+function M.hasWorkHydraulics(vehicle)
+    return vehicle ~= nil and AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
         and ADS_Components.hasComponent(vehicle, "mainHydraulicPump")
 end
 
@@ -242,7 +242,7 @@ function M.hasSeparateCircuit(vehicle)
         return false
     end
     local shared = M.resolveSharedCircuit(vehicle, family)
-    vehicle.adsSeparateHydraulicCircuit = shared ~= true and hasWorkHydraulics(vehicle)
+    vehicle.adsSeparateHydraulicCircuit = shared ~= true and M.hasWorkHydraulics(vehicle)
     return vehicle.adsSeparateHydraulicCircuit
 end
 
@@ -1541,8 +1541,7 @@ end
 function M.isAvailable(vehicle)
     return ADS_Config.HYDRAULICS.SIMULATION.ENABLED == true
         and vehicle ~= nil and vehicle.isServer == true
-        and AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
-        and ADS_Components.hasComponent(vehicle, "mainHydraulicPump")
+        and M.hasWorkHydraulics(vehicle)
 end
 
 local function getCache(spec)

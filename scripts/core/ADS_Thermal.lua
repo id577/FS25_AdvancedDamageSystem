@@ -146,6 +146,29 @@ local function getThermostatOpeningLimits(vehicle)
     )
 end
 
+-- Radiator clogging cooling multiplier (1.0 when clean, 1 - dirtInfluence at 100%).
+-- Mild up to DIRT_KNEE_THRESHOLD (50%), steep above it.
+local function getRadiatorDirtFactor(dirt, dirtInfluence)
+    local safeDirt = math.clamp(tonumber(dirt) or 0, 0, 1)
+    local maxLoss = math.clamp(tonumber(dirtInfluence) or 0, 0, 1)
+    if safeDirt <= 0 or maxLoss <= 0 then
+        return 1.0
+    end
+    local thermalConfig = ADS_Config.THERMAL or {}
+    local knee = math.clamp(tonumber(thermalConfig.DIRT_KNEE_THRESHOLD) or 0.50, 0.01, 0.99)
+    local kneeShare = math.clamp(tonumber(thermalConfig.DIRT_KNEE_SHARE) or 0.10, 0, 1)
+    local highExp = math.max(tonumber(thermalConfig.DIRT_HIGH_EXPONENT) or 1.5, 0.1)
+    local normalizedLoss
+    if safeDirt <= knee then
+        local t = safeDirt / knee
+        normalizedLoss = kneeShare * (t * t)
+    else
+        local t = (safeDirt - knee) / (1 - knee)
+        normalizedLoss = kneeShare + (1 - kneeShare) * (t ^ highExp)
+    end
+    return math.clamp(1 - maxLoss * normalizedLoss, 0, 1)
+end
+
 local function getEngineRadiatorCoolingCoefficient(
     engineConfig,
     dirtInfluence,
@@ -155,7 +178,7 @@ local function getEngineRadiatorCoolingCoefficient(
     fanDriveModifier
 )
     local availableCooling = (engineConfig.RADIATOR_MAX_COOLING * coolantPumpScale)
-        * (1 - dirtInfluence * (dirt ^ 3))
+        * getRadiatorDirtFactor(dirt, dirtInfluence)
         * fanDriveModifier
     return math.max(
         availableCooling * thermostatState,
@@ -1628,7 +1651,7 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
         dbg.ramAirFlow = ramAirFlow
         dbg.airflow = airflow
         dbg.radiatorAirflowFactor = radiatorAirflowFactor
-        dbg.radiatorDirtFactor = 1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3)
+        dbg.radiatorDirtFactor = getRadiatorDirtFactor(dirt, thermalConfig.MAX_DIRT_INFLUENCE)
     end
 
     local coolantPumpScale = getEffectScale(vehicle, nil)
@@ -2112,7 +2135,7 @@ local function getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMoto
     local minimumCoolerFlow = sanitizeNumber(C.OIL_COOLER_MIN_FLOW, 0, 0, 1)
     local effectiveCoolerFlow = minimumCoolerFlow + (1 - minimumCoolerFlow) * oilCoolerFlow
     local dirtRadiatorMaxCooling = C.RADIATOR_MAX_COOLING
-        * (1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3))
+        * getRadiatorDirtFactor(dirt, thermalConfig.MAX_DIRT_INFLUENCE)
     local radiatorCooling = dirtRadiatorMaxCooling
         * effectiveCoolerFlow
         * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
@@ -2434,7 +2457,7 @@ function M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, mot
         local minimumFlow = sanitizeNumber(C.OIL_COOLER_MIN_FLOW, 0, 0, 1)
         local effectiveFlow = minimumFlow + (1 - minimumFlow) * sanitizeNumber(spec.hydraulicOilCoolerFlow, 0, 0, 1)
         airflowFactor = getRadiatorAirflow(vehicle, spec)
-        dirtFactor = 1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3)
+        dirtFactor = getRadiatorDirtFactor(dirt, thermalConfig.MAX_DIRT_INFLUENCE)
         coolerCooling = sanitizeNumber(C.RADIATOR_MAX_COOLING, 0.005, 0) * coolerScale
             * dirtFactor * airflowFactor * effectiveFlow * deltaFactor
         cooling = coolerCooling + convectionCooling

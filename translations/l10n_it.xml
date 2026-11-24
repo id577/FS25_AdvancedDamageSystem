@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="Escludere %s da ADS? ADS smetterà di simularne usura e condizioni. Puoi includerlo di nuovo in Altri veicoli."/>
         <text name="ads_ingame_menu_empty_active" text="Nessun veicolo ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Nessun veicolo in manutenzione"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Impostazioni Predefinite"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Scomparsa delle macchie di fluidi"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Velocità con cui scompaiono le macchie di olio e liquido di raffreddamento a terra. La durata normale dipende dalla superficie e scorre in tempo di gioco: su cemento e asfalto l'olio resta per giorni, su ghiaia ed erba per ore, un campo lavorato lo assorbe in un'ora. Il refrigerante si asciuga prima. L'ultima opzione elimina le macchie in circa 10 secondi. Un’idropulitrice rimuove una macchia in circa sei secondi."/>
         <text name="ads_puddleFadeSpeed_instant" text="Quasi istantaneo"/>
-        <text name="ads_manualDrain_label" text="Scarico manuale dei fluidi"/>
-        <text name="ads_manualDrain_tooltip" text="Scarica dai tappi e riutilizza i fusti acquistati dopo la consegna. Se disattivato, lo scarico è disponibile nel menu e il concessionario ritira i fusti acquistati."/>
+        <text name="ads_simplifiedService_label" text="Scarico e smontaggio semplificati"/>
+        <text name="ads_simplifiedService_tooltip" text="Mostra nell’ispezione pre-turno i pulsanti per scaricare i fluidi e rimuovere filtri o batteria. In modalità manuale i fusti acquistati possono essere riutilizzati dopo la consegna."/>
         <text name="ads_instantEvacuation_label" text="Recupero immediato"/>
         <text name="ads_instantEvacuation_tooltip" text="Consegna subito i veicoli. Se disattivato, i nuovi recuperi richiedono un’ora di gioco e si possono annullare prima della partenza."/>
         <text name="ads_smokeSettings_title" text="Impostazioni fumo"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="No"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Capacità di sollevamento"/>
         <text name="ads_summary_tip_value" text="A sinistra: il valore di vendita attuale stimato. A destra: il prezzo del veicolo nuovo nella stessa configurazione.&#10;La stima considera lo stato di componenti e consumabili, guasti e vernice. Manutenzione e riparazioni possono aumentare il valore, ma da sole non riportano il veicolo a condizioni pari al nuovo."/>
         <text name="ads_summary_tip_age" text="Età del veicolo in mesi di gioco. Aumenta con il calendario anche quando il veicolo non viene usato.&#10;Riparazioni, manutenzione e sostituzione dei componenti non azzerano l’età."/>
         <text name="ads_summary_tip_hours" text="Ore totali di funzionamento durante la vita del veicolo. Aumentano con il motore acceso.&#10;Riparazioni e manutenzione non azzerano questa lettura. Le ore dalla sostituzione dei singoli consumabili sono registrate separatamente."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="Lo sporco non limita ancora l’aria. Si consiglia di smontarlo e soffiarlo."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="Lo sporco intenso ostacola l’aria. Soffia il filtro; sostituiscilo se lo stato non migliora."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Il filtro è smontato. Lavorare senza accelera la contaminazione dell’olio e i depositi nel motore."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Per valutarne lo stato occorre smontare il filtro. Questo messaggio da solo non indica un guasto. Rivolgiti a un’officina oppure smontalo con una chiave a impulsi."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Per valutarne lo stato, rimuovi il filtro con una pinza per filtri o fallo controllare in officina. Questo messaggio da solo non indica un guasto."/>
+        <text name="ads_consumable_help_drain_title" text="Scarico"/>
+        <text name="ads_consumable_help_remove_title" text="Smontaggio"/>
+        <text name="ads_consumable_help_drain_plug" text="Metti una vaschetta o un carrello di raccolta sotto il punto di scarico indicato per «%s». Spegni il motore. Punta il cricchetto verso il punto di scarico e premi il pulsante principale dell’attrezzo. Stringi di nuovo il tappo con il cricchetto per interrompere lo scarico prima del termine."/>
+        <text name="ads_consumable_help_drain_hose" text="Spegni il motore. Seleziona «%s» nel menu radiale del veicolo e prendi il tubo al punto «%s». Dirigilo in un fusto per fluidi esausti, in una vaschetta o in un carrello di raccolta. Il pulsante principale dell’attrezzo apre e chiude il tubo. Premi R per riporlo quando hai finito."/>
+        <text name="ads_consumable_help_drain_unavailable" text="Questo veicolo non dispone di un punto di scarico manuale accessibile per questo fluido."/>
+        <text name="ads_consumable_help_drain_shortcut" text="Nell’ispezione pre-turno, premi «%s» e scegli il volume."/>
+        <text name="ads_consumable_help_remove_safety" text="Spegni il motore e disinserisci l’accensione."/>
+        <text name="ads_consumable_help_remove_pliers" text="Prendi la pinza per filtri, punta verso il punto «%s» e seleziona «%s». Il filtro rimosso resterà accanto a te."/>
+        <text name="ads_consumable_help_remove_hand" text="Libera le mani. Seleziona «%s» nel menu radiale del veicolo. Clicca sul punto «%s» e continua a guardarlo finché l’anello si riempie. Il pezzo smontato finirà nelle tue mani."/>
+        <text name="ads_consumable_help_remove_shortcut" text="Nell’ispezione pre-turno, premi «%s» a mani libere per prendere il pezzo."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="Il filtro è stato smontato. Il motore non si avvierà finché il filtro non verrà rimontato o sostituito con uno nuovo."/>
         <text name="ads_inspection_tip_battery_serviceable" text="La batteria è utilizzabile."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Segni di invecchiamento; capacità disponibile e prestazioni di avviamento diminuiscono."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Rimanente dopo lo svuotamento: %s"/>
         <text name="ads_drain_nothing" text="Non c&apos;è nulla da svuotare."/>
         <text name="ads_drain_not_applicable" text="Questo veicolo non ha un tale impianto di fluidi."/>
-        <text name="ads_drain_manual_instructions" text="Seleziona Tubi di scarico nel menu radiale del veicolo e prendi il tubo del fluido. Dirigilo in un fusto per rifiuti, nel carrello da 65 l o nella vaschetta da 18 l. Il pulsante principale apre e chiude il tubo. Usa il cricchetto per i fluidi con tappo di scarico. Riponi il tubo con R o facendo clic sul punto da cui lo hai preso."/>
         <text name="ads_service_point_drain_oil" text="Scarica l’olio motore"/>
         <text name="ads_drain_forecast_spill" text="Si verserà a terra"/>
         <text name="ads_drain_forecast_no_room" text="Spazio insufficiente nel recipiente: %s liberi su %s"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="Fai da te"/>
         <text name="ads_wrench_overview" text="Panoramica"/>
         <text name="ads_wrench_choose_work" text="Scegli intervento"/>
+        <text name="ads_wrench_buy_component" text="Acquista %s"/>
+        <text name="ads_wrench_cart_added" text="Aggiunto al carrello. Apri «%s» per ordinare."/>
+        <text name="ads_wrench_cart_quality_changed" text="Qualità modificata. Apri «%s» per ordinare."/>
         <text name="ads_wrench_auto_inspect" text="Auto-ispezione"/>
         <text name="ads_wrench_view_report" text="Vedi rapporto"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Questo firmware o questa impostazione è già installata."/>

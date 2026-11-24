@@ -1117,7 +1117,7 @@ function M:onUpdate(dt)
             spec.vehicle = vehicle
             spec.pendingVehicleId = nil
             if not spec.isReleased then
-                ADS_Canisters.applyParkLocal(vehicle, true)
+                ADS_Canisters.parkFromClientSnapshot(vehicle)
             end
             updateVisuals(self)
         else

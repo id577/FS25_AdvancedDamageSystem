@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="%s을(를) ADS에서 제외하시겠습니까? ADS가 마모와 상태를 더 이상 시뮬레이션하지 않습니다. 기타 차량에서 다시 포함할 수 있습니다."/>
         <text name="ads_ingame_menu_empty_active" text="ADS 차량이 없습니다"/>
         <text name="ads_ingame_menu_empty_service" text="현재 정비 중인 차량이 없습니다"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="기본 설정 복원"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="액체 얼룩 사라짐 속도"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="바닥의 오일 및 냉각수 얼룩이 사라지는 속도입니다. 기본 지속 시간은 표면에 따라 다르며 게임 시간 기준입니다: 콘크리트와 아스팔트에서는 오일이 며칠, 자갈과 잔디에서는 몇 시간 남고, 경작한 밭은 한 시간 안에 흡수합니다. 냉각수는 더 빨리 마릅니다. 마지막 옵션은 약 10초 만에 얼룩을 지웁니다. 고압 세척기로 얼룩을 씻어 내는 데 약 6초가 걸립니다."/>
         <text name="ads_puddleFadeSpeed_instant" text="거의 즉시"/>
-        <text name="ads_manualDrain_label" text="수동 유체 배출"/>
-        <text name="ads_manualDrain_tooltip" text="배출 플러그로 유체를 빼고 수거 후 구입한 드럼을 재사용합니다. 끄면 메뉴에서 배출할 수 있고 판매점이 구입한 드럼을 가져갑니다."/>
+        <text name="ads_simplifiedService_label" text="간편 배출 및 분리"/>
+        <text name="ads_simplifiedService_tooltip" text="작업 전 점검에 유체 배출 및 필터나 배터리 분리 버튼을 표시합니다. 수동 모드에서는 구입한 드럼을 인도 후 재사용할 수 있습니다."/>
         <text name="ads_instantEvacuation_label" text="즉시 견인"/>
         <text name="ads_instantEvacuation_tooltip" text="장비를 즉시 운송합니다. 끄면 견인에 게임 시간으로 한 시간이 걸리며 출발 전에 취소할 수 있습니다."/>
         <text name="ads_smokeSettings_title" text="연기 설정"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="아니요"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="인양 능력"/>
         <text name="ads_summary_tip_value" text="왼쪽은 현재 예상 판매 가치이며, 오른쪽은 같은 구성의 새 차량 가격입니다.&#10;현재 평가는 부품과 소모품 상태, 고장, 도장 상태를 반영합니다. 정비와 수리로 가치가 오를 수 있지만, 그것만으로 차량이 새 상태로 돌아가지는 않습니다."/>
         <text name="ads_summary_tip_age" text="게임 내 개월 단위의 차량 나이입니다. 사용하지 않아도 게임 달력에 따라 증가합니다.&#10;수리, 정비, 부품 교체는 차량 나이를 초기화하지 않습니다."/>
         <text name="ads_summary_tip_hours" text="차량의 전체 사용 기간 동안 누적된 작동 시간입니다. 엔진이 작동할 때 증가합니다.&#10;수리와 정비는 이 수치를 초기화하지 않습니다. 개별 소모품 교체 후 작동 시간은 별도로 기록됩니다."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="오염이 아직 공기 공급을 제한하지 않습니다. 탈거 후 에어 청소를 권장합니다."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="심한 오염이 공기 공급을 방해합니다. 에어로 청소하고 상태가 회복되지 않으면 교체하세요."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="필터가 탈거되었습니다. 필터 없이 작업하면 오일 오염과 엔진 퇴적물 형성이 빨라집니다."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="상태를 평가하려면 필터를 탈거해야 합니다. 이 표시만으로 고장을 뜻하지는 않습니다. 정비소를 이용하거나 임팩트 렌치로 직접 탈거하세요."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="상태를 확인하려면 필터 플라이어로 필터를 분리하거나 정비소에서 점검을 받으세요. 이 표시만으로 고장을 뜻하지는 않습니다."/>
+        <text name="ads_consumable_help_drain_title" text="배출"/>
+        <text name="ads_consumable_help_remove_title" text="분리"/>
+        <text name="ads_consumable_help_drain_plug" text="‘%s’에 표시된 배출 지점 아래에 배출 받침통이나 배출 카트를 놓으세요. 엔진을 끄세요. 래칫을 배출 지점에 조준하고 도구의 기본 버튼을 누르세요. 배출을 일찍 멈추려면 래칫으로 플러그를 다시 조이세요."/>
+        <text name="ads_consumable_help_drain_hose" text="엔진을 끄세요. 차량 원형 메뉴에서 ‘%s’을 선택하고 ‘%s’ 지점에서 호스를 집으세요. 호스를 폐액 드럼, 배출 받침통 또는 배출 카트로 향하게 하세요. 도구의 기본 버튼으로 호스를 열고 닫을 수 있습니다. 작업을 마치면 R 키로 호스를 돌려놓으세요."/>
+        <text name="ads_consumable_help_drain_unavailable" text="이 차량에는 이 유체를 수동으로 배출할 수 있는 지점이 없습니다."/>
+        <text name="ads_consumable_help_drain_shortcut" text="작업 전 점검에서 ‘%s’을 누르고 배출량을 선택하세요."/>
+        <text name="ads_consumable_help_remove_safety" text="엔진과 점화를 끄세요."/>
+        <text name="ads_consumable_help_remove_pliers" text="필터 플라이어를 들고 ‘%s’ 지점을 조준한 다음 ‘%s’을 선택하세요. 분리한 필터는 옆에 놓입니다."/>
+        <text name="ads_consumable_help_remove_hand" text="두 손을 비우세요. 차량 원형 메뉴에서 ‘%s’을 선택하세요. ‘%s’ 지점을 클릭하고 원이 찰 때까지 계속 바라보세요. 분리한 부품을 손에 들게 됩니다."/>
+        <text name="ads_consumable_help_remove_shortcut" text="작업 전 점검에서 두 손을 비운 채 ‘%s’을 누르면 부품을 손에 들 수 있습니다."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="필터가 분리되었습니다. 필터를 다시 장착하거나 새 필터로 교체할 때까지 엔진이 시동되지 않습니다."/>
         <text name="ads_inspection_tip_battery_serviceable" text="배터리를 사용할 수 있습니다."/>
         <text name="ads_inspection_tip_battery_oxidation" text="노화 징후가 있으며 용량과 시동 성능이 감소하고 있습니다."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="배출 후 잔량: %s"/>
         <text name="ads_drain_nothing" text="배출할 것이 없습니다."/>
         <text name="ads_drain_not_applicable" text="이 차량에는 그러한 유체 시스템이 없습니다."/>
-        <text name="ads_drain_manual_instructions" text="차량 원형 메뉴에서 배출 호스를 선택하고 해당 액체의 호스를 잡으세요. 폐액 드럼통, 65 l 배출 카트 또는 18 l 받침통으로 향하게 하세요. 기본 도구 버튼으로 호스를 열고 닫습니다. 배출 플러그가 있는 액체에는 래칫을 사용하세요. R 키를 누르거나 호스를 잡았던 지점을 클릭하여 돌려놓으세요."/>
         <text name="ads_service_point_drain_oil" text="엔진 오일 배출"/>
         <text name="ads_drain_forecast_spill" text="바닥에 쏟아집니다"/>
         <text name="ads_drain_forecast_no_room" text="용기 공간 부족: %s 비어 있음 / 필요 %s"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="직접 수리"/>
         <text name="ads_wrench_overview" text="개요"/>
         <text name="ads_wrench_choose_work" text="작업 선택"/>
+        <text name="ads_wrench_buy_component" text="%s 구매"/>
+        <text name="ads_wrench_cart_added" text="장바구니에 추가했습니다. 주문하려면 ‘%s’ 메뉴를 여세요."/>
+        <text name="ads_wrench_cart_quality_changed" text="품질을 변경했습니다. 주문하려면 ‘%s’ 메뉴를 여세요."/>
         <text name="ads_wrench_auto_inspect" text="자동 점검"/>
         <text name="ads_wrench_view_report" text="보고서 보기"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="이 소프트웨어 또는 설정은 이미 설치되어 있습니다."/>

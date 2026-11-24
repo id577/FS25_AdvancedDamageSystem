@@ -242,6 +242,36 @@ function M.disengagePtoConsumers(vehicle)
     return turnedOff
 end
 
+-- Mounted implements on this vehicle's own three-point hitch (implement chain
+-- snapshot): whether any of them is lowered, raised without support wheels,
+-- or being raised or lowered.
+function M.getThreePointImplementState(vehicleOrSpec)
+    local isVehicle = vehicleOrSpec ~= nil and vehicleOrSpec.spec_AdvancedDamageSystem ~= nil
+    local vehicle = isVehicle and vehicleOrSpec or nil
+    local spec = isVehicle and vehicleOrSpec.spec_AdvancedDamageSystem or vehicleOrSpec
+    if spec == nil then
+        return false, false, false
+    end
+    local implementJointType = (AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT) or 1
+    local implementParents = spec.implementParents
+    local hasLowered, hasRaised, isHitchMoving = false, false, false
+    for index, implement in ipairs(spec.implements or {}) do
+        local parent = implementParents ~= nil and implementParents[index] or nil
+        local isOwnHitch = vehicle == nil or implementParents == nil or parent == vehicle
+        if isOwnHitch and implement.isHead ~= true and implement.jointTypeId == implementJointType then
+            if implement.isMoving == true then
+                isHitchMoving = true
+            end
+            if implement.isLowered == true then
+                hasLowered = true
+            elseif (implement.supportWheelCount or 0) == 0 then
+                hasRaised = true
+            end
+        end
+    end
+    return hasLowered, hasRaised, isHitchMoving
+end
+
 -- ==========================================================
 --                      PTO POWER DEMAND
 -- ==========================================================

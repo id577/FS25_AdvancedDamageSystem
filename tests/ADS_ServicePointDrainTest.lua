@@ -130,10 +130,9 @@ InfoDialog = {show = function(text) notice = text end}
 g_i18n = {getText = function(_, text) return text end}
 dofile("gui/dialogs/ADS_DrainFluidDialog.lua")
 ADS_DrainFluidDialog.show(vehicle, key, "Oil")
-assert(notice == "ads_drain_manual_instructions", "the menu opens instructions instead of draining")
-notice = nil
+assert(notice == nil, "manual mode does not open the drain dialog or an instructions popup")
 ADS_DrainFluidDialog.onClickDrain({vehicle = vehicle, consumableKey = key, selectedLiters = 5, close = function() end})
-assert(notice == "ads_drain_manual_instructions" and applied == 0, "a stale open dialog cannot drain")
+assert(notice == nil and applied == 0, "a stale open dialog closes without showing a popup or draining")
 
 ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
 request(5)

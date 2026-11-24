@@ -1,0 +1,582 @@
+-- Tests for ADS_Inventory classification, location resolution, ObjectStorage
+-- collection, ground-only tool teleportation, discounted remote sale and
+-- ADS_InventoryActionEvent read/write stream symmetry.
+
+g_currentModName = "ADS_TEST"
+g_currentModDirectory = "/mod/"
+
+math.clamp = function(v, lo, hi)
+    return math.min(math.max(v, lo), hi)
+end
+
+MathUtil = {
+    round = function(v) return math.floor(v + 0.5) end,
+    vector2Length = function(x, z) return math.sqrt(x * x + z * z) end,
+    vector3Length = function(x, y, z) return math.sqrt(x * x + y * y + z * z) end
+}
+
+bit32 = {
+    btest = function(a, b) return (a % (2 * b)) >= b end
+}
+
+Class = function(members, base)
+    local mt = { __index = members }
+    members.superClass = function() return base end
+    return mt
+end
+
+Event = {
+    new = function(mt)
+        return setmetatable({}, mt)
+    end
+}
+
+InitEventClass = function() end
+
+VehiclePropertyState = {
+    NONE = 0,
+    OWNED = 1,
+    LEASED = 2,
+    SHOP_CONFIG = 3,
+    MISSION = 4
+}
+
+FarmManager = { SPECTATOR_FARM_ID = 0 }
+FillType = { UNKNOWN = 0 }
+MoneyType = { SOLD_VEHICLES = "soldVehicles", OTHER = "other" }
+g_terrainNode = 1
+
+function getWorldTranslation(node)
+    if node == nil then return 0, 0, 0 end
+    return node.x or 0, node.y or 0, node.z or 0
+end
+
+function getWorldRotation(node)
+    if node == nil then return 0, 0, 0 end
+    return 0, node.rotY or 0, 0
+end
+
+function localToWorld(node, lx, ly, lz)
+    local x, y, z = getWorldTranslation(node)
+    local rotY = (node and node.rotY) or 0
+    return x + math.sin(rotY) * lz + math.cos(rotY) * lx,
+           y + ly,
+           z + math.cos(rotY) * lz - math.sin(rotY) * lx
+end
+
+function getTerrainHeightAtWorldPos(_, x, _, z)
+    return 10
+end
+
+local zeroedNodes = {}
+function setLinearVelocity(node, vx, vy, vz)
+    zeroedNodes[node] = zeroedNodes[node] or {}
+    zeroedNodes[node].lin = { vx, vy, vz }
+end
+
+function setAngularVelocity(node, ax, ay, az)
+    zeroedNodes[node] = zeroedNodes[node] or {}
+    zeroedNodes[node].ang = { ax, ay, az }
+end
+
+function fileExists()
+    return true
+end
+
+g_i18n = {
+    hasText = function() return false end,
+    getText = function(_, key) return key end,
+    formatMoney = function(_, v) return string.format("$%d", v) end
+}
+
+g_storeManager = {
+    getItemByXMLFilename = function(_, filename)
+        return { xmlFilename = filename, name = "Store:" .. tostring(filename), imageFilename = tostring(filename) .. ".dds" }
+    end
+}
+
+g_fillTypeManager = {
+    getFillTypeNameByIndex = function(_, idx)
+        local map = { [1] = "ADS_MOTOR_OIL_ORIGINAL", [2] = "ADS_GREASE_PREMIUM", [3] = "ADS_USED_COOLANT" }
+        return map[idx]
+    end
+}
+
+local farmBalances = { [1] = 1000, [2] = 1000 }
+g_farmManager = {
+    farms = {
+        [1] = { farmId = 1, userIdToPlayer = { [101] = { isFarmManager = true }, [102] = { isFarmManager = false } } }
+    },
+    getFarmById = function(self, farmId) return self.farms[farmId] end,
+    getFarmByUserId = function(self, userId)
+        if userId == 101 or userId == 102 then return self.farms[1] end
+        return nil
+    end
+}
+
+ADS_Utils = {
+    getConnectionUser = function(connection)
+        local userId = connection and connection.userId
+        if userId == nil then return nil, nil end
+        return { getIsMasterUser = function() return connection.isMaster == true end }, userId
+    end,
+    getDropPositionBesideVehicle = function(vehicle, offset)
+        local x, _, z = getWorldTranslation(vehicle.rootNode)
+        return x + 3, 10.15, z + (offset or 0)
+    end,
+    VALUE_BADGE_COLORS = {
+        ideal = { 0.06, 0.20, 0.06, 1 },
+        red = { 0.24, 0.05, 0.04, 1 }
+    },
+    getTierBadge = function(kind, tier)
+        return { text = tostring(kind) .. ":" .. tostring(tier), color = { 0.5, 0.5, 0.5, 1 } }
+    end,
+    getSizeBadge = function(grade)
+        return { text = "size:" .. tostring(grade), color = { 0.3, 0.3, 0.3, 1 } }
+    end
+}
+
+dofile("scripts/ADS_Config.lua")
+
+-- Stub subsystems queried by ADS_Inventory
+local heldByMap = {}
+local parkedSet = {}
+ADS_Canisters = {
+    isToolItem = function(v) return v.flags and v.flags.isToolItem == true end,
+    isCanister = function(v) return v.flags and v.flags.isCanister == true end,
+    isGreaseCartridgeItem = function(v) return v.flags and v.flags.isGreaseCartridge == true end,
+    isParked = function(v) return parkedSet[v] == true end,
+    getHeldByPlayer = function(v) return heldByMap[v] end,
+    getCanisterFluid = function(v)
+        if v.flags and v.flags.isCanister then
+            return 1, v.fillLevel or 5, v.capacity or 10, { consumableKey = "motorOil", tier = "ORIGINAL" }
+        end
+        return nil
+    end,
+    getFluidInfo = function() return { consumableKey = "motorOil", tier = "ORIGINAL" } end
+}
+
+local containerMap = {}
+local removedStoredItems = {}
+local usedCounts = {}
+ADS_VehicleToolBox = {
+    getStoredContainer = function(v) return containerMap[v] end,
+    getUsedCount = function(v) return usedCounts[v] or 0, 8 end,
+    removeStoredItemServer = function(v, skipUnpark)
+        if containerMap[v] ~= nil then
+            removedStoredItems[#removedStoredItems + 1] = { item = v, skipUnpark = skipUnpark }
+            containerMap[v] = nil
+            parkedSet[v] = nil
+            return true
+        end
+        return false
+    end
+}
+
+ADS_ToolCase = {
+    isCase = function(v) return v.flags and v.flags.isCase == true end
+}
+
+ADS_FieldServiceSkid = {
+    isStation = function(v) return v.flags and v.flags.isSkid == true end
+}
+
+ADS_DrainPan = {
+    isPan = function(v) return v.flags and v.flags.isDrainPan == true end
+}
+
+ADS_MobileCharger = {
+    getIsConnected = function(v) return v.flags and v.flags.isChargerConnected == true end
+}
+
+ADS_Consumables = {
+    GREASE_FILL_TYPES = { ADS_GREASE_PREMIUM = "PREMIUM" }
+}
+
+ADS_ConsumablePack = {
+    isPack = function(v) return v.flags and v.flags.isPack == true end,
+    getPartState = function(v) return v.packState end,
+    getSelection = function(v) return 1, 1, (v.packCount or 1) end
+}
+
+ADS_BarrelPallet = {
+    getBarrelCount = function(v) return v.barrelCount ~= nil and v.barrelCount or 2 end
+}
+
+ADS_GreaseBox = {
+    getCartridgeCount = function(v) return v.cartridgeCount or 6 end
+}
+
+ADS_SparePartsBox = {
+    isBox = function(v) return v.flags and v.flags.isBox == true end,
+    isLooseFilter = function(v) return v.flags and v.flags.isLooseFilter == true end,
+    getState = function(v) return v.partState or {} end,
+    isReserved = function(v) return v.flags and v.flags.isReserved == true end,
+    isUsedPart = function(v) return v.flags and v.flags.isUsed == true end
+}
+
+ADS_Components = {
+    getComponentDefinition = function(id)
+        return { id = id, name = "ads_comp_" .. tostring(id) }
+    end
+}
+
+ADS_ObjectStorage = {
+    isDisplayCopy = function(v) return v.flags and v.flags.isDisplayCopy == true end
+}
+
+ADS_UsedVehicles = {
+    isVehicleForSale = function(v) return v.flags and v.flags.isForSale == true end
+}
+
+ADS_PartsShop = {
+    getResaleInfo = function(v)
+        if v.resaleValue ~= nil then
+            return { value = v.resaleValue }
+        end
+        return nil
+    end
+}
+
+ADS_UsedFluids = {
+    isPallet = function(v) return v.flags and (v.flags.isWastePallet == true or v.flags.isDrainPan == true) end,
+    isPurchasedPallet = function(v) return v.flags and v.flags.isPurchasedWaste == true end,
+    getPalletAction = function(v) return (v.flags and v.flags.hasWaste) and "pickup" or nil end,
+    getPickupQuote = function(v, selection)
+        assert(type(selection) == "table" and #selection == 1 and selection[1] == v,
+            "getPickupQuote must be called with explicit single-item selection")
+        return { total = v.wasteQuoteTotal or -45 }
+    end
+}
+
+dofile("scripts/core/ADS_Inventory.lua")
+dofile("scripts/events/ADS_InventoryActionEvent.lua")
+
+local SPEC_PREFIX = "spec_ADS_TEST."
+local nextVehicleId = 0
+
+local function makeVehicle(opts)
+    nextVehicleId = nextVehicleId + 1
+    local v = {
+        uniqueId = "veh_" .. nextVehicleId,
+        configFileName = opts.xml or "/mod/objects/toolBox/impactWrenchItem.xml",
+        typeName = opts.typeName or "pallet",
+        propertyState = opts.propertyState or VehiclePropertyState.OWNED,
+        rootNode = { x = opts.x or 100, y = opts.y or 10, z = opts.z or 100, rotY = 0 },
+        components = { { node = nextVehicleId * 10 } },
+        flags = opts.flags or {},
+        partState = opts.partState,
+        packState = opts.packState,
+        packCount = opts.packCount,
+        barrelCount = opts.barrelCount,
+        cartridgeCount = opts.cartridgeCount,
+        fillLevel = opts.fillLevel,
+        capacity = opts.capacity,
+        resaleValue = opts.resaleValue,
+        wasteQuoteTotal = opts.wasteQuoteTotal,
+        dynamicMountObject = opts.dynamicMountObject,
+        tensionMountObject = opts.tensionMountObject,
+        spec_handToolHolders = opts.spec_handToolHolders,
+        getOwnerFarmId = function() return opts.farmId or 1 end,
+        getFullName = function() return opts.name or "Item " .. nextVehicleId end,
+        getName = function() return opts.name or "Item " .. nextVehicleId end,
+        getPrice = function() return opts.price or 0 end,
+        getSellPrice = function() return opts.sellPrice or 0 end,
+        getIsEntered = function() return opts.entered == true end,
+        getIsInUse = function() return opts.inUse == true end,
+        getIsSynchronized = function() return true end,
+        getFillUnitFillLevel = function() return opts.fillLevel or 0 end,
+        getFillUnitFillType = function() return opts.fillType or 1 end,
+        getFillUnitCapacity = function() return opts.capacity or 0 end,
+        setAbsolutePosition = function(self, x, y, z, rx, ry, rz)
+            self.movedTo = { x = x, y = y, z = z, rx = rx, ry = ry, rz = rz }
+            self.rootNode.x, self.rootNode.y, self.rootNode.z = x, y, z
+        end,
+        raiseActive = function(self) self.raised = true end,
+        delete = function(self) self.isDeleted = true end
+    }
+    if opts.specs then
+        for k, val in pairs(opts.specs) do
+            v[SPEC_PREFIX .. k] = val
+        end
+    end
+    return v
+end
+
+-- ==========================================================
+-- 1. CLASSIFICATION TESTS
+-- ==========================================================
+local wrench = makeVehicle({ xml = "/mod/objects/toolBox/impactWrenchItem.xml", flags = { isToolItem = true }, price = 500, sellPrice = 250 })
+local compressor = makeVehicle({ xml = "/mod/objects/airCompressor/airCompressor.xml", typeName = "ADS_TEST.adsPushableAirCompressor", price = 2000, sellPrice = 1000 })
+local dispenser = makeVehicle({ xml = "/mod/objects/oilDispenser/oilDispenser.xml", typeName = "ADS_TEST.adsPushableOilDispenser", price = 2200, sellPrice = 1100 })
+local drainCart = makeVehicle({ xml = "/mod/objects/oilDrainCart/oilDrainCart.xml", typeName = "ADS_TEST.adsPushableOilDrainCart", price = 900, sellPrice = 450 })
+local charger = makeVehicle({ xml = "/mod/objects/mobileCharger/mobileCharger.xml", typeName = "ADS_TEST.adsPushableMobileCharger", price = 1500, sellPrice = 750 })
+local skid = makeVehicle({ xml = "/mod/objects/fieldServiceSkid/fieldServiceSkid.xml", flags = { isSkid = true }, price = 5000, sellPrice = 2500 })
+local jack = makeVehicle({ xml = "/mod/objects/tractorJack/tractorJack.xml", specs = { adsTractorJack = { anchored = false, stroke = 0 } }, price = 800, sellPrice = 400 })
+local toolCase = makeVehicle({ xml = "/mod/objects/toolBox/toolBox.xml", flags = { isCase = true }, price = 1200, sellPrice = 600 })
+local drainPan = makeVehicle({ xml = "/mod/objects/drainPan/drainPan.xml", flags = { isDrainPan = true }, price = 150, sellPrice = 80 })
+
+for _, tool in ipairs({ wrench, compressor, dispenser, drainCart, charger, skid, jack, toolCase, drainPan }) do
+    assert(ADS_Inventory.classifyVehicle(tool) == ADS_Inventory.CATEGORY.TOOLS, "Expected TOOLS for " .. tool.configFileName)
+end
+
+local canister = makeVehicle({ xml = "/mod/objects/canister/items/motorOil.xml", flags = { isCanister = true }, resaleValue = 80, fillLevel = 10, capacity = 10 })
+local barrelPallet = makeVehicle({ xml = "/mod/objects/oilBarrel/motorOil.xml", specs = { adsBarrelPallet = { independentWasteDrums = false } }, barrelCount = 2, sellPrice = 800 })
+local emptyBarrelPallet = makeVehicle({ xml = "/mod/objects/oilBarrel/motorOil.xml", specs = { adsBarrelPallet = { independentWasteDrums = false } }, barrelCount = 0, sellPrice = 800 })
+local wastePallet = makeVehicle({ xml = "/mod/objects/oilBarrel/usedCoolant.xml", specs = { adsBarrelPallet = { independentWasteDrums = false } }, flags = { isWastePallet = true, hasWaste = true }, wasteQuoteTotal = -45 })
+local greaseBox = makeVehicle({ xml = "/mod/objects/greaseCartridge/greaseCartridgeBox.xml", specs = { adsGreaseBox = { slotCount = 10 } }, cartridgeCount = 7, sellPrice = 100 })
+local airFilterPack = makeVehicle({ xml = "/mod/objects/airFilterBox/airFilterBox.xml", flags = { isPack = true }, packState = { targetId = "airFilter", grade = "M", quality = "ORIGINAL" }, resaleValue = 120 })
+
+for _, cons in ipairs({ canister, barrelPallet, wastePallet, greaseBox, airFilterPack }) do
+    assert(ADS_Inventory.classifyVehicle(cons) == ADS_Inventory.CATEGORY.CONSUMABLES, "Expected CONSUMABLES for " .. cons.configFileName)
+end
+
+local oilFilter = makeVehicle({ xml = "/mod/objects/engineOilFilter/engineOilFilter.xml", flags = { isBox = true, isLooseFilter = true }, partState = { componentId = "oilFilter", vehicleName = "Fendt 724", brandName = "FENDT", tier = "OEM", vehicleModel = "/mod/vehicles/fendt724.xml" }, resaleValue = 60 })
+local engineBox = makeVehicle({ xml = "/mod/objects/sparePartsBox/sparePartsBox.xml", flags = { isBox = true }, partState = { componentId = "engine", vehicleName = "John Deere 8R", brandName = "JOHNDEERE", tier = "PREMIUM", vehicleModel = "/mod/vehicles/jd8r.xml" }, resaleValue = 2000 })
+local previewBox = makeVehicle({ xml = "/mod/objects/sparePartsBox/sparePartsBox.xml", flags = { isBox = true }, partState = { componentId = "engine", isPreview = true } })
+local displayBox = makeVehicle({ xml = "/mod/objects/sparePartsBox/sparePartsBox.xml", flags = { isBox = true, isDisplayCopy = true }, partState = { componentId = "engine" } })
+
+assert(ADS_Inventory.classifyVehicle(oilFilter) == ADS_Inventory.CATEGORY.PARTS, "Model-bound oilFilter belongs in PARTS")
+assert(ADS_Inventory.classifyVehicle(engineBox) == ADS_Inventory.CATEGORY.PARTS, "Spare parts box belongs in PARTS")
+assert(ADS_Inventory.classifyVehicle(previewBox) == nil, "Preview box excluded")
+assert(ADS_Inventory.classifyVehicle(displayBox) == nil, "Storage display copy excluded")
+assert(ADS_Inventory.classifyConfigFilename("/mod/objects/drainHose/drainHose.xml") == nil, "Transient captive drainHose excluded")
+
+-- ==========================================================
+-- 2. LOCATION & COLLECTION (INCLUDING OBJECT STORAGE)
+-- ==========================================================
+local tractor = makeVehicle({ xml = "/mod/vehicles/fendt724.xml", typeName = "tractor", name = "Fendt 724", x = 200, z = 200 })
+local heldTool = makeVehicle({ xml = "/mod/objects/toolBox/ratchetItem.xml", flags = { isToolItem = true }, price = 200, sellPrice = 100 })
+local boxedTool = makeVehicle({ xml = "/mod/objects/toolBox/filterPliersItem.xml", flags = { isToolItem = true }, price = 200, sellPrice = 100 })
+local casedTool = makeVehicle({ xml = "/mod/objects/batteryTester/batteryTesterItem.xml", flags = { isToolItem = true }, price = 120, sellPrice = 60 })
+local anchoredJack = makeVehicle({ xml = "/mod/objects/farmJack/farmJack.xml", specs = { adsTractorJack = { anchored = true, stroke = 3 } }, price = 600, sellPrice = 300 })
+local mountedCanister = makeVehicle({ xml = "/mod/objects/canister/items/coolant.xml", flags = { isCanister = true }, dynamicMountObject = tractor, resaleValue = 50 })
+
+local player1 = { farmId = 1, rootNode = { x = 10, y = 10, z = 10, rotY = 0 }, getPosition = function() return 10, 10, 10 end, getNickname = function() return "Alex" end }
+heldByMap[heldTool] = player1
+parkedSet[heldTool] = true
+containerMap[boxedTool] = tractor
+parkedSet[boxedTool] = true
+containerMap[casedTool] = toolCase
+parkedSet[casedTool] = true
+usedCounts[toolCase] = 1
+
+assert(ADS_Inventory.getLocationInfo(heldTool, player1).location == ADS_Inventory.LOCATION.HANDS)
+assert(ADS_Inventory.getLocationInfo(boxedTool, player1).location == ADS_Inventory.LOCATION.TOOLBOX)
+assert(ADS_Inventory.getLocationInfo(casedTool, player1).location == ADS_Inventory.LOCATION.TOOLCASE)
+assert(ADS_Inventory.getLocationInfo(anchoredJack, player1).location == ADS_Inventory.LOCATION.CONNECTED)
+assert(ADS_Inventory.getLocationInfo(mountedCanister, player1).location == ADS_Inventory.LOCATION.MOUNTED)
+assert(ADS_Inventory.getLocationInfo(wrench, player1).location == ADS_Inventory.LOCATION.GROUND)
+
+local storagePlaceable = {
+    uniqueId = "shed_1",
+    rootNode = { x = 300, y = 10, z = 300 },
+    getOwnerFarmId = function() return 1 end,
+    getName = function() return "Main Shed" end,
+    spec_objectStorage = {
+        storedObjects = {
+            {
+                getXMLFilename = function() return "/mod/objects/sparePartsBox/sparePartsBox.xml" end,
+                adsItemState = '<vehicles><vehicle><ADS_TEST><adsSparePartsBox componentId="alternator" vehicleName="Fendt 724" brandName="FENDT" tier="OEM" vehicleModel="/mod/vehicles/fendt724.xml" resource="1" isUsed="false"/></ADS_TEST></vehicle></vehicles>'
+            },
+            {
+                getXMLFilename = function() return "/mod/objects/canister/pallets/motorOil10.xml" end,
+                adsItemState = '<vehicles><vehicle><ADS_TEST><adsConsumablePack remainingCount="4"/></ADS_TEST></vehicle></vehicles>'
+            }
+        }
+    }
+}
+
+g_currentMission = {
+    farmId = 1,
+    playerUserId = 101,
+    isMasterUser = false,
+    missionDynamicInfo = { isMultiplayer = true },
+    getFarmId = function() return 1 end,
+    addMoney = function(_, amount, farmId)
+        farmBalances[farmId] = (farmBalances[farmId] or 0) + amount
+    end,
+    vehicleSystem = {
+        vehicles = { tractor, wrench, compressor, skid, heldTool, boxedTool, casedTool, anchoredJack, mountedCanister, canister, barrelPallet, emptyBarrelPallet, wastePallet, greaseBox, airFilterPack, oilFilter, engineBox, toolCase, drainPan }
+    },
+    placeableSystem = {
+        placeables = { storagePlaceable }
+    },
+    connectionsToPlayer = {},
+    accessHandler = { canPlayerAccess = function() return true end }
+}
+g_localPlayer = player1
+g_server = {}
+
+local collected = ADS_Inventory.collectItems(1, player1)
+assert(#collected.tools == 9, "Expected 9 tools/equipment, got " .. #collected.tools)
+assert(#collected.consumables == 8, "Expected 8 consumables (7 world + 1 storage), got " .. #collected.consumables)
+assert(#collected.parts == 3, "Expected 3 parts (2 world + 1 storage), got " .. #collected.parts)
+
+local checkedToolIcons = {}
+for _, t in ipairs(collected.tools) do
+    assert(t.iconFilename ~= nil and not t.iconFilename:find("%.xml%.dds$"),
+        "Tools must use menu/radial icons instead of store thumbnails: " .. tostring(t.iconFilename))
+    checkedToolIcons[t.object] = t.iconFilename
+end
+assert(checkedToolIcons[toolCase] == "/mod/images/icons/service/toolCase.dds", "Tool case uses toolCase icon")
+assert(checkedToolIcons[wrench] == "/mod/images/icons/workshop/workshop_repair.dds", "Impact wrench uses workshop_repair fallback icon")
+assert(checkedToolIcons[skid] == "/mod/images/icons/service/radial/mobileService.dds", "Field service skid uses mobileService icon")
+
+local foundPackBadges, foundWasteBadges = false, false
+for _, c in ipairs(collected.consumables) do
+    if c.object == airFilterPack then
+        foundPackBadges = true
+        assert(type(c.badges) == "table" and #c.badges == 2, "Consumable pack emits size + quality badges")
+        assert(c.badges[1].text == "size:M" and c.badges[2].text == "consumable:ORIGINAL")
+    elseif c.object == wastePallet then
+        foundWasteBadges = true
+        assert(type(c.badges) == "table" and #c.badges == 1, "Waste pallet emits waste badge")
+    end
+end
+assert(foundPackBadges and foundWasteBadges, "Consumable badges verified")
+
+local foundStoragePart, foundOwnedFilter, foundOrphanPart = false, false, false
+for _, p in ipairs(collected.parts) do
+    if p.isStorage then
+        foundStoragePart = true
+        assert(p.location == ADS_Inventory.LOCATION.STORAGE)
+        assert(p.canTeleport == false and p.canSell == false)
+        assert(p.hasMatchingVehicle == true, "Storage part for owned tractor should match")
+        assert(type(p.badges) == "table" and #p.badges == 2 and p.badges[1].text == "component:OEM")
+    elseif p.object == oilFilter then
+        foundOwnedFilter = true
+        assert(p.hasMatchingVehicle == true, "Oil filter for owned Fendt 724 should match")
+        assert(type(p.badges) == "table" and #p.badges == 2
+            and p.badges[1].text == "consumable:ORIGINAL"
+            and p.badges[2].text == "new",
+            "Loose filter resolves tier badge via consumable qualities")
+    elseif p.object == engineBox then
+        foundOrphanPart = true
+        assert(p.hasMatchingVehicle == false, "Engine box for unowned JD 8R flagged as unmatched")
+        assert(type(p.badges) == "table" and #p.badges == 2
+            and p.badges[1].text == "component:PREMIUM"
+            and p.badges[2].text == "new")
+    end
+end
+assert(foundStoragePart and foundOwnedFilter and foundOrphanPart, "All 3 part cases verified")
+
+-- ==========================================================
+-- 3. TELEPORT ELIGIBILITY & EXECUTION
+-- ==========================================================
+assert(ADS_Inventory.canTeleport(wrench, 1) == true, "Ground tool can teleport")
+assert(ADS_Inventory.canTeleport(compressor, 1) == true, "Ground large equipment can teleport")
+assert(ADS_Inventory.canTeleport(heldTool, 1) == false, "Held tool cannot teleport")
+assert(ADS_Inventory.canTeleport(boxedTool, 1) == false, "Toolbox-stored tool cannot teleport")
+assert(ADS_Inventory.canTeleport(anchoredJack, 1) == false, "Anchored jack cannot teleport")
+assert(ADS_Inventory.canTeleport(canister, 1) == false, "Consumables cannot teleport")
+assert(ADS_Inventory.canTeleport(oilFilter, 1) == false, "Parts cannot teleport")
+assert(ADS_Inventory.canTeleport(wrench, 2) == false, "Other farm cannot teleport")
+
+local okTp = ADS_Inventory.teleportToPlayerServer(wrench, player1)
+assert(okTp == true and wrench.movedTo ~= nil, "Teleport moved ground tool")
+assert(math.abs(wrench.movedTo.x - 10) < 0.01 and math.abs(wrench.movedTo.z - 12) < 0.01, "Placed 2m in front of player")
+assert(math.abs(wrench.movedTo.y - 10.15) < 0.01, "Placed 0.15m above floor/terrain")
+assert(zeroedNodes[wrench.components[1].node] ~= nil, "Velocities zeroed on teleport")
+
+-- ==========================================================
+-- 4. SELL QUOTES, BLOCKS & SETTLEMENT
+-- ==========================================================
+local toolQuote = ADS_Inventory.getSellQuote(wrench)
+assert(toolQuote ~= nil and toolQuote.payout == 250, "Tool payout respects >= 50% of purchase price (500 * 0.5 = 250)")
+
+local compQuote = ADS_Inventory.getSellQuote(compressor)
+assert(compQuote ~= nil and compQuote.payout == 1000, "Equipment payout respects >= 50% floor (2000 * 0.5 = 1000)")
+
+local drainPanWithWaste = makeVehicle({ xml = "/mod/objects/drainPan/drainPan.xml", flags = { isDrainPan = true, hasWaste = true }, price = 200, sellPrice = 100, wasteQuoteTotal = -20 })
+local panQuote = ADS_Inventory.getSellQuote(drainPanWithWaste)
+assert(panQuote ~= nil and panQuote.payout == 80, "Drain pan combines tool payout (100) + waste quote (-20)")
+
+local wasteQuote = ADS_Inventory.getSellQuote(wastePallet)
+assert(wasteQuote ~= nil and wasteQuote.payout == -45 and wasteQuote.isDisposal == true, "Waste coolant pallet quotes disposal fee")
+
+local partQuote = ADS_Inventory.getSellQuote(engineBox)
+assert(partQuote ~= nil and partQuote.payout == 1000, "Parts apply 50% remote pickup penalty (2000 * 0.5)")
+
+local barrelQuote = ADS_Inventory.getSellQuote(barrelPallet)
+assert(barrelQuote ~= nil and barrelQuote.payout == 400, "Fresh barrel pallet applies 50% remote pickup penalty (800 * 0.5)")
+assert(ADS_Inventory.getSellQuote(emptyBarrelPallet).payout == 0, "Empty fresh barrel pallet pays 0")
+
+assert(ADS_Inventory.canSell(heldTool, 1) == false, "Held tool cannot be sold")
+assert(ADS_Inventory.canSell(anchoredJack, 1) == false, "Anchored jack cannot be sold")
+assert(ADS_Inventory.canSell(toolCase, 1) == false, "Non-empty toolCase cannot be sold")
+local reservedPart = makeVehicle({ xml = "/mod/objects/sparePartsBox/sparePartsBox.xml", flags = { isBox = true, isReserved = true }, partState = { componentId = "engine" } })
+assert(ADS_Inventory.canSell(reservedPart, 1) == false, "Reserved spare part cannot be sold")
+assert(ADS_Inventory.canSell(boxedTool, 1) == true, "Stored tool inside vehicle toolbox can be sold")
+
+-- MP authorization: user 102 is not farm manager
+assert(ADS_Inventory.sellItemServer(engineBox, 1, 102, false) == false, "Non-manager MP client blocked from selling")
+assert(not engineBox.isDeleted)
+
+local startBalance = farmBalances[1]
+assert(ADS_Inventory.sellItemServer(boxedTool, 1, 101, false) == true, "Farm manager can sell stored tool")
+assert(boxedTool.isDeleted == true, "Sold item deleted")
+assert(#removedStoredItems == 1 and removedStoredItems[1].item == boxedTool and removedStoredItems[1].skipUnpark == true,
+    "Stored item removed cleanly from toolbox before delete")
+assert(farmBalances[1] == startBalance + 100, "Balance credited with tool payout")
+
+-- ==========================================================
+-- 5. NETWORK EVENT STREAM SYMMETRY & DISPATCH
+-- ==========================================================
+local objRegistry = { [55] = compressor, [56] = canister }
+NetworkUtil = {
+    writeNodeObject = function(stream, obj)
+        stream[#stream + 1] = { kind = "nodeObj", value = obj == compressor and 55 or 56 }
+    end,
+    readNodeObject = function(stream)
+        stream.idx = (stream.idx or 0) + 1
+        assert(stream[stream.idx].kind == "nodeObj", "Expected nodeObj in stream")
+        return objRegistry[stream[stream.idx].value]
+    end
+}
+
+function streamWriteUIntN(stream, v, bits)
+    stream[#stream + 1] = { kind = "uint" .. bits, value = v }
+end
+
+function streamReadUIntN(stream, bits)
+    stream.idx = (stream.idx or 0) + 1
+    assert(stream[stream.idx].kind == "uint" .. bits, "Expected uint" .. bits .. " in stream")
+    return stream[stream.idx].value
+end
+
+local stream = {}
+local sentTp = ADS_InventoryActionEvent.new(ADS_InventoryActionEvent.ACTION.TELEPORT, compressor)
+sentTp:writeStream(stream, {})
+
+local serverConn = {
+    userId = 102,
+    isMaster = false,
+    getIsServer = function() return false end
+}
+g_currentMission.connectionsToPlayer[serverConn] = player1
+
+local recvTp = ADS_InventoryActionEvent.emptyNew()
+recvTp:readStream(stream, serverConn)
+assert(compressor.movedTo ~= nil, "Client->server TELEPORT event executed for farm player")
+
+local sellStream = {}
+local sentSell = ADS_InventoryActionEvent.new(ADS_InventoryActionEvent.ACTION.SELL, canister)
+sentSell:writeStream(sellStream, {})
+
+local recvSellDenied = ADS_InventoryActionEvent.emptyNew()
+recvSellDenied:readStream(sellStream, serverConn)
+assert(not canister.isDeleted, "Non-manager SELL event rejected on server")
+
+sellStream.idx = 0
+local managerConn = {
+    userId = 101,
+    isMaster = false,
+    getIsServer = function() return false end
+}
+g_currentMission.connectionsToPlayer[managerConn] = player1
+local recvSellOk = ADS_InventoryActionEvent.emptyNew()
+recvSellOk:readStream(sellStream, managerConn)
+assert(canister.isDeleted == true, "Farm manager SELL event executed on server")
+
+print("ADS_InventoryTest: PASS")

@@ -20,6 +20,8 @@ local modDirectory = g_currentModDirectory
 -- the workshop cart) and puts the part in the order with Add; an ordered row
 -- turns towards the selection green and shows the quantity switch and the
 -- remove button instead. The order table below lists the chosen parts.
+-- The wrench's repair cart keeps an unsubmitted order per vehicle on this client.
+local repairCarts = setmetatable({}, {__mode = "k"})
 
 local WORKSHOP_ICON_DIRECTORY = "images/icons/workshop/"
 local HEADER_ICON = "badge_spare_parts.dds"
@@ -287,6 +289,25 @@ local function getEntryTiers(entry)
     return tiers
 end
 
+local function findEntry(catalog, partId)
+    for _, entry in ipairs(catalog) do
+        if entry.componentId == partId then
+            return entry
+        end
+    end
+    return nil
+end
+
+local function getOrderUnits(order, exceptPartId)
+    local units = 0
+    for partId, line in pairs(order) do
+        if partId ~= exceptPartId then
+            units = units + line.count
+        end
+    end
+    return units
+end
+
 local function setRemoveButton(cell, partId)
     local button = cell:getAttribute("removeButton")
     button.adsPartId = partId
@@ -330,20 +351,31 @@ function ADS_PartsDialog.new(target, customMt)
     return dialog
 end
 
-local function open(vehicle, shopTarget, name, requestedParts)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or ADS_PartsShop == nil then
-        return
+local function open(vehicle, shopTarget, name, requestedParts, repairCart)
+    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil or ADS_PartsShop == nil then
+        return false
     end
     if getInstance() == nil then
         ADS_PartsDialog.register()
     end
     local dialog = getInstance()
+    if dialog.pendingDelivery ~= nil then return false end
     dialog.vehicle = vehicle
     dialog.shopTarget = shopTarget
+    dialog.repairCart = repairCart
     dialog.catalog = ADS_PartsShop.getCatalog(vehicle, shopTarget)
     dialog.order = {}
     dialog.selectedTier = {}
     dialog.requestPending = false
+    if repairCart ~= nil then
+        requestedParts = {}
+        for _, entry in ipairs(dialog.catalog) do
+            local line = repairCart.order[entry.componentId]
+            if line ~= nil then
+                requestedParts[#requestedParts + 1] = {componentId = entry.componentId, tier = line.tier, count = line.count}
+            end
+        end
+    end
     dialog:prefillOrder(requestedParts)
     dialog.vehicleNameText:setText(name)
     -- Delivery: pickup at the shop by default, the vehicle, own workshops.
@@ -364,6 +396,7 @@ local function open(vehicle, shopTarget, name, requestedParts)
     dialog.orderList:setDelegate(dialog)
     dialog:refresh()
     g_gui:showDialog("ADS_PartsDialog")
+    return true
 end
 
 --- Parts menu of a vehicle (pre-shift inspection).
@@ -378,6 +411,58 @@ function ADS_PartsDialog.showForShop(previewVehicle, shopTarget)
     if shopTarget ~= nil then
         open(previewVehicle, shopTarget, ADS_PartsShop.getShopTargetName(shopTarget))
     end
+end
+
+--- Qualities offered by the existing shop for a component in the repair wheel.
+function ADS_PartsDialog.getRepairPurchaseOptions(vehicle, partId)
+    local options = {}
+    local entry = findEntry(ADS_PartsShop.getCatalog(vehicle), partId)
+    if entry ~= nil then
+        for _, tier in ipairs(getEntryTiers(entry)) do
+            options[#options + 1] = {tier = tier, text = getTierText(entry, tier), price = entry.prices[tier]}
+        end
+    end
+    return options
+end
+
+--- Returns success, an error message on failure, and whether the tier changed.
+function ADS_PartsDialog.addToRepairCart(vehicle, partId, tier)
+    local entry = findEntry(ADS_PartsShop.getCatalog(vehicle), partId)
+    if entry == nil or entry.prices[tier] == nil then
+        return false, getText("ads_parts_error_invalidOrder")
+    end
+    local cart = repairCarts[vehicle]
+    local dialog = getInstance()
+    if dialog ~= nil and cart ~= nil and dialog.pendingRepairCart == cart then
+        return false, getText("ads_service_point_unavailable")
+    end
+    if cart == nil then
+        cart = {order = {}}
+        repairCarts[vehicle] = cart
+    end
+    local line = cart.order[partId]
+    -- The parts dialog holds a single quality per part. Changing quality
+    -- updates the line; picking the same quality adds another unit.
+    if line ~= nil and line.tier ~= tier then
+        line.tier = tier
+        return true, nil, true
+    end
+    local limit = ADS_PartsShop.getMaxOrderUnits()
+    if getOrderUnits(cart.order) >= limit then
+        return false, string.format(getText("ads_parts_error_orderTooLarge"), limit)
+    end
+    cart.order[partId] = {tier = tier, count = line ~= nil and line.count + 1 or 1}
+    return true, nil, false
+end
+
+function ADS_PartsDialog.showRepairCart(vehicle)
+    if vehicle == nil then return false end
+    local cart = repairCarts[vehicle]
+    if cart == nil then
+        cart = {order = {}}
+        repairCarts[vehicle] = cart
+    end
+    return open(vehicle, nil, getVehicleName(vehicle), nil, cart)
 end
 
 -- ==========================================================
@@ -398,13 +483,7 @@ function ADS_PartsDialog:getOrderItems()
 end
 
 function ADS_PartsDialog:getOrderUnits(exceptPartId)
-    local units = 0
-    for partId, line in pairs(self.order) do
-        if partId ~= exceptPartId then
-            units = units + line.count
-        end
-    end
-    return units
+    return getOrderUnits(self.order, exceptPartId)
 end
 
 --- Largest count a part may take without passing the order limit.
@@ -412,20 +491,11 @@ function ADS_PartsDialog:getMaxCount(partId)
     return math.max(ADS_PartsShop.getMaxOrderUnits() - self:getOrderUnits(partId), 1)
 end
 
-local function findEntry(self, partId)
-    for _, entry in ipairs(self.catalog) do
-        if entry.componentId == partId then
-            return entry
-        end
-    end
-    return nil
-end
-
 --- Optional wishlist from self-service. It only selects purchase lines;
 --- normal catalog validation, order limits and buy confirmation still apply.
 function ADS_PartsDialog:prefillOrder(items)
     for _, item in ipairs(items or {}) do
-        local entry = findEntry(self, item.componentId)
+        local entry = findEntry(self.catalog, item.componentId)
         local tier = item.tier
         local existing = self.order[item.componentId]
         if entry ~= nil and entry.prices[tier] ~= nil
@@ -693,7 +763,7 @@ end
 -- ==========================================================
 
 function ADS_PartsDialog:onClickQuality(state, option)
-    local entry = findEntry(self, option ~= nil and option.adsPartId or nil)
+    local entry = findEntry(self.catalog, option ~= nil and option.adsPartId or nil)
     if entry == nil then
         return
     end
@@ -704,7 +774,7 @@ end
 
 --- Add puts one part of the quality the switch shows in the order.
 function ADS_PartsDialog:onClickAdd(button)
-    local entry = findEntry(self, button ~= nil and button.adsPartId or nil)
+    local entry = findEntry(self.catalog, button ~= nil and button.adsPartId or nil)
     local tier = entry ~= nil and self:getSelectedTier(entry) or nil
     if entry == nil or tier == nil or self.requestPending then
         return
@@ -759,6 +829,7 @@ function ADS_PartsDialog:onClickBuy()
         -- A shop order names the model only: the preview vehicle is local.
         local shopTarget = target.shopTarget
         target.pendingDelivery = delivery
+        target.pendingRepairCart = target.repairCart
         ADS_PartsPurchaseEvent.send(shopTarget == nil and target.vehicle or nil, items, total, shopTarget,
             {kind = delivery.kind, placeable = delivery.placeable})
     end, self, getConfirmText(delivery, self:getOrderUnits(), total),
@@ -770,6 +841,10 @@ function ADS_PartsDialog:onClickBack()
 end
 
 function ADS_PartsDialog:onClose()
+    if self.repairCart ~= nil then
+        self.repairCart.order = self.order
+        self.repairCart = nil
+    end
     self.vehicle = nil
     self.shopTarget = nil
     self.catalog = {}
@@ -788,14 +863,17 @@ function ADS_PartsDialog.onPurchaseResult(success, errorCode, units)
     local dialog = getInstance()
     local delivery = dialog ~= nil and dialog.pendingDelivery or nil
     if dialog ~= nil then
-        dialog.pendingDelivery = nil
+        local repairCart = dialog.pendingRepairCart
+        local wasPending = dialog.requestPending
+        dialog.pendingDelivery, dialog.pendingRepairCart = nil, nil
         dialog.requestPending = false
         if success then
-            dialog.order = {}
-            if dialog.vehicle ~= nil then
+            if repairCart ~= nil then repairCart.order = {} end
+            if wasPending and dialog.vehicle ~= nil then
+                dialog.order = {}
                 dialog:close()
             end
-        elseif dialog.vehicle ~= nil then
+        elseif wasPending and dialog.vehicle ~= nil then
             dialog:refresh()
         end
     end

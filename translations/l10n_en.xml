@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="Exclude %s from ADS? ADS will stop simulating its wear and condition. You can include it again under Other Vehicles."/>
         <text name="ads_ingame_menu_empty_active" text="No ADS vehicles available"/>
         <text name="ads_ingame_menu_empty_service" text="No vehicles are currently in service"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Restore Defaults"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Fluid stain fading"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="How fast oil and coolant stains on the floor disappear. Normal lifetime depends on the surface and runs on game time: concrete and asphalt keep oil for days, gravel and grass for hours, a worked field soaks it in within an hour. Coolant dries faster. The last option clears stains in about 10 seconds. A pressure washer removes a stain in about six seconds."/>
         <text name="ads_puddleFadeSpeed_instant" text="Almost instant"/>
-        <text name="ads_manualDrain_label" text="Manual fluid draining"/>
-        <text name="ads_manualDrain_tooltip" text="Drain through service plugs and reuse purchased drums after handover. When off, menu draining is available and the dealer takes the purchased drums."/>
+        <text name="ads_simplifiedService_label" text="Simplified draining and removal"/>
+        <text name="ads_simplifiedService_tooltip" text="Show buttons in the pre-shift inspection to drain fluids and remove filters or the battery. In manual mode, purchased drums can be reused after handover."/>
         <text name="ads_instantEvacuation_label" text="Instant evacuation"/>
         <text name="ads_instantEvacuation_tooltip" text="Deliver vehicles immediately. With this off, new evacuations take one game hour and can be cancelled before departure."/>
         <text name="ads_smokeSettings_title" text="Smoke Settings"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="No"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Lift capacity"/>
         <text name="ads_summary_tip_value" text="Left: the vehicle’s estimated current sale value. Right: the price of a new vehicle with the same configuration.&#10;The current valuation accounts for component and consumable condition, faults and paint condition. Maintenance and repairs can increase value, but do not by themselves return the vehicle to new condition."/>
         <text name="ads_summary_tip_age" text="Vehicle age in game months. Increases as the game calendar advances, even when the vehicle is not used.&#10;Repairs, maintenance and component replacement do not reset vehicle age."/>
         <text name="ads_summary_tip_hours" text="The vehicle’s total operating hours over its lifetime. Increases while the engine runs.&#10;Repairs and maintenance do not reset this reading. Hours since individual consumable replacements are tracked separately."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="Filter contamination does not yet restrict airflow. Removing and blowing it out is recommended."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="Heavy contamination impairs airflow. Blow out the filter; replace it if its condition does not recover."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="The filter has been removed. Operating without it accelerates oil contamination and deposit formation in the engine."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="The filter must be removed to assess its condition. This message alone does not indicate a fault. Use a workshop’s services or remove it yourself with an impact wrench."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="To assess the condition, remove the filter with filter pliers or have it inspected at a workshop. This message alone does not indicate a fault."/>
+        <text name="ads_consumable_help_drain_title" text="Draining"/>
+        <text name="ads_consumable_help_remove_title" text="Removal"/>
+        <text name="ads_consumable_help_drain_plug" text="Place a drain pan or drain cart beneath the marked drain point for %s. Stop the engine. Aim the ratchet at the drain point and press the primary tool button. Tighten the plug with the ratchet to stop draining early."/>
+        <text name="ads_consumable_help_drain_hose" text="Stop the engine. Select “%s” in the vehicle radial menu and take the hose at the point for %s. Aim it into a waste drum, drain pan or drain cart. The primary tool button opens and closes the hose. Press R to return it when finished."/>
+        <text name="ads_consumable_help_drain_unavailable" text="This vehicle has no accessible manual drain point for this fluid."/>
+        <text name="ads_consumable_help_drain_shortcut" text="In the pre-shift inspection, press “%s” and select the amount."/>
+        <text name="ads_consumable_help_remove_safety" text="Stop the engine and switch off the ignition."/>
+        <text name="ads_consumable_help_remove_pliers" text="Take the filter pliers, aim at the point for %s and select “%s”. The removed filter will be beside you."/>
+        <text name="ads_consumable_help_remove_hand" text="Free your hands. Select “%s” in the vehicle radial menu. Click the point for %s and keep looking at it until the ring fills. The removed part will go into your hands."/>
+        <text name="ads_consumable_help_remove_shortcut" text="In the pre-shift inspection, press “%s” with empty hands to take the part."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="The filter has been removed. The engine will not start until the filter is refitted or replaced with a new one."/>
         <text name="ads_inspection_tip_battery_serviceable" text="The battery is suitable for use."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Signs of ageing; available capacity and starting performance are declining."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Remaining after draining: %s"/>
         <text name="ads_drain_nothing" text="There is nothing to drain."/>
         <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
-        <text name="ads_drain_manual_instructions" text="Choose Drain hoses in the vehicle radial menu and take the hose for the fluid. Aim it into a waste drum, the 65 L drain cart or the 18 L pan. The primary tool button opens and closes the hose. Use the ratchet for fluids with a drain plug. Return the hose with R or by clicking its pickup point."/>
         <text name="ads_service_point_drain_oil" text="Drain engine oil"/>
         <text name="ads_drain_forecast_spill" text="Will spill on the ground"/>
         <text name="ads_drain_forecast_no_room" text="Not enough room in the receiver: %s free of %s"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="Self-service"/>
         <text name="ads_wrench_overview" text="Overview"/>
         <text name="ads_wrench_choose_work" text="Choose work"/>
+        <text name="ads_wrench_buy_component" text="Buy %s"/>
+        <text name="ads_wrench_cart_added" text="Added to cart. Open “%s” to order."/>
+        <text name="ads_wrench_cart_quality_changed" text="Quality changed. Open “%s” to order."/>
         <text name="ads_wrench_auto_inspect" text="Auto-inspect"/>
         <text name="ads_wrench_view_report" text="View report"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="This firmware or setting is already installed."/>

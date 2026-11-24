@@ -3,6 +3,7 @@
 -- The findings panel grows to three whole rows before scrolling further entries.
 -- Separate work hydraulics add an HVLP fluid row and a hydraulic filter row only
 -- where they apply; their panels and the dialog grow to fit instead of scrolling.
+-- Simplified service adds row actions for draining and removing parts.
 -- Internal filters show replacement records only: their condition needs disassembly.
 -- Consumable hours since replacement share the service counter's display-only IOT scale.
 -- Consumable rows explain purpose, condition, tiers and replacement hours on hover;
@@ -590,6 +591,34 @@ local function configureBar(cell, row)
     end
 end
 
+local function setColumnPosition(element, x)
+    if element ~= nil then
+        element:setPosition(getNormalizedScreenValues(x, 0), nil)
+    end
+end
+
+local function layoutServiceColumns(cell, drainButton, showActions)
+    local condition = cell:getAttribute("inspectionCondition")
+    local conditionWidth = showActions and 140 or 240
+    condition:setSize(getNormalizedScreenValues(conditionWidth, 0), nil)
+
+    local replacementX = showActions and 435 or 535
+    setColumnPosition(cell:getAttribute("inspectionReplacement"), replacementX)
+    setColumnPosition(cell:getAttribute("inspectionReplacementText"), replacementX)
+    setColumnPosition(cell:getAttribute("inspectionHoursAction"), replacementX + 67)
+
+    if drainButton ~= nil then
+        local level = cell:getAttribute("inspectionLevelContainer")
+        local capacity = cell:getAttribute("inspectionCapacity")
+        setColumnPosition(level, showActions and 640 or 720)
+        local barRight = level.position[1] + level.size[1]
+        local rightEdge = showActions and drainButton.position[1] or cell.size[1]
+        local capacityX = (barRight + rightEdge - capacity.size[1]) * 0.5
+        capacity:setPosition(capacityX, nil)
+        cell:getAttribute("inspectionCapacityText"):setPosition(capacityX, nil)
+    end
+end
+
 function ADS_InspectionDialog.register()
     local dialog = ADS_InspectionDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
@@ -646,6 +675,13 @@ function ADS_InspectionDialog.show(vehicle)
     dialog.vehicle = vehicle
     dialog:updateScreen()
     g_gui:showDialog("ADS_InspectionDialog")
+end
+
+function ADS_InspectionDialog.onServiceModeChanged()
+    local dialog = rawget(ADS_InspectionDialog, "INSTANCE")
+    if dialog ~= nil and dialog.isDialogOpen and dialog.showServiceActions ~= ADS_Config.isSimplifiedServiceEnabled() then
+        dialog:updateScreen()
+    end
 end
 
 function ADS_InspectionDialog:updateVehicleSummary()
@@ -891,6 +927,7 @@ function ADS_InspectionDialog:updateScreen()
         return
     end
 
+    self.showServiceActions = ADS_Config.isSimplifiedServiceEnabled()
     local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self.vehicle)
     -- Keep Back and its Esc binding active; hide only service actions. A
     -- listed vehicle keeps the workshop calls: they offer inspections only.
@@ -1200,16 +1237,20 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         capacityElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
     end
 
+    local showActions = ADS_Config.isSimplifiedServiceEnabled()
     local drainButton = cell:getAttribute("inspectionDrainAction")
+    local removeButton = cell:getAttribute("inspectionRemoveAction")
+    if drainButton ~= nil or removeButton ~= nil then
+        layoutServiceColumns(cell, drainButton, showActions)
+    end
     if drainButton ~= nil then
+        drainButton:setVisible(showActions and row.supported ~= false)
         drainButton.adsConsumableKey = row.consumableKey
         drainButton.adsConsumableTitle = row.title
     end
 
-    local removeButton = cell:getAttribute("inspectionRemoveAction")
     if removeButton ~= nil then
-        removeButton:setVisible(row.supported ~= false and row.installed ~= false
-            and ADS_Consumables.DISMANTLE_KEYS[row.consumableKey] == true)
+        removeButton:setVisible(showActions and row.supported ~= false and row.installed ~= false)
         removeButton.adsConsumableKey = row.consumableKey
         removeButton.adsConsumableTitle = row.title
     end
@@ -1306,6 +1347,7 @@ end
 
 function ADS_InspectionDialog:onClickDrain(button)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
+    if not ADS_Config.isSimplifiedServiceEnabled() then return end
     local consumableKey = button ~= nil and button.adsConsumableKey or nil
     if self.vehicle == nil or consumableKey == nil or ADS_DrainFluidDialog == nil then
         return
@@ -1328,6 +1370,7 @@ end
 --- explained here; the dialog only closes once the removal can start.
 function ADS_InspectionDialog:onClickRemove(button)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
+    if not ADS_Config.isSimplifiedServiceEnabled() then return end
     local consumableKey = button ~= nil and button.adsConsumableKey or nil
     local vehicle = self.vehicle
     if vehicle == nil or consumableKey == nil or ADS_ConsumablePack == nil then
@@ -1340,6 +1383,7 @@ function ADS_InspectionDialog:onClickRemove(button)
         return
     end
 
-    self:close()
-    ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey)
+    if ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey) then
+        self:close()
+    end
 end

@@ -240,7 +240,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_debugMode"},
     {"ads_exhaustSmoke"},
     {"ads_smokeSettings", "exhaustSmoke"},
-    {"ads_manualDrain"},
+    {"ads_simplifiedService"},
     {"ads_usedFluids"},
     {"ads_puddleFadeSpeed"},
     {"ads_instantEvacuation"},
@@ -545,11 +545,11 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_smokeSettings_tooltip")
     )
     ]]
-    page.ads_manualDrain = M:addBinaryOption(
+    page.ads_simplifiedService = M:addBinaryOption(
         page,
-        "onManualDrainChanged",
-        g_i18n:getText("ads_manualDrain_label"),
-        g_i18n:getText("ads_manualDrain_tooltip")
+        "onSimplifiedServiceChanged",
+        g_i18n:getText("ads_simplifiedService_label"),
+        g_i18n:getText("ads_simplifiedService_tooltip")
     )
     page.ads_usedFluids = M:addBinaryOption(
         page,
@@ -1035,8 +1035,8 @@ function M:updateADSSettings(currentPage)
     if currentPage.ads_usedFluids ~= nil then
         currentPage.ads_usedFluids:setIsChecked(pending.usedFluidsEnabled ~= false, false, false)
     end
-    if currentPage.ads_manualDrain ~= nil then
-        currentPage.ads_manualDrain:setIsChecked(pending.manualDrainEnabled ~= false, false, false)
+    if currentPage.ads_simplifiedService ~= nil then
+        currentPage.ads_simplifiedService:setIsChecked(pending.manualDrainEnabled == false, false, false)
     end
     if currentPage.ads_instantEvacuation ~= nil then
         currentPage.ads_instantEvacuation:setIsChecked(pending.instantEvacuation == true, false, false)
@@ -1408,8 +1408,8 @@ function M:onUsedFluidsChanged(state)
     setPendingValue("usedFluidsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function M:onManualDrainChanged(state)
-    setPendingValue("manualDrainEnabled", state == BinaryOptionElement.STATE_RIGHT)
+function M:onSimplifiedServiceChanged(state)
+    setPendingValue("manualDrainEnabled", state ~= BinaryOptionElement.STATE_RIGHT)
 end
 
 function M:onInstantEvacuationChanged(state)
@@ -1730,7 +1730,7 @@ function M:generateAllSteps()
 
     do
         local data = { values = {0.0}, texts = {g_i18n:getText("ads_option_off")} }
-        for percent = 10, 50, 10 do
+        for percent = 10, 80, 10 do
             table.insert(data.values, percent / 100)
             table.insert(data.texts, string.format("%d%%", percent))
         end

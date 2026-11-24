@@ -3,7 +3,7 @@
 -- ==========================================================
 
 ADS_Config = {
-    VER = 137,
+    VER = 138,
     DEBUG = false,
 
     SERVICE_POINTS = {
@@ -29,6 +29,8 @@ ADS_Config = {
         AIM_RADIUS = 0.047, -- fraction of screen height, corrected for aspect ratio
         OUTLINE_PULSE_PERIOD_MS = 1600,
         MENU_OPEN_MS = 115,
+        REPAIR_CART_NOTICE_MS = 4000,
+        REPAIR_CART_PULSE_MS = 1000,
         MANUAL_INSPECTION_MS = 1000,
         MANUAL_INSPECTION_EXPAND_MS = 220,
         -- Removing the air filter or battery through its point fills the ring this long first.
@@ -3474,7 +3476,9 @@ ADS_Config = {
                 fuelFilter = {"fuelFilterRestriction"},
                 coolant = {"coolantLevelDeficit", "coolantQualityDeficit", "engineOverheat"},
                 chassisLubrication = {"steeringAxleGreaseDeficit"},
-                hitchLubrication = {"hitchGreaseDeficit"}
+                hitchLubrication = {"hitchGreaseDeficit"},
+                loaderLubrication = {"loaderLubricationDeficit"},
+                workUnitLubrication = {"workUnitLubricationDeficit"}
             }
         },
 
@@ -4551,7 +4555,11 @@ ADS_Config = {
         CONVECTION_FACTOR = 0.0005,
         DELTATEMP_FACTOR_DEGREE = 1.25,
 
-        MAX_DIRT_INFLUENCE = 0.20,
+        MAX_DIRT_INFLUENCE = 0.50,
+        -- Mild cooling loss up to 50% clogging (DIRT_KNEE_SHARE of max), steep above 50%.
+        DIRT_KNEE_THRESHOLD = 0.50,
+        DIRT_KNEE_SHARE = 0.10,
+        DIRT_HIGH_EXPONENT = 1.5,
         COOLANT_BAD_QUALITY_THRESHOLD = 0.5,
         COOLANT_LOW_LEVEL_THRESHOLD = 0.8,
 
@@ -5200,6 +5208,7 @@ ADS_Config = {
         -- WALL_CLEARANCE m away from an obstacle in front, but no closer to
         -- the player than MIN_FORWARD m.
         CANISTER_GRIP_MAX_DISTANCE = 3.0,
+        GRIP_MARKER_DISTANCE = 1.5,
         CANISTER_RELEASE_MAX_DISTANCE = 2.5,
         CANISTER_RELEASE_FORWARD_OFFSET = 0.7,
         CANISTER_RELEASE_DROP_HEIGHT = 0.3,
@@ -5404,6 +5413,21 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                   USED EQUIPMENT YARDS
+-- ==========================================================
+
+    UEY_PRICING = {
+        DEAL_CHANCE = 0.04,
+        DEAL_MIN_PRICE_RATIO = 0.80,
+        DEAL_MAX_PRICE_RATIO = 0.95,
+        DEAL_MAX_BARTER_DISCOUNT = 0.03,
+        OVERPRICED_CHANCE = 0.02,
+        OVERPRICED_MIN_PRICE_RATIO = 1.05,
+        OVERPRICED_MAX_PRICE_RATIO = 1.20,
+        OVERPRICED_MAX_BARTER_DISCOUNT = 0.05
+    },
+
+-- ==========================================================
 --                       USED FLUIDS
 -- ==========================================================
 
@@ -5412,7 +5436,8 @@ ADS_Config = {
     USED_FLUIDS = {
         -- Automatic collection when draining through the menu or servicing.
         ENABLED = true,
-        -- Drain through the physical plugs and keep purchased drums at handover.
+        -- Legacy save/network field: manual mode hides the inspection shortcuts
+        -- and keeps purchased waste drums at handover.
         MANUAL_DRAIN_ENABLED = true,
         -- Maximum hand-carried mass of waste and consumable pallets, including cargo.
         MAX_CARRY_MASS_KG = 100,
@@ -5647,6 +5672,21 @@ ADS_Config = {
             ENGINE_OVERLOAD = false,
             LUGGING = false
         }
+    },
+
+-- ==========================================================
+--                     INVENTORY MENU
+-- ==========================================================
+
+    INVENTORY_MENU = {
+        -- Minimum share of purchase price paid when selling tools/equipment remotely from the menu.
+        TOOL_SELL_MIN_RATIO = 0.50,
+        -- Discount factor applied to current vehicle:getSellPrice() when selling tools/equipment remotely.
+        TOOL_SELL_DISCOUNT_FACTOR = 0.70,
+        -- Distance in front of the player (m) when teleporting a lost tool from the ground.
+        TELEPORT_FORWARD_DISTANCE = 2.0,
+        -- Extra height above terrain/floor (m) to avoid clipping on teleport.
+        TELEPORT_HEIGHT_OFFSET = 0.15
     }
 }
 
@@ -5742,6 +5782,10 @@ end
 
 function ADS_Config.getConsumablesWearIntervalHours()
     return (tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5) / getConsumablesWearMultiplier()
+end
+
+function ADS_Config.isSimplifiedServiceEnabled()
+    return ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED == false
 end
 
 -- ==========================================================
@@ -5922,8 +5966,7 @@ end
 --- Single notification point for changed config values. Every apply path
 --- ends here: ADS_SettingsPage and ADS_SettingsSyncEvent through
 --- ADS_SettingsSyncEvent.applyConfigValues, and the savegame load below.
---- Dependent caches (the resolved workshop contexts) invalidate exactly once
---- per change.
+--- Dependent caches and open screens update after settings are applied.
 function ADS_Config.notifyConfigValuesChanged()
     if ADS_ExhaustPuffs ~= nil and ADS_ExhaustPuffs.onConfigChanged ~= nil then
         ADS_ExhaustPuffs.onConfigChanged()
@@ -5933,6 +5976,9 @@ function ADS_Config.notifyConfigValuesChanged()
     end
     if ADS_Workshop ~= nil and ADS_Workshop.invalidateContexts ~= nil then
         ADS_Workshop.invalidateContexts()
+    end
+    if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.onServiceModeChanged ~= nil then
+        ADS_InspectionDialog.onServiceModeChanged()
     end
 end
 
@@ -6242,6 +6288,17 @@ local function selectSettingsDocument(savegamePath)
     return nil
 end
 
+local function migrateLegacyMaxDirtInfluence(value)
+    local v = tonumber(value) or 0
+    if v <= 0.0001 then
+        return 0.0
+    end
+    if v <= 0.2001 then
+        return math.min(math.floor((v * 2.5) * 10 + 0.5) / 10, 0.50)
+    end
+    return math.min(math.floor((v + 0.30) * 10 + 0.5) / 10, 0.80)
+end
+
 local function readSettingsDocument(fileName)
     traceSettingsOperation("read", fileName)
     local document = loadXMLFile(CONFIG_XML_ROOT, fileName)
@@ -6261,6 +6318,15 @@ local function readSettingsDocument(fileName)
 
     for index = 2, #CONFIG_PERSISTENCE_FIELDS do
         loadPersistentConfigField(document, CONFIG_XML_ROOT, CONFIG_PERSISTENCE_FIELDS[index])
+    end
+
+    -- One-shot migration for VER < 138: map old 0..50% (default 20%) radiator
+    -- dirt influence onto the new 0..80% (default 50%) knee-curve scale.
+    if savedVersion < 138 then
+        local savedDirtInfluence = getXMLValue(document, CONFIG_XML_ROOT .. ".MAX_DIRT_INFLUENCE", "float")
+        if savedDirtInfluence ~= nil then
+            ADS_Config.THERMAL.MAX_DIRT_INFLUENCE = migrateLegacyMaxDirtInfluence(savedDirtInfluence)
+        end
     end
 
     delete(document)

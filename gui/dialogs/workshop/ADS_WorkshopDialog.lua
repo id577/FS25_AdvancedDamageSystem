@@ -2248,7 +2248,7 @@ function ADS_WorkshopDialog:updateScreen()
     local conditionStateText = hasInspectedCondition
         and ADS_Utils.formatCondition(condition, isCompleteConditionInspection)
         or getLocalizedText("ads_spec_state_unknown", "Unknown")
-    -- The stale mark is a separate gray note next to the chip, not part of it.
+    -- Keep the stale mark below the chip inside the narrower summary column.
     local conditionStaleNote = hasInspectedCondition and isConditionStale
         and getLocalizedText("ads_ws_state_outdated", "outdated") or nil
     self.conditionValueElement:setText(conditionStaleNote ~= nil
@@ -2263,28 +2263,21 @@ function ADS_WorkshopDialog:updateScreen()
     local conditionBadgeColor = hasInspectedCondition
         and ADS_Utils.getValueBadgeColor(condition, 0.8, 0.6, 0.4, 0.2)
         or {0.45, 0.45, 0.45, 1}
-    local conditionBadgeApplied, conditionBadgeWidth = false, nil
+    local conditionBadgeApplied = false
     if ADS_Utils.applyValueBadge ~= nil then
-        conditionBadgeApplied, conditionBadgeWidth = ADS_Utils.applyValueBadge(
+        conditionBadgeApplied = ADS_Utils.applyValueBadge(
             self.conditionBadge,
             self.conditionBadgeText,
             conditionStateText,
             conditionBadgeColor,
             210,
-            10,
+            conditionStaleNote ~= nil and 16 or 10,
             14
         )
     end
     self.conditionValueElement:setVisible(not conditionBadgeApplied)
     if self.conditionStaleText ~= nil then
         if conditionBadgeApplied and conditionStaleNote ~= nil then
-            setElementBoundsPx(
-                self.conditionStaleText,
-                210 + (conditionBadgeWidth or 0) + 6,
-                10,
-                140,
-                14
-            )
             self.conditionStaleText:setText(conditionStaleNote)
             self.conditionStaleText:setVisible(true)
         else

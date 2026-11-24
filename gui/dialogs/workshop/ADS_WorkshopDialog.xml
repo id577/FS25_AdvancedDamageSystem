@@ -76,7 +76,7 @@
                         <Text profile="adsWsVehicleValueRight" id="conditionValueElement" text="-"/>
                         <RoundCorner profile="adsWsInfoBadge" id="conditionBadge" visible="false"/>
                         <Text profile="adsWsInfoBadgeText" id="conditionBadgeText" text="-" visible="false"/>
-                        <Text profile="adsWsStaleNoteText" id="conditionStaleText" text="" visible="false"/>
+                        <Text profile="adsWsStaleNoteText" id="conditionStaleText" position="210px 1px" size="110px 14px" textLayoutMode="resize" text="" visible="false"/>
                     </GuiElement>
                     <GuiElement profile="adsWsVehicleRowRight" id="summaryReliabilityRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="reliabilityIcon"/>
@@ -98,6 +98,24 @@
                         <Text profile="adsWsVehicleValueRight" id="lastInspectionElement" text="-" textLayoutMode="scrolling"/>
                     </GuiElement>
                 </BoxLayout>
+
+                <GuiElement profile="adsVehicleSummarySpecs" id="vehicleSummarySpecs" visible="false">
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryPumpRow" position="0px 102px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryPumpIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_vs_tab_hydraulics"/>
+                        <Text profile="adsVehicleSummarySpecValue" id="summaryPumpValue"/>
+                    </GuiElement>
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryReliefRow" position="0px 68px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryReliefIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_debug_hy_relief_setting"/>
+                        <Text profile="adsVehicleSummarySpecValue" id="summaryReliefValue"/>
+                    </GuiElement>
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryLiftRow" position="0px 34px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryLiftIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_summary_lift_capacity" textMaxNumLines="2" textMinSize="8px"/>
+                        <Text profile="adsVehicleSummarySpecValue" id="summaryLiftValue" position="135px 3px" size="190px 28px" textMaxNumLines="2" textMinSize="8px"/>
+                    </GuiElement>
+                </GuiElement>
             </GuiElement>
 
             <!-- On-foot management uses the same header space for the building. -->
@@ -1114,15 +1132,15 @@
         <Profile name="adsWsHeaderStatusState" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="189px 24px"/><size value="129px 16px"/><textSize value="14px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsHeaderStatusDetail" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="189px 13px"/><size value="129px 11px"/><textSize value="9px"/><textLayoutMode value="resize"/><textColor value="0.8 0.8 0.8 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsVehicleName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="390px 180px"/><size value="940px 30px"/><textSize value="22px"/><textBold value="true"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textColor value="$preset_adsInspectionText"/></Profile>
-        <Profile name="adsWsVehicleColumnLeft" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="390px 40px"/><size value="400px 136px"/><flowDirection value="vertical"/><fillDirectionY value="topToBottom"/></Profile>
-        <Profile name="adsWsVehicleColumnRight" extends="adsWsVehicleColumnLeft"><position value="840px 40px"/><size value="480px 136px"/></Profile>
-        <Profile name="adsWsVehicleRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="400px 34px"/></Profile>
-        <Profile name="adsWsVehicleRowRight" extends="adsWsVehicleRow"><size value="480px 34px"/></Profile>
+        <Profile name="adsWsVehicleColumnLeft" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="390px 40px"/><size value="315px 136px"/><flowDirection value="vertical"/><fillDirectionY value="topToBottom"/></Profile>
+        <Profile name="adsWsVehicleColumnRight" extends="adsWsVehicleColumnLeft"><position value="720px 40px"/><size value="320px 136px"/></Profile>
+        <Profile name="adsWsVehicleRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="315px 34px"/></Profile>
+        <Profile name="adsWsVehicleRowRight" extends="adsWsVehicleRow"><size value="320px 34px"/></Profile>
         <Profile name="adsWsVehicleLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 6px"/><size value="157px 24px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsVehicleLabelRight" extends="adsWsVehicleLabel"><size value="182px 24px"/></Profile>
-        <Profile name="adsWsVehicleValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="185px 6px"/><size value="215px 24px"/><textSize value="11px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWsVehicleValueRight" extends="adsWsVehicleValue"><position value="210px 6px"/><size value="270px 24px"/></Profile>
-        <Profile name="adsWsVehicleSeparator" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="390px 0px"/><size value="930px 1px"/></Profile>
+        <Profile name="adsWsVehicleValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="185px 6px"/><size value="130px 24px"/><textSize value="11px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsVehicleValueRight" extends="adsWsVehicleValue"><position value="210px 6px"/><size value="110px 24px"/></Profile>
+        <Profile name="adsWsVehicleSeparator" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="390px 0px"/><size value="990px 1px"/></Profile>
 
         <Profile name="adsWsLowerLayout" extends="baseReference" with="anchorTopCenter"><position value="0px -228px"/><size value="1410px 580px"/><imageColor value="0 0 0 0"/></Profile>
 

@@ -15,7 +15,8 @@ M.SUB_CATEGORY = {
     ACTIVE = 1,
     SERVICE = 2,
     OTHER = 3,
-    SETTINGS = 4,
+    INVENTORY = 4,
+    SETTINGS = 5,
 }
 
 M.SORT_COLUMN = {
@@ -649,7 +650,7 @@ function M:initialize()
     end
 
     if self.subCategoryPaging ~= nil then
-        self.subCategoryPaging:setTexts({"1", "2", "3", "4"})
+        self.subCategoryPaging:setTexts({"1", "2", "3", "4", "5"})
         self.subCategoryPaging:setState(self.subCategoryState, false)
     end
 
@@ -668,6 +669,9 @@ function M:initialize()
     if self.otherVehicleList ~= nil then
         self.otherVehicleList:setDataSource(self)
         self.otherVehicleList:setDelegate(self)
+    end
+    if ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.initialize(self)
     end
 
     self.sortIconMap = {
@@ -718,6 +722,8 @@ function M:updateSubCategoryPages(subCategoryIndex)
 
     if state == M.SUB_CATEGORY.SETTINGS and ADS_SettingsPage ~= nil then
         ADS_SettingsPage:activateEmbeddedSettingsPage(self)
+    elseif state == M.SUB_CATEGORY.INVENTORY and ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.reload(self)
     end
 
     self:updateEmptyStates()
@@ -729,8 +735,14 @@ end
 
 function M:updateDetailBoxVisibility()
     if self.detailBox ~= nil then
-        self.detailBox:setVisible(self:getCurrentSubCategory() ~= M.SUB_CATEGORY.SETTINGS
-            and self.selectedVehicleId ~= nil)
+        local state = self:getCurrentSubCategory()
+        if state == M.SUB_CATEGORY.SETTINGS then
+            self.detailBox:setVisible(false)
+        elseif state == M.SUB_CATEGORY.INVENTORY then
+            self.detailBox:setVisible(ADS_InventoryPage ~= nil and ADS_InventoryPage.hasSelection(self))
+        else
+            self.detailBox:setVisible(self.selectedVehicleId ~= nil)
+        end
     end
 end
 
@@ -801,6 +813,9 @@ function M:onFrameClose()
     end
     self.selectedServiceRowIndex = 1
     self.selectedOtherRowIndex = 1
+    if ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.onFrameClose(self)
+    end
     if ADS_SettingsPage ~= nil then
         ADS_SettingsPage:onFrameClose()
         ADS_SettingsPage.embeddedPage = nil
@@ -829,7 +844,7 @@ end
 
 function M:getSelectedVehicle()
     local state = self:getCurrentSubCategory()
-    if state == M.SUB_CATEGORY.SETTINGS then
+    if state == M.SUB_CATEGORY.SETTINGS or state == M.SUB_CATEGORY.INVENTORY then
         return nil
     end
     local row = nil
@@ -848,7 +863,7 @@ end
 function M:updateActionButtons()
     local currentSection = self:getCurrentSubCategory()
     self.servicePartnersButtonInfo.disabled = not ADS_ServicePartnersDialog.isAvailable()
-    if currentSection == M.SUB_CATEGORY.SETTINGS then
+    if currentSection == M.SUB_CATEGORY.SETTINGS or currentSection == M.SUB_CATEGORY.INVENTORY then
         self:setMenuButtonInfo({
             self.backButtonInfo,
             self.prevPageButtonInfo,
@@ -921,6 +936,7 @@ function M:updateDetailsPanel(vehicle)
     end
 
     if self.itemDetailsImage ~= nil then
+        self.itemDetailsImage:setVisible(true)
         self.itemDetailsImage:setImageFilename(storeItem.imageFilename or vehicle:getImageFilename())
     end
     if self.itemDetailsName ~= nil then
@@ -966,9 +982,18 @@ function M:updateDetailsPanel(vehicle)
 end
 
 function M:updateDetailsForCurrentSection()
-    if self:getCurrentSubCategory() == M.SUB_CATEGORY.SETTINGS then
+    local state = self:getCurrentSubCategory()
+    if state == M.SUB_CATEGORY.SETTINGS then
         self.selectedVehicleId = nil
         self:updateDetailsPanel(nil)
+        return
+    elseif state == M.SUB_CATEGORY.INVENTORY then
+        if ADS_InventoryPage ~= nil then
+            ADS_InventoryPage.updateDetailsPanel(self)
+        else
+            self:updateDetailsPanel(nil)
+        end
+        self:updateDetailBoxVisibility()
         return
     end
 
@@ -1199,6 +1224,9 @@ function M:reloadRows()
         self.selectedVehicleId,
         self.selectedOtherRowIndex
     )
+    if self:getCurrentSubCategory() == M.SUB_CATEGORY.INVENTORY and ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.reload(self)
+    end
     self:updateEmptyStates()
     self:updateDetailsForCurrentSection()
     self:updateActionButtons()
@@ -1217,6 +1245,12 @@ function M:getTitleForSectionHeader(_list, _section)
 end
 
 function M:getNumberOfItemsInSection(_list, _section)
+    if ADS_InventoryPage ~= nil then
+        local invCount = ADS_InventoryPage.getNumberOfItemsInSection(self, _list)
+        if invCount ~= nil then
+            return invCount
+        end
+    end
     if _list == self.serviceVehicleList then
         return #self.serviceRows
     elseif _list == self.otherVehicleList then
@@ -1227,6 +1261,9 @@ function M:getNumberOfItemsInSection(_list, _section)
 end
 
 function M:populateCellForItemInSection(_list, _section, index, cell)
+    if ADS_InventoryPage ~= nil and ADS_InventoryPage.populateCellForItemInSection(self, _list, index, cell) then
+        return
+    end
     local row = nil
     if _list == self.serviceVehicleList then
         row = self.serviceRows[index]
@@ -1390,6 +1427,9 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
 end
 
 function M:onListSelectionChanged(_list, _section, index)
+    if ADS_InventoryPage ~= nil and ADS_InventoryPage.onListSelectionChanged(self, _list, index) then
+        return
+    end
     local row = nil
 
     if _list == self.serviceVehicleList then
@@ -1434,8 +1474,30 @@ function M:onClickOtherSection()
     selectSubCategory(self, M.SUB_CATEGORY.OTHER)
 end
 
+function M:onClickInventorySection()
+    selectSubCategory(self, M.SUB_CATEGORY.INVENTORY)
+end
+
+function M:onClickInventoryCategory(button)
+    if ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.onClickCategory(self, button)
+    end
+end
+
 function M:onClickSettingsSection()
     selectSubCategory(self, M.SUB_CATEGORY.SETTINGS)
+end
+
+function M:onClickInventoryTeleport(element)
+    if ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.onClickTeleport(self, element)
+    end
+end
+
+function M:onClickInventorySell(element)
+    if ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.onClickSell(self, element)
+    end
 end
 
 -- ----------------------------------------------------------

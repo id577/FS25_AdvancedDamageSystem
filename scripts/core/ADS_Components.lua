@@ -71,7 +71,8 @@ M.ACTIVITY_MODES = {
     HARVEST_CONVEYOR_ACTIVE = "harvestConveyorActive",
     HITCH_ACTIVE = "hitchActive",
     BRAKING = "braking",
-    STEERING_ACTIVE = "steeringActive"
+    STEERING_ACTIVE = "steeringActive",
+    VEHICLE_MOVING_OR_STEERING = "vehicleMovingOrSteering"
 }
 
 M.WEAR_BEHAVIORS = {
@@ -141,6 +142,7 @@ local function component(data)
     if data.idleMode == nil then
         data.idleMode = false
     end
+    data.applyFactorsInIdle = data.applyFactorsInIdle == true
     data.idleWear = math.max(tonumber(data.idleWear) or 0.0, 0.0)
     data.passiveWear = math.max(tonumber(data.passiveWear) or 0.05, 0.0)
     data.stressMultiplier = tonumber(data.stressMultiplier) or 20.0
@@ -523,15 +525,25 @@ M.ACTIVITY_RULES = {
         if not isEngineRunning(vehicle) then
             return false
         end
-        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-        if spec ~= nil and spec.isImplementOperating == true then
-            return true
-        end
-        if vehicle ~= nil and vehicle.getAttachedImplements ~= nil then
-            local attached = vehicle:getAttachedImplements()
-            if attached ~= nil and #attached > 0 then
+        local hydraulicState = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState ~= nil
+            and ADS_Hydraulic.getState(vehicle) or nil
+        if hydraulicState ~= nil then
+            if (tonumber(hydraulicState.demandFlow) or 0) > 0 then
                 return true
             end
+            if ADS_Hydraulic.getWorkPressureRatio ~= nil
+                and (tonumber(ADS_Hydraulic.getWorkPressureRatio(vehicle)) or 0) > 0 then
+                return true
+            end
+            if ADS_Hydraulic.getHeldLoadRatio ~= nil
+                and (tonumber(ADS_Hydraulic.getHeldLoadRatio(vehicle)) or 0) > 0 then
+                return true
+            end
+            return false
+        end
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        if spec ~= nil and (spec.isImplementOperating == true or spec.isImplementLifted == true) then
+            return true
         end
         return false
     end,
@@ -568,18 +580,20 @@ M.ACTIVITY_RULES = {
             return false
         end
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-        if spec == nil then
+        if spec == nil or spec.implements == nil then
             return false
         end
-        if spec.isImplementOperating == true or spec.isImplementLifted == true then
+        if ADS_VehicleState == nil or ADS_VehicleState.getThreePointImplementState == nil then
+            return false
+        end
+        local hasLowered, hasRaised, isHitchMoving = ADS_VehicleState.getThreePointImplementState(vehicle)
+        if isHitchMoving or hasRaised then
             return true
         end
-        if spec.isImplementLowered == true then
+        if hasLowered then
             local isMoving = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) > 0.01
             local isOnField = vehicle.getIsOnField ~= nil and vehicle:getIsOnField() == true
-            if isMoving and isOnField then
-                return true
-            end
+            return isMoving and isOnField
         end
         return false
     end,
@@ -597,6 +611,10 @@ M.ACTIVITY_RULES = {
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
         local steerState = spec ~= nil and spec.chassisSteerState or nil
         return steerState ~= nil and steerState.isMoving == true
+    end,
+    [M.ACTIVITY_MODES.VEHICLE_MOVING_OR_STEERING] = function(vehicle)
+        return M.ACTIVITY_RULES[M.ACTIVITY_MODES.VEHICLE_MOVING](vehicle)
+            or M.ACTIVITY_RULES[M.ACTIVITY_MODES.STEERING_ACTIVE](vehicle)
     end
 }
 
@@ -891,6 +909,7 @@ M.REGISTRY = {
                 name = "ads_component_cylinder_piston_cranktrain",
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                applyFactorsInIdle = true,
                 idleWear = 0.50,
                 passiveWear = 0.00,
                 nominalLife = 1.20,
@@ -957,6 +976,7 @@ M.REGISTRY = {
                 name = "ads_component_cylinder_head_valve_train",
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                applyFactorsInIdle = true,
                 idleWear = 0.50,
                 passiveWear = 0.01,
                 nominalLife = 1.15,
@@ -1031,6 +1051,7 @@ M.REGISTRY = {
                 name = "ads_component_turbocharger",
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                applyFactorsInIdle = true,
                 idleWear = 0.25,
                 passiveWear = 0.02,
                 applicability = M.APPLICABILITY.TURBOCHARGED_ENGINE,
@@ -1114,6 +1135,7 @@ M.REGISTRY = {
                 name = "ads_component_engine_oil_pump",
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                applyFactorsInIdle = true,
                 idleWear = 0.65,
                 passiveWear = 0.00,
                 nominalLife = 1.05,
@@ -1170,6 +1192,7 @@ M.REGISTRY = {
                 -- not every combustion engine uses common-rail or an equivalent high-pressure pump.
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                applyFactorsInIdle = true,
                 idleWear = 0.60,
                 passiveWear = 0.00,
                 nominalLife = 0.95,
@@ -1245,6 +1268,7 @@ M.REGISTRY = {
                 name = "ads_component_injector_set",
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                applyFactorsInIdle = true,
                 idleWear = 0.60,
                 passiveWear = 0.01,
                 nominalLife = 0.85,
@@ -1342,6 +1366,7 @@ M.REGISTRY = {
                 name = "ads_component_radiator",
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                applyFactorsInIdle = true,
                 idleWear = 0.40,
                 passiveWear = 0.05,
                 nominalLife = 1.00,
@@ -1441,6 +1466,7 @@ M.REGISTRY = {
                 -- Active regulation has priority; ENGINE_RUNNING therefore becomes
                 -- the stationary-valve state while the engine is still operating.
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                applyFactorsInIdle = true,
                 idleWear = 0.20,
                 passiveWear = 0.00,
                 nominalLife = 0.90,
@@ -1808,6 +1834,7 @@ M.REGISTRY = {
                 name = "ads_component_powershift_clutch_pack",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                applyFactorsInIdle = true,
                 idleWear = 0.20,
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.POWERSHIFT_TRANSMISSION,
@@ -1857,6 +1884,7 @@ M.REGISTRY = {
                 name = "ads_component_torque_converter",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                applyFactorsInIdle = true,
                 idleWear = 0.40,
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.AUTOMATIC_TRANSMISSION,
@@ -1901,6 +1929,7 @@ M.REGISTRY = {
                 name = "ads_component_cvt_variator",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                applyFactorsInIdle = true,
                 idleWear = 0.30,
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.CVT_TRANSMISSION,
@@ -2124,6 +2153,7 @@ M.REGISTRY = {
                 name = "ads_component_transmission_hydraulic_control",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                applyFactorsInIdle = true,
                 idleWear = 0.55,
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.TRANSMISSION_HYDRAULIC_CONTROL,
@@ -2491,6 +2521,7 @@ M.REGISTRY = {
                 name = "ads_component_hydraulic_valve_block",
                 activityMode = M.ACTIVITY_MODES.HYDRAULICS_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                applyFactorsInIdle = true,
                 idleWear = 0.20,
                 passiveWear = 0.04,
                 nominalLife = 0.90,
@@ -2851,7 +2882,7 @@ M.REGISTRY = {
             component({
                 id = "steeringMechanism",
                 name = "ads_component_steering_mechanism",
-                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING_OR_STEERING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 idleWear = 0.10,
                 passiveWear = 0.04,
@@ -2896,7 +2927,7 @@ M.REGISTRY = {
             component({
                 id = "frontDriveAxle",
                 name = "ads_component_front_drive_axle",
-                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING_OR_STEERING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 idleWear = 0.10,
                 passiveWear = 0.03,
@@ -4088,7 +4119,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local factorStressToAdd = 0.0
     local dominantFactorId = nil
     local dominantFactorRate = 0.0
-    if isActive or isIdle then
+    if isActive or (isIdle and definition.applyFactorsInIdle == true) then
         -- Components lubricated by an oil take the protection of its film:
         -- the tier and the age of the oil scale their load, heat and cold
         -- factors (ADS_Consumables.getOilStressProfile).
@@ -5144,6 +5175,19 @@ function M.isComponentIdle(vehicle, componentOrId)
     end
     local rule = M.ACTIVITY_RULES[definition.idleMode]
     return rule ~= nil and rule(vehicle) == true
+end
+
+function M.doesComponentApplyFactors(vehicle, componentOrId)
+    local definition = type(componentOrId) == "table"
+        and componentOrId
+        or M.getComponentDefinition(componentOrId)
+    if definition == nil then
+        return false
+    end
+    if M.isComponentActive(vehicle, definition) then
+        return true
+    end
+    return definition.applyFactorsInIdle == true and M.isComponentIdle(vehicle, definition)
 end
 
 function M.isApplicable(vehicle, applicability)

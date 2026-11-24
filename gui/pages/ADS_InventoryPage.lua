@@ -1,0 +1,719 @@
+-- ==========================================================
+--                     INVENTORY PAGE
+-- ==========================================================
+-- Controller for the Inventory sub-category in ADS_InGameMenuFrame
+-- (workshop-style category buttons on the left, one table on the right).
+
+ADS_InventoryPage = ADS_InventoryPage or {}
+
+local M = ADS_InventoryPage
+
+M.ROW_TELEPORT_ICON = "images/icons/workshop/workshop_evacuation.dds"
+M.ROW_SELL_ICON = "images/icons/workshop/own_plan_sell.dds"
+
+local LIST_SPECS = {
+    {
+        key = "tools",
+        sectionField = "invToolsSection",
+        listField = "invToolsList",
+        headerField = "invToolsHeader",
+        sliderField = "invToolsSliderBox",
+        footerField = "invToolsFooter",
+        navButtonField = "invNavToolsButton",
+        navSelectionField = "invNavToolsSelection",
+        navIconField = "invNavToolsIcon",
+        navTextField = "invNavToolsText",
+        navIcon = "images/icons/workshop/workshop_repair.dds",
+        titleKey = "ads_ingame_menu_inv_section_tools",
+        emptyKey = "ads_ingame_menu_inv_empty_tools"
+    },
+    {
+        key = "consumables",
+        sectionField = "invConsumablesSection",
+        listField = "invConsumablesList",
+        headerField = "invConsumablesHeader",
+        sliderField = "invConsumablesSliderBox",
+        footerField = "invConsumablesFooter",
+        navButtonField = "invNavConsumablesButton",
+        navSelectionField = "invNavConsumablesSelection",
+        navIconField = "invNavConsumablesIcon",
+        navTextField = "invNavConsumablesText",
+        navIcon = "images/icons/workshop/workshop_consumables.dds",
+        titleKey = "ads_ingame_menu_inv_section_consumables",
+        emptyKey = "ads_ingame_menu_inv_empty_consumables"
+    },
+    {
+        key = "parts",
+        sectionField = "invPartsSection",
+        listField = "invPartsList",
+        headerField = "invPartsHeader",
+        sliderField = "invPartsSliderBox",
+        footerField = "invPartsFooter",
+        navButtonField = "invNavPartsButton",
+        navSelectionField = "invNavPartsSelection",
+        navIconField = "invNavPartsIcon",
+        navTextField = "invNavPartsText",
+        navIcon = "images/icons/workshop/workshop_components.dds",
+        titleKey = "ads_ingame_menu_inv_section_parts",
+        emptyKey = "ads_ingame_menu_inv_empty_parts"
+    }
+}
+
+-- 11 visible rows inside 456px list (11 * 37px + 10 * 4px spacing = 447px).
+local VISIBLE_ROWS = 11
+
+local CHIP_COLUMN_CENTER_X = 417
+local CHIP_Y = 11
+local CHIP_HEIGHT = 14
+local CHIP_PAIR_GAP = 6
+
+local COLOR_NAV_ACTIVE = { 0.02, 0.02, 0.02, 1 }
+local COLOR_NAV_INACTIVE = { 0.86, 0.86, 0.86, 1 }
+local COLOR_NORMAL = { 1, 1, 1, 1 }
+local COLOR_MUTED = { 0.65, 0.65, 0.65, 1 }
+local COLOR_WARNING = { 0.95, 0.65, 0.25, 1 }
+local COLOR_NEGATIVE = { 0.88, 0.25, 0.20, 1 }
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+local function getModDir()
+    return (ADS_InGameMenuFrame ~= nil and ADS_InGameMenuFrame.MOD_DIR) or g_currentModDirectory or ""
+end
+
+local function getSpecByKey(key)
+    for _, spec in ipairs(LIST_SPECS) do
+        if spec.key == key then
+            return spec
+        end
+    end
+    return nil
+end
+
+local function getSpecByList(frame, list)
+    if frame == nil or list == nil then
+        return nil
+    end
+    for _, spec in ipairs(LIST_SPECS) do
+        if frame[spec.listField] == list then
+            return spec
+        end
+    end
+    return nil
+end
+
+local function getRowsByCategory(frame, category)
+    if frame == nil or frame.invRows == nil then
+        return {}
+    end
+    return frame.invRows[category] or {}
+end
+
+local function setElementBoundsPx(element, x, y, width, height)
+    if element == nil or GuiUtils == nil or GuiUtils.getNormalizedScreenValues == nil then
+        return
+    end
+    if x ~= nil and y ~= nil then
+        local pos = GuiUtils.getNormalizedScreenValues(string.format("%dpx %dpx", x, y))
+        if type(pos) == "table" then
+            element:setPosition(pos[1], pos[2])
+        end
+    end
+    if width ~= nil and height ~= nil then
+        local size = GuiUtils.getNormalizedScreenValues(string.format("%dpx %dpx", width, height))
+        if type(size) == "table" then
+            element:setSize(size[1], size[2])
+        end
+    end
+end
+
+local function restoreListSelection(list, rows, targetUniqueId)
+    if list == nil then
+        return 1
+    end
+    list:reloadData()
+    if #rows == 0 then
+        return 1
+    end
+    local selectedIndex = 1
+    if targetUniqueId ~= nil then
+        for index, row in ipairs(rows) do
+            if row.uniqueId == targetUniqueId then
+                selectedIndex = index
+                break
+            end
+        end
+    end
+    list:setSelectedItem(1, selectedIndex, false, false)
+    return selectedIndex
+end
+
+local function formatMoneyValue(value)
+    local amount = tonumber(value) or 0
+    if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
+        return g_i18n:formatMoney(amount, 0, true)
+    end
+    return tostring(amount)
+end
+
+local function hideChips(cell)
+    for _, prefix in ipairs({ "chip1", "chip2" }) do
+        local bg = cell:getAttribute(prefix)
+        local text = cell:getAttribute(prefix .. "Text")
+        if bg ~= nil then bg:setVisible(false) end
+        if text ~= nil then text:setVisible(false) end
+    end
+end
+
+local function applyBadgePair(cell, badges)
+    hideChips(cell)
+    if type(badges) ~= "table" or #badges == 0
+        or ADS_Utils == nil or ADS_Utils.applyValueBadge == nil or ADS_Utils.applyValueBadgeCentered == nil then
+        return false
+    end
+
+    local chip1 = cell:getAttribute("chip1")
+    local chip1Text = cell:getAttribute("chip1Text")
+    if #badges == 1 then
+        return ADS_Utils.applyValueBadgeCentered(
+            chip1, chip1Text, badges[1].text, badges[1].color, CHIP_COLUMN_CENTER_X, CHIP_Y, CHIP_HEIGHT
+        )
+    end
+
+    local chip2 = cell:getAttribute("chip2")
+    local chip2Text = cell:getAttribute("chip2Text")
+    local ok1, w1 = ADS_Utils.applyValueBadge(chip1, chip1Text, badges[1].text, badges[1].color, 0, CHIP_Y, CHIP_HEIGHT)
+    local ok2, w2 = ADS_Utils.applyValueBadge(chip2, chip2Text, badges[2].text, badges[2].color, 0, CHIP_Y, CHIP_HEIGHT)
+    if not (ok1 and ok2 and w1 ~= nil and w2 ~= nil) then
+        if not ok1 then
+            if chip1 ~= nil then chip1:setVisible(false) end
+            if chip1Text ~= nil then chip1Text:setVisible(false) end
+        end
+        if not ok2 then
+            if chip2 ~= nil then chip2:setVisible(false) end
+            if chip2Text ~= nil then chip2Text:setVisible(false) end
+        end
+        if ok1 then
+            return ADS_Utils.applyValueBadgeCentered(
+                chip1, chip1Text, badges[1].text, badges[1].color, CHIP_COLUMN_CENTER_X, CHIP_Y, CHIP_HEIGHT
+            )
+        end
+        return false
+    end
+
+    local startX = math.floor(CHIP_COLUMN_CENTER_X - (w1 + CHIP_PAIR_GAP + w2) * 0.5 + 0.5)
+    setElementBoundsPx(chip1, startX, CHIP_Y)
+    setElementBoundsPx(chip1Text, startX, CHIP_Y)
+    setElementBoundsPx(chip2, startX + w1 + CHIP_PAIR_GAP, CHIP_Y)
+    setElementBoundsPx(chip2Text, startX + w1 + CHIP_PAIR_GAP, CHIP_Y)
+    return true
+end
+
+-- ==========================================================
+--                         LIFECYCLE
+-- ==========================================================
+
+function M.resetState(frame)
+    if frame == nil then
+        return
+    end
+    frame.invRows = { tools = {}, consumables = {}, parts = {} }
+    frame.invSelectedIndex = { tools = 1, consumables = 1, parts = 1 }
+    frame.invSelectedUniqueId = { tools = nil, consumables = nil, parts = nil }
+    frame.invActiveCategory = "tools"
+    frame.invSelectedCategory = nil
+    frame.invReloading = false
+    frame.pendingSellObject = nil
+end
+
+function M.initialize(frame)
+    if frame == nil then
+        return
+    end
+    M.resetState(frame)
+    local modDir = getModDir()
+    for _, spec in ipairs(LIST_SPECS) do
+        local list = frame[spec.listField]
+        if list ~= nil then
+            list:setDataSource(frame)
+            list:setDelegate(frame)
+        end
+        local navIcon = frame[spec.navIconField]
+        if navIcon ~= nil and spec.navIcon ~= nil then
+            navIcon:setImageFilename(modDir .. spec.navIcon)
+        end
+    end
+end
+
+function M.onFrameClose(frame)
+    if frame == nil then
+        return
+    end
+    for _, spec in ipairs(LIST_SPECS) do
+        local list = frame[spec.listField]
+        if list ~= nil then
+            list.selectedIndex = 1
+        end
+    end
+    frame.invSelectedIndex = { tools = 1, consumables = 1, parts = 1 }
+    frame.pendingSellObject = nil
+end
+
+function M.hasSelection(frame)
+    return M.getSelectedRow(frame) ~= nil
+end
+
+function M.getSelectedRow(frame)
+    if frame == nil or frame.invSelectedCategory == nil then
+        return nil
+    end
+    local rows = getRowsByCategory(frame, frame.invSelectedCategory)
+    local index = (frame.invSelectedIndex and frame.invSelectedIndex[frame.invSelectedCategory]) or 1
+    return rows[index]
+end
+
+-- ==========================================================
+--                  NAVIGATION & RELOAD
+-- ==========================================================
+
+function M.updateNavButtons(frame)
+    if frame == nil then
+        return
+    end
+    local activeKey = frame.invActiveCategory or "tools"
+    for _, spec in ipairs(LIST_SPECS) do
+        local isActive = spec.key == activeKey
+        local rows = frame.invRows ~= nil and frame.invRows[spec.key] or {}
+        local navButton = frame[spec.navButtonField]
+        local navSelection = frame[spec.navSelectionField]
+        local navIcon = frame[spec.navIconField]
+        local navText = frame[spec.navTextField]
+
+        if navSelection ~= nil then
+            navSelection:setVisible(isActive)
+        end
+        if navText ~= nil then
+            navText:setText(string.format("%s (%d)", g_i18n:getText(spec.titleKey), #rows))
+            local textColor = isActive and COLOR_NAV_ACTIVE or COLOR_NAV_INACTIVE
+            navText:setTextColor(textColor[1], textColor[2], textColor[3], textColor[4])
+        end
+        if navIcon ~= nil and navIcon.setImageColor ~= nil then
+            local iconColor = isActive and COLOR_NAV_ACTIVE or COLOR_NAV_INACTIVE
+            navIcon:setImageColor(nil, iconColor[1], iconColor[2], iconColor[3], iconColor[4])
+        end
+        if navButton ~= nil and navButton.setSelected ~= nil then
+            navButton:setSelected(isActive)
+        end
+    end
+end
+
+function M.applyActiveCategoryView(frame)
+    if frame == nil then
+        return
+    end
+
+    local invRows = frame.invRows or {}
+    local totalItems = #(invRows.tools or {}) + #(invRows.consumables or {}) + #(invRows.parts or {})
+    if totalItems == 0 then
+        if frame.invNavContainer ~= nil then
+            frame.invNavContainer:setVisible(false)
+        end
+        if frame.invTableArea ~= nil then
+            frame.invTableArea:setVisible(false)
+        end
+        if frame.inventoryEmptyTableText ~= nil then
+            frame.inventoryEmptyTableText:setVisible(false)
+        end
+        for _, spec in ipairs(LIST_SPECS) do
+            local sectionEl = frame[spec.sectionField]
+            if sectionEl ~= nil then
+                sectionEl:setVisible(false)
+            end
+        end
+        if frame.inventoryEmptyAllText ~= nil then
+            frame.inventoryEmptyAllText:setVisible(true)
+        end
+        frame.invSelectedCategory = nil
+        M.updateDetailsPanel(frame)
+        return
+    end
+
+    if frame.invNavContainer ~= nil then
+        frame.invNavContainer:setVisible(true)
+    end
+    if frame.invTableArea ~= nil then
+        frame.invTableArea:setVisible(true)
+    end
+    if frame.inventoryEmptyAllText ~= nil then
+        frame.inventoryEmptyAllText:setVisible(false)
+    end
+
+    local activeSpec = getSpecByKey(frame.invActiveCategory) or LIST_SPECS[1]
+    frame.invActiveCategory = activeSpec.key
+
+    M.updateNavButtons(frame)
+
+    for _, spec in ipairs(LIST_SPECS) do
+        local rows = frame.invRows ~= nil and frame.invRows[spec.key] or {}
+        local showSection = (spec.key == activeSpec.key) and (#rows > 0)
+
+        local sectionEl = frame[spec.sectionField]
+        if sectionEl ~= nil then
+            sectionEl:setVisible(showSection)
+        end
+        local headerEl = frame[spec.headerField]
+        if headerEl ~= nil then
+            headerEl:setVisible(showSection)
+        end
+        local listEl = frame[spec.listField]
+        if listEl ~= nil then
+            listEl:setVisible(showSection)
+        end
+        local footerEl = frame[spec.footerField]
+        if footerEl ~= nil then
+            footerEl:setVisible(showSection)
+        end
+        local sliderEl = frame[spec.sliderField]
+        if sliderEl ~= nil then
+            sliderEl:setVisible(showSection and (#rows > VISIBLE_ROWS))
+        end
+        if showSection and sectionEl ~= nil and sectionEl.updateAbsolutePosition ~= nil then
+            sectionEl:updateAbsolutePosition()
+        end
+    end
+
+    local activeRows = frame.invRows ~= nil and frame.invRows[activeSpec.key] or {}
+    if frame.inventoryEmptyTableText ~= nil then
+        frame.inventoryEmptyTableText:setVisible(#activeRows == 0)
+        frame.inventoryEmptyTableText:setText(g_i18n:getText(activeSpec.emptyKey))
+    end
+
+    frame.invSelectedCategory = (#activeRows > 0) and activeSpec.key or nil
+    M.updateDetailsPanel(frame)
+end
+
+function M.reload(frame)
+    if frame == nil or ADS_Inventory == nil then
+        return
+    end
+    if frame.invRows == nil then
+        M.resetState(frame)
+    end
+
+    local mission = g_currentMission
+    local currentFarmId = mission ~= nil and mission:getFarmId() or FarmManager.SPECTATOR_FARM_ID
+
+    frame.invReloading = true
+    frame.invRows = ADS_Inventory.collectItems(currentFarmId, g_localPlayer)
+
+    for _, spec in ipairs(LIST_SPECS) do
+        local rows = frame.invRows[spec.key] or {}
+        local listEl = frame[spec.listField]
+        local index = restoreListSelection(listEl, rows, frame.invSelectedUniqueId[spec.key])
+        frame.invSelectedIndex[spec.key] = index
+        frame.invSelectedUniqueId[spec.key] = rows[index] ~= nil and rows[index].uniqueId or nil
+    end
+
+    frame.invReloading = false
+    M.applyActiveCategoryView(frame)
+end
+
+function M.updateDetailsPanel(frame)
+    if frame == nil then
+        return
+    end
+
+    local row = M.getSelectedRow(frame)
+    frame:clearDetailElements()
+
+    if frame.detailBox ~= nil then
+        frame.detailBox:setVisible(row ~= nil)
+    end
+    if row == nil then
+        return
+    end
+
+    if frame.itemDetailsImage ~= nil then
+        local hideImage = ADS_Inventory ~= nil and row.category == ADS_Inventory.CATEGORY.PARTS
+        local imagePath = not hideImage and (row.imageFilename or row.iconFilename) or nil
+        local hasImage = imagePath ~= nil and imagePath ~= ""
+        frame.itemDetailsImage:setVisible(hasImage)
+        if hasImage then
+            frame.itemDetailsImage:setImageFilename(imagePath)
+        end
+    end
+
+    if frame.itemDetailsName ~= nil then
+        local title = row.name or ""
+        if row.locationText ~= nil and row.locationText ~= "" then
+            title = string.format("%s  (%s)", title, row.locationText)
+        end
+        frame.itemDetailsName:setText(title)
+    end
+
+    if frame.itemDetailsMap ~= nil then
+        if row.worldX ~= nil and row.worldZ ~= nil then
+            frame.itemDetailsMap:setVisible(true)
+            frame.itemDetailsMap:setCenterToWorldPosition(row.worldX, row.worldZ)
+            frame.itemDetailsMap:setMapZoom(7)
+            frame.itemDetailsMap:setMapAlpha(1)
+        else
+            frame.itemDetailsMap:setVisible(false)
+        end
+    end
+
+    if frame.attributesLayout == nil or frame.valueTemplate == nil or row.isStorage then
+        return
+    end
+
+    local element = frame.valueTemplate:clone(frame.attributesLayout)
+    table.insert(frame.elementCache, element)
+
+    local iconElement = element:getDescendantByName("icon")
+    local textElement = element:getDescendantByName("text")
+    if textElement ~= nil then
+        textElement:setText(formatMoneyValue(row.sellPrice))
+    end
+    element:setVisible(true)
+    if iconElement ~= nil and textElement ~= nil then
+        element:setSize(textElement.size[1] + iconElement.size[1] + 0.0025, textElement.size[2])
+    end
+    frame.attributesLayout:invalidateLayout()
+end
+
+-- ==========================================================
+--                    LIST DATA & DELEGATE
+-- ==========================================================
+
+function M.getNumberOfItemsInSection(frame, list)
+    local spec = getSpecByList(frame, list)
+    if spec == nil then
+        return nil
+    end
+    return #getRowsByCategory(frame, spec.key)
+end
+
+function M.populateCellForItemInSection(frame, list, index, cell)
+    local spec = getSpecByList(frame, list)
+    if spec == nil then
+        return false
+    end
+
+    local row = getRowsByCategory(frame, spec.key)[index]
+    if row == nil then
+        return true
+    end
+
+    local modDir = getModDir()
+    local itemIcon = cell:getAttribute("itemIcon")
+    local itemNameText = cell:getAttribute("itemNameText")
+    local itemLocationText = cell:getAttribute("itemLocationText")
+    local itemPriceText = cell:getAttribute("itemPriceText")
+    local teleportButton = cell:getAttribute("teleportButton")
+    local teleportIcon = cell:getAttribute("teleportIcon")
+    local sellButton = cell:getAttribute("sellButton")
+    local sellIcon = cell:getAttribute("sellIcon")
+
+    if itemIcon ~= nil then
+        local iconFilename = row.iconFilename or ""
+        itemIcon:setVisible(iconFilename ~= "")
+        if iconFilename ~= "" then
+            itemIcon:setImageFilename(iconFilename)
+            itemIcon:setImageColor(nil, 1, 1, 1, 1)
+        end
+    end
+
+    if itemNameText ~= nil then
+        itemNameText:setText(row.name or "")
+        itemNameText:setTextColor(unpack(COLOR_NORMAL))
+    end
+
+    if itemLocationText ~= nil then
+        itemLocationText:setText(row.locationText or "")
+        itemLocationText:setTextColor(unpack(row.isStorage and COLOR_MUTED or COLOR_NORMAL))
+    end
+
+    if itemPriceText ~= nil then
+        if row.isStorage then
+            itemPriceText:setText("-")
+            itemPriceText:setTextColor(unpack(COLOR_MUTED))
+        else
+            itemPriceText:setText(formatMoneyValue(row.sellPrice))
+            local color = (tonumber(row.sellPrice) or 0) < 0 and COLOR_NEGATIVE or COLOR_NORMAL
+            itemPriceText:setTextColor(unpack(color))
+        end
+    end
+
+    if spec.key == "tools" then
+        local itemDetailText = cell:getAttribute("itemDetailText")
+        if itemDetailText ~= nil then
+            itemDetailText:setText(row.detailText or "-")
+            itemDetailText:setTextColor(unpack(COLOR_MUTED))
+        end
+        if teleportButton ~= nil then
+            teleportButton.adsInvRow = row
+            teleportButton:setDisabled(not row.canTeleport)
+            if teleportIcon ~= nil then
+                teleportIcon:setImageFilename(modDir .. M.ROW_TELEPORT_ICON)
+            end
+        end
+    elseif spec.key == "consumables" then
+        local itemClassText = cell:getAttribute("itemClassText")
+        local itemQtyText = cell:getAttribute("itemQtyText")
+        local chipsApplied = applyBadgePair(cell, row.badges)
+        if itemClassText ~= nil then
+            itemClassText:setVisible(not chipsApplied)
+            itemClassText:setText(row.classText or "-")
+            local color = row.classColor or COLOR_NORMAL
+            itemClassText:setTextColor(color[1], color[2], color[3], color[4] or 1)
+        end
+        if itemQtyText ~= nil then
+            itemQtyText:setText(row.quantityText or "-")
+            itemQtyText:setTextColor(unpack(COLOR_NORMAL))
+        end
+    elseif spec.key == "parts" then
+        local itemVehicleText = cell:getAttribute("itemVehicleText")
+        local itemStatusText = cell:getAttribute("itemStatusText")
+        local chipsApplied = applyBadgePair(cell, row.badges)
+        if itemStatusText ~= nil then
+            itemStatusText:setVisible(not chipsApplied)
+            itemStatusText:setText(row.statusText or "-")
+            local color = row.isReserved and COLOR_WARNING or (row.statusColor or COLOR_NORMAL)
+            itemStatusText:setTextColor(color[1], color[2], color[3], color[4] or 1)
+        end
+        if itemVehicleText ~= nil then
+            local label = row.vehicleLabel or "-"
+            if row.hasMatchingVehicle == false and label ~= "-" then
+                label = label .. " (!)"
+                itemVehicleText:setTextColor(unpack(COLOR_WARNING))
+            else
+                itemVehicleText:setTextColor(unpack(COLOR_NORMAL))
+            end
+            itemVehicleText:setText(label)
+        end
+    end
+
+    if sellButton ~= nil then
+        sellButton.adsInvRow = row
+        local canSell = not row.isStorage and row.object ~= nil
+            and ADS_Inventory ~= nil and ADS_Inventory.canLocalPlayerSell(row.object)
+        sellButton:setDisabled(not canSell)
+        if sellIcon ~= nil then
+            sellIcon:setImageFilename(modDir .. M.ROW_SELL_ICON)
+        end
+    end
+
+    return true
+end
+
+function M.onListSelectionChanged(frame, list, index)
+    local spec = getSpecByList(frame, list)
+    if spec == nil then
+        return false
+    end
+
+    local row = getRowsByCategory(frame, spec.key)[index]
+    frame.invSelectedIndex[spec.key] = index
+    frame.invSelectedUniqueId[spec.key] = row ~= nil and row.uniqueId or nil
+
+    if not frame.invReloading then
+        frame.invSelectedCategory = spec.key
+        M.updateDetailsPanel(frame)
+        frame:updateActionButtons()
+    end
+
+    return true
+end
+
+-- ==========================================================
+--                         ACTIONS
+-- ==========================================================
+
+function M.onClickCategory(frame, button)
+    if frame == nil or button == nil or button.name == nil then
+        return
+    end
+    local spec = getSpecByKey(button.name)
+    if spec == nil or frame.invActiveCategory == spec.key then
+        return
+    end
+
+    frame.invActiveCategory = spec.key
+    frame:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
+    M.applyActiveCategoryView(frame)
+    frame:updateActionButtons()
+end
+
+function M.onClickTeleport(frame, element)
+    local row = element ~= nil and element.adsInvRow or nil
+    if row == nil or row.object == nil or ADS_InventoryActionEvent == nil then
+        return
+    end
+    local mission = g_currentMission
+    local farmId = mission ~= nil and mission:getFarmId() or nil
+    if ADS_Inventory == nil or not ADS_Inventory.canTeleport(row.object, farmId) then
+        return
+    end
+
+    if ADS_InventoryActionEvent.send(ADS_InventoryActionEvent.ACTION.TELEPORT, row.object) then
+        frame:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
+        M.reload(frame)
+        frame:updateActionButtons()
+    end
+end
+
+function M.onClickSell(frame, element)
+    local row = element ~= nil and element.adsInvRow or nil
+    if row == nil or row.object == nil or ADS_Inventory == nil
+        or not ADS_Inventory.canLocalPlayerSell(row.object) then
+        return
+    end
+
+    local quote = ADS_Inventory.getSellQuote(row.object)
+    if quote == nil then
+        return
+    end
+
+    local message
+    if quote.payout < 0 then
+        message = string.format(
+            g_i18n:getText("ads_ingame_menu_inv_dispose_fee_confirm"),
+            row.name or "",
+            formatMoneyValue(math.abs(quote.payout))
+        )
+    elseif quote.payout == 0 then
+        message = string.format(
+            g_i18n:getText("ads_ingame_menu_inv_dispose_free_confirm"),
+            row.name or ""
+        )
+    else
+        message = string.format(
+            g_i18n:getText("ads_ingame_menu_inv_sell_confirm"),
+            row.name or "",
+            formatMoneyValue(quote.payout)
+        )
+    end
+
+    frame.pendingSellObject = row.object
+    YesNoDialog.show(
+        M.onSellConfirmed,
+        frame,
+        message,
+        g_i18n:getText("ads_ingame_menu_inv_sell")
+    )
+end
+
+function M.onSellConfirmed(frame, yes)
+    local object = frame.pendingSellObject
+    frame.pendingSellObject = nil
+    if not yes or object == nil or object.isDeleted or ADS_InventoryActionEvent == nil then
+        return
+    end
+
+    if ADS_InventoryActionEvent.send(ADS_InventoryActionEvent.ACTION.SELL, object) then
+        frame:updateBalanceDisplay()
+        M.reload(frame)
+        frame:updateActionButtons()
+    end
+end

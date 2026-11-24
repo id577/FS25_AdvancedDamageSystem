@@ -265,4 +265,23 @@ click(hands)
 assert(pointClicks == 1 and pickups == pickupBeforePoint, "inspection click cannot also pick up an object")
 click(hands)
 assert(pickups == pickupBeforePoint + 1, "the next ordinary hands click still picks up")
+
+local pickupTarget, pickupRequests = {}, 0
+ADS_ServicePointHud.getPickupFocus = function() return pickupTarget end
+ADS_Canisters.getTakeInHandText = function() return "Take battery" end
+ADS_ServicePointHud.takeAtPickupPoint = function(p)
+    assert(p == player)
+    if pickupTarget == nil then return false end
+    pickupTarget = nil
+    pickupRequests = pickupRequests + 1
+    return true
+end
+handsPrimary = events[hands.spec_hands.pickUpActionEventId]
+handsPrimary.active = false
+HandToolHands.onUpdate(hands)
+assert(handsPrimary.active and handsPrimary.text == "Take battery", "a focused pickup marker activates native primary input")
+click(hands)
+assert(pickupRequests == 1 and pickups == pickupBeforePoint + 1, "pickup marker press consumes the native release")
+click(hands)
+assert(pickups == pickupBeforePoint + 2, "native pickup still works away from a marker")
 print("ADS_HandToolPrimaryInputTest: PASS")

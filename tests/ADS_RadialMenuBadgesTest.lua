@@ -53,11 +53,17 @@ g_i18n = {
             ads_comp_fuel_injectors = "Fuel Injectors",
             ads_comp_starter = "Starter",
             ads_inspection_zone_engine = "Engine",
+            ads_wrench_buy_component = "Buy %s",
+            ads_wrench_choose_work = "Choose work",
+            ads_parts_button = "Parts",
+            ads_wrench_cart_added = "Added to cart. Open %s to order.",
+            ads_wrench_cart_quality_changed = "Quality changed. Open %s to order.",
             button_back = "Back"
         }
         return labels[key] or key
     end,
-    formatVolume = function(_, liters) return tostring(liters) .. " L" end
+    formatVolume = function(_, liters) return tostring(liters) .. " L" end,
+    formatMoney = function(_, amount) return "$" .. tostring(amount) end
 }
 
 -- 1. ADS_Utils.getSizeBadge
@@ -159,6 +165,7 @@ g_fillTypeManager = {
 ADS_Canisters = {
     CASE_TOOL_ITEMS = {"impact"},
     CANISTER_CAPACITY_LITERS = 10,
+    isCanisterHandTool = function() return false end,
     getCanisterFluid = function(item)
         if item == canister then return 1, 10, 10, {consumableKey = "motorOil", tier = "ORIGINAL"} end
     end,
@@ -242,12 +249,15 @@ assert(storage.getItemBadges(wrenchTool) == nil,
     "hand tools show no quality or size badges")
 
 -- 3. Tool Case radial menu rendering draws uppercase badge chips with badge colors
-local renderedTexts, filledRects = {}, {}
+local renderedTexts, filledRects, renderedIcons = {}, {}, {}
 local boldState = false
-Overlay = {new = function()
+Overlay = {new = function(path)
     return {
-        setUVs = function() end, setDimension = function() end, setPosition = function() end,
-        setColor = function() end, setRotation = function() end, render = function() end
+        setUVs = function() end,
+        setDimension = function(self, width) self.width = width end,
+        setPosition = function(self, x, y) self.x, self.y = x, y end,
+        setColor = function() end, setRotation = function() end,
+        render = function(self) renderedIcons[path:match("[^/]+$")] = self end
     }
 end}
 GuiUtils = {getUVs = function(uv) return uv end}
@@ -256,8 +266,9 @@ getTextWidth = function(size, text) return #tostring(text) * size * 0.5 end
 setTextAlignment = function() end
 setTextColor = function() end
 setTextBold = function(b) boldState = b end
-renderText = function(_, _, _, text)
-    renderedTexts[text] = {bold = boldState}
+renderText = function(x, y, size, text)
+    local previous = renderedTexts[text]
+    renderedTexts[text] = {bold = boldState, x = x, y = y, size = size, count = previous and previous.count + 1 or 1}
 end
 drawFilledRect = function(_, _, _, _, r, g, b, a)
     filledRects[#filledRects + 1] = {r = r, g = g, b = b, a = a}
@@ -399,6 +410,190 @@ renderedTexts, filledRects = {}, {}
 hud.draw()
 assert(renderedTexts["PREMIUM"] == nil,
     "unscanned component in wrench zone radial menu does not reveal its tier badge")
+
+-- Repair-wheel purchase uses the selected component and the same cart below
+-- the vehicle marker, even when there is no physical toolbox on the vehicle.
+do
+    hud.clear()
+    hud.clearCase()
+    AdvancedDamageSystem.WORKSHOP = {PLAYER = "player"}
+    ADS_Workshop.getContext = function() return {} end
+    ADS_PlayerWorkshop.isLocalWorking = function() return false end
+    ADS_PlayerWorkshop.getRunningSelfServiceOrder = function() return nil end
+    ADS_PlayerWorkshop.scanParts = function() return {} end
+    ADS_PlayerWorkshop.getHandWorkOption = function() return {allowed = false, reason = "Missing part"} end
+    ADS_Maintenance.PROCEDURE_TYPES = {REPAIR_COMPONENT = "repair", REPLACE_COMPONENT = "replace"}
+
+    local units, opened, guiVisible = 0, 0, false
+    local allowAddition = false
+    local audioBefore, sounds = ADS_Audio, {}
+    ADS_Audio = {play2D = function(name) sounds[#sounds + 1] = name end}
+    local saleOptions = {
+        {tier = "OEM", text = "OEM", price = 100},
+        {tier = "AFTERMARKET", text = "Aftermarket", price = 123456789},
+        {tier = "PREMIUM", text = "Premium", price = 150}
+    }
+    ADS_PartsDialog = {
+        getRepairPurchaseOptions = function(target, id)
+            assert(target == tractor and id == "starterMotor")
+            return {saleOptions[1], saleOptions[2], saleOptions[3]}
+        end,
+        addToRepairCart = function(target, id, tier)
+            assert(target == tractor and id == "starterMotor")
+            if not allowAddition then return false, "Order limit" end
+            if tier == "OEM" then return true, nil, true end
+            assert(tier == "PREMIUM")
+            units = units + 1
+            return true, nil, false
+        end,
+        showRepairCart = function(target)
+            assert(target == tractor)
+            opened, guiVisible = opened + 1, true
+            return true
+        end
+    }
+    g_gui.getIsGuiVisible = function() return guiVisible end
+    local mainX, mainY, zoneX, zoneY = 0.5, 0.5, 0.8, 0.5
+    project = function(_, _, z)
+        if z == 0 then return mainX, mainY end
+        return zoneX, zoneY
+    end
+    local function aimAtSector(index, count)
+        local angle = (index - 1) * 2 * math.pi / count
+        return 0.5 + math.sin(angle) * 0.092 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.092
+    end
+    local function update(dt)
+        g_time = g_time + (dt or 50)
+        hud.update(player, impactWrench, true)
+    end
+
+    update(1000)
+    mainX, mainY = aimAtSector(4, 5)
+    update(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS)
+    hud.startAction(player)
+
+    mainX, mainY, zoneX, zoneY = 0.8, 0.5, 0.5, 0.5
+    update(1200)
+    zoneX, zoneY = aimAtSector(1, 1)
+    update()
+    hud.startAction(player)
+    zoneX, zoneY = aimAtSector(3, 4)
+    update()
+    renderedTexts, filledRects, renderedIcons = {}, {}, {}
+    hud.draw()
+    assert(renderedTexts["Buy Starter"] ~= nil, "Buy action names the selected component")
+    assert(renderedIcons["buyPart.dds"] and not renderedIcons["workshop_cart.dds"],
+        "Buy action draws the price tag")
+    hud.startAction(player)
+    zoneX, zoneY = aimAtSector(4, 4)
+    update()
+    hud.startAction(player)
+    assert(units == 0, "Back from the quality wheel does not add a unit")
+    zoneX, zoneY = aimAtSector(3, 4)
+    update()
+    hud.startAction(player)
+    update()
+    renderedTexts, filledRects, renderedIcons = {}, {}, {}
+    hud.draw()
+    for iconName, priceText in pairs({
+        ["partQualityOEM.dds"] = "$100",
+        ["partQualityAftermarket.dds"] = "$123456789",
+        ["partQualityPremium.dds"] = "$150"
+    }) do
+        local icon, price = renderedIcons[iconName], renderedTexts[priceText]
+        assert(icon and price and price.count == 1, "each quality shows its icon and one copy of its price")
+        assert(price.y < icon.y and math.abs(price.x - (icon.x + icon.width * 0.5)) < 0.001,
+            "each price is centered directly under its icon")
+        assert(getTextWidth(price.size, priceText) <= 0.056 / g_screenAspectRatio + 0.0001,
+            "long amounts fit the sector")
+    end
+    assert(renderedTexts["Premium"] and not renderedTexts["OEM"] and not renderedTexts["Aftermarket"]
+        and not renderedTexts["Used"], "only the aimed quality is named below the wheel")
+    hud.startAction(player)
+    renderedTexts = {}
+    hud.draw()
+    assert(renderedTexts["Order limit"] and not renderedTexts["Added to cart. Open Parts to order."],
+        "a rejected choice shows its reason without a success notice")
+    allowAddition = true
+    local soundCount = #sounds
+    hud.startAction(player)
+    assert(units == 1 and opened == 0, "choosing a quality adds to the draft")
+    assert(#sounds == soundCount + 1 and sounds[#sounds] == "ui.toolCase.return",
+        "a successful addition plays only the storage sound")
+
+    local pulseColor = {1, 0.97, 0.50}
+    mainX = 1.1
+    update()
+    hud.updateCase(player)
+    renderedTexts, filledRects, renderedIcons = {}, {}, {}
+    hud.draw()
+    assert(renderedTexts["Starter  ·  Premium"] and renderedTexts["Added to cart. Open Parts to order."],
+        "the selection notice names the part, quality and Parts destination")
+    local action, notice = renderedTexts["Choose work"], renderedTexts["Starter  ·  Premium"]
+    assert(action and math.abs(action.x - notice.x) < 0.001
+        and math.abs(action.y - notice.y - 0.046) <= 1 / g_screenHeight,
+        "the notice is centered beneath Choose work with the same gap as above it")
+    assert(not renderedTexts["Normal"], "the notice replaces the condition card")
+    assert(not renderedIcons["parts.dds"] and not hasRectColor(pulseColor),
+        "Parts does not pulse while its marker is offscreen")
+    update(ADS_Config.SERVICE_POINTS.REPAIR_CART_NOTICE_MS)
+    hud.updateCase(player)
+    renderedTexts, filledRects = {}, {}
+    hud.draw()
+    assert(not renderedTexts["Added to cart. Open Parts to order."], "the selection notice expires")
+    assert(renderedTexts["Normal"], "the condition card returns after the notice")
+
+    mainX, mainY, zoneX, zoneY = 0.5, 0.586, 0.8, 0.5
+    update(300)
+    hud.updateCase(player)
+    assert(hud.getCaseChoice(player) == "Parts", "Parts pill is actionable under the marker")
+    renderedIcons = {}
+    hud.draw()
+    assert(renderedIcons["parts.dds"], "Parts pill draws the parts box")
+    update(ADS_Config.SERVICE_POINTS.REPAIR_CART_PULSE_MS * 0.5)
+    hud.updateCase(player)
+    filledRects = {}
+    hud.draw()
+    assert(hasRectColor(pulseColor), "Parts pulses when first visible even after the notice expires")
+    update(ADS_Config.SERVICE_POINTS.REPAIR_CART_PULSE_MS)
+    hud.updateCase(player)
+    filledRects = {}
+    hud.draw()
+    assert(not hasRectColor(pulseColor), "Parts does not keep pulsing")
+
+    mainX, zoneX, zoneY = 1.1, 0.5, 0.5
+    update()
+    zoneX, zoneY = aimAtSector(1, 1)
+    update()
+    hud.startAction(player)
+    zoneX, zoneY = aimAtSector(3, 4)
+    update()
+    hud.startAction(player)
+    zoneX, zoneY = aimAtSector(1, 4)
+    update()
+    hud.startAction(player)
+    renderedTexts = {}
+    hud.draw()
+    assert(renderedTexts["Starter  ·  OEM"] and renderedTexts["Quality changed. Open Parts to order."]
+        and not renderedTexts["Added to cart. Open Parts to order."], "a tier change has its own notice")
+
+    mainX, mainY, zoneX, zoneY = 0.5, 0.586, 0.8, 0.5
+    update()
+    hud.updateCase(player)
+    hud.selectCaseChoice(player)
+    assert(opened == 1, "cart pill opens the parts dialog")
+    update()
+    hud.updateCase(player)
+    guiVisible = false
+    update()
+    hud.updateCase(player)
+    assert(hud.getCaseChoice(player) == "Parts", "closing the cart resumes repair mode")
+    renderedTexts, filledRects = {}, {}
+    hud.draw()
+    assert(not renderedTexts["Quality changed. Open Parts to order."] and not hasRectColor(pulseColor),
+        "opening the Parts dialog dismisses its feedback")
+    ADS_Audio = audioBefore
+end
 
 -- 5. Vehicle tool box radial menu (drawBoxWheel) renders stored part badges
 hud.clear()

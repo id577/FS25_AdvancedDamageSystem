@@ -67,9 +67,15 @@ for _, definition in ipairs(dialogs) do
     end
     for _, id in ipairs({"vehicleSummaryTooltipBox", "vehicleSummaryTooltipSurface", "vehicleSummaryTooltipTitle",
         "vehicleSummaryTooltipDivider", "vehicleSummaryTooltipInfo", "vehicleSummaryTooltipText",
-        "vehicleWarrantyBadge", "vehicleWarrantyBadgeText", "vehicleLeasingBadge", "vehicleLeasingBadgeText"}) do
+        "vehicleWarrantyBadge", "vehicleWarrantyBadgeText", "vehicleLeasingBadge", "vehicleLeasingBadgeText",
+        "vehicleSummarySpecs", "summaryPumpRow", "summaryPumpValue", "summaryReliefRow", "summaryReliefValue",
+        "summaryLiftRow", "summaryLiftValue"}) do
         check(ids[id], "each dialog supplies the saved popup template: " .. id)
     end
+    local liftRow = assert(xml:match('<GuiElement[^>]-id="summaryLiftRow"[^>]*>(.-)</GuiElement>'))
+    check(liftRow:find('text="$l10n_ads_summary_lift_capacity"', 1, true)
+        and liftRow:find('profile="adsVehicleSummarySpecLabel"', 1, true),
+        "capacity row uses the same uppercase label profile as the other hydraulic rows")
     if not definition[4] then
         check(xml:match('<GuiElement[^>]-newLayer="true"[^>]*>%s*<RoundCorner[^>]-id="vehicleSummaryTooltipBox"'),
             "the log summary popup has its own rendering layer above header text")
@@ -118,6 +124,7 @@ local texts = {
     ads_summary_tip_log_breakdowns = "Faults marked resolved by completed repairs.\nThis does not describe present faults."
 }
 g_i18n = {getText = function(_, key) return texts[key] or key end}
+g_currentModDirectory = ""
 dofile("scripts/ADS_Config.lua")
 dofile(controllerPath)
 local M = ADS_VehicleSummaryTooltip
@@ -374,6 +381,81 @@ do
             "closing or reopening releases both header and hover state")
         scale = 1
     end
+end
+
+-- The same header is reused for vehicles with different hardware on clients.
+do
+    local dialog = newDialog(dialogs[1])
+    local function addElement(name, parent, y)
+        local node = element(0.60, y or 0, 0.17, 34 / 1080)
+        node.parent = parent
+        node.setImageFilename = function(self, filename) self.filename = filename end
+        dialog[name] = node
+        return node
+    end
+    local panel = addElement("vehicleSummarySpecs", dialog.header)
+    for _, id in ipairs({"vehicleWarrantyBadge", "vehicleWarrantyBadgeText", "vehicleLeasingBadge", "vehicleLeasingBadgeText"}) do
+        addElement(id, dialog.header):setVisible(false)
+    end
+    for index, name in ipairs({"Pump", "Relief", "Lift"}) do
+        local row = addElement("summary" .. name .. "Row", panel, (6 - index) * 0.04)
+        addElement("summary" .. name .. "Icon", row)
+        addElement("summary" .. name .. "Value", row)
+    end
+    g_i18n.formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value) end
+    texts.ads_vs_unit_lpm, texts.ads_vs_unit_bar, texts.ads_vs_unit_kg = "l/min", "bar", "kg"
+    texts.ads_vs_unit_rpm = "rpm"
+    texts.ads_vs_value_loadSensing, texts.ads_vs_source_estimate = "Load sensing", "Estimate"
+    texts.ads_air_blower_zone_front, texts.ads_air_blower_zone_rear = "front", "rear"
+    texts.ads_lubrication_point_loader, texts.ads_summary_lift_capacity = "Boom", "Lift capacity"
+    local pump = {type = "loadSensing", maxFlow = 165, relief = 200, ratedRpm = 1700,
+        frontLift = 3600, rearLift = 7500, boomLift = 2000,
+        sharedTransmissionCircuit = false, powerSteering = true, separateSteeringPump = false,
+        sources = {relief = "estimate", boomLift = "estimate"}}
+    ADS_Hydraulic = {
+        hasWorkHydraulics = function(vehicle) return vehicle.hasPump end,
+        resolvePump = function() return pump end,
+        getOwnHitches = function(vehicle) return {rear = true, front = vehicle.hasFrontHitch} end,
+        hasOwnBoom = function(vehicle) return vehicle.hasBoom end
+    }
+    local clientVehicle = {spec_AdvancedDamageSystem = {}, isServer = false, hasPump = true,
+        hasFrontHitch = true, hasBoom = true}
+    clientVehicle.getIsADSExcluded = function() return false end
+    dialog.vehicle = clientVehicle
+    open(dialog, {"summaryPumpRow"})
+    check(dialog.summaryPumpValue.text == "Load sensing · 165 l/min"
+        and dialog.summaryReliefValue.text == "≈200 bar", "client sees nominal pump specs and estimated pressure")
+    check(dialog.summaryLiftValue.text == "front 3600 kg · rear 7500 kg · Boom ≈2000 kg",
+        "all fitted lift points are labeled individually in front, rear and boom order")
+    check(bodyText(dialog):find("1700 rpm", 1, true), "nominal rpm is available in pump help")
+    local before = measurements
+    local tick = ADS_Config.MAINTENANCE.WORKSHOP.HEADER_STATUS_UPDATE_DELAY
+    M.update(dialog, tick)
+    check(measurements == before, "unchanged vehicle characteristics keep the rendered tooltip")
+    pump.ratedRpm = 1850
+    M.update(dialog, tick)
+    check(bodyText(dialog):find("1850 rpm", 1, true), "updated specs refresh the open tooltip")
+
+    open(dialog, {"summaryLiftRow"})
+    check(dialog.vehicleSummaryTooltipTitle.text == "Lift capacity"
+        and bodyText(dialog):find("2000 kg (Estimate)", 1, true), "lift help names the capacity and explains estimates")
+    clientVehicle.hasFrontHitch, clientVehicle.hasBoom = false, false
+    M.update(dialog, tick)
+    check(dialog.summaryLiftValue.text == "rear 7500 kg" and not bodyText(dialog):find("2000 kg", 1, true),
+        "unfitted lift points disappear from the row and the open tooltip")
+
+    dialog.vehicle = {spec_AdvancedDamageSystem = {}, getIsADSExcluded = clientVehicle.getIsADSExcluded}
+    pointAt(dialog, {"summaryPumpRow"})
+    M.update(dialog, 16)
+    check(panel.visible and dialog.summaryLiftRow.visible and dialog.summaryPumpValue.text == "—"
+        and dialog.summaryReliefValue.text == "—" and dialog.summaryLiftValue.text == "—",
+        "a vehicle without a pump shows three dashes instead of the previous vehicle's specs")
+    M.update(dialog, tick)
+    check(not dialog.vehicleSummaryTooltipBox.visible, "unavailable specs have no hover details")
+
+    dialog.vehicle = clientVehicle
+    open(dialog, {"summaryPumpRow"})
+    check(dialog.summaryPumpValue.text == "Load sensing · 165 l/min", "returning to a vehicle with a pump restores the specs")
 end
 
 print("ADS_VehicleSummaryTooltipTest: " .. checks .. " checks passed")

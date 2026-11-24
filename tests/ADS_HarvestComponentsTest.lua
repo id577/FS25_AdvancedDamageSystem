@@ -285,8 +285,11 @@ for i, id in ipairs(ids) do
     near(passiveLoss, step(id, false, false, false), "passive excludes vibration")
     near(passiveStress, 0, "passive invents no stress")
     local idleLoss, idleStress = step(id, false, true, false, 1)
-    equal(idleLoss > step(id, false, true, false), true, "idle accepts vibration")
-    equal(idleStress > 0, true, "idle vibration creates stress")
+    near(idleLoss, step(id, false, true, false), "idle excludes vibration")
+    near(idleStress, 0, "idle vibration creates no stress")
+    local activeVibLoss, activeVibStress = step(id, true, true, false, 1)
+    equal(activeVibLoss > activeLoss, true, "active accepts vibration")
+    equal(activeVibStress > 0, true, "active vibration creates stress")
 end
 for i, id in ipairs(ids) do
     local stressed = vehicle("harvesters")
@@ -831,8 +834,11 @@ for _, case in ipairs({
     near(parked, newStep(case[1], case[2], false, false, false), "passive ignores all factors")
     near(parkedStress, 0, "passive adds no stress")
     local idle, idleStress = newStep(case[1], case[2], false, true, false, 1, 1)
-    equal(idle > newStep(case[1], case[2], false, true, false), true, "idle accepts vibration/lubrication wear")
-    equal(idleStress > 0, true, "idle accepts factor stress")
+    near(idle, newStep(case[1], case[2], false, true, false), "idle ignores vibration/lubrication wear")
+    near(idleStress, 0, "idle adds no factor stress")
+    local activeFactors, activeStress = newStep(case[1], case[2], true, true, false, 1, 1)
+    equal(activeFactors > baseline, true, "active accepts vibration/lubrication wear")
+    equal(activeStress > 0, true, "active accepts factor stress")
     local stressed = vehicle(case[1]); local state = stressed.spec_AdvancedDamageSystem
     state.components = {[case[2]] = {resource = 0.01, stress = 1, partType = "OEM"}}
     sample(stressed); C.update(stressed, 1000)

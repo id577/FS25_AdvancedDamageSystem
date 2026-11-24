@@ -278,6 +278,35 @@ local function getServerState(vehicle, create)
     return state
 end
 
+--- Container holding a stored item (vehicle tool box, case, or skid), or nil.
+function M.getStoredContainer(item)
+    if item == nil or item.isDeleted then
+        return nil
+    end
+    if g_server ~= nil then
+        local container = storedBy[item]
+        if container ~= nil and not container.isDeleted then
+            return container
+        end
+        return nil
+    end
+    local itemId = NetworkUtil ~= nil and NetworkUtil.getObjectId ~= nil and NetworkUtil.getObjectId(item) or nil
+    if itemId == nil then
+        return nil
+    end
+    for vehicleId, state in pairs(clientStates) do
+        for _, id in pairs(state.ids or {}) do
+            if id == itemId then
+                local container = NetworkUtil.getObject(vehicleId)
+                if container ~= nil and not container.isDeleted then
+                    return container
+                end
+            end
+        end
+    end
+    return nil
+end
+
 --- Slots of a vehicle as items ({[i] = item}) and the slot count.
 function M.getSlots(vehicle)
     local count = M.getSlotCount(vehicle)
@@ -802,6 +831,47 @@ function M.storeItemServer(vehicle, slot, item)
     return true
 end
 
+--- Server: remove a stored item from its container (e.g. before remote sale or drop).
+function M.removeStoredItemServer(item, skipUnpark)
+    if g_server == nil or item == nil then
+        return false, nil
+    end
+    local container = storedBy[item]
+    if container == nil then
+        return false, nil
+    end
+    local state = serverStates[container]
+    if state == nil then
+        storedBy[item] = nil
+        return false, nil
+    end
+    local foundSlot = nil
+    for slot, slotItem in pairs(state.slots) do
+        if slotItem == item then
+            foundSlot = slot
+            break
+        end
+    end
+    if foundSlot == nil then
+        storedBy[item] = nil
+        return false, nil
+    end
+    setSlot(container, foundSlot, nil)
+    if skipUnpark then
+        if ADS_Canisters ~= nil and ADS_Canisters.clearStoredServer ~= nil then
+            ADS_Canisters.clearStoredServer(item)
+        end
+    elseif not item.isDeleted and ADS_Canisters ~= nil and ADS_Canisters.isStored ~= nil and ADS_Canisters.isStored(item) then
+        local x, y, z, rotY
+        if not container.isDeleted then
+            x, y, z, rotY = getFallbackPose(container, foundSlot, M.getSlotCount(container))
+        end
+        ADS_Canisters.unparkStoredServer(item, x, y, z, rotY)
+    end
+    broadcastState(container)
+    return true, container
+end
+
 --- releasedItem: the bare-hand item the requesting client let go of (store only).
 function M.requestServer(vehicle, player, action, connection, releasedItem)
     if g_server == nil then return false end
@@ -1007,10 +1077,9 @@ local function updateClient(dt)
                 -- A joining client can resolve the object before its components load.
                 if item ~= nil and not item.isDeleted and item.components ~= nil then
                     if not ADS_Canisters.isParked(item) then
-                        ADS_Canisters.applyParkLocal(item, true)
+                        ADS_Canisters.parkFromClientSnapshot(item)
                     else
-                        -- An item parked while it was still loading comes back
-                        -- visible and physical once loaded; hide it again.
+                        -- The game can show a stored item again; keep it parked.
                         ADS_Canisters.enforceParkedLocal(item)
                     end
                 end

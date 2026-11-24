@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="Исключить %s из ADS? ADS перестанет моделировать её износ и состояние. Вернуть технику можно во вкладке «Другая техника»."/>
         <text name="ads_ingame_menu_empty_active" text="У вас нет техники ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Нет техники на обслуживании"/>
+        <text name="ads_ingame_menu_section_inventory" text="Инвентарь"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Инструменты и оборудование"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Расходники"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Запчасти"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Инструмент / оборудование"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Состояние"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Расходник"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Класс / размер"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Количество"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Запчасть"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="Для техники"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Класс / статус"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Местоположение"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Действия"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="Нет инструментов или сервисного оборудования ADS"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="Нет расходников ADS"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="Нет запчастей ADS"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="У вас нет инструментов, расходников или запчастей ADS"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Телепортировать ко мне"/>
+        <text name="ads_ingame_menu_inv_sell" text="Продать"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Продать %s удалённо за %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Утилизировать %s удалённо за %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Утилизировать %s удалённо?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="В руках"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="В руках (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="В ящике: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="В кейсе"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="В полевой станции"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="На прицепе / технике"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="На: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Подключено / используется"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="На складе: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="На земле"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="На земле · %d м"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d слотов"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Пусто"/>
+        <text name="ads_ingame_menu_inv_pcs" text="шт."/>
+        <text name="ads_ingame_menu_inv_used_short" text="б/у"/>
+        <text name="ads_ingame_menu_inv_new_short" text="новая"/>
+        <text name="ads_ingame_menu_inv_reserved" text="В заказе"/>
+        <text name="ads_ingame_menu_inv_waste" text="Отработка"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Склад поддонов"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Настройки по Умолчанию"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Исчезновение пятен жидкостей"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Как быстро исчезают пятна масла и ОЖ на земле. Обычный срок зависит от поверхности и идёт по игровому времени: на бетоне и асфальте масло держится днями, на гравии и траве — часами, вспаханное поле впитывает его за час. ОЖ высыхает быстрее. Последний пункт убирает пятна примерно за 10 секунд. Мойка высокого давления смывает пятно примерно за шесть секунд."/>
         <text name="ads_puddleFadeSpeed_instant" text="Почти мгновенно"/>
-        <text name="ads_manualDrain_label" text="Ручной слив жидкостей"/>
-        <text name="ads_manualDrain_tooltip" text="Сливайте через пробки и используйте купленные бочки повторно. Если выключить настройку, слив доступен через меню, а дилер забирает купленные бочки."/>
+        <text name="ads_simplifiedService_label" text="Упрощённый слив и демонтаж"/>
+        <text name="ads_simplifiedService_tooltip" text="Показывает кнопки в предсменном осмотре для слива жидкостей и снятия фильтров или аккумулятора. В ручном режиме купленные бочки можно использовать повторно после сдачи."/>
         <text name="ads_instantEvacuation_label" text="Мгновенная эвакуация"/>
         <text name="ads_instantEvacuation_tooltip" text="Доставлять технику сразу. При выключенной настройке новые заказы выполняются через игровой час, до отправки их можно отменить."/>
         <text name="ads_smokeSettings_title" text="Настройка дыма"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="Нет"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Грузоподъёмность"/>
         <text name="ads_summary_tip_value" text="Слева — расчётная текущая стоимость продажи техники. Справа — стоимость новой техники в такой же конфигурации.&#10;Текущая оценка учитывает состояние компонентов и расходников, неисправности и состояние лакокрасочного покрытия. Обслуживание и ремонт могут повысить стоимость, но сами по себе не возвращают технику к состоянию новой."/>
         <text name="ads_summary_tip_age" text="Возраст техники в игровых месяцах. Увеличивается с течением игрового календаря, даже если техника не используется.&#10;Ремонт, обслуживание и замена компонентов не обнуляют возраст техники."/>
         <text name="ads_summary_tip_hours" text="Общая наработка техники за весь срок эксплуатации. Увеличивается при работе двигателя.&#10;Ремонт и обслуживание не обнуляют этот показатель. Наработка после замены отдельных расходников учитывается отдельно."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="Загрязнение фильтра пока не вызывает ограничения подачи воздуха. Рекомендуется снять и продуть."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="Сильное загрязнение ухудшает подачу воздуха. Продуйте фильтр; если состояние не восстанавливается, замените его."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Фильтр снят. Работа без него ускоряет загрязнение масла и образование отложений в двигателе."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Для оценки состояния необходимо снять фильтр. Эта надпись сама по себе не означает неисправность. Воспользуйтесь услугами мастерской либо демонтируйте его самостоятельно с помощью гайковёрта."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Чтобы оценить состояние, снимите фильтр съёмником или обратитесь в мастерскую. Эта надпись сама по себе не означает неисправность."/>
+        <text name="ads_consumable_help_drain_title" text="Слив"/>
+        <text name="ads_consumable_help_remove_title" text="Демонтаж"/>
+        <text name="ads_consumable_help_drain_plug" text="Подставьте сливную ванночку или передвижную сливную ванну под отмеченную точку «%s». Заглушите двигатель. Возьмите трещотку, наведитесь на точку слива и нажмите основную кнопку инструмента. Чтобы остановить слив раньше, закрутите пробку трещоткой."/>
+        <text name="ads_consumable_help_drain_hose" text="Заглушите двигатель. В радиальном меню техники выберите «%s» и возьмите шланг в точке «%s». Направьте его в бочку для отходов, сливную ванночку или передвижную сливную ванну. Основная кнопка инструмента открывает и закрывает шланг. Когда закончите, верните его клавишей R."/>
+        <text name="ads_consumable_help_drain_unavailable" text="На этой машине нет доступной точки для ручного слива этой жидкости."/>
+        <text name="ads_consumable_help_drain_shortcut" text="В предсменном осмотре нажмите «%s» и выберите объём."/>
+        <text name="ads_consumable_help_remove_safety" text="Заглушите двигатель и выключите зажигание."/>
+        <text name="ads_consumable_help_remove_pliers" text="Возьмите съёмник фильтров, наведитесь на точку «%s» и выберите «%s». Снятый фильтр останется рядом с вами."/>
+        <text name="ads_consumable_help_remove_hand" text="Освободите руки. В радиальном меню техники выберите «%s». Нажмите на точку «%s» и смотрите на неё до заполнения кольца. Снятая деталь окажется в руках."/>
+        <text name="ads_consumable_help_remove_shortcut" text="В предсменном осмотре нажмите «%s» со свободными руками. Деталь окажется у вас в руках."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="Фильтр снят. Двигатель не запустится, пока фильтр не будет установлен обратно или заменён новым."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Батарея пригодна к эксплуатации."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Признаки старения; запас ёмкости и пусковые возможности снижаются."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Останется после слива: %s"/>
         <text name="ads_drain_nothing" text="Сливать нечего."/>
         <text name="ads_drain_not_applicable" text="У этой техники нет такой системы."/>
-        <text name="ads_drain_manual_instructions" text="Выберите «Сливные шланги» в радиальном меню техники и возьмите шланг нужной жидкости. Направьте его в бочку для отходов, сливную тележку на 65 л или поддон на 18 л. Основная кнопка инструмента открывает и закрывает шланг. Для жидкостей со сливной пробкой используйте трещотку. Верните шланг клавишей R или нажатием на точку, где его взяли."/>
         <text name="ads_service_point_drain_oil" text="Слить моторное масло"/>
         <text name="ads_drain_forecast_spill" text="Прольётся на землю"/>
         <text name="ads_drain_forecast_no_room" text="В ёмкости мало места: свободно %s из %s"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="Своими руками"/>
         <text name="ads_wrench_overview" text="Обзор"/>
         <text name="ads_wrench_choose_work" text="Выбрать работу"/>
+        <text name="ads_wrench_buy_component" text="Купить %s"/>
+        <text name="ads_wrench_cart_added" text="Добавлено в корзину. Оформление в меню «%s»."/>
+        <text name="ads_wrench_cart_quality_changed" text="Грейд изменён. Оформление в меню «%s»."/>
         <text name="ads_wrench_auto_inspect" text="Авто-осмотр"/>
         <text name="ads_wrench_view_report" text="Смотреть отчёт"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Эта прошивка или настройка уже установлена."/>

@@ -125,6 +125,94 @@ print("ADS_PartsDialog: successful reply closes; failed reply preserves menu pas
     print("ADS_PartsDialog: dynamic layout passed")
 end)()
 
+-- The repair wheel builds a vehicle-specific draft. The normal order can
+-- edit it, and a purchase result may arrive after the player closes it.
+;(function()
+    local otherVehicle = {spec_AdvancedDamageSystem = {}}
+    local confirmed, requests = true, 0
+    local messages = 0
+    g_i18n = {
+        getText = function(_, key)
+            if key == "ads_parts_confirm" then return "Buy %d parts for %s" end
+            if key == "ads_parts_delivered" then return "Delivered %d" end
+            return key
+        end,
+        formatMoney = function(_, value) return "$" .. tostring(value) end
+    }
+    ADS_PartsDialog.superClass = function() return {onClose = function() end} end
+    dialog.close = ADS_PartsDialog.onClose
+    dialog.updateSummary = function() end
+    YesNoDialog = {show = function(callback, target) callback(target, confirmed) end}
+    InfoDialog = {show = function() messages = messages + 1 end}
+    ADS_PartsShop.quoteOrder = function() return 250, nil, 4 end
+    ADS_PartsPurchaseEvent = {send = function(target, items, total)
+        equal(target, vehicle, "checkout uses the repair vehicle")
+        equal(total, 250, "checkout uses the usual quote")
+        equal(items[1].tier, "AFTERMARKET", "checkout retains quality")
+        equal(items[1].count, 3, "checkout retains edited quantity")
+        equal(items[2].tier, "PREMIUM", "checkout retains second component")
+        requests = requests + 1
+    end}
+
+    local options = ADS_PartsDialog.getRepairPurchaseOptions(vehicle, "radiator")
+    equal(#options, 3, "repair wheel exposes the sold qualities")
+    equal(options[1].tier, "AFTERMARKET", "repair wheel follows shop order")
+    equal(options[1].price, 80, "repair wheel uses shop price")
+    equal(#ADS_PartsDialog.getRepairPurchaseOptions(vehicle, "unknown"), 0, "unlisted parts have no qualities")
+    assert(not ADS_PartsDialog.addToRepairCart(vehicle, "radiator", "USED"))
+    local added, _, changed = ADS_PartsDialog.addToRepairCart(vehicle, "radiator", "OEM")
+    assert(added and changed == false, "adding a new line reports an addition")
+    assert(ADS_PartsDialog.addToRepairCart(vehicle, "oilFilter", "PREMIUM"))
+    added, _, changed = ADS_PartsDialog.addToRepairCart(vehicle, "radiator", "OEM")
+    assert(added and changed == false, "adding a unit of the same tier reports an addition")
+    added, _, changed = ADS_PartsDialog.addToRepairCart(vehicle, "radiator", "AFTERMARKET")
+    assert(added and changed == true, "changing the tier reports the change")
+    equal(requests, 0, "radial selection never charges the farm")
+
+    assert(ADS_PartsDialog.showRepairCart(otherVehicle))
+    equal(dialog:getOrderUnits(), 0, "draft belongs to the repair vehicle")
+    dialog:close()
+    assert(ADS_PartsDialog.showRepairCart(vehicle))
+    equal(dialog:getOrderUnits(), 3, "reselecting the same tier adds one, changing tier retains quantity")
+    equal(dialog.order.radiator.tier, "AFTERMARKET", "cart prefills the chosen tier")
+    equal(dialog.order.oilFilter.tier, "PREMIUM", "cart prefills the second component")
+    dialog:onClickCount(3, {adsPartId = "radiator"})
+    dialog:close()
+    assert(ADS_PartsDialog.showRepairCart(vehicle))
+    equal(dialog.order.radiator.count, 3, "quantity edit survives closing and reopening")
+    confirmed = false
+    dialog:onClickBuy()
+    equal(requests, 0, "declining confirmation keeps the draft")
+    confirmed = true
+    dialog:onClickBuy()
+    equal(requests, 1, "confirmation sends one request")
+    ADS_PartsDialog.onPurchaseResult(false, "insufficientFunds", 0)
+    equal(dialog.order.radiator.count, 3, "failed purchase retains the draft")
+    dialog:onClickBuy()
+    dialog:close()
+    assert(not ADS_PartsDialog.showRepairCart(vehicle), "a pending order cannot be reopened and sent again")
+    assert(not ADS_PartsDialog.addToRepairCart(vehicle, "radiator", "OEM"), "sent cart cannot be edited")
+    ADS_PartsDialog.onPurchaseResult(true, nil, 4)
+    assert(ADS_PartsDialog.showRepairCart(vehicle))
+    equal(dialog:getOrderUnits(), 0, "success clears the draft even while the dialog is closed")
+    dialog:close()
+    equal(requests, 2, "retry sends one additional request")
+    equal(messages, 2, "purchase results retain the shop messages")
+
+    for _ = 1, 5 do assert(ADS_PartsDialog.addToRepairCart(vehicle, "radiator", "OEM")) end
+    assert(not ADS_PartsDialog.addToRepairCart(vehicle, "oilFilter", "PREMIUM"), "draft respects shop limit")
+    ADS_PartsDialog.show(vehicle)
+    equal(dialog:getOrderUnits(), 0, "normal parts menu has its own order")
+    dialog:close()
+    assert(ADS_PartsDialog.showRepairCart(vehicle))
+    dialog:onClickClear()
+    dialog:close()
+    assert(ADS_PartsDialog.showRepairCart(vehicle))
+    equal(dialog:getOrderUnits(), 0, "clearing the shop order clears the repair draft")
+    dialog:close()
+    print("ADS_PartsDialog: repair cart isolation, edits, cap and purchase results passed")
+end)()
+
 -- Purchase confirmation text follows the selected delivery destination.
 ;(function()
     local shownText = nil

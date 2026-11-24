@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="%s ADS'den çıkarılsın mı? ADS aşınmasını ve durumunu simüle etmeyi bırakır. Diğer Araçlar bölümünden yeniden dahil edebilirsiniz."/>
         <text name="ads_ingame_menu_empty_active" text="Mevcut GHS aracı yok"/>
         <text name="ads_ingame_menu_empty_service" text="Şu anda hizmet veren araç bulunmamaktadır"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Varsayılan Ayarlar"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Sıvı lekelerinin kaybolması"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Yerdeki yağ ve antifriz lekelerinin ne kadar hızlı kaybolacağı. Normal süre zemine bağlıdır ve oyun zamanıyla işler: beton ve asfaltta yağ günlerce, çakıl ve çimde saatlerce kalır, işlenmiş tarla onu bir saatte emer. Antifriz daha hızlı kurur. Son seçenek lekeleri yaklaşık 10 saniyede temizler. Basınçlı yıkama makinesi bir lekeyi yaklaşık altı saniyede temizler."/>
         <text name="ads_puddleFadeSpeed_instant" text="Neredeyse anında"/>
-        <text name="ads_manualDrain_label" text="Sıvıları elle boşaltma"/>
-        <text name="ads_manualDrain_tooltip" text="Sıvıları tahliye tapalarından boşaltın ve teslimattan sonra satın alınan varilleri yeniden kullanın. Kapalıyken menüden boşaltabilirsiniz ve bayi satın alınan varilleri alır."/>
+        <text name="ads_simplifiedService_label" text="Basitleştirilmiş tahliye ve sökme"/>
+        <text name="ads_simplifiedService_tooltip" text="Vardiya öncesi kontrolde sıvıları boşaltmak ve filtreleri veya aküyü sökmek için düğmeler gösterir. Elle çalışma modunda satın alınan variller teslimattan sonra yeniden kullanılabilir."/>
         <text name="ads_instantEvacuation_label" text="Anında kurtarma"/>
         <text name="ads_instantEvacuation_tooltip" text="Araçları anında teslim eder. Kapalıyken kurtarma bir oyun saati sürer ve hareketten önce iptal edilebilir."/>
         <text name="ads_smokeSettings_title" text="Duman Ayarları"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="Hayır"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Kaldırma kapasitesi"/>
         <text name="ads_summary_tip_value" text="Solda: aracın tahmini güncel satış değeri. Sağda: aynı yapılandırmadaki yeni aracın fiyatı.&#10;Değerleme bileşenlerin ve sarf malzemelerinin durumunu, arızaları ve boyayı dikkate alır. Bakım ve onarım değeri artırabilir, ancak tek başına aracı yeni duruma getirmez."/>
         <text name="ads_summary_tip_age" text="Aracın oyun ayı cinsinden yaşı. Araç kullanılmasa bile oyun takvimiyle artar.&#10;Onarım, bakım ve bileşen değişimi yaşı sıfırlamaz."/>
         <text name="ads_summary_tip_hours" text="Aracın ömrü boyunca toplam çalışma saati. Motor çalışırken artar.&#10;Onarım ve bakım bu değeri sıfırlamaz. Her sarf malzemesinin değişiminden sonraki saatler ayrıca tutulur."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="Kirlenme henüz hava akışını sınırlamıyor. Söküp hava tutmanız önerilir."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="Yoğun kirlenme hava akışını bozar. Filtreye hava tutun; durumu düzelmezse değiştirin."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="Filtre sökülmüş. Filtresiz çalışma yağ kirlenmesini ve motorda birikinti oluşumunu hızlandırır."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Durumu değerlendirmek için filtre sökülmelidir. Bu yazı tek başına arıza anlamına gelmez. Atölyeden hizmet alın veya darbeli somun sıkma aletiyle kendiniz sökün."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Durumunu değerlendirmek için filtreyi filtre sökme pensesiyle çıkar veya atölyede kontrol ettir. Bu yazı tek başına arıza anlamına gelmez."/>
+        <text name="ads_consumable_help_drain_title" text="Tahliye"/>
+        <text name="ads_consumable_help_remove_title" text="Sökme"/>
+        <text name="ads_consumable_help_drain_plug" text="Tahliye kabını veya tahliye arabasını “%s” için işaretli tahliye noktasının altına yerleştir. Motoru durdur. Cırcırlı anahtarı tahliye noktasına doğrult ve aletin ana düğmesine bas. Tahliyeyi erken durdurmak için tapayı cırcırlı anahtarla tekrar sık."/>
+        <text name="ads_consumable_help_drain_hose" text="Motoru durdur. Aracın dairesel menüsünde “%s” seçeneğini seç ve “%s” noktasındaki hortumu al. Hortumu atık variline, tahliye kabına veya tahliye arabasına yönelt. Aletin ana düğmesi hortumu açıp kapatır. İşin bitince R tuşuyla hortumu geri bırak."/>
+        <text name="ads_consumable_help_drain_unavailable" text="Bu araçta bu sıvı için erişilebilir bir manuel tahliye noktası yok."/>
+        <text name="ads_consumable_help_drain_shortcut" text="Vardiya öncesi kontrolde “%s” düğmesine bas ve miktarı seç."/>
+        <text name="ads_consumable_help_remove_safety" text="Motoru durdur ve kontağı kapat."/>
+        <text name="ads_consumable_help_remove_pliers" text="Filtre sökme pensesini al, “%s” noktasına doğrult ve “%s” işlemini seç. Sökülen filtre yanında kalır."/>
+        <text name="ads_consumable_help_remove_hand" text="Ellerini boşalt. Aracın dairesel menüsünde “%s” seçeneğini seç. “%s” noktasına tıkla ve halka dolana kadar o noktaya bak. Sökülen parça eline geçer."/>
+        <text name="ads_consumable_help_remove_shortcut" text="Vardiya öncesi kontrolde ellerin boşken “%s” düğmesine basarak parçayı eline al."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="Filtre sökülmüş. Filtre geri takılana veya yenisiyle değiştirilene kadar motor çalışmaz."/>
         <text name="ads_inspection_tip_battery_serviceable" text="Akü kullanıma uygundur."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Yaşlanma belirtileri; kapasite ve marş performansı azalıyor."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Boşaltmadan sonra kalan: %s"/>
         <text name="ads_drain_nothing" text="Boşaltılacak bir şey yok."/>
         <text name="ads_drain_not_applicable" text="Bu araçta böyle bir sıvı sistemi yok."/>
-        <text name="ads_drain_manual_instructions" text="Araç dairesel menüsünde Tahliye hortumları seçeneğini seçip sıvının hortumunu alın. Atık variline, 65 l tahliye arabasına veya 18 l kaba yöneltin. Ana düğme hortumu açıp kapatır. Tahliye tapası olan sıvılar için cırcır kullanın. Hortumu R ile veya aldığınız noktaya tıklayarak yerine koyun."/>
         <text name="ads_service_point_drain_oil" text="Motor yağını boşalt"/>
         <text name="ads_drain_forecast_spill" text="Yere dökülecek"/>
         <text name="ads_drain_forecast_no_room" text="Kapta yer az: %s boş, gereken %s"/>
@@ -2491,6 +2543,9 @@
         <text name="ads_spec_workshop_player" text="Kendin yap"/>
         <text name="ads_wrench_overview" text="Genel bakış"/>
         <text name="ads_wrench_choose_work" text="İş seç"/>
+        <text name="ads_wrench_buy_component" text="%s satın al"/>
+        <text name="ads_wrench_cart_added" text="Sepete eklendi. Sipariş vermek için “%s” menüsünü aç."/>
+        <text name="ads_wrench_cart_quality_changed" text="Kalite değiştirildi. Sipariş vermek için “%s” menüsünü aç."/>
         <text name="ads_wrench_auto_inspect" text="Otomatik inceleme"/>
         <text name="ads_wrench_view_report" text="Raporu görüntüle"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Bu yazılım veya ayar zaten kurulu."/>

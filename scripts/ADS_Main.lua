@@ -33,6 +33,7 @@ source(modDirectory .. "scripts/core/ADS_FieldFilters.lua")
 source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
 source(modDirectory .. "scripts/items/ADS_Cables.lua")
 source(modDirectory .. "scripts/items/ADS_DrainHose.lua")
+source(modDirectory .. "scripts/core/ADS_Inventory.lua")
 
 -- ----------------------------------------------------------
 --                         GUI
@@ -46,6 +47,7 @@ source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopManagePage.lua")
 source(modDirectory .. "gui/dialogs/ADS_InspectionDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_SellItemDialog.lua")
+source(modDirectory .. "gui/pages/ADS_InventoryPage.lua")
 source(modDirectory .. "gui/pages/ADS_InGameMenuFrame.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_WorkOrderConfirmationDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
@@ -122,6 +124,7 @@ source(modDirectory .. "scripts/events/ADS_ToolCaseEvent.lua")
 source(modDirectory .. "scripts/events/ADS_VehicleToolBoxEvent.lua")
 source(modDirectory .. "scripts/events/ADS_CanisterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_OilDispenserEvent.lua")
+source(modDirectory .. "scripts/events/ADS_InventoryActionEvent.lua")
 
 -- ==========================================================
 --                         HELPERS
@@ -673,8 +676,12 @@ end
 
 function M:onUEYRollItem(superFunc, ...)
     local item = superFunc(self, ...)
-    if item ~= nil
-            and self.config ~= nil
+    if item == nil then
+        return nil
+    end
+
+    item.adsNewListing = true
+    if self.config ~= nil
             and self.config.quality == M.UEY_AGE_RELATED_QUALITY
             and AdvancedDamageSystem.applyUEYAgeRelatedProfile ~= nil then
         AdvancedDamageSystem.applyUEYAgeRelatedProfile(self, item)
@@ -896,6 +903,9 @@ function M:tryInstallUEYCompatibility()
         yardInventoryClass.rollItem,
         M.onUEYRollItem
     )
+    if ADS_UsedVehicles ~= nil and not ADS_UsedVehicles.installUEYPlayerSalePricing(ueyEnvironment) then
+        log_dbg("UEY player sale appraisal hooks are unavailable")
+    end
     self.ueyCompatibilityInstalled = true
     self.ueyCompatibilityLastFailure = nil
     log_dbg("UEY compatibility hooks installed")
@@ -1069,6 +1079,7 @@ function M:update(dt)
         ADS_FieldServiceSkid.updateHolderEquip()
     end
     ADS_Cables.update(dt)
+    ADS_Canisters.updatePendingParkStates(dt)
     ADS_VehicleToolBox.update(dt)
     -- Workshop state changes of the previous frame travel as one batch.
     if ADS_WorkshopState ~= nil then
@@ -1220,6 +1231,7 @@ function M:deleteMap()
     ADS_Config._loaded = nil
     ADS_SettingsPage.reset()
     ADS_Canisters.releaseAssets()
+    ADS_Canisters.resetPendingParkStates()
     ADS_Cables.deleteAll()
     ADS_VehicleToolBox.reset()
 end

@@ -296,6 +296,48 @@
         <text name="ads_ingame_menu_exclude_confirm" text="Excluir %s do ADS? O ADS deixará de simular o desgaste e o estado. Pode voltar a incluí-lo em Outros veículos."/>
         <text name="ads_ingame_menu_empty_active" text="Não há veículos ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Não há veículos em serviço"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Teleport to player"/>
+        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
+        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
+        <text name="ads_ingame_menu_inv_used_short" text="used"/>
+        <text name="ads_ingame_menu_inv_new_short" text="new"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
+        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Definições Predefinidas"/>
@@ -330,8 +372,8 @@
         <text name="ads_puddleFadeSpeed_label" text="Desaparecimento de manchas de fluidos"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez com que desaparecem as manchas de óleo e de líquido de refrigeração no chão. A duração normal depende da superfície e corre em tempo de jogo: em betão e asfalto o óleo fica dias, em gravilha e relva horas, um campo trabalhado absorve-o numa hora. O líquido de refrigeração seca mais depressa. A última opção remove as manchas em cerca de 10 segundos. Uma máquina de lavar a alta pressão remove uma mancha em cerca de seis segundos."/>
         <text name="ads_puddleFadeSpeed_instant" text="Quase instantâneo"/>
-        <text name="ads_manualDrain_label" text="Drenagem manual de fluidos"/>
-        <text name="ads_manualDrain_tooltip" text="Drene pelos bujões e reutilize os tambores comprados após a entrega. Quando desativado, a drenagem está disponível no menu e o concessionário leva os tambores comprados."/>
+        <text name="ads_simplifiedService_label" text="Drenagem e desmontagem simplificadas"/>
+        <text name="ads_simplifiedService_tooltip" text="Mostra botões na inspeção pré-turno para drenar fluidos e retirar filtros ou a bateria. No modo manual, os tambores comprados podem ser reutilizados após a entrega."/>
         <text name="ads_instantEvacuation_label" text="Reboque imediato"/>
         <text name="ads_instantEvacuation_tooltip" text="Entrega os veículos imediatamente. Com a opção desativada, o reboque leva uma hora de jogo e pode ser cancelado antes da partida."/>
         <text name="ads_smokeSettings_title" text="Definições de fumo"/>
@@ -456,6 +498,7 @@
         <text name="ads_ws_option_no" text="Não"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_lift_capacity" text="Capacidade de elevação"/>
         <text name="ads_summary_tip_value" text="À esquerda: valor de venda atual estimado. À direita: preço de um veículo novo na mesma configuração.&#10;A avaliação considera o estado dos componentes e consumíveis, avarias e pintura. Manutenção e reparações podem aumentar o valor, mas por si só não devolvem o veículo ao estado de novo."/>
         <text name="ads_summary_tip_age" text="Idade do veículo em meses de jogo. Aumenta com o calendário, mesmo sem utilização.&#10;Reparações, manutenção e substituição de componentes não repõem a idade a zero."/>
         <text name="ads_summary_tip_hours" text="Horas totais de funcionamento ao longo da vida do veículo. Aumentam com o motor em funcionamento.&#10;Reparações e manutenção não repõem esta leitura a zero. As horas desde a substituição de cada consumível são registadas separadamente."/>
@@ -1479,7 +1522,17 @@
         <text name="ads_inspection_tip_airFilter_loading" text="A sujidade ainda não limita o ar. Recomenda-se desmontar e soprar."/>
         <text name="ads_inspection_tip_airFilter_restricted" text="A sujidade intensa prejudica o ar. Sopre o filtro; substitua-o se o estado não melhorar."/>
         <text name="ads_inspection_tip_airFilter_dismantled" text="O filtro foi desmontado. Trabalhar sem ele acelera a contaminação do óleo e os depósitos no motor."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="É necessário desmontar o filtro para avaliar o seu estado. Esta mensagem por si só não indica avaria. Recorra a uma oficina ou desmonte-o com uma chave de impacto."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Para avaliar o estado, retira o filtro com um alicate para filtros ou pede a sua inspeção numa oficina. Esta mensagem por si só não indica avaria."/>
+        <text name="ads_consumable_help_drain_title" text="Drenagem"/>
+        <text name="ads_consumable_help_remove_title" text="Desmontagem"/>
+        <text name="ads_consumable_help_drain_plug" text="Coloca um tabuleiro ou um carro de drenagem sob o ponto assinalado para «%s». Desliga o motor. Aponta a chave de roquete ao ponto de drenagem e prime o botão principal da ferramenta. Reaperta o bujão com a chave para interromper a drenagem antes do fim."/>
+        <text name="ads_consumable_help_drain_hose" text="Desliga o motor. Seleciona «%s» no menu radial do veículo e pega na mangueira no ponto de «%s». Encaminha-a para um tambor de resíduos, um tabuleiro ou um carro de drenagem. O botão principal da ferramenta abre e fecha a mangueira. Prime R para a recolocar quando terminares."/>
+        <text name="ads_consumable_help_drain_unavailable" text="Este veículo não tem um ponto de drenagem manual acessível para este fluido."/>
+        <text name="ads_consumable_help_drain_shortcut" text="Na inspeção pré-turno, prime «%s» e seleciona o volume."/>
+        <text name="ads_consumable_help_remove_safety" text="Desliga o motor e a ignição."/>
+        <text name="ads_consumable_help_remove_pliers" text="Pega no alicate para filtros, aponta ao ponto de «%s» e seleciona «%s». O filtro desmontado fica ao teu lado."/>
+        <text name="ads_consumable_help_remove_hand" text="Liberta as mãos. Seleciona «%s» no menu radial do veículo. Clica no ponto de «%s» e mantém o olhar nele até o anel ficar preenchido. A peça desmontada fica nas tuas mãos."/>
+        <text name="ads_consumable_help_remove_shortcut" text="Na inspeção pré-turno, prime «%s» com as mãos livres para pegares na peça."/>
         <text name="ads_inspection_tip_internalFilter_dismantled" text="O filtro foi removido. O motor não arranca até o filtro ser reinstalado ou substituído por um novo."/>
         <text name="ads_inspection_tip_battery_serviceable" text="A bateria está apta para uso."/>
         <text name="ads_inspection_tip_battery_oxidation" text="Sinais de envelhecimento; a capacidade e o desempenho de arranque diminuem."/>
@@ -1744,7 +1797,6 @@
         <text name="ads_drain_remaining" text="Restante após a drenagem: %s"/>
         <text name="ads_drain_nothing" text="Não há nada a drenar."/>
         <text name="ads_drain_not_applicable" text="Este veículo não tem esse sistema de fluidos."/>
-        <text name="ads_drain_manual_instructions" text="Escolha Mangueiras de drenagem no menu radial do veículo e pegue na mangueira do fluido. Aponte-a para um tambor de resíduos, o carrinho de 65 l ou o recipiente de 18 l. O botão principal abre e fecha a mangueira. Use o roquete nos fluidos com bujão de drenagem. Guarde a mangueira com R ou clicando no ponto onde a pegou."/>
         <text name="ads_service_point_drain_oil" text="Drenar o óleo do motor"/>
         <text name="ads_drain_forecast_spill" text="Vai derramar no chão"/>
         <text name="ads_drain_forecast_no_room" text="Pouco espaço no recipiente: %s livres de %s"/>
@@ -2490,6 +2542,9 @@
         <text name="ads_spec_workshop_player" text="Por conta própria"/>
         <text name="ads_wrench_overview" text="Visão geral"/>
         <text name="ads_wrench_choose_work" text="Escolher trabalho"/>
+        <text name="ads_wrench_buy_component" text="Comprar %s"/>
+        <text name="ads_wrench_cart_added" text="Adicionado ao carrinho. Abre «%s» para encomendar."/>
+        <text name="ads_wrench_cart_quality_changed" text="Qualidade alterada. Abre «%s» para encomendar."/>
         <text name="ads_wrench_auto_inspect" text="Auto-inspeção"/>
         <text name="ads_wrench_view_report" text="Ver relatório"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Este software ou afinação já está instalado."/>

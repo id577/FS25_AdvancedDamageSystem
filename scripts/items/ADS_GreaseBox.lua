@@ -10,6 +10,8 @@
 --    the current fill type is shown. The caps group has one child per slot.
 --  * The gun is loaded straight from the box (ADS_HandTools:reloadGreaseServer
 --    takes one cartridge); the empty box is removed there.
+--  * With empty hands, the firm-grip action takes one loose cartridge. The
+--    server deducts its grease when the grip is ready and removes an empty box.
 --  * A local reload preview hides its slot and caps until the server consumes
 --    it or the reload is cancelled. It never changes fill, price or saved state.
 -- ==========================================================
@@ -18,6 +20,7 @@ ADS_GreaseBox = {}
 
 local SPEC = "spec_" .. g_currentModName .. ".adsGreaseBox"
 local EPSILON = 0.01
+local CARTRIDGE_XML = g_currentModDirectory .. "objects/greaseCartridge/greaseCartridge.xml"
 
 function ADS_GreaseBox.prerequisitesPresent(specializations)
     return SpecializationUtil.hasSpecialization(FillUnit, specializations)
@@ -105,6 +108,99 @@ function ADS_GreaseBox.getCartridgeCount(vehicle)
     end
     local grams = vehicle.getFillUnitFillLevel ~= nil and vehicle:getFillUnitFillLevel(1) or 0
     return math.clamp(math.ceil((grams - EPSILON) / spec.gramsPerCartridge), 0, spec.slotCount)
+end
+
+function ADS_GreaseBox.hasCartridge(vehicle)
+    return vehicle ~= nil and vehicle[SPEC] ~= nil and not vehicle.isDeleted and not vehicle.markedForDeletion
+        and vehicle.rootNode ~= nil and vehicle.rootNode ~= 0 and vehicle.propertyState ~= VehiclePropertyState.SHOP_CONFIG
+        and (vehicle:getFillUnitFillLevel(1) or 0) > EPSILON
+end
+
+local function onCartridgeLoaded(_, vehicles, loadingState, arguments)
+    local box, player, connection = arguments.box, arguments.player, arguments.connection
+    local spec = box[SPEC]
+    local function discard(cartridge)
+        spec.takePending = nil
+        if cartridge ~= nil and not cartridge.isDeleted and not cartridge.markedForDeletion then
+            cartridge:delete()
+        end
+    end
+
+    local cartridge = vehicles ~= nil and vehicles[1] or nil
+    if loadingState ~= VehicleLoadingState.OK or cartridge == nil or cartridge.isDeleted then
+        discard(cartridge)
+        ADS_Canisters.sendFeedback(player, connection, ADS_Canisters.FEEDBACK.PART_UNAVAILABLE)
+        return
+    end
+
+    -- Keep the provisional vehicle out of the world and savegame until the
+    -- player can receive its proxy, even if loading spans several frames.
+    cartridge:removeFromPhysics()
+    cartridge:setVisibility(false)
+    local function commit(item)
+        local fillType = arguments.fillType
+        if not ADS_Canisters.canTakeCartridgeFromBox(player, box)
+            or box:getFillUnitFillType(1) ~= fillType or item:getFillUnitFillType(1) ~= fillType then
+            return false
+        end
+
+        local grams = box:getFillUnitFillLevel(1)
+        local cartridgeGrams = item:getFillUnitFillLevel(1)
+        local amount = math.min(grams, spec.gramsPerCartridge, cartridgeGrams)
+        if amount <= EPSILON then return false end
+        local excess = cartridgeGrams - amount
+        if excess > EPSILON and item:addFillUnitFillLevel(item:getOwnerFarmId(), 1, -excess, fillType,
+            ToolType.UNDEFINED, nil) > -excess + EPSILON then
+            return false
+        end
+        local removed = box:addFillUnitFillLevel(box:getOwnerFarmId(), 1, -amount, fillType, ToolType.UNDEFINED, nil)
+        if removed > -amount + EPSILON then
+            if removed < 0 then
+                box:addFillUnitFillLevel(box:getOwnerFarmId(), 1, -removed, fillType, ToolType.UNDEFINED, nil)
+            end
+            return false
+        end
+
+        item.isVehicleSaved = true
+        item:register()
+        spec.takePending = nil
+        if grams + removed <= EPSILON then box:delete() end
+        return true
+    end
+
+    if not ADS_Canisters.canTakeCartridgeFromBox(player, box)
+        or not ADS_Canisters.gripServer(player, cartridge, connection, { beforeGrip = commit, onFailed = discard }) then
+        discard(cartridge)
+    end
+end
+
+function ADS_GreaseBox.takeCartridgeServer(box, player, connection)
+    if g_server == nil or not ADS_Canisters.canTakeCartridgeFromBox(player, box)
+        or not ADS_Canisters.canTakeIntoHands(player) then
+        return false
+    end
+    local spec = box[SPEC]
+    if spec.takePending then return false end
+
+    local fillType = box:getFillUnitFillType(1)
+    local tier = ADS_Consumables.getGreaseTierByFillType(fillType)
+    for id, configuredTier in ipairs(ADS_Consumables.GREASE_TYPES) do
+        if configuredTier == tier then
+            local x, y, z = getWorldTranslation(box.rootNode)
+            local data = VehicleLoadingData.new()
+            data:setFilename(CARTRIDGE_XML)
+            data:setConfigurations({ fillUnit = id })
+            data:setPosition(x, y, z)
+            data:setPropertyState(VehiclePropertyState.OWNED)
+            data:setOwnerFarmId(box:getOwnerFarmId())
+            data:setIsRegistered(false)
+            data:setIsSaved(false)
+            spec.takePending = true
+            data:load(onCartridgeLoaded, ADS_GreaseBox, { box = box, player = player, connection = connection, fillType = fillType })
+            return true
+        end
+    end
+    return false
 end
 
 local function getBoxTier(vehicle)

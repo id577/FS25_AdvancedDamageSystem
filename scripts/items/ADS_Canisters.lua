@@ -358,6 +358,8 @@ end
 -- Weak keys so deleted vehicles never keep entries alive across missions.
 local serverParked = setmetatable({}, { __mode = "k" })
 local localParked = setmetatable({}, { __mode = "k" })
+local pendingParkStates = setmetatable({}, { __mode = "k" })
+local pendingParkElapsed = 0
 
 -- ==========================================================
 --                          HELPERS
@@ -659,6 +661,9 @@ end
 
 --- Input texts: canisters keep their own wording, parts and tools use a neutral one.
 function M.getTakeInHandText(vehicle)
+    if ADS_GreaseBox ~= nil and ADS_GreaseBox.hasCartridge(vehicle) then
+        return string.format(g_i18n:getText("ads_vehicle_toolbox_take"), g_i18n:getText("ads_grease_cartridge_name"))
+    end
     local canister = M.isCanister(vehicle)
         or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isCanisterPallet(vehicle))
     return g_i18n:getText(canister and "ads_canister_take_in_hand" or "ads_part_take_in_hand")
@@ -719,6 +724,24 @@ local function getHandsHeldNode(player)
     return handsSpec ~= nil and handsSpec.heldItemNode or nil
 end
 
+--- A cartridge can be extracted only on foot and with both kinds of grip free.
+function M.canTakeCartridgeFromBox(player, box)
+    if ADS_GreaseBox == nil or not ADS_GreaseBox.hasCartridge(box)
+        or player == nil or player.isDeleted or M.isParked(box)
+        or box.dynamicMountObject ~= nil or box.tensionMountObject ~= nil
+        or getHandsHeldNode(player) ~= nil
+        or (player.getIsHoldingHandTool ~= nil and player:getIsHoldingHandTool())
+        or (player.getIsInVehicle ~= nil and player:getIsInVehicle()) then
+        return false
+    end
+    local x, y, z = getWorldTranslation(box.rootNode)
+    if getDistanceToPlayer(player, x, y, z) > getSetting("CANISTER_GRIP_MAX_DISTANCE", 3.0) then
+        return false
+    end
+    local accessHandler = g_currentMission ~= nil and g_currentMission.accessHandler or nil
+    return accessHandler == nil or accessHandler:canPlayerAccess(box, player)
+end
+
 --- Client: the canister the local player can take into a firm grip, either
 --- the one currently carried with the hands or the one under the crosshair.
 function M.getTargetCanister(player)
@@ -745,6 +768,9 @@ function M.getTargetCanister(player)
     end
 
     local object = g_currentMission:getNodeObject(targetNode)
+    if M.canTakeCartridgeFromBox(player, object) then
+        return object
+    end
     if not isGripTarget(object) or M.isParked(object) then
         return nil
     end
@@ -1240,52 +1266,139 @@ function M.isParked(vehicle)
     return vehicle ~= nil and (serverParked[vehicle] ~= nil or localParked[vehicle] == true)
 end
 
---- Hides a canister and removes it from physics while its proxy is held, or
---- restores it. Runs on every machine; position is only applied on release.
+--- Player currently holding this item (firm-grip proxy or bare hands), or nil.
+function M.getHeldByPlayer(vehicle)
+    if vehicle == nil or vehicle.isDeleted then
+        return nil
+    end
+
+    local serverEntry = serverParked[vehicle]
+    if serverEntry ~= nil and serverEntry.player ~= nil and not serverEntry.player.isDeleted then
+        return serverEntry.player
+    end
+
+    local players = g_currentMission ~= nil and g_currentMission.playerSystem or nil
+    if players == nil or players.getPlayerCount == nil then
+        return nil
+    end
+
+    for i = 1, players:getPlayerCount() do
+        local player = players:getPlayerByIndex(i)
+        if player ~= nil and not player.isDeleted then
+            local heldTool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or nil
+            if heldTool ~= nil and not heldTool.isDeleted
+                and heldTool.getCanisterVehicle ~= nil and heldTool:getCanisterVehicle() == vehicle then
+                return player
+            end
+
+            for _, tool in ipairs(player.carriedHandTools or {}) do
+                if tool ~= nil and not tool.isDeleted and tool.getCanisterVehicle ~= nil
+                    and tool:getCanisterVehicle() == vehicle then
+                    local spec = tool[M.HAND_TOOL_SPEC_NAME]
+                    if spec == nil or not spec.isReleased then
+                        return player
+                    end
+                end
+            end
+
+            local hands = player.hands
+            local heldNode = hands ~= nil and hands.spec_hands ~= nil and hands.spec_hands.heldItemNode or nil
+            if heldNode ~= nil and (heldNode == vehicle.rootNode
+                or (g_currentMission.getNodeObject ~= nil and g_currentMission:getNodeObject(heldNode) == vehicle)) then
+                return player
+            end
+        end
+    end
+
+    return nil
+end
+
+local function canApplyParkState(vehicle)
+    -- The client restores the vehicle's visibility, physics and pose in
+    -- postReadStream, even if components have already finished loading.
+    return vehicle.components ~= nil
+        and (vehicle.getIsSynchronized == nil or vehicle:getIsSynchronized())
+end
+
+--- Hide a held or stored world item, or restore it at the release pose.
 function M.applyParkLocal(vehicle, isParked, x, y, z, rotY)
     if vehicle == nil or vehicle.isDeleted then
         return
     end
 
+    if not canApplyParkState(vehicle) then
+        pendingParkStates[vehicle] = { isParked = isParked, x = x, y = y, z = z, rotY = rotY }
+        return
+    end
+
+    local previousPending = pendingParkStates[vehicle]
+    pendingParkStates[vehicle] = nil
     if isParked then
         if localParked[vehicle] then
             return
         end
-
-        localParked[vehicle] = true
         if vehicle.isAddedToPhysics then
             vehicle:removeFromPhysics()
         end
         vehicle:setVisibility(false)
+        localParked[vehicle] = true
         log_dbg("Parked canister", vehicle.rootNode)
         return
     end
 
+    -- A release can supersede a deferred park before the item was ever hidden.
+    if x ~= nil and (localParked[vehicle] or previousPending ~= nil) then
+        vehicle:setAbsolutePosition(x, y, z, 0, rotY or 0, 0)
+    end
     if not localParked[vehicle] then
         return
     end
 
-    localParked[vehicle] = nil
-
-    if x ~= nil then
-        vehicle:setAbsolutePosition(x, y, z, 0, rotY or 0, 0)
-    end
-
     vehicle:setVisibility(true)
     vehicle:addToPhysics()
-
+    localParked[vehicle] = nil
     if vehicle.raiseActive ~= nil then
         vehicle:raiseActive()
     end
-
     log_dbg("Unparked canister", vehicle.rootNode)
 end
 
---- Client: hide a locally parked item again if the game has shown it or put
---- it back into physics. A joining client can park an item whose object is
---- registered but still loading; finishing the load then shows it and adds
---- it to physics while the parked flag stays set (a "ghost" only that client
---- sees). Called from the tool box client poll for stored items only.
+--- A storage or hand-tool snapshot must not replace a deferred park event.
+function M.parkFromClientSnapshot(vehicle)
+    if pendingParkStates[vehicle] == nil then
+        M.applyParkLocal(vehicle, true)
+    end
+end
+
+function M.updatePendingParkStates(dt)
+    if next(pendingParkStates) == nil then
+        pendingParkElapsed = 0
+        return
+    end
+
+    local interval = ADS_Config.MAIN.UPDATE_DELAY
+    pendingParkElapsed = pendingParkElapsed + dt
+    if pendingParkElapsed < interval then
+        return
+    end
+    pendingParkElapsed = pendingParkElapsed % interval
+
+    for vehicle, state in pairs(pendingParkStates) do
+        if vehicle.isDeleted then
+            pendingParkStates[vehicle] = nil
+        elseif canApplyParkState(vehicle) then
+            M.applyParkLocal(vehicle, state.isParked, state.x, state.y, state.z, state.rotY)
+        end
+    end
+end
+
+function M.resetPendingParkStates()
+    pendingParkStates = setmetatable({}, { __mode = "k" })
+    pendingParkElapsed = 0
+end
+
+--- Client: hide a stored item again if the game has shown it or put it back
+--- into physics. Called from the tool box client poll for stored items only.
 function M.enforceParkedLocal(vehicle)
     if vehicle == nil or vehicle.isDeleted or not localParked[vehicle] then
         return false
@@ -1441,6 +1554,30 @@ local function validateGrip(player, vehicle)
     return true
 end
 
+--- World pickup points use the same access, reach and stock rules as firm grip.
+function M.canUsePickupPoint(player, vehicle)
+    if player == nil or player.isDeleted or getHandsHeldNode(player) ~= nil
+        or (player.getIsHoldingHandTool ~= nil and player:getIsHoldingHandTool())
+        or vehicle == nil or vehicle.isDeleted or vehicle.markedForDeletion
+        or vehicle.rootNode == nil or vehicle.rootNode == 0
+        or (VehiclePropertyState ~= nil and vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG) then
+        return false
+    end
+    if ADS_GreaseBox ~= nil and ADS_GreaseBox.getGramsPerCartridge(vehicle) ~= nil then
+        return M.canTakeCartridgeFromBox(player, vehicle) and M.canTakeIntoHands(player)
+    end
+    return validateGrip(player, vehicle)
+end
+
+local function restoreFailedGrip(vehicle, onFailed)
+    if onFailed ~= nil then
+        serverParked[vehicle] = nil
+        onFailed(vehicle)
+    elseif not vehicle.isDeleted then
+        unparkServer(vehicle)
+    end
+end
+
 local function onHandToolLoaded(_, handTool, loadingState, arguments)
     local player = arguments.player
     local vehicle = arguments.vehicle
@@ -1455,14 +1592,8 @@ local function onHandToolLoaded(_, handTool, loadingState, arguments)
         if handTool ~= nil then
             handTool:delete()
         end
-        if entry ~= nil and not vehicle.isDeleted then
-            -- An item taken from a vehicle tool box returns there instead of
-            -- appearing at its hidden fallback position.
-            if arguments.onFailed ~= nil then
-                arguments.onFailed(vehicle)
-            else
-                unparkServer(vehicle)
-            end
+        if entry ~= nil or arguments.beforeGrip ~= nil then
+            restoreFailedGrip(vehicle, arguments.onFailed)
         end
         sendFeedback(player, connection, gripFeedback(vehicle, M.FEEDBACK.UNAVAILABLE))
         return
@@ -1472,12 +1603,15 @@ local function onHandToolLoaded(_, handTool, loadingState, arguments)
 
     if not player:getCanPickupHandTool(handTool) then
         handTool:delete()
-        if arguments.onFailed ~= nil then
-            arguments.onFailed(vehicle)
-        else
-            unparkServer(vehicle)
-        end
+        restoreFailedGrip(vehicle, arguments.onFailed)
         sendFeedback(player, connection, gripFeedback(vehicle, M.FEEDBACK.HANDS_FULL))
+        return
+    end
+
+    if arguments.beforeGrip ~= nil and not arguments.beforeGrip(vehicle) then
+        handTool:delete()
+        restoreFailedGrip(vehicle, arguments.onFailed)
+        sendFeedback(player, connection, gripFeedback(vehicle, M.FEEDBACK.UNAVAILABLE))
         return
     end
 
@@ -1504,9 +1638,13 @@ local function onHandToolLoaded(_, handTool, loadingState, arguments)
     log_dbg("Canister proxy spawned for player", player.uniqueUserId)
 end
 
-function M.gripServer(player, vehicle, connection)
+function M.gripServer(player, vehicle, connection, options)
     if g_server == nil then
         return false
+    end
+
+    if ADS_GreaseBox ~= nil and ADS_GreaseBox.getGramsPerCartridge(vehicle) ~= nil then
+        return ADS_GreaseBox.takeCartridgeServer(vehicle, player, connection)
     end
 
     if not validateGrip(player, vehicle) then
@@ -1539,7 +1677,11 @@ function M.gripServer(player, vehicle, connection)
     data:setIsSaved(false)
     data:setCanBeDropped(false)
     data:setIsRegistered(false)
-    data:load(onHandToolLoaded, M, { player = player, vehicle = vehicle, connection = connection })
+    data:load(onHandToolLoaded, M, {
+        player = player, vehicle = vehicle, connection = connection,
+        beforeGrip = options ~= nil and options.beforeGrip or nil,
+        onFailed = options ~= nil and options.onFailed or nil
+    })
 
     return true
 end
@@ -1669,6 +1811,17 @@ function M.unparkStoredServer(vehicle, x, y, z, rotY)
         return false
     end
     unparkServer(vehicle, x, y, z, rotY)
+    return true
+end
+
+--- Clear server/local stored tracking right before deleting a stored item.
+function M.clearStoredServer(vehicle)
+    if g_server == nil or vehicle == nil then
+        return false
+    end
+    serverParked[vehicle] = nil
+    localParked[vehicle] = nil
+    pendingParkStates[vehicle] = nil
     return true
 end
 

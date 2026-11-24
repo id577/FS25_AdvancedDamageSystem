@@ -44,9 +44,11 @@ AdvancedDamageSystem = {
 
 WeatherType = {SUN = 1, RAIN = 2, SNOW = 3}
 ADS_Main = {currentWeather = WeatherType.SUN}
+SpecializationUtil = {registerFunction = function() end, registerEventListener = function() end}
 
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_VehicleState.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 
 local M = ADS_Consumables

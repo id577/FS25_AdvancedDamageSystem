@@ -31,10 +31,11 @@
 -- the vehicle wheel folds and the box wheel unfolds in its place, one sector per
 -- slot; empty slots stay visible but dimmed. Sale vehicles keep inspection-only access.
 -- While anything is held, the targeted vehicle shows a "Stow in Vehicle Toolbox"
--- marker at the inspection anchor; in wrench repair mode with an active work order
--- that slot becomes a red-bordered "Cancel work" button (cancels immediately without
--- confirmation), and the repaired component's zone replaces its radial menu with the
--- component icon and a circular progress ring. In wrench inspection modes that slot
+-- marker at the inspection anchor. In wrench repair mode the slot opens the cart
+-- of parts picked from the component wheels. A notice confirms the pick and the
+-- Parts button pulses once it comes into view. With an active work order it becomes
+-- a red-bordered "Cancel work" button, and the repaired component's zone shows the
+-- component icon and a circular progress ring. In wrench inspection modes the slot
 -- becomes an "Auto-inspect" button that scans all remaining points and zones in turn.
 -- The impact wrench uses the same marker and manual mode: its wheel offers the inspection
 -- depths (ADS_Maintenance, FIELD ZONE INSPECTION) and the self-service window; a chosen depth
@@ -47,6 +48,7 @@
 -- Every ADS hand tool keeps the native first-person reticle above service overlays.
 -- While holding a service item, its vehicle point outlines pulse, including the aimed point.
 -- Nearby grease cartridges and boxes show markers; the aimed point carries reload progress.
+-- Empty hands can select firm-grip items and loaded containers by their world pickup points.
 -- Canisters and the oil dispenser show the inspection point for the fluid they carry.
 -- The grease gun in hand shows the lubrication points (the manual-inspection ones). The
 -- gun's own held action greases the aimed point (getGreaseTarget); the HUD only aims.
@@ -139,6 +141,7 @@ local CASE_ATLAS_SIZE = {512, 256}
 local CASE_MARKER_DIAMETER, CASE_WHEEL_DIAMETER, CASE_WHEEL_RADIUS = 0.055, 0.268, 0.092
 local CASE_SECTOR_INNER, CASE_SECTOR_OUTER = 55 / MASK_SIZE, 120 / MASK_SIZE
 local caseWheel, caseIcons, wheelLayouts = {}, {}, {}
+local pickup = {}
 
 function STYLE.getCaseMarkerDiameter(target)
     return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(target)
@@ -260,7 +263,7 @@ local manualPoints = {}
 -- Impact wrench zone inspection state and helpers, one local for the same reason.
 -- tool: the held wrench; level: the chosen depth; scan: the running zone scan;
 -- zonePoint/section: the zone whose sectors are open and the aimed sector.
-local wrench = {keys = {}, reportAt = 0}
+local wrench = {keys = {}, reportAt = 0, PARTS_ICON = WHEEL_ICON_DIRECTORY .. "parts.dds"}
 
 function manualPoints.buildKeys(target)
     local keys = {}
@@ -503,7 +506,7 @@ local inspectionOptions = {
     {label = "ads_vehicle_toolbox", caseTile = 0, action = "toolBox"},
     {label = "ads_inspection_call_mobile_service", icon = WHEEL_ICON_DIRECTORY .. "mobileService.dds", action = "mobileService"},
     {label = "ads_vs_radial", icon = "images/icons/workshop/workshop_components.dds", action = "vehicleSetupMenu"},
-    {label = "ads_parts_button", icon = WHEEL_ICON_DIRECTORY .. "parts.dds", action = "parts"},
+    {label = "ads_parts_button", icon = wrench.PARTS_ICON, action = "parts"},
     -- The self-service window opens by holding R with the impact wrench, not from this wheel.
     {label = "ads_service_points_dismantle_parts", icon = WHEEL_ICON_DIRECTORY .. "removeAirFilterBattery.dds", action = "dismantle"}
 }
@@ -546,13 +549,20 @@ wrench.options = {
     {label = "ads_wrench_overview", icon = WHEEL_ICON_DIRECTORY .. "workshopOverview.dds", action = "selfService"}
 }
 
--- The menu of a component opened in repair mode: the self-service order items of the
--- window (ADS_PlayerWorkshop.getHandWorkOption) and a way back to the zone ring.
+-- A component offers self-service work and the shop's qualities for that part.
+-- The Parts button under the vehicle marker opens the regular parts order.
+wrench.TIER_ICONS = {
+    AFTERMARKET = WHEEL_ICON_DIRECTORY .. "partQualityAftermarket.dds",
+    OEM = WHEEL_ICON_DIRECTORY .. "partQualityOEM.dds",
+    PREMIUM = WHEEL_ICON_DIRECTORY .. "partQualityPremium.dds"
+}
+wrench.REPAIR_BACK = {label = BACK_LABEL, icon = BACK_ICON, back = true}
 wrench.REPAIR_OPTIONS = {
     {label = "ads_ws_detail_repair", icon = "images/icons/workshop/workshop_repair.dds", type = "REPAIR_COMPONENT"},
     {label = "ads_ws_detail_replace", icon = "images/icons/workshop/workshop_part_replacement.dds",
         type = "REPLACE_COMPONENT"},
-    {label = BACK_LABEL, icon = BACK_ICON, back = true}
+    {label = "ads_wrench_buy_component", icon = WHEEL_ICON_DIRECTORY .. "buyPart.dds", buy = true},
+    wrench.REPAIR_BACK
 }
 -- The options are checked again on this interval while the menu is open (parts nearby, money).
 wrench.REPAIR_CHECK_MS = 1000
@@ -700,12 +710,12 @@ function probe:hit(actor)
     return false
 end
 
-local function isOccluded(vehicle, cx, cy, cz, x, y, z, exterior)
+local function isOccluded(vehicle, cx, cy, cz, x, y, z, exterior, mask)
     local dx, dy, dz = x - cx, y - cy, z - cz
     local length = math.sqrt(dx * dx + dy * dy + dz * dz)
     if length < 0.01 then return false end
     probe.vehicle, probe.blocked = not exterior and vehicle or nil, false
-    raycastAll(cx, cy, cz, dx / length, dy / length, dz / length, length, "hit", probe, getSolidMask(), false, true)
+    raycastAll(cx, cy, cz, dx / length, dy / length, dz / length, length, "hit", probe, mask or getSolidMask(), false, true)
     probe.vehicle = nil
     return probe.blocked
 end
@@ -952,7 +962,7 @@ local function updateLook(player, held, camera, px, py, pz, config, pourKey)
         dismantleMode = false
         M.drainHoseMode = false
         wrench.level, wrench.repair, wrench.component = nil, nil, nil
-        wrench.pendingRepair, wrench.wasActiveRepair = nil, nil
+        wrench.pendingRepair, wrench.wasActiveRepair, wrench.cartFeedback = nil, nil, nil
         clearFluidInspections()
         inspectionWheel.expanded, inspectionWheel.progress, inspectionWheel.choice = false, 0, nil
         inspectionWheel.transitionAt = nil
@@ -980,7 +990,8 @@ local function updateLook(player, held, camera, px, py, pz, config, pourKey)
     end
 end
 
-function M.clear()
+function M.clear(clearPickup)
+    if clearPickup then M.clearPickupPoints() end
     M.heldDrainHose = nil
     M.drainHoseMode = false
     if previewPoint ~= nil then
@@ -1001,6 +1012,7 @@ function M.clear()
     clearFluidInspections()
     wrench.tool, wrench.level, wrench.repair, wrench.component = nil, nil, nil, nil
     wrench.pendingRepair, wrench.wasActiveRepair, wrench.flashVehicle = nil, nil, nil
+    wrench.cartFeedback = nil
     wrench.updateWork()
     inspectionWheel.expanded, inspectionWheel.progress, inspectionWheel.choice = false, 0, nil
     inspectionWheel.transitionAt = nil
@@ -1325,9 +1337,8 @@ function wrench.updateSections(allowFocus)
     end
 end
 
--- Repair mode: a clicked component sits in the zone's centre with its job ring. The ring
--- keeps the focus while the aim stays on it; leaving the ring closes the menu. The jobs
--- are checked when the menu opens and then on REPAIR_CHECK_MS. Returns whether it is open.
+-- The component wheel keeps focus while the aim stays on the ring. The jobs are
+-- checked when the wheel opens and then on REPAIR_CHECK_MS.
 function wrench.updateRepairMenu()
     local menu = wrench.component
     local point = menu.point
@@ -1343,13 +1354,14 @@ function wrench.updateRepairMenu()
         return false
     end
     focus, wrench.zonePoint = point, point
-    menu.choice = getWheelChoice(dx, dy, radius, CASE_WHEEL_DIAMETER, #wrench.REPAIR_OPTIONS)
-    if g_time >= menu.nextCheck then
+    local options = menu.buying and menu.purchaseOptions or wrench.REPAIR_OPTIONS
+    menu.choice = getWheelChoice(dx, dy, radius, CASE_WHEEL_DIAMETER, #options)
+    if not menu.buying and g_time >= menu.nextCheck then
         menu.nextCheck = g_time + wrench.REPAIR_CHECK_MS
         local ctx = ADS_Workshop.getContext(AdvancedDamageSystem.WORKSHOP.PLAYER, vehicle)
         local inventory = ADS_PlayerWorkshop.scanParts(vehicle, ctx)
         for i, option in ipairs(wrench.REPAIR_OPTIONS) do
-            if not option.back then
+            if option.type ~= nil then
                 menu.states[i] = ADS_PlayerWorkshop.getHandWorkOption(vehicle, menu.section.componentId,
                     ADS_Maintenance.PROCEDURE_TYPES[option.type], wrench.report, inventory)
             end
@@ -1358,22 +1370,63 @@ function wrench.updateRepairMenu()
     return true
 end
 
--- Repair mode click: a component opens its menu; in the menu a job starts or "Back" closes it.
 function wrench.clickRepair(target, point)
     local menu = wrench.component
     if menu == nil then
         local section = wrench.section ~= nil and point.sections[wrench.section] or nil
         if section == nil then return end
-        wrench.component = {point = point, section = section, states = {}, nextCheck = 0}
+        local purchaseOptions = ADS_PartsDialog.getRepairPurchaseOptions(target, section.componentId)
+        for _, option in ipairs(purchaseOptions) do
+            option.icon = wrench.TIER_ICONS[option.tier] or wrench.PARTS_ICON
+            option.priceText = g_i18n:formatMoney(option.price, 0, true, false)
+        end
+        if #purchaseOptions > 0 then purchaseOptions[#purchaseOptions + 1] = wrench.REPAIR_BACK end
+        wrench.component = {point = point, section = section, states = {}, nextCheck = 0,
+            purchaseOptions = purchaseOptions}
         wrench.updateRepairMenu()
         playMenuSound("open")
         return
     end
-    local option = menu.choice ~= nil and wrench.REPAIR_OPTIONS[menu.choice] or nil
+    local options = menu.buying and menu.purchaseOptions or wrench.REPAIR_OPTIONS
+    local option = options[menu.choice]
     if option == nil then return end
     if option.back then
-        wrench.component = nil
+        if menu.buying then
+            menu.buying, menu.choice, menu.purchaseWarning = nil, nil, nil
+        else
+            wrench.component = nil
+        end
         playMenuSound("select")
+        return
+    end
+    if option.buy then
+        if #menu.purchaseOptions == 0 then
+            M.playDenied()
+            return
+        end
+        menu.buying, menu.choice = true, nil
+        playMenuSound("select")
+        return
+    end
+    if option.tier ~= nil then
+        local added, reason, qualityChanged = ADS_PartsDialog.addToRepairCart(target, menu.section.componentId, option.tier)
+        if not added then
+            menu.purchaseWarning = reason
+            M.playDenied()
+            return
+        end
+        local noticeKey = qualityChanged and "ads_wrench_cart_quality_changed" or "ads_wrench_cart_added"
+        wrench.cartFeedback = {
+            title = g_i18n:getText(menu.section.name) .. "  ·  " .. option.text,
+            detail = string.format(g_i18n:getText(noticeKey), g_i18n:getText("ads_parts_button")),
+            expiresAt = g_time + ADS_Config.SERVICE_POINTS.REPAIR_CART_NOTICE_MS
+        }
+        wrench.component = nil
+        if qualityChanged then
+            playMenuSound("select")
+        elseif ADS_Audio ~= nil then
+            ADS_Audio.play2D("ui.toolCase.return")
+        end
         return
     end
     local state = menu.states[menu.choice]
@@ -1593,7 +1646,7 @@ function M.startPreShiftAutoInspect(target, player)
     dismantleMode = false
     M.drainHoseMode = false
     wrench.tool, wrench.level, wrench.repair, wrench.component = nil, nil, nil, nil
-    wrench.pendingRepair, wrench.wasActiveRepair = nil, nil
+    wrench.pendingRepair, wrench.wasActiveRepair, wrench.cartFeedback = nil, nil, nil
     pointKeys, nextLook = getManualPointKeys(target), nil
     applyManualCache(target)
     closeInspectionChoice()
@@ -1768,7 +1821,7 @@ function wrench.updateWork()
     end
 end
 
--- In wrench repair mode an active, cancellable work order turns the stow pill
+-- In wrench repair mode an active, cancellable work order turns the cart pill
 -- under the vehicle marker into a red-bordered "Cancel work" button.
 function wrench.getCancelTarget()
     if wrench.tool == nil or wrench.repair ~= true or vehicle == nil or vehicle.isDeleted
@@ -2000,11 +2053,16 @@ local function updateStoreMarker(player)
     end
     local evacuationTarget = M.getCancelEvacuationTarget(player, camera)
     local cancelTarget = evacuationTarget == nil and wrench.getCancelTarget() or nil
+    local cartTarget
+    if evacuationTarget == nil and cancelTarget == nil and wrench.repair and wrench.tool == player:getHeldHandTool()
+        and vehicle ~= nil and manualInspectionVehicle == vehicle and points.inspection.visible then
+        cartTarget = vehicle
+    end
     local autoTarget, autoEnabled, autoWarning, autoMode
-    if evacuationTarget == nil and cancelTarget == nil then
+    if evacuationTarget == nil and cancelTarget == nil and cartTarget == nil then
         autoTarget, autoEnabled, autoWarning, autoMode = wrench.getAutoInspectTarget(player)
     end
-    local overrideTarget = evacuationTarget or cancelTarget or autoTarget
+    local overrideTarget = evacuationTarget or cancelTarget or cartTarget or autoTarget
     if overrideTarget == nil then
         local _, _, mode = ADS_VehicleToolBox.getHeldItem(player)
         if mode == nil or boxTransfer ~= nil then
@@ -2013,7 +2071,9 @@ local function updateStoreMarker(player)
             return
         end
     end
-    if storeMarker.player ~= player then storeMarker = {player = player, needsRelease = storeMarker.needsRelease} end
+    if storeMarker.player ~= player or (storeMarker.showCart == true) ~= (cartTarget ~= nil) then
+        storeMarker = {player = player, needsRelease = storeMarker.needsRelease}
+    end
     storeMarker.visible, storeMarker.focused = false, false
     -- An open tool case keeps the hand; its return marker comes first.
     if M.getOpenCase(player) ~= nil then return end
@@ -2039,6 +2099,13 @@ local function updateStoreMarker(player)
         storeMarker.enabled = true
         storeMarker.text = g_i18n:getText("ads_ws_cancel_work")
         storeMarker.warning = nil
+    elseif cartTarget ~= nil then
+        if storeMarker.target ~= cartTarget then
+            storeMarker.nextProbe = 0
+            storeMarker.halfWidth, storeMarker.height = nil, nil
+            storeMarker.target, storeMarker.text = cartTarget, g_i18n:getText("ads_parts_button")
+        end
+        storeMarker.showCart, storeMarker.enabled = true, true
     elseif autoTarget ~= nil then
         local textKey = autoMode == "stop" and "ads_self_repair_stop_work"
             or (autoMode == "report" and "ads_wrench_view_report" or "ads_wrench_auto_inspect")
@@ -2104,7 +2171,7 @@ local function updateStoreMarker(player)
     storeMarker.x, storeMarker.y, storeMarker.visible = sx, sy, true
     storeMarker.focused = aimed and not storeMarker.needsRelease
     local hoverKind = storeMarker.cancelEvacuation and "cancelEvacuation" or storeMarker.cancelWork and "cancel"
-        or (storeMarker.autoInspect and (storeMarker.autoMode or "auto") or "store")
+        or (storeMarker.showCart and "cart") or (storeMarker.autoInspect and (storeMarker.autoMode or "auto") or "store")
     updateMenuHover(storeMarker, target, storeMarker.focused and hoverKind or nil)
 end
 
@@ -2160,6 +2227,19 @@ local function selectBoxChoice(player)
             if ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.cancelWorkOrderNow ~= nil
                 and ADS_WorkshopDialog.cancelWorkOrderNow(target) then
                 wrench.reportAt = 0
+                playMenuSound("select")
+            else
+                M.playDenied()
+            end
+            return
+        end
+        if storeMarker.showCart then
+            storeMarker.focused, storeMarker.needsRelease = false, true
+            local tool = wrench.tool
+            if wrench.repair and target == manualInspectionVehicle and tool == player:getHeldHandTool()
+                and ADS_PartsDialog.showRepairCart(target) then
+                wrench.cartReturn = {player = player, tool = tool, vehicle = target}
+                wrench.cartFeedback = nil
                 playMenuSound("select")
             else
                 M.playDenied()
@@ -2519,6 +2599,21 @@ function M.update(player, held, allowFocus, pourKey)
         end
         inspectionHeadY = headY
     end
+    -- Opening the parts dialog suspends player input and clears the HUD. Resume
+    -- repair mode when the player returns to the same vehicle with the wrench.
+    local cartReturn = wrench.cartReturn
+    if cartReturn ~= nil then
+        wrench.cartReturn = nil
+        local target = cartReturn.vehicle
+        if cartReturn.player == player and cartReturn.tool == wrenchTool and not target.isDeleted
+            and canTarget(target, player) then
+            local distance = ADS_Utils.getDistanceToVehicleBounds(target, px, py, pz)
+            if distance ~= nil and distance <= (config.MANUAL_KEEP_DISTANCE or config.DISPLAY_DISTANCE) then
+                vehicle, manualInspectionVehicle, wrench.repair = target, target, true
+                wrench.component, wrench.reportAt, nextLook = nil, 0, nil
+            end
+        end
+    end
     if previewPoint ~= nil then
         fluidInspection = nil
         updateInspectionWheelProgress()
@@ -2648,7 +2743,8 @@ function M.update(player, held, allowFocus, pourKey)
     end
     if focus ~= nil and focus.zone then hoverChoice = wrench.section or focus end
     if wrench.component ~= nil then
-        hoverChoice = wrench.component.choice ~= nil and "job" .. wrench.component.choice or nil
+        hoverChoice = wrench.component.choice ~= nil
+            and (wrench.component.buying and "tier" or "job") .. wrench.component.choice or nil
     end
     updateMenuHover(pointAudio, vehicle, hoverChoice)
     if focus == nil then return end
@@ -2777,7 +2873,7 @@ function M.startAction(player)
         dismantleMode = false
         M.drainHoseMode = false
         wrench.level, wrench.repair, wrench.component = nil, nil, nil
-        wrench.pendingRepair, wrench.wasActiveRepair = nil, nil
+        wrench.pendingRepair, wrench.wasActiveRepair, wrench.cartFeedback = nil, nil, nil
         clearFluidInspections()
         pointKeys, nextLook = ADS_ServicePoints.HAND_KEYS, nil
         -- The wheel opens right under the cursor; the back click itself is consumed.
@@ -3057,10 +3153,11 @@ local function getIcon(point)
     return point.overlay
 end
 
-local function fitCaptionText(text, size)
+local function fitCaptionText(text, size, maxWidth)
+    maxWidth = maxWidth or CAPTION_TEXT_WIDTH
     local width = getTextWidth(size, text)
-    if width > CAPTION_TEXT_WIDTH then
-        return size * CAPTION_TEXT_WIDTH / width, CAPTION_TEXT_WIDTH
+    if width > maxWidth then
+        return size * maxWidth / width, maxWidth
     end
     return size, width
 end
@@ -3190,6 +3287,7 @@ local function drawLabel(x, y, label, alpha, size, subLabel, subColor, aboveMark
     end
     setTextColor(1, 1, 1, 1)
     setTextAlignment(RenderText.ALIGN_LEFT)
+    return bottom
 end
 
 -- Greedy word wrap; words past the last line join it (then the fit rule shrinks it).
@@ -3431,7 +3529,7 @@ end
 -- An action button: a rounded plaque with an icon and its text, lime-edged when aimed
 -- (or red-edged for destructive actions like cancelling active work).
 -- Returns its half width and height, so aiming can use the drawn shape.
-local function drawPill(x, y, icon, text, focused, alpha, secondary, danger)
+local function drawPill(x, y, icon, text, focused, alpha, secondary, danger, highlight)
     local size, height = STYLE.PILL_TEXT_SIZE, STYLE.PILL_HEIGHT
     if secondary then size, height = size * 0.9, height * 0.85 end
     if focused then size, height = size * STYLE.FOCUS_SCALE, height * STYLE.FOCUS_SCALE end
@@ -3450,6 +3548,12 @@ local function drawPill(x, y, icon, text, focused, alpha, secondary, danger)
     else
         edge = focused and MARKER_ACCENT_AIMED or (secondary and STYLE.PILL_SECONDARY_EDGE or MARKER_ACCENT)
         fill = focused and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND
+    end
+    if highlight ~= nil and highlight > 0 then
+        local spread = 0.004 * highlight
+        local spreadX = spread / g_screenAspectRatio
+        drawRoundedRect(left - spreadX, bottom - spread, width + 2 * spreadX, height + 2 * spread,
+            height * 0.5 + spread, MARKER_PULSE_PEAK[1], MARKER_PULSE_PEAK[2], MARKER_PULSE_PEAK[3], highlight)
     end
     drawRoundedRect(left, bottom, width, height, height * 0.5, edge[1], edge[2], edge[3], alpha)
     drawRoundedRect(left + 2 * pxW, bottom + 2 * pxH, width - 4 * pxW, height - 4 * pxH,
@@ -3590,9 +3694,20 @@ local function drawStoreMarker()
     local danger = storeMarker.cancelEvacuation == true or storeMarker.cancelWork == true or storeMarker.autoMode == "stop"
     local icon = storeMarker.cancelEvacuation and getPathIcon(M.evacuationOption.icon)
         or (danger and getPathIcon(STYLE.CANCEL_WORK_ICON))
+        or (storeMarker.showCart and getPathIcon(wrench.PARTS_ICON))
         or (storeMarker.autoInspect and getPathIcon(storeMarker.autoMode == "report"
             and STYLE.VIEW_REPORT_ICON or STYLE.AUTO_INSPECT_ICON) or getCaseIcon(5))
-    local halfWidth, height = drawPill(x, y, icon, storeMarker.text, focused, alpha, false, danger)
+    local highlight
+    local feedback = wrench.cartFeedback
+    if storeMarker.showCart and wrench.repair and storeMarker.target == vehicle and feedback ~= nil
+        and y > STYLE.PILL_HEIGHT * 0.5 and y < 1 - STYLE.PILL_HEIGHT * 0.5 then
+        -- Start the single pulse only when the Parts button is actually on screen.
+        feedback.pulseStartedAt = feedback.pulseStartedAt or g_time
+        local elapsed = g_time - feedback.pulseStartedAt
+        local duration = ADS_Config.SERVICE_POINTS.REPAIR_CART_PULSE_MS
+        if elapsed < duration then highlight = math.sin(math.pi * elapsed / duration) end
+    end
+    local halfWidth, height = drawPill(x, y, icon, storeMarker.text, focused, alpha, false, danger, highlight)
     -- Aim in updateStoreMarker uses the size drawn last frame.
     storeMarker.halfWidth, storeMarker.height = halfWidth, height
     if focused and storeMarker.warning ~= nil then
@@ -3897,35 +4012,49 @@ function wrench.drawZone(point, selected)
     drawCentered(getIcon(point), point.x, point.y, diameter * 0.59, iconColor, alpha)
     if progress ~= nil then drawProgressRing(point.x, point.y, diameter, progress, CREAM, 1) end
     if not selected then return end
-    local labelY = point.y - (count >= 1 and CASE_WHEEL_RADIUS + 0.062 or 0.053 * STYLE.FOCUS_SCALE * STYLE.ZONE_SCALE)
     local section = wrench.section ~= nil and sections[wrench.section] or nil
-    if section ~= nil then
+    local notice = wrench.getCartNotice()
+    if section ~= nil or notice ~= nil then
         -- Repair mode: a plaque under the ring says the component opens its jobs.
-        local top = wrench.drawActionPlaque(point, wrench.repair and "ads_wrench_choose_work" or nil)
-        wrench.drawSectionPanel(point.x, top, section)
+        local label = wrench.repair and g_i18n:getText("ads_wrench_choose_work") or nil
+        local top = wrench.drawActionPlaque(point, label, false, notice)
+        if top ~= nil then wrench.drawSectionPanel(point.x, top, section) end
         return
     end
+    local labelY = point.y - (count >= 1 and CASE_WHEEL_RADIUS + 0.062 or 0.053 * STYLE.FOCUS_SCALE * STYLE.ZONE_SCALE)
     local warning = getPointWarning(point)
     local detail = warning or string.format(g_i18n:getText("ads_inspection_zone_progress"),
         point.knownCount or 0, count)
     drawLabel(point.x, labelY, g_i18n:getText(point.title), 1, 0.017, detail, warning == nil and CREAM or nil)
 end
 
--- The component menu of repair mode: the component in a zone-size marker at the centre,
--- its jobs around it (a refused job is greyed) and the component card below. An aimed job
--- writes its reason in orange, or its time and price.
+-- Both repair wheels share the component marker and card. The purchase
+-- sectors show their own prices, while the card shows work details and warnings.
 function wrench.drawRepairMenu(point, menu)
     local section = menu.section
-    local count = #wrench.REPAIR_OPTIONS
+    local options = menu.buying and menu.purchaseOptions or wrench.REPAIR_OPTIONS
+    local count = #options
     local layout = getWheelLayout(count)
-    for i, option in ipairs(wrench.REPAIR_OPTIONS) do
+    for i, option in ipairs(options) do
         drawSector(point.x, point.y, CASE_WHEEL_DIAMETER, count, i, menu.choice == i, 0.95)
         local state = menu.states[i]
-        local blocked = not option.back and (state == nil or not state.allowed)
-        local icon, size = getPathIcon(option.icon), 0.040
-        if option.back then icon:setRotation(BACK_ICON_ROTATION, size / g_screenAspectRatio * 0.5, size * 0.5) end
-        drawCentered(icon, point.x + layout[i].x * CASE_WHEEL_RADIUS / g_screenAspectRatio,
-            point.y + layout[i].y * CASE_WHEEL_RADIUS, size, blocked and UNSCANNED_ICON or CREAM, 1)
+        local x = point.x + layout[i].x * CASE_WHEEL_RADIUS / g_screenAspectRatio
+        local y = point.y + layout[i].y * CASE_WHEEL_RADIUS
+        if option.tier ~= nil then
+            drawCentered(getPathIcon(option.icon), x, y + 0.009, 0.042, CREAM, 1)
+            local size = fitCaptionText(option.priceText, 0.014, 0.056 / g_screenAspectRatio)
+            setTextAlignment(RenderText.ALIGN_CENTER)
+            setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
+            renderText(x, y - 0.024, size, option.priceText)
+            setTextColor(1, 1, 1, 1)
+            setTextAlignment(RenderText.ALIGN_LEFT)
+        else
+            local blocked = (option.type ~= nil and (state == nil or not state.allowed))
+                or (option.buy and #menu.purchaseOptions == 0)
+            local icon, size = getPathIcon(option.icon), 0.040
+            if option.back then icon:setRotation(BACK_ICON_ROTATION, size / g_screenAspectRatio * 0.5, size * 0.5) end
+            drawCentered(icon, x, y, size, blocked and UNSCANNED_ICON or CREAM, 1)
+        end
     end
     local diameter = getMarkerDiameter(point, true) * STYLE.ZONE_SCALE
     local color = section.known and section.color or UNSCANNED_ACCENT_AIMED
@@ -3935,22 +4064,31 @@ function wrench.drawRepairMenu(point, menu)
     drawCentered(getPathIcon(section.icon), point.x, point.y, diameter * 0.62,
         section.known and section.color or UNSCANNED_ICON, 1)
 
+    local option = options[menu.choice]
+    local label = option ~= nil and (option.text or g_i18n:getText(option.label)) or nil
+    if option ~= nil and option.buy then
+        label = string.format(label, g_i18n:getText(section.name))
+    end
+    local top = wrench.drawActionPlaque(point, label, true, wrench.getCartNotice())
+    if top == nil then return end
+
     local note, warning = section.description, false
-    local option = menu.choice ~= nil and wrench.REPAIR_OPTIONS[menu.choice] or nil
-    local state = option ~= nil and menu.states[menu.choice] or nil
-    if state ~= nil and not state.allowed then
+    local state = option ~= nil and option.type ~= nil and menu.states[menu.choice] or nil
+    if option ~= nil and option.buy and #menu.purchaseOptions == 0 then
+        note, warning = g_i18n:getText("ads_service_point_unavailable"), true
+    elseif option ~= nil and option.tier ~= nil and menu.purchaseWarning ~= nil then
+        note, warning = menu.purchaseWarning, true
+    elseif state ~= nil and not state.allowed then
         note, warning = state.reason or g_i18n:getText("ads_service_point_unavailable"), true
     elseif state ~= nil then
         local details = ADS_PlayerWorkshop.formatRealDuration(state.realSeconds or 0)
         if (state.price or 0) > 0 then
             details = details .. "  ·  " .. g_i18n:formatMoney(state.price, 0, true, false)
         end
-        note = g_i18n:getText(option.label) .. ": " .. details
+        note = label .. ": " .. details
     end
     local status = section.text
     if section.stale then status = status .. "  ·  " .. g_i18n:getText("ads_ws_freshness_stale") end
-    -- The aimed job is named on a plaque under the ring; the card keeps its place below it.
-    local top = wrench.drawActionPlaque(point, option ~= nil and option.label or nil, true)
     drawInspectionCard(point.x, top, {
         icon = getPathIcon(section.icon), title = g_i18n:getText(section.name), status = status,
         color = section.color, metrics = section.metrics, note = note, warning = warning,
@@ -3958,13 +4096,25 @@ function wrench.drawRepairMenu(point, menu)
     }, 1)
 end
 
--- The action plaque under a zone ring (labelKey; nil draws nothing) and the top of the card
--- below it. reserve keeps the plaque's room even without a plaque, so the card stays put
--- while the aim moves between the jobs.
-function wrench.drawActionPlaque(point, labelKey, reserve)
-    local top = point.y - CASE_WHEEL_DIAMETER * CASE_SECTOR_OUTER - 0.012
-    if labelKey ~= nil then drawLabel(point.x, top - 0.017, g_i18n:getText(labelKey), 1, 0.017) end
-    if labelKey ~= nil or reserve then top = top - 0.044 end
+function wrench.getCartNotice()
+    local feedback = wrench.cartFeedback
+    if wrench.repair and feedback ~= nil and g_time < feedback.expiresAt then return feedback end
+end
+
+-- The notice replaces the condition card. Otherwise reserve keeps the
+-- card in place as the aim moves between action sectors.
+function wrench.drawActionPlaque(point, label, reserve, notice)
+    local gap = 0.012
+    local top = point.y - CASE_WHEEL_DIAMETER * CASE_SECTOR_OUTER - gap
+    if notice ~= nil and label == nil then label = g_i18n:getText("ads_wrench_choose_work") end
+    if label ~= nil then
+        local bottom = drawLabel(point.x, top - 0.017, label, 1, 0.017)
+        if notice ~= nil then
+            drawLabel(point.x, bottom - gap - 0.017, notice.title, 1, 0.017, notice.detail, CREAM)
+            return nil
+        end
+    end
+    if label ~= nil or reserve then top = top - 0.044 end
     return top
 end
 
@@ -3978,12 +4128,7 @@ function wrench.drawSectionPanel(x, top, section)
     }, 1)
 end
 
-local function drawGreaseReloadPoint(source, title, notice, blocked, progress)
-    if source.isDeleted or source.rootNode == nil or source.rootNode == 0 then return end
-    local wx, wy, wz = getWorldTranslation(source.rootNode)
-    local x, y, depth = project(wx, wy, wz)
-    if x <= 0 or x >= 1 or y <= 0 or y >= 1 or depth < 0 or depth > 1 then return end
-
+function pickup.drawMarker(x, y, icon, title, notice, blocked, progress)
     ensureMarkerOverlays()
     local diameter = CASE_MARKER_DIAMETER
     local aimed = title ~= nil
@@ -3991,12 +4136,144 @@ local function drawGreaseReloadPoint(source, title, notice, blocked, progress)
     if blocked then accent = UNSCANNED_ACCENT_AIMED end
     drawCentered(background, x, y, diameter, aimed and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND, 0.98)
     drawCentered(outline, x, y, diameter, accent, 1)
-    drawCentered(getPathIcon(GREASE_RELOAD_ICON), x, y, diameter * 0.68, blocked and UNSCANNED_ICON or CREAM, 1)
+    drawCentered(icon, x, y, diameter * 0.68, blocked and UNSCANNED_ICON or CREAM, 1)
     if progress ~= nil then drawProgressRing(x, y, diameter, progress, accent, 1) end
     if not aimed then return end
 
     local direction = y < 0.12 and 1 or -1
     drawLabel(x, y + direction * 0.053, title, 1, 0.017, notice, not blocked and CREAM or nil, direction > 0)
+end
+
+function pickup.drawGreaseReload(source, title, notice, blocked, progress)
+    if source.isDeleted or source.rootNode == nil or source.rootNode == 0 then return end
+    local wx, wy, wz = getWorldTranslation(source.rootNode)
+    local x, y, depth = project(wx, wy, wz)
+    if x <= 0 or x >= 1 or y <= 0 or y >= 1 or depth < 0 or depth > 1 then return end
+    pickup.drawMarker(x, y, getPathIcon(GREASE_RELOAD_ICON), title, notice, blocked, progress)
+end
+
+function pickup.newPoint(item)
+    local point
+    if ADS_GreaseBox ~= nil and ADS_GreaseBox.hasCartridge(item) then
+        point = {icon = WHEEL_ICON_DIRECTORY .. "greaseCartridge.dds"}
+    elseif ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isCanisterPallet(item) then
+        point = {icon = "images/icons/workshop/badge_used_fluids.dds"}
+    else
+        point = ADS_VehicleToolBox.getItemIcon(item)
+    end
+    point.item = item
+    return point
+end
+
+function pickup:onOverlap(node)
+    while node ~= nil and node ~= 0 do
+        local item = g_currentMission:getNodeObject(node)
+        if item ~= nil then
+            if self.points[item] == nil and ADS_Canisters.canUsePickupPoint(self.player, item) then
+                local x, y, z = getWorldTranslation(item.rootNode)
+                if (x - self.px)^2 + (y - self.py)^2 + (z - self.pz)^2 <= self.radius^2 then
+                    self.points[item] = self.previous[item] or self.newPoint(item)
+                end
+            end
+            break
+        end
+        node = getParent(node)
+    end
+    return true
+end
+
+function pickup.project(point, camera, recheck)
+    local item = point.item
+    point.visible = false
+    if item.isDeleted or item.markedForDeletion or item.rootNode == nil or item.rootNode == 0
+        or ADS_Canisters.isParked(item) then return end
+    local x, y, z = getWorldTranslation(item.rootNode)
+    local height = item.size ~= nil and item.size.height or 0
+    y = y + math.max(0.03, height * 0.5)
+    local sx, sy, depth = project(x, y, z)
+    if sx <= 0 or sx >= 1 or sy <= 0 or sy >= 1 or depth < 0 or depth > 1 then return end
+    if recheck or g_time >= (point.nextProbe or 0) then
+        local cx, cy, cz = getWorldTranslation(camera)
+        point.occluded = isOccluded(item, cx, cy, cz, x, y, z, false, getSolidMask() + CollisionFlag.DYNAMIC_OBJECT)
+        point.nextProbe = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
+    end
+    if point.occluded then return end
+    point.x, point.y, point.depth, point.visible = sx, sy, depth, true
+    local dx, dy = getCaseAim(sx, sy)
+    return dx * dx + dy * dy
+end
+
+function pickup.consider(point, camera)
+    local aim = pickup.project(point, camera, false)
+    if aim == nil then return end
+    pickup.visible = true
+    if aim <= (CASE_MARKER_DIAMETER * 0.5)^2
+        and (pickup.focus == nil or aim < pickup.aim or (aim == pickup.aim and point.depth < pickup.focus.depth)) then
+        pickup.focus, pickup.aim = point, aim
+    end
+end
+
+function M.clearPickupPoints()
+    pickup.player, pickup.points, pickup.direct, pickup.focus, pickup.nextScan = nil, nil, nil, nil, nil
+    pickup.visible = false
+end
+
+function M.updatePickupPoints(player, aimed)
+    if ADS_Canisters == nil or ADS_Canisters.canUsePickupPoint == nil or not player.isControlled
+        or player:getIsInVehicle() or player:getHeldHandTool() ~= nil or player:getAreHandsHoldingObject()
+        or player.rootNode == nil or player.rootNode == 0 or g_gui:getIsGuiVisible()
+        or M.getOpenCase(player) ~= nil or isBoxWheelShown() or M.isSetupWheelShown() then
+        M.clearPickupPoints()
+        return
+    end
+    local camera = g_cameraManager:getActiveCamera()
+    if camera == nil or camera == 0 then
+        M.clearPickupPoints()
+        return
+    end
+    if pickup.player ~= player then M.clearPickupPoints() end
+    pickup.player = player
+    if pickup.nextScan == nil or g_time >= pickup.nextScan then
+        pickup.nextScan = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+        pickup.px, pickup.py, pickup.pz = getWorldTranslation(player.rootNode)
+        pickup.radius = ADS_Config.HAND_TOOLS.GRIP_MARKER_DISTANCE
+        pickup.previous, pickup.points = pickup.points or {}, {}
+        overlapSphere(pickup.px, pickup.py, pickup.pz, pickup.radius, "onOverlap", pickup,
+            CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.VEHICLE, true, true, true)
+        pickup.previous = nil
+    end
+    pickup.focus, pickup.visible = nil, false
+    for _, point in pairs(pickup.points) do pickup.consider(point, camera) end
+    if aimed == nil or pickup.points[aimed] ~= nil or not ADS_Canisters.canUsePickupPoint(player, aimed) then
+        pickup.direct = nil
+    else
+        if pickup.direct == nil or pickup.direct.item ~= aimed then pickup.direct = pickup.newPoint(aimed) end
+        pickup.consider(pickup.direct, camera)
+    end
+end
+
+function M.getPickupFocus(player)
+    if pickup.player == player and pickup.focus ~= nil then return pickup.focus.item end
+end
+
+function M.takeAtPickupPoint(player)
+    local item = M.getPickupFocus(player)
+    if item == nil then return false end
+    local camera = g_cameraManager:getActiveCamera()
+    if camera ~= nil and camera ~= 0 and ADS_Canisters.canUsePickupPoint(player, item) then
+        local aim = pickup.project(pickup.focus, camera, true)
+        if aim ~= nil and aim <= (CASE_MARKER_DIAMETER * 0.5)^2 then
+            ADS_Canisters.requestGrip(player, item)
+        end
+    end
+    return true
+end
+
+function pickup.draw(point)
+    if not point.visible or point.item.isDeleted or point.item.markedForDeletion then return end
+    local title = pickup.focus == point and ADS_Canisters.getTakeInHandText(point.item) or nil
+    local icon = point.caseTile ~= nil and getCaseIcon(point.caseTile) or getPathIcon(point.icon)
+    pickup.drawMarker(point.x, point.y, icon, title)
 end
 
 local function getOutlinePulse(startedAt)
@@ -4130,6 +4407,14 @@ function M.draw()
     local showCase, showDrain, showStore = getVisiblePoints(player, held)
     if showCase or showDrain or showStore then drawPoints(showCase, showDrain, showStore) end
     M.drawSkidHolderPoints(player)
+    local showPickup = held == nil and pickup.player == player and pickup.visible and not player:getAreHandsHoldingObject()
+    if showPickup then
+        for _, point in pairs(pickup.points) do
+            if point ~= pickup.focus then pickup.draw(point) end
+        end
+        if pickup.direct ~= nil and pickup.direct ~= pickup.focus then pickup.draw(pickup.direct) end
+        if pickup.focus ~= nil then pickup.draw(pickup.focus) end
+    end
     local skidPoint = held ~= nil and M.getSkidGunPoint(held, false) or nil
     if skidPoint ~= nil then
         M.drawSkidGunPoint(skidPoint)
@@ -4140,13 +4425,13 @@ function M.draw()
     if held ~= nil and adsHandTools ~= nil then
         local source, title, notice, blocked, progress, nearby = adsHandTools.getGreaseReloadPoint(held)
         if nearby ~= nil then
-            for _, cartridge in ipairs(nearby) do drawGreaseReloadPoint(cartridge) end
+            for _, cartridge in ipairs(nearby) do pickup.drawGreaseReload(cartridge) end
         end
-        if source ~= nil then drawGreaseReloadPoint(source, title, notice, blocked, progress) end
+        if source ~= nil then pickup.drawGreaseReload(source, title, notice, blocked, progress) end
     end
 
     if not canDrawCrosshair(player) then return end
-    if held == nil and (showCase or showDrain or showStore) and nativeHandsDraw ~= nil then
+    if held == nil and (showCase or showDrain or showStore or showPickup) and nativeHandsDraw ~= nil then
         nativeHandsDraw(player.hands)
     elseif held ~= nil and held.typeName ~= nil and held.typeName:find(modTypePrefix, 1, true) == 1 then
         local spec = player.hands.spec_hands
@@ -4164,7 +4449,8 @@ if nativeHandsDraw ~= nil then
             local showCase, showDrain, showStore = getVisiblePoints(player, nil)
             -- ADS_Hud draws after this callback. Move the stock reticle there
             -- only when it would otherwise be covered by a service overlay.
-            if showCase or showDrain or showStore then return end
+            if showCase or showDrain or showStore or (pickup.player == player and pickup.visible
+                and not player:getAreHandsHoldingObject()) then return end
         end
         return nativeHandsDraw(self, ...)
     end
@@ -4172,6 +4458,7 @@ end
 
 function M.delete()
     M.evacuationLook = {}
+    wrench.cartReturn = nil
     M.clear()
     M.skidFillerPulseStartedAt, M.skidGunProbe = nil, nil
     -- The next mission reads the saved preference again.

@@ -996,8 +996,12 @@ end
 --- ADS_Canisters.FEEDBACK code. Point requests use anchor reach instead of dialog/body reach.
 function ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey, atPoint)
     local feedback = ADS_Canisters.FEEDBACK
-    if vehicle == nil or vehicle.isDeleted or PART_ITEM_FILENAMES[consumableKey] == nil then
+    if vehicle == nil or vehicle.isDeleted or (PART_ITEM_FILENAMES[consumableKey] == nil
+        and (atPoint or not ADS_Consumables.isFieldFilter(consumableKey))) then
         return feedback.INSTALL_BLOCK_BASE + ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE
+    end
+    if player == nil or player.isDeleted or (not atPoint and not ADS_Config.isSimplifiedServiceEnabled()) then
+        return feedback.PART_UNAVAILABLE
     end
 
     local reason = ADS_Consumables.getPartRemoveBlockReason(vehicle, consumableKey, player)
@@ -1157,6 +1161,10 @@ function ADS_ConsumablePack.dismantleToHandServer(player, vehicle, consumableKey
         and ADS_ConsumablePack.getDismantlePointBlockKey(player, vehicle, consumableKey) ~= nil then
         feedback = ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
     end
+    if feedback == nil and ADS_Consumables.isFieldFilter(consumableKey) then
+        if ADS_FieldFilters.removeToHandsServer(vehicle, consumableKey, player, connection) then return true end
+        feedback = ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
+    end
     if feedback == nil and pendingDismantles[vehicle] ~= nil
         and pendingDismantles[vehicle][consumableKey] then
         feedback = ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
@@ -1193,6 +1201,7 @@ end
 
 --- Client: asks for the installed part to be taken out into the hands.
 function ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey, atPoint)
+    if not atPoint and not ADS_Config.isSimplifiedServiceEnabled() then return false end
     if atPoint and ADS_ConsumablePack.getDismantlePointBlockKey(g_localPlayer, vehicle, consumableKey) ~= nil then
         return false
     end

@@ -1,9 +1,9 @@
 -- ==========================================================
 --                      FIELD FILTER SERVICE
 -- ==========================================================
--- The selected tool determines the usable points. The server times the work;
--- a removed filter is put down beside the player as a loose part, an installed
--- one comes from the loose-part hand proxy.
+-- The server times work at the service points. Pliers leave the removed loose
+-- filter beside the player; the inspection shortcut hands it to the player.
+-- Installation uses the loose-part hand proxy.
 
 ADS_FieldFilters = ADS_FieldFilters or {}
 local M = ADS_FieldFilters
@@ -139,7 +139,7 @@ end
 
 local function removeFilter(work, player)
     local vehicle, key, tool = work.vehicle, work.key, work.tool
-    if removing[vehicle] ~= nil then return false end
+    if not vehicle.isServer or removing[vehicle] ~= nil then return false end
     local state = ADS_Consumables.extractPartState(vehicle, key)
     if state == nil then return false end
 
@@ -156,22 +156,41 @@ local function removeFilter(work, player)
                 return
             end
             removing[vehicle] = nil
-            if filter == nil then return end
-
-            if not isPliersInHand(tool) or M.getPointBlockKey(vehicle, player, key, tool) ~= nil
-                or ADS_Consumables.removePartToState(vehicle, key, player) == nil then
+            if tool == nil then
+                if player.isDeleted then
+                    if filter ~= nil then filter:delete() end
+                    return
+                end
+                local feedback = filter == nil and ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
+                    or ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, key)
+                if feedback ~= nil then
+                    if filter ~= nil then filter:delete() end
+                    ADS_Canisters.sendFeedback(player, work.connection, feedback)
+                    return
+                end
+            elseif filter == nil or M.getPointBlockKey(vehicle, player, key, tool) ~= nil then
+                if filter ~= nil then filter:delete() end
+                return
+            end
+            if ADS_Consumables.removePartToState(vehicle, key, player) == nil then
                 filter:delete()
                 return
             end
 
             ADS_ConsumableActionEvent.broadcastRemoval(vehicle, key)
             ADS_ConsumableActionEvent.refreshDialogs(vehicle)
-            -- The pliers stay in the hands; the old filter waits beside the player.
-            -- The remover's client sees the slot empty and shows the message.
+            if tool == nil then
+                ADS_Canisters.gripServer(player, filter, work.connection)
+            end
         end
     })
     if not started then removing[vehicle] = nil end
     return started
+end
+
+-- ADS_ConsumablePack validates the inspection request before loading the loose filter.
+function M.removeToHandsServer(vehicle, key, player, connection)
+    return removeFilter({vehicle = vehicle, key = key, connection = connection}, player)
 end
 
 local function finishWork(player, work)

@@ -418,6 +418,11 @@ local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inpu
         if inputValue > 0 then ADS_ServicePointHud.playDenied() end
         return
     end
+    if inputValue > 0 and player == g_localPlayer and ADS_ServicePointHud ~= nil
+        and ADS_ServicePointHud.takeAtPickupPoint ~= nil and ADS_ServicePointHud.takeAtPickupPoint(player) then
+        adsPointPress = true
+        return
+    end
     if player == g_localPlayer and ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getFocus() ~= nil then
         if inputValue > 0 then
             adsPointPress = true
@@ -463,6 +468,13 @@ local function adsUpdateHandsAction(player)
         if skidPoint ~= nil then g_inputBinding:setActionEventText(adsChargerActionId, skidPoint.title) end
         return
     end
+    local pickupTarget = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getPickupFocus ~= nil
+        and ADS_ServicePointHud.getPickupFocus(player) or nil
+    if pickupTarget ~= nil then
+        g_inputBinding:setActionEventActive(adsChargerActionId, true)
+        g_inputBinding:setActionEventText(adsChargerActionId, ADS_Canisters.getTakeInHandText(pickupTarget))
+        return
+    end
     local tool, target
     if ADS_MobileCharger ~= nil then tool, target = ADS_MobileCharger.getDisconnectTarget(player) end
     if tool == nil then
@@ -505,12 +517,11 @@ local function adsUpdateCanisterAction(player)
     adsCanisterTarget = nil
     adsCanisterHeldTool = nil
 
-    if adsCanisterActionId == nil then
-        return
-    end
-
     if adsActiveInspectionVehicle ~= nil or adsHasEquipmentAction(player) then
-        g_inputBinding:setActionEventActive(adsCanisterActionId, false)
+        if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.clearPickupPoints ~= nil then
+            ADS_ServicePointHud.clearPickupPoints()
+        end
+        if adsCanisterActionId ~= nil then g_inputBinding:setActionEventActive(adsCanisterActionId, false) end
         return
     end
 
@@ -530,6 +541,12 @@ local function adsUpdateCanisterAction(player)
             end
         end
     end
+    local pickupTarget
+    if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.updatePickupPoints ~= nil then
+        ADS_ServicePointHud.updatePickupPoints(player, adsCanisterTarget)
+        pickupTarget = ADS_ServicePointHud.getPickupFocus(player)
+    end
+    if adsCanisterActionId == nil then return end
     if text == nil and adsJackTarget ~= nil then
         local jackKey = ADS_TractorJack.getActionKey(adsJackTarget, false)
         if jackKey ~= nil then text = g_i18n:getText(jackKey) end
@@ -542,7 +559,8 @@ local function adsUpdateCanisterAction(player)
     -- A held item already lists "Put down" through its own hand tool action
     -- (ACTIVATE_HANDTOOL_SECONDARY, bound on every device). This action still
     -- releases it, but stays out of the help list to avoid a duplicate entry.
-    g_inputBinding:setActionEventTextVisibility(adsCanisterActionId, adsCanisterHeldTool == nil)
+    g_inputBinding:setActionEventTextVisibility(adsCanisterActionId,
+        adsCanisterHeldTool == nil and (adsCanisterTarget == nil or adsCanisterTarget ~= pickupTarget))
 end
 
 -- Ctrl + G destroys the held item (ADS_ITEM_DESTROY); Ctrl + R must not
@@ -561,7 +579,9 @@ local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, ca
     if adsCanisterHeldTool ~= nil then
         ADS_Canisters.requestRelease(adsCanisterHeldTool)
     elseif adsCanisterTarget ~= nil then
-        ADS_Canisters.requestGrip(inputComponent.player, adsCanisterTarget)
+        if ADS_Canisters.getTargetCanister(inputComponent.player) == adsCanisterTarget then
+            ADS_Canisters.requestGrip(inputComponent.player, adsCanisterTarget)
+        end
     elseif adsJackTarget ~= nil and ADS_TractorJack.getTarget(inputComponent.player) == adsJackTarget then
         ADS_TractorJack.request(inputComponent.player, adsJackTarget, false)
     end
@@ -908,7 +928,8 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
             if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
             adsChargerPressTarget, adsChargerTarget = nil, nil
             adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
-            if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
+            adsPointPress = false
+            if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear(true) end
             adsClearCaseAction()
         end
         if inputComponent.player.isOwner and adsActiveInspectionVehicle ~= nil then
@@ -1079,7 +1100,8 @@ local function adsOnPlayerEnterVehicle(player)
     if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
     adsChargerPressTarget, adsChargerTarget = nil, nil
     adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
-    if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
+    adsPointPress = false
+    if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear(true) end
     adsClearCaseAction()
 
     -- On-foot input stops updating in the cab. Cancel on entry itself so
@@ -1243,7 +1265,10 @@ local function installHooks()
                     local player = hands:getCarryingPlayer()
                     if adsOnSkidPrimary(player, value) then return end
                     if adsCaseOwnsPrimary(player) then
-                        if value <= 0 then adsJackPressTarget, adsChargerPressTarget = nil, nil end
+                        if value <= 0 then
+                            adsPointPress = false
+                            adsJackPressTarget, adsChargerPressTarget = nil, nil
+                        end
                         return
                     end
                     return adsOnHandsPrimaryAction(hands, callback, name, value, ...)

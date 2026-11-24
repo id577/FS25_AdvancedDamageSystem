@@ -3,6 +3,7 @@
 -- Both dialogs use the same localized content, configured service intervals,
 -- colored names, inline section headings and bold hour spans. Callers supply their lists/hover targets;
 -- each dialog supplies its existing status palette for its own state help.
+-- Consumable descriptions include the drain or removal method for the vehicle.
 -- Text types follow the circuit: the shared UTTO reads as hydraulicOil or
 -- transmissionOil, the HVLP oil of separate work hydraulics as hvlpOil.
 ADS_ConsumableTooltip = ADS_ConsumableTooltip or {}
@@ -308,6 +309,43 @@ local function getGreaseTooltipColor(tier)
     -- of the grease cartridge label bands used by the existing chips.
     local badge = ADS_Utils.getTierBadge("consumable", tier)
     return badge ~= nil and badge.color or TEXT_COLOR
+end
+
+local function appendServiceInstructions(paragraphs, row, part, vehicle)
+    local key = row.consumableKey
+    local name = row.title or row.name
+    local heading, instruction, shortcut
+    if part ~= nil then
+        heading = "ads_consumable_help_remove_title"
+        shortcut = string.format(g_i18n:getText("ads_consumable_help_remove_shortcut"),
+            g_i18n:getText("ads_inspection_action_remove"))
+        if part == INTERNAL_FILTER_TOOLTIP then
+            instruction = string.format(g_i18n:getText("ads_consumable_help_remove_pliers"),
+                name, g_i18n:getText("ads_field_filter_remove"))
+        else
+            instruction = string.format(g_i18n:getText("ads_consumable_help_remove_hand"),
+                g_i18n:getText("ads_service_points_dismantle_parts"), name)
+        end
+        instruction = g_i18n:getText("ads_consumable_help_remove_safety") .. " " .. instruction
+    else
+        heading = "ads_consumable_help_drain_title"
+        shortcut = string.format(g_i18n:getText("ads_consumable_help_drain_shortcut"),
+            g_i18n:getText("ads_inspection_action_drain"))
+        if ADS_ServicePoints == nil or ADS_ServicePoints.getDrainOffset(vehicle, key) == nil then
+            instruction = g_i18n:getText("ads_consumable_help_drain_unavailable")
+        elseif ADS_DrainHose ~= nil and ADS_DrainHose.hasHose(vehicle, key) then
+            instruction = string.format(g_i18n:getText("ads_consumable_help_drain_hose"),
+                g_i18n:getText("ads_drain_hoses"), name)
+        else
+            instruction = string.format(g_i18n:getText("ads_consumable_help_drain_plug"), name)
+        end
+    end
+
+    table.insert(paragraphs, "")
+    table.insert(paragraphs, "[h]" .. g_i18n:getText(heading) .. "[/h] " .. instruction)
+    if ADS_Config.isSimplifiedServiceEnabled() then
+        table.insert(paragraphs, shortcut)
+    end
 end
 
 local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, vehicle)
@@ -653,6 +691,9 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
         elseif kind == "info" then
             table.insert(paragraphs, "")
             table.insert(paragraphs, part ~= nil and getPartServiceRecommendation(row, part) or getFluidServiceRecommendation(row))
+            if part ~= nil or FLUID_QUALITY_STATUSES[row.consumableKey] ~= nil then
+                appendServiceInstructions(paragraphs, row, part, vehicle)
+            end
             table.insert(paragraphs, "")
             table.insert(paragraphs, g_i18n:getText(part ~= nil and part.noteKey or "ads_inspection_tip_service_note"))
             paragraphColors[#paragraphs] = ADS_Utils.COLOR_ORANGE
@@ -777,6 +818,9 @@ function M.update(self, dt, lists, targets, getStatusColor, getProcedureTooltip,
     local row = cell.adsFluidTooltipRow
     local signature = cell.adsFluidTooltipType .. ":" .. kind .. ":" .. tostring(row.supported)
         .. ":" .. tostring(row.hasSuspiciousSymptoms)
+    if kind == "info" and (PART_TOOLTIPS[row.consumableKey] ~= nil or FLUID_QUALITY_STATUSES[row.consumableKey] ~= nil) then
+        signature = signature .. ":" .. tostring(ADS_Config.isSimplifiedServiceEnabled())
+    end
     if self.hoveredFluidConditionElement ~= element or self.hoveredFluidConditionKey ~= signature
         or self.hoveredFluidConditionRow ~= row then
         M.hide(self)
