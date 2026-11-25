@@ -46,6 +46,7 @@ local ICON_USED_OIL = "images/icons/inventory/usedOil.dds"
 local ICON_USED_FLUIDS = "images/icons/inventory/usedFluids.dds"
 local ICON_CARTRIDGE = "images/icons/service/radial/greaseCartridge.dds"
 local ICON_GREASE_BOX = "images/icons/inventory/greaseCartridgesBox.dds"
+local ICON_DIESEL = "images/icons/service/fieldServiceSkid/dieselGun.dds"
 local ICON_CONSUMABLE_FALLBACK = "images/icons/workshop/workshop_consumables.dds"
 
 local TOOL_ICONS = {
@@ -864,7 +865,10 @@ local function getVehicleIcon(vehicle, category, subpath, storeImage)
         if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
             local partState = ADS_ConsumablePack.getPartState(vehicle)
             if partState ~= nil and partState.targetId ~= nil then
-                return resolveIconPath(ICON_CONSUMABLES .. partState.targetId .. ".dds") or fallback
+                local targetKey = partState.targetId == "uttoOil" and "transmissionHydraulicOil" or partState.targetId
+                return resolveIconPath(ICON_CONSUMABLES .. targetKey .. ".dds")
+                    or resolveIconPath(ICON_CONSUMABLES .. partState.targetId .. ".dds")
+                    or fallback
             end
         end
         if ADS_UsedFluids ~= nil and ADS_UsedFluids.isPallet ~= nil and ADS_UsedFluids.isPallet(vehicle) then
@@ -1017,7 +1021,104 @@ local function buildToolDetails(vehicle)
     return "-"
 end
 
-local function buildConsumableMeta(vehicle)
+local CONSUMABLE_GROUP_SPECS = {
+    motorOil = { key = "motorOil", nameKey = "ads_ws_consumable_motor_oil", icon = ICON_CONSUMABLES .. "motorOil.dds", unit = "liters" },
+    transmissionHydraulicOil = { key = "transmissionHydraulicOil", nameKey = "ads_ws_consumable_transmission_hydraulic_oil", icon = ICON_CONSUMABLES .. "transmissionHydraulicOil.dds", unit = "liters" },
+    hydraulicOil = { key = "hydraulicOil", nameKey = "ads_ws_consumable_hydraulic_oil", icon = ICON_CONSUMABLES .. "hydraulicOil.dds", unit = "liters" },
+    coolant = { key = "coolant", nameKey = "ads_ws_consumable_coolant", icon = ICON_CONSUMABLES .. "coolant.dds", unit = "liters" },
+    usedOil = { key = "usedOil", nameKey = "ads_filltype_used_oil", icon = ICON_USED_OIL, unit = "liters" },
+    usedFluids = { key = "usedFluids", nameKey = "ads_filltype_used_coolant", icon = ICON_USED_FLUIDS, unit = "liters" },
+    airFilter = { key = "airFilter", nameKey = "ads_ws_consumable_air_filter", icon = ICON_CONSUMABLES .. "airFilter.dds", unit = "pcs" },
+    battery = { key = "battery", nameKey = "ads_ws_consumable_battery", icon = ICON_CONSUMABLES .. "battery.dds", unit = "pcs" },
+    grease = { key = "grease", nameKey = "ads_own_storage_grease", icon = ICON_GREASE_BOX, unit = "pcs" }
+}
+
+local function normalizeConsumableGroupKey(key)
+    if key == "uttoOil" then
+        return "transmissionHydraulicOil"
+    end
+    return key
+end
+
+local function getDieselTitle()
+    if g_fillTypeManager ~= nil and FillType ~= nil and FillType.DIESEL ~= nil
+        and g_fillTypeManager.getFillTypeByIndex ~= nil then
+        local ft = g_fillTypeManager:getFillTypeByIndex(FillType.DIESEL)
+        if ft ~= nil and ft.title ~= nil and ft.title ~= "" then
+            return ft.title
+        end
+    end
+    return "Diesel"
+end
+
+local function getConsumableGroupInfo(groupKey, fallbackName, fallbackIcon)
+    local key = normalizeConsumableGroupKey(groupKey)
+    if key == "diesel" then
+        return {
+            groupKey = "diesel",
+            groupName = getDieselTitle(),
+            groupIcon = resolveIconPath(ICON_DIESEL) or fallbackIcon or resolveIconPath(ICON_CONSUMABLE_FALLBACK),
+            quantityUnit = "liters"
+        }
+    end
+    local spec = key ~= nil and CONSUMABLE_GROUP_SPECS[key] or nil
+    if spec ~= nil then
+        return {
+            groupKey = spec.key,
+            groupName = getTextSafe(spec.nameKey, fallbackName or spec.key),
+            groupIcon = resolveIconPath(spec.icon) or fallbackIcon or resolveIconPath(ICON_CONSUMABLE_FALLBACK),
+            quantityUnit = spec.unit
+        }
+    end
+    local nameText = fallbackName or ""
+    return {
+        groupKey = "other:" .. string.lower(nameText),
+        groupName = nameText,
+        groupIcon = fallbackIcon or resolveIconPath(ICON_CONSUMABLE_FALLBACK),
+        quantityUnit = "pcs"
+    }
+end
+
+local function inferConsumableGroupFromSubpath(subpath)
+    subpath = string.lower(subpath or "")
+    if subpath == "objects/oilbarrel/usedoil.xml" then
+        return "usedOil", nil, nil
+    elseif subpath == "objects/oilbarrel/usedcoolant.xml" or subpath == "objects/oilbarrel/wastedrums.xml" then
+        return "usedFluids", nil, nil
+    elseif subpath:find("^objects/greasecartridge/greasecartridgebox5") then
+        return "grease", nil, 5
+    elseif subpath:find("^objects/greasecartridge/greasecartridgebox") then
+        return "grease", nil, 10
+    elseif subpath:find("^objects/greasecartridge/") then
+        return "grease", nil, 1
+    elseif subpath:find("^objects/airfilter") then
+        return "airFilter", nil, nil
+    elseif subpath:find("^objects/battery/") then
+        return "battery", nil, nil
+    elseif subpath:find("^objects/canister/pallets/") or subpath:find("^objects/canister/items/") or subpath:find("^objects/oilbarrel/") then
+        local litersPerItem = subpath:find("30%.xml") and 30 or (subpath:find("10%.xml") and 10 or nil)
+        if subpath:find("motoroil") then
+            return "motorOil", litersPerItem, nil
+        elseif subpath:find("uttooil") or subpath:find("transmission") then
+            return "transmissionHydraulicOil", litersPerItem, nil
+        elseif subpath:find("hydraulicoil") then
+            return "hydraulicOil", litersPerItem, nil
+        elseif subpath:find("coolant") then
+            return "coolant", litersPerItem, nil
+        elseif subpath:find("diesel") then
+            return "diesel", nil, nil
+        end
+    end
+    return nil, nil, nil
+end
+
+local function makeConsumableGroupMeta(groupKey, fallbackName, fallbackIcon, quantityValue)
+    local info = getConsumableGroupInfo(groupKey, fallbackName, fallbackIcon)
+    info.quantityValue = tonumber(quantityValue) or 0
+    return info
+end
+
+local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
     local name = vehicle.getFullName ~= nil and vehicle:getFullName() or (vehicle.getName ~= nil and vehicle:getName()) or ""
     local classText = "-"
     local classColor = nil
@@ -1041,8 +1142,10 @@ local function buildConsumableMeta(vehicle)
                     classColor = tierBadge.color
                 end
             end
-            qtyText = string.format("%.1f / %.0f %s", tonumber(level) or 0, tonumber(capacity) or 0, litersUnit)
-            return name, classText, classColor, qtyText, badgeList
+            local liters = tonumber(level) or 0
+            qtyText = string.format("%.1f / %.0f %s", liters, tonumber(capacity) or 0, litersUnit)
+            local groupMeta = makeConsumableGroupMeta(info and info.consumableKey, name, fallbackIcon, liters)
+            return name, classText, classColor, qtyText, badgeList, groupMeta
         end
     end
 
@@ -1051,6 +1154,8 @@ local function buildConsumableMeta(vehicle)
         local partState = ADS_ConsumablePack.getPartState ~= nil and ADS_ConsumablePack.getPartState(vehicle) or nil
         local _, _, count = ADS_ConsumablePack.getSelection(vehicle)
         count = count or 1
+        local groupKey = nil
+        local groupQty = count
         if partState ~= nil then
             local labels = {}
             local sizeBadge = makeSizeBadge(partState.grade)
@@ -1067,6 +1172,7 @@ local function buildConsumableMeta(vehicle)
             if #labels > 0 then
                 classText = table.concat(labels, " · ")
             end
+            groupKey = partState.targetId
             if partState.targetId == "battery" or partState.targetId == "airFilter" then
                 local isUsed = (partState.health ~= nil and partState.health < 0.999)
                     or (partState.permanentClogging ~= nil and partState.permanentClogging > 0.001)
@@ -1080,14 +1186,20 @@ local function buildConsumableMeta(vehicle)
                 end
             else
                 -- Canister pallet
-                local litersPerItem = vehicle.spec_adsConsumablePack ~= nil
-                    and vehicle.spec_adsConsumablePack.litersPerItem
-                    or (getSpec(vehicle, "adsConsumablePack") and getSpec(vehicle, "adsConsumablePack").litersPerItem)
-                    or 10
+                local packSpec = vehicle.spec_adsConsumablePack or getSpec(vehicle, "adsConsumablePack")
+                local litersPerItem = (packSpec ~= nil and packSpec.litersPerItem) or 10
                 qtyText = string.format("%d × %.0f %s", count, litersPerItem, litersUnit)
+                groupQty = count * litersPerItem
+            end
+        else
+            local inferredKey, inferredLiters = inferConsumableGroupFromSubpath(subpath)
+            groupKey = inferredKey
+            if inferredLiters ~= nil then
+                groupQty = count * inferredLiters
             end
         end
-        return name, classText, classColor, qtyText, badgeList
+        local groupMeta = makeConsumableGroupMeta(groupKey, name, fallbackIcon, groupQty)
+        return name, classText, classColor, qtyText, badgeList, groupMeta
     end
 
     -- Barrel pallets (fresh and waste)
@@ -1105,14 +1217,20 @@ local function buildConsumableMeta(vehicle)
         local drumCount = ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getBarrelCount ~= nil
             and ADS_BarrelPallet.getBarrelCount(vehicle) or 0
 
+        local groupKey = nil
         if ADS_UsedFluids ~= nil and ADS_UsedFluids.isPallet ~= nil and ADS_UsedFluids.isPallet(vehicle) then
             local wasteText = getTextSafe("ads_ingame_menu_inv_waste", "Waste")
             local wasteColor = { 0.32, 0.32, 0.34, 1 }
             badgeList[#badgeList + 1] = { text = wasteText, color = wasteColor }
             classText = wasteText
             classColor = wasteColor
+            groupKey = (subpath == "objects/oilbarrel/usedoil.xml") and "usedOil" or "usedFluids"
         elseif vehicle.getFillUnitFillType ~= nil then
             local fillType = vehicle:getFillUnitFillType(1)
+            if (fillType == nil or (FillType ~= nil and fillType == FillType.UNKNOWN))
+                and vehicle.getFillUnitFirstSupportedFillType ~= nil then
+                fillType = vehicle:getFillUnitFirstSupportedFillType(1)
+            end
             local info = ADS_Canisters ~= nil and ADS_Canisters.getFluidInfo ~= nil
                 and ADS_Canisters.getFluidInfo(fillType) or nil
             if info ~= nil and info.tier ~= nil then
@@ -1123,9 +1241,11 @@ local function buildConsumableMeta(vehicle)
                     classColor = tierBadge.color
                 end
             end
+            groupKey = (info ~= nil and info.consumableKey) or inferConsumableGroupFromSubpath(subpath)
         end
         qtyText = string.format("%.0f %s (%d)", totalLiters, litersUnit, drumCount)
-        return name, classText, classColor, qtyText, badgeList
+        local groupMeta = makeConsumableGroupMeta(groupKey, name, fallbackIcon, totalLiters)
+        return name, classText, classColor, qtyText, badgeList, groupMeta
     end
 
     -- Grease box
@@ -1148,7 +1268,8 @@ local function buildConsumableMeta(vehicle)
             end
         end
         qtyText = string.format("%d / %d", count, maxCount)
-        return name, classText, classColor, qtyText, badgeList
+        local groupMeta = makeConsumableGroupMeta("grease", name, fallbackIcon, count)
+        return name, classText, classColor, qtyText, badgeList, groupMeta
     end
 
     -- Single grease cartridge
@@ -1169,10 +1290,14 @@ local function buildConsumableMeta(vehicle)
         end
         local grams = vehicle.getFillUnitFillLevel ~= nil and tonumber(vehicle:getFillUnitFillLevel(1)) or 400
         qtyText = string.format("%.0f %s", grams or 400, getTextSafe("ads_unit_gram_short", "g"))
-        return name, classText, classColor, qtyText, badgeList
+        local count = ((grams or 400) > 0.001) and 1 or 0
+        local groupMeta = makeConsumableGroupMeta("grease", name, fallbackIcon, count)
+        return name, classText, classColor, qtyText, badgeList, groupMeta
     end
 
-    return name, classText, classColor, qtyText, badgeList
+    local inferredKey = inferConsumableGroupFromSubpath(subpath)
+    local groupMeta = makeConsumableGroupMeta(inferredKey, name, fallbackIcon, 1)
+    return name, classText, classColor, qtyText, badgeList, groupMeta
 end
 
 local function buildOwnedModelSet(farmId)
@@ -1231,12 +1356,19 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
             or (vehicle.getName ~= nil and vehicle:getName()) or ""
         entry.detailText = buildToolDetails(vehicle)
     elseif category == M.CATEGORY.CONSUMABLES then
-        local name, classText, classColor, qtyText, badgeList = buildConsumableMeta(vehicle)
+        local name, classText, classColor, qtyText, badgeList, groupMeta = buildConsumableMeta(vehicle, subpath, iconPath)
         entry.name = name
         entry.classText = classText
         entry.classColor = classColor
         entry.quantityText = qtyText
         entry.badges = badgeList
+        if groupMeta ~= nil then
+            entry.groupKey = groupMeta.groupKey
+            entry.groupName = groupMeta.groupName
+            entry.groupIcon = groupMeta.groupIcon
+            entry.quantityValue = groupMeta.quantityValue
+            entry.quantityUnit = groupMeta.quantityUnit
+        end
     elseif category == M.CATEGORY.PARTS then
         local state = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.getState ~= nil
             and ADS_SparePartsBox.getState(vehicle) or {}
@@ -1320,16 +1452,29 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         entry.name = baseName
         entry.detailText = "-"
     elseif category == M.CATEGORY.CONSUMABLES then
-        entry.iconFilename = iconOverride or storeImage or resolveIconPath(ICON_CONSUMABLE_FALLBACK)
+        local inferredKey, litersPerItem, defaultCount = inferConsumableGroupFromSubpath(subpath)
+        local groupInfo = getConsumableGroupInfo(inferredKey, baseName, iconOverride or storeImage)
+        entry.iconFilename = iconOverride or storeImage or groupInfo.groupIcon or resolveIconPath(ICON_CONSUMABLE_FALLBACK)
         entry.name = baseName
         entry.classText = "-"
         entry.badges = {}
         local packCount = parsed.pack ~= nil and parsed.pack.remainingCount or nil
-        if packCount ~= nil then
+        local count = packCount or defaultCount or 1
+        local quantityValue = count
+        if litersPerItem ~= nil then
+            local litersUnit = getTextSafe("unit_literShort", "l")
+            entry.quantityText = string.format("%d × %.0f %s", count, litersPerItem, litersUnit)
+            quantityValue = count * litersPerItem
+        elseif packCount ~= nil then
             entry.quantityText = string.format("%d %s", packCount, getTextSafe("ads_ingame_menu_inv_pcs", "pcs"))
         else
-            entry.quantityText = "1"
+            entry.quantityText = tostring(count)
         end
+        entry.groupKey = groupInfo.groupKey
+        entry.groupName = groupInfo.groupName
+        entry.groupIcon = groupInfo.groupIcon
+        entry.quantityValue = quantityValue
+        entry.quantityUnit = groupInfo.quantityUnit
     elseif category == M.CATEGORY.PARTS then
         local part = parsed.part or {}
         local def = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil

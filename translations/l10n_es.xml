@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Conectar/desconectar Cables de Arranque"/>
         <text name="ads_jumper_cables_connected" text="Cables de Arranque conectados a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="El vehículo no es adecuado para conectar Cables de Arranque"/>
+        <text name="ads_charger_cables_already_connected" text="El cargador ya está conectado a %s"/>
+        <text name="ads_jumper_cables_no_battery" text="No hay ninguna batería instalada en este vehículo"/>
+        <text name="ads_jumper_cables_already_connected" text="Ya hay una alimentación externa conectada a este vehículo"/>
+        <text name="ads_jumper_cables_no_access" text="No tienes acceso a este vehículo"/>
+        <text name="ads_jumper_cables_player_too_far" text="Acércate más al vehículo"/>
         <text name="ads_jumper_cables_both_already_connected" text="Los Cables de Arranque ya están conectados a %s y %s"/>
         <text name="ads_jumper_cables_disconnected" text="Cables de Arranque desconectados de %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Cables de Arranque desconectados porque uno de los vehículos comenzó a moverse"/>

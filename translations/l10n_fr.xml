@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Connecter/débrancher les câbles de démarrage"/>
         <text name="ads_jumper_cables_connected" text="Câbles de démarrage connectés à %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Le véhicule n'est pas adapté au branchement de câbles de démarrage"/>
+        <text name="ads_charger_cables_already_connected" text="Le chargeur est déjà branché sur %s"/>
+        <text name="ads_jumper_cables_no_battery" text="Aucune batterie n'est installée dans ce véhicule"/>
+        <text name="ads_jumper_cables_already_connected" text="Une alimentation externe est déjà branchée sur ce véhicule"/>
+        <text name="ads_jumper_cables_no_access" text="Vous n'avez pas accès à ce véhicule"/>
+        <text name="ads_jumper_cables_player_too_far" text="Approchez-vous du véhicule"/>
         <text name="ads_jumper_cables_both_already_connected" text="Les câbles de démarrage sont déjà connectés à %s et %s"/>
         <text name="ads_jumper_cables_disconnected" text="Câbles de démarrage déconnectés de %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Les câbles de démarrage ont été déconnectés parce que l'un des véhicules a commencé à bouger"/>

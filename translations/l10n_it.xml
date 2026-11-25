@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Collega/scollega i cavi di avviamento"/>
         <text name="ads_jumper_cables_connected" text="Cavi di avviamento collegati a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Il veicolo non e adatto al collegamento dei cavi di avviamento"/>
+        <text name="ads_charger_cables_already_connected" text="Il caricabatterie è già collegato a %s"/>
+        <text name="ads_jumper_cables_no_battery" text="Nessuna batteria installata in questo veicolo"/>
+        <text name="ads_jumper_cables_already_connected" text="Un'alimentazione esterna è già collegata a questo veicolo"/>
+        <text name="ads_jumper_cables_no_access" text="Non hai accesso a questo veicolo"/>
+        <text name="ads_jumper_cables_player_too_far" text="Avvicinati al veicolo"/>
         <text name="ads_jumper_cables_both_already_connected" text="Cavi di avviamento gia collegati a %s e %s"/>
         <text name="ads_jumper_cables_disconnected" text="Cavi di avviamento scollegati da %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Cavi di avviamento scollegati perche uno dei veicoli ha iniziato a muoversi"/>

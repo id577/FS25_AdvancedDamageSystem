@@ -711,4 +711,64 @@ assert(partRows[1].uniqueId == "p2" and partRows[2].uniqueId == "p1" and partRow
 ADS_InventoryPage.sortRows(partRows, "price", true)
 assert(partRows[1].uniqueId == "p3" and partRows[2].uniqueId == "p2" and partRows[3].uniqueId == "p1", "Parts storage sorted before priced world items asc")
 
+-- ==========================================================
+-- 7. CONSUMABLE GROUPING & EXPAND/COLLAPSE
+-- ==========================================================
+local consByObj = {}
+local storageConsEntry = nil
+for _, c in ipairs(collected.consumables) do
+    if c.isStorage then
+        storageConsEntry = c
+    else
+        consByObj[c.object] = c
+    end
+end
+assert(consByObj[canister].groupKey == "motorOil" and consByObj[canister].quantityValue == 10 and consByObj[canister].quantityUnit == "liters")
+assert(consByObj[barrelPallet].groupKey == "motorOil" and consByObj[barrelPallet].quantityUnit == "liters")
+assert(consByObj[wastePallet].groupKey == "usedFluids" and consByObj[wastePallet].quantityUnit == "liters")
+assert(consByObj[greaseBox].groupKey == "grease" and consByObj[greaseBox].quantityValue == 7 and consByObj[greaseBox].quantityUnit == "pcs")
+assert(consByObj[airFilterPack].groupKey == "airFilter" and consByObj[airFilterPack].quantityValue == 1 and consByObj[airFilterPack].quantityUnit == "pcs")
+assert(storageConsEntry ~= nil and storageConsEntry.groupKey == "motorOil" and storageConsEntry.quantityValue == 40 and storageConsEntry.quantityUnit == "liters",
+    "Storage canister pallet computes total liters in group metadata")
+
+local sampleConsumables = {
+    { uniqueId = "oil_can1", category = "consumables", groupKey = "motorOil", groupName = "Engine oil", iconFilename = "motorOil.dds", name = "Engine oil", quantityValue = 10.5, quantityUnit = "liters", quantityText = "10.5 / 30 l", isStorage = false, sellPrice = 60 },
+    { uniqueId = "oil_pal1", category = "consumables", groupKey = "motorOil", groupName = "Engine oil", iconFilename = "motorOil.dds", name = "Engine oil Drum", quantityValue = 200, quantityUnit = "liters", quantityText = "200 l (1)", isStorage = false, sellPrice = 400 },
+    { uniqueId = "oil_stor", category = "consumables", groupKey = "motorOil", groupName = "Engine oil", iconFilename = "motorOil.dds", name = "Engine oil 10L", quantityValue = 40, quantityUnit = "liters", quantityText = "4 × 10 l", isStorage = true, sellPrice = 0 },
+    { uniqueId = "af_1", category = "consumables", groupKey = "airFilter", groupName = "Air filter", iconFilename = "airFilter.dds", name = "Air filter", quantityValue = 3, quantityUnit = "pcs", quantityText = "3 pcs", isStorage = false, sellPrice = 90 },
+    { uniqueId = "grease_1", category = "consumables", groupKey = "grease", groupName = "Grease", iconFilename = "grease.dds", name = "Grease Box", quantityValue = 7, quantityUnit = "pcs", quantityText = "7 / 10", isStorage = false, sellPrice = 50 },
+    { uniqueId = "stor_only", category = "consumables", groupKey = "coolant", groupName = "Coolant", iconFilename = "coolant.dds", name = "Coolant 10L", quantityValue = 20, quantityUnit = "liters", quantityText = "2 × 10 l", isStorage = true, sellPrice = 0 }
+}
+
+local collapsedRows = ADS_InventoryPage.buildConsumableDisplayRows(sampleConsumables, {}, "name", true)
+assert(#collapsedRows == 4, "Expected 4 collapsed consumable groups, got " .. #collapsedRows)
+assert(collapsedRows[1].isGroup and collapsedRows[1].groupKey == "airFilter" and collapsedRows[1].quantityText == "3 pcs")
+assert(collapsedRows[2].isGroup and collapsedRows[2].groupKey == "coolant" and collapsedRows[2].quantityText == "20 l" and collapsedRows[2].hasPricedItem == false)
+assert(collapsedRows[3].isGroup and collapsedRows[3].groupKey == "motorOil" and collapsedRows[3].quantityText == "250.5 l" and collapsedRows[3].sellPrice == 460 and collapsedRows[3].itemCount == 3)
+assert(collapsedRows[4].isGroup and collapsedRows[4].groupKey == "grease" and collapsedRows[4].quantityText == "7 pcs" and collapsedRows[4].sellPrice == 50)
+
+local expandedRows = ADS_InventoryPage.buildConsumableDisplayRows(sampleConsumables, { motorOil = true }, "quantity", false)
+assert(#expandedRows == 7, "Expanded motorOil inserts 3 children (4 groups + 3 items)")
+assert(expandedRows[1].isGroup and expandedRows[1].groupKey == "motorOil" and expandedRows[1].expanded == true, "Quantity desc sorts motorOil (250.5) first")
+assert(not expandedRows[2].isGroup and expandedRows[2].uniqueId == "oil_pal1", "Children sorted by quantity desc (200 -> 40 -> 10.5)")
+assert(not expandedRows[3].isGroup and expandedRows[3].uniqueId == "oil_stor")
+assert(not expandedRows[4].isGroup and expandedRows[4].uniqueId == "oil_can1")
+assert(expandedRows[5].isGroup and expandedRows[5].groupKey == "coolant")
+
+local mockConsList = {}
+local mockFrame = {
+    invConsumablesList = mockConsList,
+    invConsumablesDisplayRows = expandedRows,
+    invRows = { tools = {}, consumables = sampleConsumables, parts = {} },
+    invSelectedIndex = { consumables = 1 },
+    invSelectedCategory = "consumables"
+}
+assert(ADS_InventoryPage.getCellTypeForItemInSection(mockFrame, mockConsList, 1) == "invConsumablesGroupTemplate")
+assert(ADS_InventoryPage.getCellTypeForItemInSection(mockFrame, mockConsList, 2) == "invConsumablesItemTemplate")
+assert(ADS_InventoryPage.getSelectedRow(mockFrame) == nil and not ADS_InventoryPage.hasSelection(mockFrame),
+    "Group row selection hides item details panel")
+mockFrame.invSelectedIndex.consumables = 2
+assert(ADS_InventoryPage.getSelectedRow(mockFrame).uniqueId == "oil_pal1" and ADS_InventoryPage.hasSelection(mockFrame),
+    "Expanded child item selection populates item details panel")
+
 print("ADS_InventoryTest: PASS")

@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Připojit/odpojit startovací kabely"/>
         <text name="ads_jumper_cables_connected" text="Startovací kabely připojeny k %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Vozidlo není vhodné pro připojení startovacích kabelů"/>
+        <text name="ads_charger_cables_already_connected" text="Nabíječka je již připojena k vozidlu %s"/>
+        <text name="ads_jumper_cables_no_battery" text="V tomto vozidle není nainstalována baterie"/>
+        <text name="ads_jumper_cables_already_connected" text="K tomuto vozidlu je již připojen externí zdroj napájení"/>
+        <text name="ads_jumper_cables_no_access" text="K tomuto vozidlu nemáte přístup"/>
+        <text name="ads_jumper_cables_player_too_far" text="Přistupte blíže k vozidlu"/>
         <text name="ads_jumper_cables_both_already_connected" text="Startovací kabely jsou již připojeny k %s a %s"/>
         <text name="ads_jumper_cables_disconnected" text="Startovací kabely odpojeny od %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Startovací kabely byly odpojeny, protože se jedno z vozidel rozjelo"/>

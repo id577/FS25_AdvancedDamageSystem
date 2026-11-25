@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="점프 케이블 연결/분리"/>
         <text name="ads_jumper_cables_connected" text="점프 케이블이 %s에 연결되었습니다"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="점프 케이블을 연결하기에 적합하지 않은 차량입니다"/>
+        <text name="ads_charger_cables_already_connected" text="충전기가 이미 %s에 연결되어 있습니다"/>
+        <text name="ads_jumper_cables_no_battery" text="이 차량에 배터리가 장착되어 있지 않습니다"/>
+        <text name="ads_jumper_cables_already_connected" text="이 차량에 이미 외부 전원이 연결되어 있습니다"/>
+        <text name="ads_jumper_cables_no_access" text="이 차량에 접근 권한이 없습니다"/>
+        <text name="ads_jumper_cables_player_too_far" text="차량에 더 가까이 다가가세요"/>
         <text name="ads_jumper_cables_both_already_connected" text="점프 케이블이 이미 %s와(과) %s에 연결되어 있습니다"/>
         <text name="ads_jumper_cables_disconnected" text="점프 케이블이 %s에서 분리되었습니다"/>
         <text name="ads_jumper_cables_auto_disconnected" text="한 차량이 움직이기 시작하여 점프 케이블이 자동으로 분리되었습니다"/>

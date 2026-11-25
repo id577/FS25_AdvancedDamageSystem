@@ -1245,6 +1245,21 @@ function M:getTitleForSectionHeader(_list, _section)
     return ""
 end
 
+function M:getCellTypeForItemInSection(_list, _section, index)
+    if ADS_InventoryPage ~= nil and ADS_InventoryPage.getCellTypeForItemInSection ~= nil then
+        local invCellType = ADS_InventoryPage.getCellTypeForItemInSection(self, _list, index)
+        if invCellType ~= nil then
+            return invCellType
+        end
+    end
+    if _list == self.serviceVehicleList then
+        return "serviceVehicleTemplate"
+    elseif _list == self.otherVehicleList then
+        return "otherVehicleTemplate"
+    end
+    return "vehicleTemplate"
+end
+
 function M:getNumberOfItemsInSection(_list, _section)
     if ADS_InventoryPage ~= nil then
         local invCount = ADS_InventoryPage.getNumberOfItemsInSection(self, _list)
@@ -1488,6 +1503,18 @@ end
 function M:onClickInventorySortHeader(element)
     if ADS_InventoryPage ~= nil then
         ADS_InventoryPage.onClickSortHeader(self, element)
+    end
+end
+
+function M:onClickInventoryExpandGroup(element)
+    if ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.onClickExpandGroup(self, element)
+    end
+end
+
+function M:onClickInventoryConsumablesList(list, _section, index)
+    if ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.onClickConsumablesRow(self, list, index)
     end
 end
 

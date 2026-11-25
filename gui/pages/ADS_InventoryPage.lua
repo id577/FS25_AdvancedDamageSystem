@@ -10,6 +10,8 @@ local M = ADS_InventoryPage
 
 M.ROW_TELEPORT_ICON = "images/icons/inventory/teleport.dds"
 M.ROW_SELL_ICON = "images/icons/workshop/own_plan_sell.dds"
+M.ROW_EXPAND_ICON = "images/icons/workshop/workshop_expand.dds"
+M.ROW_COLLAPSE_ICON = "images/icons/workshop/workshop_collapse.dds"
 
 local LIST_SPECS = {
     {
@@ -104,7 +106,22 @@ local function getRowsByCategory(frame, category)
     if frame == nil or frame.invRows == nil then
         return {}
     end
+    if category == "consumables" then
+        return frame.invConsumablesDisplayRows or {}
+    end
     return frame.invRows[category] or {}
+end
+
+local function getTextSafe(key, fallback)
+    if g_i18n ~= nil and key ~= nil then
+        if g_i18n.hasText == nil or g_i18n:hasText(key) then
+            local text = g_i18n:getText(key)
+            if text ~= nil and text ~= "" and text ~= key then
+                return text
+            end
+        end
+    end
+    return fallback or key or ""
 end
 
 local function setElementBoundsPx(element, x, y, width, height)
@@ -125,11 +142,10 @@ local function setElementBoundsPx(element, x, y, width, height)
     end
 end
 
-local function restoreListSelection(list, rows, targetUniqueId)
+local function selectTargetInList(list, rows, targetUniqueId)
     if list == nil then
         return 1
     end
-    list:reloadData()
     if #rows == 0 then
         return 1
     end
@@ -144,6 +160,29 @@ local function restoreListSelection(list, rows, targetUniqueId)
     end
     list:setSelectedItem(1, selectedIndex, false, false)
     return selectedIndex
+end
+
+local function restoreListSelection(list, rows, targetUniqueId)
+    if list == nil then
+        return 1
+    end
+    list:reloadData()
+    return selectTargetInList(list, rows, targetUniqueId)
+end
+
+local function reloadListWithTemplates(list, rows, targetUniqueId)
+    if list == nil then
+        return 1
+    end
+    local viewOffset = list.viewOffset
+    if list.deleteListItems ~= nil then
+        list:deleteListItems()
+    end
+    list:reloadData(true)
+    if viewOffset ~= nil and viewOffset > 0 and list.viewOffset ~= viewOffset and list.scrollTo ~= nil then
+        list:scrollTo(viewOffset)
+    end
+    return selectTargetInList(list, rows, targetUniqueId)
 end
 
 local function formatMoneyValue(value)
@@ -246,8 +285,8 @@ end
 
 local function compareRowsByColumn(a, b, column, ascending)
     if column == "quantity" then
-        local na = parseLeadingNumber(a.quantityText) or -math.huge
-        local nb = parseLeadingNumber(b.quantityText) or -math.huge
+        local na = tonumber(a.quantityValue) or parseLeadingNumber(a.quantityText) or -math.huge
+        local nb = tonumber(b.quantityValue) or parseLeadingNumber(b.quantityText) or -math.huge
         local cmp = compareDirectional(na, nb, ascending)
         if cmp ~= nil then
             return cmp
@@ -309,6 +348,100 @@ function M.sortRows(rows, column, ascending)
     return rows
 end
 
+function M.formatGroupQuantity(value, unit)
+    local rounded = math.floor((tonumber(value) or 0) * 10 + 0.5) / 10
+    local numberText = (rounded == math.floor(rounded))
+        and string.format("%d", rounded)
+        or string.format("%.1f", rounded)
+    local unitText = (unit == "liters")
+        and getTextSafe("unit_literShort", "l")
+        or getTextSafe("ads_ingame_menu_inv_pcs", "pcs")
+    return string.format("%s %s", numberText, unitText)
+end
+
+function M.buildConsumableDisplayRows(items, expandedGroups, sortColumn, sortAsc)
+    local groups = {}
+    local groupByKey = {}
+
+    for _, item in ipairs(items or {}) do
+        local groupKey = item.groupKey or ("other:" .. safeLower(item.name))
+        local group = groupByKey[groupKey]
+        if group == nil then
+            group = {
+                groupKey = groupKey,
+                groupName = item.groupName or item.name or "",
+                iconFilename = item.groupIcon or item.iconFilename,
+                quantityUnit = item.quantityUnit or "pcs",
+                totalQuantity = 0,
+                totalSellPrice = 0,
+                hasPricedItem = false,
+                items = {}
+            }
+            groupByKey[groupKey] = group
+            groups[#groups + 1] = group
+        end
+        group.totalQuantity = group.totalQuantity + (tonumber(item.quantityValue) or 0)
+        if not item.isStorage then
+            group.hasPricedItem = true
+            group.totalSellPrice = group.totalSellPrice + (tonumber(item.sellPrice) or 0)
+        end
+        group.items[#group.items + 1] = item
+    end
+
+    local col = sortColumn or "name"
+    local asc = sortAsc ~= false
+    table.sort(groups, function(a, b)
+        local cmp = nil
+        if col == "quantity" then
+            cmp = compareDirectional(a.totalQuantity, b.totalQuantity, asc)
+        elseif col == "price" then
+            local pa = a.hasPricedItem and a.totalSellPrice or -math.huge
+            local pb = b.hasPricedItem and b.totalSellPrice or -math.huge
+            cmp = compareDirectional(pa, pb, asc)
+        else
+            cmp = compareDirectional(safeLower(a.groupName), safeLower(b.groupName), asc)
+        end
+        if cmp ~= nil then
+            return cmp
+        end
+        local na = safeLower(a.groupName)
+        local nb = safeLower(b.groupName)
+        if na ~= nb then
+            return na < nb
+        end
+        return tostring(a.groupKey) < tostring(b.groupKey)
+    end)
+
+    local displayRows = {}
+    for _, group in ipairs(groups) do
+        M.sortRows(group.items, col, asc)
+        local isExpanded = expandedGroups ~= nil and expandedGroups[group.groupKey] == true
+        displayRows[#displayRows + 1] = {
+            uniqueId = "group:consumables:" .. tostring(group.groupKey),
+            category = "consumables",
+            isGroup = true,
+            expanded = isExpanded,
+            groupKey = group.groupKey,
+            name = string.format("%s (%d)", group.groupName, #group.items),
+            groupTitle = group.groupName,
+            itemCount = #group.items,
+            iconFilename = group.iconFilename,
+            quantityValue = group.totalQuantity,
+            quantityUnit = group.quantityUnit,
+            quantityText = M.formatGroupQuantity(group.totalQuantity, group.quantityUnit),
+            sellPrice = group.hasPricedItem and group.totalSellPrice or nil,
+            hasPricedItem = group.hasPricedItem
+        }
+        if isExpanded then
+            for _, child in ipairs(group.items) do
+                displayRows[#displayRows + 1] = child
+            end
+        end
+    end
+
+    return displayRows
+end
+
 -- ==========================================================
 --                         LIFECYCLE
 -- ==========================================================
@@ -318,6 +451,8 @@ function M.resetState(frame)
         return
     end
     frame.invRows = { tools = {}, consumables = {}, parts = {} }
+    frame.invConsumablesDisplayRows = {}
+    frame.invExpandedConsumableGroups = {}
     frame.invSelectedIndex = { tools = 1, consumables = 1, parts = 1 }
     frame.invSelectedUniqueId = { tools = nil, consumables = nil, parts = nil }
     frame.invSortColumn = { tools = "name", consumables = "name", parts = "name" }
@@ -373,7 +508,11 @@ function M.getSelectedRow(frame)
     end
     local rows = getRowsByCategory(frame, frame.invSelectedCategory)
     local index = (frame.invSelectedIndex and frame.invSelectedIndex[frame.invSelectedCategory]) or 1
-    return rows[index]
+    local row = rows[index]
+    if row ~= nil and row.isGroup then
+        return nil
+    end
+    return row
 end
 
 -- ==========================================================
@@ -478,7 +617,8 @@ function M.applyActiveCategoryView(frame)
         end
         local sliderEl = frame[spec.sliderField]
         if sliderEl ~= nil then
-            sliderEl:setVisible(showSection and (#rows > VISIBLE_ROWS))
+            local displayCount = #getRowsByCategory(frame, spec.key)
+            sliderEl:setVisible(showSection and (displayCount > VISIBLE_ROWS))
         end
         if showSection and sectionEl ~= nil and sectionEl.updateAbsolutePosition ~= nil then
             sectionEl:updateAbsolutePosition()
@@ -498,6 +638,27 @@ function M.applyActiveCategoryView(frame)
     M.updateDetailsPanel(frame)
 end
 
+local function refreshConsumablesList(frame)
+    local rawRows = (frame.invRows and frame.invRows.consumables) or {}
+    local sortCol = frame.invSortColumn ~= nil and frame.invSortColumn.consumables or "name"
+    local sortAsc = frame.invSortAsc == nil or frame.invSortAsc.consumables ~= false
+    frame.invConsumablesDisplayRows = M.buildConsumableDisplayRows(
+        rawRows,
+        frame.invExpandedConsumableGroups,
+        sortCol,
+        sortAsc
+    )
+    local spec = getSpecByKey("consumables")
+    local listEl = spec ~= nil and frame[spec.listField] or nil
+    local displayRows = frame.invConsumablesDisplayRows
+    local index = reloadListWithTemplates(listEl, displayRows, frame.invSelectedUniqueId.consumables)
+    frame.invSelectedIndex.consumables = index
+    frame.invSelectedUniqueId.consumables = displayRows[index] ~= nil and displayRows[index].uniqueId or nil
+    if spec ~= nil and frame[spec.sliderField] ~= nil and frame.invActiveCategory == "consumables" then
+        frame[spec.sliderField]:setVisible(#rawRows > 0 and (#displayRows > VISIBLE_ROWS))
+    end
+end
+
 function M.reload(frame)
     if frame == nil or ADS_Inventory == nil then
         return
@@ -513,14 +674,18 @@ function M.reload(frame)
     frame.invRows = ADS_Inventory.collectItems(currentFarmId, g_localPlayer)
 
     for _, spec in ipairs(LIST_SPECS) do
-        local rows = frame.invRows[spec.key] or {}
-        local sortCol = frame.invSortColumn ~= nil and frame.invSortColumn[spec.key] or "name"
-        local sortAsc = frame.invSortAsc == nil or frame.invSortAsc[spec.key] ~= false
-        M.sortRows(rows, sortCol, sortAsc)
-        local listEl = frame[spec.listField]
-        local index = restoreListSelection(listEl, rows, frame.invSelectedUniqueId[spec.key])
-        frame.invSelectedIndex[spec.key] = index
-        frame.invSelectedUniqueId[spec.key] = rows[index] ~= nil and rows[index].uniqueId or nil
+        if spec.key == "consumables" then
+            refreshConsumablesList(frame)
+        else
+            local rows = frame.invRows[spec.key] or {}
+            local sortCol = frame.invSortColumn ~= nil and frame.invSortColumn[spec.key] or "name"
+            local sortAsc = frame.invSortAsc == nil or frame.invSortAsc[spec.key] ~= false
+            M.sortRows(rows, sortCol, sortAsc)
+            local listEl = frame[spec.listField]
+            local index = restoreListSelection(listEl, rows, frame.invSelectedUniqueId[spec.key])
+            frame.invSelectedIndex[spec.key] = index
+            frame.invSelectedUniqueId[spec.key] = rows[index] ~= nil and rows[index].uniqueId or nil
+        end
     end
 
     frame.invReloading = false
@@ -604,6 +769,25 @@ end
 --                    LIST DATA & DELEGATE
 -- ==========================================================
 
+function M.getCellTypeForItemInSection(frame, list, index)
+    local spec = getSpecByList(frame, list)
+    if spec == nil then
+        return nil
+    end
+    if spec.key == "consumables" then
+        local row = getRowsByCategory(frame, "consumables")[index]
+        if row ~= nil and row.isGroup then
+            return "invConsumablesGroupTemplate"
+        end
+        return "invConsumablesItemTemplate"
+    elseif spec.key == "tools" then
+        return "invToolsTemplate"
+    elseif spec.key == "parts" then
+        return "invPartsTemplate"
+    end
+    return nil
+end
+
 function M.getNumberOfItemsInSection(frame, list)
     local spec = getSpecByList(frame, list)
     if spec == nil then
@@ -625,6 +809,52 @@ function M.populateCellForItemInSection(frame, list, index, cell)
 
     local modDir = getModDir()
     local itemIcon = cell:getAttribute("itemIcon")
+
+    if spec.key == "consumables" and row.isGroup then
+        local groupNameText = cell:getAttribute("groupNameText")
+        local groupQtyText = cell:getAttribute("groupQtyText")
+        local groupLocationText = cell:getAttribute("groupLocationText")
+        local groupPriceText = cell:getAttribute("groupPriceText")
+        local expandButton = cell:getAttribute("expandButton")
+        local expandIcon = cell:getAttribute("expandIcon")
+
+        if itemIcon ~= nil then
+            setItemImage(itemIcon, row.iconFilename, row.iconTile)
+            if row.iconFilename ~= nil then
+                itemIcon:setImageColor(nil, 1, 1, 1, 1)
+            end
+        end
+        if groupNameText ~= nil then
+            groupNameText:setText(row.name or "")
+            groupNameText:setTextColor(unpack(COLOR_NORMAL))
+        end
+        if groupQtyText ~= nil then
+            groupQtyText:setText(row.quantityText or "-")
+            groupQtyText:setTextColor(unpack(COLOR_NORMAL))
+        end
+        if groupLocationText ~= nil then
+            groupLocationText:setText("-")
+            groupLocationText:setTextColor(unpack(COLOR_MUTED))
+        end
+        if groupPriceText ~= nil then
+            if not row.hasPricedItem then
+                groupPriceText:setText("-")
+                groupPriceText:setTextColor(unpack(COLOR_MUTED))
+            else
+                groupPriceText:setText(formatMoneyValue(row.sellPrice))
+                local color = (tonumber(row.sellPrice) or 0) < 0 and COLOR_NEGATIVE or COLOR_NORMAL
+                groupPriceText:setTextColor(unpack(color))
+            end
+        end
+        if expandButton ~= nil then
+            expandButton.adsInvGroupKey = row.groupKey
+        end
+        if expandIcon ~= nil then
+            expandIcon:setImageFilename(modDir .. (row.expanded and M.ROW_COLLAPSE_ICON or M.ROW_EXPAND_ICON))
+        end
+        return true
+    end
+
     local itemNameText = cell:getAttribute("itemNameText")
     local itemLocationText = cell:getAttribute("itemLocationText")
     local itemPriceText = cell:getAttribute("itemPriceText")
@@ -761,6 +991,47 @@ function M.onClickCategory(frame, button)
     frame:updateActionButtons()
 end
 
+function M.toggleConsumableGroup(frame, groupKey)
+    if frame == nil or groupKey == nil or groupKey == "" then
+        return
+    end
+    frame.invExpandedConsumableGroups = frame.invExpandedConsumableGroups or {}
+    local nextExpanded = not (frame.invExpandedConsumableGroups[groupKey] == true)
+    frame.invExpandedConsumableGroups[groupKey] = nextExpanded
+
+    if not nextExpanded then
+        frame.invSelectedUniqueId.consumables = "group:consumables:" .. tostring(groupKey)
+    end
+
+    if frame.playSample ~= nil and GuiSoundPlayer ~= nil and GuiSoundPlayer.SOUND_SAMPLES ~= nil then
+        frame:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
+    end
+
+    frame.invReloading = true
+    refreshConsumablesList(frame)
+    frame.invReloading = false
+    frame.invSelectedCategory = "consumables"
+    M.updateDetailsPanel(frame)
+    if frame.updateActionButtons ~= nil then
+        frame:updateActionButtons()
+    end
+end
+
+function M.onClickExpandGroup(frame, element)
+    local groupKey = element ~= nil and element.adsInvGroupKey or nil
+    M.toggleConsumableGroup(frame, groupKey)
+end
+
+function M.onClickConsumablesRow(frame, list, index)
+    if frame == nil or list ~= frame.invConsumablesList then
+        return
+    end
+    local row = getRowsByCategory(frame, "consumables")[index]
+    if row ~= nil and row.isGroup and row.groupKey ~= nil then
+        M.toggleConsumableGroup(frame, row.groupKey)
+    end
+end
+
 function M.onClickSortHeader(frame, element)
     local column = element ~= nil and element.name or nil
     if frame == nil or column == nil or column == "" then
@@ -782,14 +1053,20 @@ function M.onClickSortHeader(frame, element)
         frame:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
     end
 
-    local rows = frame.invRows[category] or {}
-    M.sortRows(rows, frame.invSortColumn[category], frame.invSortAsc[category])
+    if category == "consumables" then
+        frame.invReloading = true
+        refreshConsumablesList(frame)
+        frame.invReloading = false
+    else
+        local rows = frame.invRows[category] or {}
+        M.sortRows(rows, frame.invSortColumn[category], frame.invSortAsc[category])
 
-    local spec = getSpecByKey(category)
-    if spec ~= nil then
-        local index = restoreListSelection(frame[spec.listField], rows, frame.invSelectedUniqueId[category])
-        frame.invSelectedIndex[category] = index
-        frame.invSelectedUniqueId[category] = rows[index] ~= nil and rows[index].uniqueId or nil
+        local spec = getSpecByKey(category)
+        if spec ~= nil then
+            local index = restoreListSelection(frame[spec.listField], rows, frame.invSelectedUniqueId[category])
+            frame.invSelectedIndex[category] = index
+            frame.invSelectedUniqueId[category] = rows[index] ~= nil and rows[index].uniqueId or nil
+        end
     end
 
     M.updateDetailsPanel(frame)

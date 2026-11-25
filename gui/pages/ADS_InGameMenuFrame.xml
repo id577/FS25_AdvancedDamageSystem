@@ -62,7 +62,7 @@
                 </GuiElement>
 
                 <SmoothList profile="ads_menuVehicleList" id="vehicleList">
-                    <ListItem profile="ads_menuTableListItem" id="vehicleTemplate" size="1550px 37px">
+                    <ListItem profile="ads_menuTableListItem" id="vehicleTemplate" name="vehicleTemplate" size="1550px 37px">
                         <RoundCorner profile="ads_menuTableRowSurface"/>
                         <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
                         <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="232px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
@@ -128,7 +128,7 @@
                 </GuiElement>
 
                 <SmoothList profile="ads_menuVehicleList" id="serviceVehicleList">
-                    <ListItem profile="ads_menuTableListItem" id="serviceVehicleTemplate" size="1550px 37px">
+                    <ListItem profile="ads_menuTableListItem" id="serviceVehicleTemplate" name="serviceVehicleTemplate" size="1550px 37px">
                         <RoundCorner profile="ads_menuTableRowSurface"/>
                         <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
                         <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="282px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
@@ -182,7 +182,7 @@
                 </GuiElement>
 
                 <SmoothList profile="ads_menuVehicleList" id="otherVehicleList">
-                    <ListItem profile="ads_menuTableListItem" id="otherVehicleTemplate" size="1550px 37px">
+                    <ListItem profile="ads_menuTableListItem" id="otherVehicleTemplate" name="otherVehicleTemplate" size="1550px 37px">
                         <RoundCorner profile="ads_menuTableRowSurface"/>
                         <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
                         <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="282px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
@@ -257,7 +257,7 @@
                             <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
                         </GuiElement>
                         <SmoothList profile="ads_menuInvList" id="invToolsList">
-                            <ListItem profile="ads_menuInvListItem" id="invToolsTemplate" size="1316px 37px">
+                            <ListItem profile="ads_menuInvListItem" id="invToolsTemplate" name="invToolsTemplate" size="1316px 37px">
                                 <RoundCorner profile="ads_menuTableRowSurface"/>
                                 <Bitmap profile="ads_menuTableRowIcon" name="itemIcon"/>
                                 <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="260px 37px" name="itemNameText" textLayoutMode="scrolling"/>
@@ -292,11 +292,24 @@
                             <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
                             <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
                         </GuiElement>
-                        <SmoothList profile="ads_menuInvList" id="invConsumablesList">
-                            <ListItem profile="ads_menuInvListItem" id="invConsumablesTemplate" size="1316px 37px">
+                        <SmoothList profile="ads_menuInvList" id="invConsumablesList" onClick="onClickInventoryConsumablesList">
+                            <ListItem profile="ads_menuInvListItem" id="invConsumablesGroupTemplate" name="invConsumablesGroupTemplate" size="1316px 37px">
                                 <RoundCorner profile="ads_menuTableRowSurface"/>
                                 <Bitmap profile="ads_menuTableRowIcon" name="itemIcon"/>
-                                <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="260px 37px" name="itemNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuInvGroupName" position="51px 0px" size="466px 37px" name="groupNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuInvGroupQty" position="523px 0px" size="240px 37px" name="groupQtyText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="769px 0px" size="285px 37px" name="groupLocationText"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1060px 0px" size="120px 37px" name="groupPriceText"/>
+                                <Button profile="ads_menuRowActionButton" position="1252px 3.5px" name="expandButton" onClick="onClickInventoryExpandGroup">
+                                    <RoundCorner profile="ads_menuRowActionButtonBg"/>
+                                    <Bitmap profile="ads_menuRowActionIcon" name="expandIcon"/>
+                                </Button>
+                                <Bitmap profile="ads_menuInvRowDivider"/>
+                            </ListItem>
+                            <ListItem profile="ads_menuInvListItem" id="invConsumablesTemplate" name="invConsumablesItemTemplate" size="1316px 37px">
+                                <RoundCorner profile="ads_menuInvSubRowSurface"/>
+                                <Bitmap profile="ads_menuInvSubRowIcon" name="itemIcon"/>
+                                <Text profile="ads_menuTableRowCellLeft" position="65px 0px" size="246px 37px" name="itemNameText" textLayoutMode="scrolling"/>
                                 <Text profile="ads_menuTableRowCellCenter" position="317px 0px" size="200px 37px" name="itemClassText" textLayoutMode="scrolling"/>
                                 <RoundCorner profile="ads_menuTableRowChip" name="chip1" visible="false"/>
                                 <Text profile="ads_menuTableRowChipText" name="chip1Text" visible="false"/>
@@ -330,7 +343,7 @@
                             <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
                         </GuiElement>
                         <SmoothList profile="ads_menuInvList" id="invPartsList">
-                            <ListItem profile="ads_menuInvListItem" id="invPartsTemplate" size="1316px 37px">
+                            <ListItem profile="ads_menuInvListItem" id="invPartsTemplate" name="invPartsTemplate" size="1316px 37px">
                                 <RoundCorner profile="ads_menuTableRowSurface"/>
                                 <Bitmap profile="ads_menuTableRowIcon" name="itemIcon"/>
                                 <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="260px 37px" name="itemNameText" textLayoutMode="scrolling"/>

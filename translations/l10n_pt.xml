@@ -2185,6 +2185,11 @@
         <text name="ads_jumper_cables_action" text="Conectar/desconectar os cabos de ligação"/>
         <text name="ads_jumper_cables_connected" text="Cabos de ligação conectados a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="O veículo não é adequado para conectar cabos de ligação"/>
+        <text name="ads_charger_cables_already_connected" text="O carregador já está ligado a %s"/>
+        <text name="ads_jumper_cables_no_battery" text="Nenhuma bateria instalada neste veículo"/>
+        <text name="ads_jumper_cables_already_connected" text="Uma fonte de energia externa já está ligada a este veículo"/>
+        <text name="ads_jumper_cables_no_access" text="Não tem acesso a este veículo"/>
+        <text name="ads_jumper_cables_player_too_far" text="Aproxime-se do veículo"/>
         <text name="ads_jumper_cables_both_already_connected" text="Os cabos de ligação já estão conectados a %s e %s"/>
         <text name="ads_jumper_cables_disconnected" text="Cabos de ligação desconectados de %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Os cabos de ligação foram desconectados porque um dos veículos começou a se mover"/>

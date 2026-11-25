@@ -3458,6 +3458,38 @@ function M.requestParkedChargerAction(tool, state, target)
     end
 end
 
+local function getJumperTargetRejectState(vehicle, isMobileCharger)
+    if vehicle == nil then
+        return "jumperInvalid"
+    end
+    local root = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle
+    if isMobileCharger and ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack ~= nil
+        and ADS_ConsumablePack.isPack(root) then
+        if ADS_ConsumablePack.getChargerSource ~= nil and ADS_ConsumablePack.getChargerSource(root) ~= nil then
+            return "jumperAlreadyConnected"
+        end
+        return "jumperInvalid"
+    end
+    local spec = root.spec_AdvancedDamageSystem
+    if spec == nil then
+        return "jumperInvalid"
+    end
+    if ADS_Electrical ~= nil and ADS_Electrical.areBatteryTerminalsDisconnected ~= nil
+        and ADS_Electrical.areBatteryTerminalsDisconnected(root) then
+        return "jumperTerminalsDisconnected"
+    end
+    if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableInstalled ~= nil
+        and ADS_Consumables.isConsumableApplicable(root, "battery")
+        and not ADS_Consumables.isConsumableInstalled(root, "battery") then
+        return "jumperNoBattery"
+    end
+    if spec.externalPowerConnection ~= nil then
+        return "jumperAlreadyConnected"
+    end
+    return "jumperInvalid"
+end
+
 function M:handleJumperCablesActionServer(state, targetVehicle, connection)
     if not self.isServer then
         return false
@@ -3538,18 +3570,23 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         local isInReach = vehicle ~= nil and player ~= nil and player.rootNode ~= nil
             and getTargetPlayerDistance(vehicle, player) <= maxPlayerDistance
 
-        if not canAccess or not isInReach then
-            resultState = "jumperInvalid"
+        if not canAccess then
+            resultState = "jumperNoAccess"
+        elseif not isInReach then
+            resultState = "jumperPlayerTooFar"
         elseif vehicle == spec.connectedVehicleA then
             ADS_Electrical.clearMobileChargerConnection(vehicle, source)
             spec.connectedVehicleA = nil
             resultState = "jumperDisconnected"
         elseif spec.connectedVehicleA ~= nil then
+            resultState = "chargerAlreadyConnected"
+        elseif source == nil then
             resultState = "jumperInvalid"
-        elseif source == nil or not ADS_Electrical.isValidMobileChargerTarget(vehicle)
-            or (ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
-                and not ADS_FieldServiceSkid.canUseSupply(source, player)) then
-            resultState = "jumperInvalid"
+        elseif ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
+            and not ADS_FieldServiceSkid.canUseSupply(source, player) then
+            resultState = "jumperNoAccess"
+        elseif not ADS_Electrical.isValidMobileChargerTarget(vehicle) then
+            resultState = getJumperTargetRejectState(vehicle, true)
         else
             if not isMobileChargerInRange(source, vehicle) then
                 resultState = "chargerTooFar"
@@ -3558,7 +3595,7 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
                 self:raiseActive()
                 resultState = "jumperConnected"
             else
-                resultState = "jumperInvalid"
+                resultState = getJumperTargetRejectState(vehicle, true)
             end
         end
 
@@ -3586,8 +3623,13 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         resultState = "jumperDisconnected"
 
     elseif spec.connectedVehicleA == nil and spec.connectedVehicleB == nil then
-        spec.connectedVehicleA = vehicle
-        resultState = "jumperSelected"
+        local rejectState = getJumperTargetRejectState(vehicle, false)
+        if rejectState ~= "jumperInvalid" then
+            resultState = rejectState
+        else
+            spec.connectedVehicleA = vehicle
+            resultState = "jumperSelected"
+        end
 
     elseif spec.connectedVehicleA == nil or spec.connectedVehicleB == nil then
         local firstVehicle = spec.connectedVehicleA or spec.connectedVehicleB
@@ -3596,8 +3638,10 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         if not isValid then
             if reason == "TOO_FAR" then
                 resultState = "jumperTooFar"
+            elseif reason == "TERMINALS_DISCONNECTED" then
+                resultState = "jumperTerminalsDisconnected"
             else
-                resultState = "jumperInvalid"
+                resultState = getJumperTargetRejectState(vehicle, false)
             end
         else
             if spec.connectedVehicleB == nil then
@@ -3616,7 +3660,11 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
                     spec.connectedVehicleB = nil
                 end
 
-                resultState = "jumperInvalid"
+                local rejectState = getJumperTargetRejectState(vehicle, false)
+                if rejectState == "jumperInvalid" then
+                    rejectState = getJumperTargetRejectState(firstVehicle, false)
+                end
+                resultState = rejectState
             end
         end
     else
@@ -3699,6 +3747,19 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
     elseif state == "chargerTooFar" then
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_charger_cables_too_far"),
             getMobileChargerMaxDistance(getMobileChargerSource(self))), 2200)
+    elseif state == "chargerAlreadyConnected" and spec.connectedVehicleA ~= nil and spec.connectedVehicleA.getFullName ~= nil then
+        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_charger_cables_already_connected"),
+            spec.connectedVehicleA:getFullName()), 2200)
+    elseif state == "jumperTerminalsDisconnected" then
+        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_battery_terminals_disconnected_warning"), 2200)
+    elseif state == "jumperNoBattery" then
+        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_no_battery"), 2200)
+    elseif state == "jumperAlreadyConnected" then
+        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_already_connected"), 2200)
+    elseif state == "jumperNoAccess" then
+        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_no_access"), 2200)
+    elseif state == "jumperPlayerTooFar" then
+        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_player_too_far"), 2200)
     elseif state == "jumperInvalid" then
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_impossible_to_connect"), 2200)
     end

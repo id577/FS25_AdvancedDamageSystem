@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Podłącz/odłącz kable rozruchowe"/>
         <text name="ads_jumper_cables_connected" text="Kable rozruchowe podłączone do %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Brak możliwości użycia kabli rozruchowych w tym pojeździe"/>
+        <text name="ads_charger_cables_already_connected" text="Ładowarka jest już podłączona do %s"/>
+        <text name="ads_jumper_cables_no_battery" text="W tym pojeździe nie ma zamontowanego akumulatora"/>
+        <text name="ads_jumper_cables_already_connected" text="Do tego pojazdu jest już podłączone zewnętrzne zasilanie"/>
+        <text name="ads_jumper_cables_no_access" text="Nie masz dostępu do tego pojazdu"/>
+        <text name="ads_jumper_cables_player_too_far" text="Podejdź bliżej pojazdu"/>
         <text name="ads_jumper_cables_both_already_connected" text="Przewody rozruchowe są już podłączone do %s i %s"/>
         <text name="ads_jumper_cables_disconnected" text="Kable rozruchowe odłączone od %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Rozłączono kable rozruchowe – wykryto ruch jednego z pojazdów"/>

@@ -127,4 +127,44 @@ ADS_JumperCablesEvent.new(tool, "chargerTooFar", vehicle):writeStream(1, nil)
 ADS_JumperCablesEvent.emptyNew():readStream(1, { getIsServer = function() return true end })
 assert(cursor == #tokens and #tokens == 5, "existing read/write order and types stay symmetrical")
 assert(warnings[#warnings] == "Too far from charger (max 6 m)", "client renders the server refusal")
+
+-- Specific refusal reasons replace the generic unsuitable-vehicle warning.
+positions[2][1] = 2
+tool.isServer = true
+toolSpec.connectedVehicleA = nil
+vehicle.spec_AdvancedDamageSystem.externalPowerConnection = nil
+
+ADS_Electrical.isValidMobileChargerTarget = function() return false end
+ADS_Electrical.areBatteryTerminalsDisconnected = function() return true end
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle))
+assert(warnings[#warnings] == "ads_battery_terminals_disconnected_warning", "disconnected terminals report exact reason")
+
+ADS_Electrical.areBatteryTerminalsDisconnected = function() return false end
+ADS_Consumables = {
+    isConsumableApplicable = function() return true end,
+    isConsumableInstalled = function() return false end
+}
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle))
+assert(warnings[#warnings] == "ads_jumper_cables_no_battery", "missing battery reports exact reason")
+
+ADS_Consumables.isConsumableInstalled = function() return true end
+ADS_Electrical.isValidMobileChargerTarget = function() return true end
+local origEstablish = ADS_Electrical.establishMobileChargerConnection
+ADS_Electrical.establishMobileChargerConnection = function() return false end
+vehicle.spec_AdvancedDamageSystem.externalPowerConnection = { kind = "mobileCharger" }
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle))
+assert(warnings[#warnings] == "ads_jumper_cables_already_connected", "existing external power reports exact reason")
+vehicle.spec_AdvancedDamageSystem.externalPowerConnection = nil
+ADS_Electrical.establishMobileChargerConnection = origEstablish
+
+g_currentMission.accessHandler = { canPlayerAccess = function() return false end }
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle))
+assert(warnings[#warnings] == "ads_jumper_cables_no_access", "denied farm access reports exact reason")
+g_currentMission.accessHandler = nil
+
+vehicle.getDistanceToNode = function() return 20 end
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle))
+assert(warnings[#warnings] == "ads_jumper_cables_player_too_far", "player out of reach reports exact reason")
+vehicle.getDistanceToNode = function() return 1 end
+
 print("ADS_MobileChargerRangeTest: PASS")

@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Yhdistä/irrota käynnistyskaapelit"/>
         <text name="ads_jumper_cables_connected" text="Käynnistyskaapelit yhdistetty kohteeseen %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Ajoneuvo ei sovellu käynnistyskaapeleiden kytkemiseen"/>
+        <text name="ads_charger_cables_already_connected" text="Laturi on jo kytketty ajoneuvoon %s"/>
+        <text name="ads_jumper_cables_no_battery" text="Tässä ajoneuvossa ei ole akkua asennettuna"/>
+        <text name="ads_jumper_cables_already_connected" text="Tähän ajoneuvoon on jo kytketty ulkoinen virtalähde"/>
+        <text name="ads_jumper_cables_no_access" text="Sinulla ei ole käyttöoikeutta tähän ajoneuvoon"/>
+        <text name="ads_jumper_cables_player_too_far" text="Siirry lähemmäs ajoneuvoa"/>
         <text name="ads_jumper_cables_both_already_connected" text="Käynnistyskaapelit on jo yhdistetty kohteisiin %s ja %s"/>
         <text name="ads_jumper_cables_disconnected" text="Käynnistyskaapelit irrotettu kohteesta %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Käynnistyskaapelit irrotettu, koska yksi ajoneuvoista alkoi liikkua"/>

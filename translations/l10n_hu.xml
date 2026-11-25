@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Indítókábel csatlakoztatása/leválasztása"/>
         <text name="ads_jumper_cables_connected" text="Indítókábel csatlakoztatva ehhez: %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="A jármű nem alkalmas indítókábel csatlakoztatására"/>
+        <text name="ads_charger_cables_already_connected" text="A töltő már csatlakoztatva van ehhez: %s"/>
+        <text name="ads_jumper_cables_no_battery" text="Nincs akkumulátor beszerelve ebbe a járműbe"/>
+        <text name="ads_jumper_cables_already_connected" text="Ehhez a járműhöz már csatlakoztatva van külső áramforrás"/>
+        <text name="ads_jumper_cables_no_access" text="Nincs hozzáférésed ehhez a járműhöz"/>
+        <text name="ads_jumper_cables_player_too_far" text="Menj közelebb a járműhöz"/>
         <text name="ads_jumper_cables_both_already_connected" text="Az indítókábel már csatlakoztatva van ehhez: %s és %s"/>
         <text name="ads_jumper_cables_disconnected" text="Indítókábel leválasztva erről: %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Az indítókábel levált, mert az egyik jármű elindult"/>

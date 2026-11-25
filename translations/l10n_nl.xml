@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Startkabels aansluiten/loskoppelen"/>
         <text name="ads_jumper_cables_connected" text="Startkabels aangesloten op %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Voertuig is niet geschikt om startkabels aan te sluiten"/>
+        <text name="ads_charger_cables_already_connected" text="Lader is al aangesloten op %s"/>
+        <text name="ads_jumper_cables_no_battery" text="Er is geen accu geïnstalleerd in dit voertuig"/>
+        <text name="ads_jumper_cables_already_connected" text="Er is al een externe stroombron aangesloten op dit voertuig"/>
+        <text name="ads_jumper_cables_no_access" text="Je hebt geen toegang tot dit voertuig"/>
+        <text name="ads_jumper_cables_player_too_far" text="Ga dichter bij het voertuig staan"/>
         <text name="ads_jumper_cables_both_already_connected" text="Startkabels zijn al aangesloten op %s en %s"/>
         <text name="ads_jumper_cables_disconnected" text="Startkabels losgekoppeld van %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Startkabels losgekoppeld omdat een van de voertuigen begon te rijden"/>

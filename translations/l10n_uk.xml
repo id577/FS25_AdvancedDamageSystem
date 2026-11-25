@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Під'єднати/від'єднати дроти"/>
         <text name="ads_jumper_cables_connected" text="Пускові дроти під'єднано до %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Техніка не підходить для під'єднання пускових дротів"/>
+        <text name="ads_charger_cables_already_connected" text="Зарядний пристрій уже підключено до %s"/>
+        <text name="ads_jumper_cables_no_battery" text="У цій техніці не встановлено акумулятор"/>
+        <text name="ads_jumper_cables_already_connected" text="До цієї техніки вже підключено зовнішнє живлення"/>
+        <text name="ads_jumper_cables_no_access" text="У вас немає доступу до цієї техніки"/>
+        <text name="ads_jumper_cables_player_too_far" text="Підійдіть ближче до техніки"/>
         <text name="ads_jumper_cables_both_already_connected" text="Пускові дроти вже з'єднують %s та %s"/>
         <text name="ads_jumper_cables_disconnected" text="Пускові дроти від'єднано від %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Дроти від'єднано, оскільки одна з машин почала рух"/>

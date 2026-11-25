@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.12.2.0</version>
+    <version>0.12.2.1</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,9 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.12.2.1:
+- Jumper cables and the mobile battery charger now report the specific reason when they cannot connect (disconnected battery terminals, missing battery, external power already connected, no access or out of reach) instead of a generic unsuitable-vehicle message.
 
 Changelog 0.12.2.0:
 - Added an Inventory tab to the ADS menu showing your tools, equipment, consumables and spare parts on a minimap, with free tool resets to the shop and discounted remote selling.
@@ -261,6 +264,9 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.12.2.1:
+- Starthilfekabel und mobiles Ladegerät nennen beim fehlgeschlagenen Anschluss jetzt den konkreten Grund (abgeklemmte Batterieklemmen, fehlende Batterie, bereits angeschlossene externe Stromversorgung, kein Zugriff oder zu weit entfernt) statt einer allgemeinen Meldung.
+
 Changelog 0.12.2.0:
 - Neuer Tab „Inventar“ im ADS-Menü: zeigt Werkzeuge, Ausrüstung, Verbrauchsmaterialien und Ersatzteile auf einer Minikarte und ermöglicht das kostenlose Zurücksetzen von Werkzeugen zum Händler sowie rabattierten Fernverkauf.
 - Die Verschmutzung von Kühler, Lufteinlass und Luftfilter wurde auf Staub, Ernte-/Grasreste und Schlamm umgestellt – abhängig von Untergrund, Fahrgeschwindigkeit, aktiven Arbeitsgeräten, Erntegut und Wetter (Bodenfeuchte, Regen, Trockenheit und Hitze), wobei jede Komponente unterschiedlich auf Quellen und Luftstrom (Lüfter, Fahrtwind und Motorlast) reagiert.
@@ -502,6 +508,9 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.12.2.1:
+- Les câbles de démarrage et le chargeur de batterie mobile indiquent désormais la raison précise d’un refus de branchement (cosses débranchées, batterie absente, alimentation externe déjà branchée, pas d’accès ou hors de portée) au lieu d’un message générique.
 
 Changelog 0.12.2.0:
 - Nouvel onglet « Inventaire » dans le menu ADS : affiche vos outils, équipements, consommables et pièces de rechange sur une minicarte, avec le renvoi gratuit des outils au magasin et la vente à distance avec décote.

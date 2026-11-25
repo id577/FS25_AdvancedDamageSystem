@@ -1023,6 +1023,18 @@
         <position value="1320px -49px"/>
         <size value="12px 452px"/>
     </Profile>
+    <Profile name="ads_menuInvSubRowSurface" extends="ads_menuTableRowSurface">
+        <color value="0.015 0.015 0.014 0.98"/>
+    </Profile>
+    <Profile name="ads_menuInvSubRowIcon" extends="ads_menuTableRowIcon">
+        <position value="24px 3px"/>
+    </Profile>
+    <Profile name="ads_menuInvGroupName" extends="ads_menuTableRowCellLeft">
+        <textBold value="true"/>
+    </Profile>
+    <Profile name="ads_menuInvGroupQty" extends="ads_menuTableRowCellCenter">
+        <textBold value="true"/>
+    </Profile>
     <!-- Settings page of the fleet menu. The rows repeat the fleet table card
          (same surface, 37px, 13px label), the sections repeat the workshop list
          header: a green uppercase title with a divider under it. -->

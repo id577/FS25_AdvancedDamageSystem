@@ -2186,6 +2186,11 @@
         <text name="ads_jumper_cables_action" text="Подключить/отключить пусковые провода"/>
         <text name="ads_jumper_cables_connected" text="Пусковые провода подключены к %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Данная техника не подходит для подключения пусковых проводов"/>
+        <text name="ads_charger_cables_already_connected" text="Зарядное устройство уже подключено к %s"/>
+        <text name="ads_jumper_cables_no_battery" text="В этой технике не установлен аккумулятор"/>
+        <text name="ads_jumper_cables_already_connected" text="К этой технике уже подключено внешнее питание"/>
+        <text name="ads_jumper_cables_no_access" text="У вас нет доступа к этой технике"/>
+        <text name="ads_jumper_cables_player_too_far" text="Подойдите ближе к технике"/>
         <text name="ads_jumper_cables_both_already_connected" text="Пусковые провода уже подключены к %s и %s"/>
         <text name="ads_jumper_cables_disconnected" text="Пусковые провода отключены от %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Пусковые провода отключены, так как одна из машин начала движение"/>
