@@ -1168,6 +1168,8 @@ end
 -- the local client; profession and worker are nil for the staff overview (the
 -- button of the management summary). Without that callback the existing
 -- Contractor Staff tab opens directly. Gameplay effects/progress consume this API separately.
+-- getStaffActivity(farmId, role) tells the provider where a profession is
+-- working right now (see CREW below), on the server and clients alike.
 
 local staffProvider = nil
 
@@ -1671,6 +1673,13 @@ ADS_Workshop.registerProgressRule("ownWorkshopCrew", {priority = 35, check = fun
     end
     return false, M.CREW_HOLD_REASON, {labelKey = M.getCrewHoldLabel(need.role, holder)}
 end})
+
+--- Whether a farm's staff member in `role` is busy on a job right now, and where:
+--- CREW_BUILDING if in the workshop building, the vehicle key if at an own
+--- mobile workshop job, or nil if not working on anything. Works on clients too.
+function M.getStaffActivity(farmId, role)
+    return (M.getRecord(farmId).crew or {})[role]
+end
 
 -- Server: frees every person whose place has no progressing order that
 -- needs them any more, so a waiting order elsewhere takes them on its next tick.
