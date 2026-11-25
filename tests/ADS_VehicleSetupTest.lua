@@ -306,4 +306,60 @@ equal(model.values["transmission.type"], "powershift", "model values")
 equal(next(roundTrip(E.newModel(key, nil)).values), nil, "empty model clears")
 equal(roundTrip(E.newResult(S.RESULTS.ENGINE_RUNNING)).result, S.RESULTS.ENGINE_RUNNING, "result")
 
+-- Dialog: separate hydraulic oil stays greyed out on a shared circuit, shows
+-- its effective value and editable choices once switched to separate, and
+-- never collapses numeric choices when defaultValue is 0.
+Class = function(class) return {__index = class} end
+MessageDialog = {new = function(_, mt) return setmetatable({}, mt) end}
+g_currentModDirectory = ""
+dofile("gui/dialogs/ADS_VehicleSetupDialog.lua")
+local D = ADS_VehicleSetupDialog
+local function makeCell()
+    local attrs = {
+        fieldName = {setText = function(s, t) s.text = t end, setTextColor = function(s, r, g, b, a) s.color = {r, g, b, a} end},
+        fieldDefault = {setText = function(s, t) s.text = t end},
+        fieldValue = {setTexts = function(s, t) s.texts = t end, setState = function(s, i) s.state = i end, setDisabled = function(s, d) s.disabled = d end},
+        fieldReset = {setVisible = function(s, v) s.visible = v end},
+        fieldResetIcon = {setImageFilename = function() end},
+        sourceBadge = {},
+        sourceBadgeText = {setText = function(s, t) s.text = t end}
+    }
+    return {attrs = attrs, getAttribute = function(self, name) return self.attrs[name] end}
+end
+local dialog = D.new()
+dialog.stored, dialog.draft = {}, {}
+dialog.states = {
+    {path = "capabilities.hydraulicsEnabled", tab = "hydraulics", field = S.FIELDS_BY_PATH["capabilities.hydraulicsEnabled"],
+        value = true, source = "construction", defaultValue = true, defaultSource = "construction"},
+    {path = "hydraulics.sharedTransmissionCircuit", tab = "hydraulics", field = S.FIELDS_BY_PATH["hydraulics.sharedTransmissionCircuit"],
+        value = true, source = "estimate", defaultValue = true, defaultSource = "estimate"},
+    {path = "fluidCapacities.hydraulicOilLiters", tab = "fluids", field = S.FIELDS_BY_PATH["fluidCapacities.hydraulicOilLiters"],
+        value = 0, source = "calculated", defaultValue = 0, defaultSource = "calculated"},
+    {path = "hydraulics.frontLiftCapacityKg", tab = "hydraulics", field = S.FIELDS_BY_PATH["hydraulics.frontLiftCapacityKg"],
+        value = nil, source = "default", defaultValue = nil, defaultSource = "default"}
+}
+dialog.sections = {{items = {dialog.states[3], dialog.states[4]}}}
+local cell = makeCell()
+dialog:populateCellForItemInSection(nil, 1, 1, cell)
+equal(cell.attrs.fieldValue.disabled, true, "shared circuit locks separate hydraulic oil")
+equal(cell.attrs.fieldName.color[1], 0.42, "locked row name is dimmed grey")
+dialog:populateCellForItemInSection(nil, 1, 2, cell)
+equal(cell.attrs.fieldValue.disabled, true, "nil capacity field is locked")
+equal(cell.attrs.fieldValue.texts[1], "-", "locked nil field renders dash")
+
+-- Switching to separate circuit in draft unlocks hydraulic oil with valid >0 choices.
+dialog.draft["hydraulics.sharedTransmissionCircuit"] = false
+dialog:populateCellForItemInSection(nil, 1, 1, cell)
+equal(cell.attrs.fieldValue.disabled, false, "separate circuit draft unlocks hydraulic oil")
+assert(#cell.attrs.fieldValue.adsChoices > 5, "0 default still offers positive hydraulic oil choices")
+
+-- After Apply, effective calculated value (45 l) is shown instead of 0 default.
+dialog.draft = {["hydraulics.sharedTransmissionCircuit"] = false}
+dialog.stored = {["hydraulics.sharedTransmissionCircuit"] = false}
+dialog.states[2].value, dialog.states[2].source = false, "player"
+dialog.states[3].value, dialog.states[3].source = 45, "calculated"
+dialog:populateCellForItemInSection(nil, 1, 1, cell)
+equal(cell.attrs.fieldValue.disabled, false, "applied separate circuit keeps hydraulic oil editable")
+equal(cell.attrs.fieldValue.adsChoices[cell.attrs.fieldValue.state], 45, "dialog shows effective calculated hydraulic oil")
+
 print("ADS_VehicleSetupTest: PASS (" .. checks .. " checks)")

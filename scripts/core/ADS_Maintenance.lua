@@ -109,6 +109,8 @@ M.PROCEDURE_TYPES = {
     INSPECTION = "inspection",
     REPAIR_COMPONENT = "repairComponent",
     REPLACE_COMPONENT = "replaceComponent",
+    DISMANTLE_COMPONENT = "dismantleComponent",
+    INSTALL_COMPONENT = "installComponent",
     TOP_UP_FLUID = "topUpFluid",
     REPLACE_FLUID = "replaceFluid",
     REPLACE_CONSUMABLE = "replaceConsumable",
@@ -252,7 +254,8 @@ end
 function M.getComponentRecommendation(statusId)
     if statusId == M.COMPONENT_STATUS.FAULT
         or statusId == M.COMPONENT_STATUS.REPLACEMENT
-        or statusId == M.COMPONENT_STATUS.DEFECT then
+        or statusId == M.COMPONENT_STATUS.DEFECT
+        or statusId == M.COMPONENT_STATUS.DISMOUNTED then
         return "critical"
     elseif statusId == M.COMPONENT_STATUS.PREVENTIVE_REPAIR
         or statusId == M.COMPONENT_STATUS.ATTENTION then
@@ -2849,7 +2852,8 @@ local function normalizeProcedureDescriptor(descriptor)
         breakdownId = descriptor.breakdownId ~= nil and tostring(descriptor.breakdownId) or "",
         partType = descriptor.partType,
         consumableQuality = descriptor.consumableQuality,
-        inspectionLevel = math.floor(tonumber(descriptor.inspectionLevel) or 0)
+        inspectionLevel = math.floor(tonumber(descriptor.inspectionLevel) or 0),
+        partBoxId = descriptor.partBoxId ~= nil and descriptor.partBoxId ~= "" and tostring(descriptor.partBoxId) or nil
     }
 end
 
@@ -2869,6 +2873,8 @@ end
 -- fix excludes every other work on the same component.
 local function isExclusiveComponentWork(procedureType)
     return procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT
+        or procedureType == M.PROCEDURE_TYPES.DISMANTLE_COMPONENT
+        or procedureType == M.PROCEDURE_TYPES.INSTALL_COMPONENT
         or procedureType == M.PROCEDURE_TYPES.QUICK_FIX_COMPONENT
 end
 
@@ -3130,7 +3136,8 @@ end
 local FOLLOW_UP_COMPONENT_PROCEDURES = {
     [M.COMPONENT_STATUS.FAULT] = M.PROCEDURE_TYPES.REPAIR_COMPONENT,
     [M.COMPONENT_STATUS.REPLACEMENT] = M.PROCEDURE_TYPES.REPLACE_COMPONENT,
-    [M.COMPONENT_STATUS.PREVENTIVE_REPAIR] = M.PROCEDURE_TYPES.REPLACE_COMPONENT
+    [M.COMPONENT_STATUS.PREVENTIVE_REPAIR] = M.PROCEDURE_TYPES.REPLACE_COMPONENT,
+    [M.COMPONENT_STATUS.DISMOUNTED] = M.PROCEDURE_TYPES.REPLACE_COMPONENT
 }
 
 local function hasVisibleComponentFault(vehicle, componentId)
@@ -3299,14 +3306,19 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
         for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
             local state = ADS_Components.getComponentState(vehicle, definition.id)
             if state ~= nil then
-                local resource = math.clamp(tonumber(state.resource) or 1, 0, 1)
-                local statusId = M.getComponentStatusId(
-                    inspectionLevel,
-                    true,
-                    hasVisibleComponentFault(vehicle, definition.id),
-                    resource,
-                    ADS_Components.getComponentStressRatio(state)
-                )
+                local statusId
+                if state.installed == false then
+                    statusId = M.COMPONENT_STATUS.DISMOUNTED
+                else
+                    local resource = math.clamp(tonumber(state.resource) or 1, 0, 1)
+                    statusId = M.getComponentStatusId(
+                        inspectionLevel,
+                        true,
+                        hasVisibleComponentFault(vehicle, definition.id),
+                        resource,
+                        ADS_Components.getComponentStressRatio(state)
+                    )
+                end
                 local recommendation = M.getComponentRecommendation(statusId)
                 if recommendation ~= nil
                     and (recommendation == "critical" or includeRecommended) then
@@ -4262,6 +4274,9 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         if definition == nil or state == nil then
             return false, "componentNotFound"
         end
+        if state.installed == false then
+            return false, "componentDismantled"
+        end
         local hasBreakdown = false
         for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
             if type(breakdown) == "table" and breakdown.componentId == procedure.targetId then
@@ -4358,10 +4373,12 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
 --- Physical part demand of a normalized procedure. All workshops share
 --- this descriptor; only self-service currently requires an actual box.
 function M.getProcedurePartRequirement(procedure)
-    if procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+    if procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT
+        or procedure.type == M.PROCEDURE_TYPES.INSTALL_COMPONENT then
         return {componentId = procedure.targetId, quantity = 1,
             tier = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES,
-                procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM)}
+                procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM),
+            partBoxId = procedure.partBoxId}
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
         local config = ADS_Config.SPARE_PARTS_BOX
         for _, part in ipairs(config.CONSUMABLE_PARTS or {}) do
@@ -4384,6 +4401,10 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
         procedure.partType = procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM
     end,
     validate = function(vehicle, procedure, ctx)
+        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService ~= nil
+            and ADS_PlayerWorkshop.isSelfService(ctx) then
+            return false, "selfServiceUseDismantleInstall"
+        end
         local definition = ADS_Components.getComponentDefinition(procedure.targetId)
         if definition == nil
             or ADS_Components.getComponentState(vehicle, procedure.targetId) == nil then
@@ -4419,21 +4440,168 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
         return M.getComponentReplacementQuote(vehicle, procedure.targetId, procedure.partType, ctx)
     end,
     apply = function(vehicle, workOrder, procedure, ctx)
-        local partState
+        local partState, _, partCost
         if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.usesPhysicalParts(ctx, vehicle) then
-            partState = ADS_PlayerWorkshop.getProcedurePartState(vehicle, workOrder, procedure)
+            partState, _, partCost = ADS_PlayerWorkshop.getProcedurePartState(vehicle, workOrder, procedure)
             if partState == nil then
                 return false
             end
         end
         collectResolvedBreakdownIds(vehicle, procedure)
-        return vehicle:replaceADSComponent(procedure.targetId, procedure.partType, {
+        local replaced = vehicle:replaceADSComponent(procedure.targetId, procedure.partType, {
             partState = partState,
             defectMultiplier = ADS_Workshop.getInstallDefectMultiplier(
                 ctx,
                 ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
             )
         })
+        if replaced and (tonumber(partCost) or 0) > 0 then
+            procedure.stockCost = math.max(tonumber(procedure.stockCost) or 0, 0) + partCost
+        end
+        return replaced
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.REPAIR
+    end
+})
+
+M.registerProcedureType(M.PROCEDURE_TYPES.DISMANTLE_COMPONENT, {
+    priority = 15,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+    end,
+    validate = function(vehicle, procedure, ctx)
+        if ADS_PlayerWorkshop == nil or ADS_PlayerWorkshop.isSelfService == nil
+            or not ADS_PlayerWorkshop.isSelfService(ctx) then
+            return false, "selfServiceOnly"
+        end
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        local state = ADS_Components.getComponentState(vehicle, procedure.targetId)
+        if definition == nil or state == nil then
+            return false, "componentNotFound"
+        end
+        if state.installed == false then
+            return false, "componentAlreadyDismantled"
+        end
+        if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+            return false, "engineRunning"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT,
+            tools = M.getComponentRequiredTools(definition, "replacement", vehicle),
+            serviceClass = getComponentServiceClass(definition, "replacement"),
+            operation = "replacement",
+            trade = ADS_Workshop.TRADES.MECHANICAL,
+            features = {}
+        }
+    end,
+    quote = function(vehicle, procedure, ctx)
+        local share = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.getDismantleTimeShare ~= nil
+            and ADS_PlayerWorkshop.getDismantleTimeShare() or 0.45
+        return M.getComponentReplacementQuote(vehicle, procedure.targetId,
+            AdvancedDamageSystem.PART_TYPES.OEM, ctx, {laborMultiplier = share, partMultiplier = 0})
+    end,
+    apply = function(vehicle, workOrder, procedure, ctx)
+        if vehicle.dismantleADSComponent == nil then
+            return false
+        end
+        collectResolvedBreakdownIds(vehicle, procedure)
+        local ok, removedSnapshot = vehicle:dismantleADSComponent(procedure.targetId)
+        if not ok then
+            return false
+        end
+        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.spawnDismantledComponentBox ~= nil then
+            ADS_PlayerWorkshop.spawnDismantledComponentBox(vehicle, procedure.targetId, removedSnapshot)
+        end
+        return true
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.REPAIR
+    end
+})
+
+M.registerProcedureType(M.PROCEDURE_TYPES.INSTALL_COMPONENT, {
+    priority = 12,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+    end,
+    normalize = function(procedure)
+        procedure.partType = procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM
+    end,
+    validate = function(vehicle, procedure, ctx)
+        if ADS_PlayerWorkshop == nil or ADS_PlayerWorkshop.isSelfService == nil
+            or not ADS_PlayerWorkshop.isSelfService(ctx) then
+            return false, "selfServiceOnly"
+        end
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        local state = ADS_Components.getComponentState(vehicle, procedure.targetId)
+        if definition == nil or state == nil then
+            return false, "componentNotFound"
+        end
+        if state.installed ~= false then
+            return false, "componentAlreadyInstalled"
+        end
+        if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+            return false, "engineRunning"
+        end
+        if ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, procedure.partType) == nil then
+            return false, "invalidPartType"
+        elseif procedure.partType == AdvancedDamageSystem.PART_TYPES.USED
+            and (definition.workshop == nil
+                or definition.workshop.usedPartAllowed ~= true) then
+            return false, "usedPartNotAllowed"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT,
+            tools = M.getComponentRequiredTools(definition, "replacement", vehicle),
+            serviceClass = getComponentServiceClass(definition, "replacement"),
+            operation = "replacement",
+            parts = M.getProcedurePartRequirement(procedure),
+            trade = ADS_Workshop.TRADES.MECHANICAL,
+            features = {}
+        }
+    end,
+    quote = function(vehicle, procedure, ctx)
+        local share = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.getInstallTimeShare ~= nil
+            and ADS_PlayerWorkshop.getInstallTimeShare() or 0.55
+        return M.getComponentReplacementQuote(vehicle, procedure.targetId,
+            procedure.partType, ctx, {laborMultiplier = share, partMultiplier = 0})
+    end,
+    apply = function(vehicle, workOrder, procedure, ctx)
+        local partState, boxTier, partCost
+        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.usesPhysicalParts(ctx, vehicle) then
+            partState, boxTier, partCost = ADS_PlayerWorkshop.getProcedurePartState(vehicle, workOrder, procedure)
+            if partState == nil then
+                return false
+            end
+        end
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        if partState ~= nil and (partState.isUsed == true or boxTier == "USED")
+            and (definition == nil or definition.workshop == nil or definition.workshop.usedPartAllowed ~= true) then
+            return false
+        end
+        local installPartType = boxTier ~= nil and AdvancedDamageSystem.PART_TYPES[boxTier] or procedure.partType
+        procedure.partType = installPartType
+        collectResolvedBreakdownIds(vehicle, procedure)
+        local replaced = vehicle:replaceADSComponent(procedure.targetId, installPartType, {
+            partState = partState,
+            defectMultiplier = ADS_Workshop.getInstallDefectMultiplier(
+                ctx,
+                ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+            )
+        })
+        if replaced and (tonumber(partCost) or 0) > 0 then
+            procedure.stockCost = math.max(tonumber(procedure.stockCost) or 0, 0) + partCost
+        end
+        return replaced
     end,
     getLogServiceType = function(procedure)
         return AdvancedDamageSystem.STATUS.REPAIR
@@ -5192,7 +5360,8 @@ end
 -- aggregate, so they never replace it.
 local function getWorkConfirmedCondition(entry)
     if entry == nil
-        or entry.procedureType ~= M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        or (entry.procedureType ~= M.PROCEDURE_TYPES.REPLACE_COMPONENT
+            and entry.procedureType ~= M.PROCEDURE_TYPES.INSTALL_COMPONENT) then
         return nil
     end
     return tonumber(entry.conditionData ~= nil
@@ -5228,13 +5397,16 @@ local function applyConfirmedWork(entry, procedureType, breakdowns,
     end
     local source = createConfirmedSource(entry, M.CONFIRMED_SOURCE_KINDS.WORK)
     if procedureType == M.PROCEDURE_TYPES.REPAIR_COMPONENT
-        or procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        or procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT
+        or procedureType == M.PROCEDURE_TYPES.DISMANTLE_COMPONENT
+        or procedureType == M.PROCEDURE_TYPES.INSTALL_COMPONENT then
         for _, breakdownId in ipairs(conditionData.selectedBreakdowns or {}) do
             breakdowns[breakdownId] = nil
         end
     end
 
-    if procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+    if procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT
+        or procedureType == M.PROCEDURE_TYPES.INSTALL_COMPONENT then
         local state = conditionData.components ~= nil
             and conditionData.components[targetId] or nil
         if state ~= nil then
@@ -5665,6 +5837,7 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
             targetId = procedure.targetId,
             breakdownId = procedure.breakdownId,
             workOrderId = workOrder.id,
+            location = workOrder.workshopType or vehicle.spec_AdvancedDamageSystem.workshopType,
             inspectionLevel = procedure.inspectionLevel,
             inspectionSnapshot = inspectionSnapshot,
             priceLines = procedure.priceLines
@@ -6266,12 +6439,14 @@ function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
     if result.performanceMeasured then
         local spec = vehicle.spec_AdvancedDamageSystem
         -- The generic log record may have been created at the first zone.
-        -- Store performance readings at completion, with the battery's tier.
+        -- Store performance and consumable readings once every zone is scanned.
         if previous ~= nil then
             conditionData.activeEffects = ADS_VehiclePerformance.createEffectSnapshot(vehicle)
             conditionData.activeIndicators = ADS_Utils.shallowCopy(spec.activeIndicators)
         end
-        conditionData.consumables = getInspectedConsumables(vehicle, {battery = spec.consumables.battery})
+        local inspectedConsumables = getInspectedConsumables(vehicle, spec.consumables)
+        result.consumables = inspectedConsumables
+        conditionData.consumables = inspectedConsumables
         local battery = conditionData.consumables.battery
         conditionData.batterySoc = battery ~= nil and battery.charge or nil
         conditionData.batteryHealth = battery ~= nil and battery.health or nil
@@ -7056,6 +7231,12 @@ function M.processWorkOrder(vehicle, dt, options)
             procedure.status = M.PROCEDURE_STATUS.RUNNING
         end
         local remaining = math.max(tonumber(procedure.remainingTime) or procedure.duration, 0)
+        local manualBoltLocked = ADS_PlayerWorkshop ~= nil
+            and ADS_PlayerWorkshop.isManualDismantleLocked ~= nil
+            and ADS_PlayerWorkshop.isManualDismantleLocked(ctx, procedure, options)
+        if manualBoltLocked and remaining > 0 then
+            break
+        end
         local progressed = math.min(elapsed, remaining)
         procedure.remainingTime = remaining - progressed
         elapsed = elapsed - progressed
@@ -7747,7 +7928,7 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
         price = price ~= nil
             and price
             or vehicle:getServicePrice(serviceType, optionOne, optionTwo, optionThree),
-        location = spec.workshopType,
+        location = metadata.location or spec.workshopType,
         date = {
             day = environment.currentDayInPeriod or 1,
             month = environment.currentPeriod,
@@ -7805,6 +7986,12 @@ function M.getLogRecordKey(entry)
             return "worker:" .. ADS_Utils.serializeDate(entry.date)
         end
         return "manual:" .. ADS_Utils.serializeDate(entry.date)
+    end
+    local location = ADS_Workshop ~= nil and ADS_Workshop.normalizeType ~= nil
+        and ADS_Workshop.normalizeType(entry.location) or entry.location
+    if location == AdvancedDamageSystem.WORKSHOP.PLAYER
+        and entry.type == AdvancedDamageSystem.STATUS.REPAIR then
+        return "playerRepair:" .. ADS_Utils.serializeDate(entry.date)
     end
     local workOrderId = tonumber(entry.workOrderId) or 0
     if workOrderId > 0 then

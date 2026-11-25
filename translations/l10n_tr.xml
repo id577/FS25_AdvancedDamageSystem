@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="Hortumu aç / kapat"/>
         <text name="ads_drain_hose_return" text="Hortumu yerine koy"/>
         <text name="ads_drain_hose_take" text="Hortumu al"/>
+        <text name="ads_wrench_dismantle" text="Sök"/>
+        <text name="ads_wrench_install_part" text="Parça tak"/>
+        <text name="ads_wrench_part_new" text="Yeni"/>
+        <text name="ads_wrench_part_used" text="Kullanılmış"/>
+        <text name="ads_wrench_choose_part" text="%d parça mevcut"/>
+        <text name="ads_engine_start_missing_component" text="Motor çalıştırma engellendi: %s eksik."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="parça sökümü"/>
+        <text name="ads_ws_progress_action_install_component" text="parça montajı"/>
+        <text name="ads_ws_work_component_dismantled" text="Söküldü"/>
+        <text name="ads_ws_work_component_installed" text="Takıldı"/>
+        <text name="ads_ws_component_description_dismantled" text="Bileşen sökülmüş. Aracı çalıştırmadan önce yedek parça takın."/>
+        <text name="ads_ws_error_componentDismantled" text="Bu bileşen sökülmüş ve tamir edilemez."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Bu bileşen zaten sökülmüş."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Bu bileşen zaten takılı. Önce sökün."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Bu işlem yalnızca kendi kendine bakımda kullanılabilir."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="Kendi kendine bakımda önce bileşeni sökün, ardından yeni parça takın."/>
+        <text name="ads_ws_error_engineRunning" text="Önce motoru durdurun."/>
+        <text name="ads_minigame_action_unbolt" text="Cıvatayı sök"/>
+        <text name="ads_minigame_action_tighten" text="Cıvatayı sık"/>
+        <text name="ads_minigame_prompt_unbolt" text="Sökmek için LMB basılı tut (veya bekle)"/>
+        <text name="ads_minigame_prompt_seized" text="Kaynamış cıvata! Yeşil bölgede LMB bırak"/>
+        <text name="ads_minigame_prompt_torque" text="LMB basılı tut ve hedef torkta bırak"/>
+        <text name="ads_minigame_done_dismantle" text="Tüm cıvatalar söküldü — tamamlanıyor"/>
+        <text name="ads_minigame_done_install" text="Tork kontrolü bitti — montaj tamamlanıyor"/>
+        <text name="ads_minigame_feedback_loose" text="Söküldü!"/>
+        <text name="ads_minigame_feedback_break_free" text="Temizce açıldı!"/>
+        <text name="ads_minigame_feedback_slip" text="Anahtar kaydı!"/>
+        <text name="ads_minigame_feedback_perfect" text="Mükemmel tork!"/>
+        <text name="ads_minigame_feedback_good" text="İyi tork"/>
+        <text name="ads_minigame_feedback_overtorque" text="Aşırı tork!"/>
+        <text name="ads_minigame_auto_dismantle" text="Oto-söküm"/>
+        <text name="ads_minigame_feedback_dropped" text="Cıvata düştü!"/>
+        <text name="ads_minigame_penalty_dropped" text="Düşen cıvata — bekleme (%.1f s)"/>
     </texts>
 </l10n>
 

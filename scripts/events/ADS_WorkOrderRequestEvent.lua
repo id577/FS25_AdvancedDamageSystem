@@ -103,6 +103,7 @@ function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
             math.floor(tonumber(descriptor.inspectionLevel) or 0),
             255
         ), 0))
+        streamWriteString(streamId, descriptor.partBoxId or "")
     end
     streamWriteUInt8(streamId, self.followUpRepair)
     streamWriteUInt8(streamId, self.followUpMaintenance)
@@ -126,13 +127,17 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
             targetId = streamReadString(streamId),
             partType = streamReadString(streamId),
             consumableQuality = streamReadString(streamId),
-            inspectionLevel = streamReadUInt8(streamId)
+            inspectionLevel = streamReadUInt8(streamId),
+            partBoxId = streamReadString(streamId)
         }
         if descriptor.partType == "" then
             descriptor.partType = nil
         end
         if descriptor.consumableQuality == "" then
             descriptor.consumableQuality = nil
+        end
+        if descriptor.partBoxId == "" then
+            descriptor.partBoxId = nil
         end
         self.descriptors[#self.descriptors + 1] = descriptor
     end

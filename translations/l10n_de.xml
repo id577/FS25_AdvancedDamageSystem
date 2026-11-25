@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="Ablassschlauch öffnen / schließen"/>
         <text name="ads_drain_hose_return" text="Ablassschlauch zurücklegen"/>
         <text name="ads_drain_hose_take" text="Ablassschlauch nehmen"/>
+        <text name="ads_wrench_dismantle" text="Demontieren"/>
+        <text name="ads_wrench_install_part" text="Ersatzteil einbauen"/>
+        <text name="ads_wrench_part_new" text="Neu"/>
+        <text name="ads_wrench_part_used" text="Gebraucht"/>
+        <text name="ads_wrench_choose_part" text="%d Teile verfügbar"/>
+        <text name="ads_engine_start_missing_component" text="Motorstart blockiert: %s fehlt."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="Bauteil-Demontage"/>
+        <text name="ads_ws_progress_action_install_component" text="Bauteil-Einbau"/>
+        <text name="ads_ws_work_component_dismantled" text="Demontiert"/>
+        <text name="ads_ws_work_component_installed" text="Eingebaut"/>
+        <text name="ads_ws_component_description_dismantled" text="Das Bauteil ist demontiert. Bauen Sie vor dem Starten ein Ersatzteil ein."/>
+        <text name="ads_ws_error_componentDismantled" text="Dieses Bauteil ist demontiert und kann nicht repariert werden."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Dieses Bauteil ist bereits demontiert."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Dieses Bauteil ist bereits eingebaut. Zuerst demontieren."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Dieser Vorgang ist nur bei der Selbstwartung verfügbar."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="Bei der Selbstwartung das Bauteil zuerst demontieren und dann ein Ersatzteil einbauen."/>
+        <text name="ads_ws_error_engineRunning" text="Zuerst den Motor abstellen."/>
+        <text name="ads_minigame_action_unbolt" text="Schraube lösen"/>
+        <text name="ads_minigame_action_tighten" text="Schraube anziehen"/>
+        <text name="ads_minigame_prompt_unbolt" text="LMT halten zum Lösen (oder passiv abschließen)"/>
+        <text name="ads_minigame_prompt_seized" text="Festgerostet! LMT im grünen Bereich loslassen"/>
+        <text name="ads_minigame_prompt_torque" text="LMT halten und im Ziel-Drehmoment loslassen"/>
+        <text name="ads_minigame_done_dismantle" text="Alle Schrauben gelöst — Demontage läuft"/>
+        <text name="ads_minigame_done_install" text="Drehmoment geprüft — Einbau wird beendet"/>
+        <text name="ads_minigame_feedback_loose" text="Gelöst!"/>
+        <text name="ads_minigame_feedback_break_free" text="Sauber gelöst!"/>
+        <text name="ads_minigame_feedback_slip" text="Abgerutscht!"/>
+        <text name="ads_minigame_feedback_perfect" text="Perfektes Drehmoment!"/>
+        <text name="ads_minigame_feedback_good" text="Gutes Drehmoment"/>
+        <text name="ads_minigame_feedback_overtorque" text="Überdreht!"/>
+        <text name="ads_minigame_auto_dismantle" text="Auto-Demontage"/>
+        <text name="ads_minigame_feedback_dropped" text="Schraube fallen gelassen!"/>
+        <text name="ads_minigame_penalty_dropped" text="Schraube gefallen — Pause (%.1f s)"/>
     </texts>
 </l10n>
 

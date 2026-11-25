@@ -134,6 +134,16 @@ function M.getSecondsPerNormHour()
     return math.max(tonumber(getConfig().SECONDS_PER_NORM_HOUR) or DEFAULT_SECONDS_PER_NORM_HOUR, 1)
 end
 
+--- Share of component replacement labor hours allocated to manual dismantling.
+function M.getDismantleTimeShare()
+    return math.clamp(tonumber(getConfig().DISMANTLE_TIME_SHARE) or 0.45, 0.05, 1.0)
+end
+
+--- Share of component replacement labor hours allocated to manual installation.
+function M.getInstallTimeShare()
+    return math.clamp(tonumber(getConfig().INSTALL_TIME_SHARE) or 0.55, 0.05, 1.0)
+end
+
 -- ==========================================================
 --                        REAL TIME
 -- ==========================================================
@@ -324,9 +334,33 @@ function M.scanParts(vehicle, ctx)
     return inventory
 end
 
+local TIER_RANK = {
+    PREMIUM = 4,
+    OEM = 3,
+    AFTERMARKET = 2,
+    USED = 1
+}
+
+local function isUsedPartAllowedForComponent(componentId)
+    if ADS_Components == nil or ADS_Components.getComponentDefinition == nil then
+        return true
+    end
+    local definition = ADS_Components.getComponentDefinition(componentId)
+    if definition == nil then
+        return true
+    end
+    return definition.workshop ~= nil and definition.workshop.usedPartAllowed == true
+end
+
 local function matchesPart(box, vehicle, componentId, tier)
-    return not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
-        and ADS_SparePartsBox.isCompatible(box, vehicle, componentId, tier)
+    if box.isDeleted or ADS_SparePartsBox.isReserved(box)
+        or not ADS_SparePartsBox.isCompatible(box, vehicle, componentId, tier) then
+        return false
+    end
+    if ADS_SparePartsBox.isUsed(box) and not isUsedPartAllowedForComponent(componentId) then
+        return false
+    end
+    return true
 end
 
 -- Quality is chosen by the order. Rank the actual boxes within that quality
@@ -764,27 +798,62 @@ function M.checkOrderParts(vehicle, procedures, inventory)
         local result = {allowed = true, requirement = requirement, boxes = {}, procedure = procedure, isUsed = false}
         results[index] = result
         if requirement ~= nil then
-            local otherQuality, candidates = false, {}
-            for _, box in ipairs(inventory.boxes) do
-                if not used[box] and matchesPart(box, vehicle, requirement.componentId, nil) then
-                    if requirement.tier ~= nil and matchesPart(box, vehicle, requirement.componentId, requirement.tier) then
-                        candidates[#candidates + 1] = box
-                    else
-                        otherQuality = true
+            local otherQuality, disallowedUsed, candidates = false, false, {}
+            if requirement.partBoxId ~= nil and requirement.partBoxId ~= "" then
+                for _, box in ipairs(inventory.boxes) do
+                    if not used[box] and not box.isDeleted and box.uniqueId == requirement.partBoxId
+                        and not ADS_SparePartsBox.isReserved(box)
+                        and ADS_SparePartsBox.isCompatible(box, vehicle, requirement.componentId, nil) then
+                        if ADS_SparePartsBox.isUsed(box) and not isUsedPartAllowedForComponent(requirement.componentId) then
+                            disallowedUsed = true
+                        else
+                            candidates[#candidates + 1] = box
+                        end
+                        break
                     end
                 end
-            end
-            table.sort(candidates, isBetterPartsBox)
-            for index = 1, math.min(#candidates, requirement.quantity) do
-                local box = candidates[index]
-                result.boxes[#result.boxes + 1] = box
-                result.isUsed = result.isUsed or ADS_SparePartsBox.isUsed(box)
-                used[box] = true
-            end
-            if #result.boxes < requirement.quantity then
-                result.allowed = false
-                result.reason = otherQuality and "playerPartQualityMismatch" or "playerPartRequired"
-                allowed, firstReason = false, firstReason or result.reason
+                if #candidates > 0 then
+                    local box = candidates[1]
+                    result.boxes[#result.boxes + 1] = box
+                    result.isUsed = ADS_SparePartsBox.isUsed(box)
+                    used[box] = true
+                    local boxTier = ADS_SparePartsBox.getState(box).tier
+                    if procedure ~= nil and AdvancedDamageSystem.PART_TYPES ~= nil
+                        and AdvancedDamageSystem.PART_TYPES[boxTier] ~= nil then
+                        procedure.partType = AdvancedDamageSystem.PART_TYPES[boxTier]
+                    end
+                else
+                    result.allowed = false
+                    result.reason = disallowedUsed and "usedPartNotAllowed" or "playerPartRequired"
+                    allowed, firstReason = false, firstReason or result.reason
+                end
+            else
+                for _, box in ipairs(inventory.boxes) do
+                    if not used[box] and not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
+                        and ADS_SparePartsBox.isCompatible(box, vehicle, requirement.componentId, nil) then
+                        if ADS_SparePartsBox.isUsed(box) and not isUsedPartAllowedForComponent(requirement.componentId) then
+                            disallowedUsed = true
+                        elseif requirement.tier ~= nil and ADS_SparePartsBox.isCompatible(
+                            box, vehicle, requirement.componentId, requirement.tier) then
+                            candidates[#candidates + 1] = box
+                        else
+                            otherQuality = true
+                        end
+                    end
+                end
+                table.sort(candidates, isBetterPartsBox)
+                for index = 1, math.min(#candidates, requirement.quantity) do
+                    local box = candidates[index]
+                    result.boxes[#result.boxes + 1] = box
+                    result.isUsed = result.isUsed or ADS_SparePartsBox.isUsed(box)
+                    used[box] = true
+                end
+                if #result.boxes < requirement.quantity then
+                    result.allowed = false
+                    result.reason = otherQuality and "playerPartQualityMismatch"
+                        or (disallowedUsed and "usedPartNotAllowed" or "playerPartRequired")
+                    allowed, firstReason = false, firstReason or result.reason
+                end
             end
         end
     end
@@ -1167,6 +1236,9 @@ M.localSession = nil
 local menuPausedVehicle = nil
 local localCheckElapsed = 0
 local localStopRequested = false
+local miniGame = nil
+local localAutoDismantle = false
+local updateMiniGame
 
 local function getAllVehicles()
     local mission = g_currentMission
@@ -1226,15 +1298,30 @@ function M.getProcedurePartState(vehicle, workOrder, procedure)
         return nil
     end
     local box = resolveProcedureBox(vehicle, workOrder, procedure)
+    local tierFilter = requirement.partBoxId ~= nil and nil or requirement.tier
     if box == nil or not ADS_SparePartsBox.isCompatible(
-        box, vehicle, requirement.componentId, requirement.tier) then
+        box, vehicle, requirement.componentId, tierFilter) then
+        return nil
+    end
+    if ADS_SparePartsBox.isUsed(box) and not isUsedPartAllowedForComponent(requirement.componentId) then
         return nil
     end
     local vehicleId, orderId = ADS_SparePartsBox.getReservation(box)
     if vehicleId ~= vehicle.uniqueId or orderId ~= workOrder.id then
         return nil
     end
-    return ADS_SparePartsBox.getState(box)
+    local state = ADS_SparePartsBox.getState(box)
+    local partCost = 0
+    if state ~= nil and not ADS_SparePartsBox.isUsed(box)
+        and (tonumber(state.resource) or 1) >= 0.9999 then
+        if ADS_ServiceMaterial ~= nil and ADS_ServiceMaterial.getCost ~= nil then
+            partCost = math.max(tonumber(ADS_ServiceMaterial.getCost(box)) or 0, 0)
+        end
+        if partCost <= 0 and ADS_PartsShop ~= nil and ADS_PartsShop.getUnitPrice ~= nil then
+            partCost = math.max(tonumber(ADS_PartsShop.getUnitPrice(vehicle, state.componentId, state.tier)) or 0, 0)
+        end
+    end
+    return state, state ~= nil and state.tier or nil, partCost
 end
 
 --- Snapshot immediately before a replacement, while the installed state
@@ -1258,7 +1345,7 @@ function M.getRemovedProcedurePart(ctx, vehicle, workOrder, procedure)
         local state, tier
         if procedure.type == types.REPLACE_COMPONENT then
             local installed = ADS_Components.getComponentState(vehicle, procedure.targetId)
-            if installed ~= nil then
+            if installed ~= nil and installed.installed ~= false then
                 state = {resource = installed.resource, stress = installed.stress}
                 tier = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, installed.partType) or "OEM"
                 -- Legacy USED state denotes an OEM part, not a quality of
@@ -1359,9 +1446,14 @@ local function isPartAtHand(vehicle, workOrder, procedure)
     end
     local box = resolveProcedureBox(vehicle, workOrder, procedure)
     if box ~= nil and (isProcedureStarted(procedure) or isBoxInRadius(vehicle, box)) then
+        if ADS_SparePartsBox.isUsed(box) and not isUsedPartAllowedForComponent(
+            ADS_Maintenance.getProcedurePartRequirement(procedure).componentId) then
+            return false, M.STOP_REASONS.PART
+        end
         return true
     end
-    if substituteProcedureBox(vehicle, workOrder, procedure, box) ~= nil then
+    if procedure.type ~= ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT
+        and substituteProcedureBox(vehicle, workOrder, procedure, box) ~= nil then
         return true
     end
     return false, box == nil and M.STOP_REASONS.LOST or M.STOP_REASONS.PART
@@ -1555,6 +1647,10 @@ function M.updateServerSession(ctx, vehicle)
         M.stopSession(vehicle, M.STOP_REASONS.PLAYER)
         return
     end
+    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+        M.stopSession(vehicle, M.STOP_REASONS.VEHICLE)
+        return
+    end
     if isOutsideForWork(ctx, vehicle, spec ~= nil and spec.workOrder or nil) then
         M.stopSession(vehicle, M.STOP_REASONS.OUTSIDE)
     end
@@ -1628,6 +1724,9 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, function(ctx, 
     end
     local box = resolveProcedureBox(vehicle, workOrder, procedure)
     if box ~= nil and not box.isDeleted then
+        if ADS_ServiceMaterial ~= nil and ADS_ServiceMaterial.consumeCost ~= nil then
+            ADS_ServiceMaterial.consumeCost(box, 1, 1)
+        end
         box:delete()
     end
 end)
@@ -1676,6 +1775,9 @@ function M.getStopReason(player, vehicle)
         return M.STOP_REASONS.PLAYER
     end
     if player.getIsInVehicle ~= nil and player:getIsInVehicle() then
+        return M.STOP_REASONS.VEHICLE
+    end
+    if vehicle ~= nil and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
         return M.STOP_REASONS.VEHICLE
     end
     local held = getHeldHandTool(player)
@@ -1743,10 +1845,13 @@ function M.onSessionState(vehicle, active, reason)
         M.localSession = {vehicle = vehicle}
         localCheckElapsed = 0
         localStopRequested = false
+        localAutoDismantle = false
         return
     end
     if M.localSession ~= nil and M.localSession.vehicle == vehicle then
         M.localSession = nil
+        miniGame = nil
+        localAutoDismantle = false
         if ADS_Hud ~= nil then
             ADS_Hud.clearHandActivity()
         end
@@ -1814,6 +1919,8 @@ function M.updateClient(dt)
     updateMenuPause()
     local session = M.localSession
     if session == nil then
+        miniGame = nil
+        localAutoDismantle = false
         return
     end
     -- Any open window (the self-service window, the map, the menu) pauses.
@@ -1827,6 +1934,8 @@ function M.updateClient(dt)
     local order = M.getRunningSelfServiceOrder(vehicle)
     if order == nil then
         M.localSession = nil
+        miniGame = nil
+        localAutoDismantle = false
         if ADS_Hud ~= nil then
             ADS_Hud.clearHandActivity()
         end
@@ -1842,6 +1951,12 @@ function M.updateClient(dt)
             WORK_ICON
         )
     end
+    if not localStopRequested and order.hold == nil and M.isMiniGameProcedure(procedure)
+        and procedure.autoDismantle ~= true and not localAutoDismantle then
+        updateMiniGame(vehicle, order, procedure, dt)
+    else
+        miniGame = nil
+    end
     if localStopRequested then
         return
     end
@@ -1855,6 +1970,404 @@ function M.updateClient(dt)
         localStopRequested = true
         M.requestSession(vehicle, false, reason)
     end
+end
+
+-- ----------------------------------------------------------
+--                   IN-WORLD BOLT DISMANTLE
+-- ----------------------------------------------------------
+
+M.MINIGAME_QUALITY = {
+    PERFECT = 1,
+    DROPPED = 2
+}
+
+local DEFAULT_MINIGAME_CONFIG = {
+    ENABLED = true,
+    MIN_BOLTS = 3,
+    MAX_BOLTS = 6,
+    MIN_HIT_INTERVAL_MS = 200,
+    UNBOLT_FILL_MS = 1650,
+    UNBOLT_DECAY_MS = 280,
+    GREEN_ZONE_MIN = 0.65,
+    GREEN_ZONE_MAX = 0.85,
+    DROP_PENALTY_MS = 5000
+}
+
+function M.getMiniGameConfig()
+    local cfg = ADS_Config ~= nil and ADS_Config.MAINTENANCE ~= nil
+        and ADS_Config.MAINTENANCE.PLAYER_WORKSHOP ~= nil
+        and ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.MINIGAME or nil
+    return cfg or DEFAULT_MINIGAME_CONFIG
+end
+
+function M.isMiniGameProcedure(procedure)
+    if procedure == nil or ADS_Maintenance == nil or ADS_Maintenance.PROCEDURE_TYPES == nil then
+        return false
+    end
+    local cfg = M.getMiniGameConfig()
+    if cfg.ENABLED == false then
+        return false
+    end
+    return procedure.type == ADS_Maintenance.PROCEDURE_TYPES.DISMANTLE_COMPONENT
+end
+
+function M.isManualDismantleLocked(ctx, procedure, options)
+    if type(options) == "table" and options.ignoreSchedule == true then
+        return false
+    end
+    if not M.isSelfService(ctx) or not M.isMiniGameProcedure(procedure) then
+        return false
+    end
+    return procedure.autoDismantle ~= true
+end
+
+function M.getMiniGameBoltCount(procedure)
+    local cfg = M.getMiniGameConfig()
+    local minBolts = math.max(tonumber(cfg.MIN_BOLTS) or 3, 1)
+    local maxBolts = math.max(tonumber(cfg.MAX_BOLTS) or 6, minBolts)
+    local definition = procedure ~= nil and ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
+        and ADS_Components.getComponentDefinition(procedure.targetId) or nil
+    local laborHours = definition ~= nil and definition.workshop ~= nil
+        and definition.workshop.laborHours ~= nil and tonumber(definition.workshop.laborHours.replacement) or 1.0
+    local count
+    if laborHours <= 0.6 then
+        count = 3
+    elseif laborHours <= 1.2 then
+        count = 4
+    elseif laborHours <= 2.2 then
+        count = 5
+    else
+        count = 6
+    end
+    return math.clamp(count, minBolts, maxBolts)
+end
+
+local function playMiniGameSound(soundId)
+    if ADS_Audio ~= nil and ADS_Audio.play ~= nil then
+        ADS_Audio.play(nil, soundId)
+    end
+end
+
+local function createMiniGameState(vehicle, order, procedure)
+    local cfg = M.getMiniGameConfig()
+    local boltCount = M.getMiniGameBoltCount(procedure)
+    local alreadyDone = math.min(math.max(math.floor(tonumber(procedure.miniGameHits) or 0), 0), boltCount)
+    local greenMin = math.clamp(tonumber(cfg.GREEN_ZONE_MIN) or 0.65, 0.30, 0.85)
+    local greenMax = math.clamp(tonumber(cfg.GREEN_ZONE_MAX) or 0.85, greenMin + 0.08, 0.95)
+    local bolts = {}
+    for i = 1, boltCount do
+        local shift = ((i % 3) - 1) * 0.02
+        bolts[i] = {
+            index = i,
+            status = i <= alreadyDone and "removed" or "pending",
+            greenMin = math.clamp(greenMin + shift, 0.30, 0.85),
+            greenMax = math.clamp(greenMax + shift, greenMin + 0.08, 0.96),
+            speedScale = i % 2 == 0 and 1.05 or 0.95
+        }
+    end
+    return {
+        vehicle = vehicle,
+        orderId = order.id,
+        procedureId = procedure.id,
+        componentId = procedure.targetId,
+        bolts = bolts,
+        aimedIndex = nil,
+        holdingIndex = nil,
+        holding = false,
+        gauge = 0,
+        penaltyMs = 0,
+        feedbackKey = nil,
+        feedbackKind = nil,
+        feedbackMs = 0
+    }
+end
+
+local function setMiniGameFeedback(state, key, kind)
+    if state == nil then return end
+    state.feedbackKey = key
+    state.feedbackKind = kind
+    state.feedbackMs = 1200
+end
+
+local function triggerDroppedBolt(state)
+    local cfg = M.getMiniGameConfig()
+    playMiniGameSound("ui.radial.scanError")
+    state.holding = false
+    state.holdingIndex = nil
+    state.gauge = 0
+    state.penaltyMs = math.max(tonumber(cfg.DROP_PENALTY_MS) or 5000, 500)
+    setMiniGameFeedback(state, "ads_minigame_feedback_dropped", "bad")
+    M.sendMiniGameStep(state.vehicle, M.MINIGAME_QUALITY.DROPPED)
+end
+
+local function resolveSessionWorkerUserId(connection)
+    local mission = g_currentMission
+    local userId = mission ~= nil and mission.playerUserId or 0
+    if connection ~= nil and mission ~= nil and mission.userManager ~= nil
+        and mission.userManager.getUserIdByConnection ~= nil then
+        userId = mission.userManager:getUserIdByConnection(connection)
+    end
+    return userId
+end
+
+function M.onAutoDismantleState(vehicle, enabled)
+    if M.localSession ~= nil and M.localSession.vehicle == vehicle then
+        localAutoDismantle = enabled == true
+        if localAutoDismantle then
+            miniGame = nil
+        end
+    end
+end
+
+function M.onAutoDismantleRequest(vehicle, enabled, connection)
+    if vehicle == nil or not vehicle.isServer or vehicle.spec_AdvancedDamageSystem == nil then
+        return false, "invalidVehicle"
+    end
+    local order = M.getRunningSelfServiceOrder(vehicle)
+    local procedure = order ~= nil and order.procedures ~= nil and order.procedures[1] or nil
+    if order == nil or procedure == nil or not M.isMiniGameProcedure(procedure) then
+        return false, "noActiveMiniGame"
+    end
+    local session = sessions[vehicle]
+    if session == nil or session.userId ~= resolveSessionWorkerUserId(connection) then
+        return false, "wrongWorker"
+    end
+    procedure.autoDismantle = enabled == true
+    procedure.miniGamePenaltyUntil = nil
+    if ADS_Maintenance ~= nil and ADS_Maintenance.raiseDirty ~= nil then
+        ADS_Maintenance.raiseDirty(vehicle)
+    end
+    if connection == nil then
+        M.onAutoDismantleState(vehicle, procedure.autoDismantle)
+    elseif ADS_PlayerWorkEvent ~= nil and ADS_PlayerWorkEvent.newAutoDismantle ~= nil then
+        connection:sendEvent(ADS_PlayerWorkEvent.newAutoDismantle(vehicle, procedure.autoDismantle))
+    end
+    return true
+end
+
+function M.requestAutoDismantle(vehicle, enabled)
+    if vehicle == nil then return end
+    if g_server ~= nil then
+        M.onAutoDismantleRequest(vehicle, enabled == true, nil)
+    elseif ADS_PlayerWorkEvent ~= nil and ADS_PlayerWorkEvent.sendAutoDismantle ~= nil then
+        ADS_PlayerWorkEvent.sendAutoDismantle(vehicle, enabled == true)
+    end
+end
+
+function M.onMiniGameStep(vehicle, quality, connection)
+    if vehicle == nil or not vehicle.isServer or vehicle.spec_AdvancedDamageSystem == nil then
+        return false, "invalidVehicle"
+    end
+    local order = M.getRunningSelfServiceOrder(vehicle)
+    local procedure = order ~= nil and order.procedures ~= nil and order.procedures[1] or nil
+    if order == nil or procedure == nil or not M.isMiniGameProcedure(procedure)
+        or procedure.autoDismantle == true then
+        return false, "noActiveMiniGame"
+    end
+    local session = sessions[vehicle]
+    if session == nil or session.userId ~= resolveSessionWorkerUserId(connection) then
+        return false, "wrongWorker"
+    end
+
+    local cfg = M.getMiniGameConfig()
+    local now = g_time or 0
+    if procedure.miniGamePenaltyUntil ~= nil and now < procedure.miniGamePenaltyUntil then
+        return false, "penaltyActive"
+    end
+    if quality == M.MINIGAME_QUALITY.DROPPED then
+        procedure.miniGamePenaltyUntil = now + math.max(tonumber(cfg.DROP_PENALTY_MS) or 5000, 500)
+        return true, 0
+    end
+    if quality ~= M.MINIGAME_QUALITY.PERFECT then
+        return false, "invalidQuality"
+    end
+
+    local boltCount = M.getMiniGameBoltCount(procedure)
+    local hits = math.floor(tonumber(procedure.miniGameHits) or 0)
+    if hits >= boltCount then
+        return false, "limitReached"
+    end
+    local minInterval = math.max(tonumber(cfg.MIN_HIT_INTERVAL_MS) or 200, 0)
+    if procedure.miniGameLastHitAt ~= nil and (now - procedure.miniGameLastHitAt) < minInterval then
+        return false, "rateLimited"
+    end
+    procedure.miniGameHits = hits + 1
+    procedure.miniGameLastHitAt = now
+
+    local duration = math.max(tonumber(procedure.duration) or 0, 1)
+    local remaining = math.max(tonumber(procedure.remainingTime) or 0, 0)
+    local stepTime = (hits + 1 >= boltCount) and remaining or math.min(duration / boltCount, remaining)
+    if stepTime > 0 then
+        procedure.remainingTime = math.max(remaining - stepTime, 0)
+        local spec = vehicle.spec_AdvancedDamageSystem
+        spec.maintenanceTimer = math.max((tonumber(spec.maintenanceTimer) or 0) - stepTime, 0)
+        spec.pendingProgressElapsedTime = math.min(
+            (tonumber(spec.pendingProgressElapsedTime) or 0) + stepTime,
+            tonumber(spec.pendingProgressTotalTime) or 0
+        )
+        if ADS_Maintenance ~= nil and ADS_Maintenance.raiseDirty ~= nil then
+            ADS_Maintenance.raiseDirty(vehicle)
+        end
+    end
+    return true, stepTime
+end
+
+function M.sendMiniGameStep(vehicle, quality)
+    if vehicle == nil then return end
+    if g_server ~= nil then
+        M.onMiniGameStep(vehicle, quality, nil)
+    elseif ADS_PlayerWorkEvent ~= nil and ADS_PlayerWorkEvent.sendMiniGameStep ~= nil then
+        ADS_PlayerWorkEvent.sendMiniGameStep(vehicle, quality)
+    end
+end
+
+function M.isMiniGameActive()
+    local session = M.localSession
+    if session == nil or localStopRequested or isGuiOpen() or localAutoDismantle then
+        return false
+    end
+    local order = M.getRunningSelfServiceOrder(session.vehicle)
+    if order == nil or order.hold ~= nil then
+        return false
+    end
+    local procedure = order.procedures ~= nil and order.procedures[1] or nil
+    return M.isMiniGameProcedure(procedure) and procedure.autoDismantle ~= true
+end
+
+function M.setMiniGameAimedBolt(index)
+    if miniGame == nil then
+        return
+    end
+    if miniGame.penaltyMs > 0 then
+        miniGame.aimedIndex = nil
+        return
+    end
+    miniGame.aimedIndex = index
+    if miniGame.holding and miniGame.holdingIndex ~= index then
+        miniGame.holding = false
+        miniGame.holdingIndex = nil
+    end
+end
+
+function M.onMiniGameInput(pressed)
+    if not M.isMiniGameActive() then
+        return false
+    end
+    if miniGame == nil then
+        local vehicle = M.localSession.vehicle
+        local order = M.getRunningSelfServiceOrder(vehicle)
+        local procedure = order ~= nil and order.procedures ~= nil and order.procedures[1] or nil
+        if order ~= nil and M.isMiniGameProcedure(procedure) then
+            miniGame = createMiniGameState(vehicle, order, procedure)
+        end
+    end
+    if miniGame == nil then
+        return true
+    end
+    if miniGame.penaltyMs > 0 then
+        return true
+    end
+    if pressed then
+        local idx = miniGame.aimedIndex
+        local bolt = idx ~= nil and miniGame.bolts[idx] or nil
+        if bolt ~= nil and bolt.status == "pending" then
+            miniGame.holding = true
+            miniGame.holdingIndex = idx
+            miniGame.gauge = 0
+        end
+        return true
+    end
+    if not miniGame.holding then
+        return true
+    end
+    local idx = miniGame.holdingIndex
+    local bolt = idx ~= nil and miniGame.bolts[idx] or nil
+    miniGame.holding = false
+    miniGame.holdingIndex = nil
+    if bolt == nil or bolt.status ~= "pending" then
+        miniGame.gauge = 0
+        return true
+    end
+    local g = miniGame.gauge
+    if g >= bolt.greenMin and g <= bolt.greenMax then
+        bolt.status = "removed"
+        miniGame.gauge = 0
+        playMiniGameSound("ui.radial.scanStep")
+        setMiniGameFeedback(miniGame, "ads_minigame_feedback_loose", "perfect")
+        M.sendMiniGameStep(miniGame.vehicle, M.MINIGAME_QUALITY.PERFECT)
+    elseif g > bolt.greenMax then
+        triggerDroppedBolt(miniGame)
+    end
+    return true
+end
+
+updateMiniGame = function(vehicle, order, procedure, dt)
+    if miniGame == nil or miniGame.vehicle ~= vehicle or miniGame.orderId ~= order.id
+        or miniGame.procedureId ~= procedure.id then
+        miniGame = createMiniGameState(vehicle, order, procedure)
+    end
+    dt = math.max(tonumber(dt) or 0, 0)
+    local cfg = M.getMiniGameConfig()
+    if miniGame.penaltyMs > 0 then
+        miniGame.penaltyMs = math.max(miniGame.penaltyMs - dt, 0)
+    end
+    if miniGame.feedbackMs > 0 then
+        miniGame.feedbackMs = math.max(miniGame.feedbackMs - dt, 0)
+        if miniGame.feedbackMs <= 0 then
+            miniGame.feedbackKey, miniGame.feedbackKind = nil, nil
+        end
+    end
+
+    local bolt = miniGame.holdingIndex ~= nil and miniGame.bolts[miniGame.holdingIndex] or nil
+    if miniGame.holding and miniGame.penaltyMs <= 0 and bolt ~= nil and bolt.status == "pending" then
+        local fillMs = (tonumber(cfg.UNBOLT_FILL_MS) or 1650) / (bolt.speedScale or 1.0)
+        miniGame.gauge = math.min(miniGame.gauge + dt / math.max(fillMs, 1), 1.0)
+        if miniGame.gauge >= 1.0 then
+            triggerDroppedBolt(miniGame)
+        end
+    elseif not miniGame.holding and miniGame.gauge > 0 then
+        local decayMs = math.max(tonumber(cfg.UNBOLT_DECAY_MS) or 280, 1)
+        miniGame.gauge = math.max(miniGame.gauge - dt / decayMs, 0)
+    end
+end
+
+function M.getMiniGameView()
+    if not M.isMiniGameActive() then
+        return nil
+    end
+    if miniGame == nil then
+        local sessionVehicle = M.localSession ~= nil and M.localSession.vehicle or nil
+        local order = sessionVehicle ~= nil and M.getRunningSelfServiceOrder(sessionVehicle) or nil
+        local procedure = order ~= nil and order.procedures ~= nil and order.procedures[1] or nil
+        if order ~= nil and M.isMiniGameProcedure(procedure) then
+            miniGame = createMiniGameState(sessionVehicle, order, procedure)
+        end
+    end
+    if miniGame == nil then
+        return nil
+    end
+    local cfg = M.getMiniGameConfig()
+    local doneCount = 0
+    for _, b in ipairs(miniGame.bolts) do
+        if b.status == "removed" then doneCount = doneCount + 1 end
+    end
+    return {
+        vehicle = miniGame.vehicle,
+        componentId = miniGame.componentId,
+        bolts = miniGame.bolts,
+        aimedIndex = miniGame.aimedIndex,
+        holdingIndex = miniGame.holdingIndex,
+        holding = miniGame.holding,
+        gauge = miniGame.gauge,
+        penaltyMs = miniGame.penaltyMs,
+        penaltyDurationMs = math.max(tonumber(cfg.DROP_PENALTY_MS) or 5000, 500),
+        doneCount = doneCount,
+        totalCount = #miniGame.bolts,
+        feedbackKey = miniGame.feedbackKey,
+        feedbackKind = miniGame.feedbackKind,
+        feedbackAlpha = miniGame.feedbackMs > 0 and math.min(miniGame.feedbackMs / 350, 1) or 0,
+        allDone = doneCount >= #miniGame.bolts
+    }
 end
 
 -- ----------------------------------------------------------
@@ -1936,7 +2449,13 @@ local function isBeingWorked(vehicle)
         return true
     end
     local order = M.getRunningSelfServiceOrder(vehicle)
-    return order ~= nil and order.hold == nil
+    if order == nil or order.hold ~= nil then
+        return false
+    end
+    if M.localSession ~= nil and M.localSession.vehicle == vehicle and M.isMiniGameActive() then
+        return miniGame ~= nil and miniGame.holding == true
+    end
+    return true
 end
 
 local function pickAccent(state, definition)
@@ -2213,6 +2732,9 @@ updateImpactWrenchAnimation = function(dt)
     local order = vehicle ~= nil and M.getRunningSelfServiceOrder(vehicle) or nil
     local working = held and order ~= nil and order.hold == nil
         and not localStopRequested and not isGuiOpen()
+    if working and M.isMiniGameActive() then
+        working = miniGame ~= nil and miniGame.holding == true
+    end
     -- A wrench inspection works the wrench the same way (M.setLocalInspectionWork).
     local inspected = M.localInspectionWork
     if not working and held and inspected ~= nil and not inspected.isDeleted and not isGuiOpen() then
@@ -2340,11 +2862,154 @@ end
 -- the same repair target rule, the nearby boxes and the same validation;
 -- the server checks everything again when the order starts.
 
+local function findSessionPlayer(vehicle)
+    local session = vehicle ~= nil and sessions[vehicle] or nil
+    if session == nil then
+        return nil
+    end
+    if session.connection == nil then
+        return getLocalPlayer()
+    end
+    local players = g_currentMission ~= nil and g_currentMission.playerSystem or nil
+    if players ~= nil and players.getPlayerCount ~= nil then
+        for i = 1, players:getPlayerCount() do
+            local player = players:getPlayerByIndex(i)
+            if player ~= nil and not player.isDeleted and player.userId == session.userId then
+                return player
+            end
+        end
+    end
+    return nil
+end
+
+local function getDismantledDropPosition(vehicle, player)
+    if player ~= nil and not player.isDeleted then
+        local px, py, pz = getPlayerPosition(player)
+        if px ~= nil then
+            local cfg = getConfig()
+            local back = tonumber(cfg.DISMANTLED_DROP_BACK_METERS) or 0.85
+            local side = tonumber(cfg.DISMANTLED_DROP_SIDE_METERS) or 0.55
+            local height = tonumber(cfg.DISMANTLED_DROP_HEIGHT_METERS) or 0.15
+            local dx, dz = 0, 1
+            if vehicle.rootNode ~= nil and vehicle.rootNode ~= 0 then
+                local vx, _, vz = getWorldTranslation(vehicle.rootNode)
+                local length = math.sqrt((px - vx)^2 + (pz - vz)^2)
+                if length > 0.01 then
+                    dx, dz = (px - vx) / length, (pz - vz) / length
+                end
+            end
+            local x, z = px + dx * back + dz * side, pz + dz * back - dx * side
+            local y = py + height
+            if g_terrainNode ~= nil then
+                y = math.max(y, getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z) + height)
+            end
+            return {x, y, z}
+        end
+    end
+    return {ADS_Utils.getDropPositionBesideVehicle(vehicle)}
+end
+
+--- Server: spawns a dismantled component beside the working player as a used
+--- spare parts box retaining its original tier and condition.
+function M.spawnDismantledComponentBox(vehicle, componentId, removedSnapshot)
+    if vehicle == nil or not vehicle.isServer or removedSnapshot == nil or ADS_SparePartsBox == nil then
+        return false
+    end
+    local tier = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, removedSnapshot.partType) or "OEM"
+    if tier == "USED" then
+        tier = "OEM"
+    end
+    local player = findSessionPlayer(vehicle)
+    local position = getDismantledDropPosition(vehicle, player)
+    return ADS_SparePartsBox.spawnBox(vehicle, componentId, tier, {
+        position = position,
+        partState = {
+            resource = math.clamp(tonumber(removedSnapshot.resource) or 1, 0, 1),
+            stress = math.clamp(tonumber(removedSnapshot.stress) or 0, 0, 1)
+        },
+        isUsed = true,
+        cost = 0
+    })
+end
+
+--- Returns compatible free boxes for component installation sorted for the radial
+--- picker: new parts first (by tier, then distance), then used parts by condition
+--- (higher resource, lower stress, higher tier, closer distance).
+function M.getInstallCandidates(vehicle, componentId, inventory, player)
+    inventory = inventory or M.scanParts(vehicle)
+    local candidates, hasDisallowedUsed = {}, false
+    local px, py, pz
+    if player ~= nil and not player.isDeleted then
+        px, py, pz = getPlayerPosition(player)
+    end
+    local usedAllowed = isUsedPartAllowedForComponent(componentId)
+    for _, box in ipairs(inventory.boxes or {}) do
+        if not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
+            and ADS_SparePartsBox.isCompatible(box, vehicle, componentId, nil) then
+            local isUsed = ADS_SparePartsBox.isUsed(box)
+            if isUsed and not usedAllowed then
+                hasDisallowedUsed = true
+            else
+                local state = ADS_SparePartsBox.getState(box)
+                local distance = nil
+                if box.rootNode ~= nil and box.rootNode ~= 0 then
+                    local bx, by, bz = getWorldTranslation(box.rootNode)
+                    if px ~= nil then
+                        distance = math.sqrt((bx - px)^2 + (by - py)^2 + (bz - pz)^2)
+                    else
+                        distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, bx, by, bz)
+                    end
+                end
+                candidates[#candidates + 1] = {
+                    box = box,
+                    boxId = box.uniqueId,
+                    state = state,
+                    tier = state.tier,
+                    isUsed = isUsed,
+                    resource = math.clamp(tonumber(state.resource) or 1, 0, 1),
+                    stress = math.clamp(tonumber(state.stress) or 0, 0, 1),
+                    distance = distance or 0
+                }
+            end
+        end
+    end
+    table.sort(candidates, function(a, b)
+        if a.isUsed ~= b.isUsed then
+            return not a.isUsed
+        end
+        if not a.isUsed then
+            local ra, rb = TIER_RANK[a.tier] or 0, TIER_RANK[b.tier] or 0
+            if ra ~= rb then
+                return ra > rb
+            end
+            if math.abs(a.distance - b.distance) > 0.05 then
+                return a.distance < b.distance
+            end
+            return tostring(a.boxId or a.box) < tostring(b.boxId or b.box)
+        end
+        if math.abs(a.resource - b.resource) > 0.0001 then
+            return a.resource > b.resource
+        end
+        if math.abs(a.stress - b.stress) > 0.0001 then
+            return a.stress < b.stress
+        end
+        local ra, rb = TIER_RANK[a.tier] or 0, TIER_RANK[b.tier] or 0
+        if ra ~= rb then
+            return ra > rb
+        end
+        if math.abs(a.distance - b.distance) > 0.05 then
+            return a.distance < b.distance
+        end
+        return tostring(a.boxId or a.box) < tostring(b.boxId or b.box)
+    end)
+    return candidates, hasDisallowedUsed
+end
+
 --- Client: the hand work of one component. procedureType is a
 --- PROCEDURE_TYPES value; report is ADS_Maintenance.getConfirmedData;
---- inventory a scanParts result. Returns {allowed, reason (text), descriptor,
---- price, hours}.
-function M.getHandWorkOption(vehicle, componentId, procedureType, report, inventory)
+--- inventory a scanParts result; extraDescriptor optional {partBoxId, partType}.
+--- Returns {allowed, reason (text), descriptor, price, hours, candidates}.
+function M.getHandWorkOption(vehicle, componentId, procedureType, report, inventory, extraDescriptor)
     local types = ADS_Maintenance.PROCEDURE_TYPES
     local workshopType = AdvancedDamageSystem.WORKSHOP.PLAYER
     local descriptor = {type = procedureType, targetId = componentId}
@@ -2352,6 +3017,10 @@ function M.getHandWorkOption(vehicle, componentId, procedureType, report, invent
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
         option.reason = g_i18n:getText("ads_service_point_unavailable")
+        return option
+    end
+    if procedureType == types.REPLACE_COMPONENT then
+        option.reason = ADS_Workshop.formatReason("selfServiceUseDismantleInstall")
         return option
     end
     local order = spec.workOrder
@@ -2362,16 +3031,33 @@ function M.getHandWorkOption(vehicle, componentId, procedureType, report, invent
     end
     local ctx = ADS_Workshop.getContext(workshopType, vehicle)
     inventory = inventory or M.scanParts(vehicle, ctx)
-    if procedureType == types.REPLACE_COMPONENT then
-        -- The window's default: the first quality the nearby boxes offer.
-        local available = M.getAvailableQualities(vehicle, descriptor, inventory)
-        descriptor.partType = available[1] ~= nil and available[1].value or AdvancedDamageSystem.PART_TYPES.OEM
+    if procedureType == types.INSTALL_COMPONENT then
+        local candidates, hasDisallowedUsed = M.getInstallCandidates(vehicle, componentId, inventory, getLocalPlayer())
+        option.candidates = candidates
+        if extraDescriptor ~= nil and extraDescriptor.partBoxId ~= nil then
+            descriptor.partBoxId = extraDescriptor.partBoxId
+            descriptor.partType = extraDescriptor.partType or AdvancedDamageSystem.PART_TYPES.OEM
+        elseif candidates[1] ~= nil then
+            descriptor.partBoxId = candidates[1].boxId
+            descriptor.partType = AdvancedDamageSystem.PART_TYPES[candidates[1].tier] or AdvancedDamageSystem.PART_TYPES.OEM
+        elseif hasDisallowedUsed then
+            option.reason = ADS_Workshop.formatReason("usedPartNotAllowed")
+            return option
+        else
+            option.reason = ADS_Workshop.formatReason("playerPartRequired")
+            return option
+        end
     end
     local quote = ADS_Maintenance.quoteProcedure(vehicle, descriptor, ctx, {partsInventory = inventory})
     option.price, option.hours = tonumber(quote.price) or 0, tonumber(quote.workHours) or 0
     -- Real seconds, as the remaining time of the running order (getRemainingRealSeconds).
     option.realSeconds = option.hours * M.getSecondsPerNormHour()
     if procedureType == types.REPAIR_COMPONENT then
+        if ADS_Components ~= nil and ADS_Components.isComponentInstalled ~= nil
+            and not ADS_Components.isComponentInstalled(vehicle, componentId) then
+            option.reason = ADS_Workshop.formatReason("componentDismantled")
+            return option
+        end
         -- As the window: a confirmed fault still active on the vehicle, or a revealed load.
         local statusId = ADS_Maintenance.getConfirmedComponentStatus(report, componentId)
         local activeFault = false
@@ -2391,10 +3077,12 @@ function M.getHandWorkOption(vehicle, componentId, procedureType, report, invent
         option.reason = ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
         return option
     end
-    local partsOk, partsReason = M.checkOrderParts(vehicle, {descriptor}, inventory)
-    if not partsOk then
-        option.reason = ADS_Workshop.formatReason(partsReason)
-        return option
+    if procedureType == types.INSTALL_COMPONENT then
+        local partsOk, partsReason = M.checkOrderParts(vehicle, {descriptor}, inventory)
+        if not partsOk then
+            option.reason = ADS_Workshop.formatReason(partsReason)
+            return option
+        end
     end
     local valid, errorCode = ADS_Maintenance.validateWorkOrderProcedure(vehicle, descriptor, workshopType)
     if not valid then

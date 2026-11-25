@@ -13397,6 +13397,23 @@ function M.traceStarter(vehicle, withStack, text, ...)
     end
 end
 
+function M.getDismantledComponentWarning(vehicle)
+    if vehicle == nil or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return nil
+    end
+    local missingComponent = ADS_Components ~= nil and ADS_Components.getFirstDismantledComponent ~= nil
+        and ADS_Components.getFirstDismantledComponent(vehicle) or nil
+    if missingComponent == nil then
+        return nil
+    end
+    local definition = ADS_Components.getComponentDefinition(missingComponent)
+    local componentName = definition ~= nil and g_i18n ~= nil and g_i18n:getText(definition.name) or missingComponent
+    if g_i18n ~= nil then
+        return string.format(g_i18n:getText("ads_engine_start_missing_component"), componentName)
+    end
+    return componentName
+end
+
 function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed, settled)
     local spec = self.spec_AdvancedDamageSystem
 
@@ -13443,6 +13460,18 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
             local filterName = g_i18n:getText(ADS_Consumables.getFieldFilterNameKey(missingFilter, self))
             g_currentMission:showBlinkingWarning(
                 string.format(g_i18n:getText("ads_engine_start_missing_filter"), filterName), duration)
+        end
+        return
+    end
+
+    local missingComponentWarning = M.getDismantledComponentWarning(self)
+    if missingComponentWarning ~= nil then
+        if g_client ~= nil and g_currentMission ~= nil and g_currentMission.controlledVehicle == self
+            and g_i18n ~= nil and (spec.nextMissingComponentWarning == nil or g_time >= spec.nextMissingComponentWarning) then
+            local duration = ADS_Config.SERVICE_POINTS ~= nil and ADS_Config.SERVICE_POINTS.FIELD_FILTER ~= nil
+                and ADS_Config.SERVICE_POINTS.FIELD_FILTER.START_WARNING_MS or 3500
+            spec.nextMissingComponentWarning = g_time + duration
+            g_currentMission:showBlinkingWarning(missingComponentWarning, duration)
         end
         return
     end
@@ -13885,11 +13914,25 @@ function ADS_VehiclePerformance.getCanMotorRun(self, superFunc)
         else
             return false
         end
+    elseif ADS_Components ~= nil and ADS_Components.hasDismantledComponent ~= nil
+        and ADS_Components.hasDismantledComponent(self) then
+        return false
     elseif self:isUnderService() then
         if AdvancedDamageSystem.getWarningMessagesEnabled() and self:getIsActiveForInput(true) then
             g_currentMission:showBlinkingWarning(g_i18n:getText(self:getCurrentStatus()) .. " " .. g_i18n:getText("ads_breakdown_at_progress_message", 100))
         end
         return false
+    end
+    return superFunc(self)
+end
+
+function ADS_VehiclePerformance.getMotorNotAllowedWarning(self, superFunc)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec ~= nil and not self:getIsADSExcluded() then
+        local warning = M.getDismantledComponentWarning(self)
+        if warning ~= nil then
+            return warning
+        end
     end
     return superFunc(self)
 end
@@ -14270,6 +14313,7 @@ end
 function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "setMotorState", setMotorStateWithExhaust)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanMotorRun", M.getCanMotorRun)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMotorNotAllowedWarning", M.getMotorNotAllowedWarning)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "startMotor", M.startMotor)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "setLightsTypesMask", M.setLightsTypesMask)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateVehiclePhysics", M.updateVehiclePhysics)

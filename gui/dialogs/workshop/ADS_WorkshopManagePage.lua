@@ -536,10 +536,11 @@ local STORAGE_SECTIONS = {
 local FLUID_NAME_KEYS = {
     motorOil = "ads_ws_consumable_motor_oil",
     transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
+    hydraulicOil = "ads_ws_consumable_hydraulic_oil",
     coolant = "ads_ws_consumable_coolant",
     grease = "ads_own_storage_grease"
 }
-local FLUID_ORDER = {motorOil = 1, transmissionHydraulicOil = 2, coolant = 3, grease = 4}
+local FLUID_ORDER = {motorOil = 1, transmissionHydraulicOil = 2, hydraulicOil = 3, coolant = 4, grease = 5}
 local TIER_ORDER = {USED = 1, LIZARD = 2, AFTERMARKET = 2, ORIGINAL = 3, OEM = 3, PREMIUM = 4}
 local GRADE_ORDER = {S = 1, M = 2, L = 3}
 

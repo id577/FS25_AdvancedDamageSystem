@@ -730,6 +730,14 @@ local function adsSetWorkAction(targetVehicle)
         return
     end
     local working = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isLocalWorking()
+    local miniGameActive = working and ADS_PlayerWorkshop.isMiniGameActive ~= nil
+        and ADS_PlayerWorkshop.isMiniGameActive()
+    if ADS_CanisterHandTool ~= nil and ADS_CanisterHandTool.setPutDownActionText ~= nil then
+        local putDownText = miniGameActive and g_i18n:getText("ads_self_repair_stop_work")
+            or (ADS_Canisters ~= nil and ADS_Canisters.getPutDownText ~= nil
+                and ADS_Canisters.getPutDownText(adsWorkHandTool) or nil)
+        ADS_CanisterHandTool.setPutDownActionText(adsWorkHandTool, putDownText)
+    end
     -- The wrench at an inspection point or zone (ADS_ServicePointHud): the click is the point's.
     local point, blockKey, pointLabel = nil, nil, nil
     if not working and ADS_ServicePointHud ~= nil then point, blockKey, pointLabel = ADS_ServicePointHud.getFocus() end
@@ -741,7 +749,21 @@ local function adsSetWorkAction(targetVehicle)
     end
     g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
     g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil)
-    if working then
+    if miniGameActive then
+        local autoFocused = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.isAutoDismantleFocused ~= nil
+            and ADS_ServicePointHud.isAutoDismantleFocused()
+        local view = ADS_PlayerWorkshop.getMiniGameView ~= nil and ADS_PlayerWorkshop.getMiniGameView() or nil
+        local hasBoltAim = view ~= nil and view.aimedIndex ~= nil and (view.penaltyMs or 0) <= 0
+        if autoFocused then
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_auto_dismantle"))
+            g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
+        elseif hasBoltAim then
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_action_unbolt"))
+            g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
+        else
+            g_inputBinding:setActionEventTextVisibility(adsWorkActionId, false)
+        end
+    elseif working then
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_self_repair_stop_work"))
     elseif targetVehicle ~= nil then
         local order = ADS_PlayerWorkshop.getRunningSelfServiceOrder(targetVehicle)
@@ -813,6 +835,18 @@ local function adsOnHandToolRegisterActionEvents(handTool)
                     ADS_ServicePointHud.startAction(player)
                 end
             elseif player ~= nil and player.inputComponent ~= nil then
+                if ADS_PlayerWorkshop.isMiniGameActive ~= nil and ADS_PlayerWorkshop.isMiniGameActive() then
+                    if inputValue > 0 and ADS_ServicePointHud ~= nil
+                        and ADS_ServicePointHud.isAutoDismantleFocused ~= nil
+                        and ADS_ServicePointHud.isAutoDismantleFocused() then
+                        ADS_ServicePointHud.clickAutoDismantle()
+                    elseif inputValue > 0 and adsCaseOwnsPrimary(player) then
+                        return
+                    else
+                        ADS_PlayerWorkshop.onMiniGameInput(inputValue > 0)
+                    end
+                    return
+                end
                 -- An aimed inspection point or zone takes the wrench click before the work session.
                 if inputValue > 0 and player:getHeldHandTool() == tool and ADS_ServicePointHud ~= nil
                     and ADS_ServicePointHud.getFocus() ~= nil
@@ -823,7 +857,7 @@ local function adsOnHandToolRegisterActionEvents(handTool)
                 end
             end
         end,
-        false,
+        not isPointTool,
         true,
         false,
         false,

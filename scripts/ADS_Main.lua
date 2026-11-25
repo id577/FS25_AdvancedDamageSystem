@@ -81,6 +81,7 @@ source(modDirectory .. "scripts/input/ADS_PlayerInput.lua")
 
 source(modDirectory .. "scripts/compat/ADS_Compat.lua")
 source(modDirectory .. "scripts/compat/ADS_Compat_EnhancedVehicle.lua")
+source(modDirectory .. "scripts/compat/ADS_Compat_VariableTirePressure.lua")
 source(modDirectory .. "scripts/compat/ADS_Compat_EasyDevControls.lua")
 
 -- ----------------------------------------------------------

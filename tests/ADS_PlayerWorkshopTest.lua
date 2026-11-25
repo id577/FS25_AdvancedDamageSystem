@@ -85,9 +85,9 @@ local ok, reason = W.checkProcedure(ctx, nil, {}, {category = CATEGORIES.COMPONE
 equal(ok, false, "workshop work refused in the field")
 equal(reason, "playerWorkshopRequired", "named as a workshop need")
 ok, reason = W.checkProcedure(ctx, nil,
-    {type = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT, targetId = "radiator"},
+    {type = ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT, targetId = "radiator"},
     {category = CATEGORIES.COMPONENT_REPLACEMENT, equipmentLevel = 1, parts = {componentId = "radiator", tier = "OEM", quantity = 1}})
-equal(reason, "playerPartRequired", "replacement needs its spare part")
+equal(reason, "playerPartRequired", "installation needs its spare part")
 equal(W.checkProcedure(ctx, nil, {}, {category = CATEGORIES.COMPONENT_REPAIR, equipmentLevel = 1}), true,
     "field repair allowed")
 equal(select(2, W.checkProcedure(ctx, nil, {targetId = "motorOil"}, {category = CATEGORIES.FLUID})),
@@ -183,7 +183,7 @@ local function part(component, tier, x, model)
             state = {componentId = component, tier = tier, vehicleModel = model or tractor.configFileName},
             reservation = {vehicleId = "", workOrderId = 0}}}
 end
-local component = {type = T.REPLACE_COMPONENT, targetId = "radiator", partType = types.OEM}
+local component = {type = T.INSTALL_COMPONENT, targetId = "radiator", partType = types.OEM}
 local filter = {type = T.REPLACE_CONSUMABLE, targetId = "fuelFilter", consumableQuality = "PREMIUM"}
 local oem = part("radiator", "OEM", 11.5)
 local premium = part("radiator", "PREMIUM")
@@ -223,10 +223,12 @@ P.getLocation = originalLocation
 g_currentMission.vehicleSystem.vehicles = {foreignBox, reserved, preview}
 equal(select(2, P.checkOrderParts(tractor, {component})), "playerPartRequired", "incompatible/reserved/preview parts never cover demand")
 g_currentMission.vehicleSystem.vehicles = {premium, filterBox}
+local componentInstalled = false
 ADS_Components = {
     getComponentDefinition = function() return {workshop = {requiredEquipmentLevel = {replacement = 1},
         priceRatio = 0.05, laborHours = {replacement = 1}, usedPartAllowed = false}} end,
-    getComponentState = function() return {} end
+    getComponentState = function() return {installed = componentInstalled} end,
+    isComponentInstalled = function() return componentInstalled end
 }
 tractor.getPrice = function() return 100000 end
 tractor.spec_AdvancedDamageSystem.maintainability = 1
@@ -239,6 +241,12 @@ component.partType = types.PREMIUM
 quote = ADS_Maintenance.quoteProcedure(tractor, component, PLAYER)
 equal(quote.allowed, true, "quote accepts matching physical tier")
 equal(quote.partPrice, 0, "box acquisition does not bill the component again")
+equal(select(2, ADS_Maintenance.quoteProcedure(tractor,
+    {type = T.REPLACE_COMPONENT, targetId = "radiator", partType = types.PREMIUM}, PLAYER)),
+    nil, "player quote object returned")
+equal(ADS_Maintenance.quoteProcedure(tractor,
+    {type = T.REPLACE_COMPONENT, targetId = "radiator", partType = types.PREMIUM}, PLAYER).reason,
+    "selfServiceUseDismantleInstall", "one-step replace rejected in self-service")
 
 -- Hand work with the impact wrench: the window's own order item rules at the vehicle.
 do
@@ -250,18 +258,23 @@ do
     ADS_Components.getComponentStressRatio = function() return nil end
     g_farmManager = {getFarmById = function() return {money = 1000000} end}
     local report = {items = {components = {}, breakdowns = {}}}
-    local replace = P.getHandWorkOption(tractor, "radiator", T.REPLACE_COMPONENT, report, P.scanParts(tractor))
-    equal(replace.allowed, true, "a nearby box allows the hand replacement")
-    equal(replace.descriptor.partType, types.PREMIUM, "the hand replacement takes the nearby box's quality")
-    equal(replace.realSeconds, replace.hours * P.getSecondsPerNormHour(), "hand work time in real seconds")
+    componentInstalled = false
+    local install = P.getHandWorkOption(tractor, "radiator", T.INSTALL_COMPONENT, report, P.scanParts(tractor))
+    equal(install.allowed, true, "a nearby box allows hand installation")
+    equal(install.descriptor.partType, types.PREMIUM, "hand installation takes the nearby box's quality")
+    equal(install.realSeconds, install.hours * P.getSecondsPerNormHour(), "hand work time in real seconds")
+    componentInstalled = true
+    local dismantle = P.getHandWorkOption(tractor, "radiator", T.DISMANTLE_COMPONENT, report, P.scanParts(tractor))
+    equal(dismantle.allowed, true, "installed component can be dismantled without a box")
     local repair = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, report, P.scanParts(tractor))
     equal(repair.allowed, false, "nothing confirmed to repair")
     equal(repair.reason, "ads_ws_detail_no_faults", "the window's no-fault reason")
+    componentInstalled = false
     g_currentMission.vehicleSystem.vehicles = {}
-    local missing = P.getHandWorkOption(tractor, "radiator", T.REPLACE_COMPONENT, report, P.scanParts(tractor))
-    equal(missing.allowed, false, "no box, no hand replacement")
+    local missing = P.getHandWorkOption(tractor, "radiator", T.INSTALL_COMPONENT, report, P.scanParts(tractor))
+    equal(missing.allowed, false, "no box, no hand installation")
     spec.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING}
-    local busy = P.getHandWorkOption(tractor, "radiator", T.REPLACE_COMPONENT, report, P.scanParts(tractor))
+    local busy = P.getHandWorkOption(tractor, "radiator", T.INSTALL_COMPONENT, report, P.scanParts(tractor))
     equal(busy.reason, "ads_ws_work_status_active", "one order at a time")
     g_currentMission.vehicleSystem.vehicles = {premium, filterBox}
     spec.workOrder, ADS_Maintenance.validateWorkOrderProcedure, g_farmManager = savedOrder, savedValidate, savedFarms
@@ -561,9 +574,11 @@ do
     end
     vehicle.getActiveBreakdowns = function() return {} end
     vehicle.replaceADSComponent = ADS_Components.replaceComponent
+    local own = W.getContext(AdvancedDamageSystem.WORKSHOP.OWN, vehicle)
+    ADS_OwnWorkshop = {needsPhysicalParts = function(context) return context == own end}
     local procedure = {type = T.REPLACE_COMPONENT, targetId = "radiator", partType = types.USED,
         duration = 3600000, remainingTime = 3600000}
-    local workOrder = {id = 9, workshopType = PLAYER, status = STATUS.RUNNING,
+    local workOrder = {id = 9, workshopType = AdvancedDamageSystem.WORKSHOP.OWN, status = STATUS.RUNNING,
         procedures = {procedure}, completedProcedures = {}}
     local first = part("radiator", "USED", 4)
     first.uniqueId, first.isServer = "conditionBox1", true
@@ -575,7 +590,7 @@ do
     local originalRandom = math.random
     local draws = 0
     math.random = function() draws = draws + 1; return 1 end
-    equal(handler.apply(vehicle, workOrder, procedure, ctx), true, "loaded older order installs boxed state")
+    equal(handler.apply(vehicle, workOrder, procedure, own), true, "loaded older order installs boxed state")
     equal(procedure.partBoxId, first.uniqueId, "loaded order binds its reserved box")
     equal(installed.resource, 0.83, "installation keeps saved box resource")
     equal(installed.stress, 0.298, "installation keeps saved box stress")
@@ -583,7 +598,7 @@ do
     equal(procedure.partType, types.USED, "order keeps the purchased tier for pricing and warranty")
     equal(draws, 1, "boxed installation does not reroll condition")
     equal(dirty, 1, "boxed installation synchronizes component state")
-    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, ctx, vehicle, workOrder, procedure)
+    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, own, vehicle, workOrder, procedure)
     equal(first.isDeleted, true, "installed box consumed on successful completion")
 
     local substitute = part("radiator", "USED", 4)
@@ -591,25 +606,29 @@ do
     substitute[SPEC_KEY].state.resource, substitute[SPEC_KEY].state.stress = 0.57, 0.412
     substitute.delete = first.delete
     g_currentMission.vehicleSystem.vehicles = {vehicle, first, substitute}
-    equal(P.canBeginProcedure(ctx, vehicle, workOrder, procedure), true, "substitute selected after loss")
+    equal(P.canBeginProcedure(own, vehicle, workOrder, procedure), true, "substitute selected after loss")
     equal(procedure.partBoxId, substitute.uniqueId, "procedure references substitute")
-    equal(handler.apply(vehicle, workOrder, procedure, ctx), true, "substitute installed")
+    equal(handler.apply(vehicle, workOrder, procedure, own), true, "substitute installed")
     equal(installed.resource, 0.57, "resource comes from substitute rather than original box")
     equal(installed.stress, 0.412, "stress comes from substitute rather than original box")
     equal(draws, 2, "substitution also rolls only a defect")
     equal(first[SPEC_KEY].state.resource, 0.83, "original box condition unchanged")
     equal(substitute[SPEC_KEY].state.resource, 0.57, "substitute condition unchanged")
 
-    -- The same physical-parts path serves staff without a storekeeper.
-    local own = W.getContext(AdvancedDamageSystem.WORKSHOP.OWN, vehicle)
-    ADS_OwnWorkshop = {needsPhysicalParts = function(context) return context == own end}
-    equal(handler.apply(vehicle, workOrder, procedure, own), true, "own staff uses physical condition")
-    equal(installed.resource, 0.57, "own staff retains box resource")
-    equal(draws, 3, "own staff does not reroll condition")
+    -- Player INSTALL_COMPONENT installs exact chosen box and updates dirty state.
+    local installProcedure = {type = T.INSTALL_COMPONENT, targetId = "radiator", partType = types.USED,
+        partBoxId = substitute.uniqueId, duration = 3600000, remainingTime = 3600000}
+    local installOrder = {id = 10, workshopType = PLAYER, status = STATUS.RUNNING,
+        procedures = {installProcedure}, completedProcedures = {}}
+    substitute[SPEC_KEY].reservation = {vehicleId = vehicle.uniqueId, workOrderId = installOrder.id}
+    local installHandler = ADS_Maintenance.getProcedureTypeHandler(T.INSTALL_COMPONENT)
+    equal(installHandler.apply(vehicle, installOrder, installProcedure, ctx), true, "player install uses physical condition")
+    equal(installed.resource, 0.57, "player install retains box resource")
+    equal(draws, 3, "player install does not reroll condition")
 
     local function rejected(message)
         local previousDraws, previousDirty = draws, dirty
-        equal(handler.apply(vehicle, workOrder, procedure, ctx), false, message)
+        equal(handler.apply(vehicle, workOrder, procedure, own), false, message)
         equal(draws, previousDraws, "rejection does not roll")
         equal(dirty, previousDirty, "rejection does not dirty component state")
         equal(installed.resource, 0.57, "rejection preserves installed state")
@@ -641,7 +660,7 @@ do
     equal(draws - previousDraws, 3, "dealer USED part rolls condition and defect")
     equal(installed.resource, 0.9, "dealer uses existing resource generator")
     equal(installed.stress, 0.5, "dealer uses existing stress generator")
-    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, ctx, vehicle, workOrder, procedure)
+    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, own, vehicle, workOrder, procedure)
     equal(substitute.isDeleted, true, "no deleted box rebound after completion")
     math.random = originalRandom
     ADS_OwnWorkshop = nil

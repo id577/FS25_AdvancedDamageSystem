@@ -334,6 +334,10 @@ local COMPONENT_STATUS_DESCRIPTIONS = {
     [COMPONENT_STATUS.DEFECT] = {
         key = "ads_ws_component_description_defect",
         fallback = "The complete inspection found a defective part. It wears out much faster; replacement is recommended and is free of charge at the dealer while the part is under warranty."
+    },
+    [COMPONENT_STATUS.DISMOUNTED] = {
+        key = "ads_ws_component_description_dismantled",
+        fallback = "The component is dismantled. Install a replacement part before starting the vehicle."
     }
 }
 
@@ -377,6 +381,10 @@ local function getWorkSourceLabel(procedureType)
         return getLocalizedText("ads_ws_work_component_repaired", "Repaired")
     elseif procedureType == procedureTypes.REPLACE_COMPONENT then
         return getLocalizedText("ads_ws_work_component_replaced", "Replaced")
+    elseif procedureType == procedureTypes.DISMANTLE_COMPONENT then
+        return getLocalizedText("ads_ws_work_component_dismantled", "Dismantled")
+    elseif procedureType == procedureTypes.INSTALL_COMPONENT then
+        return getLocalizedText("ads_ws_work_component_installed", "Installed")
     elseif procedureType == procedureTypes.QUICK_FIX_COMPONENT then
         return getLocalizedText("ads_ws_work_component_quick_fixed", "Quick fixed")
     elseif procedureType == procedureTypes.ADDITIONAL_WORK then
@@ -713,6 +721,25 @@ end
 --- window draws (displayValue, color; nil without data). The impact wrench
 --- zone inspection (ADS_ServicePointHud) reads the same view.
 function ADS_WorkshopDialog.getComponentStatusView(vehicle, report, componentId)
+    if vehicle ~= nil and ADS_Components ~= nil and ADS_Components.isComponentInstalled ~= nil
+        and ADS_Components.getComponentState ~= nil
+        and ADS_Components.getComponentState(vehicle, componentId) ~= nil
+        and not ADS_Components.isComponentInstalled(vehicle, componentId) then
+        local statusId = COMPONENT_STATUS.DISMOUNTED
+        local presentation, text = getComponentStatusPresentation(statusId)
+        return {
+            statusId = statusId,
+            trigger = nil,
+            presentation = presentation,
+            text = text,
+            color = presentation.color,
+            description = getComponentStatusDescription(statusId, nil),
+            metrics = {},
+            resource = nil,
+            stressRatio = nil,
+            exact = false
+        }
+    end
     local statusId, trigger, resource, stressRatio =
         ADS_Maintenance.getConfirmedComponentStatus(report, componentId)
     if statusId ~= COMPONENT_STATUS.FAULT and ADS_Warranty ~= nil
@@ -1794,6 +1821,14 @@ local function getProcedureStatusPresentation(procedureType)
             [procedureTypes.REPLACE_COMPONENT] = {
                 key = "ads_ws_progress_action_replace_component",
                 fallback = "component replacement"
+            },
+            [procedureTypes.DISMANTLE_COMPONENT] = {
+                key = "ads_ws_progress_action_dismantle_component",
+                fallback = "component dismantling"
+            },
+            [procedureTypes.INSTALL_COMPONENT] = {
+                key = "ads_ws_progress_action_install_component",
+                fallback = "component installation"
             },
             [procedureTypes.QUICK_FIX_COMPONENT] = {
                 key = "ads_ws_progress_action_quick_fix",
@@ -2994,8 +3029,10 @@ function ADS_WorkshopDialog:buildServiceData()
             and componentFaultRecord ~= nil
             and componentFaultRecord.freshness ~= nil
             and componentFaultRecord.freshness.stale == true
-        local badgePartType = liveState ~= nil and liveState.partType or nil
-        if badgePartType == nil and state ~= nil then
+        local isDismantled = ADS_Components.isComponentInstalled ~= nil
+            and not ADS_Components.isComponentInstalled(self.vehicle, definition.id)
+        local badgePartType = not isDismantled and (liveState ~= nil and liveState.partType or nil) or nil
+        if not isDismantled and badgePartType == nil and state ~= nil then
             badgePartType = state.partType
         end
         local warrantyBadge = nil

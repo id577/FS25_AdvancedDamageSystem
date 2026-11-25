@@ -2934,5 +2934,38 @@
         <text name="ads_drain_hose_toggle" text="Open / close drain hose"/>
         <text name="ads_drain_hose_return" text="Return drain hose"/>
         <text name="ads_drain_hose_take" text="Take drain hose"/>
+        <text name="ads_wrench_dismantle" text="Dismantle"/>
+        <text name="ads_wrench_install_part" text="Install part"/>
+        <text name="ads_wrench_part_new" text="New"/>
+        <text name="ads_wrench_part_used" text="Used"/>
+        <text name="ads_wrench_choose_part" text="%d parts available"/>
+        <text name="ads_engine_start_missing_component" text="Engine start blocked: %s is missing."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="component dismantling"/>
+        <text name="ads_ws_progress_action_install_component" text="component installation"/>
+        <text name="ads_ws_work_component_dismantled" text="Dismantled"/>
+        <text name="ads_ws_work_component_installed" text="Installed"/>
+        <text name="ads_ws_component_description_dismantled" text="The component is dismantled. Install a replacement part before starting the vehicle."/>
+        <text name="ads_ws_error_componentDismantled" text="This component is dismantled and must be replaced before repair."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="This component is already dismantled."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="This component is already installed. Dismantle it first."/>
+        <text name="ads_ws_error_selfServiceOnly" text="This operation is only available during self-service."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="In self-service, dismantle the component first and then install a replacement part."/>
+        <text name="ads_ws_error_engineRunning" text="Stop the engine first."/>
+        <text name="ads_minigame_action_unbolt" text="Unbolt"/>
+        <text name="ads_minigame_action_tighten" text="Tighten bolt"/>
+        <text name="ads_minigame_prompt_unbolt" text="Hold LMB to unbolt (or wait to finish passively)"/>
+        <text name="ads_minigame_prompt_seized" text="Seized bolt! Release LMB inside the green break-free zone"/>
+        <text name="ads_minigame_prompt_torque" text="Hold LMB and release inside the target torque zone"/>
+        <text name="ads_minigame_done_dismantle" text="All bolts removed — finishing dismantle"/>
+        <text name="ads_minigame_done_install" text="Torque check complete — finishing install"/>
+        <text name="ads_minigame_feedback_loose" text="Unbolted!"/>
+        <text name="ads_minigame_feedback_break_free" text="Broke free cleanly!"/>
+        <text name="ads_minigame_feedback_slip" text="Wrench slipped!"/>
+        <text name="ads_minigame_feedback_perfect" text="Perfect torque!"/>
+        <text name="ads_minigame_feedback_good" text="Good torque"/>
+        <text name="ads_minigame_feedback_overtorque" text="Over-torqued!"/>
+        <text name="ads_minigame_auto_dismantle" text="Auto-dismantle"/>
+        <text name="ads_minigame_feedback_dropped" text="Dropped the bolt!"/>
+        <text name="ads_minigame_penalty_dropped" text="Dropped bolt — retrieving (%.1f s)"/>
     </texts>
 </l10n>

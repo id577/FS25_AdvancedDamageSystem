@@ -165,17 +165,23 @@ print("ADS_PlayerRepairInput: holder pickup/return gesture regression passed")
 
 -- Native tool lifecycle: the wrench owns its work action, and putting it
 -- away removes that event before a battery/filter registers its own input.
+local wrenchEventCounts = {}
 wrench.getIsHeld = function(self) return player.currentHandTool == self end
 wrench.getIsActiveForInput = wrench.getIsHeld
 wrench.getCarryingPlayer = function() return player end
-wrench.addActionEvent = function(self, ...)
-    return g_inputBinding:registerActionEvent(...)
+wrench.addActionEvent = function(self, actionName, ...)
+    if self == wrench then
+        wrenchEventCounts[actionName] = (wrenchEventCounts[actionName] or 0) + 1
+    end
+    return g_inputBinding:registerActionEvent(actionName, ...)
 end
 player.currentHandTool = wrench
 HandTool.registerActionEvents(wrench)
 local workEventId = InputAction.ACTIVATE_HANDTOOL .. ":" .. tostring(wrench)
 equal(events[workEventId].target, wrench, "work action belongs to wrench")
 equal(actions[workEventId], false, "work action starts inactive")
+equal(wrenchEventCounts[InputAction.ACTIVATE_HANDTOOL], 1, "wrench registers one primary work event")
+equal(wrenchEventCounts[InputAction.ACTIVATE_HANDTOOL_SECONDARY], nil, "ADS_PlayerInput does not duplicate secondary handtool action on wrench")
 
 local requested
 ADS_PlayerWorkshop.getRunningSelfServiceOrder = function() return {status = "running"} end
@@ -231,6 +237,29 @@ player.currentHandTool = wrench
 HandTool.registerActionEvents(wrench)
 tick(250)
 equal(actions[workEventId], true, "wrench work action returns after carrying parts")
+do
+    local released = false
+    local origIsMiniGameActive = ADS_PlayerWorkshop.isMiniGameActive
+    local origRequestRelease = ADS_Canisters.requestRelease
+    local origRequestPourStop = ADS_Canisters.requestPourStop
+    ADS_Canisters.requestRelease = function() released = true end
+    ADS_Canisters.requestPourStop = function() end
+    wrench["spec_ADS_TEST.adsCanisterHandTool"] = {isToolProxy = true}
+    adsCanisterHandTool.onRegisterActionEvents(wrench)
+    equal(wrenchEventCounts[InputAction.ACTIVATE_HANDTOOL_SECONDARY], 1,
+        "secondary action on wrench is registered once by ADS_CanisterHandTool")
+    requested = nil
+    ADS_PlayerWorkshop.isMiniGameActive = function() return true end
+    ADS_PlayerWorkshop.localSession = {vehicle = vehicle}
+    adsCanisterHandTool.onPutDownAction(wrench, InputAction.ACTIVATE_HANDTOOL_SECONDARY, 1)
+    equal(requested ~= nil and requested[1] == vehicle and requested[2] == false, true,
+        "RMB stops dismantle mini-game instead of putting wrench down")
+    equal(released, false, "RMB does not release wrench while dismantle mini-game stops")
+    ADS_PlayerWorkshop.isMiniGameActive = origIsMiniGameActive
+    ADS_PlayerWorkshop.localSession = nil
+    ADS_Canisters.requestRelease = origRequestRelease
+    ADS_Canisters.requestPourStop = origRequestPourStop
+end
 print("ADS_PlayerRepairInput: wrench and held-part primary actions passed")
 
 -- Loaded battery/filter pallets must offer extraction on R and sale on G

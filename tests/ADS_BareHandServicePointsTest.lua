@@ -898,6 +898,41 @@ do
     updateWrench()
     assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_drive",
         "leaving the wheel allows the adjacent zone to take focus")
+
+    ADS_PlayerWorkshop.getRunningSelfServiceOrder = function() end
+    ADS_ServicePointHud.clear()
+    local motorStarted = true
+    vehicle.getIsMotorStarted = function() return motorStarted end
+    aimX, aimY = 0.5, 0.5
+    project = function() return aimX, aimY end
+    updateWrench()
+    local repairAngle = 3 * 2 * math.pi / 5
+    aimX = 0.5 + math.sin(repairAngle) * 0.092 / g_screenAspectRatio
+    aimY = 0.5 - math.cos(repairAngle) * 0.092
+    updateWrench()
+    local _, repairBlock, repairLabel = ADS_ServicePointHud.getFocus()
+    assert(repairLabel == "ads_ws_detail_repair", "the wrench repair sector is selected")
+    assert(repairBlock == "ads_part_install_engine_running", "the repair sector requires the engine to be stopped")
+
+    motorStarted = false
+    updateWrench()
+    assert(select(2, ADS_ServicePointHud.getFocus()) == nil, "stopping the engine unlocks the repair sector")
+    motorStarted = true
+    ADS_ServicePointHud.startAction(player)
+    updateWrench()
+    assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_ws_detail_repair",
+        "starting the engine between HUD updates still prevents entering repair mode")
+
+    motorStarted = false
+    ADS_ServicePointHud.startAction(player)
+    project = function(x, _, z)
+        if x == 0.75 and z > 0 then return 0.5, 0.5 end
+        return 0.8, 0.8
+    end
+    updateWrench()
+    assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_engine",
+        "repair zones are available after stopping the engine")
+    vehicle.getIsMotorStarted = nil
 end
 
 -- The held drain hose keeps its own pickup marker as a return target, even

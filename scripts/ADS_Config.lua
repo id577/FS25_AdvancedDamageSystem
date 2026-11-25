@@ -3580,6 +3580,24 @@ ADS_Config = {
             PARTS_RADIUS_FIELD = 10,
             PARTS_RADIUS_WORKSHOP = 30,
             PARTS_SCAN_INTERVAL = 1000,
+            DISMANTLE_TIME_SHARE = 0.45,
+            INSTALL_TIME_SHARE = 0.55,
+            DISMANTLED_DROP_BACK_METERS = 0.85,
+            DISMANTLED_DROP_SIDE_METERS = 0.55,
+            DISMANTLED_DROP_HEIGHT_METERS = 0.15,
+            -- Optional in-world bolts mini-game for manual component dismantling
+            -- (auto-dismantle pill lets work finish passively on the timer).
+            MINIGAME = {
+                ENABLED = true,
+                MIN_BOLTS = 3,
+                MAX_BOLTS = 6,
+                MIN_HIT_INTERVAL_MS = 200,
+                UNBOLT_FILL_MS = 1650,
+                UNBOLT_DECAY_MS = 280,
+                GREEN_ZONE_MIN = 0.65,
+                GREEN_ZONE_MAX = 0.85,
+                DROP_PENALTY_MS = 5000
+            },
             -- Inspection by zones with the impact wrench (ADS_Maintenance,
             -- FIELD ZONE INSPECTION). A component belongs to the zone of its
             -- assembly; a zone's components list moves single components

@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="호스 열기 / 닫기"/>
         <text name="ads_drain_hose_return" text="호스 돌려놓기"/>
         <text name="ads_drain_hose_take" text="호스 잡기"/>
+        <text name="ads_wrench_dismantle" text="분해"/>
+        <text name="ads_wrench_install_part" text="부품 장착"/>
+        <text name="ads_wrench_part_new" text="신품"/>
+        <text name="ads_wrench_part_used" text="중고"/>
+        <text name="ads_wrench_choose_part" text="사용 가능한 부품: %d개"/>
+        <text name="ads_engine_start_missing_component" text="엔진 시동이 차단됨: %s 없음."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="부품 분해"/>
+        <text name="ads_ws_progress_action_install_component" text="부품 장착"/>
+        <text name="ads_ws_work_component_dismantled" text="분해됨"/>
+        <text name="ads_ws_work_component_installed" text="장착됨"/>
+        <text name="ads_ws_component_description_dismantled" text="부품이 분해되었습니다. 차량을 시동하기 전에 교체 부품을 장착하세요."/>
+        <text name="ads_ws_error_componentDismantled" text="이 부품은 분해되어 수리할 수 없습니다."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="이 부품은 이미 분해되었습니다."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="이 부품은 이미 장착되어 있습니다. 먼저 분해하세요."/>
+        <text name="ads_ws_error_selfServiceOnly" text="이 작업은 자가 정비 시에만 사용할 수 있습니다."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="자가 정비에서는 먼저 부품을 분해한 다음 교체 부품을 장착하세요."/>
+        <text name="ads_ws_error_engineRunning" text="먼저 엔진을 끄세요."/>
+        <text name="ads_minigame_action_unbolt" text="볼트 풀기"/>
+        <text name="ads_minigame_action_tighten" text="볼트 조이기"/>
+        <text name="ads_minigame_prompt_unbolt" text="LMB를 눌러 볼트 풀기 (또는 대기)"/>
+        <text name="ads_minigame_prompt_seized" text="고착된 볼트! 녹색 구간에서 LMB를 떼세요"/>
+        <text name="ads_minigame_prompt_torque" text="LMB를 눌렀다가 목표 토크 구간에서 떼세요"/>
+        <text name="ads_minigame_done_dismantle" text="모든 볼트 분리됨 — 분해 완료 중"/>
+        <text name="ads_minigame_done_install" text="토크 확인 완료 — 장착 완료 중"/>
+        <text name="ads_minigame_feedback_loose" text="풀림!"/>
+        <text name="ads_minigame_feedback_break_free" text="깔끔하게 풀림!"/>
+        <text name="ads_minigame_feedback_slip" text="렌치가 미끄러짐!"/>
+        <text name="ads_minigame_feedback_perfect" text="완벽한 토크!"/>
+        <text name="ads_minigame_feedback_good" text="적정 토크"/>
+        <text name="ads_minigame_feedback_overtorque" text="과토크!"/>
+        <text name="ads_minigame_auto_dismantle" text="자동 분해"/>
+        <text name="ads_minigame_feedback_dropped" text="볼트를 떨어뜨렸습니다!"/>
+        <text name="ads_minigame_penalty_dropped" text="볼트 낙하 — 줍는 중 (%.1f s)"/>
     </texts>
 </l10n>
 

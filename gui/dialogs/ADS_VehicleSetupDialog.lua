@@ -56,6 +56,8 @@ local GAME_SOURCES = {
 
 local UNIT_KEYS = {["l/min"] = "ads_vs_unit_lpm", bar = "ads_vs_unit_bar", rpm = "ads_vs_unit_rpm",
     kg = "ads_vs_unit_kg", l = "ads_vs_unit_l"}
+local FIELD_NAME_COLOR = {0.8513, 0.8513, 0.8513, 1}
+local FIELD_NAME_DISABLED_COLOR = {0.42, 0.42, 0.42, 1}
 
 -- ==========================================================
 --                         HELPERS
@@ -119,7 +121,7 @@ local function sortedUnique(field, values)
     return result
 end
 
--- Values the option offers; always contains the default and the shown value.
+-- Values the option offers; always contains the shown value and valid defaults.
 local function getChoices(field, defaultValue, shownValue)
     if field.kind == "boolean" then return {false, true} end
     if field.kind == "enum" then
@@ -132,13 +134,23 @@ local function getChoices(field, defaultValue, shownValue)
     if count <= FULL_LIST_MAX then
         for index = 0, count - 1 do values[#values + 1] = roundToStep(field.minimum + index * step, step) end
     else
-        local base = tonumber(defaultValue) or tonumber(shownValue) or field.minimum
+        -- Prefer an in-range positive base so a 0 default (e.g. separate
+        -- hydraulic tank before switching circuits) never collapses the ladder.
+        local base = tonumber(shownValue)
+        if base == nil or base < field.minimum or base > field.maximum then
+            base = tonumber(defaultValue)
+        end
+        if base == nil or base < field.minimum or base > field.maximum then
+            base = math.sqrt(math.max(field.minimum, step) * field.maximum)
+        end
         for index = -LADDER_STEPS, LADDER_STEPS do
             local value = roundToStep(base * LADDER_FACTOR ^ index, step)
             if value >= field.minimum and value <= field.maximum then values[#values + 1] = value end
         end
     end
-    if type(defaultValue) == "number" then values[#values + 1] = defaultValue end
+    if type(defaultValue) == "number" and defaultValue >= field.minimum and defaultValue <= field.maximum then
+        values[#values + 1] = defaultValue
+    end
     if type(shownValue) == "number" then values[#values + 1] = shownValue end
     return sortedUnique(field, values)
 end
@@ -280,7 +292,7 @@ local function getShown(self, state)
         return draftValue, "pending"
     end
     if self.stored[state.path] ~= nil then return state.defaultValue, "pending" end
-    return state.defaultValue, getSourceKind(state.defaultSource)
+    return state.value, getSourceKind(state.source)
 end
 
 local function findState(self, path)
@@ -291,13 +303,50 @@ local function findState(self, path)
 end
 
 local HYDRAULICS_SWITCH = "capabilities.hydraulicsEnabled"
+local SHARED_CIRCUIT_SWITCH = "hydraulics.sharedTransmissionCircuit"
+local POWER_STEERING_SWITCH = "hydraulics.powerSteering"
+local FUEL_TYPE_FIELD = "engine.fuelType"
+local SEPARATE_HYDRAULIC_OIL = "fluidCapacities.hydraulicOilLiters"
+local ELECTRIC_LOCKED_FIELDS = {
+    ["fluidCapacities.motorOilLiters"] = true,
+    ["fluidCapacities.coolantLiters"] = true
+}
+local POWER_STEERING_FIELDS = {
+    ["hydraulics.separateSteeringPump"] = true,
+    ["hydraulics.steeringFlowLpm"] = true
+}
 
--- With the hydraulics switched off (shown value) the other rows of its tab stay
--- visible but cannot be changed.
+local function getShownByPath(self, path)
+    local target = findState(self, path)
+    if target == nil then return nil end
+    return (getShown(self, target))
+end
+
+-- Fields that do not apply under the current shown settings or machine
+-- construction stay visible in grey and cannot be edited.
 local function isFieldLocked(self, state)
-    if state.tab ~= "hydraulics" or state.path == HYDRAULICS_SWITCH then return false end
-    local switch = findState(self, HYDRAULICS_SWITCH)
-    return switch ~= nil and getShown(self, switch) ~= true
+    local path = state.path
+    if state.tab == "hydraulics" and path ~= HYDRAULICS_SWITCH then
+        local enabled = getShownByPath(self, HYDRAULICS_SWITCH)
+        if enabled ~= nil and enabled ~= true then return true end
+    end
+    if path == SEPARATE_HYDRAULIC_OIL then
+        local enabled = getShownByPath(self, HYDRAULICS_SWITCH)
+        if enabled ~= nil and enabled ~= true then return true end
+        local shared = getShownByPath(self, SHARED_CIRCUIT_SWITCH)
+        if shared ~= false then return true end
+    end
+    if POWER_STEERING_FIELDS[path] then
+        local powerSteering = getShownByPath(self, POWER_STEERING_SWITCH)
+        if powerSteering ~= nil and powerSteering ~= true then return true end
+    end
+    if ELECTRIC_LOCKED_FIELDS[path] and getShownByPath(self, FUEL_TYPE_FIELD) == "electric" then
+        return true
+    end
+    local value, kind = getShown(self, state)
+    if kind == "constraint" then return true end
+    if value == nil and self.draft[path] == nil then return true end
+    return false
 end
 
 function M:reloadFields()
@@ -376,31 +425,41 @@ function M:populateCellForItemInSection(list, section, index, cell)
     local field = state.field
     local value, kind = getShown(self, state)
 
+    local locked = isFieldLocked(self, state)
+
     local name = cell:getAttribute("fieldName")
     if name ~= nil then
         local key = field.componentId ~= nil and field.name or "ads_vs_field_" .. state.path:gsub("%.", "_")
         name:setText(getText(key, state.path))
+        if name.setTextColor ~= nil then
+            local color = locked and FIELD_NAME_DISABLED_COLOR or FIELD_NAME_COLOR
+            name:setTextColor(color[1], color[2], color[3], color[4])
+        end
     end
     local defaultText = cell:getAttribute("fieldDefault")
     if defaultText ~= nil then defaultText:setText(formatValue(field, state.defaultValue)) end
 
     local option = cell:getAttribute("fieldValue")
     if option ~= nil then
-        local choices = getChoices(field, state.defaultValue, value)
+        local choices = locked and {} or getChoices(field, state.defaultValue, value)
         -- Components can only be removed: a present part offers yes/no, an
         -- absent default part is not offered at all (see getFieldStates).
         local texts = {}
-        for choiceIndex, choice in ipairs(choices) do texts[choiceIndex] = formatValue(field, choice) end
+        if locked then
+            texts[1] = formatValue(field, value)
+        else
+            for choiceIndex, choice in ipairs(choices) do texts[choiceIndex] = formatValue(field, choice) end
+        end
         option.adsPath, option.adsChoices = state.path, choices
         option:setTexts(texts)
-        option:setState(findChoice(field, choices, value))
-        option:setDisabled(isFieldLocked(self, state))
+        option:setState(locked and 1 or findChoice(field, choices, value))
+        option:setDisabled(locked or #choices <= 1)
     end
 
     local reset = cell:getAttribute("fieldReset")
     if reset ~= nil then
         reset.adsPath = state.path
-        reset:setVisible(self.draft[state.path] ~= nil and not isFieldLocked(self, state))
+        reset:setVisible(self.draft[state.path] ~= nil and not locked)
         local icon = cell:getAttribute("fieldResetIcon")
         if icon ~= nil and cell.adsVsResetIcon ~= true then
             icon:setImageFilename(modDirectory .. RESET_ICON)
@@ -420,8 +479,9 @@ function M:onClickValue(choiceIndex, option)
     local choices = option ~= nil and option.adsChoices or nil
     if state == nil or choices == nil or choices[choiceIndex] == nil or isFieldLocked(self, state) then return end
     local value = choices[choiceIndex]
-    -- The default needs no player value: the model keeps following its data.
-    if sameValue(state.field, value, state.defaultValue) then
+    -- The baseline needs no player value: the model keeps following its data.
+    local baseline = self.stored[path] == nil and state.value or state.defaultValue
+    if sameValue(state.field, value, baseline) then
         self.draft[path] = nil
     else
         self.draft[path] = value

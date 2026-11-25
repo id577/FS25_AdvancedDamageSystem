@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="Avaa / sulje letku"/>
         <text name="ads_drain_hose_return" text="Palauta letku"/>
         <text name="ads_drain_hose_take" text="Ota letku"/>
+        <text name="ads_wrench_dismantle" text="Irrota"/>
+        <text name="ads_wrench_install_part" text="Asenna osa"/>
+        <text name="ads_wrench_part_new" text="Uusi"/>
+        <text name="ads_wrench_part_used" text="Käytetty"/>
+        <text name="ads_wrench_choose_part" text="%d osaa saatavilla"/>
+        <text name="ads_engine_start_missing_component" text="Moottorin käynnistys estetty: %s puuttuu."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="komponentin irrotus"/>
+        <text name="ads_ws_progress_action_install_component" text="komponentin asennus"/>
+        <text name="ads_ws_work_component_dismantled" text="Irrotettu"/>
+        <text name="ads_ws_work_component_installed" text="Asennettu"/>
+        <text name="ads_ws_component_description_dismantled" text="Komponentti on irrotettu. Asenna varaosa ennen ajoneuvon käynnistämistä."/>
+        <text name="ads_ws_error_componentDismantled" text="Tämä komponentti on irrotettu eikä sitä voi korjata."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Tämä komponentti on jo irrotettu."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Tämä komponentti on jo asennettu. Irrota se ensin."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Tämä toiminto on käytettävissä vain omatoimisessa huollossa."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="Omatoimisessa huollossa irrota komponentti ensin ja asenna sitten varaosa."/>
+        <text name="ads_ws_error_engineRunning" text="Sammuta moottori ensin."/>
+        <text name="ads_minigame_action_unbolt" text="Avaa pultti"/>
+        <text name="ads_minigame_action_tighten" text="Kiristä pultti"/>
+        <text name="ads_minigame_prompt_unbolt" text="Pidä LMB pohjassa avataksesi (tai odota)"/>
+        <text name="ads_minigame_prompt_seized" text="Juuttunut pultti! Vapauta vihreällä alueella"/>
+        <text name="ads_minigame_prompt_torque" text="Pidä LMB pohjassa ja vapauta momenttialueella"/>
+        <text name="ads_minigame_done_dismantle" text="Kaikki pultit auki — viimeistellään"/>
+        <text name="ads_minigame_done_install" text="Kiristys valmis — viimeistellään asennus"/>
+        <text name="ads_minigame_feedback_loose" text="Avattu!"/>
+        <text name="ads_minigame_feedback_break_free" text="Irtosi puhtaasti!"/>
+        <text name="ads_minigame_feedback_slip" text="Avain luiskahti!"/>
+        <text name="ads_minigame_feedback_perfect" text="Täydellinen momentti!"/>
+        <text name="ads_minigame_feedback_good" text="Hyvä kiristys"/>
+        <text name="ads_minigame_feedback_overtorque" text="Ylikiristetty!"/>
+        <text name="ads_minigame_auto_dismantle" text="Automaattipurku"/>
+        <text name="ads_minigame_feedback_dropped" text="Pultti putosi!"/>
+        <text name="ads_minigame_penalty_dropped" text="Pultti putosi — tauko (%.1f s)"/>
     </texts>
 </l10n>
 

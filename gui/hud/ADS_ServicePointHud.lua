@@ -554,13 +554,22 @@ wrench.options = {
 wrench.TIER_ICONS = {
     AFTERMARKET = WHEEL_ICON_DIRECTORY .. "partQualityAftermarket.dds",
     OEM = WHEEL_ICON_DIRECTORY .. "partQualityOEM.dds",
-    PREMIUM = WHEEL_ICON_DIRECTORY .. "partQualityPremium.dds"
+    PREMIUM = WHEEL_ICON_DIRECTORY .. "partQualityPremium.dds",
+    USED = wrench.PARTS_ICON
 }
+wrench.BADGE_NEW_COLOR = {0.18, 0.48, 0.22, 1}
+wrench.BADGE_USED_COLOR = {0.70, 0.42, 0.08, 1}
 wrench.REPAIR_BACK = {label = BACK_LABEL, icon = BACK_ICON, back = true}
 wrench.REPAIR_OPTIONS = {
     {label = "ads_ws_detail_repair", icon = "images/icons/workshop/workshop_repair.dds", type = "REPAIR_COMPONENT"},
-    {label = "ads_ws_detail_replace", icon = "images/icons/workshop/workshop_part_replacement.dds",
-        type = "REPLACE_COMPONENT"},
+    {label = "ads_wrench_dismantle", icon = WHEEL_ICON_DIRECTORY .. "removeComponent.dds",
+        type = "DISMANTLE_COMPONENT"},
+    {label = "ads_wrench_buy_component", icon = WHEEL_ICON_DIRECTORY .. "buyPart.dds", buy = true},
+    wrench.REPAIR_BACK
+}
+wrench.DISMANTLED_OPTIONS = {
+    {label = "ads_wrench_install_part", icon = WHEEL_ICON_DIRECTORY .. "installComponent.dds",
+        type = "INSTALL_COMPONENT", install = true},
     {label = "ads_wrench_buy_component", icon = WHEEL_ICON_DIRECTORY .. "buyPart.dds", buy = true},
     wrench.REPAIR_BACK
 }
@@ -795,6 +804,12 @@ local function getPointOffset(target, key)
     return marker, reach
 end
 
+function wrench.getRepairModeBlock(target)
+    if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
+        return "ads_part_install_engine_running"
+    end
+end
+
 local function getPointBlockKey(target, player, key)
     if M.heldDrainHose ~= nil then return ADS_DrainHose.getReturnBlockKey(M.heldDrainHose, player) end
     if M.drainHoseMode and key ~= "inspection" then
@@ -823,6 +838,7 @@ local function getPointBlockKey(target, player, key)
         local option = key == "inspection" and getInspectionOptions()[inspectionWheel.choice] or nil
         if option ~= nil and option.action == "takeAirGun" then return airGun.getTakeBlockKey(target, player) end
         if option ~= nil and option.action == "zoneDepth" then return wrench.getDepthBlock(target, option.level) end
+        if option ~= nil and option.action == "zoneRepair" then return wrench.getRepairModeBlock(target) end
         -- Opening a container or service dialog does not perform an inspection.
         if option ~= nil and option.action ~= nil then return end
         if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
@@ -1012,6 +1028,7 @@ function M.clear(clearPickup)
     clearFluidInspections()
     wrench.tool, wrench.level, wrench.repair, wrench.component = nil, nil, nil, nil
     wrench.pendingRepair, wrench.wasActiveRepair, wrench.flashVehicle = nil, nil, nil
+    wrench.autoDismantlePill = nil
     wrench.cartFeedback = nil
     wrench.updateWork()
     inspectionWheel.expanded, inspectionWheel.progress, inspectionWheel.choice = false, 0, nil
@@ -1171,7 +1188,7 @@ function wrench.refresh(target)
     for _, key in ipairs(wrench.keys) do
         local point = points[key]
         if point.zone then
-            local known, worstRank, worstColor, pending = 0, 0, nil, false
+            local known, doneCount, worstRank, worstColor, pending, allStale = 0, 0, 0, nil, false, true
             local components = point.components or {}
             for i, definition in ipairs(components) do
                 local section = point.sections[i] or {}
@@ -1181,11 +1198,15 @@ function wrench.refresh(target)
                 local level = covering ~= nil and (tonumber(covering.level) or 0) or 0
                 section.componentId, section.name = definition.id, definition.name
                 section.icon = COMPONENT_ICON_DIRECTORY .. definition.id .. ".dds"
-                -- A fault the vehicle shows is known without a scan.
-                section.known = level > 0 or view.statusId == "fault"
-                section.stale = covering ~= nil and covering.freshness ~= nil and covering.freshness.stale == true
+                local installed = ADS_Components == nil or ADS_Components.isComponentInstalled == nil
+                    or ADS_Components.isComponentInstalled(target, definition.id)
+                section.installed = installed
+                -- A fault the vehicle shows or a dismantled empty slot is known without a scan.
+                section.known = not installed or level > 0 or view.statusId == "fault"
+                section.stale = installed and covering ~= nil and covering.freshness ~= nil
+                    and covering.freshness.stale == true
                 local rank = wrench.SEVERITY[view.statusId] or 0
-                local red = rank >= wrench.SEVERITY.fault
+                local red = not installed or rank >= wrench.SEVERITY.fault
                 local color = red and wrench.CRITICAL_COLOR
                     or rank >= wrench.SEVERITY.attention and wrench.RECOMMENDED_COLOR or view.color
                 section.text, section.color = view.text, color
@@ -1200,7 +1221,8 @@ function wrench.refresh(target)
                     end
                 end
                 section.level, section.red = level, red
-                local liveState = section.known and ADS_Components ~= nil and ADS_Components.getComponentState ~= nil
+                local liveState = installed and section.known and ADS_Components ~= nil
+                    and ADS_Components.getComponentState ~= nil
                     and ADS_Components.getComponentState(target, definition.id) or nil
                 local tierBadge = liveState ~= nil and liveState.partType ~= nil
                     and ADS_Utils ~= nil and ADS_Utils.getTierBadge ~= nil
@@ -1212,14 +1234,21 @@ function wrench.refresh(target)
                 else
                     section.done = wrench.level ~= nil and level >= wrench.level and not section.stale
                 end
-                if not section.done then pending = true end
+                if section.done then
+                    doneCount = doneCount + 1
+                else
+                    pending = true
+                end
                 if section.known then
                     known = known + 1
+                    if not section.stale then allStale = false end
                     if rank > worstRank then worstRank, worstColor = rank, color end
                 end
             end
             for i = #point.sections, #components + 1, -1 do point.sections[i] = nil end
-            point.knownCount, point.pending, point.conditionColor = known, pending, worstColor
+            point.knownCount, point.doneCount, point.pending = known, doneCount, pending
+            point.allStale = known > 0 and allStale
+            point.conditionColor = worstColor
         end
     end
     wrench.playReveal(target)
@@ -1269,7 +1298,10 @@ function wrench.getActiveRepair(point)
     local procedure = order ~= nil and order.procedures ~= nil and order.procedures[1] or nil
     if procedure ~= nil then
         local types = ADS_Maintenance.PROCEDURE_TYPES
-        if procedure.type == types.REPAIR_COMPONENT or procedure.type == types.REPLACE_COMPONENT then
+        if procedure.type == types.REPAIR_COMPONENT
+            or procedure.type == types.REPLACE_COMPONENT
+            or procedure.type == types.DISMANTLE_COMPONENT
+            or procedure.type == types.INSTALL_COMPONENT then
             for _, section in ipairs(point.sections or {}) do
                 if section.componentId == procedure.targetId then
                     local duration = math.max(tonumber(procedure.duration) or 0, 1)
@@ -1337,6 +1369,85 @@ function wrench.updateSections(allowFocus)
     end
 end
 
+function wrench.getMenuOptions(menu)
+    if menu.buying then return menu.purchaseOptions end
+    if menu.installing then return menu.installOptions end
+    if menu.section ~= nil and menu.section.installed == false then
+        return wrench.DISMANTLED_OPTIONS
+    end
+    return wrench.REPAIR_OPTIONS
+end
+
+wrench.PART_CONDITION_COLORS = {
+    EXCELLENT = {0.455, 0.565, 0.115, 1},
+    GOOD = {0.620, 0.640, 0.145, 1},
+    NORMAL = {0.847, 0.725, 0.178, 1},
+    BAD = {0.820, 0.460, 0.140, 1},
+    TERRIBLE = {0.758, 0.225, 0.197, 1}
+}
+
+function wrench.getPartConditionColor(resource)
+    local damage = 1.0 - math.clamp(tonumber(resource) or 1, 0, 1)
+    if damage > 0.8 then return wrench.PART_CONDITION_COLORS.TERRIBLE end
+    if damage > 0.6 then return wrench.PART_CONDITION_COLORS.BAD end
+    if damage > 0.4 then return wrench.PART_CONDITION_COLORS.NORMAL end
+    if damage > 0.2 then return wrench.PART_CONDITION_COLORS.GOOD end
+    return wrench.PART_CONDITION_COLORS.EXCELLENT
+end
+
+function wrench.buildInstallOptions(candidates, installState, sectionIcon)
+    local options = {}
+    local limit = math.min(#(candidates or {}), 15)
+    for i = 1, limit do
+        local candidate = candidates[i]
+        local tierKey = "ads_spec_part_types_" .. string.lower(tostring(candidate.tier or "OEM"))
+        local tierText = g_i18n:getText(tierKey)
+        if tierText == nil or tierText == "" or tierText == tierKey then
+            tierText = tostring(candidate.tier or "OEM")
+        end
+        local resource = math.clamp(tonumber(candidate.resource) or 1, 0, 1)
+        local conditionText = ADS_Utils ~= nil and ADS_Utils.formatCondition ~= nil
+            and ADS_Utils.formatCondition(resource, false)
+            or g_i18n:getText("ads_spec_state_unknown")
+        local conditionColor = wrench.getPartConditionColor(resource)
+        local unitShort = g_i18n:getText("unit_mShort")
+        if unitShort == nil or unitShort == "" or unitShort == "unit_mShort" then unitShort = "m" end
+        local distText = string.format("%.1f %s", tonumber(candidate.distance) or 0, unitShort)
+        local newText = g_i18n:getText("ads_wrench_part_new")
+        local usedText = g_i18n:getText("ads_wrench_part_used")
+        local stateBadge = {
+            text = candidate.isUsed and usedText or newText,
+            color = candidate.isUsed and wrench.BADGE_USED_COLOR or wrench.BADGE_NEW_COLOR
+        }
+        local tierBadge = ADS_Utils ~= nil and ADS_Utils.getTierBadge ~= nil
+            and ADS_Utils.getTierBadge("component", candidate.tier) or nil
+        local badges = {}
+        if tierBadge ~= nil then badges[#badges + 1] = tierBadge end
+        badges[#badges + 1] = stateBadge
+        options[#options + 1] = {
+            installOption = true,
+            boxId = candidate.boxId,
+            tier = candidate.tier,
+            partType = AdvancedDamageSystem.PART_TYPES ~= nil
+                and AdvancedDamageSystem.PART_TYPES[candidate.tier] or nil,
+            isUsed = candidate.isUsed,
+            resource = resource,
+            stress = candidate.stress,
+            distance = candidate.distance,
+            distanceText = distText,
+            sectorText = candidate.isUsed and conditionText or newText,
+            text = tierText,
+            icon = sectionIcon or wrench.PARTS_ICON,
+            color = conditionColor,
+            badges = badges,
+            realSeconds = installState ~= nil and installState.realSeconds or 0,
+            conditionText = conditionText
+        }
+    end
+    options[#options + 1] = wrench.REPAIR_BACK
+    return options
+end
+
 -- The component wheel keeps focus while the aim stays on the ring. The jobs are
 -- checked when the wheel opens and then on REPAIR_CHECK_MS.
 function wrench.updateRepairMenu()
@@ -1354,16 +1465,37 @@ function wrench.updateRepairMenu()
         return false
     end
     focus, wrench.zonePoint = point, point
-    local options = menu.buying and menu.purchaseOptions or wrench.REPAIR_OPTIONS
+    if menu.installing and menu.section.installed ~= false then
+        menu.installing, menu.installOptions, menu.choice = nil, nil, nil
+    end
+    local options = wrench.getMenuOptions(menu)
     menu.choice = getWheelChoice(dx, dy, radius, CASE_WHEEL_DIAMETER, #options)
     if not menu.buying and g_time >= menu.nextCheck then
         menu.nextCheck = g_time + wrench.REPAIR_CHECK_MS
         local ctx = ADS_Workshop.getContext(AdvancedDamageSystem.WORKSHOP.PLAYER, vehicle)
         local inventory = ADS_PlayerWorkshop.scanParts(vehicle, ctx)
-        for i, option in ipairs(wrench.REPAIR_OPTIONS) do
+        local rootOptions = menu.section.installed == false and wrench.DISMANTLED_OPTIONS or wrench.REPAIR_OPTIONS
+        menu.states = {}
+        for i, option in ipairs(rootOptions) do
             if option.type ~= nil then
-                menu.states[i] = ADS_PlayerWorkshop.getHandWorkOption(vehicle, menu.section.componentId,
+                local st = ADS_PlayerWorkshop.getHandWorkOption(vehicle, menu.section.componentId,
                     ADS_Maintenance.PROCEDURE_TYPES[option.type], wrench.report, inventory)
+                if option.install and st ~= nil and st.candidates ~= nil and #st.candidates == 1 then
+                    st.singleInstallOption = wrench.buildInstallOptions(st.candidates, st,
+                        menu.section ~= nil and menu.section.icon or nil)[1]
+                end
+                menu.states[i] = st
+            end
+        end
+        if menu.installing then
+            local installState = ADS_PlayerWorkshop.getHandWorkOption(vehicle, menu.section.componentId,
+                ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT, wrench.report, inventory)
+            local candidates = installState ~= nil and installState.candidates or {}
+            if #candidates == 0 then
+                menu.installing, menu.installOptions, menu.choice = nil, nil, nil
+            else
+                menu.installOptions = wrench.buildInstallOptions(candidates, installState,
+                    menu.section ~= nil and menu.section.icon or nil)
             end
         end
     end
@@ -1387,12 +1519,14 @@ function wrench.clickRepair(target, point)
         playMenuSound("open")
         return
     end
-    local options = menu.buying and menu.purchaseOptions or wrench.REPAIR_OPTIONS
+    local options = wrench.getMenuOptions(menu)
     local option = options[menu.choice]
     if option == nil then return end
     if option.back then
         if menu.buying then
             menu.buying, menu.choice, menu.purchaseWarning = nil, nil, nil
+        elseif menu.installing then
+            menu.installing, menu.installOptions, menu.choice = nil, nil, nil
         else
             wrench.component = nil
         end
@@ -1408,7 +1542,7 @@ function wrench.clickRepair(target, point)
         playMenuSound("select")
         return
     end
-    if option.tier ~= nil then
+    if option.tier ~= nil and not option.installOption then
         local added, reason, qualityChanged = ADS_PartsDialog.addToRepairCart(target, menu.section.componentId, option.tier)
         if not added then
             menu.purchaseWarning = reason
@@ -1429,9 +1563,38 @@ function wrench.clickRepair(target, point)
         end
         return
     end
+    if option.installOption then
+        local boxState = ADS_PlayerWorkshop.getHandWorkOption(target, menu.section.componentId,
+            ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT, wrench.report, nil, {
+                partBoxId = option.boxId,
+                partType = option.partType
+            })
+        if boxState == nil or not boxState.allowed then
+            menu.nextCheck = 0
+            M.playDenied()
+            return
+        end
+        local started, reason = ADS_PlayerWorkshop.startHandWork(target, boxState)
+        if not started then
+            menu.nextCheck = 0
+            M.playDenied()
+            return
+        end
+        playMenuSound("select")
+        wrench.pendingRepair = {vehicle = target, point = point, section = menu.section, expiresAt = g_time + 2000}
+        wrench.component, wrench.zonePoint, wrench.section = nil, nil, nil
+        return
+    end
     local state = menu.states[menu.choice]
     if state == nil or not state.allowed then
         M.playDenied()
+        return
+    end
+    if option.install and #(state.candidates or {}) >= 2 then
+        menu.installOptions = wrench.buildInstallOptions(state.candidates, state,
+            menu.section ~= nil and menu.section.icon or nil)
+        menu.installing, menu.choice = true, nil
+        playMenuSound("open")
         return
     end
     local started, reason = ADS_PlayerWorkshop.startHandWork(target, state)
@@ -2606,7 +2769,7 @@ function M.update(player, held, allowFocus, pourKey)
         wrench.cartReturn = nil
         local target = cartReturn.vehicle
         if cartReturn.player == player and cartReturn.tool == wrenchTool and not target.isDeleted
-            and canTarget(target, player) then
+            and canTarget(target, player) and wrench.getRepairModeBlock(target) == nil then
             local distance = ADS_Utils.getDistanceToVehicleBounds(target, px, py, pz)
             if distance ~= nil and distance <= (config.MANUAL_KEEP_DISTANCE or config.DISPLAY_DISTANCE) then
                 vehicle, manualInspectionVehicle, wrench.repair = target, target, true
@@ -2633,6 +2796,23 @@ function M.update(player, held, allowFocus, pourKey)
             end
             projectPoint(point, camera, px, py, pz)
             return
+        end
+    end
+    if wrenchTool ~= nil and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isMiniGameActive ~= nil
+        and ADS_PlayerWorkshop.isMiniGameActive() and ADS_PlayerWorkshop.localSession ~= nil then
+        local activeVehicle = ADS_PlayerWorkshop.localSession.vehicle
+        if activeVehicle ~= nil and not activeVehicle.isDeleted
+            and (vehicle ~= activeVehicle or manualInspectionVehicle ~= activeVehicle or not wrench.repair) then
+            vehicle = activeVehicle
+            manualInspectionVehicle = activeVehicle
+            wrench.repair = true
+            wrench.level = nil
+            wrench.component = nil
+            dismantleMode = false
+            M.drainHoseMode = false
+            pointKeys = getManualPointKeys(activeVehicle)
+            wrench.reportAt = 0
+            nextLook = nil
         end
     end
     updateLook(player, held, camera, px, py, pz, config, pourKey)
@@ -2736,6 +2916,7 @@ function M.update(player, held, allowFocus, pourKey)
         wrench.updateScan(player, allowFocus)
     end
     wrench.updateAutoScan(player, allowFocus)
+    wrench.updateDismantleBolts()
     wrench.updateWork()
     local hoverChoice = focus
     if held == nil and focus == points.inspection then
@@ -2745,6 +2926,14 @@ function M.update(player, held, allowFocus, pourKey)
     if wrench.component ~= nil then
         hoverChoice = wrench.component.choice ~= nil
             and (wrench.component.buying and "tier" or "job") .. wrench.component.choice or nil
+    elseif ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isMiniGameActive ~= nil
+        and ADS_PlayerWorkshop.isMiniGameActive() then
+        local mgView = ADS_PlayerWorkshop.getMiniGameView ~= nil and ADS_PlayerWorkshop.getMiniGameView() or nil
+        if wrench.autoDismantlePill ~= nil and wrench.autoDismantlePill.focused then
+            hoverChoice = "autoDismantle"
+        elseif mgView ~= nil and mgView.aimedIndex ~= nil then
+            hoverChoice = "bolt" .. mgView.aimedIndex
+        end
     end
     updateMenuHover(pointAudio, vehicle, hoverChoice)
     if focus == nil then return end
@@ -3768,8 +3957,6 @@ local function drawMainMarker(point, diameter, accent, fill, alpha, selected)
         backIcon:setRotation(BACK_ICON_ROTATION, size / g_screenAspectRatio * 0.5, size * 0.5)
         local height = STYLE.PILL_HEIGHT * 0.85 * (selected and STYLE.FOCUS_SCALE or 1)
         drawPill(x, below - height * 0.5, backIcon, g_i18n:getText(getPointLabel(point)), selected, 1, true)
-    elseif selected then
-        drawLabel(x, below - 0.017, g_i18n:getText(getPointLabel(point)), 1, 0.017, getPointWarning(point))
     end
 end
 
@@ -3917,6 +4104,12 @@ function wrench.drawZone(point, selected)
     end
     local repairSection, repairProgress, repairOrder = wrench.getActiveRepair(point)
     if repairSection ~= nil then
+        local mgView = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.getMiniGameView ~= nil
+            and ADS_PlayerWorkshop.getMiniGameView() or nil
+        if mgView ~= nil and mgView.vehicle == vehicle and mgView.componentId == repairSection.componentId then
+            wrench.drawDismantleBolts(point, repairSection, repairProgress, repairOrder, mgView)
+            return
+        end
         local working = repairOrder == nil or repairOrder.hold == nil
         local diameter = getMarkerDiameter(point, true) * STYLE.ZONE_SCALE
         local accent = working and MARKER_ACCENT_AIMED or CREAM
@@ -3929,8 +4122,10 @@ function wrench.drawZone(point, selected)
         return
     end
     local alpha = selected and 1 or 0.90 + 0.08 * point.fade
+    local inspectionMode = wrench.level ~= nil
+    local zoneGreyed = (inspectionMode and point.pending ~= false) or (not inspectionMode and point.allStale == true)
     local accent, fill, iconColor
-    if point.conditionColor ~= nil then
+    if point.conditionColor ~= nil and not zoneGreyed then
         local color, tone = point.conditionColor, selected and 1 or 0.72
         accent = {color[1] * tone, color[2] * tone, color[3] * tone}
         local wash = selected and CONDITION_FILL_AIMED or CONDITION_FILL
@@ -3966,18 +4161,17 @@ function wrench.drawZone(point, selected)
             local sy = point.y + layout[i].y * CASE_WHEEL_RADIUS
             local size = 0.036
             local baseColor, iconAlpha
-            -- An unread component is its grey icon; in inspection mode already-known components
-            -- still pending at the chosen depth stay dimmed until scanned.
-            if section.known then
+            -- Unread, stale, or pending-at-this-depth components stay grey until scanned.
+            if section.installed == false then
                 baseColor = section.color
-                if inspectionMode and not section.done then
-                    iconAlpha = isScanning and (0.55 + 0.35 * scanPulse) or wrench.SCAN_PENDING_ALPHA
-                else
-                    iconAlpha = section.stale and 0.55 or 1
-                end
+                iconAlpha = STYLE.EMPTY_SLOT_ICON_ALPHA
+            elseif section.known and ((inspectionMode and section.done) or (not inspectionMode and not section.stale)) then
+                baseColor = section.color
+                iconAlpha = 1
             else
                 baseColor = UNSCANNED_ICON
-                iconAlpha = isScanning and (0.75 + 0.25 * scanPulse) or 0.85
+                iconAlpha = isScanning and (0.75 + 0.25 * scanPulse)
+                    or (inspectionMode and section.known and wrench.SCAN_PENDING_ALPHA or 0.85)
             end
             if isScanning then
                 size = size * (1 + 0.14 * scanPulse)
@@ -4023,24 +4217,34 @@ function wrench.drawZone(point, selected)
     end
     local labelY = point.y - (count >= 1 and CASE_WHEEL_RADIUS + 0.062 or 0.053 * STYLE.FOCUS_SCALE * STYLE.ZONE_SCALE)
     local warning = getPointWarning(point)
+    local shownCount = inspectionMode and (point.doneCount or 0) or (point.knownCount or 0)
     local detail = warning or string.format(g_i18n:getText("ads_inspection_zone_progress"),
-        point.knownCount or 0, count)
+        shownCount, count)
     drawLabel(point.x, labelY, g_i18n:getText(point.title), 1, 0.017, detail, warning == nil and CREAM or nil)
 end
 
 -- Both repair wheels share the component marker and card. The purchase
--- sectors show their own prices, while the card shows work details and warnings.
+-- and install sectors show their own sub-labels, while the card shows work
+-- details, part badges, distance and warnings.
 function wrench.drawRepairMenu(point, menu)
     local section = menu.section
-    local options = menu.buying and menu.purchaseOptions or wrench.REPAIR_OPTIONS
+    local options = wrench.getMenuOptions(menu)
     local count = #options
     local layout = getWheelLayout(count)
     for i, option in ipairs(options) do
         drawSector(point.x, point.y, CASE_WHEEL_DIAMETER, count, i, menu.choice == i, 0.95)
-        local state = menu.states[i]
+        local state = not menu.buying and not menu.installing and menu.states[i] or nil
         local x = point.x + layout[i].x * CASE_WHEEL_RADIUS / g_screenAspectRatio
         local y = point.y + layout[i].y * CASE_WHEEL_RADIUS
-        if option.tier ~= nil then
+        if option.installOption then
+            drawCentered(getPathIcon(option.icon), x, y + 0.009, 0.042, option.color or CREAM, 1)
+            local size = fitCaptionText(option.sectorText, 0.014, 0.056 / g_screenAspectRatio)
+            setTextAlignment(RenderText.ALIGN_CENTER)
+            setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
+            renderText(x, y - 0.024, size, option.sectorText)
+            setTextColor(1, 1, 1, 1)
+            setTextAlignment(RenderText.ALIGN_LEFT)
+        elseif option.tier ~= nil then
             drawCentered(getPathIcon(option.icon), x, y + 0.009, 0.042, CREAM, 1)
             local size = fitCaptionText(option.priceText, 0.014, 0.056 / g_screenAspectRatio)
             setTextAlignment(RenderText.ALIGN_CENTER)
@@ -4062,7 +4266,8 @@ function wrench.drawRepairMenu(point, menu)
     drawCentered(background, point.x, point.y, diameter, MARKER_BACKGROUND_AIMED, 0.98)
     drawCentered(outline, point.x, point.y, diameter, color, 1)
     drawCentered(getPathIcon(section.icon), point.x, point.y, diameter * 0.62,
-        section.known and section.color or UNSCANNED_ICON, 1)
+        section.known and section.color or UNSCANNED_ICON,
+        section.installed == false and STYLE.EMPTY_SLOT_ICON_ALPHA or 1)
 
     local option = options[menu.choice]
     local label = option ~= nil and (option.text or g_i18n:getText(option.label)) or nil
@@ -4073,8 +4278,20 @@ function wrench.drawRepairMenu(point, menu)
     if top == nil then return end
 
     local note, warning = section.description, false
-    local state = option ~= nil and option.type ~= nil and menu.states[menu.choice] or nil
-    if option ~= nil and option.buy and #menu.purchaseOptions == 0 then
+    local status = section.text
+    local cardColor = section.color
+    local cardBadges = section.badges
+    local cardHours = nil
+    local state = option ~= nil and not menu.buying and not menu.installing
+        and option.type ~= nil and menu.states[menu.choice] or nil
+    if option ~= nil and option.installOption then
+        status = option.text .. "  ·  " .. option.conditionText
+        cardColor = option.color or section.color
+        cardBadges = option.badges
+        cardHours = option.distanceText
+        note = g_i18n:getText("ads_wrench_install_part") .. ": "
+            .. ADS_PlayerWorkshop.formatRealDuration(option.realSeconds or 0)
+    elseif option ~= nil and option.buy and #menu.purchaseOptions == 0 then
         note, warning = g_i18n:getText("ads_service_point_unavailable"), true
     elseif option ~= nil and option.tier ~= nil and menu.purchaseWarning ~= nil then
         note, warning = menu.purchaseWarning, true
@@ -4085,20 +4302,259 @@ function wrench.drawRepairMenu(point, menu)
         if (state.price or 0) > 0 then
             details = details .. "  ·  " .. g_i18n:formatMoney(state.price, 0, true, false)
         end
+        if option.install and state.candidates ~= nil then
+            if #state.candidates == 1 then
+                local single = state.singleInstallOption
+                if single ~= nil then
+                    status = single.text .. "  ·  " .. single.conditionText
+                    cardColor = single.color or section.color
+                    cardBadges = single.badges
+                    cardHours = single.distanceText
+                end
+            elseif #state.candidates >= 2 then
+                details = details .. "  ·  " .. string.format(g_i18n:getText("ads_wrench_choose_part"), #state.candidates)
+            end
+        end
         note = label .. ": " .. details
     end
-    local status = section.text
     if section.stale then status = status .. "  ·  " .. g_i18n:getText("ads_ws_freshness_stale") end
     drawInspectionCard(point.x, top, {
         icon = getPathIcon(section.icon), title = g_i18n:getText(section.name), status = status,
-        color = section.color, metrics = section.metrics, note = note, warning = warning,
-        badges = section.badges
+        color = cardColor, metrics = section.metrics, note = note, warning = warning,
+        badges = cardBadges, hours = cardHours
     }, 1)
 end
 
 function wrench.getCartNotice()
     local feedback = wrench.cartFeedback
     if wrench.repair and feedback ~= nil and g_time < feedback.expiresAt then return feedback end
+end
+
+wrench.BOLT_RING_RADIUS = 0.088
+wrench.BOLT_HIT_RADIUS = 0.026
+wrench.autoDismantlePill = {}
+
+function M.isAutoDismantleFocused()
+    local pill = wrench.autoDismantlePill
+    return pill ~= nil and pill.visible == true and pill.focused == true
+end
+
+function M.clickAutoDismantle()
+    local pill = wrench.autoDismantlePill
+    if not M.isAutoDismantleFocused() or pill.vehicle == nil or ADS_PlayerWorkshop == nil then
+        return false
+    end
+    ADS_PlayerWorkshop.requestAutoDismantle(pill.vehicle, true)
+    pill.focused = false
+    playMenuSound("select")
+    return true
+end
+
+function wrench.updateDismantleBolts()
+    local pill = wrench.autoDismantlePill
+    if pill == nil then
+        pill = {}
+        wrench.autoDismantlePill = pill
+    end
+    if ADS_PlayerWorkshop == nil or ADS_PlayerWorkshop.isMiniGameActive == nil
+        or not ADS_PlayerWorkshop.isMiniGameActive() or vehicle == nil then
+        pill.visible, pill.focused = false, false
+        return
+    end
+    local blocked = (storeMarker ~= nil and storeMarker.focused == true)
+        or (boxWheel ~= nil and boxWheel.vehicle ~= nil)
+        or (M.setupWheel ~= nil and M.setupWheel.vehicle ~= nil)
+        or (caseWheel ~= nil and (caseWheel.expanded == true or caseWheel.returnFocused == true))
+    if blocked then
+        pill.focused = false
+        ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
+        return
+    end
+    local view = ADS_PlayerWorkshop.getMiniGameView ~= nil and ADS_PlayerWorkshop.getMiniGameView() or nil
+    if view == nil or view.vehicle ~= vehicle then
+        pill.visible, pill.focused = false, false
+        return
+    end
+    local activePoint = nil
+    for _, key in ipairs(wrench.keys or {}) do
+        local pt = points[key]
+        if pt ~= nil and pt.zone and pt.visible and not pt.occluded then
+            local sec = wrench.getActiveRepair(pt)
+            if sec ~= nil and sec.componentId == view.componentId then
+                activePoint = pt
+                break
+            end
+        end
+    end
+    if activePoint == nil then
+        pill.visible, pill.focused = false, false
+        ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
+        return
+    end
+
+    pill.focused = false
+    if pill.visible == true and pill.halfWidth ~= nil and pill.height ~= nil and pill.vehicle == vehicle then
+        local dx, dy = getCaseAim(pill.x, pill.y)
+        if math.abs(dx) <= pill.halfWidth * g_screenAspectRatio and math.abs(dy) <= pill.height * 0.5 then
+            pill.focused = true
+            ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
+            return
+        end
+    end
+
+    if (view.penaltyMs or 0) > 0 or #view.bolts == 0 then
+        ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
+        return
+    end
+
+    local layout = getWheelLayout(#view.bolts)
+    local radius = wrench.BOLT_RING_RADIUS
+    local bestIdx, bestDist = nil, wrench.BOLT_HIT_RADIUS
+    for i, bolt in ipairs(view.bolts) do
+        if bolt.status == "pending" then
+            local bx = activePoint.x + layout[i].x * radius / g_screenAspectRatio
+            local by = activePoint.y + layout[i].y * radius
+            local dx, dy = getCaseAim(bx, by)
+            local dist = math.sqrt(dx * dx + dy * dy)
+            if dist <= bestDist then
+                bestDist = dist
+                bestIdx = i
+            end
+        end
+    end
+    ADS_PlayerWorkshop.setMiniGameAimedBolt(bestIdx)
+end
+
+function wrench.drawDismantleBolts(point, repairSection, repairProgress, repairOrder, view)
+    local aspect = g_screenAspectRatio
+    local pxW, pxH = getPixelSize()
+    local penalty = (view.penaltyMs or 0) > 0
+    local diameter = getMarkerDiameter(point, true) * STYLE.ZONE_SCALE
+    local accent = penalty and wrench.CRITICAL_COLOR or MARKER_ACCENT_AIMED
+    local fill = penalty and STYLE.PILL_DANGER_FILL_AIMED or MARKER_BACKGROUND_AIMED
+    local iconColor = repairSection.known and repairSection.color or CREAM
+
+    drawCentered(background, point.x, point.y, diameter, fill, 0.98)
+    drawCentered(outline, point.x, point.y, diameter, accent, 1)
+    drawCentered(getPathIcon(repairSection.icon), point.x, point.y, diameter * 0.60, iconColor, penalty and 0.65 or 1)
+    if penalty then
+        local pProgress = math.clamp((view.penaltyMs or 0) / math.max(view.penaltyDurationMs or 5000, 1), 0, 1)
+        drawProgressRing(point.x, point.y, diameter, pProgress, wrench.CRITICAL_COLOR, 1)
+    else
+        drawProgressRing(point.x, point.y, diameter, repairProgress, accent, 1)
+    end
+
+    local boltCount = math.max(#view.bolts, 1)
+    local layout = getWheelLayout(boltCount)
+    local ringRadius = wrench.BOLT_RING_RADIUS
+    local holding = view.holding == true
+    local g = math.clamp(view.gauge or 0, 0, 1)
+
+    for i, bolt in ipairs(view.bolts) do
+        local bx = point.x + layout[i].x * ringRadius / aspect
+        local by = point.y + layout[i].y * ringRadius
+        local removed = bolt.status == "removed"
+        local isAimed = (i == view.aimedIndex) and not penalty
+        local isHeld = (i == view.holdingIndex) and holding and not penalty
+
+        if removed then
+            -- Removed bolt: empty recessed hole
+            drawCentered(background, bx, by, 0.017, MARKER_BACKGROUND, 0.45)
+            drawCentered(outline, bx, by, 0.017, UNSCANNED_ICON, 0.28)
+        else
+            local pipDiam = (isAimed or isHeld) and 0.030 or 0.023
+            local ringColor = penalty and UNSCANNED_ICON or CREAM
+            local fillColor = MARKER_BACKGROUND
+            if isHeld then
+                if g > bolt.greenMax then
+                    ringColor = wrench.CRITICAL_COLOR
+                elseif g >= bolt.greenMin then
+                    ringColor = wrench.PART_CONDITION_COLORS.EXCELLENT
+                else
+                    ringColor = MARKER_ACCENT_AIMED
+                end
+                fillColor = MARKER_BACKGROUND_AIMED
+            elseif isAimed then
+                ringColor = MARKER_ACCENT_AIMED
+                fillColor = MARKER_BACKGROUND_AIMED
+            end
+            if isAimed or isHeld then
+                drawCentered(mainRing, bx, by, pipDiam * STYLE.MAIN_RING_SCALE, ringColor, 0.90)
+            end
+            drawCentered(background, bx, by, pipDiam, fillColor, penalty and 0.60 or 0.98)
+            drawCentered(outline, bx, by, pipDiam, ringColor, penalty and 0.32 or 1)
+            -- Bolt head center stud for pending bolts
+            drawCentered(outline, bx, by, pipDiam * 0.34, ringColor, penalty and 0.30 or 0.92)
+        end
+    end
+
+    -- Progress/torque bar when aiming or holding a pending bolt, or penalty countdown
+    local targetIdx = view.holdingIndex or view.aimedIndex
+    local activeBolt = targetIdx ~= nil and view.bolts[targetIdx] or nil
+    local underY = point.y - ringRadius - 0.026
+    if penalty then
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextBold(true)
+        setTextColor(wrench.CRITICAL_COLOR[1], wrench.CRITICAL_COLOR[2], wrench.CRITICAL_COLOR[3], 1)
+        renderText(point.x, underY - 0.004, 0.014,
+            string.format(g_i18n:getText("ads_minigame_penalty_dropped"), (view.penaltyMs or 0) / 1000))
+        setTextBold(false)
+        setTextColor(1, 1, 1, 1)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        underY = underY - 0.028
+    elseif activeBolt ~= nil and activeBolt.status == "pending" then
+        local barWidth = 0.145 / aspect
+        local barHeight = 0.012
+        local barX = math.floor((point.x - barWidth * 0.5) / pxW + 0.5) * pxW
+        local barY = math.floor((underY - barHeight * 0.5) / pxH + 0.5) * pxH
+        drawRoundedRect(barX - pxW, barY - pxH, barWidth + 2 * pxW, barHeight + 2 * pxH, 0.004,
+            SECTOR_EDGE[1], SECTOR_EDGE[2], SECTOR_EDGE[3], 0.95)
+        drawRoundedRect(barX, barY, barWidth, barHeight, 0.003,
+            PROGRESS_TRACK[1], PROGRESS_TRACK[2], PROGRESS_TRACK[3], 0.98)
+        local gMin = math.clamp(activeBolt.greenMin, 0, 1)
+        local gMax = math.clamp(activeBolt.greenMax, gMin, 1)
+        if gMax > gMin then
+            drawFilledRect(barX + gMin * barWidth, barY, (gMax - gMin) * barWidth, barHeight,
+                0.455, 0.565, 0.115, 0.95)
+        end
+        if gMax < 1 then
+            drawFilledRect(barX + gMax * barWidth, barY, (1 - gMax) * barWidth, barHeight,
+                wrench.CRITICAL_COLOR[1] * 0.65, wrench.CRITICAL_COLOR[2] * 0.65, wrench.CRITICAL_COLOR[3] * 0.65, 0.88)
+        end
+        if g > 0 then
+            local fillColor = g > gMax and wrench.CRITICAL_COLOR
+                or (g >= gMin and wrench.PART_CONDITION_COLORS.EXCELLENT or CREAM)
+            drawFilledRect(barX, barY, g * barWidth, barHeight, fillColor[1], fillColor[2], fillColor[3], 0.95)
+            local needleX = math.clamp(barX + g * barWidth - pxW, barX, barX + barWidth - 2 * pxW)
+            drawFilledRect(needleX, barY - 2 * pxH, 2 * pxW, barHeight + 4 * pxH, CREAM[1], CREAM[2], CREAM[3], 1)
+        end
+        underY = barY - 0.022
+    end
+
+    -- Auto-dismantle button below the bolt cluster / bar
+    local pill = wrench.autoDismantlePill
+    if pill == nil then
+        pill = {}
+        wrench.autoDismantlePill = pill
+    end
+    local pillText = g_i18n:getText("ads_minigame_auto_dismantle")
+    local halfWidth, height = drawPill(point.x, underY - 0.004, getPathIcon(STYLE.AUTO_INSPECT_ICON),
+        pillText, pill.focused == true, 1, false, false, nil)
+    pill.x, pill.y, pill.halfWidth, pill.height = point.x, underY - 0.004, halfWidth, height
+    pill.vehicle, pill.visible = vehicle, true
+
+    -- Brief feedback above the bolt ring
+    if view.feedbackKey ~= nil and view.feedbackAlpha > 0 then
+        local fbColor = view.feedbackKind == "perfect" and wrench.PART_CONDITION_COLORS.EXCELLENT
+            or (view.feedbackKind == "bad" and wrench.CRITICAL_COLOR or wrench.RECOMMENDED_COLOR)
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextBold(true)
+        setTextColor(fbColor[1], fbColor[2], fbColor[3], view.feedbackAlpha)
+        renderText(point.x, point.y + ringRadius + 0.026, 0.0145, g_i18n:getText(view.feedbackKey))
+        setTextBold(false)
+        setTextColor(1, 1, 1, 1)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+    end
 end
 
 -- The notice replaces the condition card. Otherwise reserve keeps the

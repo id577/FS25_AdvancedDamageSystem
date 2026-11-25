@@ -117,7 +117,7 @@ M.APPLICABILITY = {
     FRONT_DRIVEN_AXLE = "frontDrivenAxle"
 }
 
-M.STATE_VERSION = 8
+M.STATE_VERSION = 9
 
 local UNATTRIBUTED_STRESS_ID = "__unattributed"
 
@@ -274,7 +274,8 @@ local function createComponentState(componentId)
         stressHistory = {},
         partType = getDefaultPartType(),
         lastStressTime = 0.0,
-        defect = false
+        defect = false,
+        installed = true
     }
 end
 
@@ -352,7 +353,8 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
         stressHistory = {},
         partType = getDefaultPartType(),
         lastStressTime = 0.0,
-        defect = false
+        defect = false,
+        installed = true
     }
 end
 
@@ -409,6 +411,7 @@ local function normalizeComponentState(componentId, state)
     state.partType = getInstalledPartType(state.partType)
     state.lastStressTime = sanitizeNumber(state.lastStressTime, 0.0, 0.0)
     state.defect = state.defect == true
+    state.installed = state.installed ~= false
     state.maintenanceStress = sanitizeNumber(state.maintenanceStress, 0, 0, state.totalStress)
     -- A missing baseline belongs to an older save, whose history may include
     -- previously replaced parts. Never turn it into a retrospective charge.
@@ -3196,7 +3199,8 @@ function M.recalculateSystemResources(vehicle, components)
             for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
                 local state = components[componentDefinition.id]
                 if state ~= nil then
-                    local resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+                    local resource = state.installed == false and 0.0
+                        or sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
                     local priceRatio = math.max(
                         tonumber(componentDefinition.workshop.priceRatio) or 0.0,
                         0.0
@@ -3283,7 +3287,8 @@ local function serializeState(components)
             string.format("%.9f", state.maintenanceStressBaseline),
             string.format("%.9f", state.failureTotalStress or -1),
             string.format("%.9f", state.failureMaintenanceStress or 0),
-            state.failureDefect == true and "1" or "0"
+            state.failureDefect == true and "1" or "0",
+            state.installed == false and "0" or "1"
         }, "|"))
     end
     return table.concat(entries, ";")
@@ -3321,7 +3326,8 @@ local function deserializeState(serialized, sourceVersion)
         local componentId = ADS_Utils.decodeDelimitedString(fields[1] or "")
         local version = tonumber(sourceVersion) or 0
         -- New fields are appended; older saves start lifetime stress at zero.
-        local isAssessmentVersion = version == 8 and #fields == 14
+        local isInstalledVersion = version == 9 and #fields == 15
+        local isAssessmentVersion = isInstalledVersion or (version == 8 and #fields == 14)
         local isHistoryVersion = isAssessmentVersion or (version == 7 and #fields == 8)
         local isTotalStressVersion = isHistoryVersion or (version == 6 and #fields == 7)
         local isDefectVersion = isTotalStressVersion or (version == 5 and #fields == 6)
@@ -3345,7 +3351,8 @@ local function deserializeState(serialized, sourceVersion)
                 failureTotalStress = isAssessmentVersion and tonumber(fields[12]) ~= nil
                     and tonumber(fields[12]) >= 0 and fields[12] or nil,
                 failureMaintenanceStress = isAssessmentVersion and fields[13] or nil,
-                failureDefect = isAssessmentVersion and fields[14] == "1"
+                failureDefect = isAssessmentVersion and fields[14] == "1",
+                installed = not isInstalledVersion or fields[15] ~= "0"
             })
         end
     end
@@ -3578,7 +3585,8 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
             stressHistory = {},
             partType = getDefaultPartType(),
             lastStressTime = 0.0,
-            defect = false
+            defect = false,
+            installed = true
         }
     end
 
@@ -4414,19 +4422,21 @@ function M.update(vehicle, dt, options)
         if definition ~= nil then
             state = normalizeComponentState(componentId, state)
             spec.components[componentId] = state
-            local componentDebug = updateComponent(
-                vehicle,
-                definition,
-                state,
-                dtHours,
-                spec.componentSimulationTime,
-                isUnderService,
-                options,
-                maintenanceFactors
-            )
-            spec.componentDebug[componentId] = componentDebug
-            resolvedEffectsChanged = resolvedEffectsChanged or componentDebug.resolvedEffectsChanged == true
-            lifecycleChanged = lifecycleChanged or componentDebug.lifecycleChanged == true
+            if state.installed ~= false then
+                local componentDebug = updateComponent(
+                    vehicle,
+                    definition,
+                    state,
+                    dtHours,
+                    spec.componentSimulationTime,
+                    isUnderService,
+                    options,
+                    maintenanceFactors
+                )
+                spec.componentDebug[componentId] = componentDebug
+                resolvedEffectsChanged = resolvedEffectsChanged or componentDebug.resolvedEffectsChanged == true
+                lifecycleChanged = lifecycleChanged or componentDebug.lifecycleChanged == true
+            end
         end
     end
     ADS_VehiclePerformance.endEffectUpdateBatch(vehicle, resolvedEffectsChanged, lifecycleChanged)
@@ -4709,6 +4719,7 @@ function M.repairComponent(vehicle, componentId, options)
         ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
     ) or 0.30
     if state == nil or definition == nil or not vehicle.isServer
+        or state.installed == false
         or definition.workshop == nil
         or definition.workshop.repairAllowed ~= true
         or (tonumber(state.resource) or 0) < minimumRepairResource then
@@ -4806,6 +4817,7 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
+    state.installed = true
     state.resource = initialState.resource
     state.stress = initialState.stress
     resetMaintenanceAssessment(state)
@@ -4830,16 +4842,63 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     )
 
     local breakdownIds = getComponentBreakdownIds(vehicle, componentId)
-    if #breakdownIds > 0 then
+    if #breakdownIds > 0 and vehicle.removeBreakdown ~= nil then
         vehicle:removeBreakdown(unpack(breakdownIds))
     end
     if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
-        vehicle:reconcileEffectLifecycle()
+        if vehicle.reconcileEffectLifecycle ~= nil then
+            vehicle:reconcileEffectLifecycle()
+        end
     end
     M.recalculateSystemResources(vehicle)
     M.raiseDirty(vehicle)
     return true
+end
+
+--- Server: dismantles an installed component, returning a snapshot of the removed part
+--- ({resource, stress, partType}) as the second return value.
+function M.dismantleComponent(vehicle, componentId)
+    local state = M.getComponentState(vehicle, componentId)
+    local definition = M.getComponentDefinition(componentId)
+    if state == nil or definition == nil or vehicle == nil or not vehicle.isServer
+        or state.installed == false then
+        return false
+    end
+
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
+    local removedSnapshot = {
+        resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0),
+        stress = sanitizeNumber(state.stress, 0.0, 0.0, 1.0),
+        partType = state.partType
+    }
+
+    state.installed = false
+    state.resource = 0.0
+    state.stress = 0.0
+    state.defect = false
+    resetMaintenanceAssessment(state)
+    state.lastStressTime = sanitizeNumber(
+        vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
+        0.0,
+        0.0
+    )
+
+    local breakdownIds = getComponentBreakdownIds(vehicle, componentId)
+    if #breakdownIds > 0 and vehicle.removeBreakdown ~= nil then
+        vehicle:removeBreakdown(unpack(breakdownIds))
+    end
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+        if vehicle.reconcileEffectLifecycle ~= nil then
+            vehicle:reconcileEffectLifecycle()
+        end
+    end
+    M.recalculateSystemResources(vehicle)
+    M.raiseDirty(vehicle)
+    return true, removedSnapshot
 end
 
 --- Whether the installed part of a component is defective. The flag is part
@@ -4912,7 +4971,8 @@ function M.createComponentSnapshot(vehicle)
             stress = sanitizeNumber(state.stress, 0.0, 0.0),
             efficiency = M.getComponentEfficiency(vehicle, componentId),
             partType = state.partType,
-            resourceState = M.getComponentResourceState(vehicle, componentId)
+            resourceState = M.getComponentResourceState(vehicle, componentId),
+            installed = state.installed ~= false
         }
     end
     return snapshot
@@ -4922,11 +4982,37 @@ function M.hasComponent(vehicle, componentId)
     return M.getComponentState(vehicle, componentId) ~= nil
 end
 
+function M.isComponentInstalled(vehicle, componentId)
+    local state = M.getComponentState(vehicle, componentId)
+    return state ~= nil and state.installed ~= false
+end
+
+function M.getFirstDismantledComponent(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or type(spec.components) ~= "table" then
+        return nil
+    end
+    for _, definition in ipairs(M.ORDERED_COMPONENTS or {}) do
+        local state = spec.components[definition.id]
+        if state ~= nil and state.installed == false then
+            return definition.id
+        end
+    end
+    return nil
+end
+
+function M.hasDismantledComponent(vehicle)
+    return M.getFirstDismantledComponent(vehicle) ~= nil
+end
+
 function M.getComponentEfficiency(vehicle, componentId)
     local state = M.getComponentState(vehicle, componentId)
     local definition = M.getComponentDefinition(componentId)
     if state == nil or definition == nil then
         return 1.0
+    end
+    if state.installed == false then
+        return 0.0
     end
 
     return M.calculateEfficiency(definition, state.resource, vehicle)
@@ -5089,26 +5175,32 @@ function M.getVehicleAppraisal(vehicle)
         reference = reference + oemPrice
         local state = spec.components ~= nil and spec.components[id] or nil
         if state ~= nil then
-            local resource = sanitizeNumber(state.resource, 1, 0, 1)
-            local defectRevealed = state.defect == true and ADS_Warranty ~= nil
-                and ADS_Warranty.isDefectRevealed(vehicle, id)
-            local hasFailure = failures[id] ~= nil
-            local replace = defectRevealed or (hasFailure and (failures[id] >= 1
-                or definition.workshop.repairAllowed ~= true
-                or resource < (tonumber(ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE) or 0.30)))
-            if not replace then
-                materials = materials + ADS_Maintenance.getPartPrice(target, id, normalizePartType(state.partType))
-                    * resource
-            else
-                -- The old part contributes no residual value. This extra
-                -- discount offsets part of the required new OEM purchase.
+            if state.installed == false then
                 replacementPenalty = replacementPenalty + oemPrice * replacementRatio
-            end
-            if hasFailure or defectRevealed then
-                -- One recovery per component. Terminal faults discard only
-                -- its remaining value; worn-out material is not charged twice.
                 labor = labor + ADS_Maintenance.getComponentLaborPrice(vehicle, id,
-                    replace and "replacement" or "repair", nil, failures[id])
+                    "replacement", nil, failures[id])
+            else
+                local resource = sanitizeNumber(state.resource, 1, 0, 1)
+                local defectRevealed = state.defect == true and ADS_Warranty ~= nil
+                    and ADS_Warranty.isDefectRevealed(vehicle, id)
+                local hasFailure = failures[id] ~= nil
+                local replace = defectRevealed or (hasFailure and (failures[id] >= 1
+                    or definition.workshop.repairAllowed ~= true
+                    or resource < (tonumber(ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE) or 0.30)))
+                if not replace then
+                    materials = materials + ADS_Maintenance.getPartPrice(target, id, normalizePartType(state.partType))
+                        * resource
+                else
+                    -- The old part contributes no residual value. This extra
+                    -- discount offsets part of the required new OEM purchase.
+                    replacementPenalty = replacementPenalty + oemPrice * replacementRatio
+                end
+                if hasFailure or defectRevealed then
+                    -- One recovery per component. Terminal faults discard only
+                    -- its remaining value; worn-out material is not charged twice.
+                    labor = labor + ADS_Maintenance.getComponentLaborPrice(vehicle, id,
+                        replace and "replacement" or "repair", nil, failures[id])
+                end
             end
         end
     end
@@ -5245,6 +5337,10 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "setComponentBreakdownProgress", M.setComponentBreakdownProgress)
     SpecializationUtil.registerFunction(vehicleType, "repairADSComponent", M.repairComponent)
     SpecializationUtil.registerFunction(vehicleType, "replaceADSComponent", M.replaceComponent)
+    SpecializationUtil.registerFunction(vehicleType, "dismantleADSComponent", M.dismantleComponent)
+    SpecializationUtil.registerFunction(vehicleType, "isADSComponentInstalled", M.isComponentInstalled)
+    SpecializationUtil.registerFunction(vehicleType, "getFirstDismantledComponent", M.getFirstDismantledComponent)
+    SpecializationUtil.registerFunction(vehicleType, "hasDismantledComponent", M.hasDismantledComponent)
     SpecializationUtil.registerFunction(vehicleType, "getComponentBreakdownState", M.getComponentBreakdownState)
     SpecializationUtil.registerFunction(vehicleType, "createComponentSnapshot", M.createComponentSnapshot)
     SpecializationUtil.registerFunction(vehicleType, "getComponentSystemResource", M.getComponentSystemResource)

@@ -35,6 +35,8 @@ local PROCEDURE_NAME_KEYS = {
     repairComponent = "ads_ws_detail_repair",
     quickFixComponent = "ads_ws_detail_quick_fix",
     replaceComponent = "ads_ws_detail_replace",
+    dismantleComponent = "ads_wrench_dismantle",
+    installComponent = "ads_wrench_install_part",
     topUpFluid = "ads_ws_detail_top_up",
     replaceFluid = "ads_ws_detail_replace",
     replaceConsumable = "ads_ws_detail_replace",
@@ -179,6 +181,8 @@ local function ensureLogCategories()
             statusType = statusTypes.REPAIR,
             procedureTypes = {
                 procedureTypes.REPLACE_COMPONENT,
+                procedureTypes.DISMANTLE_COMPONENT,
+                procedureTypes.INSTALL_COMPONENT,
                 procedureTypes.REPAIR_COMPONENT,
                 procedureTypes.QUICK_FIX_COMPONENT
             }

@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="Otwórz / zamknij wąż"/>
         <text name="ads_drain_hose_return" text="Odłóż wąż"/>
         <text name="ads_drain_hose_take" text="Weź wąż"/>
+        <text name="ads_wrench_dismantle" text="Zdemontuj"/>
+        <text name="ads_wrench_install_part" text="Zamontuj część"/>
+        <text name="ads_wrench_part_new" text="Nowa"/>
+        <text name="ads_wrench_part_used" text="Używana"/>
+        <text name="ads_wrench_choose_part" text="Dostępne części: %d"/>
+        <text name="ads_engine_start_missing_component" text="Uruchomienie silnika zablokowane: brak elementu %s."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="demontaż podzespołu"/>
+        <text name="ads_ws_progress_action_install_component" text="montaż podzespołu"/>
+        <text name="ads_ws_work_component_dismantled" text="Zdemontowano"/>
+        <text name="ads_ws_work_component_installed" text="Zamontowano"/>
+        <text name="ads_ws_component_description_dismantled" text="Podzespół jest zdemontowany. Zamontuj część zamienną przed uruchomieniem pojazdu."/>
+        <text name="ads_ws_error_componentDismantled" text="Ten podzespół jest zdemontowany i nie można go naprawić."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Ten podzespół jest już zdemontowany."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Ten podzespół jest już zamontowany. Najpierw go zdemontuj."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Ta operacja jest dostępna tylko podczas samodzielnej naprawy."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="Podczas samodzielnej naprawy najpierw zdemontuj podzespół, a następnie zamontuj część."/>
+        <text name="ads_ws_error_engineRunning" text="Najpierw wyłącz silnik."/>
+        <text name="ads_minigame_action_unbolt" text="Odkręć śrubę"/>
+        <text name="ads_minigame_action_tighten" text="Dokręć śrubę"/>
+        <text name="ads_minigame_prompt_unbolt" text="Przytrzymaj LMB, aby odkręcić (lub poczekaj)"/>
+        <text name="ads_minigame_prompt_seized" text="Zapieczona śruba! Puść LMB w zielonej strefie"/>
+        <text name="ads_minigame_prompt_torque" text="Przytrzymaj LMB i puść w strefie momentu"/>
+        <text name="ads_minigame_done_dismantle" text="Wszystkie śruby odkręcone — kończenie"/>
+        <text name="ads_minigame_done_install" text="Dokręcanie zakończone — montaż w toku"/>
+        <text name="ads_minigame_feedback_loose" text="Odkręcono!"/>
+        <text name="ads_minigame_feedback_break_free" text="Czysto puszczono!"/>
+        <text name="ads_minigame_feedback_slip" text="Klucz się ześlizgnął!"/>
+        <text name="ads_minigame_feedback_perfect" text="Idealny moment!"/>
+        <text name="ads_minigame_feedback_good" text="Dobry moment"/>
+        <text name="ads_minigame_feedback_overtorque" text="Przekręcono!"/>
+        <text name="ads_minigame_auto_dismantle" text="Auto-demontaż"/>
+        <text name="ads_minigame_feedback_dropped" text="Upuszczono śrubę!"/>
+        <text name="ads_minigame_penalty_dropped" text="Śruba spadła — pauza (%.1f s)"/>
     </texts>
 </l10n>
 

@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="Відкрити / закрити шланг"/>
         <text name="ads_drain_hose_return" text="Повернути шланг"/>
         <text name="ads_drain_hose_take" text="Взяти шланг"/>
+        <text name="ads_wrench_dismantle" text="Демонтувати"/>
+        <text name="ads_wrench_install_part" text="Встановити запчастину"/>
+        <text name="ads_wrench_part_new" text="Нова"/>
+        <text name="ads_wrench_part_used" text="Б/В"/>
+        <text name="ads_wrench_choose_part" text="Доступно деталей: %d"/>
+        <text name="ads_engine_start_missing_component" text="Запуск двигуна заблоковано: відсутній %s."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="демонтаж компонента"/>
+        <text name="ads_ws_progress_action_install_component" text="монтаж компонента"/>
+        <text name="ads_ws_work_component_dismantled" text="Демонтовано"/>
+        <text name="ads_ws_work_component_installed" text="Встановлено"/>
+        <text name="ads_ws_component_description_dismantled" text="Вузол демонтовано. Встановіть запчастину перед запуском техніки."/>
+        <text name="ads_ws_error_componentDismantled" text="Цей вузол демонтовано — ремонт неможливий."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Цей вузол уже демонтовано."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Цей вузол уже встановлено. Спочатку демонтуйте його."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Ця дія доступна лише під час самостійного ремонту."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="Під час ремонту своїми руками спочатку демонтуйте вузол, а потім встановіть запчастину."/>
+        <text name="ads_ws_error_engineRunning" text="Спочатку заглушіть двигун."/>
+        <text name="ads_minigame_action_unbolt" text="Відкрутити болт"/>
+        <text name="ads_minigame_action_tighten" text="Затягнути болт"/>
+        <text name="ads_minigame_prompt_unbolt" text="Утримуйте ЛКМ, щоб відкрутити (або зачекайте)"/>
+        <text name="ads_minigame_prompt_seized" text="Прикипілий болт! Відпустіть ЛКМ у зеленій зоні"/>
+        <text name="ads_minigame_prompt_torque" text="Утримуйте ЛКМ і відпустіть у зоні моменту"/>
+        <text name="ads_minigame_done_dismantle" text="Усі болти відкручені — завершення демонтажу"/>
+        <text name="ads_minigame_done_install" text="Затягування завершено — фінал встановлення"/>
+        <text name="ads_minigame_feedback_loose" text="Відкручено!"/>
+        <text name="ads_minigame_feedback_break_free" text="Зірвано чисто!"/>
+        <text name="ads_minigame_feedback_slip" text="Зрив ключа!"/>
+        <text name="ads_minigame_feedback_perfect" text="Ідеальний момент!"/>
+        <text name="ads_minigame_feedback_good" text="Добре затягування"/>
+        <text name="ads_minigame_feedback_overtorque" text="Перетягнуто!"/>
+        <text name="ads_minigame_auto_dismantle" text="Авто-демонтаж"/>
+        <text name="ads_minigame_feedback_dropped" text="Болт впущено!"/>
+        <text name="ads_minigame_penalty_dropped" text="Болт впав — пауза (%.1f с)"/>
     </texts>
 </l10n>
 

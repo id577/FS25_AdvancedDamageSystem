@@ -407,7 +407,8 @@ for _, level in ipairs({LEVELS.BREAKDOWNS, LEVELS.CONSUMABLES, LEVELS.COMPONENTS
     local completed = M.applyInspectionZone(target, "engine", level)
     assertEqual(completed, first, "the last zone updates the first log entry")
     assertEqual(M.getConfirmedData(target).latestPerformanceInspection.entry, completed, "manual performance is available")
-    assertEqual(M.getConfirmedData(target).items.consumables.battery, nil, "the separate battery check stays unconfirmed")
+    assertEqual(M.getConfirmedData(target).items.consumables.battery ~= nil, true, "completed zone scan confirms consumables")
+    assertEqual(M.getConfirmedData(target).items.consumables.battery.stale, false, "completed zone scan refreshes consumable freshness")
 
     handler.apply(target, nil, {inspectionLevel = level})
     local dealerEntry = M.addEntryToMaintenanceLog(target, AdvancedDamageSystem.STATUS.INSPECTION,

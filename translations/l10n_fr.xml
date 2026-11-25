@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="Ouvrir / fermer le tuyau"/>
         <text name="ads_drain_hose_return" text="Ranger le tuyau"/>
         <text name="ads_drain_hose_take" text="Prendre le tuyau"/>
+        <text name="ads_wrench_dismantle" text="Démonter"/>
+        <text name="ads_wrench_install_part" text="Monter une pièce"/>
+        <text name="ads_wrench_part_new" text="Neuf"/>
+        <text name="ads_wrench_part_used" text="Occasion"/>
+        <text name="ads_wrench_choose_part" text="%d pièces disponibles"/>
+        <text name="ads_engine_start_missing_component" text="Démarrage du moteur bloqué : %s manquant."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="démontage du composant"/>
+        <text name="ads_ws_progress_action_install_component" text="montage du composant"/>
+        <text name="ads_ws_work_component_dismantled" text="Démonté"/>
+        <text name="ads_ws_work_component_installed" text="Monté"/>
+        <text name="ads_ws_component_description_dismantled" text="Le composant est démonté. Montez une pièce de rechange avant de démarrer."/>
+        <text name="ads_ws_error_componentDismantled" text="Ce composant est démonté et ne peut pas être réparé."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Ce composant est déjà démonté."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Ce composant est déjà monté. Démontez-le d’abord."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Cette opération est réservée à l’entretien personnel."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="En entretien personnel, démontez d’abord le composant puis montez une pièce de rechange."/>
+        <text name="ads_ws_error_engineRunning" text="Coupez d’abord le moteur."/>
+        <text name="ads_minigame_action_unbolt" text="Dévisser"/>
+        <text name="ads_minigame_action_tighten" text="Serrer le boulon"/>
+        <text name="ads_minigame_prompt_unbolt" text="Maintenir LMB pour dévisser (ou patienter)"/>
+        <text name="ads_minigame_prompt_seized" text="Boulon grippé ! Relâchez dans la zone verte"/>
+        <text name="ads_minigame_prompt_torque" text="Maintenir LMB et relâcher dans la zone de couple"/>
+        <text name="ads_minigame_done_dismantle" text="Boulons retirés — démontage en cours"/>
+        <text name="ads_minigame_done_install" text="Serrage terminé — fin du montage"/>
+        <text name="ads_minigame_feedback_loose" text="Dévissé !"/>
+        <text name="ads_minigame_feedback_break_free" text="Débloqué net !"/>
+        <text name="ads_minigame_feedback_slip" text="Clé ripée !"/>
+        <text name="ads_minigame_feedback_perfect" text="Couple parfait !"/>
+        <text name="ads_minigame_feedback_good" text="Bon serrage"/>
+        <text name="ads_minigame_feedback_overtorque" text="Serrage excessif !"/>
+        <text name="ads_minigame_auto_dismantle" text="Démontage auto"/>
+        <text name="ads_minigame_feedback_dropped" text="Boulon échappé !"/>
+        <text name="ads_minigame_penalty_dropped" text="Boulon tombé — récupération (%.1f s)"/>
     </texts>
 </l10n>
 

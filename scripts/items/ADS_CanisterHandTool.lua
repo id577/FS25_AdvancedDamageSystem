@@ -1086,7 +1086,23 @@ function M:onRegisterActionEvents()
     end
 end
 
+function M.setPutDownActionText(handTool, text)
+    local spec = getSpec(handTool)
+    if spec ~= nil and spec.putDownActionEventId ~= nil and text ~= nil
+        and g_inputBinding ~= nil and g_inputBinding.setActionEventText ~= nil then
+        g_inputBinding:setActionEventText(spec.putDownActionEventId, text)
+    end
+end
+
 function M:onPutDownAction(actionName, inputValue)
+    if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isImpactWrench ~= nil
+        and ADS_PlayerWorkshop.isImpactWrench(self)
+        and ADS_PlayerWorkshop.isMiniGameActive ~= nil and ADS_PlayerWorkshop.isMiniGameActive()
+        and ADS_PlayerWorkshop.localSession ~= nil then
+        ADS_PlayerWorkshop.requestSession(ADS_PlayerWorkshop.localSession.vehicle, false,
+            ADS_PlayerWorkshop.STOP_REASONS.PLAYER)
+        return
+    end
     ADS_Canisters.requestPourStop(self)
     ADS_Canisters.requestRelease(self)
 end

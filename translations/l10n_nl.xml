@@ -2934,5 +2934,38 @@
         <text name="ads_drain_hose_toggle" text="Aftapslang openen / sluiten"/>
         <text name="ads_drain_hose_return" text="Aftapslang terugleggen"/>
         <text name="ads_drain_hose_take" text="Aftapslang pakken"/>
+        <text name="ads_wrench_dismantle" text="Demonteren"/>
+        <text name="ads_wrench_install_part" text="Onderdeel monteren"/>
+        <text name="ads_wrench_part_new" text="Nieuw"/>
+        <text name="ads_wrench_part_used" text="Gebruikt"/>
+        <text name="ads_wrench_choose_part" text="%d onderdelen beschikbaar"/>
+        <text name="ads_engine_start_missing_component" text="Motorstart geblokkeerd: %s ontbreekt."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="onderdeel demonteren"/>
+        <text name="ads_ws_progress_action_install_component" text="onderdeel monteren"/>
+        <text name="ads_ws_work_component_dismantled" text="Gedemonteerd"/>
+        <text name="ads_ws_work_component_installed" text="Gemonteerd"/>
+        <text name="ads_ws_component_description_dismantled" text="Het onderdeel is gedemonteerd. Monteer een vervangend onderdeel voordat u het voertuig start."/>
+        <text name="ads_ws_error_componentDismantled" text="Dit onderdeel is gedemonteerd en kan niet worden gerepareerd."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Dit onderdeel is al gedemonteerd."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Dit onderdeel is al gemonteerd. Demonteer het eerst."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Deze handeling is alleen beschikbaar bij zelfonderhoud."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="Demonteer bij zelfonderhoud eerst het onderdeel en monteer daarna een vervangend onderdeel."/>
+        <text name="ads_ws_error_engineRunning" text="Zet eerst de motor uit."/>
+        <text name="ads_minigame_action_unbolt" text="Bout losdraaien"/>
+        <text name="ads_minigame_action_tighten" text="Bout vastdraaien"/>
+        <text name="ads_minigame_prompt_unbolt" text="Houd LMB ingedrukt om los te draaien (of wacht)"/>
+        <text name="ads_minigame_prompt_seized" text="Vastgeroeste bout! Laat LMB los in groene zone"/>
+        <text name="ads_minigame_prompt_torque" text="Houd LMB ingedrukt en laat los in koppelzone"/>
+        <text name="ads_minigame_done_dismantle" text="Alle bouten los — demontage afronden"/>
+        <text name="ads_minigame_done_install" text="Koppel gecontroleerd — montage afronden"/>
+        <text name="ads_minigame_feedback_loose" text="Losgedraaid!"/>
+        <text name="ads_minigame_feedback_break_free" text="Netjes losgebroken!"/>
+        <text name="ads_minigame_feedback_slip" text="Sleutel geschoten!"/>
+        <text name="ads_minigame_feedback_perfect" text="Perfect koppel!"/>
+        <text name="ads_minigame_feedback_good" text="Goed koppel"/>
+        <text name="ads_minigame_feedback_overtorque" text="Te strak aangedraaid!"/>
+        <text name="ads_minigame_auto_dismantle" text="Auto-demontage"/>
+        <text name="ads_minigame_feedback_dropped" text="Bout laten vallen!"/>
+        <text name="ads_minigame_penalty_dropped" text="Bout gevallen — pauze (%.1f s)"/>
     </texts>
 </l10n>

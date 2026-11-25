@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="Otevřít / zavřít hadici"/>
         <text name="ads_drain_hose_return" text="Vrátit hadici"/>
         <text name="ads_drain_hose_take" text="Vzít hadici"/>
+        <text name="ads_wrench_dismantle" text="Demontovat"/>
+        <text name="ads_wrench_install_part" text="Namontovat díl"/>
+        <text name="ads_wrench_part_new" text="Nový"/>
+        <text name="ads_wrench_part_used" text="Použitý"/>
+        <text name="ads_wrench_choose_part" text="Dostupné díly: %d"/>
+        <text name="ads_engine_start_missing_component" text="Start motoru zablokován: chybí %s."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="demontáž komponenty"/>
+        <text name="ads_ws_progress_action_install_component" text="montáž komponenty"/>
+        <text name="ads_ws_work_component_dismantled" text="Demontováno"/>
+        <text name="ads_ws_work_component_installed" text="Namontováno"/>
+        <text name="ads_ws_component_description_dismantled" text="Komponenta je demontována. Před spuštěním vozidla namontujte náhradní díl."/>
+        <text name="ads_ws_error_componentDismantled" text="Tato komponenta je demontována a nelze ji opravit."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Tato komponenta je již demontována."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Tato komponenta je již namontována. Nejprve ji demontujte."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Tato operace je dostupná pouze při svépomocné údržbě."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="Při svépomocné údržbě komponentu nejprve demontujte a poté namontujte nový díl."/>
+        <text name="ads_ws_error_engineRunning" text="Nejprve vypněte motor."/>
+        <text name="ads_minigame_action_unbolt" text="Povolit šroub"/>
+        <text name="ads_minigame_action_tighten" text="Utáhnout šroub"/>
+        <text name="ads_minigame_prompt_unbolt" text="Držte LMB pro povolení (nebo vyčkejte)"/>
+        <text name="ads_minigame_prompt_seized" text="Zatuhlý šroub! Pusťte LMB v zelené zóně"/>
+        <text name="ads_minigame_prompt_torque" text="Držte LMB a pusťte v zóně utahovacího momentu"/>
+        <text name="ads_minigame_done_dismantle" text="Všechny šrouby povoleny — dokončování"/>
+        <text name="ads_minigame_done_install" text="Utahování hotovo — dokončování montáže"/>
+        <text name="ads_minigame_feedback_loose" text="Povoleno!"/>
+        <text name="ads_minigame_feedback_break_free" text="Čistě uvolněno!"/>
+        <text name="ads_minigame_feedback_slip" text="Klíč sklouzl!"/>
+        <text name="ads_minigame_feedback_perfect" text="Ideální moment!"/>
+        <text name="ads_minigame_feedback_good" text="Dobrý moment"/>
+        <text name="ads_minigame_feedback_overtorque" text="Přetaženo!"/>
+        <text name="ads_minigame_auto_dismantle" text="Auto-demontáž"/>
+        <text name="ads_minigame_feedback_dropped" text="Šroub upadl!"/>
+        <text name="ads_minigame_penalty_dropped" text="Upadlý šroub — pauza (%.1f s)"/>
     </texts>
 </l10n>
 

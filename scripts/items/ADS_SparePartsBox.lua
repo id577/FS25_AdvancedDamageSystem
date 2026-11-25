@@ -847,6 +847,16 @@ function M:showInfo(superFunc, box)
     box:addLine(getLocalizedText("ads_spare_parts_for_vehicle"), state.vehicleName)
     box:addLine(getLocalizedText("ads_spare_parts_quality"),
         getLocalizedText("ads_spec_part_types_" .. string.lower(state.tier)))
+    if not state.isPreview then
+        local resource = tonumber(state.resource)
+        if resource == nil or resource < 0 then
+            resource = 1.0
+        end
+        local conditionText = ADS_Utils ~= nil and ADS_Utils.formatCondition ~= nil
+            and ADS_Utils.formatCondition(resource, false)
+            or getLocalizedText("ads_spec_state_unknown")
+        box:addLine(getLocalizedText("ads_part_info_condition"), conditionText)
+    end
     if state.isPreview and not spec.isStorageDisplay then
         box:addLine(getLocalizedText("ads_spare_parts_box_name"), getLocalizedText("ads_spare_parts_sample"))
     elseif spec.reservation.vehicleId ~= "" then

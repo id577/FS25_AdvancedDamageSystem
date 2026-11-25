@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="Abrir / fechar a mangueira"/>
         <text name="ads_drain_hose_return" text="Guardar a mangueira"/>
         <text name="ads_drain_hose_take" text="Pegar a mangueira"/>
+        <text name="ads_wrench_dismantle" text="Desmontar"/>
+        <text name="ads_wrench_install_part" text="Instalar peça"/>
+        <text name="ads_wrench_part_new" text="Nova"/>
+        <text name="ads_wrench_part_used" text="Usada"/>
+        <text name="ads_wrench_choose_part" text="%d peças disponíveis"/>
+        <text name="ads_engine_start_missing_component" text="Partida do motor bloqueada: falta %s."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="desmontagem do componente"/>
+        <text name="ads_ws_progress_action_install_component" text="instalação do componente"/>
+        <text name="ads_ws_work_component_dismantled" text="Desmontado"/>
+        <text name="ads_ws_work_component_installed" text="Instalado"/>
+        <text name="ads_ws_component_description_dismantled" text="O componente está desmontado. Instale uma peça de reposição antes de ligar o veículo."/>
+        <text name="ads_ws_error_componentDismantled" text="Este componente está desmontado e não pode ser reparado."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Este componente já está desmontado."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Este componente já está instalado. Desmonte-o primeiro."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Esta operação só está disponível no autoatendimento."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="No autoatendimento, desmonte o componente primeiro e depois instale uma peça."/>
+        <text name="ads_ws_error_engineRunning" text="Desligue o motor primeiro."/>
+        <text name="ads_minigame_action_unbolt" text="Soltar parafuso"/>
+        <text name="ads_minigame_action_tighten" text="Apertar parafuso"/>
+        <text name="ads_minigame_prompt_unbolt" text="Segure LMB para soltar (ou aguarde concluir)"/>
+        <text name="ads_minigame_prompt_seized" text="Parafuso travado! Solte o LMB na faixa verde"/>
+        <text name="ads_minigame_prompt_torque" text="Segure LMB e solte na zona de torque ideal"/>
+        <text name="ads_minigame_done_dismantle" text="Parafusos removidos — finalizando"/>
+        <text name="ads_minigame_done_install" text="Torque concluído — finalizando montagem"/>
+        <text name="ads_minigame_feedback_loose" text="Solto!"/>
+        <text name="ads_minigame_feedback_break_free" text="Desemperrado!"/>
+        <text name="ads_minigame_feedback_slip" text="Chave escorregou!"/>
+        <text name="ads_minigame_feedback_perfect" text="Torque perfeito!"/>
+        <text name="ads_minigame_feedback_good" text="Bom torque"/>
+        <text name="ads_minigame_feedback_overtorque" text="Torque excessivo!"/>
+        <text name="ads_minigame_auto_dismantle" text="Desmontagem auto"/>
+        <text name="ads_minigame_feedback_dropped" text="Parafuso caiu!"/>
+        <text name="ads_minigame_penalty_dropped" text="Parafuso caído — pausa (%.1f s)"/>
     </texts>
 </l10n>
 

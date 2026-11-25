@@ -2934,6 +2934,39 @@
         <text name="ads_drain_hose_toggle" text="Apri / chiudi il tubo"/>
         <text name="ads_drain_hose_return" text="Riponi il tubo"/>
         <text name="ads_drain_hose_take" text="Prendi il tubo"/>
+        <text name="ads_wrench_dismantle" text="Smonta"/>
+        <text name="ads_wrench_install_part" text="Installa ricambio"/>
+        <text name="ads_wrench_part_new" text="Nuovo"/>
+        <text name="ads_wrench_part_used" text="Usato"/>
+        <text name="ads_wrench_choose_part" text="%d ricambi disponibili"/>
+        <text name="ads_engine_start_missing_component" text="Avvio motore bloccato: manca %s."/>
+        <text name="ads_ws_progress_action_dismantle_component" text="smontaggio componente"/>
+        <text name="ads_ws_progress_action_install_component" text="montaggio componente"/>
+        <text name="ads_ws_work_component_dismantled" text="Smontato"/>
+        <text name="ads_ws_work_component_installed" text="Installato"/>
+        <text name="ads_ws_component_description_dismantled" text="Il componente è smontato. Installa un ricambio prima di avviare il veicolo."/>
+        <text name="ads_ws_error_componentDismantled" text="Questo componente è smontato e non può essere riparato."/>
+        <text name="ads_ws_error_componentAlreadyDismantled" text="Questo componente è già smontato."/>
+        <text name="ads_ws_error_componentAlreadyInstalled" text="Questo componente è già installato. Smontalo prima."/>
+        <text name="ads_ws_error_selfServiceOnly" text="Questa operazione è disponibile solo in manutenzione autonoma."/>
+        <text name="ads_ws_error_selfServiceUseDismantleInstall" text="In manutenzione autonoma, smonta prima il componente e poi installa un ricambio."/>
+        <text name="ads_ws_error_engineRunning" text="Spegni prima il motore."/>
+        <text name="ads_minigame_action_unbolt" text="Svita bullone"/>
+        <text name="ads_minigame_action_tighten" text="Serra bullone"/>
+        <text name="ads_minigame_prompt_unbolt" text="Tieni LMB per svitare (o attendi)"/>
+        <text name="ads_minigame_prompt_seized" text="Bullone bloccato! Rilascia nella zona verde"/>
+        <text name="ads_minigame_prompt_torque" text="Tieni LMB e rilascia nella zona di coppia"/>
+        <text name="ads_minigame_done_dismantle" text="Bulloni rimossi — completamento"/>
+        <text name="ads_minigame_done_install" text="Serraggio completo — completamento"/>
+        <text name="ads_minigame_feedback_loose" text="Svitato!"/>
+        <text name="ads_minigame_feedback_break_free" text="Sbloccato!"/>
+        <text name="ads_minigame_feedback_slip" text="Chiave scivolata!"/>
+        <text name="ads_minigame_feedback_perfect" text="Coppia perfetta!"/>
+        <text name="ads_minigame_feedback_good" text="Buona coppia"/>
+        <text name="ads_minigame_feedback_overtorque" text="Serraggio eccessivo!"/>
+        <text name="ads_minigame_auto_dismantle" text="Smontaggio auto"/>
+        <text name="ads_minigame_feedback_dropped" text="Bullone caduto!"/>
+        <text name="ads_minigame_penalty_dropped" text="Bullone caduto — recupero (%.1f s)"/>
     </texts>
 </l10n>
 
