@@ -753,12 +753,23 @@ local function adsSetWorkAction(targetVehicle)
         local autoFocused = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.isAutoDismantleFocused ~= nil
             and ADS_ServicePointHud.isAutoDismantleFocused()
         local view = ADS_PlayerWorkshop.getMiniGameView ~= nil and ADS_PlayerWorkshop.getMiniGameView() or nil
-        local hasBoltAim = view ~= nil and view.aimedIndex ~= nil and (view.penaltyMs or 0) <= 0
+        local isInstall = view ~= nil and view.mode == "install"
+        local isSeatActive = view ~= nil and view.phase == "seat" and view.seatState == "active"
+        local hasSeatAim = view ~= nil and view.phase == "seat" and view.seatAimed == true
+        local hasBoltAim = view ~= nil and view.phase ~= "seat" and view.aimedIndex ~= nil and (view.penaltyMs or 0) <= 0
         if autoFocused then
-            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_auto_dismantle"))
+            g_inputBinding:setActionEventText(adsWorkActionId,
+                g_i18n:getText(isInstall and "ads_minigame_auto_install" or "ads_minigame_auto_dismantle"))
+            g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
+        elseif isSeatActive then
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_action_seat_stop"))
+            g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
+        elseif hasSeatAim then
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_action_seat"))
             g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
         elseif hasBoltAim then
-            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_action_unbolt"))
+            g_inputBinding:setActionEventText(adsWorkActionId,
+                g_i18n:getText(isInstall and "ads_minigame_action_tighten" or "ads_minigame_action_unbolt"))
             g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
         else
             g_inputBinding:setActionEventTextVisibility(adsWorkActionId, false)

@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="İyi tork"/>
         <text name="ads_minigame_feedback_overtorque" text="Aşırı tork!"/>
         <text name="ads_minigame_auto_dismantle" text="Oto-söküm"/>
-        <text name="ads_minigame_feedback_dropped" text="Cıvata düştü!"/>
-        <text name="ads_minigame_penalty_dropped" text="Düşen cıvata — bekleme (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Başlık sıyrıldı!"/>
+        <text name="ads_minigame_penalty_dropped" text="Başlık sıyrıldı — cıvata çıkarılıyor (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Montajı başlatmak için tıklayın"/>
+        <text name="ads_minigame_feedback_seated" text="Parça oturdu!"/>
+        <text name="ads_minigame_auto_install" text="Oto-montaj"/>
+        <text name="ads_minigame_penalty_overtorque" text="Aşırı tork — cıvata değiştiriliyor (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Halkayı durdur"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Alan dışı — tekrar dene!"/>
     </texts>
 </l10n>
 

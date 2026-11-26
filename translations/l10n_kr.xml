@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="적정 토크"/>
         <text name="ads_minigame_feedback_overtorque" text="과토크!"/>
         <text name="ads_minigame_auto_dismantle" text="자동 분해"/>
-        <text name="ads_minigame_feedback_dropped" text="볼트를 떨어뜨렸습니다!"/>
-        <text name="ads_minigame_penalty_dropped" text="볼트 낙하 — 줍는 중 (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="볼트 머리가 뭉개졌습니다!"/>
+        <text name="ads_minigame_penalty_dropped" text="볼트 머리 손상 — 볼트 제거 중 (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="클릭하여 장착 시작"/>
+        <text name="ads_minigame_feedback_seated" text="부품 장착 완료!"/>
+        <text name="ads_minigame_auto_install" text="자동 장착"/>
+        <text name="ads_minigame_penalty_overtorque" text="과토크 — 볼트 교체 중 (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="원 멈추기"/>
+        <text name="ads_minigame_feedback_seat_miss" text="영역을 벗어났습니다 — 다시 시도하세요!"/>
     </texts>
 </l10n>
 

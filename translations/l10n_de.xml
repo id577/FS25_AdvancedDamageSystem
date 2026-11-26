@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="Gutes Drehmoment"/>
         <text name="ads_minigame_feedback_overtorque" text="Überdreht!"/>
         <text name="ads_minigame_auto_dismantle" text="Auto-Demontage"/>
-        <text name="ads_minigame_feedback_dropped" text="Schraube fallen gelassen!"/>
-        <text name="ads_minigame_penalty_dropped" text="Schraube gefallen — Pause (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Kopf rundgedreht!"/>
+        <text name="ads_minigame_penalty_dropped" text="Kopf rundgedreht — Bolzen wird entfernt (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Klicken zum Starten des Einbaus"/>
+        <text name="ads_minigame_feedback_seated" text="Teil eingesetzt!"/>
+        <text name="ads_minigame_auto_install" text="Auto-Einbau"/>
+        <text name="ads_minigame_penalty_overtorque" text="Überdreht — Schraube ersetzen (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Ring anhalten"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Zone verfehlt — nochmal!"/>
     </texts>
 </l10n>
 

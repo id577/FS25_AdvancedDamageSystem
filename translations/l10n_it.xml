@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="Buona coppia"/>
         <text name="ads_minigame_feedback_overtorque" text="Serraggio eccessivo!"/>
         <text name="ads_minigame_auto_dismantle" text="Smontaggio auto"/>
-        <text name="ads_minigame_feedback_dropped" text="Bullone caduto!"/>
-        <text name="ads_minigame_penalty_dropped" text="Bullone caduto — recupero (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Testa spanata!"/>
+        <text name="ads_minigame_penalty_dropped" text="Testa spanata — estrazione bullone (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Premi per avviare il montaggio"/>
+        <text name="ads_minigame_feedback_seated" text="Pezzo in sede!"/>
+        <text name="ads_minigame_auto_install" text="Montaggio auto"/>
+        <text name="ads_minigame_penalty_overtorque" text="Coppia eccessiva — cambio bullone (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Ferma cerchio"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Fuori zona — riprova!"/>
     </texts>
 </l10n>
 

@@ -561,7 +561,7 @@ wrench.BADGE_NEW_COLOR = {0.18, 0.48, 0.22, 1}
 wrench.BADGE_USED_COLOR = {0.70, 0.42, 0.08, 1}
 wrench.REPAIR_BACK = {label = BACK_LABEL, icon = BACK_ICON, back = true}
 wrench.REPAIR_OPTIONS = {
-    {label = "ads_ws_detail_repair", icon = "images/icons/workshop/workshop_repair.dds", type = "REPAIR_COMPONENT"},
+    {label = "ads_ws_detail_repair", icon = WHEEL_ICON_DIRECTORY .. "zoneRepair.dds", type = "REPAIR_COMPONENT"},
     {label = "ads_wrench_dismantle", icon = WHEEL_ICON_DIRECTORY .. "removeComponent.dds",
         type = "DISMANTLE_COMPONENT"},
     {label = "ads_wrench_buy_component", icon = WHEEL_ICON_DIRECTORY .. "buyPart.dds", buy = true},
@@ -1028,6 +1028,7 @@ function M.clear(clearPickup)
     clearFluidInspections()
     wrench.tool, wrench.level, wrench.repair, wrench.component = nil, nil, nil, nil
     wrench.pendingRepair, wrench.wasActiveRepair, wrench.flashVehicle = nil, nil, nil
+    wrench.boltPulseStartedAt = nil
     wrench.autoDismantlePill = nil
     wrench.cartFeedback = nil
     wrench.updateWork()
@@ -4330,9 +4331,20 @@ function wrench.getCartNotice()
     if wrench.repair and feedback ~= nil and g_time < feedback.expiresAt then return feedback end
 end
 
-wrench.BOLT_RING_RADIUS = 0.088
-wrench.BOLT_HIT_RADIUS = 0.026
+wrench.BOLT_ICON = "images/textures/ui/repairHexNut.dds"
+wrench.SEAT_ZONE_TEXTURE = "images/textures/ui/seatTargetZone.dds"
+wrench.SEAT_RING_TEXTURE = "images/textures/ui/seatMoveRing.dds"
+wrench.BOLT_DIAMETER = 0.030
+wrench.BOLT_DIAMETER_AIMED = 0.039
+wrench.BOLT_RING_RADIUS = 0.098
+wrench.BOLT_HIT_RADIUS = 0.034
 wrench.autoDismantlePill = {}
+
+function wrench.getBoltRingRadius(boltCount)
+    if (boltCount or 0) > 8 then return 0.114 end
+    if (boltCount or 0) > 6 then return 0.106 end
+    return wrench.BOLT_RING_RADIUS
+end
 
 function M.isAutoDismantleFocused()
     local pill = wrench.autoDismantlePill
@@ -4367,6 +4379,7 @@ function wrench.updateDismantleBolts()
         or (caseWheel ~= nil and (caseWheel.expanded == true or caseWheel.returnFocused == true))
     if blocked then
         pill.focused = false
+        if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then ADS_PlayerWorkshop.setMiniGameSeatAimed(false) end
         ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
         return
     end
@@ -4388,6 +4401,7 @@ function wrench.updateDismantleBolts()
     end
     if activePoint == nil then
         pill.visible, pill.focused = false, false
+        if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then ADS_PlayerWorkshop.setMiniGameSeatAimed(false) end
         ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
         return
     end
@@ -4397,10 +4411,22 @@ function wrench.updateDismantleBolts()
         local dx, dy = getCaseAim(pill.x, pill.y)
         if math.abs(dx) <= pill.halfWidth * g_screenAspectRatio and math.abs(dy) <= pill.height * 0.5 then
             pill.focused = true
+            if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then ADS_PlayerWorkshop.setMiniGameSeatAimed(false) end
             ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
             return
         end
     end
+
+    if view.phase == "seat" then
+        ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
+        if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then
+            local dx, dy = getCaseAim(activePoint.x, activePoint.y)
+            local seatRadius = getMarkerDiameter(activePoint, true) * STYLE.ZONE_SCALE * 0.65
+            ADS_PlayerWorkshop.setMiniGameSeatAimed(math.sqrt(dx * dx + dy * dy) <= seatRadius)
+        end
+        return
+    end
+    if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then ADS_PlayerWorkshop.setMiniGameSeatAimed(false) end
 
     if (view.penaltyMs or 0) > 0 or #view.bolts == 0 then
         ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
@@ -4408,10 +4434,10 @@ function wrench.updateDismantleBolts()
     end
 
     local layout = getWheelLayout(#view.bolts)
-    local radius = wrench.BOLT_RING_RADIUS
+    local radius = wrench.getBoltRingRadius(#view.bolts)
     local bestIdx, bestDist = nil, wrench.BOLT_HIT_RADIUS
     for i, bolt in ipairs(view.bolts) do
-        if bolt.status == "pending" then
+        if bolt.status == "pending" and (view.mode ~= "install" or i == view.nextBoltIndex) then
             local bx = activePoint.x + layout[i].x * radius / g_screenAspectRatio
             local by = activePoint.y + layout[i].y * radius
             local dx, dy = getCaseAim(bx, by)
@@ -4425,88 +4451,184 @@ function wrench.updateDismantleBolts()
     ADS_PlayerWorkshop.setMiniGameAimedBolt(bestIdx)
 end
 
+function wrench.drawBoltBadge(x, y, text, textSize, textColor, borderColor, alpha)
+    if text == nil or text == "" or alpha <= 0 then return end
+    local aspect = g_screenAspectRatio
+    local pxW, pxH = getPixelSize()
+    if setTextBold ~= nil then setTextBold(true) end
+    local size, textWidth = fitCaptionText(text, textSize)
+    local padX = 0.010 / aspect
+    local width = math.floor((textWidth + 2 * padX) / pxW + 0.5) * pxW
+    local height = math.floor((size * 1.75) / pxH + 0.5) * pxH
+    local left = math.floor((x - width * 0.5) / pxW + 0.5) * pxW
+    local bottom = math.floor((y - height * 0.5) / pxH + 0.5) * pxH
+    local edge = borderColor or SECTOR_EDGE
+    drawRoundedRect(left, bottom, width, height, 0.005, edge[1], edge[2], edge[3], 0.92 * alpha)
+    drawRoundedRect(left + pxW, bottom + pxH, width - 2 * pxW, height - 2 * pxH, 0.005,
+        MARKER_BACKGROUND[1], MARKER_BACKGROUND[2], MARKER_BACKGROUND[3], 0.95 * alpha)
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextColor(textColor[1], textColor[2], textColor[3], alpha)
+    renderText(x, y - size * 0.38, size, text)
+    if setTextBold ~= nil then setTextBold(false) end
+    setTextColor(1, 1, 1, 1)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+end
+
 function wrench.drawDismantleBolts(point, repairSection, repairProgress, repairOrder, view)
     local aspect = g_screenAspectRatio
     local pxW, pxH = getPixelSize()
+    local isInstall = view.mode == "install"
+    local isSeating = isInstall and view.phase == "seat"
     local penalty = (view.penaltyMs or 0) > 0
     local diameter = getMarkerDiameter(point, true) * STYLE.ZONE_SCALE
-    local accent = penalty and wrench.CRITICAL_COLOR or MARKER_ACCENT_AIMED
-    local fill = penalty and STYLE.PILL_DANGER_FILL_AIMED or MARKER_BACKGROUND_AIMED
+    local seatActive = isSeating and view.seatState == "active"
+    local seatFocused = isSeating and view.seatState == "ready" and view.seatAimed == true
+    local accent = penalty and wrench.CRITICAL_COLOR
+        or ((not isSeating or seatFocused or (seatActive and view.seatInZone)) and MARKER_ACCENT_AIMED or CREAM)
+    local fill = penalty and STYLE.PILL_DANGER_FILL_AIMED
+        or ((not isSeating or seatFocused or seatActive) and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND)
     local iconColor = repairSection.known and repairSection.color or CREAM
 
+    local boltCount = math.max(#view.bolts, 1)
+    local layout = getWheelLayout(boltCount)
+    local ringRadius = wrench.getBoltRingRadius(boltCount)
+    local holding = view.holding == true
+    local g = math.clamp(view.gauge or 0, 0, 1)
+    local boltIcon = getPathIcon(wrench.BOLT_ICON)
+    wrench.boltPulseStartedAt = wrench.boltPulseStartedAt or g_time
+    local pingPhase = ((g_time - wrench.boltPulseStartedAt) % STYLE.PING_PERIOD_MS) / STYLE.PING_PERIOD_MS
+    local pingGrow = 1 - (1 - pingPhase) * (1 - pingPhase)
+    local pingAlpha = STYLE.PING_ALPHA * (1 - pingPhase) * (1 - pingPhase)
+
+    if seatActive then
+        local outerD = view.seatOuterDiam or 0.147
+        local innerD = view.seatInnerDiam or 0.121
+        local ringD = view.seatRingDiam or outerD
+        local zoneIcon = getPathIcon(wrench.SEAT_ZONE_TEXTURE)
+        if zoneIcon ~= nil and zoneIcon.setUVs ~= nil and GuiUtils ~= nil and GuiUtils.getUVs ~= nil then
+            local step = math.clamp(math.floor(tonumber(view.seatZoneStep) or 0), 0, 7)
+            zoneIcon:setUVs(GuiUtils.getUVs({(step % 4) * 256, math.floor(step / 4) * 256, 256, 256}, {1024, 512}))
+        end
+        drawCentered(zoneIcon, point.x, point.y, outerD,
+            {1, 1, 1}, view.seatInZone and 1.0 or 0.88)
+        local moveColor = view.seatInZone and {0.58, 0.94, 0.24}
+            or (ringD < innerD and {0.95, 0.35, 0.30} or CREAM)
+        drawCentered(getPathIcon(wrench.SEAT_RING_TEXTURE) or mainRing, point.x, point.y, ringD, moveColor, view.seatInZone and 1.0 or 0.95)
+    elseif isSeating and not penalty then
+        if seatFocused then
+            drawCentered(mainRing, point.x, point.y, diameter * STYLE.MAIN_RING_SCALE, MARKER_ACCENT_AIMED, 0.92)
+        else
+            drawCentered(mainRing, point.x, point.y,
+                diameter * STYLE.MAIN_RING_SCALE * (1 + STYLE.PING_GROWTH * 0.55 * pingGrow),
+                MARKER_PULSE_PEAK, pingAlpha)
+        end
+    end
     drawCentered(background, point.x, point.y, diameter, fill, 0.98)
     drawCentered(outline, point.x, point.y, diameter, accent, 1)
     drawCentered(getPathIcon(repairSection.icon), point.x, point.y, diameter * 0.60, iconColor, penalty and 0.65 or 1)
     if penalty then
         local pProgress = math.clamp((view.penaltyMs or 0) / math.max(view.penaltyDurationMs or 5000, 1), 0, 1)
         drawProgressRing(point.x, point.y, diameter, pProgress, wrench.CRITICAL_COLOR, 1)
-    else
+    elseif not isSeating then
         drawProgressRing(point.x, point.y, diameter, repairProgress, accent, 1)
     end
 
-    local boltCount = math.max(#view.bolts, 1)
-    local layout = getWheelLayout(boltCount)
-    local ringRadius = wrench.BOLT_RING_RADIUS
-    local holding = view.holding == true
-    local g = math.clamp(view.gauge or 0, 0, 1)
+    if not isSeating then
+        for i, bolt in ipairs(view.bolts) do
+            local bx = point.x + layout[i].x * ringRadius / aspect
+            local by = point.y + layout[i].y * ringRadius
+            local removed = bolt.status == "removed"
+            local failed = bolt.failed == true
+            local isFutureCrossBolt = isInstall and view.nextBoltIndex ~= nil and i ~= view.nextBoltIndex
+            local isAimed = (i == view.aimedIndex) and not penalty and not isFutureCrossBolt
+            local isHeld = (i == view.holdingIndex) and holding and not penalty and not isFutureCrossBolt
 
-    for i, bolt in ipairs(view.bolts) do
-        local bx = point.x + layout[i].x * ringRadius / aspect
-        local by = point.y + layout[i].y * ringRadius
-        local removed = bolt.status == "removed"
-        local isAimed = (i == view.aimedIndex) and not penalty
-        local isHeld = (i == view.holdingIndex) and holding and not penalty
-
-        if removed then
-            -- Removed bolt: empty recessed hole
-            drawCentered(background, bx, by, 0.017, MARKER_BACKGROUND, 0.45)
-            drawCentered(outline, bx, by, 0.017, UNSCANNED_ICON, 0.28)
-        else
-            local pipDiam = (isAimed or isHeld) and 0.030 or 0.023
-            local ringColor = penalty and UNSCANNED_ICON or CREAM
-            local fillColor = MARKER_BACKGROUND
-            if isHeld then
-                if g > bolt.greenMax then
-                    ringColor = wrench.CRITICAL_COLOR
-                elseif g >= bolt.greenMin then
-                    ringColor = wrench.PART_CONDITION_COLORS.EXCELLENT
-                else
-                    ringColor = MARKER_ACCENT_AIMED
+            if removed then
+                local okColor = wrench.PART_CONDITION_COLORS.EXCELLENT
+                local okDiam = wrench.BOLT_DIAMETER
+                local okSize = okDiam * 0.62
+                drawCentered(background, bx, by, okDiam,
+                    {okColor[1] * CONDITION_FILL, okColor[2] * CONDITION_FILL, okColor[3] * CONDITION_FILL}, 0.92)
+                drawCentered(outline, bx, by, okDiam, okColor, 0.95)
+                if boltIcon.setRotation ~= nil then
+                    boltIcon:setRotation(bolt.angle or 0, okSize / aspect * 0.5, okSize * 0.5)
                 end
-                fillColor = MARKER_BACKGROUND_AIMED
-            elseif isAimed then
-                ringColor = MARKER_ACCENT_AIMED
-                fillColor = MARKER_BACKGROUND_AIMED
+                drawCentered(boltIcon, bx, by, okSize, okColor, 0.95)
+            else
+                local pipDiam = (isAimed or isHeld) and wrench.BOLT_DIAMETER_AIMED or wrench.BOLT_DIAMETER
+                local iconSize = pipDiam * 0.62
+                local ringColor = penalty and UNSCANNED_ICON or UNSCANNED_ACCENT
+                local fillColor = MARKER_BACKGROUND
+                local iconColor = UNSCANNED_ICON
+                local fillAlpha = isFutureCrossBolt and (penalty and 0.45 or 0.58) or (penalty and 0.60 or 0.98)
+                local ringAlpha = isFutureCrossBolt and (penalty and 0.25 or 0.42) or (penalty and 0.32 or 1)
+                local iconAlpha = isFutureCrossBolt and (penalty and 0.28 or 0.42) or (penalty and 0.45 or 0.95)
+                if isHeld then
+                    if g > bolt.greenMax then
+                        ringColor = wrench.CRITICAL_COLOR
+                    elseif g >= bolt.greenMin then
+                        ringColor = wrench.PART_CONDITION_COLORS.EXCELLENT
+                    else
+                        ringColor = MARKER_ACCENT_AIMED
+                    end
+                    fillColor = MARKER_BACKGROUND_AIMED
+                    iconColor = ringColor
+                    fillAlpha, ringAlpha, iconAlpha = 0.98, 1, 1
+                elseif failed then
+                    ringColor = wrench.CRITICAL_COLOR
+                    fillColor = STYLE.PILL_DANGER_FILL_AIMED
+                    iconColor = wrench.CRITICAL_COLOR
+                    fillAlpha = penalty and 0.75 or 0.98
+                    ringAlpha = penalty and 0.55 or 1
+                    iconAlpha = penalty and 0.55 or 0.95
+                elseif isAimed then
+                    ringColor = MARKER_ACCENT_AIMED
+                    fillColor = MARKER_BACKGROUND_AIMED
+                    iconColor = CREAM
+                    fillAlpha, ringAlpha, iconAlpha = 0.98, 1, 1
+                end
+                if not penalty and not isAimed and not isHeld and not isFutureCrossBolt then
+                    local pulseColor = failed and wrench.CRITICAL_COLOR or MARKER_PULSE_PEAK
+                    drawCentered(mainRing, bx, by,
+                        pipDiam * STYLE.MAIN_RING_SCALE * (1 + STYLE.PING_GROWTH * 0.65 * pingGrow),
+                        pulseColor, pingAlpha)
+                end
+                if isAimed or isHeld then
+                    drawCentered(mainRing, bx, by, pipDiam * STYLE.MAIN_RING_SCALE, ringColor, 0.90)
+                end
+                drawCentered(background, bx, by, pipDiam, fillColor, fillAlpha)
+                drawCentered(outline, bx, by, pipDiam, ringColor, ringAlpha)
+                if boltIcon.setRotation ~= nil then
+                    boltIcon:setRotation(bolt.angle or 0, iconSize / aspect * 0.5, iconSize * 0.5)
+                end
+                drawCentered(boltIcon, bx, by, iconSize, iconColor, iconAlpha)
             end
-            if isAimed or isHeld then
-                drawCentered(mainRing, bx, by, pipDiam * STYLE.MAIN_RING_SCALE, ringColor, 0.90)
-            end
-            drawCentered(background, bx, by, pipDiam, fillColor, penalty and 0.60 or 0.98)
-            drawCentered(outline, bx, by, pipDiam, ringColor, penalty and 0.32 or 1)
-            -- Bolt head center stud for pending bolts
-            drawCentered(outline, bx, by, pipDiam * 0.34, ringColor, penalty and 0.30 or 0.92)
+        end
+        if boltIcon.setRotation ~= nil then
+            boltIcon:setRotation(0, 0, 0)
         end
     end
 
-    -- Progress/torque bar when aiming or holding a pending bolt, or penalty countdown
+    -- Progress/torque bar or seating bar or penalty countdown at a fixed slot
     local targetIdx = view.holdingIndex or view.aimedIndex
     local activeBolt = targetIdx ~= nil and view.bolts[targetIdx] or nil
-    local underY = point.y - ringRadius - 0.026
+    local barYCenter = point.y - ringRadius - 0.034
+    local pillY = barYCenter - 0.033
     if penalty then
-        setTextAlignment(RenderText.ALIGN_CENTER)
-        setTextBold(true)
-        setTextColor(wrench.CRITICAL_COLOR[1], wrench.CRITICAL_COLOR[2], wrench.CRITICAL_COLOR[3], 1)
-        renderText(point.x, underY - 0.004, 0.014,
-            string.format(g_i18n:getText("ads_minigame_penalty_dropped"), (view.penaltyMs or 0) / 1000))
-        setTextBold(false)
-        setTextColor(1, 1, 1, 1)
-        setTextAlignment(RenderText.ALIGN_LEFT)
-        underY = underY - 0.028
-    elseif activeBolt ~= nil and activeBolt.status == "pending" then
+        local penKey = isInstall and "ads_minigame_penalty_overtorque" or "ads_minigame_penalty_dropped"
+        wrench.drawBoltBadge(point.x, barYCenter,
+            string.format(g_i18n:getText(penKey), (view.penaltyMs or 0) / 1000),
+            0.0135, {0.95, 0.35, 0.30}, STYLE.PILL_DANGER_EDGE, 1)
+    elseif isSeating then
+        if seatFocused then
+            wrench.drawBoltBadge(point.x, barYCenter, g_i18n:getText("ads_minigame_action_seat"),
+                0.0135, CREAM, MARKER_ACCENT_AIMED, 1)
+        end
+    elseif not isSeating and activeBolt ~= nil and activeBolt.status == "pending" then
         local barWidth = 0.145 / aspect
         local barHeight = 0.012
         local barX = math.floor((point.x - barWidth * 0.5) / pxW + 0.5) * pxW
-        local barY = math.floor((underY - barHeight * 0.5) / pxH + 0.5) * pxH
+        local barY = math.floor((barYCenter - barHeight * 0.5) / pxH + 0.5) * pxH
         drawRoundedRect(barX - pxW, barY - pxH, barWidth + 2 * pxW, barHeight + 2 * pxH, 0.004,
             SECTOR_EDGE[1], SECTOR_EDGE[2], SECTOR_EDGE[3], 0.95)
         drawRoundedRect(barX, barY, barWidth, barHeight, 0.003,
@@ -4528,32 +4650,36 @@ function wrench.drawDismantleBolts(point, repairSection, repairProgress, repairO
             local needleX = math.clamp(barX + g * barWidth - pxW, barX, barX + barWidth - 2 * pxW)
             drawFilledRect(needleX, barY - 2 * pxH, 2 * pxW, barHeight + 4 * pxH, CREAM[1], CREAM[2], CREAM[3], 1)
         end
-        underY = barY - 0.022
     end
 
-    -- Auto-dismantle button below the bolt cluster / bar
+    -- Auto-dismantle / Auto-install button in a fixed position below the bolt ring
     local pill = wrench.autoDismantlePill
     if pill == nil then
         pill = {}
         wrench.autoDismantlePill = pill
     end
-    local pillText = g_i18n:getText("ads_minigame_auto_dismantle")
-    local halfWidth, height = drawPill(point.x, underY - 0.004, getPathIcon(STYLE.AUTO_INSPECT_ICON),
+    local pillText = g_i18n:getText(isInstall and "ads_minigame_auto_install" or "ads_minigame_auto_dismantle")
+    local halfWidth, height = drawPill(point.x, pillY, getPathIcon(STYLE.AUTO_INSPECT_ICON),
         pillText, pill.focused == true, 1, false, false, nil)
-    pill.x, pill.y, pill.halfWidth, pill.height = point.x, underY - 0.004, halfWidth, height
+    pill.x, pill.y, pill.halfWidth, pill.height = point.x, pillY, halfWidth, height
     pill.vehicle, pill.visible = vehicle, true
 
-    -- Brief feedback above the bolt ring
+    -- Brief feedback directly above the corresponding bolt or center marker
     if view.feedbackKey ~= nil and view.feedbackAlpha > 0 then
-        local fbColor = view.feedbackKind == "perfect" and wrench.PART_CONDITION_COLORS.EXCELLENT
-            or (view.feedbackKind == "bad" and wrench.CRITICAL_COLOR or wrench.RECOMMENDED_COLOR)
-        setTextAlignment(RenderText.ALIGN_CENTER)
-        setTextBold(true)
-        setTextColor(fbColor[1], fbColor[2], fbColor[3], view.feedbackAlpha)
-        renderText(point.x, point.y + ringRadius + 0.026, 0.0145, g_i18n:getText(view.feedbackKey))
-        setTextBold(false)
-        setTextColor(1, 1, 1, 1)
-        setTextAlignment(RenderText.ALIGN_LEFT)
+        local fbTextColor = view.feedbackKind == "perfect" and {0.62, 0.80, 0.24}
+            or (view.feedbackKind == "bad" and {0.95, 0.35, 0.30} or wrench.RECOMMENDED_COLOR)
+        local fbBorderColor = view.feedbackKind == "perfect" and wrench.PART_CONDITION_COLORS.EXCELLENT
+            or (view.feedbackKind == "bad" and STYLE.PILL_DANGER_EDGE or wrench.RECOMMENDED_COLOR)
+        local fbOffset = view.feedbackBoltIndex ~= nil and layout[view.feedbackBoltIndex] or nil
+        local fbX = point.x
+        local fbY = point.y + ringRadius + 0.034
+        if fbOffset ~= nil and not isSeating then
+            fbX = point.x + fbOffset.x * ringRadius / aspect
+            fbY = point.y + fbOffset.y * ringRadius + wrench.BOLT_DIAMETER_AIMED * 0.5 + 0.016
+        elseif view.feedbackBoltIndex == nil or isSeating then
+            fbY = point.y + diameter * 0.5 + 0.022
+        end
+        wrench.drawBoltBadge(fbX, fbY, g_i18n:getText(view.feedbackKey), 0.013, fbTextColor, fbBorderColor, view.feedbackAlpha)
     end
 end
 

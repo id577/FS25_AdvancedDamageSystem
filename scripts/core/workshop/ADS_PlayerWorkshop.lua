@@ -1748,6 +1748,7 @@ end)
 
 local updateImpactWrenchAnimation
 local updateDrainRatchet, poseDrainRatchet
+local stopMiniGameWrenchSound, stopMiniGameExtractSound
 
 local function getLocalPlayer()
     if g_localPlayer ~= nil then
@@ -1849,6 +1850,8 @@ function M.onSessionState(vehicle, active, reason)
         return
     end
     if M.localSession ~= nil and M.localSession.vehicle == vehicle then
+        stopMiniGameWrenchSound()
+        stopMiniGameExtractSound()
         M.localSession = nil
         miniGame = nil
         localAutoDismantle = false
@@ -1919,6 +1922,7 @@ function M.updateClient(dt)
     updateMenuPause()
     local session = M.localSession
     if session == nil then
+        stopMiniGameExtractSound()
         miniGame = nil
         localAutoDismantle = false
         return
@@ -1933,6 +1937,7 @@ function M.updateClient(dt)
     local vehicle = session.vehicle
     local order = M.getRunningSelfServiceOrder(vehicle)
     if order == nil then
+        stopMiniGameExtractSound()
         M.localSession = nil
         miniGame = nil
         localAutoDismantle = false
@@ -1955,6 +1960,7 @@ function M.updateClient(dt)
         and procedure.autoDismantle ~= true and not localAutoDismantle then
         updateMiniGame(vehicle, order, procedure, dt)
     else
+        stopMiniGameExtractSound()
         miniGame = nil
     end
     if localStopRequested then
@@ -1978,18 +1984,29 @@ end
 
 M.MINIGAME_QUALITY = {
     PERFECT = 1,
-    DROPPED = 2
+    DROPPED = 2,
+    EXTRACTED = 3
 }
 
 local DEFAULT_MINIGAME_CONFIG = {
     ENABLED = true,
-    MIN_BOLTS = 3,
-    MAX_BOLTS = 6,
+    MIN_BOLTS = 6,
+    MAX_BOLTS = 12,
     MIN_HIT_INTERVAL_MS = 200,
-    UNBOLT_FILL_MS = 1650,
+    UNBOLT_FILL_MS = 1270,
     UNBOLT_DECAY_MS = 280,
     GREEN_ZONE_MIN = 0.65,
     GREEN_ZONE_MAX = 0.85,
+    GREEN_ZONE_MIN_SCALE = 1 / 3,
+    SEAT_RING_DURATION_MS = 2500,
+    SEAT_START_DIAM = 0.322,
+    SEAT_END_DIAM = 0.064,
+    SEAT_TARGET_INNER_DIAM = 0.121,
+    SEAT_TARGET_OUTER_DIAM = 0.147,
+    SEAT_MISS_GROWTH = 1.20,
+    SEAT_MAX_MISS_STEPS = 7,
+    INSTALL_GREEN_START_CENTER = 0.62,
+    INSTALL_GREEN_END_CENTER = 0.86,
     DROP_PENALTY_MS = 5000
 }
 
@@ -2008,7 +2025,8 @@ function M.isMiniGameProcedure(procedure)
     if cfg.ENABLED == false then
         return false
     end
-    return procedure.type == ADS_Maintenance.PROCEDURE_TYPES.DISMANTLE_COMPONENT
+    local types = ADS_Maintenance.PROCEDURE_TYPES
+    return procedure.type == types.DISMANTLE_COMPONENT or procedure.type == types.INSTALL_COMPONENT
 end
 
 function M.isManualDismantleLocked(ctx, procedure, options)
@@ -2023,21 +2041,21 @@ end
 
 function M.getMiniGameBoltCount(procedure)
     local cfg = M.getMiniGameConfig()
-    local minBolts = math.max(tonumber(cfg.MIN_BOLTS) or 3, 1)
-    local maxBolts = math.max(tonumber(cfg.MAX_BOLTS) or 6, minBolts)
+    local minBolts = math.max(tonumber(cfg.MIN_BOLTS) or 6, 1)
+    local maxBolts = math.max(tonumber(cfg.MAX_BOLTS) or 12, minBolts)
     local definition = procedure ~= nil and ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
         and ADS_Components.getComponentDefinition(procedure.targetId) or nil
     local laborHours = definition ~= nil and definition.workshop ~= nil
         and definition.workshop.laborHours ~= nil and tonumber(definition.workshop.laborHours.replacement) or 1.0
     local count
     if laborHours <= 0.6 then
-        count = 3
-    elseif laborHours <= 1.2 then
-        count = 4
-    elseif laborHours <= 2.2 then
-        count = 5
-    else
         count = 6
+    elseif laborHours <= 1.2 then
+        count = 8
+    elseif laborHours <= 2.2 then
+        count = 10
+    else
+        count = 12
     end
     return math.clamp(count, minBolts, maxBolts)
 end
@@ -2048,55 +2066,186 @@ local function playMiniGameSound(soundId)
     end
 end
 
+local function circularBoltDistance(a, b, count)
+    local d = math.abs(a - b)
+    return math.min(d, count - d)
+end
+
+local function buildCrossOrder(count)
+    if count <= 1 then return {1} end
+    local order = {1}
+    local used = {[1] = true}
+    while #order < count do
+        local last = order[#order]
+        local opp = ((last - 1 + math.floor(count / 2)) % count) + 1
+        local pick = nil
+        if not used[opp] then
+            pick = opp
+        else
+            local bestMin, bestLast = -1, -1
+            for cand = 1, count do
+                if not used[cand] then
+                    local minD = count
+                    for _, prev in ipairs(order) do
+                        minD = math.min(minD, circularBoltDistance(cand, prev, count))
+                    end
+                    local lastD = circularBoltDistance(cand, last, count)
+                    if minD > bestMin or (minD == bestMin and lastD > bestLast) then
+                        bestMin, bestLast, pick = minD, lastD, cand
+                    end
+                end
+            end
+        end
+        used[pick] = true
+        order[#order + 1] = pick
+    end
+    return order
+end
+
+local function resolveNextCrossBolt(bolts, crossOrder)
+    if bolts == nil or crossOrder == nil then return nil end
+    for _, idx in ipairs(crossOrder) do
+        local b = bolts[idx]
+        if b ~= nil and b.status == "pending" then
+            return idx
+        end
+    end
+    return nil
+end
+
+local function applyBoltGreenZones(state)
+    if state == nil or state.bolts == nil then return end
+    local cfg = M.getMiniGameConfig()
+    local totalCount = #state.bolts
+    local doneCount = 0
+    for _, b in ipairs(state.bolts) do
+        if b.status == "removed" then
+            doneCount = doneCount + 1
+        end
+    end
+    local minScale = math.clamp(tonumber(cfg.GREEN_ZONE_MIN_SCALE) or (1 / 3), 0.1, 1.0)
+    local t = totalCount > 1 and math.clamp(doneCount / (totalCount - 1), 0, 1) or 0
+    local scale = 1 - (1 - minScale) * t
+    if state.mode == "install" then
+        local startCenter = math.clamp(tonumber(cfg.INSTALL_GREEN_START_CENTER) or 0.62, 0.35, 0.80)
+        local endCenter = math.clamp(tonumber(cfg.INSTALL_GREEN_END_CENTER) or 0.86, startCenter, 0.92)
+        local targetCenter = startCenter + (endCenter - startCenter) * t
+        for _, b in ipairs(state.bolts) do
+            local baseWidth = math.max(b.baseGreenMax - b.baseGreenMin, 0.04)
+            local halfW = baseWidth * scale * 0.5
+            b.greenMin = math.clamp(targetCenter - halfW, 0.25, 0.90)
+            b.greenMax = math.clamp(targetCenter + halfW, b.greenMin + 0.02, 0.95)
+        end
+        return
+    end
+    for _, b in ipairs(state.bolts) do
+        local baseCenter = (b.baseGreenMin + b.baseGreenMax) * 0.5
+        local baseWidth = math.max(b.baseGreenMax - b.baseGreenMin, 0.04)
+        local halfW = baseWidth * scale * 0.5
+        b.greenMin = math.clamp(baseCenter - halfW, 0.20, 0.90)
+        b.greenMax = math.clamp(baseCenter + halfW, b.greenMin + 0.02, 0.96)
+    end
+end
+
 local function createMiniGameState(vehicle, order, procedure)
     local cfg = M.getMiniGameConfig()
     local boltCount = M.getMiniGameBoltCount(procedure)
     local alreadyDone = math.min(math.max(math.floor(tonumber(procedure.miniGameHits) or 0), 0), boltCount)
+    local isInstall = ADS_Maintenance ~= nil and ADS_Maintenance.PROCEDURE_TYPES ~= nil
+        and procedure.type == ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT
+    local mode = isInstall and "install" or "dismantle"
+    local crossOrder = isInstall and buildCrossOrder(boltCount) or nil
+    local removedSet = {}
+    if crossOrder ~= nil then
+        for k = 1, alreadyDone do
+            removedSet[crossOrder[k]] = true
+        end
+    else
+        for k = 1, alreadyDone do
+            removedSet[k] = true
+        end
+    end
     local greenMin = math.clamp(tonumber(cfg.GREEN_ZONE_MIN) or 0.65, 0.30, 0.85)
     local greenMax = math.clamp(tonumber(cfg.GREEN_ZONE_MAX) or 0.85, greenMin + 0.08, 0.95)
     local bolts = {}
     for i = 1, boltCount do
         local shift = ((i % 3) - 1) * 0.02
+        local bMin = math.clamp(greenMin + shift, 0.30, 0.85)
+        local bMax = math.clamp(greenMax + shift, bMin + 0.08, 0.96)
         bolts[i] = {
             index = i,
-            status = i <= alreadyDone and "removed" or "pending",
-            greenMin = math.clamp(greenMin + shift, 0.30, 0.85),
-            greenMax = math.clamp(greenMax + shift, greenMin + 0.08, 0.96),
+            status = removedSet[i] and "removed" or "pending",
+            failed = false,
+            angle = 0,
+            baseGreenMin = bMin,
+            baseGreenMax = bMax,
+            greenMin = bMin,
+            greenMax = bMax,
             speedScale = i % 2 == 0 and 1.05 or 0.95
         }
     end
-    return {
+    local phase = (isInstall and alreadyDone == 0) and "seat" or "bolts"
+    local seatStartD = tonumber(cfg.SEAT_START_DIAM) or 0.322
+    local state = {
         vehicle = vehicle,
         orderId = order.id,
         procedureId = procedure.id,
         componentId = procedure.targetId,
+        mode = mode,
+        phase = phase,
+        seatState = phase == "seat" and "ready" or "done",
+        seatElapsedMs = 0,
+        seatRingDiam = seatStartD,
+        seatMissCount = 0,
+        seatAimed = false,
+        crossOrder = crossOrder,
+        nextBoltIndex = crossOrder ~= nil and resolveNextCrossBolt(bolts, crossOrder) or nil,
         bolts = bolts,
         aimedIndex = nil,
         holdingIndex = nil,
         holding = false,
         gauge = 0,
         penaltyMs = 0,
+        extractingBoltIndex = nil,
         feedbackKey = nil,
         feedbackKind = nil,
+        feedbackBoltIndex = nil,
         feedbackMs = 0
     }
+    applyBoltGreenZones(state)
+    return state
 end
 
-local function setMiniGameFeedback(state, key, kind)
+local function setMiniGameFeedback(state, key, kind, boltIndex)
     if state == nil then return end
     state.feedbackKey = key
     state.feedbackKind = kind
+    state.feedbackBoltIndex = boltIndex
     state.feedbackMs = 1200
 end
 
-local function triggerDroppedBolt(state)
+local SOUND_MINIGAME_FAIL = "player.repairGame.boltFail"
+local SOUND_MINIGAME_SUCCESS = "player.repairGame.boltUnscrewSuccess"
+local SOUND_MINIGAME_TIGHTENED = "player.repairGame.boltTightenSuccess"
+local SOUND_MINIGAME_INSTALL_FAIL = "player.repairGame.partSeatFail"
+local SOUND_MINIGAME_INSTALL_SUCCESS = "player.repairGame.partSeatSuccess"
+
+local function triggerDroppedBolt(state, boltIndex)
     local cfg = M.getMiniGameConfig()
-    playMiniGameSound("ui.radial.scanError")
+    stopMiniGameWrenchSound()
+    playMiniGameSound(SOUND_MINIGAME_FAIL)
+    local failedIdx = boltIndex or state.holdingIndex
+    local failedBolt = failedIdx ~= nil and state.bolts[failedIdx] or nil
+    if failedBolt ~= nil then
+        failedBolt.failed = true
+    end
+    state.extractingBoltIndex = failedIdx
     state.holding = false
     state.holdingIndex = nil
     state.gauge = 0
     state.penaltyMs = math.max(tonumber(cfg.DROP_PENALTY_MS) or 5000, 500)
-    setMiniGameFeedback(state, "ads_minigame_feedback_dropped", "bad")
+    local fbKey = state.mode == "install" and "ads_minigame_feedback_overtorque" or "ads_minigame_feedback_dropped"
+    setMiniGameFeedback(state, fbKey, "bad", failedIdx)
     M.sendMiniGameStep(state.vehicle, M.MINIGAME_QUALITY.DROPPED)
 end
 
@@ -2114,6 +2263,8 @@ function M.onAutoDismantleState(vehicle, enabled)
     if M.localSession ~= nil and M.localSession.vehicle == vehicle then
         localAutoDismantle = enabled == true
         if localAutoDismantle then
+            stopMiniGameWrenchSound()
+            stopMiniGameExtractSound()
             miniGame = nil
         end
     end
@@ -2134,6 +2285,23 @@ function M.onAutoDismantleRequest(vehicle, enabled, connection)
     end
     procedure.autoDismantle = enabled == true
     procedure.miniGamePenaltyUntil = nil
+    procedure.miniGamePendingExtract = nil
+    if procedure.autoDismantle then
+        local duration = math.max(tonumber(procedure.duration) or 0, 1)
+        local currentRemaining = math.max(tonumber(procedure.remainingTime) or duration, 0)
+        local refunded = math.max(duration - currentRemaining, 0)
+        procedure.remainingTime = duration
+        procedure.miniGameHits = 0
+        procedure.miniGameLastHitAt = nil
+        if refunded > 0 then
+            local spec = vehicle.spec_AdvancedDamageSystem
+            spec.maintenanceTimer = (tonumber(spec.maintenanceTimer) or 0) + refunded
+            spec.pendingProgressElapsedTime = math.max(
+                (tonumber(spec.pendingProgressElapsedTime) or 0) - refunded,
+                0
+            )
+        end
+    end
     if ADS_Maintenance ~= nil and ADS_Maintenance.raiseDirty ~= nil then
         ADS_Maintenance.raiseDirty(vehicle)
     end
@@ -2171,15 +2339,29 @@ function M.onMiniGameStep(vehicle, quality, connection)
 
     local cfg = M.getMiniGameConfig()
     local now = g_time or 0
-    if procedure.miniGamePenaltyUntil ~= nil and now < procedure.miniGamePenaltyUntil then
-        return false, "penaltyActive"
-    end
     if quality == M.MINIGAME_QUALITY.DROPPED then
+        if procedure.miniGamePenaltyUntil ~= nil and now < procedure.miniGamePenaltyUntil then
+            return false, "penaltyActive"
+        end
         procedure.miniGamePenaltyUntil = now + math.max(tonumber(cfg.DROP_PENALTY_MS) or 5000, 500)
+        procedure.miniGamePendingExtract = true
         return true, 0
-    end
-    if quality ~= M.MINIGAME_QUALITY.PERFECT then
-        return false, "invalidQuality"
+    elseif quality == M.MINIGAME_QUALITY.EXTRACTED then
+        if procedure.miniGamePendingExtract ~= true then
+            return false, "noPendingExtract"
+        end
+        if now < (procedure.miniGamePenaltyUntil or 0) - 200 then
+            return false, "penaltyActive"
+        end
+        procedure.miniGamePendingExtract = false
+        procedure.miniGamePenaltyUntil = nil
+    else
+        if procedure.miniGamePenaltyUntil ~= nil and now < procedure.miniGamePenaltyUntil then
+            return false, "penaltyActive"
+        end
+        if quality ~= M.MINIGAME_QUALITY.PERFECT then
+            return false, "invalidQuality"
+        end
     end
 
     local boltCount = M.getMiniGameBoltCount(procedure)
@@ -2187,9 +2369,11 @@ function M.onMiniGameStep(vehicle, quality, connection)
     if hits >= boltCount then
         return false, "limitReached"
     end
-    local minInterval = math.max(tonumber(cfg.MIN_HIT_INTERVAL_MS) or 200, 0)
-    if procedure.miniGameLastHitAt ~= nil and (now - procedure.miniGameLastHitAt) < minInterval then
-        return false, "rateLimited"
+    if quality == M.MINIGAME_QUALITY.PERFECT then
+        local minInterval = math.max(tonumber(cfg.MIN_HIT_INTERVAL_MS) or 200, 0)
+        if procedure.miniGameLastHitAt ~= nil and (now - procedure.miniGameLastHitAt) < minInterval then
+            return false, "rateLimited"
+        end
     end
     procedure.miniGameHits = hits + 1
     procedure.miniGameLastHitAt = now
@@ -2234,18 +2418,60 @@ function M.isMiniGameActive()
     return M.isMiniGameProcedure(procedure) and procedure.autoDismantle ~= true
 end
 
+local function getSeatTargetBounds(cfg, missCount)
+    local baseInner = tonumber(cfg.SEAT_TARGET_INNER_DIAM) or 0.121
+    local baseOuter = tonumber(cfg.SEAT_TARGET_OUTER_DIAM) or 0.147
+    local baseWidth = math.max(baseOuter - baseInner, 0.005)
+    local center = (baseInner + baseOuter) * 0.5
+    local growth = tonumber(cfg.SEAT_MISS_GROWTH) or 1.20
+    local maxSteps = math.max(0, math.floor(tonumber(cfg.SEAT_MAX_MISS_STEPS) or 7))
+    local step = math.clamp(math.floor(tonumber(missCount) or 0), 0, maxSteps)
+    local width = baseWidth * (growth ^ step)
+    return center - width * 0.5, center + width * 0.5, step
+end
+
+local function computeSeatRingDiam(cfg, elapsedMs)
+    local duration = math.max(tonumber(cfg.SEAT_RING_DURATION_MS) or 2500, 300)
+    local u = math.clamp((elapsedMs or 0) / duration, 0, 1)
+    local travel = 0.10 * u + 0.90 * (u ^ 2.5)
+    local startD = tonumber(cfg.SEAT_START_DIAM) or 0.322
+    local endD = tonumber(cfg.SEAT_END_DIAM) or 0.064
+    return startD - (startD - endD) * travel, u
+end
+
+local function triggerSeatMiss(state)
+    local cfg = M.getMiniGameConfig()
+    state.seatState = "ready"
+    state.seatElapsedMs = 0
+    state.seatRingDiam = tonumber(cfg.SEAT_START_DIAM) or 0.322
+    state.seatMissCount = (tonumber(state.seatMissCount) or 0) + 1
+    playMiniGameSound(SOUND_MINIGAME_INSTALL_FAIL)
+    setMiniGameFeedback(state, "ads_minigame_feedback_seat_miss", "bad", nil)
+end
+
+function M.setMiniGameSeatAimed(aimed)
+    if miniGame == nil then
+        return
+    end
+    miniGame.seatAimed = aimed == true
+end
+
 function M.setMiniGameAimedBolt(index)
     if miniGame == nil then
         return
     end
-    if miniGame.penaltyMs > 0 then
+    if miniGame.phase == "seat" or miniGame.penaltyMs > 0 then
         miniGame.aimedIndex = nil
         return
+    end
+    if miniGame.mode == "install" and index ~= nil and index ~= miniGame.nextBoltIndex then
+        index = nil
     end
     miniGame.aimedIndex = index
     if miniGame.holding and miniGame.holdingIndex ~= index then
         miniGame.holding = false
         miniGame.holdingIndex = nil
+        stopMiniGameWrenchSound()
     end
 end
 
@@ -2264,11 +2490,42 @@ function M.onMiniGameInput(pressed)
     if miniGame == nil then
         return true
     end
+    if miniGame.phase == "seat" then
+        if not pressed then
+            return true
+        end
+        if miniGame.seatState == "ready" then
+            if miniGame.seatAimed then
+                local cfg = M.getMiniGameConfig()
+                miniGame.seatState = "active"
+                miniGame.seatElapsedMs = 0
+                miniGame.seatRingDiam = tonumber(cfg.SEAT_START_DIAM) or 0.322
+                playMiniGameSound("ui.radial.select")
+            end
+        elseif miniGame.seatState == "active" then
+            local cfg = M.getMiniGameConfig()
+            local diam = tonumber(miniGame.seatRingDiam) or 0
+            local innerD, outerD = getSeatTargetBounds(cfg, miniGame.seatMissCount)
+            if diam >= innerD and diam <= outerD then
+                miniGame.seatState = "done"
+                miniGame.seatAimed = false
+                miniGame.phase = "bolts"
+                playMiniGameSound(SOUND_MINIGAME_INSTALL_SUCCESS)
+                setMiniGameFeedback(miniGame, "ads_minigame_feedback_seated", "perfect", nil)
+            else
+                triggerSeatMiss(miniGame)
+            end
+        end
+        return true
+    end
     if miniGame.penaltyMs > 0 then
         return true
     end
     if pressed then
         local idx = miniGame.aimedIndex
+        if miniGame.mode == "install" and idx ~= miniGame.nextBoltIndex then
+            idx = nil
+        end
         local bolt = idx ~= nil and miniGame.bolts[idx] or nil
         if bolt ~= nil and bolt.status == "pending" then
             miniGame.holding = true
@@ -2284,6 +2541,7 @@ function M.onMiniGameInput(pressed)
     local bolt = idx ~= nil and miniGame.bolts[idx] or nil
     miniGame.holding = false
     miniGame.holdingIndex = nil
+    stopMiniGameWrenchSound()
     if bolt == nil or bolt.status ~= "pending" then
         miniGame.gauge = 0
         return true
@@ -2291,12 +2549,18 @@ function M.onMiniGameInput(pressed)
     local g = miniGame.gauge
     if g >= bolt.greenMin and g <= bolt.greenMax then
         bolt.status = "removed"
+        bolt.failed = false
         miniGame.gauge = 0
-        playMiniGameSound("ui.radial.scanStep")
-        setMiniGameFeedback(miniGame, "ads_minigame_feedback_loose", "perfect")
+        applyBoltGreenZones(miniGame)
+        if miniGame.crossOrder ~= nil then
+            miniGame.nextBoltIndex = resolveNextCrossBolt(miniGame.bolts, miniGame.crossOrder)
+        end
+        playMiniGameSound(miniGame.mode == "install" and SOUND_MINIGAME_TIGHTENED or SOUND_MINIGAME_SUCCESS)
+        local fbKey = miniGame.mode == "install" and "ads_minigame_feedback_perfect" or "ads_minigame_feedback_loose"
+        setMiniGameFeedback(miniGame, fbKey, "perfect", idx)
         M.sendMiniGameStep(miniGame.vehicle, M.MINIGAME_QUALITY.PERFECT)
     elseif g > bolt.greenMax then
-        triggerDroppedBolt(miniGame)
+        triggerDroppedBolt(miniGame, idx)
     end
     return true
 end
@@ -2308,22 +2572,55 @@ updateMiniGame = function(vehicle, order, procedure, dt)
     end
     dt = math.max(tonumber(dt) or 0, 0)
     local cfg = M.getMiniGameConfig()
-    if miniGame.penaltyMs > 0 then
-        miniGame.penaltyMs = math.max(miniGame.penaltyMs - dt, 0)
-    end
     if miniGame.feedbackMs > 0 then
         miniGame.feedbackMs = math.max(miniGame.feedbackMs - dt, 0)
         if miniGame.feedbackMs <= 0 then
-            miniGame.feedbackKey, miniGame.feedbackKind = nil, nil
+            miniGame.feedbackKey, miniGame.feedbackKind, miniGame.feedbackBoltIndex = nil, nil, nil
+        end
+    end
+
+    if miniGame.phase == "seat" then
+        if miniGame.seatState == "active" then
+            miniGame.seatElapsedMs = (miniGame.seatElapsedMs or 0) + dt
+            local diam, u = computeSeatRingDiam(cfg, miniGame.seatElapsedMs)
+            miniGame.seatRingDiam = diam
+            if u >= 1.0 then
+                triggerSeatMiss(miniGame)
+            end
+        end
+        return
+    end
+
+    if miniGame.penaltyMs > 0 then
+        miniGame.penaltyMs = math.max(miniGame.penaltyMs - dt, 0)
+        if miniGame.penaltyMs <= 0 and miniGame.extractingBoltIndex ~= nil then
+            local extractedIdx = miniGame.extractingBoltIndex
+            miniGame.extractingBoltIndex = nil
+            stopMiniGameExtractSound()
+            local extractedBolt = miniGame.bolts[extractedIdx]
+            if extractedBolt ~= nil and extractedBolt.status == "pending" then
+                extractedBolt.status = "removed"
+                extractedBolt.failed = false
+                applyBoltGreenZones(miniGame)
+                if miniGame.crossOrder ~= nil then
+                    miniGame.nextBoltIndex = resolveNextCrossBolt(miniGame.bolts, miniGame.crossOrder)
+                end
+                playMiniGameSound(miniGame.mode == "install" and SOUND_MINIGAME_TIGHTENED or SOUND_MINIGAME_SUCCESS)
+                local fbKey = miniGame.mode == "install" and "ads_minigame_feedback_perfect" or "ads_minigame_feedback_loose"
+                setMiniGameFeedback(miniGame, fbKey, "perfect", extractedIdx)
+                M.sendMiniGameStep(miniGame.vehicle, M.MINIGAME_QUALITY.EXTRACTED)
+            end
         end
     end
 
     local bolt = miniGame.holdingIndex ~= nil and miniGame.bolts[miniGame.holdingIndex] or nil
     if miniGame.holding and miniGame.penaltyMs <= 0 and bolt ~= nil and bolt.status == "pending" then
-        local fillMs = (tonumber(cfg.UNBOLT_FILL_MS) or 1650) / (bolt.speedScale or 1.0)
+        local rotDir = miniGame.mode == "install" and -1 or 1
+        bolt.angle = (bolt.angle or 0) + rotDir * (dt / 1000) * 14.0
+        local fillMs = (tonumber(cfg.UNBOLT_FILL_MS) or 1270) / (bolt.speedScale or 1.0)
         miniGame.gauge = math.min(miniGame.gauge + dt / math.max(fillMs, 1), 1.0)
         if miniGame.gauge >= 1.0 then
-            triggerDroppedBolt(miniGame)
+            triggerDroppedBolt(miniGame, miniGame.holdingIndex)
         end
     elseif not miniGame.holding and miniGame.gauge > 0 then
         local decayMs = math.max(tonumber(cfg.UNBOLT_DECAY_MS) or 280, 1)
@@ -2351,9 +2648,22 @@ function M.getMiniGameView()
     for _, b in ipairs(miniGame.bolts) do
         if b.status == "removed" then doneCount = doneCount + 1 end
     end
+    local seatInnerD, seatOuterD, seatZoneStep = getSeatTargetBounds(cfg, miniGame.seatMissCount)
+    local seatRingD = tonumber(miniGame.seatRingDiam) or (tonumber(cfg.SEAT_START_DIAM) or 0.322)
     return {
         vehicle = miniGame.vehicle,
         componentId = miniGame.componentId,
+        mode = miniGame.mode,
+        phase = miniGame.phase,
+        seatState = miniGame.seatState,
+        seatAimed = miniGame.seatAimed,
+        seatRingDiam = seatRingD,
+        seatInnerDiam = seatInnerD,
+        seatOuterDiam = seatOuterD,
+        seatMissCount = tonumber(miniGame.seatMissCount) or 0,
+        seatZoneStep = seatZoneStep,
+        seatInZone = miniGame.seatState == "active" and seatRingD >= seatInnerD and seatRingD <= seatOuterD,
+        nextBoltIndex = miniGame.nextBoltIndex,
         bolts = miniGame.bolts,
         aimedIndex = miniGame.aimedIndex,
         holdingIndex = miniGame.holdingIndex,
@@ -2365,6 +2675,7 @@ function M.getMiniGameView()
         totalCount = #miniGame.bolts,
         feedbackKey = miniGame.feedbackKey,
         feedbackKind = miniGame.feedbackKind,
+        feedbackBoltIndex = miniGame.feedbackBoltIndex,
         feedbackAlpha = miniGame.feedbackMs > 0 and math.min(miniGame.feedbackMs / 350, 1) or 0,
         allDone = doneCount >= #miniGame.bolts
     }
@@ -2437,9 +2748,82 @@ local ACCENT_PITCH_OFFSET = {-0.07, 0.07}
 local ACCENT_MIN_PLAY_MS = 150              -- before asking whether it still plays
 
 local soundStates = setmetatable({}, {__mode = "k"})
+local MINIGAME_WRENCH_VARIANTS = {1, 2, 8, 9, 21, 22, 23, 24, 25}
+local MINIGAME_EXTRACT_VARIANTS = {11, 12, 13, 14, 15, 16, 17, 18, 19, 20}
+local miniGameSound, miniGameExtractSound = nil, nil
 
 local function randomIn(range)
     return range[1] + math.random() * (range[2] - range[1])
+end
+
+local function stopMiniGameAccent(soundState)
+    if soundState ~= nil and soundState.variant ~= nil then
+        if ADS_Audio ~= nil and ADS_Audio.stop ~= nil then
+            ADS_Audio.stop(soundState.vehicle, SOUND_ACCENT, {variant = soundState.variant})
+        end
+        soundState.variant = nil
+        soundState.elapsed = 0
+    end
+end
+
+stopMiniGameWrenchSound = function()
+    stopMiniGameAccent(miniGameSound)
+end
+
+stopMiniGameExtractSound = function()
+    stopMiniGameAccent(miniGameExtractSound)
+end
+
+local function updateMiniGameAccentLoop(soundState, targetVehicle, pool, dt)
+    if soundState ~= nil and soundState.vehicle ~= targetVehicle then
+        stopMiniGameAccent(soundState)
+    end
+    soundState = soundState or {vehicle = targetVehicle, variant = nil, lastVariant = nil, elapsed = 0}
+    soundState.vehicle = targetVehicle
+    if soundState.variant ~= nil then
+        soundState.elapsed = soundState.elapsed + math.max(dt or 0, 0)
+        if soundState.elapsed >= ACCENT_MIN_PLAY_MS
+            and (ADS_Audio.isPlaying == nil
+                or not ADS_Audio.isPlaying(targetVehicle, SOUND_ACCENT, {variant = soundState.variant})) then
+            soundState.variant = nil
+        end
+    end
+    if soundState.variant == nil then
+        local choices = {}
+        for _, v in ipairs(pool) do
+            if v ~= soundState.lastVariant then
+                choices[#choices + 1] = v
+            end
+        end
+        local variant = #choices > 0 and choices[math.random(#choices)] or pool[1]
+        if ADS_Audio.play(targetVehicle, SOUND_ACCENT, {
+            variant = variant,
+            volume = 0,
+            pitch = randomIn(ACCENT_PITCH_OFFSET)
+        }) then
+            soundState.variant = variant
+            soundState.lastVariant = variant
+            soundState.elapsed = 0
+        end
+    end
+    return soundState
+end
+
+local function updateMiniGameWrenchSound(dt)
+    if not (M.isMiniGameActive() and miniGame ~= nil and miniGame.holding == true and (miniGame.penaltyMs or 0) <= 0) then
+        stopMiniGameWrenchSound()
+        return
+    end
+    miniGameSound = updateMiniGameAccentLoop(miniGameSound, miniGame.vehicle, MINIGAME_WRENCH_VARIANTS, dt)
+end
+
+local function updateMiniGameExtractSound(dt)
+    local extracting = (miniGame ~= nil and (miniGame.penaltyMs or 0) > 0 and miniGame.extractingBoltIndex ~= nil)
+    if not (M.isMiniGameActive() and extracting) then
+        stopMiniGameExtractSound()
+        return
+    end
+    miniGameExtractSound = updateMiniGameAccentLoop(miniGameExtractSound, miniGame.vehicle, MINIGAME_EXTRACT_VARIANTS, dt)
 end
 
 -- Repair sounds belong to a running self-service order. The pre-shift
@@ -2452,8 +2836,10 @@ local function isBeingWorked(vehicle)
     if order == nil or order.hold ~= nil then
         return false
     end
-    if M.localSession ~= nil and M.localSession.vehicle == vehicle and M.isMiniGameActive() then
-        return miniGame ~= nil and miniGame.holding == true
+    local procedure = order.procedures ~= nil and order.procedures[1] or nil
+    if M.isMiniGameProcedure(procedure) and procedure.autoDismantle ~= true
+        and not (M.localSession ~= nil and M.localSession.vehicle == vehicle and localAutoDismantle) then
+        return false
     end
     return true
 end
@@ -2501,6 +2887,8 @@ function M.updateWorkSounds(dt)
     if ADS_Audio == nil or ADS_Main == nil then
         return
     end
+    updateMiniGameWrenchSound(dt)
+    updateMiniGameExtractSound(dt)
     local definition = ADS_Audio.getDefinition(SOUND_ACCENT)
     local count = definition ~= nil and definition.variants ~= nil and #definition.variants or 0
     local wrenchSounds = ADS_Config.HAND_TOOLS.IMPACT_WRENCH_ANIMATION.SOUND_TEMPLATES
@@ -2730,10 +3118,13 @@ updateImpactWrenchAnimation = function(dt)
     local session = M.localSession
     local vehicle = session ~= nil and session.vehicle or nil
     local order = vehicle ~= nil and M.getRunningSelfServiceOrder(vehicle) or nil
+    local miniGameActive = M.isMiniGameActive()
     local working = held and order ~= nil and order.hold == nil
         and not localStopRequested and not isGuiOpen()
-    if working and M.isMiniGameActive() then
-        working = miniGame ~= nil and miniGame.holding == true
+    local miniGameHolding = working and miniGameActive and miniGame ~= nil
+        and miniGame.phase == "bolts" and miniGame.holding == true and (miniGame.penaltyMs or 0) <= 0
+    if working and miniGameActive then
+        working = miniGameHolding
     end
     -- A wrench inspection works the wrench the same way (M.setLocalInspectionWork).
     local inspected = M.localInspectionWork
@@ -2756,8 +3147,17 @@ updateImpactWrenchAnimation = function(dt)
     local step = math.max(dt or 0, 0) / duration
     local nextProgress = working and math.min(progress + step, 1) or math.max(progress - step, 0)
     local sound = working and soundStates[vehicle] or nil
-    local impact = sound ~= nil and sound.playing ~= nil and sound.isWrenchAccent == true
-    local impactElapsed = impact and sound.playElapsed or 0
+    local impact = miniGameHolding or (sound ~= nil and sound.playing ~= nil and sound.isWrenchAccent == true)
+    local impactElapsed = 0
+    if miniGameHolding then
+        animation.miniGameImpactElapsed = (animation.miniGameImpactElapsed or 0) + math.max(dt or 0, 0)
+        impactElapsed = animation.miniGameImpactElapsed
+    else
+        animation.miniGameImpactElapsed = 0
+        if impact then
+            impactElapsed = sound.playElapsed or 0
+        end
+    end
     if nextProgress == progress and not impact and not animation.hadImpact and animation.triggerPress == 0 then
         return
     end

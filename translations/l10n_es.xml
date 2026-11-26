@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="Buen apriete"/>
         <text name="ads_minigame_feedback_overtorque" text="¡Sobreapretado!"/>
         <text name="ads_minigame_auto_dismantle" text="Desmontaje auto"/>
-        <text name="ads_minigame_feedback_dropped" text="¡Se cayó el perno!"/>
-        <text name="ads_minigame_penalty_dropped" text="Perno caído — recogiendo (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="¡Cabeza redondeada!"/>
+        <text name="ads_minigame_penalty_dropped" text="Cabeza redondeada — extrayendo perno (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Pulsa para iniciar la instalación"/>
+        <text name="ads_minigame_feedback_seated" text="¡Pieza asentada!"/>
+        <text name="ads_minigame_auto_install" text="Instalación auto"/>
+        <text name="ads_minigame_penalty_overtorque" text="Par excesivo — cambiando perno (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Detener círculo"/>
+        <text name="ads_minigame_feedback_seat_miss" text="¡Fuera de zona — inténtalo de nuevo!"/>
     </texts>
 </l10n>
 

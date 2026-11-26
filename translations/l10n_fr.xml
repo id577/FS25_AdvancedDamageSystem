@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="Bon serrage"/>
         <text name="ads_minigame_feedback_overtorque" text="Serrage excessif !"/>
         <text name="ads_minigame_auto_dismantle" text="Démontage auto"/>
-        <text name="ads_minigame_feedback_dropped" text="Boulon échappé !"/>
-        <text name="ads_minigame_penalty_dropped" text="Boulon tombé — récupération (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Tête émoussée !"/>
+        <text name="ads_minigame_penalty_dropped" text="Tête émoussée — extraction du boulon (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Cliquez pour démarrer le montage"/>
+        <text name="ads_minigame_feedback_seated" text="Pièce en place !"/>
+        <text name="ads_minigame_auto_install" text="Montage auto"/>
+        <text name="ads_minigame_penalty_overtorque" text="Surcouple — remplacement du boulon (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Arrêter le cercle"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Hors zone — réessayez !"/>
     </texts>
 </l10n>
 

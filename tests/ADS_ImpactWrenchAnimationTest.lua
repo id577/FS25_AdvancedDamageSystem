@@ -3,6 +3,7 @@
 -- Run: python tests/run_tests.py ADS_ImpactWrenchAnimationTest.lua
 
 g_currentModName = "ADS_TEST"
+math.clamp = math.clamp or function(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 local config = ADS_Config.HAND_TOOLS.IMPACT_WRENCH_ANIMATION
@@ -56,6 +57,12 @@ local accentDefinition = ADS_Audio.getDefinition("vehicle.repair.accent")
 assert(#accentDefinition.variants == 25, "all repair accents are registered")
 local pointDefinition = ADS_Audio.getDefinition("player.servicePoint.ratchet")
 assert(pointDefinition.xmlKey == "drainRatchet2D")
+local boltFailDefinition = ADS_Audio.getDefinition("player.repairGame.boltFail")
+assert(boltFailDefinition ~= nil and boltFailDefinition.xmlKey == "repairGameBoltFail2D",
+    "boltFail 2D sound is registered")
+local boltUnscrewSuccessDefinition = ADS_Audio.getDefinition("player.repairGame.boltUnscrewSuccess")
+assert(boltUnscrewSuccessDefinition ~= nil and boltUnscrewSuccessDefinition.xmlKey == "repairGameBoltUnscrewSuccess2D",
+    "boltUnscrewSuccess 2D sound is registered")
 local soundDefinition = accentDefinition
 ADS_Audio = {
     getDefinition = function() return soundDefinition end,
@@ -320,5 +327,120 @@ M.updateClient(0)
 assert(M.getDrainRatchetProgress() == nil and stops == 2 and completed == 1, "tool switching restores the pose without opening the plug")
 checkRest(51)
 checkRest(52)
+
+-- Manual bolt dismantle mini-game: silences repair background & random 1..20 accents,
+-- plays only repair21..25 while holding, spins socketNode continuously, plays boltFail on red zone,
+-- and resumes automatic background sound on Auto-dismantle.
+do
+    local socketNode = 61
+    local mgWrench = newWrench(60)
+    poses[socketNode] = {rotation = {0, 0, 0}, translation = {0, 0, 0}}
+    mgWrench.i3dMappings.socketNode = socketNode
+    player.currentHandTool = mgWrench
+
+    ADS_Maintenance = {
+        PROCEDURE_TYPES = {DISMANTLE_COMPONENT = "DISMANTLE_COMPONENT"},
+        raiseDirty = function() end
+    }
+    local bgCalls, accentVariants, stoppedAccents, played2D = {}, {}, {}, {}
+    soundDefinition = accentDefinition
+    ADS_Main.vehicles = {vehicle}
+    ADS_Audio.updateLoop = function(_, id, opts)
+        if id == "vehicle.repair.background" then
+            bgCalls[#bgCalls + 1] = opts.active == true
+        end
+    end
+    ADS_Audio.play = function(_, id, opts)
+        if id == "vehicle.repair.accent" then
+            accentVariants[#accentVariants + 1] = opts and opts.variant
+            soundPlaying = true
+            return true
+        end
+        played2D[#played2D + 1] = id
+        return true
+    end
+    ADS_Audio.stop = function(_, id, opts)
+        if id == "vehicle.repair.accent" then
+            stoppedAccents[#stoppedAccents + 1] = opts and opts.variant
+            soundPlaying = false
+        else
+            stoppedAccents[#stoppedAccents + 1] = id
+        end
+        return true
+    end
+
+    order.status, order.hold = "RUNNING", nil
+    order.procedures = {{id = 1, type = "DISMANTLE_COMPONENT", targetId = "radiator", duration = 10000, remainingTime = 10000}}
+    M.onSessionState(vehicle, true)
+
+    -- Idle in mini-game: no background loop, no accent
+    M.updateClient(1000)
+    for _, active in ipairs(bgCalls) do
+        assert(active == false, "manual dismantle never starts vehicle.repair.background")
+    end
+    assert(#accentVariants == 0, "manual dismantle never plays idle accents")
+    assert(poses[socketNode].rotation[3] == 0, "socket stays still before holding bolt")
+
+    -- Holding aimed bolt: plays repair1,2,8,9,21..25 and rotates socketNode
+    local allowedWrench = {[1]=true,[2]=true,[8]=true,[9]=true,[21]=true,[22]=true,[23]=true,[24]=true,[25]=true}
+    M.setMiniGameAimedBolt(1)
+    M.onMiniGameInput(true)
+    M.updateClient(150)
+    M.updateClient(150)
+    assert(#accentVariants >= 1, "holding bolt plays wrench accent")
+    for _, v in ipairs(accentVariants) do
+        assert(allowedWrench[v] == true, "mini-game only plays repair1,2,8,9,21..25, got " .. tostring(v))
+    end
+    assert(poses[socketNode].rotation[3] ~= 0, "socketNode rotates while holding a bolt")
+
+    -- Over-spinning into red zone: stops wrench sound, plays boltFail, and next frame starts repair11..20 back-to-back
+    accentVariants = {}
+    M.updateClient(1200)
+    assert(#stoppedAccents >= 1, "red-zone drop stops mini-game wrench sound")
+    local hasBoltFail = false
+    for _, id in ipairs(played2D) do
+        if id == "player.repairGame.boltFail" then hasBoltFail = true end
+    end
+    assert(hasBoltFail, "red-zone drop plays player.repairGame.boltFail")
+    M.updateClient(16)
+    assert(#accentVariants == 1 and accentVariants[1] >= 11 and accentVariants[1] <= 20,
+        "red-zone drop starts repair11..20 extraction sound on next frame")
+    soundPlaying = false
+    M.updateClient(200)
+    assert(#accentVariants == 2 and accentVariants[2] >= 11 and accentVariants[2] <= 20
+        and accentVariants[2] ~= accentVariants[1],
+        "extraction chains next random repair11..20 clip immediately without pause")
+
+    -- After 5s extraction completes, bolt 1 turns removed (green) and active repair11..20 accent stops
+    local prevStopped = #stoppedAccents
+    M.updateClient(4900)
+    local viewAfterExtract = M.getMiniGameView()
+    assert(viewAfterExtract.bolts[1].status == "removed" and viewAfterExtract.bolts[1].failed == false,
+        "bolt 1 becomes removed after 5s extraction")
+    assert(#stoppedAccents > prevStopped and stoppedAccents[#stoppedAccents] == accentVariants[2],
+        "active repair11..20 extraction sound stops when 5s extraction completes")
+
+    -- Green-zone release on bolt 2: plays player.repairGame.boltUnscrewSuccess
+    M.setMiniGameAimedBolt(2)
+    M.onMiniGameInput(true)
+    M.updateClient(950)
+    M.onMiniGameInput(false)
+    local hasBoltUnscrewSuccess = false
+    for _, id in ipairs(played2D) do
+        if id == "player.repairGame.boltUnscrewSuccess" then hasBoltUnscrewSuccess = true end
+    end
+    assert(hasBoltUnscrewSuccess, "green-zone unbolt plays player.repairGame.boltUnscrewSuccess")
+
+    -- Enabling Auto-dismantle restores automatic repair background loop
+    bgCalls = {}
+    order.procedures[1].autoDismantle = true
+    M.onAutoDismantleState(vehicle, true)
+    M.updateClient(100)
+    local hasBgOn = false
+    for _, active in ipairs(bgCalls) do
+        if active == true then hasBgOn = true end
+    end
+    assert(hasBgOn, "Auto-dismantle restores automatic vehicle.repair.background loop")
+end
 
 print("ADS_ImpactWrenchAnimationTest: PASS")

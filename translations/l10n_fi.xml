@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="Hyvä kiristys"/>
         <text name="ads_minigame_feedback_overtorque" text="Ylikiristetty!"/>
         <text name="ads_minigame_auto_dismantle" text="Automaattipurku"/>
-        <text name="ads_minigame_feedback_dropped" text="Pultti putosi!"/>
-        <text name="ads_minigame_penalty_dropped" text="Pultti putosi — tauko (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Kanta pyöristyi!"/>
+        <text name="ads_minigame_penalty_dropped" text="Kanta pyöristyi — irrotetaan pulttia (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Napsauta aloittaaksesi asennuksen"/>
+        <text name="ads_minigame_feedback_seated" text="Osa paikallaan!"/>
+        <text name="ads_minigame_auto_install" text="Auto-asennus"/>
+        <text name="ads_minigame_penalty_overtorque" text="Ylikiristetty — vaihdetaan pultti (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Pysäytä rengas"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Ohi alueen — yritä uudelleen!"/>
     </texts>
 </l10n>
 

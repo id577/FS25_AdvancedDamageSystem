@@ -412,6 +412,11 @@
     <radialMenuScanStep2D file="sounds/radialMenu/radialMenuScanStep.ogg" volume="1.0" pitch="1.0" />
     <radialMenuScanDone2D file="sounds/radialMenu/radialMenuScanDone.ogg" volume="0.9" pitch="1.0" />
     <radialMenuScanError2D file="sounds/radialMenu/radialMenuScanError.ogg" volume="0.9" pitch="1.0" />
+    <repairGameBoltFail2D file="sounds/repairGame/boltFail.ogg" volume="1.0" pitch="1.0" />
+    <repairGameBoltUnscrewSuccess2D file="sounds/repairGame/boltUnscrewSuccess.ogg" volume="1.0" pitch="1.0" />
+    <repairGameBoltTightenSuccess2D file="sounds/repairGame/boltTightenSuccess.ogg" volume="1.0" pitch="1.0" />
+    <repairGamePartSeatFail2D file="sounds/repairGame/partSeatFail.ogg" volume="1.0" pitch="1.0" />
+    <repairGamePartSeatSuccess2D file="sounds/repairGame/partSeatSuccess.ogg" volume="1.0" pitch="1.0" />
     <toolCaseOpen file="sounds/toolCaseOpen.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
     <toolCaseClose file="sounds/toolCaseClose.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
     <!-- Jacks (ADS_TractorJack, both models): a pump stroke and the pressure release when lowering. -->

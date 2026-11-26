@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="Хорошая затяжка"/>
         <text name="ads_minigame_feedback_overtorque" text="Перетянуто!"/>
         <text name="ads_minigame_auto_dismantle" text="Авто-демонтаж"/>
-        <text name="ads_minigame_feedback_dropped" text="Болт уронен!"/>
-        <text name="ads_minigame_penalty_dropped" text="Болт уронен — пауза (%.1f с)"/>
+        <text name="ads_minigame_feedback_dropped" text="Слизало грани!"/>
+        <text name="ads_minigame_penalty_dropped" text="Слизало головку — извлечение болта (%.1f с)"/>
+        <text name="ads_minigame_action_seat" text="Нажмите для начала установки"/>
+        <text name="ads_minigame_feedback_seated" text="Деталь установлена!"/>
+        <text name="ads_minigame_auto_install" text="Авто-установка"/>
+        <text name="ads_minigame_penalty_overtorque" text="Перетянул болт — замена болта (%.1f с)"/>
+        <text name="ads_minigame_action_seat_stop" text="Остановить круг"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Мимо зоны — попробуй ещё раз!"/>
     </texts>
 </l10n>
 

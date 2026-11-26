@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="Dobrý moment"/>
         <text name="ads_minigame_feedback_overtorque" text="Přetaženo!"/>
         <text name="ads_minigame_auto_dismantle" text="Auto-demontáž"/>
-        <text name="ads_minigame_feedback_dropped" text="Šroub upadl!"/>
-        <text name="ads_minigame_penalty_dropped" text="Upadlý šroub — pauza (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Stržené hrany!"/>
+        <text name="ads_minigame_penalty_dropped" text="Stržené hrany — vytahování šroubu (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Kliknutím zahájíte montáž"/>
+        <text name="ads_minigame_feedback_seated" text="Díl usazen!"/>
+        <text name="ads_minigame_auto_install" text="Auto-montáž"/>
+        <text name="ads_minigame_penalty_overtorque" text="Přetaženo — výměna šroubu (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Zastavit kruh"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Mimo zónu — zkuste znovu!"/>
     </texts>
 </l10n>
 

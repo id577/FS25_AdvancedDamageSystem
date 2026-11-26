@@ -549,12 +549,12 @@ print("Test 4 passed: ADS_ServicePointHud loaded cleanly")
 -- ==========================================================
 
 dofile("scripts/events/ADS_PlayerWorkEvent.lua")
-equal(ADS_PlayerWorkshop.getMiniGameBoltCount({type = T.DISMANTLE_COMPONENT, targetId = "radiator"}), 4,
-    "1.0h replacement maps to 4 bolts")
+equal(ADS_PlayerWorkshop.getMiniGameBoltCount({type = T.DISMANTLE_COMPONENT, targetId = "radiator"}), 8,
+    "1.0h replacement maps to 8 bolts (doubled)")
 equal(ADS_PlayerWorkshop.isMiniGameProcedure({type = T.DISMANTLE_COMPONENT, targetId = "radiator"}), true,
     "dismantle uses mini-game")
-equal(ADS_PlayerWorkshop.isMiniGameProcedure({type = T.INSTALL_COMPONENT, targetId = "radiator"}), false,
-    "install does not use mini-game")
+equal(ADS_PlayerWorkshop.isMiniGameProcedure({type = T.INSTALL_COMPONENT, targetId = "radiator"}), true,
+    "install uses mini-game (seat + cross-pattern torque)")
 equal(ADS_PlayerWorkshop.isMiniGameProcedure({type = T.REPAIR_COMPONENT, targetId = "radiator"}), false,
     "regular repair skips mini-game")
 
@@ -602,58 +602,145 @@ equal(ADS_PlayerWorkshop.getMiniGameView() ~= nil, true, "mini-game view is init
 
 ADS_PlayerWorkshop.updateClient(16)
 equal(ADS_PlayerWorkshop.isMiniGameActive(), true, "mini-game activates during dismantle")
+local mgCfg = ADS_PlayerWorkshop.getMiniGameConfig()
+equal(mgCfg.UNBOLT_FILL_MS, 1270, "unbolt fill is 30% faster (1270 ms)")
 local viewDis = ADS_PlayerWorkshop.getMiniGameView()
-equal(viewDis.totalCount, 4, "4 bolts for radiator")
+equal(viewDis.totalCount, 8, "8 bolts for radiator")
+local w0 = viewDis.bolts[2].greenMax - viewDis.bolts[2].greenMin
 
 -- Holding LMB without aiming at a bolt does nothing
 ADS_PlayerWorkshop.onMiniGameInput(true)
 equal(ADS_PlayerWorkshop.getMiniGameView().holding, false, "cannot hold without aiming at a bolt")
 ADS_PlayerWorkshop.onMiniGameInput(false)
 
--- Aim bolt 1, hold into green zone, release -> removes bolt 1 and cuts remainingTime by 1/4
+-- Aim bolt 1, hold into green zone, release -> rotates bolt 1, removes it, sets bolt feedback, cuts remainingTime by 1/8, narrows green zone
 g_time = 2000
 local b1 = viewDis.bolts[1]
 ADS_PlayerWorkshop.setMiniGameAimedBolt(1)
 ADS_PlayerWorkshop.onMiniGameInput(true)
 equal(ADS_PlayerWorkshop.getMiniGameView().holding, true, "holding aimed bolt 1")
-local fill1Ms = ((b1.greenMin + b1.greenMax) * 0.5) * 1650 / b1.speedScale
+local fill1Ms = ((b1.greenMin + b1.greenMax) * 0.5) * mgCfg.UNBOLT_FILL_MS / b1.speedScale
 ADS_PlayerWorkshop.updateClient(fill1Ms)
+check((viewDis.bolts[1].angle or 0) > 0, "bolt rotates while unscrewing")
 ADS_PlayerWorkshop.onMiniGameInput(false)
 equal(ADS_PlayerWorkshop.getMiniGameView().doneCount, 1, "bolt 1 removed in green zone")
 equal(ADS_PlayerWorkshop.getMiniGameView().feedbackKey, "ads_minigame_feedback_loose", "unbolt feedback set")
-check(math.abs(procDis.remainingTime - procDis.duration * 0.75) < 1, "removing 1 of 4 bolts cuts remainingTime by 1/4")
+equal(ADS_PlayerWorkshop.getMiniGameView().feedbackBoltIndex, 1, "feedback attaches to bolt 1")
+check(math.abs(procDis.remainingTime - procDis.duration * 0.875) < 1, "removing 1 of 8 bolts cuts remainingTime by 1/8")
+local w1 = viewDis.bolts[2].greenMax - viewDis.bolts[2].greenMin
+check(w1 < w0 - 0.005, "green zone narrows after 1st bolt")
 
--- Aim bolt 2 and hold past red zone -> dropped bolt + 5s penalty; server rejects hits during penalty
+-- Aim bolt 2 and hold past red zone -> dropped bolt + failed flag + bolt 2 feedback + 5s penalty; server rejects hits during penalty
 g_time = 2500
 ADS_PlayerWorkshop.setMiniGameAimedBolt(2)
 ADS_PlayerWorkshop.onMiniGameInput(true)
-ADS_PlayerWorkshop.updateClient(1750) -- past 1.0 -> auto drop
+ADS_PlayerWorkshop.updateClient(mgCfg.UNBOLT_FILL_MS + 100) -- past 1.0 -> auto drop
 local dropView = ADS_PlayerWorkshop.getMiniGameView()
 equal(dropView.penaltyMs, 5000, "dropped bolt applies 5s penalty")
 equal(dropView.feedbackKey, "ads_minigame_feedback_dropped", "dropped feedback shown")
+equal(dropView.feedbackBoltIndex, 2, "drop feedback attaches to bolt 2")
 equal(dropView.doneCount, 1, "dropped bolt stays pending")
+equal(dropView.bolts[2].failed, true, "dropped bolt is marked failed")
 local penOk, penReason = ADS_PlayerWorkshop.onMiniGameStep(v, ADS_PlayerWorkshop.MINIGAME_QUALITY.PERFECT, nil)
 equal(penOk, false, "server refuses bolt step during 5s penalty")
 equal(penReason, "penaltyActive", "explicit penaltyActive reason")
 
--- After 5s penalty expires, remove remaining 3 bolts -> remainingTime reaches 0 -> processWorkOrder finishes dismantle
+-- After 5s extraction completes, bolt 2 automatically turns removed (green) without needing re-unscrewing,
+-- remainingTime cuts by another 1/8, and green zone narrows further across remaining bolts 3..8.
 g_time = 7600
 ADS_PlayerWorkshop.updateClient(5050)
 equal(ADS_PlayerWorkshop.getMiniGameView().penaltyMs, 0, "penalty expires after 5s")
-for idx = 2, 4 do
-    g_time = 8000 + idx * 300
+equal(dropView.bolts[2].status, "removed", "extracted bolt 2 turns removed (green) after 5s")
+equal(dropView.bolts[2].failed, false, "extracted bolt 2 clears red failed mark")
+equal(ADS_PlayerWorkshop.getMiniGameView().doneCount, 2, "bolt 2 counts toward completed bolts")
+check(math.abs(procDis.remainingTime - procDis.duration * 0.75) < 1, "extracted bolt 2 reduces remainingTime by 1/8")
+local widthsAfter = {}
+do
+    -- Regression test: releasing LMB inside the red zone (greenMax < g < 1.0) must keep boltIndex,
+    -- trigger 5s penalty, mark bolt 3 failed, play back-to-back extraction accents (variants 11..20),
+    -- stop the extraction sound on completion, and turn bolt 3 removed.
+    local prevAudio, prevMain = ADS_Audio, ADS_Main
+    local playedSounds, extractVariants, stoppedAccents = {}, {}, {}
+    ADS_Main = {vehicles = {}}
+    ADS_Audio = {
+        getDefinition = function() return nil end,
+        play = function(veh, id, opts)
+            playedSounds[#playedSounds + 1] = {vehicle = veh, id = id, variant = opts and opts.variant or nil}
+            if id == "vehicle.repair.accent" and opts ~= nil and opts.variant ~= nil then
+                extractVariants[#extractVariants + 1] = opts.variant
+            end
+            return true
+        end,
+        isPlaying = function() return false end,
+        stop = function(veh, id, opts)
+            stoppedAccents[#stoppedAccents + 1] = {vehicle = veh, id = id, variant = opts and opts.variant or nil}
+            return true
+        end
+    }
+
+    g_time = 8200
+    local b3 = ADS_PlayerWorkshop.getMiniGameView().bolts[3]
+    widthsAfter[3] = b3.greenMax - b3.greenMin
+    ADS_PlayerWorkshop.setMiniGameAimedBolt(3)
+    ADS_PlayerWorkshop.onMiniGameInput(true)
+    local redHoldMs = ((b3.greenMax + 1.0) * 0.5) * mgCfg.UNBOLT_FILL_MS / b3.speedScale
+    ADS_PlayerWorkshop.updateClient(redHoldMs)
+    ADS_PlayerWorkshop.onMiniGameInput(false)
+
+    local redDropView = ADS_PlayerWorkshop.getMiniGameView()
+    equal(redDropView.penaltyMs, 5000, "red-zone release applies 5s penalty")
+    equal(redDropView.bolts[3].failed, true, "red-zone release marks aimed bolt 3 failed")
+    equal(redDropView.feedbackBoltIndex, 3, "red-zone release attaches feedback to bolt 3")
+    equal(redDropView.doneCount, 2, "red-zone release keeps bolt 3 pending during extraction")
+
+    extractVariants = {}
+    stoppedAccents = {}
+    for _ = 1, 5 do
+        ADS_PlayerWorkshop.updateClient(200)
+    end
+    check(#extractVariants >= 4, "extraction chains repair11..repair20 accents continuously without gaps")
+    for k, variant in ipairs(extractVariants) do
+        check(variant >= 11 and variant <= 20, "extraction sound uses repair11..repair20 variants")
+        if k > 1 then
+            check(variant ~= extractVariants[k - 1], "consecutive extraction sound variants do not repeat")
+        end
+    end
+
+    g_time = 13500
+    ADS_PlayerWorkshop.updateClient(4100)
+    local afterExtractView = ADS_PlayerWorkshop.getMiniGameView()
+    equal(afterExtractView.penaltyMs, 0, "red-zone extraction penalty expires after 5s")
+    equal(afterExtractView.bolts[3].status, "removed", "red-zone extracted bolt 3 turns removed")
+    equal(afterExtractView.bolts[3].failed, false, "red-zone extracted bolt 3 clears failed flag")
+    equal(afterExtractView.doneCount, 3, "red-zone extracted bolt 3 increments doneCount")
+    check(#stoppedAccents >= 1, "active extraction sound is stopped when extraction completes")
+    local hasScrewSuccess = false
+    for _, s in ipairs(playedSounds) do
+        if s.id == "player.repairGame.boltUnscrewSuccess" then hasScrewSuccess = true break end
+    end
+    equal(hasScrewSuccess, true, "dismantle bolt completion plays boltUnscrewSuccess sound")
+
+    ADS_Audio, ADS_Main = prevAudio, prevMain
+end
+
+for idx = 4, 8 do
+    g_time = 14000 + idx * 300
     local b = ADS_PlayerWorkshop.getMiniGameView().bolts[idx]
+    widthsAfter[idx] = b.greenMax - b.greenMin
     ADS_PlayerWorkshop.setMiniGameAimedBolt(idx)
     ADS_PlayerWorkshop.onMiniGameInput(true)
-    ADS_PlayerWorkshop.updateClient(((b.greenMin + b.greenMax) * 0.5) * 1650 / b.speedScale)
+    ADS_PlayerWorkshop.updateClient(((b.greenMin + b.greenMax) * 0.5) * mgCfg.UNBOLT_FILL_MS / b.speedScale)
     ADS_PlayerWorkshop.onMiniGameInput(false)
 end
-equal(procDis.remainingTime, 0, "removing all 4 bolts brings remainingTime to 0")
+check(widthsAfter[3] < w1 - 0.005 and widthsAfter[8] < widthsAfter[7] - 0.005, "green zone keeps shrinking on each bolt")
+check(math.abs(widthsAfter[8] - w0 / 3) < 0.002, "final bolt green zone is 1/3 of initial width")
+equal(procDis.remainingTime, 0, "removing all 8 bolts brings remainingTime to 0")
 ADS_Maintenance.processWorkOrder(v, 16)
 ADS_SparePartsBox.spawnBox = origSpawnBox
 equal(ADS_Components.isComponentInstalled(v, "radiator"), false, "radiator dismantled once all bolts are removed")
 
--- Install remains passive (not locked by mini-game)
+-- Install mini-game: Part Seating (Stage 1) -> Cross-Pattern Star Tightening (Stage 2)
+-- with clockwise bolt rotation and green zone that both shrinks to 1/3 and shifts higher toward the end.
 local bMgPrem = makeBox("bMgPrem", "radiator", "PREMIUM", false, 1.0, 0.0, 6.0, 5)
 g_currentMission.vehicleSystem.vehicles[#g_currentMission.vehicleSystem.vehicles + 1] = bMgPrem
 local instMgOpt = ADS_PlayerWorkshop.getHandWorkOption(v, "radiator", T.INSTALL_COMPONENT, {}, nil, {
@@ -662,12 +749,148 @@ local instMgOpt = ADS_PlayerWorkshop.getHandWorkOption(v, "radiator", T.INSTALL_
 local okInstMg, instOrderMg = v:submitWorkOrder(PLAYER, {instMgOpt.descriptor}, false, 0, 0, nil, {})
 equal(okInstMg, true, "install order submitted")
 ADS_PlayerWorkshop.requestSession(v, true)
-ADS_PlayerWorkshop.updateClient(16)
-equal(ADS_PlayerWorkshop.isMiniGameActive(), false, "install does not activate dismantle mini-game")
-ADS_Maintenance.processWorkOrder(v, instOrderMg.totalDuration + 100) -- normal dt ticks complete install without ignoreSchedule
-equal(ADS_Components.isComponentInstalled(v, "radiator"), true, "install finishes passively as before")
+ADS_Maintenance.processWorkOrder(v, 5000) -- passive time stays locked until bolts or Auto-install
+local procInst = instOrderMg.procedures[1]
+equal(procInst.remainingTime, procInst.duration, "install passive time stays locked during mini-game")
 
--- Auto-dismantle unlocks passive dismantle progress
+ADS_PlayerWorkshop.updateClient(16)
+equal(ADS_PlayerWorkshop.isMiniGameActive(), true, "install activates mini-game")
+local instView = ADS_PlayerWorkshop.getMiniGameView()
+equal(instView.mode, "install", "install mini-game mode")
+equal(instView.phase, "seat", "install starts with Part Seating ring stage")
+equal(instView.seatState, "ready", "seat stage starts ready on center marker")
+equal(instView.nextBoltIndex, 1, "cross-pattern starts at bolt 1")
+
+-- Stage 1: click center marker -> shrinking accelerating ring -> miss outside zone widens zone +20% -> retry and hit inside zone
+equal(instView.seatRingDiam, 0.322, "install Stage 1 starts with +20% larger ring diameter")
+local initialWidth = instView.seatOuterDiam - instView.seatInnerDiam
+check(math.abs(initialWidth - 0.026) < 1e-6, "install Stage 1 initial target zone width is halved to 0.026")
+equal(instView.seatMissCount, 0, "install Stage 1 starts with 0 misses")
+
+local prevInstallAudio = ADS_Audio
+local installSounds = {}
+ADS_Audio = {
+    play = function(_, id)
+        installSounds[#installSounds + 1] = id
+        return true
+    end
+}
+local function hasPlayedInstallSound(targetId)
+    for _, id in ipairs(installSounds) do
+        if id == targetId then return true end
+    end
+    return false
+end
+
+ADS_PlayerWorkshop.setMiniGameSeatAimed(true)
+ADS_PlayerWorkshop.onMiniGameInput(true)
+ADS_PlayerWorkshop.onMiniGameInput(false)
+instView = ADS_PlayerWorkshop.getMiniGameView()
+equal(instView.seatState, "active", "clicking aimed center marker starts shrinking ring")
+local d0 = instView.seatRingDiam
+ADS_PlayerWorkshop.updateClient(500)
+local dHalf = ADS_PlayerWorkshop.getMiniGameView().seatRingDiam
+ADS_PlayerWorkshop.updateClient(500)
+local dLater = ADS_PlayerWorkshop.getMiniGameView().seatRingDiam
+local speed1, speed2 = d0 - dHalf, dHalf - dLater
+check(speed2 > speed1 * 1.8, "seat ring accelerates strongly as it shrinks")
+
+-- Click while still above outer zone -> miss resets back to ready and widens next zone by +20%
+ADS_PlayerWorkshop.onMiniGameInput(true)
+instView = ADS_PlayerWorkshop.getMiniGameView()
+equal(instView.seatState, "ready", "stopping outside target zone resets seat stage to ready")
+equal(instView.seatMissCount, 1, "miss increments seatMissCount")
+equal(instView.seatZoneStep, 1, "miss increments seatZoneStep for HUD atlas")
+local widenedWidth = instView.seatOuterDiam - instView.seatInnerDiam
+check(math.abs(widenedWidth - initialWidth * 1.20) < 1e-6, "miss widens next target zone by +20%")
+equal(instView.feedbackKey, "ads_minigame_feedback_seat_miss", "miss feedback shown")
+equal(hasPlayedInstallSound("player.repairGame.partSeatFail"), true, "install seat miss plays partSeatFail sound")
+
+-- Restart and step into the target zone [seatInnerDiam, seatOuterDiam], then click to seat
+ADS_PlayerWorkshop.setMiniGameSeatAimed(true)
+ADS_PlayerWorkshop.onMiniGameInput(true)
+for _ = 1, 130 do
+    ADS_PlayerWorkshop.updateClient(20)
+    instView = ADS_PlayerWorkshop.getMiniGameView()
+    if instView.seatInZone then break end
+end
+equal(instView.seatInZone, true, "shrinking ring enters target green annulus")
+ADS_PlayerWorkshop.onMiniGameInput(true)
+instView = ADS_PlayerWorkshop.getMiniGameView()
+equal(instView.phase, "bolts", "stopping ring in target zone opens bolt cross-pattern stage")
+equal(instView.feedbackKey, "ads_minigame_feedback_seated", "part seated feedback shown")
+equal(hasPlayedInstallSound("player.repairGame.partSeatSuccess"), true, "install seat success plays partSeatSuccess sound")
+
+-- Stage 2: enforce star/cross order (1, 5, 3, 7, 2, 6, 4, 8 for 8 bolts)
+ADS_PlayerWorkshop.setMiniGameAimedBolt(2)
+equal(instView.aimedIndex, nil, "cannot aim out-of-order bolt 2 when bolt 1 is active")
+
+local expectedCrossOrder = {1, 5, 3, 7, 2, 6, 4, 8}
+local instCenters, instWidths = {}, {}
+for stepIdx, boltIdx in ipairs(expectedCrossOrder) do
+    g_time = 20000 + stepIdx * 300
+    instView = ADS_PlayerWorkshop.getMiniGameView()
+    equal(instView.nextBoltIndex, boltIdx, "cross order step " .. stepIdx .. " selects bolt " .. boltIdx)
+    local b = instView.bolts[boltIdx]
+    instCenters[stepIdx] = (b.greenMin + b.greenMax) * 0.5
+    instWidths[stepIdx] = b.greenMax - b.greenMin
+    ADS_PlayerWorkshop.setMiniGameAimedBolt(boltIdx)
+    ADS_PlayerWorkshop.onMiniGameInput(true)
+    ADS_PlayerWorkshop.updateClient(((b.greenMin + b.greenMax) * 0.5) * mgCfg.UNBOLT_FILL_MS / b.speedScale)
+    check((b.angle or 0) < 0, "install bolt rotates clockwise (negative HUD angle)")
+    ADS_PlayerWorkshop.onMiniGameInput(false)
+end
+equal(hasPlayedInstallSound("player.repairGame.boltTightenSuccess"), true, "install bolt tightening plays boltTightenSuccess sound")
+ADS_Audio = prevInstallAudio
+check(instCenters[8] > instCenters[1] + 0.15, "install green zone shifts closer to the end across bolts")
+check(instWidths[8] < instWidths[1] * 0.40, "install green zone shrinks to ~1/3 across bolts")
+equal(procInst.remainingTime, 0, "completing all cross bolts finishes install time")
+ADS_Maintenance.processWorkOrder(v, 16)
+equal(ADS_Components.isComponentInstalled(v, "radiator"), true, "install finishes once all cross bolts are tightened")
+
+-- Auto-install resets progress to 0% regardless of already-tightened bolts and finishes passively
+ADS_SparePartsBox.spawnBox = function() return true end
+v:submitWorkOrder(PLAYER, {{type = T.DISMANTLE_COMPONENT, targetId = "radiator"}}, false, 0, 0, nil, {ignoreSchedule = true})
+ADS_PlayerWorkshop.requestSession(v, true)
+ADS_Maintenance.processWorkOrder(v, 999999, {ignoreSchedule = true})
+local bMgPrem2 = makeBox("bMgPrem2", "radiator", "PREMIUM", false, 1.0, 0.0, 6.0, 5)
+g_currentMission.vehicleSystem.vehicles[#g_currentMission.vehicleSystem.vehicles + 1] = bMgPrem2
+local instMgOpt2 = ADS_PlayerWorkshop.getHandWorkOption(v, "radiator", T.INSTALL_COMPONENT, {}, nil, {
+    partBoxId = "bMgPrem2", partType = types.PREMIUM
+})
+local okInstAuto, instOrderAuto = v:submitWorkOrder(PLAYER, {instMgOpt2.descriptor}, false, 0, 0, nil, {})
+equal(okInstAuto, true, "second install order submitted for Auto-install test")
+ADS_PlayerWorkshop.requestSession(v, true)
+ADS_Maintenance.processWorkOrder(v, 16)
+ADS_PlayerWorkshop.updateClient(16)
+equal(ADS_PlayerWorkshop.isMiniGameActive(), true, "second install order activates mini-game")
+ADS_PlayerWorkshop.setMiniGameSeatAimed(true)
+ADS_PlayerWorkshop.onMiniGameInput(true)
+for _ = 1, 130 do
+    ADS_PlayerWorkshop.updateClient(20)
+    if ADS_PlayerWorkshop.getMiniGameView().seatInZone then break end
+end
+ADS_PlayerWorkshop.onMiniGameInput(true)
+local firstBolt = ADS_PlayerWorkshop.getMiniGameView().bolts[1]
+g_time = 26000
+ADS_PlayerWorkshop.setMiniGameAimedBolt(1)
+ADS_PlayerWorkshop.onMiniGameInput(true)
+ADS_PlayerWorkshop.updateClient(((firstBolt.greenMin + firstBolt.greenMax) * 0.5) * mgCfg.UNBOLT_FILL_MS / firstBolt.speedScale)
+ADS_PlayerWorkshop.onMiniGameInput(false)
+local autoInstProc = instOrderAuto.procedures[1]
+check(autoInstProc.remainingTime < autoInstProc.duration, "tightening bolt 1 reduced remainingTime before Auto-install")
+ADS_PlayerWorkshop.requestAutoDismantle(v, true)
+equal(ADS_PlayerWorkshop.isMiniGameActive(), false, "Auto-install deactivates mini-game")
+equal(autoInstProc.remainingTime, autoInstProc.duration, "Auto-install resets remainingTime to 100%")
+equal(autoInstProc.miniGameHits, 0, "Auto-install resets miniGameHits to 0")
+local fullInstRealMs = math.ceil(autoInstProc.duration * ADS_PlayerWorkshop.getSecondsPerNormHour() / 3600)
+ADS_Maintenance.processWorkOrder(v, math.floor(fullInstRealMs * 0.85))
+equal(ADS_Components.isComponentInstalled(v, "radiator"), false, "85% tick does not finish early after Auto-install reset")
+ADS_Maintenance.processWorkOrder(v, math.ceil(fullInstRealMs * 0.20) + 100)
+ADS_SparePartsBox.spawnBox = origSpawnBox
+equal(ADS_Components.isComponentInstalled(v, "radiator"), true, "Auto-install finishes component install from 0%")
+
+-- Auto-dismantle restarts dismantle from 0% (regardless of removed bolts) and finishes passively
 ADS_SparePartsBox.spawnBox = function() return true end
 local okAutoDis, autoDisOrder = v:submitWorkOrder(PLAYER, {{type = T.DISMANTLE_COMPONENT, targetId = "radiator"}}, false, 0, 0, nil, {})
 equal(okAutoDis, true, "second dismantle order submitted for auto-dismantle test")
@@ -675,11 +898,27 @@ ADS_PlayerWorkshop.requestSession(v, true)
 ADS_Maintenance.processWorkOrder(v, 16)
 ADS_PlayerWorkshop.updateClient(16)
 equal(ADS_PlayerWorkshop.isMiniGameActive(), true, "mini-game active before auto-dismantle")
+for idx = 1, 2 do
+    g_time = 12000 + idx * 300
+    local b = ADS_PlayerWorkshop.getMiniGameView().bolts[idx]
+    ADS_PlayerWorkshop.setMiniGameAimedBolt(idx)
+    ADS_PlayerWorkshop.onMiniGameInput(true)
+    ADS_PlayerWorkshop.updateClient(((b.greenMin + b.greenMax) * 0.5) * mgCfg.UNBOLT_FILL_MS / b.speedScale)
+    ADS_PlayerWorkshop.onMiniGameInput(false)
+end
+local autoProc = autoDisOrder.procedures[1]
+check(autoProc.remainingTime < autoProc.duration, "2 manual bolts reduced remainingTime before auto-dismantle")
+equal(autoProc.miniGameHits, 2, "2 bolts recorded before auto-dismantle")
 ADS_PlayerWorkshop.requestAutoDismantle(v, true)
 equal(ADS_PlayerWorkshop.isMiniGameActive(), false, "auto-dismantle hides bolt mini-game")
-ADS_Maintenance.processWorkOrder(v, autoDisOrder.totalDuration + 100)
+equal(autoProc.remainingTime, autoProc.duration, "auto-dismantle resets dismantle remainingTime to full 100%")
+equal(autoProc.miniGameHits, 0, "auto-dismantle resets miniGameHits to 0")
+local fullRealMs = math.ceil(autoProc.duration * ADS_PlayerWorkshop.getSecondsPerNormHour() / 3600)
+ADS_Maintenance.processWorkOrder(v, math.floor(fullRealMs * 0.80))
+equal(ADS_Components.isComponentInstalled(v, "radiator"), true, "80% tick does not finish early after auto-dismantle reset from 25% progress")
+ADS_Maintenance.processWorkOrder(v, math.ceil(fullRealMs * 0.25) + 100)
 ADS_SparePartsBox.spawnBox = origSpawnBox
-equal(ADS_Components.isComponentInstalled(v, "radiator"), false, "auto-dismantle finishes dismantle passively")
+equal(ADS_Components.isComponentInstalled(v, "radiator"), false, "auto-dismantle finishes dismantle passively from 0%")
 
 print("Test 5 passed: in-world bolt dismantle mini-game")
 print("ALL ADS_ManualDismantleInstallTest checks passed")

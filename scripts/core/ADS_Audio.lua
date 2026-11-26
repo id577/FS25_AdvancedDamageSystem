@@ -451,3 +451,8 @@ M.register({id = "ui.radial.equip", xmlKey = "radialMenuEquip2D", scope = "globa
 M.register({id = "ui.radial.scanStep", xmlKey = "radialMenuScanStep2D", scope = "global2D", is2D = true})
 M.register({id = "ui.radial.scanDone", xmlKey = "radialMenuScanDone2D", scope = "global2D", is2D = true})
 M.register({id = "ui.radial.scanError", xmlKey = "radialMenuScanError2D", scope = "global2D", is2D = true})
+M.register({id = "player.repairGame.boltFail", xmlKey = "repairGameBoltFail2D", scope = "global2D", is2D = true})
+M.register({id = "player.repairGame.boltUnscrewSuccess", xmlKey = "repairGameBoltUnscrewSuccess2D", scope = "global2D", is2D = true})
+M.register({id = "player.repairGame.boltTightenSuccess", xmlKey = "repairGameBoltTightenSuccess2D", scope = "global2D", is2D = true})
+M.register({id = "player.repairGame.partSeatFail", xmlKey = "repairGamePartSeatFail2D", scope = "global2D", is2D = true})
+M.register({id = "player.repairGame.partSeatSuccess", xmlKey = "repairGamePartSeatSuccess2D", scope = "global2D", is2D = true})

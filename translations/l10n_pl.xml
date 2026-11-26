@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="Dobry moment"/>
         <text name="ads_minigame_feedback_overtorque" text="Przekręcono!"/>
         <text name="ads_minigame_auto_dismantle" text="Auto-demontaż"/>
-        <text name="ads_minigame_feedback_dropped" text="Upuszczono śrubę!"/>
-        <text name="ads_minigame_penalty_dropped" text="Śruba spadła — pauza (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Obrobiony łeb!"/>
+        <text name="ads_minigame_penalty_dropped" text="Obrobiony łeb — wykręcanie śruby (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Kliknij, aby rozpocząć montaż"/>
+        <text name="ads_minigame_feedback_seated" text="Część osadzona!"/>
+        <text name="ads_minigame_auto_install" text="Auto-montaż"/>
+        <text name="ads_minigame_penalty_overtorque" text="Przekręcono — wymiana śruby (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Zatrzymaj okrąg"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Poza strefą — spróbuj ponownie!"/>
     </texts>
 </l10n>
 

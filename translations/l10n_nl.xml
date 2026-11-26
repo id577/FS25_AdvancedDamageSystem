@@ -2965,7 +2965,13 @@
         <text name="ads_minigame_feedback_good" text="Goed koppel"/>
         <text name="ads_minigame_feedback_overtorque" text="Te strak aangedraaid!"/>
         <text name="ads_minigame_auto_dismantle" text="Auto-demontage"/>
-        <text name="ads_minigame_feedback_dropped" text="Bout laten vallen!"/>
-        <text name="ads_minigame_penalty_dropped" text="Bout gevallen — pauze (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Boutkop rondgedraaid!"/>
+        <text name="ads_minigame_penalty_dropped" text="Kop rondgedraaid — bout uitdraaien (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Klik om montage te starten"/>
+        <text name="ads_minigame_feedback_seated" text="Onderdeel geplaatst!"/>
+        <text name="ads_minigame_auto_install" text="Auto-monteren"/>
+        <text name="ads_minigame_penalty_overtorque" text="Te strak — bout vervangen (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Stop cirkel"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Buiten zone — probeer opnieuw!"/>
     </texts>
 </l10n>

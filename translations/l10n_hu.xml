@@ -2965,8 +2965,14 @@
         <text name="ads_minigame_feedback_good" text="Jó nyomaték"/>
         <text name="ads_minigame_feedback_overtorque" text="Túlhúzva!"/>
         <text name="ads_minigame_auto_dismantle" text="Auto-szétszerelés"/>
-        <text name="ads_minigame_feedback_dropped" text="Leejtetted a csavart!"/>
-        <text name="ads_minigame_penalty_dropped" text="Leejtett csavar — szünet (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Lenyalódott fej!"/>
+        <text name="ads_minigame_penalty_dropped" text="Lenyalódott fej — csavar eltávolítása (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Kattints a beszerelés indításához"/>
+        <text name="ads_minigame_feedback_seated" text="Alkatrész a helyén!"/>
+        <text name="ads_minigame_auto_install" text="Auto-szerelés"/>
+        <text name="ads_minigame_penalty_overtorque" text="Túlhúzva — csavar cseréje (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Kör megállítása"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Kívül esett — próbáld újra!"/>
     </texts>
 </l10n>
 

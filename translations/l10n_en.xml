@@ -2965,7 +2965,13 @@
         <text name="ads_minigame_feedback_good" text="Good torque"/>
         <text name="ads_minigame_feedback_overtorque" text="Over-torqued!"/>
         <text name="ads_minigame_auto_dismantle" text="Auto-dismantle"/>
-        <text name="ads_minigame_feedback_dropped" text="Dropped the bolt!"/>
-        <text name="ads_minigame_penalty_dropped" text="Dropped bolt — retrieving (%.1f s)"/>
+        <text name="ads_minigame_feedback_dropped" text="Rounded bolt head!"/>
+        <text name="ads_minigame_penalty_dropped" text="Rounded head — extracting bolt (%.1f s)"/>
+        <text name="ads_minigame_action_seat" text="Click to start installation"/>
+        <text name="ads_minigame_feedback_seated" text="Part seated!"/>
+        <text name="ads_minigame_auto_install" text="Auto-install"/>
+        <text name="ads_minigame_penalty_overtorque" text="Over-torqued — replacing bolt (%.1f s)"/>
+        <text name="ads_minigame_action_seat_stop" text="Stop ring"/>
+        <text name="ads_minigame_feedback_seat_miss" text="Missed zone — try again!"/>
     </texts>
 </l10n>
