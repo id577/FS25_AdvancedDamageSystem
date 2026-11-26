@@ -2973,5 +2973,13 @@
         <text name="ads_minigame_penalty_overtorque" text="Te strak — bout vervangen (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Stop cirkel"/>
         <text name="ads_minigame_feedback_seat_miss" text="Buiten zone — probeer opnieuw!"/>
+        <text name="ads_minigame_auto_repair" text="Auto-reparatie"/>
+        <text name="ads_minigame_action_inspect" text="Punt controleren..."/>
+        <text name="ads_minigame_action_adjust" text="Houd muisknop in groene zone"/>
+        <text name="ads_minigame_feedback_fault_found" text="Defect gevonden!"/>
+        <text name="ads_minigame_feedback_repaired" text="Punt gerepareerd!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Gereedschap geglipt!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Overbelasting — reset (%.1f s)"/>
+        <text name="ads_minigame_action_scan" text="Punt inspecteren"/>
     </texts>
 </l10n>

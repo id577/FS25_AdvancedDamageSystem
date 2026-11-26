@@ -19,9 +19,9 @@ local M = ADS_Components
 -- or grease. Assessment baselines restart after installation/proper repair;
 -- lifetime history stays intact. The first unresolved failure freezes its
 -- pre-failure assessment, so later operation cannot revoke that claim.
--- Boxed parts retain their resource and stress at installation; unboxed
--- replacements use the shared generator. Defects are rolled separately,
--- with the workshop's installation quality.
+-- Boxed parts retain their resource and stress at installation. Removed parts
+-- also carry their defect and active breakdowns. Other replacements roll the
+-- defect chance using the workshop's installation quality.
 -- USED is an OEM purchase with initial wear/stress and its own installation
 -- defect chance. Installed state (including legacy saves) stores OEM; the
 -- workshop order retains USED for its price and lack of part warranty.
@@ -177,7 +177,7 @@ local function component(data)
     -- Trade of the component work (ADS_Workshop.TRADES): mechanical unless
     -- the definition names another one.
     data.workshop.trade = data.workshop.trade or "mechanical"
-    data.workshop.usedPartAllowed = data.workshop.usedPartAllowed == true
+    data.workshop.usedInInitialHistory = data.workshop.usedInInitialHistory == true
     -- Required workshop equipment level for the repair and the replacement of
     -- this component. The legacy mobileRepairAllowed flag keeps working for
     -- external definition edits: mobile capable work runs on the basic
@@ -844,10 +844,18 @@ M.APPLICABILITY_RULES = {
             return capabilities.hasFrontDrivenAxle
         end
         local vehicleType = tostring(capabilities.resolvedVehicleType or "")
+        local matchesType = AdvancedDamageSystem ~= nil and AdvancedDamageSystem.matchesVehicleType or nil
+        local hasCategory = AdvancedDamageSystem ~= nil and AdvancedDamageSystem.hasStoreCategory or nil
         return hasWheels(vehicle) and capabilities.hasCrawlerTracks ~= true and (
             vehicleType == "tractor"
             or vehicleType == "tractorReverseDriving"
             or vehicleType == "tractorForestry"
+            or (matchesType ~= nil and (
+                matchesType(capabilities, "tractor")
+                or matchesType(capabilities, "tractorReverseDriving")
+                or matchesType(capabilities, "tractorForestry")
+            ))
+            or (hasCategory ~= nil and hasCategory(capabilities, "tractorsS", "tractorsM", "tractorsL"))
         )
     end
 }
@@ -886,7 +894,7 @@ local function harvestComponent(id, name, config, effectId, failureId, unloading
             requires = requires, repairAllowed = true, quickFixAllowed = config.QUICK_FIX_ALLOWED == true,
             diagnosticDifficulty = config.DIAGNOSTIC_DIFFICULTY,
             laborHours = {repair = config.REPAIR_HOURS, replacement = config.REPLACEMENT_HOURS},
-            priceRatio = config.PRICE_RATIO, usedPartAllowed = false,
+            priceRatio = config.PRICE_RATIO, usedInInitialHistory = false,
             serviceClass = config.EQUIPMENT_LEVEL == 1 and "field" or "shop",
             requiredEquipmentLevel = {repair = config.EQUIPMENT_LEVEL, replacement = config.EQUIPMENT_LEVEL}
         }
@@ -966,7 +974,7 @@ M.REGISTRY = {
                         replacement = 3.0
                     },
                     priceRatio = 0.105,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -1039,7 +1047,7 @@ M.REGISTRY = {
                         replacement = 2.5
                     },
                     priceRatio = 0.065,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -1125,7 +1133,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.032,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -1178,7 +1186,7 @@ M.REGISTRY = {
                         replacement = 1.5
                     },
                     priceRatio = 0.018,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -1258,7 +1266,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.028,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -1351,7 +1359,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.024,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -1403,7 +1411,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.020,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -1454,7 +1462,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.010,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -1526,7 +1534,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.003,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -1574,7 +1582,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.009,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -1631,7 +1639,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.009,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "field",
                     trade = "electrical",
                     requiredEquipmentLevel = {
@@ -1690,7 +1698,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.007,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "field",
                     trade = "electrical",
                     requiredEquipmentLevel = {
@@ -1750,7 +1758,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.015,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     trade = "electrical",
                     requiredEquipmentLevel = {
@@ -1782,7 +1790,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.012,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "field",
                     trade = "electrical",
                     requiredEquipmentLevel = {
@@ -1824,7 +1832,7 @@ M.REGISTRY = {
                         replacement = 2.0
                     },
                     priceRatio = 0.018,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -1873,7 +1881,7 @@ M.REGISTRY = {
                         replacement = 2.0
                     },
                     priceRatio = 0.045,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -1919,7 +1927,7 @@ M.REGISTRY = {
                         replacement = 2.0
                     },
                     priceRatio = 0.040,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -1968,7 +1976,7 @@ M.REGISTRY = {
                         replacement = 2.5
                     },
                     priceRatio = 0.075,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -2030,7 +2038,7 @@ M.REGISTRY = {
                         replacement = 2.5
                     },
                     priceRatio = 0.070,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -2087,7 +2095,7 @@ M.REGISTRY = {
                         replacement = 3.0
                     },
                     priceRatio = 0.090,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -2143,7 +2151,7 @@ M.REGISTRY = {
                         replacement = 2.5
                     },
                     priceRatio = 0.085,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -2218,7 +2226,7 @@ M.REGISTRY = {
                         replacement = 1.5
                     },
                     priceRatio = 0.038,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -2284,7 +2292,7 @@ M.REGISTRY = {
                         replacement = 2.0
                     },
                     priceRatio = 0.060,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -2347,7 +2355,7 @@ M.REGISTRY = {
                         replacement = 2.0
                     },
                     priceRatio = 0.045,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -2399,7 +2407,7 @@ M.REGISTRY = {
                         replacement = 1.5
                     },
                     priceRatio = 0.020,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -2450,7 +2458,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.012,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -2511,7 +2519,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.025,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -2575,7 +2583,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.020,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -2617,7 +2625,7 @@ M.REGISTRY = {
                         replacement = hosesConfig.REPLACEMENT_HOURS
                     },
                     priceRatio = hosesConfig.PRICE_RATIO,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -2681,7 +2689,7 @@ M.REGISTRY = {
                         replacement = workEquipmentConfig.HYDRAULIC_CYLINDERS.REPLACEMENT_HOURS
                     },
                     priceRatio = workEquipmentConfig.HYDRAULIC_CYLINDERS.PRICE_RATIO,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = workEquipmentConfig.HYDRAULIC_CYLINDERS.EQUIPMENT_LEVEL,
@@ -2723,7 +2731,7 @@ M.REGISTRY = {
                         replacement = workEquipmentConfig.PINS_BUSHINGS.REPLACEMENT_HOURS
                     },
                     priceRatio = workEquipmentConfig.PINS_BUSHINGS.PRICE_RATIO,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = workEquipmentConfig.PINS_BUSHINGS.EQUIPMENT_LEVEL,
@@ -2789,7 +2797,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.015,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -2825,7 +2833,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.020,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -2872,7 +2880,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.016,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -2917,7 +2925,7 @@ M.REGISTRY = {
                         replacement = 1.0
                     },
                     priceRatio = 0.020,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
@@ -2975,7 +2983,7 @@ M.REGISTRY = {
                         replacement = 2.0
                     },
                     priceRatio = 0.070,
-                    usedPartAllowed = true,
+                    usedInInitialHistory = true,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
@@ -3021,7 +3029,7 @@ M.REGISTRY = {
                         replacement = trackTensionerConfig.REPLACEMENT_HOURS
                     },
                     priceRatio = trackTensionerConfig.PRICE_RATIO,
-                    usedPartAllowed = false,
+                    usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = trackTensionerConfig.EQUIPMENT_LEVEL,
@@ -3472,7 +3480,7 @@ function M.initializeFromHistory(vehicle, history)
         local chance = 1 - math.exp(-pressure * history.pattern.REPLACEMENT_RATE / expense)
         if history.maturity > 0 and history.random() < chance then
             local allowed = {OEM = true, AFTERMARKET = true, PREMIUM = true,
-                USED = definition.workshop.usedPartAllowed == true}
+                USED = definition.workshop.usedInInitialHistory == true}
             local tier = history.pick(history.pattern.PART_TIERS, {"OEM", "AFTERMARKET", "PREMIUM", "USED"}, allowed)
             local purchasedType = AdvancedDamageSystem.PART_TYPES[tier]
             state.partType = getInstalledPartType(purchasedType)
@@ -4710,6 +4718,34 @@ local function getComponentBreakdownIds(vehicle, componentId)
     return result
 end
 
+--- Server: capture the condition and active failures carried by a removed part.
+function M.getInstalledPartSnapshot(vehicle, componentId)
+    if vehicle == nil or not vehicle.isServer then
+        return nil
+    end
+    local state = M.getComponentState(vehicle, componentId)
+    if state == nil or state.installed == false then
+        return nil
+    end
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
+
+    local breakdowns = {}
+    local activeBreakdowns = vehicle.spec_AdvancedDamageSystem.activeBreakdowns
+    for _, breakdownId in ipairs(getComponentBreakdownIds(vehicle, componentId)) do
+        breakdowns[breakdownId] = activeBreakdowns[breakdownId]
+    end
+    return {
+        resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0),
+        stress = sanitizeNumber(state.stress, 0.0, 0.0, 1.0),
+        partType = state.partType,
+        isUsed = true,
+        defect = state.defect == true,
+        breakdowns = ADS_Utils.serializeBreakdowns(breakdowns, true)
+    }
+end
+
 --- Repairs a component. options.remainingStress is the share of the
 --- accumulated stress the repair leaves (0, the default, clears it).
 function M.repairComponent(vehicle, componentId, options)
@@ -4823,18 +4859,21 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     resetMaintenanceAssessment(state)
 
     state.partType = getInstalledPartType(normalizedType)
-    -- Every newly installed part rolls its tier defect chance, scaled by the
-    -- installation quality of the workshop.
-    local defectMultiplier = sanitizeNumber(
-        type(options) == "table" and options.defectMultiplier or nil,
-        1.0,
-        0.0
-    )
-    state.defect = math.random() < math.clamp(
-        (tonumber(tierConfig.DEFECT_CHANCE) or 0.0) * defectMultiplier,
-        0.0,
-        1.0
-    )
+    local hasRemovedState = initialState.isUsed == true
+    if hasRemovedState then
+        state.defect = initialState.defect == true
+    else
+        local defectMultiplier = sanitizeNumber(
+            type(options) == "table" and options.defectMultiplier or nil,
+            1.0,
+            0.0
+        )
+        state.defect = math.random() < math.clamp(
+            (tonumber(tierConfig.DEFECT_CHANCE) or 0.0) * defectMultiplier,
+            0.0,
+            1.0
+        )
+    end
     state.lastStressTime = sanitizeNumber(
         vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
         0.0,
@@ -4844,6 +4883,11 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     local breakdownIds = getComponentBreakdownIds(vehicle, componentId)
     if #breakdownIds > 0 and vehicle.removeBreakdown ~= nil then
         vehicle:removeBreakdown(unpack(breakdownIds))
+    end
+    if hasRemovedState and initialState.breakdowns ~= nil and initialState.breakdowns ~= ""
+        and ADS_VehiclePerformance ~= nil then
+        ADS_VehiclePerformance.restoreComponentBreakdowns(vehicle, componentId,
+            ADS_Utils.deserializeBreakdowns(initialState.breakdowns))
     end
     if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
@@ -4856,8 +4900,7 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     return true
 end
 
---- Server: dismantles an installed component, returning a snapshot of the removed part
---- ({resource, stress, partType}) as the second return value.
+--- Server: dismantles an installed component and returns its part snapshot.
 function M.dismantleComponent(vehicle, componentId)
     local state = M.getComponentState(vehicle, componentId)
     local definition = M.getComponentDefinition(componentId)
@@ -4866,14 +4909,7 @@ function M.dismantleComponent(vehicle, componentId)
         return false
     end
 
-    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
-        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
-    end
-    local removedSnapshot = {
-        resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0),
-        stress = sanitizeNumber(state.stress, 0.0, 0.0, 1.0),
-        partType = state.partType
-    }
+    local removedSnapshot = M.getInstalledPartSnapshot(vehicle, componentId)
 
     state.installed = false
     state.resource = 0.0

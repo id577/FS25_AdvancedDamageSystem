@@ -2973,6 +2973,14 @@
         <text name="ads_minigame_penalty_overtorque" text="과토크 — 볼트 교체 중 (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="원 멈추기"/>
         <text name="ads_minigame_feedback_seat_miss" text="영역을 벗어났습니다 — 다시 시도하세요!"/>
+        <text name="ads_minigame_auto_repair" text="자동 수리"/>
+        <text name="ads_minigame_action_inspect" text="지점 점검 중..."/>
+        <text name="ads_minigame_action_adjust" text="허용 범위 유지를 위해 누르세요"/>
+        <text name="ads_minigame_feedback_fault_found" text="결함 발견!"/>
+        <text name="ads_minigame_feedback_repaired" text="지점 수리 완료!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="공구 미끄러짐!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="과부하 — 재설정 중 (%.1f초)"/>
+        <text name="ads_minigame_action_scan" text="지점 점검"/>
     </texts>
 </l10n>
 

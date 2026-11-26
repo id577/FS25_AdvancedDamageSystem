@@ -2973,6 +2973,14 @@
         <text name="ads_minigame_penalty_overtorque" text="Ylikiristetty — vaihdetaan pultti (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Pysäytä rengas"/>
         <text name="ads_minigame_feedback_seat_miss" text="Ohi alueen — yritä uudelleen!"/>
+        <text name="ads_minigame_auto_repair" text="Automaattikorjaus"/>
+        <text name="ads_minigame_action_inspect" text="Tarkistetaan pistettä..."/>
+        <text name="ads_minigame_action_adjust" text="Pidä toleranssissa"/>
+        <text name="ads_minigame_feedback_fault_found" text="Vika löydetty!"/>
+        <text name="ads_minigame_feedback_repaired" text="Piste korjattu!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Työkalu lipsahti!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Ylikuorma — nollataan (%.1f s)"/>
+        <text name="ads_minigame_action_scan" text="Tarkista piste"/>
     </texts>
 </l10n>
 

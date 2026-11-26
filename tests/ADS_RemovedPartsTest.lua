@@ -169,7 +169,7 @@ equal(count, 1, "failed credit keeps the physical part")
 ADS_OwnWorkshop.needsPhysicalParts = function() return false end
 local drop = ADS_Utils.getDropPositionBesideVehicle
 ADS_Utils.getDropPositionBesideVehicle = function() return 7, 2, 9 end
-local boughtVehicle = {isServer = true}
+local boughtVehicle = {isServer = true, spec_AdvancedDamageSystem = {activeBreakdowns = {}}}
 installed.resource, installed.stress, installed.partType = 0.5, 0.2, AdvancedDamageSystem.PART_TYPES.PREMIUM
 local bought = P.getRemovedProcedurePart({type = OWN}, boughtVehicle, {procedures = {}},
     {type = types.REPLACE_COMPONENT, targetId = "radiator"})

@@ -2972,6 +2972,14 @@
         <text name="ads_minigame_penalty_overtorque" text="Binário excessivo — a trocar parafuso (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Parar círculo"/>
         <text name="ads_minigame_feedback_seat_miss" text="Fora da zona — tente outra vez!"/>
+        <text name="ads_minigame_auto_repair" text="Reparação automática"/>
+        <text name="ads_minigame_action_inspect" text="A verificar ponto..."/>
+        <text name="ads_minigame_action_adjust" text="Segure para equilibrar"/>
+        <text name="ads_minigame_feedback_fault_found" text="Defeito encontrado!"/>
+        <text name="ads_minigame_feedback_repaired" text="Ponto reparado!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Ferramenta escorregou!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Sobrecarga — a reiniciar (%.1f s)"/>
+        <text name="ads_minigame_action_scan" text="Inspecionar ponto"/>
     </texts>
 </l10n>
 

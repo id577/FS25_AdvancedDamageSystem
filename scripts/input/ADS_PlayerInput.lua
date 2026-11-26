@@ -754,18 +754,32 @@ local function adsSetWorkAction(targetVehicle)
             and ADS_ServicePointHud.isAutoDismantleFocused()
         local view = ADS_PlayerWorkshop.getMiniGameView ~= nil and ADS_PlayerWorkshop.getMiniGameView() or nil
         local isInstall = view ~= nil and view.mode == "install"
+        local isRepair = view ~= nil and view.mode == "repair"
         local isSeatActive = view ~= nil and view.phase == "seat" and view.seatState == "active"
         local hasSeatAim = view ~= nil and view.phase == "seat" and view.seatAimed == true
-        local hasBoltAim = view ~= nil and view.phase ~= "seat" and view.aimedIndex ~= nil and (view.penaltyMs or 0) <= 0
+        local aimedNode = isRepair and view.aimedIndex ~= nil and view.bolts ~= nil and view.bolts[view.aimedIndex] or nil
+        local hasRepairScanAim = isRepair and aimedNode ~= nil and not aimedNode.inspected
+            and not aimedNode.inspecting and (view.penaltyMs or 0) <= 0
+        local hasRepairAdjustAim = isRepair and aimedNode ~= nil and aimedNode.inspected
+            and aimedNode.faulty == true and aimedNode.status == "pending" and (view.penaltyMs or 0) <= 0
+        local hasBoltAim = not isRepair and view ~= nil and view.phase ~= "seat"
+            and view.aimedIndex ~= nil and (view.penaltyMs or 0) <= 0
         if autoFocused then
-            g_inputBinding:setActionEventText(adsWorkActionId,
-                g_i18n:getText(isInstall and "ads_minigame_auto_install" or "ads_minigame_auto_dismantle"))
+            local autoKey = isRepair and "ads_minigame_auto_repair"
+                or (isInstall and "ads_minigame_auto_install" or "ads_minigame_auto_dismantle")
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(autoKey))
             g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
         elseif isSeatActive then
             g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_action_seat_stop"))
             g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
         elseif hasSeatAim then
             g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_action_seat"))
+            g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
+        elseif hasRepairScanAim then
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_action_scan"))
+            g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
+        elseif hasRepairAdjustAim then
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_action_adjust"))
             g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
         elseif hasBoltAim then
             g_inputBinding:setActionEventText(adsWorkActionId,

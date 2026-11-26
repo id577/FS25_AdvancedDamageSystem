@@ -194,10 +194,10 @@
     </tensionBeltObject>
 
     <i3dMappings>
-        <i3dMapping id="beltCabinet" node="0&gt;8|0"/>
-        <i3dMapping id="beltTankBank" node="0&gt;8|1"/>
-        <i3dMapping id="beltDeck" node="0&gt;8|2"/>
-        <i3dMapping id="beltLocker" node="0&gt;8|3"/>
+        <i3dMapping id="beltCabinet" node="0&gt;8|0|0"/>
+        <i3dMapping id="beltTankBank" node="0&gt;8|0|1"/>
+        <i3dMapping id="beltDeck" node="0&gt;8|0|2"/>
+        <i3dMapping id="beltLocker" node="0&gt;8|0|3"/>
         <i3dMapping id="skidLockerInteractionLeft" node="0&gt;12"/>
         <i3dMapping id="skidLockerInteractionRight" node="0&gt;13"/>
         <i3dMapping id="skidFillMotorOil" node="0&gt;14"/>

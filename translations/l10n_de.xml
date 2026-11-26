@@ -2973,6 +2973,14 @@
         <text name="ads_minigame_penalty_overtorque" text="Überdreht — Schraube ersetzen (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Ring anhalten"/>
         <text name="ads_minigame_feedback_seat_miss" text="Zone verfehlt — nochmal!"/>
+        <text name="ads_minigame_auto_repair" text="Auto-Reparatur"/>
+        <text name="ads_minigame_action_inspect" text="Punkt wird geprüft..."/>
+        <text name="ads_minigame_action_adjust" text="LMT zum Ausgleichen halten"/>
+        <text name="ads_minigame_feedback_fault_found" text="Defekt gefunden!"/>
+        <text name="ads_minigame_feedback_repaired" text="Punkt repariert!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Werkzeug abgerutscht!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Überlastung — Rücksetzen (%.1f s)"/>
+        <text name="ads_minigame_action_scan" text="Punkt prüfen"/>
     </texts>
 </l10n>
 

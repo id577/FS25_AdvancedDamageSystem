@@ -3606,7 +3606,21 @@ ADS_Config = {
                 SEAT_MAX_MISS_STEPS = 7,
                 INSTALL_GREEN_START_CENTER = 0.62,
                 INSTALL_GREEN_END_CENTER = 0.86,
-                DROP_PENALTY_MS = 5000
+                DROP_PENALTY_MS = 5000,
+                REPAIR_TOTAL_NODES = 6,
+                REPAIR_MIN_FAULTS = 2,
+                REPAIR_MAX_FAULTS = 4,
+                REPAIR_INSPECT_MS = 380,
+                REPAIR_HOLD_TARGET_MS = 1800,
+                REPAIR_HOLD_DECAY_RATE = 0.25,
+                REPAIR_RISE_SPEED = 0.88,
+                REPAIR_FALL_SPEED = 0.62,
+                REPAIR_ZONE_WIDTH = 0.168,
+                REPAIR_ZONE_DRIFT_AMP = 0.07,
+                REPAIR_ZONE_DRIFT_HZ = 0.42,
+                REPAIR_RED_THRESHOLD = 0.84,
+                REPAIR_RED_LIMIT_MS = 0,
+                REPAIR_OVERHEAT_MS = 2600
             },
             -- Inspection by zones with the impact wrench (ADS_Maintenance,
             -- FIELD ZONE INSPECTION). A component belongs to the zone of its

@@ -2973,6 +2973,14 @@
         <text name="ads_minigame_penalty_overtorque" text="Aşırı tork — cıvata değiştiriliyor (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Halkayı durdur"/>
         <text name="ads_minigame_feedback_seat_miss" text="Alan dışı — tekrar dene!"/>
+        <text name="ads_minigame_auto_repair" text="Otomatik onarım"/>
+        <text name="ads_minigame_action_inspect" text="Nokta kontrol ediliyor..."/>
+        <text name="ads_minigame_action_adjust" text="Aralıkta tutmak için basılı tutun"/>
+        <text name="ads_minigame_feedback_fault_found" text="Arıza bulundu!"/>
+        <text name="ads_minigame_feedback_repaired" text="Nokta onarıldı!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Alet kaydı!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Aşırı yük — sıfırlanıyor (%.1f sn)"/>
+        <text name="ads_minigame_action_scan" text="Noktayı kontrol et"/>
     </texts>
 </l10n>
 

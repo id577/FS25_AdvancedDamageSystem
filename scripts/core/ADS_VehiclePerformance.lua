@@ -6043,6 +6043,29 @@ function M.addBreakdown(self, breakdownId, options)
     return true, breakdownId
 end
 
+--- Transfer faults that already occurred. The random failure limit, failure
+--- history and one-shot sound apply only when a breakdown first occurs.
+function M.restoreComponentBreakdowns(vehicle, componentId, breakdowns)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then
+        return
+    end
+    local restored = false
+    local activeBreakdowns = spec.activeBreakdowns
+    for id, breakdown in pairs(breakdowns) do
+        local canonicalId, definition = M.getConditionDefinitionByNameOrId(id)
+        if breakdown.componentId == componentId and definition ~= nil
+            and definition.kind == M.CONDITION_KINDS.COMPONENT and definition.componentId == componentId then
+            activeBreakdowns[canonicalId] = breakdown
+            restored = true
+        end
+    end
+    if restored then
+        commitResolvedEffectChanges(vehicle, true, true)
+        M.raiseDirty(vehicle)
+    end
+end
+
 function M.removeBreakdown(self, ...)
     local spec = self.spec_AdvancedDamageSystem
     if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then

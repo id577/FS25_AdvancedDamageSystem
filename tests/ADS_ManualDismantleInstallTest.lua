@@ -1,7 +1,7 @@
 -- Tests for two-step manual component dismantling and installation via impact wrench:
 -- component dismantled state, v8->v9 save compatibility, engine start blocking,
 -- dismantle/install procedures (45%/55% split, drop beside player, exact box reservation),
--- strict usedPartAllowed, candidate sorting, WorkOrderRequestEvent stream symmetry,
+-- used-part installation, candidate sorting, WorkOrderRequestEvent stream symmetry,
 -- and ADS_ServicePointHud radial menu / submenu flow.
 
 local function equal(actual, expected, message)
@@ -280,7 +280,7 @@ equal(superStartCalled, 1, "startMotor passes through when all components instal
 print("Test 2 passed: engine start blocking & unblocking")
 
 -- ==========================================================
---     3. DISMANTLE / INSTALL PROCEDURES & STRICT usedPartAllowed
+--     3. DISMANTLE / INSTALL PROCEDURES & USED PARTS
 -- ==========================================================
 
 local T = ADS_Maintenance.PROCEDURE_TYPES
@@ -310,6 +310,12 @@ end
 v.spec_AdvancedDamageSystem.components.radiator.resource = 0.64
 v.spec_AdvancedDamageSystem.components.radiator.stress = 0.22
 v.spec_AdvancedDamageSystem.components.radiator.partType = types.PREMIUM
+v.spec_AdvancedDamageSystem.components.radiator.defect = true
+local breakdownProgress = 0.99999
+v.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE = {
+    componentId = "radiator", breakdownProgress = breakdownProgress,
+    isVisible = true, isSelectedForRepair = false
+}
 
 local workerPlayer = {
     isDeleted = false,
@@ -333,8 +339,11 @@ equal(spawnedCalls[1].tier, "PREMIUM", "spawned box keeps original tier")
 equal(spawnedCalls[1].options.isUsed, true, "spawned box is marked used")
 equal(spawnedCalls[1].options.partState.resource, 0.64, "spawned box keeps resource")
 equal(spawnedCalls[1].options.partState.stress, 0.22, "spawned box keeps stress")
+equal(spawnedCalls[1].options.partState.defect, true, "spawned box keeps the defect")
+equal(v.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE, nil, "fault leaves the donor vehicle")
 -- Dropped beside player (around x=10, z=5), not at vehicle origin (0,0)
 check(spawnedCalls[1].options.position[1] > 8, "spawned box placed near worker player")
+local removedRadiator = spawnedCalls[1].options.partState
 ADS_SparePartsBox.spawnBox = origSpawnBox
 
 -- Dealer replacement on an already-dismantled component works and does not spawn a second removed part
@@ -369,22 +378,22 @@ local function makeBox(id, compId, tier, isUsed, resource, stress, x, z)
     }
 end
 
--- Strict usedPartAllowed on brakeMechanisms (usedPartAllowed = false)
+-- A compatible used brake box is selectable even at full condition.
 ADS_Components.dismantleComponent(v, "brakeMechanisms")
-local usedBrakeBox = makeBox("usedBrake", "brakeMechanisms", "OEM", true, 0.75, 0.1, 11, 5)
+local usedBrakeBox = makeBox("usedBrake", "brakeMechanisms", "OEM", true, 1, 0, 11, 5)
 g_currentMission.vehicleSystem.vehicles = {v, usedBrakeBox}
-local brakeCandidates, hasDisallowed = ADS_PlayerWorkshop.getInstallCandidates(v, "brakeMechanisms", nil, workerPlayer)
-equal(#brakeCandidates, 0, "used box excluded when usedPartAllowed=false")
-equal(hasDisallowed, true, "flags disallowed used box")
+local brakeCandidates = ADS_PlayerWorkshop.getInstallCandidates(v, "brakeMechanisms", nil, workerPlayer)
+equal(#brakeCandidates, 1, "used brake box is offered")
 local brakeOption = ADS_PlayerWorkshop.getHandWorkOption(v, "brakeMechanisms", T.INSTALL_COMPONENT, {}, nil)
-equal(brakeOption.allowed, false, "hand install blocked when only used box exists and usedPartAllowed=false")
-equal(brakeOption.reason, ADS_Workshop.formatReason("usedPartNotAllowed"), "explicit usedPartNotAllowed reason")
+equal(brakeOption.allowed, true, "compatible used brakes can be installed")
+equal(brakeOption.descriptor.partBoxId, usedBrakeBox.uniqueId, "installation picks the used brake box")
 
--- Candidate sorting on radiator (usedPartAllowed = true):
 -- New parts first (sorted by tier, then distance), then used parts sorted by condition (resource desc, stress asc)
 local bUsedLow = makeBox("bUsedLow", "radiator", "PREMIUM", true, 0.40, 0.10, 9.5, 5)
 local bUsedHigh = makeBox("bUsedHigh", "radiator", "AFTERMARKET", true, 0.85, 0.20, 8.0, 5)
 local bUsedHighClean = makeBox("bUsedHighClean", "radiator", "OEM", true, 0.85, 0.05, 7.0, 5)
+bUsedHighClean[SPEC_KEY].state.defect = removedRadiator.defect
+bUsedHighClean[SPEC_KEY].state.breakdowns = removedRadiator.breakdowns
 local bNewOem = makeBox("bNewOem", "radiator", "OEM", false, 1.0, 0.0, 9.0, 5)
 local bNewPrem = makeBox("bNewPrem", "radiator", "PREMIUM", false, 1.0, 0.0, 6.0, 5)
 g_currentMission.vehicleSystem.vehicles = {v, bUsedLow, bUsedHigh, bUsedHighClean, bNewOem, bNewPrem}
@@ -420,11 +429,27 @@ equal(installOrder.procedures[1].partBoxId, "bUsedHighClean", "exact chosen box 
 equal(ADS_SparePartsBox.getReservation(bUsedHighClean), "veh1", "exact chosen box reserved")
 equal(ADS_SparePartsBox.getReservation(bNewPrem), nil, "other boxes not reserved")
 
+local originalRaiseDirtyFlags = v.raiseDirtyFlags
+local breakdownsDirty = false
+v.spec_AdvancedDamageSystem.adsDirtyFlag_breakdowns = 32
+v.raiseDirtyFlags = function(self, flag)
+    if flag == self.spec_AdvancedDamageSystem.adsDirtyFlag_breakdowns then
+        breakdownsDirty = true
+    end
+end
 ADS_PlayerWorkshop.requestSession(v, true)
 ADS_Maintenance.processWorkOrder(v, installOrder.totalDuration + 100, {ignoreSchedule = true})
+v.raiseDirtyFlags = originalRaiseDirtyFlags
+equal(breakdownsDirty, true, "restored failure is queued for sync")
 equal(ADS_Components.isComponentInstalled(v, "radiator"), true, "radiator reinstalled")
 equal(v.spec_AdvancedDamageSystem.components.radiator.resource, 0.85, "reinstalled radiator takes exact box resource")
 equal(v.spec_AdvancedDamageSystem.components.radiator.stress, 0.05, "reinstalled radiator takes exact box stress")
+equal(v.spec_AdvancedDamageSystem.components.radiator.defect, true, "reinstalled radiator retains the defect")
+local restoredFailure = v.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE
+check(restoredFailure ~= nil, "reinstalled radiator retains its active failure")
+equal(restoredFailure.breakdownProgress, breakdownProgress, "reinstalled failure stays below the terminal threshold")
+equal(restoredFailure.isVisible, true, "reinstalled failure keeps visibility")
+equal(restoredFailure.isSelectedForRepair, false, "reinstalled failure keeps repair selection")
 equal(bUsedHighClean.isDeleted, true, "chosen box consumed on completion")
 equal(bNewPrem.isDeleted, false, "unchosen boxes remain intact")
 
@@ -511,7 +536,7 @@ for _, l in ipairs(collectInfoLines(previewBox)) do
 end
 equal(prevHasCond, false, "preview box omits condition line")
 
-print("Test 3 passed: dismantle/install procedures, usedPartAllowed, candidate sorting, event symmetry")
+print("Test 3 passed: dismantle/install procedures, used parts, candidate sorting, event symmetry")
 
 -- ==========================================================
 --     4. SERVICE POINT HUD RADIAL SUBMENU
@@ -555,8 +580,8 @@ equal(ADS_PlayerWorkshop.isMiniGameProcedure({type = T.DISMANTLE_COMPONENT, targ
     "dismantle uses mini-game")
 equal(ADS_PlayerWorkshop.isMiniGameProcedure({type = T.INSTALL_COMPONENT, targetId = "radiator"}), true,
     "install uses mini-game (seat + cross-pattern torque)")
-equal(ADS_PlayerWorkshop.isMiniGameProcedure({type = T.REPAIR_COMPONENT, targetId = "radiator"}), false,
-    "regular repair skips mini-game")
+equal(ADS_PlayerWorkshop.isMiniGameProcedure({type = T.REPAIR_COMPONENT, targetId = "radiator"}), true,
+    "regular repair uses defect-finding + balancing mini-game")
 
 -- Stream symmetry for ADS_PlayerWorkEvent (session, mini-game step, auto-dismantle)
 do
@@ -825,10 +850,44 @@ equal(hasPlayedInstallSound("player.repairGame.partSeatSuccess"), true, "install
 ADS_PlayerWorkshop.setMiniGameAimedBolt(2)
 equal(instView.aimedIndex, nil, "cannot aim out-of-order bolt 2 when bolt 1 is active")
 
+-- Over-torquing bolt 1 into the red zone applies 5s penalty and requires re-tightening bolt 1 afterwards
+do
+    g_time = 17000
+    local b1Inst = ADS_PlayerWorkshop.getMiniGameView().bolts[1]
+    ADS_PlayerWorkshop.setMiniGameAimedBolt(1)
+    ADS_PlayerWorkshop.onMiniGameInput(true)
+    ADS_PlayerWorkshop.updateClient(((b1Inst.greenMax + 1.0) * 0.5) * mgCfg.UNBOLT_FILL_MS / b1Inst.speedScale)
+    ADS_PlayerWorkshop.onMiniGameInput(false)
+
+    local otView = ADS_PlayerWorkshop.getMiniGameView()
+    equal(otView.penaltyMs, 5000, "install over-torque applies 5s penalty")
+    equal(otView.bolts[1].failed, true, "install over-torque marks bolt 1 failed")
+    equal(otView.bolts[1].status, "pending", "install over-torque keeps bolt 1 pending")
+    equal(otView.nextBoltIndex, 1, "install over-torque keeps nextBoltIndex on bolt 1")
+    equal(otView.doneCount, 0, "install over-torque does not advance doneCount")
+    local exOk, exReason = ADS_PlayerWorkshop.onMiniGameStep(v, ADS_PlayerWorkshop.MINIGAME_QUALITY.EXTRACTED, nil)
+    equal(exOk, false, "server refuses EXTRACTED auto-completion in install mode")
+    equal(exReason, "noPendingExtract", "install over-torque sets miniGamePendingExtract to false")
+    local perfOk, perfReason = ADS_PlayerWorkshop.onMiniGameStep(v, ADS_PlayerWorkshop.MINIGAME_QUALITY.PERFECT, nil)
+    equal(perfOk, false, "server refuses PERFECT hit during install 5s penalty")
+    equal(perfReason, "penaltyActive", "install penaltyActive enforced")
+
+    g_time = 22100
+    ADS_PlayerWorkshop.updateClient(5050)
+    local afterOtView = ADS_PlayerWorkshop.getMiniGameView()
+    equal(afterOtView.penaltyMs, 0, "install over-torque penalty expires after 5s")
+    equal(afterOtView.bolts[1].status, "pending", "install bolt 1 stays pending after 5s penalty (must tighten again)")
+    equal(afterOtView.bolts[1].failed, false, "install bolt 1 clears failed mark after 5s")
+    equal(afterOtView.bolts[1].angle, 0, "install bolt 1 angle resets to 0 for re-tightening")
+    equal(afterOtView.nextBoltIndex, 1, "nextBoltIndex stays on bolt 1 for re-tightening")
+    equal(afterOtView.doneCount, 0, "doneCount remains 0 after install 5s penalty")
+    equal(procInst.remainingTime, procInst.duration, "install remainingTime stays unchanged until bolt 1 is actually tightened")
+end
+
 local expectedCrossOrder = {1, 5, 3, 7, 2, 6, 4, 8}
 local instCenters, instWidths = {}, {}
 for stepIdx, boltIdx in ipairs(expectedCrossOrder) do
-    g_time = 20000 + stepIdx * 300
+    g_time = 23000 + stepIdx * 300
     instView = ADS_PlayerWorkshop.getMiniGameView()
     equal(instView.nextBoltIndex, boltIdx, "cross order step " .. stepIdx .. " selects bolt " .. boltIdx)
     local b = instView.bolts[boltIdx]
@@ -872,7 +931,7 @@ for _ = 1, 130 do
 end
 ADS_PlayerWorkshop.onMiniGameInput(true)
 local firstBolt = ADS_PlayerWorkshop.getMiniGameView().bolts[1]
-g_time = 26000
+g_time = 28000
 ADS_PlayerWorkshop.setMiniGameAimedBolt(1)
 ADS_PlayerWorkshop.onMiniGameInput(true)
 ADS_PlayerWorkshop.updateClient(((firstBolt.greenMin + firstBolt.greenMax) * 0.5) * mgCfg.UNBOLT_FILL_MS / firstBolt.speedScale)
@@ -919,6 +978,167 @@ equal(ADS_Components.isComponentInstalled(v, "radiator"), true, "80% tick does n
 ADS_Maintenance.processWorkOrder(v, math.ceil(fullRealMs * 0.25) + 100)
 ADS_SparePartsBox.spawnBox = origSpawnBox
 equal(ADS_Components.isComponentInstalled(v, "radiator"), false, "auto-dismantle finishes dismantle passively from 0%")
+
+-- Repair mini-game: Option 1 (Defect Finding + Tolerance Balancing)
+do
+    local prevMissingTools = ADS_Workshop.getMissingToolsReason
+    ADS_Workshop.getMissingToolsReason = function() return nil end
+    local prevGetLocation = ADS_PlayerWorkshop.getLocation
+    ADS_PlayerWorkshop.getLocation = function() return ADS_PlayerWorkshop.LOCATIONS.OWN_WORKSHOP end
+    ADS_SparePartsBox.spawnBox = origSpawnBox
+    local vRep = makeVehicle()
+    vRep.spec_AdvancedDamageSystem.components.radiator.condition = 0.45
+    vRep.spec_AdvancedDamageSystem.components.radiator.resource = 0.70
+    vRep.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE = {
+        componentId = "radiator", breakdownProgress = 0.4, isVisible = true
+    }
+    local okRep, repOrder = vRep:submitWorkOrder(PLAYER, {{type = T.REPAIR_COMPONENT, targetId = "radiator"}}, false, 0, 0, nil, {})
+    equal(okRep, true, "repair mini-game order submitted: " .. tostring(repOrder))
+    ADS_PlayerWorkshop.requestSession(vRep, true)
+    ADS_Maintenance.processWorkOrder(vRep, 5000) -- passive time stays locked until faults repaired or Auto-repair
+    local procRep = repOrder.procedures[1]
+    equal(procRep.remainingTime, procRep.duration, "repair passive time stays locked during mini-game")
+
+    ADS_PlayerWorkshop.updateClient(16)
+    equal(ADS_PlayerWorkshop.isMiniGameActive(), true, "repair activates mini-game")
+    local repView = ADS_PlayerWorkshop.getMiniGameView()
+    equal(repView.mode, "repair", "repair mini-game mode")
+    equal(repView.phase, "repair", "repair mini-game phase")
+    equal(#repView.bolts, 6, "repair exposes 6 inspection nodes around marker")
+    check(repView.totalCount >= 2 and repView.totalCount <= 4, "repair selects 2..4 faults")
+    equal(repView.doneCount, 0, "repair starts with 0 fixed faults")
+
+    local cleanIdx, faultIdxs = nil, {}
+    for i, node in ipairs(repView.bolts) do
+        if node.faulty then faultIdxs[#faultIdxs + 1] = i else cleanIdx = cleanIdx or i end
+    end
+    check(cleanIdx ~= nil and #faultIdxs == repView.totalCount, "clean and faulty nodes partitioned cleanly")
+
+    -- Hovering alone must NOT scan; clicking initiates the scan
+    ADS_PlayerWorkshop.setMiniGameAimedBolt(cleanIdx)
+    ADS_PlayerWorkshop.updateClient(500)
+    equal(repView.bolts[cleanIdx].inspected, false, "hover without click does not inspect node")
+
+    -- Click to inspect clean node -> inspected, stays ok
+    ADS_PlayerWorkshop.onMiniGameInput(true)
+    ADS_PlayerWorkshop.onMiniGameInput(false)
+    ADS_PlayerWorkshop.updateClient(400)
+    equal(repView.bolts[cleanIdx].inspected, true, "click inspects clean node")
+    equal(repView.bolts[cleanIdx].status, "ok", "clean node stays ok after inspection")
+
+    -- Click to inspect first faulty node -> fault found feedback + verify shrunk green zone and doubled red zone
+    local f1 = faultIdxs[1]
+    ADS_PlayerWorkshop.setMiniGameAimedBolt(f1)
+    ADS_PlayerWorkshop.onMiniGameInput(true)
+    ADS_PlayerWorkshop.onMiniGameInput(false)
+    ADS_PlayerWorkshop.updateClient(400)
+    repView = ADS_PlayerWorkshop.getMiniGameView()
+    equal(repView.bolts[f1].inspected, true, "click inspects faulty node")
+    equal(repView.feedbackKey, "ads_minigame_feedback_fault_found", "fault found feedback shown")
+    check(math.abs((repView.repairZoneMax - repView.repairZoneMin) - 0.168) < 1e-6, "repair green zone width reduced 30% to 0.168")
+    equal(repView.repairRedThreshold, 0.84, "repair red zone doubled to [0.84, 1.0]")
+
+    -- Instant overload test: reaching gauge >= 0.84 immediately triggers 2.6s penalty and stop
+    local prevRepAudio = ADS_Audio
+    local repSounds = {}
+    ADS_Audio = {
+        play = function(_, id)
+            repSounds[#repSounds + 1] = id
+            return true
+        end
+    }
+    g_time = 40000
+    ADS_PlayerWorkshop.setMiniGameAimedBolt(f1)
+    ADS_PlayerWorkshop.onMiniGameInput(true)
+    -- Step just past 0.84 (rise speed 0.88/s -> 0.84 / 0.88 = 0.955s; one 1000ms step reaches 0.88 >= 0.84 on that step)
+    ADS_PlayerWorkshop.updateClient(1000)
+    repView = ADS_PlayerWorkshop.getMiniGameView()
+    equal(repView.penaltyMs, 2600, "touching red zone immediately triggers 2.6s penalty")
+    equal(repView.holding, false, "touching red zone immediately stops holding")
+    equal(repView.bolts[f1].holdProgress, 0, "overload resets holdProgress to 0")
+    equal(repView.feedbackKey, "ads_minigame_feedback_repair_slip", "slip feedback shown")
+    local repExOk, repExReason = ADS_PlayerWorkshop.onMiniGameStep(vRep, ADS_PlayerWorkshop.MINIGAME_QUALITY.EXTRACTED, nil)
+    equal(repExOk, false, "server refuses EXTRACTED during repair slip")
+    equal(repExReason, "noPendingExtract", "repair slip keeps miniGamePendingExtract false")
+    local repPerfOk, repPerfReason = ADS_PlayerWorkshop.onMiniGameStep(vRep, ADS_PlayerWorkshop.MINIGAME_QUALITY.PERFECT, nil)
+    equal(repPerfOk, false, "server refuses PERFECT during repair slip penalty")
+    equal(repPerfReason, "penaltyActive", "repair slip penaltyActive enforced")
+
+    g_time = 43000
+    ADS_PlayerWorkshop.updateClient(2700)
+    repView = ADS_PlayerWorkshop.getMiniGameView()
+    equal(repView.penaltyMs, 0, "repair slip cooldown expires after 2.6s")
+    equal(repView.bolts[f1].failed, false, "failed flag clears when cooldown expires")
+
+    -- Tolerance balance all faults by clicking to inspect then pulsing LMB inside moving green band
+    for stepNum, fIdx in ipairs(faultIdxs) do
+        g_time = 44000 + stepNum * 5000
+        if not repView.bolts[fIdx].inspected then
+            ADS_PlayerWorkshop.setMiniGameAimedBolt(fIdx)
+            ADS_PlayerWorkshop.onMiniGameInput(true)
+            ADS_PlayerWorkshop.onMiniGameInput(false)
+            ADS_PlayerWorkshop.updateClient(400)
+        end
+        for _ = 1, 250 do
+            repView = ADS_PlayerWorkshop.getMiniGameView()
+            if repView.bolts[fIdx].status == "removed" then break end
+            ADS_PlayerWorkshop.setMiniGameAimedBolt(fIdx)
+            local wantHold = repView.gauge < (repView.repairZoneMin + repView.repairZoneMax) * 0.5
+            ADS_PlayerWorkshop.onMiniGameInput(wantHold)
+            ADS_PlayerWorkshop.updateClient(40)
+        end
+        repView = ADS_PlayerWorkshop.getMiniGameView()
+        equal(repView.bolts[fIdx].status, "removed", "balancing inside green zone completes fault " .. stepNum)
+        equal(repView.doneCount, stepNum, "doneCount advances on repaired fault " .. stepNum)
+    end
+    local playedTighten = false
+    for _, id in ipairs(repSounds) do
+        if id == "player.repairGame.boltTightenSuccess" then playedTighten = true break end
+    end
+    equal(playedTighten, true, "repaired fault plays boltTightenSuccess sound")
+    ADS_Audio = prevRepAudio
+    equal(procRep.remainingTime, 0, "repairing all faults reduces remainingTime to 0")
+    ADS_Maintenance.processWorkOrder(vRep, 16)
+    check(vRep.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE == nil, "repair completes once all faults fixed")
+
+    -- Auto-repair fallback: fix 1 fault, trigger Auto-repair -> resets to 100% and finishes passively
+    vRep.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE = {
+        componentId = "radiator", breakdownProgress = 0.4, isVisible = true
+    }
+    local okRepAuto, repOrderAuto = vRep:submitWorkOrder(PLAYER, {{type = T.REPAIR_COMPONENT, targetId = "radiator"}}, false, 0, 0, nil, {})
+    equal(okRepAuto, true, "second repair order submitted for Auto-repair test: " .. tostring(repOrderAuto))
+    ADS_PlayerWorkshop.requestSession(vRep, true)
+    ADS_Maintenance.processWorkOrder(vRep, 16)
+    ADS_PlayerWorkshop.updateClient(16)
+    local rv2 = ADS_PlayerWorkshop.getMiniGameView()
+    local firstFault2 = nil
+    for i, node in ipairs(rv2.bolts) do if node.faulty then firstFault2 = i break end end
+    g_time = 70000
+    ADS_PlayerWorkshop.setMiniGameAimedBolt(firstFault2)
+    ADS_PlayerWorkshop.onMiniGameInput(true)
+    ADS_PlayerWorkshop.onMiniGameInput(false)
+    ADS_PlayerWorkshop.updateClient(400)
+    for _ = 1, 250 do
+        rv2 = ADS_PlayerWorkshop.getMiniGameView()
+        if rv2.bolts[firstFault2].status == "removed" then break end
+        local wantHold = rv2.gauge < (rv2.repairZoneMin + rv2.repairZoneMax) * 0.5
+        ADS_PlayerWorkshop.onMiniGameInput(wantHold)
+        ADS_PlayerWorkshop.updateClient(40)
+    end
+    local autoRepProc = repOrderAuto.procedures[1]
+    check(autoRepProc.remainingTime < autoRepProc.duration, "fixing 1 fault reduced remainingTime before Auto-repair")
+    ADS_PlayerWorkshop.requestAutoDismantle(vRep, true)
+    equal(ADS_PlayerWorkshop.isMiniGameActive(), false, "Auto-repair hides mini-game")
+    equal(autoRepProc.remainingTime, autoRepProc.duration, "Auto-repair resets remainingTime to 100%")
+    equal(autoRepProc.miniGameHits, 0, "Auto-repair resets miniGameHits to 0")
+    local fullRepRealMs = math.ceil(autoRepProc.duration * ADS_PlayerWorkshop.getSecondsPerNormHour() / 3600)
+    ADS_Maintenance.processWorkOrder(vRep, math.floor(fullRepRealMs * 0.80))
+    check(vRep.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE ~= nil, "80% tick does not finish early after Auto-repair reset")
+    ADS_Maintenance.processWorkOrder(vRep, math.ceil(fullRepRealMs * 0.25) + 100)
+    check(vRep.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE == nil, "Auto-repair finishes repair passively from 0%")
+    ADS_PlayerWorkshop.getLocation = prevGetLocation
+    ADS_Workshop.getMissingToolsReason = prevMissingTools
+end
 
 print("Test 5 passed: in-world bolt dismantle mini-game")
 print("ALL ADS_ManualDismantleInstallTest checks passed")

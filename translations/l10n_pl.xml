@@ -2973,6 +2973,14 @@
         <text name="ads_minigame_penalty_overtorque" text="Przekręcono — wymiana śruby (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Zatrzymaj okrąg"/>
         <text name="ads_minigame_feedback_seat_miss" text="Poza strefą — spróbuj ponownie!"/>
+        <text name="ads_minigame_auto_repair" text="Auto-naprawa"/>
+        <text name="ads_minigame_action_inspect" text="Sprawdzanie punktu..."/>
+        <text name="ads_minigame_action_adjust" text="Przytrzymaj LPM w strefie"/>
+        <text name="ads_minigame_feedback_fault_found" text="Wykryto usterkę!"/>
+        <text name="ads_minigame_feedback_repaired" text="Punkt naprawiony!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Narzędzie się ześlizgnęło!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Przeciążenie — reset (%.1f s)"/>
+        <text name="ads_minigame_action_scan" text="Sprawdź punkt"/>
     </texts>
 </l10n>
 

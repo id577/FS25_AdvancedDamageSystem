@@ -16,9 +16,9 @@
 -- badge artwork; Used leaves that area empty. All lettering remains English.
 -- Optional colored logos: images/textures/sparePartsBox/brands/<BRAND>.dds
 -- (or .png). Game UI logos use a dark backing so white artwork stays visible.
--- Identity, dimensions and part condition are immutable after creation,
--- written through one field list to loading data, the savegame and the
--- initial network stream.
+-- Identity, dimensions and part condition are immutable after creation.
+-- The savegame and initial stream share a field list, with detached faults
+-- stored on the server until the part is installed again.
 -- ADS_ObjectStorage reuses these fields for native pallet storage; issued
 -- boxes read that snapshot before their normal initialization and streaming.
 -- Shelf display copies read it too, to look like the stored part, but stay
@@ -27,7 +27,7 @@
 -- loading data initially describes a preview, before the identity arrives.
 -- Resource and stress are generated on the server by ADS_Components, once
 -- when the box is created or an old save lacks them. Boxed consumables start
--- new (resource 1, stress 0). Defects remain part of the installation rules.
+-- new (resource 1, stress 0).
 -- Lost resource drives per-instance body and label dirt, applied only
 -- on load, initial synchronization and label creation. Lettering and logos
 -- keep their own materials; no per-frame condition scans are needed.
@@ -39,8 +39,8 @@
 -- box (vehicle uniqueId + work order id), set and cleared by the server and
 -- synchronized through the update stream. A reserved box reports itself in
 -- use, so it cannot be sold.
--- Removed parts can supply their existing resource/stress at creation,
--- reusing the same saved/networked condition fields as purchased parts.
+-- Removed parts supply their existing resource, stress, defect and faults
+-- at creation.
 -- isUsed records removal even at full condition; legacy boxes also infer
 -- usage from their USED tier or carried wear/stress.
 -- Resale delegates to the shared parts price/resource curve. The existing
@@ -85,6 +85,7 @@ local CHARACTER_SPACING = 0.4
 local englishTexts
 
 -- Order and types are shared by save/load and network write/read.
+-- Detached faults are saved with the item and omitted from its initial stream.
 local STATE_FIELDS = {
     {name = "componentId", type = "STRING", default = ""},
     {name = "vehicleName", type = "STRING", default = ""},
@@ -100,7 +101,9 @@ local STATE_FIELDS = {
     -- -1 marks missing condition, initialized only by the server after load.
     {name = "resource", type = "FLOAT", default = -1},
     {name = "stress", type = "FLOAT", default = -1},
-    {name = "isUsed", type = "BOOL", default = false}
+    {name = "isUsed", type = "BOOL", default = false},
+    {name = "defect", type = "BOOL", default = false, serverOnly = true},
+    {name = "breakdowns", type = "STRING", default = "", serverOnly = true}
 }
 local RESERVED_VEHICLE_KEY = "#reservedVehicle"
 local RESERVED_ORDER_KEY = "#reservedOrder"
@@ -168,17 +171,21 @@ local function initializePartCondition(state)
     if state.stress == -1 then state.stress = initial.stress end
 end
 
-local function readState(readValue)
+local function readState(readValue, isStream)
     local values = {}
     for _, field in ipairs(STATE_FIELDS) do
-        values[field.name] = readValue(field)
+        if not isStream or not field.serverOnly then
+            values[field.name] = readValue(field)
+        end
     end
     return normalizeState(values)
 end
 
-local function writeState(state, writeValue)
+local function writeState(state, writeValue, isStream)
     for _, field in ipairs(STATE_FIELDS) do
-        writeValue(field, state[field.name])
+        if not isStream or not field.serverOnly then
+            writeValue(field, state[field.name])
+        end
     end
 end
 
@@ -797,7 +804,7 @@ function M:onWriteStream(streamId, connection)
         else
             streamWriteFloat32(streamId, value)
         end
-    end)
+    end, true)
     writeReservation(self[SPEC], streamId)
 end
 
@@ -809,7 +816,7 @@ function M:onReadStream(streamId, connection)
             return streamReadBool(streamId)
         end
         return streamReadFloat32(streamId)
-    end)
+    end, true)
     self[SPEC].reservation = readReservation(streamId)
     updateHandoverRegistration(self)
     applyGeometry(self)
@@ -1104,7 +1111,7 @@ end
 --- position {x, y, z} (default: beside the vehicle), offset (along the
 --- vehicle for the default position), callback(box or nil) once loaded. The caller charges the farm; the box
 --- only carries the cost so installing it never bills the part again.
---- partState {resource, stress} keeps a removed part's existing condition.
+--- partState keeps a removed part's condition and existing faults.
 --- isUsed marks a removed part independently of its tier and condition.
 function M.spawnBox(vehicle, componentId, tier, options)
     if g_server == nil or vehicle == nil or vehicle.isDeleted then
@@ -1121,7 +1128,7 @@ function M.spawnBox(vehicle, componentId, tier, options)
     end
     state.isUsed = options.isUsed == true
     -- Removed parts keep their actual condition instead of rolling a new
-    -- USED part. The existing state fields carry it through saves and MP.
+    -- USED part. Faults stay on the server until the part returns to service.
     if options.partState ~= nil then
         if type(options.partState) ~= "table" then
             return false, "Invalid removed part condition."
@@ -1132,6 +1139,10 @@ function M.spawnBox(vehicle, componentId, tier, options)
                 return false, "Invalid removed part condition."
             end
             state[field] = value
+        end
+        if state.isUsed then
+            state.defect = options.partState.defect == true
+            state.breakdowns = type(options.partState.breakdowns) == "string" and options.partState.breakdowns or ""
         end
     end
     local position = options.position

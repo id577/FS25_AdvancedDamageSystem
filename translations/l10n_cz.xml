@@ -2973,6 +2973,14 @@
         <text name="ads_minigame_penalty_overtorque" text="Přetaženo — výměna šroubu (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Zastavit kruh"/>
         <text name="ads_minigame_feedback_seat_miss" text="Mimo zónu — zkuste znovu!"/>
+        <text name="ads_minigame_auto_repair" text="Automatická oprava"/>
+        <text name="ads_minigame_action_inspect" text="Kontrola bodu..."/>
+        <text name="ads_minigame_action_adjust" text="Podržte LTM v toleranci"/>
+        <text name="ads_minigame_feedback_fault_found" text="Závada nalezena!"/>
+        <text name="ads_minigame_feedback_repaired" text="Bod opraven!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Nástroj sklouzl!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Přetížení — reset (%.1f s)"/>
+        <text name="ads_minigame_action_scan" text="Zkontrolovat bod"/>
     </texts>
 </l10n>
 

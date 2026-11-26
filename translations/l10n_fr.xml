@@ -2973,6 +2973,14 @@
         <text name="ads_minigame_penalty_overtorque" text="Surcouple — remplacement du boulon (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Arrêter le cercle"/>
         <text name="ads_minigame_feedback_seat_miss" text="Hors zone — réessayez !"/>
+        <text name="ads_minigame_auto_repair" text="Réparation auto"/>
+        <text name="ads_minigame_action_inspect" text="Contrôle du point..."/>
+        <text name="ads_minigame_action_adjust" text="Maintenir clic pour équilibrer"/>
+        <text name="ads_minigame_feedback_fault_found" text="Défaut détecté !"/>
+        <text name="ads_minigame_feedback_repaired" text="Point réparé !"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Outil dérapé !"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Surcharge — réarmement (%.1f s)"/>
+        <text name="ads_minigame_action_scan" text="Inspecter le point"/>
     </texts>
 </l10n>
 

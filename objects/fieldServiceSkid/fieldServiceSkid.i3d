@@ -16,6 +16,7 @@
     <File fileId="42" filename="hydraulicGun.dds" />
     <File fileId="35" filename="motorOilGun.dds" />
     <File fileId="40" filename="uttoGun.dds" />
+    <File fileId="56" filename="fieldServiceSkidBeltHulls.i3d" />
   </Files>
   <Materials>
     <Material name="ADS | bone-white ink.001" materialId="38" diffuseColor="0.870588 0.886275 0.886275 1" specularColor="0.529412 1 0">
@@ -155,12 +156,8 @@
       <Shape name="powerCabinet" shapeId="7" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="118" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       <Shape name="dieselReel" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="119" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       <Shape name="recoveryRack" shapeId="9" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="120" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
-      <TransformGroup name="beltHulls" nodeId="121">
-        <Shape name="beltCabinet" shapeId="10" nodeId="122" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
-        <Shape name="beltTankBank" shapeId="11" nodeId="123" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
-        <Shape name="beltDeck" shapeId="12" nodeId="124" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
-        <Shape name="beltLocker" nodeId="299" shapeId="69" materialIds="1" nonRenderable="true" castsShadows="false" receiveShadows="false" />
-      </TransformGroup>
+      <!-- Box CPU outlines for tension belts (cabinet, tank bank, deck, locker), no physics. -->
+      <ReferenceNode name="fieldServiceSkidBeltHulls" referenceId="56" referenceRuntimeLoaded="true" nodeId="121" />
       <TransformGroup name="visuals" nodeId="125">
         <Shape name="mesh_10_0" shapeId="13" nodeId="300" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="10" />
         <Shape name="mesh_10_1" shapeId="14" nodeId="301" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="10" />

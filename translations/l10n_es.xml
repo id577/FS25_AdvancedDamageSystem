@@ -2973,6 +2973,14 @@
         <text name="ads_minigame_penalty_overtorque" text="Par excesivo — cambiando perno (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Detener círculo"/>
         <text name="ads_minigame_feedback_seat_miss" text="¡Fuera de zona — inténtalo de nuevo!"/>
+        <text name="ads_minigame_auto_repair" text="Reparación automática"/>
+        <text name="ads_minigame_action_inspect" text="Revisando punto..."/>
+        <text name="ads_minigame_action_adjust" text="Mantén clic en la zona"/>
+        <text name="ads_minigame_feedback_fault_found" text="¡Defecto encontrado!"/>
+        <text name="ads_minigame_feedback_repaired" text="¡Punto reparado!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="¡Herramienta resbaló!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Sobrecarga — reiniciando (%.1f s)"/>
+        <text name="ads_minigame_action_scan" text="Inspeccionar punto"/>
     </texts>
 </l10n>
 

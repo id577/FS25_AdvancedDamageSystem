@@ -498,9 +498,11 @@ near(loading.custom.adsSparePartsBox.stress, 0.08, "removed part keeps its actua
 near(loading.position[2], 5, "removed part uses the consumed box position")
 near(loading.custom.adsServiceMaterialCost, 0, "removed part carries no new purchase cost")
 equal(spawnRolls, 2, "removed part condition is never rerolled")
+local boxedFailure = "v4,ALTERNATOR_FAILURE,0,1,alternator,1"
 for _, tier in ipairs({"OEM", "PREMIUM", "AFTERMARKET"}) do
     equal(ADS_SparePartsBox.spawnBox(server, "alternator", tier, {
-        partState = {resource = 0.12, stress = 0.08}, position = {4, 5, 6}, isUsed = true, cost = 0
+        partState = {resource = 0.12, stress = 0.08, defect = true, breakdowns = boxedFailure},
+        position = {4, 5, 6}, isUsed = true, cost = 0
     }), true, "removed part keeps original tier: " .. tier)
     local removed = box(loading.custom.adsSparePartsBox)
     local saved = {}
@@ -510,6 +512,8 @@ for _, tier in ipairs({"OEM", "PREMIUM", "AFTERMARKET"}) do
     equal(loaded[SPEC].state.isUsed, true, "used flag survives save/load")
     near(loaded[SPEC].state.resource, 0.12, "removed resource survives save/load")
     near(loaded[SPEC].state.stress, 0.08, "removed stress survives save/load")
+    equal(loaded[SPEC].state.defect, true, "removed defect survives save/load")
+    equal(loaded[SPEC].state.breakdowns, boxedFailure, "terminal failure survives save/load")
     stream, cursor = {}, 0
     ADS_SparePartsBox.onWriteStream(loaded, 1)
     local client = box(nil, nil, true)
@@ -519,6 +523,8 @@ for _, tier in ipairs({"OEM", "PREMIUM", "AFTERMARKET"}) do
     equal(ADS_SparePartsBox.isUsed(client), true, "used flag survives network sync")
     near(client[SPEC].state.resource, 0.12, "removed resource survives network sync")
     near(client[SPEC].state.stress, 0.08, "removed stress survives network sync")
+    equal(client[SPEC].state.defect, false, "box stream does not expose the hidden defect")
+    equal(client[SPEC].state.breakdowns, "", "box stream does not expose detached faults")
 end
 equal(spawnRolls, 2, "original-tier removed parts never reroll condition during creation or reload")
 local pristineRemoved = box({componentId = "alternator", tier = "OEM", isUsed = true, resource = 1, stress = 0})

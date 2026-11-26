@@ -205,9 +205,50 @@ function AdvancedDamageSystem.hasStoreCategory(capabilities, ...)
     return false
 end
 
+local function collectVehicleTypeHierarchy(vehicle)
+    local hierarchy = {}
+    local current = vehicle ~= nil and vehicle.type or nil
+    local types = g_vehicleTypeManager ~= nil and g_vehicleTypeManager.types or nil
+    local depth = 0
+    while current ~= nil and depth < 16 do
+        depth = depth + 1
+        local name = type(current) == "table" and current.name or current
+        if type(name) ~= "string" or name == "" or hierarchy[name] then
+            break
+        end
+        hierarchy[name] = true
+        local parent = type(current) == "table" and current.parent or nil
+        if type(parent) == "string" and parent ~= "" then
+            if g_vehicleTypeManager ~= nil and g_vehicleTypeManager.getTypeByName ~= nil then
+                current = g_vehicleTypeManager:getTypeByName(parent) or parent
+            elseif types ~= nil and types[parent] ~= nil then
+                current = types[parent]
+            else
+                current = parent
+            end
+        elseif type(parent) == "table" then
+            current = parent
+        else
+            break
+        end
+    end
+    return hierarchy
+end
+
+function AdvancedDamageSystem.matchesVehicleType(capabilities, expectedVehicleType)
+    if capabilities == nil or expectedVehicleType == nil then
+        return false
+    end
+    if capabilities.baseVehicleType == expectedVehicleType then
+        return true
+    end
+    local hierarchy = capabilities.vehicleTypeHierarchy
+    return hierarchy ~= nil and hierarchy[expectedVehicleType] == true
+end
+
 function AdvancedDamageSystem.matchesVehicleTypeAndCategory(capabilities, expectedVehicleType, ...)
     return capabilities ~= nil
-        and capabilities.baseVehicleType == expectedVehicleType
+        and AdvancedDamageSystem.matchesVehicleType(capabilities, expectedVehicleType)
         and AdvancedDamageSystem.hasStoreCategory(capabilities, ...)
 end
 
@@ -261,6 +302,7 @@ function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
     return {
         resolvedVehicleType = tostring(baseVehicleType or "unknown"),
         baseVehicleType = tostring(baseVehicleType or "unknown"),
+        vehicleTypeHierarchy = collectVehicleTypeHierarchy(vehicle),
         primaryStoreCategory = storeCategories[1],
         storeCategories = storeCategories,
 
@@ -357,12 +399,13 @@ function AdvancedDamageSystem.enableHitchLubrication(capabilities)
 end
 
 function AdvancedDamageSystem.getIsExcludedFromLubricationCapabilities(capabilities)
-    local baseVehicleType = capabilities.baseVehicleType
-    if baseVehicleType == "car" or baseVehicleType == "carFillable" or baseVehicleType == "woodTruck" then
+    if AdvancedDamageSystem.matchesVehicleType(capabilities, "car")
+        or AdvancedDamageSystem.matchesVehicleType(capabilities, "carFillable")
+        or AdvancedDamageSystem.matchesVehicleType(capabilities, "woodTruck") then
         return true
     end
 
-    return baseVehicleType == "tractor"
+    return AdvancedDamageSystem.matchesVehicleType(capabilities, "tractor")
         and AdvancedDamageSystem.hasStoreCategory(capabilities, "trucks")
 end
 
@@ -508,6 +551,11 @@ function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
     ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
         capabilities,
         "tractorReverseDriving",
+        "tractorsS",
+        "tractorsM",
+        "tractorsL"
+    ) or AdvancedDamageSystem.hasStoreCategory(
+        capabilities,
         "tractorsS",
         "tractorsM",
         "tractorsL"

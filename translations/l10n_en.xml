@@ -2973,5 +2973,13 @@
         <text name="ads_minigame_penalty_overtorque" text="Over-torqued — replacing bolt (%.1f s)"/>
         <text name="ads_minigame_action_seat_stop" text="Stop ring"/>
         <text name="ads_minigame_feedback_seat_miss" text="Missed zone — try again!"/>
+        <text name="ads_minigame_auto_repair" text="Auto-repair"/>
+        <text name="ads_minigame_action_inspect" text="Inspecting point..."/>
+        <text name="ads_minigame_action_adjust" text="Hold LMB to balance tolerance"/>
+        <text name="ads_minigame_feedback_fault_found" text="Defect found!"/>
+        <text name="ads_minigame_feedback_repaired" text="Point repaired!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Tool slipped!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Overload — resetting tool (%.1f s)"/>
+        <text name="ads_minigame_action_scan" text="Inspect point"/>
     </texts>
 </l10n>

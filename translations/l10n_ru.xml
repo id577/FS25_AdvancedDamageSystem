@@ -2973,6 +2973,14 @@
         <text name="ads_minigame_penalty_overtorque" text="Перетянул болт — замена болта (%.1f с)"/>
         <text name="ads_minigame_action_seat_stop" text="Остановить круг"/>
         <text name="ads_minigame_feedback_seat_miss" text="Мимо зоны — попробуй ещё раз!"/>
+        <text name="ads_minigame_auto_repair" text="Авто-ремонт"/>
+        <text name="ads_minigame_action_inspect" text="Проверка точки..."/>
+        <text name="ads_minigame_action_adjust" text="Удерживайте допуск ЛКМ"/>
+        <text name="ads_minigame_feedback_fault_found" text="Дефект найден!"/>
+        <text name="ads_minigame_feedback_repaired" text="Узел отрегулирован!"/>
+        <text name="ads_minigame_feedback_repair_slip" text="Срыв регулировки!"/>
+        <text name="ads_minigame_penalty_repair_slip" text="Перегрузка — сброс инструмента (%.1f с)"/>
+        <text name="ads_minigame_action_scan" text="Осмотреть точку"/>
     </texts>
 </l10n>
 

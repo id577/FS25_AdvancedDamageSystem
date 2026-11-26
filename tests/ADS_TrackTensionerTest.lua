@@ -125,6 +125,41 @@ do
         "missing wheel selection uses first configuration like the game")
     equal(AdvancedDamageSystem.getHasCrawlerTracks(nil), false, "missing vehicle has no tracks")
     equal(AdvancedDamageSystem.getHasCrawlerTracks({xmlFile = {}}), false, "missing XML API remains supported")
+
+    -- Modded tractors with custom vehicle types inherit lubrication & front axle rules.
+    local originalTypeManager = g_vehicleTypeManager
+    g_vehicleTypeManager = {
+        types = {
+            tractor = {name = "tractor", parent = "baseDrivable"},
+            ["FS25_JD7430.tractor7430"] = {name = "FS25_JD7430.tractor7430", parent = "tractor"},
+            ["FS25_Custom.customDrivable"] = {name = "FS25_Custom.customDrivable", parent = "baseDrivable"}
+        },
+        getTypeByName = function(self, name) return self.types[name] end
+    }
+    g_storeManager = {getItemByXMLFilename = function() return {categoryName = "tractorsM"} end}
+    local function moddedTractor(typeName)
+        local t = {
+            isServer = true,
+            configFileName = "mod_tractor.xml",
+            type = g_vehicleTypeManager.types[typeName],
+            spec_wheels = {wheels = {{}}},
+            spec_crawlers = {crawlers = {}},
+            spec_AdvancedDamageSystem = {components = {}, consumables = {}}
+        }
+        AdvancedDamageSystem.initializeVehicleCapabilities(t)
+        return t
+    end
+    local inherited = moddedTractor("FS25_JD7430.tractor7430")
+    equal(AdvancedDamageSystem.getVehicleCapability(inherited, "frontAxleSteeringLubricationEnabled"), true,
+        "modded tractor inheriting from tractor gets chassis lubrication")
+    equal(C.isApplicable(inherited, C.APPLICABILITY.FRONT_DRIVEN_AXLE), true,
+        "modded tractor inheriting from tractor gets front driven axle")
+    local categoryOnly = moddedTractor("FS25_Custom.customDrivable")
+    equal(AdvancedDamageSystem.getVehicleCapability(categoryOnly, "frontAxleSteeringLubricationEnabled"), true,
+        "modded wheeled tractor in tractorsM category gets chassis lubrication")
+    equal(C.isApplicable(categoryOnly, C.APPLICABILITY.FRONT_DRIVEN_AXLE), true,
+        "modded wheeled tractor in tractorsM category gets front driven axle")
+    g_vehicleTypeManager = originalTypeManager
     g_storeManager = originalStoreManager
 end
 

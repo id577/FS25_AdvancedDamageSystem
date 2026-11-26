@@ -181,14 +181,15 @@ end
 --                          SERIALIZATION   
 -- ==========================================================
 
-function ADS_Utils.serializeBreakdowns(breakdownsTable)
+function ADS_Utils.serializeBreakdowns(breakdownsTable, preservePrecision)
+    local format = preservePrecision and "v4,%s,%d,%d,%s,%.17g" or "v4,%s,%d,%d,%s,%.4f"
     local parts = {}
     for id, breakdown in pairs(breakdownsTable) do
         local visible = breakdown.isVisible and 1 or 0
         local selected = breakdown.isSelectedForRepair and 1 or 0
         local componentId = ADS_Utils.encodeDelimitedString(breakdown.componentId or "")
         local breakdownProgress = math.clamp(tonumber(breakdown.breakdownProgress) or 0.0, 0.0, 1.0)
-        local system = string.format("v4,%s,%d,%d,%s,%.4f", id, visible, selected, componentId, breakdownProgress)
+        local system = string.format(format, id, visible, selected, componentId, breakdownProgress)
         table.insert(parts, system)
     end
     return table.concat(parts, ";")

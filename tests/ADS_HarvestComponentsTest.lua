@@ -934,7 +934,7 @@ equal(conveyorPart.workshop.quickFixAllowed, true, "partial conveyor allows quic
 equal(C.getComponentDefinition("rootCropCleaningUnit").workshop.quickFixAllowed, false, "root processor requires full workshop")
 equal(C.getComponentDefinition("vegetableHarvestingUnit").workshop.quickFixAllowed, false, "vegetable processor requires full workshop")
 for _, id in ipairs({"rootCropCleaningUnit", "vegetableHarvestingUnit", "unloadingConveyor", "sugarcaneChoppingUnit"}) do
-    equal(C.getComponentDefinition(id).workshop.usedPartAllowed, false, "used work-unit parts excluded")
+    equal(C.getComponentDefinition(id).workshop.usedInInitialHistory, false, "used work-unit parts excluded from initial history")
 end
 equal(P.getConditionDefinition("ROOT_CROP_CLEANING_UNIT_FAILURE").registryId,
     P.getConditionDefinition("FORAGE_DISCHARGE_UNIT_FAILURE").registryId + 1, "root failure wire ID appended")
@@ -1208,7 +1208,7 @@ for _, category in ipairs({"grapeHarvesters", "oliveHarvesters"}) do
 end
 for _, id in ipairs({"vineShakingUnit", "hopperUnloadingMechanism"}) do
     local part = C.getComponentDefinition(id)
-    equal(part.workshop.usedPartAllowed, false, "vine has no used parts")
+    equal(part.workshop.usedInInitialHistory, false, "vine has no used parts in initial history")
     equal(part.workshop.requiredEquipmentLevel.repair, 2, "vine requires workshop equipment")
 end
 equal(P.getConditionDefinition("VINE_SHAKING_UNIT_FAILURE").registryId,
@@ -1369,7 +1369,7 @@ for _, case in ipairs({{"cottonPickingUnit", 90, 0.10, 0.08}, {"cottonModuleHand
     local part = C.getComponentDefinition(case[1])
     equal(part.workshop.quickFixAllowed, false, "cotton repair requires workshop")
     equal(part.workshop.requiredEquipmentLevel.repair, 2, "cotton equipment level")
-    equal(part.workshop.usedPartAllowed, false, "cotton no used parts")
+    equal(part.workshop.usedInInitialHistory, false, "cotton has no used parts in initial history")
 end
 local previousCottonI18n = g_i18n; g_i18n = {getText = function(_, key) return key end}
 for _, model in ipairs({"CP690", "Case635"}) do

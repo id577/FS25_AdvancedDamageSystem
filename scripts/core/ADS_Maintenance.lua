@@ -4412,10 +4412,6 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
         end
         if ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, procedure.partType) == nil then
             return false, "invalidPartType"
-        elseif procedure.partType == AdvancedDamageSystem.PART_TYPES.USED
-            and (definition.workshop == nil
-                or definition.workshop.usedPartAllowed ~= true) then
-            return false, "usedPartNotAllowed"
         end
         return true
     end,
@@ -4550,10 +4546,6 @@ M.registerProcedureType(M.PROCEDURE_TYPES.INSTALL_COMPONENT, {
         end
         if ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, procedure.partType) == nil then
             return false, "invalidPartType"
-        elseif procedure.partType == AdvancedDamageSystem.PART_TYPES.USED
-            and (definition.workshop == nil
-                or definition.workshop.usedPartAllowed ~= true) then
-            return false, "usedPartNotAllowed"
         end
         return true
     end,
@@ -4582,11 +4574,6 @@ M.registerProcedureType(M.PROCEDURE_TYPES.INSTALL_COMPONENT, {
             if partState == nil then
                 return false
             end
-        end
-        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
-        if partState ~= nil and (partState.isUsed == true or boxTier == "USED")
-            and (definition == nil or definition.workshop == nil or definition.workshop.usedPartAllowed ~= true) then
-            return false
         end
         local installPartType = boxTier ~= nil and AdvancedDamageSystem.PART_TYPES[boxTier] or procedure.partType
         procedure.partType = installPartType
@@ -5846,9 +5833,13 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
     local entry = vehicle.spec_AdvancedDamageSystem.maintenanceLog[#vehicle.spec_AdvancedDamageSystem.maintenanceLog]
     if entry ~= nil then
         if procedure.resolvedBreakdownIds ~= nil then
-            entry.conditionData.selectedBreakdowns = ADS_Utils.deepCopy(
-                procedure.resolvedBreakdownIds
-            )
+            local activeBreakdowns = vehicle:getActiveBreakdowns() or {}
+            entry.conditionData.selectedBreakdowns = {}
+            for _, breakdownId in ipairs(procedure.resolvedBreakdownIds) do
+                if activeBreakdowns[breakdownId] == nil then
+                    table.insert(entry.conditionData.selectedBreakdowns, breakdownId)
+                end
+            end
         end
         if inspectionSnapshot ~= nil then
             local snapshot = deserializeInspectionSnapshot(inspectionSnapshot)
