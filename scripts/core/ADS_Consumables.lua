@@ -145,6 +145,20 @@ local function canTransferPart(key)
     return M.DISMANTLE_KEYS[key] == true or M.isFieldFilter(key)
 end
 
+--- Every consumable a player can take out of or fit to a vehicle as a loose
+--- part (the same keys canTransferPart allows), sorted.
+function M.getTransferablePartKeys()
+    local keys = {}
+    for key in pairs(M.DISMANTLE_KEYS) do
+        keys[#keys + 1] = key
+    end
+    for _, key in ipairs(M.FIELD_FILTER_KEYS) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
 function M.getFieldFilterNameKey(key, vehicle)
     local nameKey = fieldFilterNameKeys[key]
     if nameKey ~= nil and vehicle ~= nil then return M.getConsumableNameKey(vehicle, key, nameKey) end

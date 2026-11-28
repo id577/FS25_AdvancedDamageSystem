@@ -76,6 +76,9 @@ local M = ADS_RepairContracts
 --     --  kind, operational, tampered, items = {{id, done}}}
 --     ADS_RepairContracts.authorize(vehicle) -- the customer agreed: all work allowed
 --     local tampered, findings = ADS_RepairContracts.checkTampering(vehicle)
+--     local parts = ADS_RepairContracts.getFittedParts(vehicle)
+--     -- {{kind = "component", id, nameKey, partType, used}
+--     --  | {kind = "consumable", id, nameKey, tier, acceptedTier}}
 --     local farm = ADS_RepairContracts.getFarmTools(farmId)
 --     -- {farmId, tools, places = {{id = "player"|"ownMobile"|"ownWorkshop", tools}}}
 --     local check = ADS_RepairContracts.checkFarmTools(vehicle, farmId)
@@ -103,8 +106,13 @@ local M = ADS_RepairContracts
 -- applicable fault) the vehicle keeps its new history without a contract.
 --
 -- checkTampering compares the vehicle with the state it was accepted in:
--- component resource, battery health and the dismantlable parts. A contract
--- whose vehicle lost a good part reports the state "tampered".
+-- component resource, battery health, every part that can be taken out by
+-- hand (ADS_Consumables.getTransferablePartKeys) and each fitted filter's
+-- condition. A contract whose vehicle lost a good part reports the state
+-- "tampered". Findings: {kind, id, accepted, current} with kind
+-- "component" (resource), "battery" (health), "filter" (1 - clogging) or
+-- "dismantled" (no values). Callers should allow for kinds added later.
+-- A baseline saved before filters were recorded checks only what it holds.
 --
 -- A short server scan (SCAN_INTERVAL) calls the listeners when the status of
 -- a contract vehicle changes; status signatures are not saved, so the first
@@ -936,8 +944,15 @@ local function buildQuote(vehicle, record)
     }
 end
 
+-- Condition of a fitted filter (1 - clogging, as isConsumableServiced reads
+-- it), or nil for a part without clogging (the battery).
+local function getFilterCondition(state)
+    local clogging = type(state) == "table" and tonumber(state.clogging) or nil
+    return clogging ~= nil and 1 - clogging or nil
+end
+
 local function captureBaseline(vehicle)
-    local baseline = {components = {}, installed = {}}
+    local baseline = {components = {}, installed = {}, filters = {}}
     for componentId, state in pairs(vehicle.spec_AdvancedDamageSystem.components or {}) do
         if type(state) == "table" and tonumber(state.resource) ~= nil then
             baseline.components[componentId] = tonumber(state.resource)
@@ -947,11 +962,20 @@ local function captureBaseline(vehicle)
     if battery ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, "battery") then
         baseline.batteryHealth = tonumber(battery.health) or 1
     end
-    for consumableId in pairs(ADS_Consumables.DISMANTLE_KEYS or {}) do
+    for _, consumableId in ipairs(ADS_Consumables.getTransferablePartKeys()) do
         local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
         if state ~= nil and state.installed ~= false
             and ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
             baseline.installed[consumableId] = true
+            baseline.filters[consumableId] = getFilterCondition(state)
+        end
+    end
+    -- The quality tier of every consumable, for getFittedParts.
+    baseline.tiers = {}
+    for _, item in ipairs(CONSUMABLE_ITEMS) do
+        local state = ADS_Consumables.getConsumableState(vehicle, item.id)
+        if state ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, item.id) then
+            baseline.tiers[item.id] = ADS_Consumables.getStateTier(state)
         end
     end
     return baseline
@@ -1263,13 +1287,85 @@ function M.checkTampering(vehicle)
         installedIds[#installedIds + 1] = consumableId
     end
     table.sort(installedIds)
+    local filterTolerance = tonumber(getConfig().FILTER_TAMPER_TOLERANCE) or 0.15
+    local filters = baseline.filters or {}
     for _, consumableId in ipairs(installedIds) do
         local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
         if state == nil or state.installed == false then
             findings[#findings + 1] = {kind = "dismantled", id = consumableId}
+        else
+            -- A clean filter swapped for a clogged one: still fitted, but worse.
+            local accepted = tonumber(filters[consumableId])
+            local current = getFilterCondition(state)
+            if accepted ~= nil and current ~= nil and current < accepted - filterTolerance then
+                findings[#findings + 1] = {kind = "filter", id = consumableId,
+                    accepted = accepted, current = current}
+            end
         end
     end
     return #findings > 0, findings
+end
+
+-- ==========================================================
+--                       FITTED PARTS
+-- ==========================================================
+
+--- Server, from ADS_Components.replaceComponent: a part was fitted to a
+--- component. partType is the part tier key (OEM, USED, AFTERMARKET,
+--- PREMIUM); used is true for a used part or one taken out of a vehicle. The
+--- last part fitted to a component is kept.
+function M.onComponentFitted(vehicle, componentId, partType, used)
+    if not isServer() or not M.isContractVehicle(vehicle) then
+        return
+    end
+    ADS_WorkshopState.update(M.STATE_MODULE, vehicle.uniqueId, function(data)
+        data.fitted = data.fitted or {}
+        data.fitted[componentId] = {partType = tostring(partType), used = used == true}
+    end)
+end
+
+--- Server and clients: what was fitted to the vehicle since the contract was
+--- prepared, for the other mod to judge the work by. A list (components by
+--- id, then consumables), or nil, "noContract":
+---   {kind = "component", id = componentId, nameKey, partType, used}
+---       a part fitted to a component (the last one, if several): partType
+---       is the tier key (OEM, USED, AFTERMARKET, PREMIUM), used is true for
+---       a used part or one taken out of a vehicle, whatever its tier.
+---   {kind = "consumable", id = consumableId, nameKey, tier, acceptedTier}
+---       a consumable whose quality tier (LIZARD, ORIGINAL, PREMIUM) is not
+---       the one it arrived with (ADS_Consumables.getTierIndex ranks them).
+--- Nothing hidden is given away: no condition values and no defects. A
+--- contract prepared before this was recorded lists only what it holds.
+function M.getFittedParts(vehicle)
+    local record = M.getContract(vehicle)
+    if record == nil then
+        return nil, "noContract"
+    end
+    local parts = {}
+    local componentIds = {}
+    for componentId in pairs(record.fitted or {}) do
+        componentIds[#componentIds + 1] = componentId
+    end
+    table.sort(componentIds)
+    for _, componentId in ipairs(componentIds) do
+        local fitted = record.fitted[componentId]
+        local definition = ADS_Components.getComponentDefinition(componentId)
+        parts[#parts + 1] = {kind = "component", id = componentId,
+            nameKey = definition ~= nil and definition.name or nil,
+            partType = fitted.partType, used = fitted.used == true}
+    end
+    local tiers = record.baseline ~= nil and record.baseline.tiers or {}
+    for _, item in ipairs(CONSUMABLE_ITEMS) do
+        local acceptedTier = tiers[item.id]
+        local state = ADS_Consumables.getConsumableState(vehicle, item.id)
+        local tier = state ~= nil and ADS_Consumables.getStateTier(state) or nil
+        if acceptedTier ~= nil and tier ~= nil and tier ~= acceptedTier then
+            parts[#parts + 1] = {kind = "consumable", id = item.id,
+                nameKey = ADS_Consumables.getConsumableNameKey(vehicle, item.id, item.nameKey),
+                tier = tier, acceptedTier = acceptedTier}
+        end
+    end
+    return parts
 end
 
 --- Status of the contract: open, done (every item done), tampered (a good

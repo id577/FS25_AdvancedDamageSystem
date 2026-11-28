@@ -4196,6 +4196,10 @@ ADS_Config = {
         -- A component may lose this much resource (and the battery this much
         -- health) by use before the vehicle counts as stripped.
         TAMPER_TOLERANCE = 0.05,
+        -- A fitted filter may clog this much by use (an air filter in dust
+        -- clogs far faster than a component wears) before a swap for a more
+        -- clogged one counts as tampering.
+        FILTER_TAMPER_TOLERANCE = 0.15,
         -- Field call-out: the fault is at its critical stage (the critical
         -- indicator; CRITICAL_PROGRESS without one), and with NO_START_CHANCE
         -- past the point where the engine no longer runs.
