@@ -382,6 +382,27 @@ equal(tampered, true, "a swapped worn part is noticed")
 equal(findings[1].id, "cylinderPistonCranktrain", "the stripped component is named")
 equal(RC.getStatus(vehicle).state, "tampered", "tampering wins over done")
 stripped.resource = accepted
+
+-- What was fitted: a used part reads as OEM once installed, so the contract keeps it.
+equal(#RC.getFittedParts(vehicle), 0, "nothing fitted yet")
+equal(ADS_Components.replaceComponent(vehicle, "cylinderPistonCranktrain", "USED"), true, "a used part fitted")
+local fitted = RC.getFittedParts(vehicle)
+equal(#fitted, 1, "the fitted part is listed")
+equal(fitted[1].kind, "component", "a component part")
+equal(fitted[1].id, "cylinderPistonCranktrain", "the component is named")
+equal(fitted[1].partType, "USED", "the used tier is kept")
+equal(fitted[1].used, true, "a used part is used")
+equal(ADS_Components.replaceComponent(vehicle, "cylinderPistonCranktrain", "OEM"), true, "a new part fitted")
+fitted = RC.getFittedParts(vehicle)
+equal(#fitted, 1, "the last part fitted replaces the entry")
+equal(fitted[1].partType, "OEM", "a new OEM part")
+equal(fitted[1].used, false, "a new part is not used")
+equal(ADS_Components.replaceComponent(vehicle, "cylinderPistonCranktrain", "OEM",
+    {partState = {resource = 0.9, stress = 0.1, isUsed = true}}), true, "a part from another vehicle fitted")
+equal(RC.getFittedParts(vehicle)[1].used, true, "a part taken out of a vehicle is used")
+equal(ADS_Components.replaceComponent(probe, "starterMotor", "USED"), true, "a part fitted outside a contract")
+equal(RC.getFittedParts(probe), nil, "no contract, no record")
+stripped.resource = accepted
 equal(RC.release(vehicle), true, "release clears the contract")
 equal(RC.getStatus(vehicle), nil, "no status without a contract")
 
@@ -398,7 +419,7 @@ local function freshConsumables()
         airFilter = {clogging = 0.01, permanentClogging = 0.0, installed = true},
         fuelFilter = {clogging = 0.01, installed = true},
         chassisLubrication = {level = 0.98},
-        battery = {health = 0.99, installed = true}
+        battery = {health = 0.99, installed = true, tier = "ORIGINAL"}
     }
 end
 local service = makeVehicle({"brakeMechanisms"}, freshConsumables())
@@ -435,6 +456,54 @@ local battery = service.spec_AdvancedDamageSystem.consumables.battery
 battery.installed = false
 equal(RC.checkTampering(service), true, "a removed battery is noticed")
 battery.installed = true
+equal(RC.checkTampering(service), false, "a serviced vehicle is not tampered")
+local oilFilter = service.spec_AdvancedDamageSystem.consumables.oilFilter
+oilFilter.installed = false
+tampered, findings = RC.checkTampering(service)
+equal(tampered, true, "a removed field filter is noticed")
+equal(findings[1].kind, "dismantled", "a missing filter is dismantled")
+equal(findings[1].id, "oilFilter", "the missing filter is named")
+oilFilter.installed = true
+
+-- A clean filter swapped for a clogged one: compare with the accepted condition.
+local filterTolerance = ADS_Config.REPAIR_CONTRACTS.FILTER_TAMPER_TOLERANCE
+local swapId, swapAccepted
+for _, id in ipairs({"oilFilter", "fuelFilter", "airFilter"}) do
+    local accepted = RC.getContract(service).baseline.filters[id]
+    if accepted ~= nil and accepted > filterTolerance + 0.1 and (swapAccepted == nil or accepted > swapAccepted) then
+        swapId, swapAccepted = id, accepted
+    end
+end
+assert(swapId ~= nil, "a filter arrived clean enough to swap")
+local swapped = service.spec_AdvancedDamageSystem.consumables[swapId]
+local savedClogging, savedPermanent = swapped.clogging, swapped.permanentClogging
+swapped.clogging = 1 - swapAccepted + filterTolerance * 0.5
+swapped.permanentClogging = swapped.permanentClogging ~= nil and 0 or nil
+equal(RC.checkTampering(service), false, "a filter clogging by use is tolerated")
+swapped.clogging = 1 - swapAccepted + filterTolerance + 0.1
+tampered, findings = RC.checkTampering(service)
+equal(tampered, true, "a clogged filter swapped in is noticed")
+equal(findings[1].kind, "filter", "the swap is a filter finding")
+equal(findings[1].id, swapId, "the swapped filter is named")
+equal(findings[1].accepted, swapAccepted, "the finding carries the accepted condition")
+-- A contract saved before filter conditions were recorded checks only what it holds.
+local savedFilters = RC.getContract(service).baseline.filters
+RC.getContract(service).baseline.filters = nil
+equal(RC.checkTampering(service), false, "an old baseline has no filter conditions")
+RC.getContract(service).baseline.filters = savedFilters
+swapped.clogging, swapped.permanentClogging = savedClogging, savedPermanent
+equal(RC.checkTampering(service), false, "the original filter is accepted again")
+
+-- A cheaper battery fitted: listed with the tier it arrived with.
+equal(#RC.getFittedParts(service), 0, "no tier changed yet")
+battery.tier = "LIZARD"
+fitted = RC.getFittedParts(service)
+equal(#fitted, 1, "the changed tier is listed")
+equal(fitted[1].kind, "consumable", "a consumable part")
+equal(fitted[1].id, "battery", "the battery is named")
+equal(fitted[1].tier, "LIZARD", "the tier fitted")
+equal(fitted[1].acceptedTier, "ORIGINAL", "the tier it arrived with")
+battery.tier = "ORIGINAL"
 equal(RC.getQuote(service).workshopType, "DEALER", "a service is priced at the dealer")
 equal(RC.getQuote(service).items[1].kind, "consumable", "a service quote lists consumables only")
 

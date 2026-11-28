@@ -4897,6 +4897,13 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     end
     M.recalculateSystemResources(vehicle)
     M.raiseDirty(vehicle)
+    -- A repair contract keeps what was fitted (ADS_RepairContracts.getFittedParts):
+    -- once installed, a used part reads as OEM, so it is told here.
+    if ADS_RepairContracts ~= nil and ADS_RepairContracts.onComponentFitted ~= nil then
+        local tierKey = getPartTierKey(normalizedType)
+        ADS_RepairContracts.onComponentFitted(vehicle, componentId, tierKey,
+            hasRemovedState or tierKey == "USED")
+    end
     return true
 end
 
