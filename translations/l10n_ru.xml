@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="СР."/>
         <text name="ads_hud_fuel_hectare_short" text="НА ГА"/>
         <text name="ads_hud_fuel_unit_hour" text="л/ч"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="км/100 л"/>
+        <text name="ads_hudFuelUnit_label" text="Единица расхода топлива"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Задаёт единицу мгновенного и среднего расхода топлива на HUD."/>
         <text name="ads_hud_fuel_unit_hectare" text="л/га"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="ТЕМП"/>
         <text name="ads_hud_hydraulic_flow_short" text="ПОДАЧ"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="фильтр x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="КПД / износ"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Мощность / тепло"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f кВт"/>
+        <text name="ads_debug_hy_heat" text="Нагрев гидравлики"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Сброс потока"/>
+        <text name="ads_debug_hy_lowering" text="Опускание"/>
+        <text name="ads_debug_hy_balance_format" text="Нагрев гидравлики %.3f = Насос %.3f + Сброс потока %.3f + Опускание %.3f + Двигатель %.3f | Система охлаждения %.3f"/>
         <text name="ads_debug_hy_relief" text="Предохр. клапан"/>
         <text name="ads_debug_hy_relief_open" text="ОТКРЫТ %.1f с | %.0f л/мин"/>
         <text name="ads_debug_hy_relief_closed" text="закрыт"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Запчасти и материалы"/>
         <text name="ads_own_setting_parts_storage" text="Со склада"/>
         <text name="ads_own_setting_parts_buy" text="Закупать новые"/>
+        <text name="ads_own_setting_parts_storage_first" text="Сначала со склада"/>
+        <text name="ads_own_setting_used_parts" text="Устанавливать б/у"/>
+        <text name="ads_own_setting_used_none" text="Нет"/>
+        <text name="ads_own_setting_used_any" text="Да (любое)"/>
+        <text name="ads_own_setting_used_above_50" text="Больше 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Больше 80%"/>
         <text name="ads_own_setting_removed_parts" text="Снятые запчасти"/>
         <text name="ads_own_setting_parts_keep" text="Сохранять"/>
         <text name="ads_own_setting_parts_sell" text="Сразу продавать"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Два масла в одной машине"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="У %s отдельная рабочая гидравлика со своим баком. Трансмиссия работает на масле UTTO, гидравлика — на гидравлическом масле (HVLP 46). Проверяйте и обслуживайте их по отдельности: у каждого масла свой уровень, качество и фильтр. HVLP заливается только в гидравлику, UTTO — только в трансмиссию.&#10;&#10;Окно предсменного осмотра: удерживайте клавишу R, глядя на технику."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Перегрев гидравлического масла"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Масло рабочей гидравлики перегревается. Обычные причины: долгая работа на предохранительном клапане (удерживаемый рычаг, цилиндр в упоре, перегруженный подъём), низкий уровень масла, загрязнённый радиатор или жара.&#10;&#10;Верните рычаги в нейтраль, не держите цилиндры в упоре и дайте маслу остыть: горячее масло разжижается, теряет защитные свойства и ускоряет износ насоса и уплотнений."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Масло рабочей гидравлики перегревается. Обычные причины: долгая работа на предохранительном клапане (удерживаемый рычаг, цилиндр в упоре, перегруженный подъём), низкий уровень масла, загрязнённый радиатор или жара.&#10;&#10;Верните рычаги в нейтраль, не держите цилиндры в упоре и дайте маслу остыть: горячее масло разжижается, теряет защитные свойства и ускоряет износ насоса и уплотнений.&#10;&#10;Проверьте уровень и состояние масла. Если радиатор чистый, груз допустим, а перегрев повторяется, отдайте насос и клапаны на диагностику."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Холодное гидравлическое масло"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Вы работаете гидравликой на холодном масле. Отдельный гидробак прогревается сам по себе и медленнее двигателя: холодное масло густое, гидравлика откликается медленно, а насос страдает от кавитации.&#10;&#10;Дайте гидравлике прогреться на умеренных оборотах, первые минуты работайте орудиями плавно и избегайте тяжёлых подъёмов, пока масло не прогреется примерно до 30 °C. Масло лучшего класса дольше сохраняет текучесть в мороз."/>
         <text name="ads_tutorial_heavy_lift_message" text="Похоже, данная навеска слишком тяжёлая для вашего %s. Гидравлика работает на пределе, а это не может положительно сказаться на сроке её службы.&#10;&#10;Держите груз в пределах грузоподъёмности: чем ближе рабочее давление к давлению предохранительного клапана, тем быстрее изнашиваются насос, распределитель и цилиндры."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Срыв регулировки!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Перегрузка — сброс инструмента (%.1f с)"/>
         <text name="ads_minigame_action_scan" text="Осмотреть точку"/>
+        <text name="ads_ws_order_empty" text="Ничего не добавлено"/>
+        <text name="ads_ws_order_empty_self_service" text="Заказ-наряд недоступен в режиме самообслуживания. Выполняйте все работы прямо на технике гайковёртом и другими инструментами."/>
     </texts>
 </l10n>
 

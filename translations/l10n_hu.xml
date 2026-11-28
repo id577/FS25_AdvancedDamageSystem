@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="ÁTL."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Üzemanyag-fogyasztás mértékegysége"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Beállítja a pillanatnyi és az átlagos üzemanyag-fogyasztás mértékegységét a HUD-on."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="HŐM"/>
         <text name="ads_hud_hydraulic_flow_short" text="ÁRAM"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="szűrő x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Hatásfok / kopás"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Teljesítmény / hő"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Hidraulika hőterhelése"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Megkerülő áramlás"/>
+        <text name="ads_debug_hy_lowering" text="Leengedés"/>
+        <text name="ads_debug_hy_balance_format" text="Hidraulika hőterhelése %.3f = Szivattyú %.3f + Megkerülő áramlás %.3f + Leengedés %.3f + Motor %.3f | Hűtőrendszer %.3f"/>
         <text name="ads_debug_hy_relief" text="Nyomáshatároló"/>
         <text name="ads_debug_hy_relief_open" text="NYITVA %.1f mp | %.0f l/perc"/>
         <text name="ads_debug_hy_relief_closed" text="zárva"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Alkatrészek és anyagok"/>
         <text name="ads_own_setting_parts_storage" text="A raktárból"/>
         <text name="ads_own_setting_parts_buy" text="Újat vásárol"/>
+        <text name="ads_own_setting_parts_storage_first" text="Először raktárból"/>
+        <text name="ads_own_setting_used_parts" text="Használt alkatrészek beszerelése"/>
+        <text name="ads_own_setting_used_none" text="Nem"/>
+        <text name="ads_own_setting_used_any" text="Igen (bármelyik)"/>
+        <text name="ads_own_setting_used_above_50" text="50% felett"/>
+        <text name="ads_own_setting_used_above_80" text="80% felett"/>
         <text name="ads_own_setting_removed_parts" text="Kiszerelt alkatrészek"/>
         <text name="ads_own_setting_parts_keep" text="Megtartás"/>
         <text name="ads_own_setting_parts_sell" text="Azonnali eladás"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Két olaj egy gépben"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="A(z) %s különálló munkahidraulikával és saját tartállyal rendelkezik. A sebességváltó UTTO-olajjal, a hidraulika hidraulikaolajjal (HVLP 46) működik. Ellenőrizd és szervizeld őket külön: mindkét olajnak saját szintje, minősége és szűrője van. A HVLP csak a hidraulikába, az UTTO csak a sebességváltóba kerüljön.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Túlmelegszik a hidraulikaolaj"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="A munkahidraulika olaja túlmelegszik. Gyakori okok: hosszas munka a nyomáshatároló szelepen (tartott kar, véghelyzetben álló henger, túlterhelt emelő), alacsony olajszint, eltömődött hűtő vagy hőség.&#10;&#10;Állítsd a karokat semlegesbe, ne tartsd a hengereket véghelyzetben, és hagyd lehűlni az olajat: a forró olaj hígul, elveszti védőhatását, és gyorsítja a szivattyú és a tömítések kopását."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="A munkahidraulika olaja túlmelegszik. Gyakori okok: hosszas munka a nyomáshatároló szelepen (tartott kar, véghelyzetben álló henger, túlterhelt emelő), alacsony olajszint, eltömődött hűtő vagy hőség.&#10;&#10;Állítsd a karokat semlegesbe, ne tartsd a hengereket véghelyzetben, és hagyd lehűlni az olajat: a forró olaj hígul, elveszti védőhatását, és gyorsítja a szivattyú és a tömítések kopását.&#10;&#10;Ellenőrizd az olaj szintjét és állapotát. Ha tiszta hűtővel és megfelelő terhelésnél is visszatér a túlmelegedés, vizsgáltasd meg a szivattyút és a szelepeket."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Hideg hidraulikaolaj"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Hideg olajjal dolgozol a hidraulikával. A különálló hidraulikatartály magától, a motornál lassabban melegszik: a hideg olaj sűrű, a hidraulika lassan reagál, a szivattyút pedig kavitáció terheli.&#10;&#10;Hagyd bemelegedni a hidraulikát mérsékelt fordulaton, az első percekben kíméletesen mozgasd a munkagépeket, és kerüld a nehéz emelést, amíg az olaj el nem éri a kb. 30 °C-ot. A jobb minőségű olaj fagyban tovább marad folyós."/>
         <text name="ads_tutorial_heavy_lift_message" text="Úgy tűnik, ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik, ami negatívan befolyásolja az élettartamát.&#10;&#10;Tartsa a terhet az emelőképességen belül: minél közelebb van a munkanyomás a nyomáshatároló szelephez, annál gyorsabban kopik a szivattyú, a szelepek és a hengerek."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Szerszám megcsúszott!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Túlterhelés — visszaállítás (%.1f mp)"/>
         <text name="ads_minigame_action_scan" text="Pont vizsgálata"/>
+        <text name="ads_ws_order_empty" text="Még nincs hozzáadva semmi"/>
+        <text name="ads_ws_order_empty_self_service" text="A munkalapok önkiszolgáló módban nem érhetők el. Minden műveletet közvetlenül a gépen végezz el ütvecsavarozóval és más szerszámokkal."/>
     </texts>
 </l10n>
 

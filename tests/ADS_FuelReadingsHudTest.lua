@@ -34,7 +34,10 @@ function drawFilledRect(_, y, _, height)
 end
 local texts = {ads_hud_fuel_instant_short = "NOW", ads_hud_fuel_average_short = "AVG",
     ads_hud_fuel_hectare_short = "/HA", ads_hud_fuel_unit_hour = "l/h",
-    ads_hud_fuel_unit_hectare = "l/ha", ads_hud_fuel_unavailable = "-"}
+    ads_hud_fuel_unit_mpg = "mpg",
+    ads_hud_fuel_unit_km_per_100l = "km/100 l",
+    ads_hud_fuel_unit_hectare = "l/ha", ads_hud_fuel_unavailable = "-",
+    ads_hud_fuel_unit_gal_per_hectare = "gal/ha"}
 g_i18n = {
     getText = function(_, key) return assert(texts[key]) end,
     formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value):gsub("%.", ",") end
@@ -65,6 +68,7 @@ SpeedMeterDisplay = {draw = function(self)
     if not self.defBefore then drawBar("DEF", 0.88) end
     return "drawn"
 end}
+dofile("scripts/ADS_Config.lua")
 dofile("gui/hud/ADS_Hud.lua")
 ADS_Main = {hud = setmetatable({}, {__index = ADS_Hud})}
 local damageMethod = function() return 0.5 end
@@ -128,6 +132,25 @@ local previousMeasurements = measuredHeights
 textDraws, separatorDraws = {}, {}
 meter:draw()
 assert(measuredHeights == previousMeasurements, "unchanged text geometry is reused between frames")
+local readings = vehicle.spec_AdvancedDamageSystem.fuelReadings
+readings.currentKmPerLiter, readings.averageKmPerLiter, readings.perHectare = 2, 1, 5
+local expectedUnits = {
+    {"l/h", "2,4", "12,8", "l/ha", "5,0"},
+    {"mpg", "5,6", "2,8", "gal/ha", "1,1"},
+    {"mpg", "4,7", "2,4", "gal/ha", "1,3"},
+    {"km/100 l", "200,0", "100,0", "l/ha", "5,0"}
+}
+for _, index in ipairs({2, 3, 4, 1}) do
+    ADS_Config.HUD.FUEL_UNIT = index
+    textDraws, separatorDraws = {}, {}
+    meter:draw()
+    local expected = expectedUnits[index]
+    assert(textDraws[2].text == expected[1] and textDraws[5].text == expected[1], "both units update live")
+    assert(textDraws[3].text == expected[2] and textDraws[6].text == expected[3], "both values use the selected unit")
+    assert(textDraws[8].text == expected[4] and textDraws[9].text == expected[5],
+        "area consumption follows the selected fuel volume unit")
+    checkVerticalLayout(0.047, 0.130)
+end
 meter.barMaxScaleWidth, meter.fuelShiftY = 0.148, 0.010
 textDraws, separatorDraws = {}, {}
 meter:draw()

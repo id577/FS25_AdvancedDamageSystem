@@ -1146,11 +1146,12 @@ wrench.SCAN_PULSE_PERIOD_MS = 700
 wrench.SCAN_FLASH_MS = 320
 wrench.flashColor = {}
 
--- Worst-first order of the component statuses for the colour of a zone marker. The levels
--- are the workshop overview's blocks (ADS_Maintenance.getComponentRecommendation): critical
--- (fault, defect, replacement; a dismantled component too) is red, recommended (preventive
--- repair, monitor) is yellow; everything else keeps its own status colour.
-wrench.SEVERITY = {fault = 5, defect = 5, dismounted = 5, replacement = 5, preventiveRepair = 3,
+-- Worst-first order (1 = green .. 5 = red) matching the 5-bar resource palette in
+-- ADS_WorkshopDialog.METRIC_BAR_COLORS. Critical statuses (fault, defect, replacement,
+-- dismantled) stay red (5); preventive repair is orange (4), attention is yellow (3);
+-- when resource bars are visible they color the sector directly unless a fault or
+-- stress status is more severe.
+wrench.SEVERITY = {fault = 5, defect = 5, dismounted = 5, replacement = 5, preventiveRepair = 4,
     attention = 3, normal = 1, noVisibleDefects = 1}
 -- The colours of the workshop overview's "Critical" and "Recommended" blocks.
 wrench.CRITICAL_COLOR = {0.758, 0.225, 0.197, 1}
@@ -1206,11 +1207,6 @@ function wrench.refresh(target)
                 section.known = not installed or level > 0 or view.statusId == "fault"
                 section.stale = installed and covering ~= nil and covering.freshness ~= nil
                     and covering.freshness.stale == true
-                local rank = wrench.SEVERITY[view.statusId] or 0
-                local red = not installed or rank >= wrench.SEVERITY.fault
-                local color = red and wrench.CRITICAL_COLOR
-                    or rank >= wrench.SEVERITY.attention and wrench.RECOMMENDED_COLOR or view.color
-                section.text, section.color = view.text, color
                 section.description, section.metrics = view.description, view.metrics
                 -- Readings the depth that last covered the component does not take are hidden,
                 -- whatever older records hold: none at visual, no accumulated load below complete.
@@ -1221,6 +1217,27 @@ function wrench.refresh(target)
                         metric.displayValue, metric.value, metric.noData = nil, "", true
                     end
                 end
+                local rank = not installed and 5 or (wrench.SEVERITY[view.statusId] or 0)
+                local color = view.color
+                local resourceMetric = view.metrics ~= nil and view.metrics[1] or nil
+                if installed and resourceMetric ~= nil and resourceMetric.noData ~= true
+                    and resourceMetric.color ~= nil and resourceMetric.barColorIndex ~= nil then
+                    local resourceRank = 6 - resourceMetric.barColorIndex
+                    local statusFloor = (view.statusId == "fault" or view.statusId == "defect"
+                            or view.statusId == "dismounted") and 5
+                        or view.statusId == "preventiveRepair" and 4
+                        or (view.statusId == "attention" and view.trigger == "stress") and 3
+                        or 0
+                    if resourceRank >= statusFloor then
+                        rank, color = resourceRank, resourceMetric.color
+                    else
+                        rank, color = statusFloor, view.color
+                    end
+                elseif not installed or rank >= wrench.SEVERITY.fault then
+                    color = wrench.CRITICAL_COLOR
+                end
+                local red = not installed or rank >= 5
+                section.text, section.color = view.text, color
                 section.level, section.red = level, red
                 local liveState = installed and section.known and ADS_Components ~= nil
                     and ADS_Components.getComponentState ~= nil
@@ -4503,8 +4520,8 @@ function wrench.drawRepairNodes(point, repairSection, repairProgress, repairOrde
     local layout = getWheelLayout(nodeCount)
     local ringRadius = wrench.getBoltRingRadius(nodeCount)
     local g = math.clamp(view.gauge or 0, 0, 1)
-    local zMin = math.clamp(view.repairZoneMin or 0.38, 0, 1)
-    local zMax = math.clamp(view.repairZoneMax or 0.548, zMin, 1)
+    local zMin = math.clamp(view.repairZoneMin or 0, 0, 1)
+    local zMax = math.clamp(view.repairZoneMax or zMin, zMin, 1)
     local redThr = math.clamp(view.repairRedThreshold or 0.84, zMax, 1)
     wrench.boltPulseStartedAt = wrench.boltPulseStartedAt or g_time
     local pingPhase = ((g_time - wrench.boltPulseStartedAt) % STYLE.PING_PERIOD_MS) / STYLE.PING_PERIOD_MS
@@ -4580,7 +4597,7 @@ function wrench.drawRepairNodes(point, repairSection, repairProgress, repairOrde
         wrench.drawBoltBadge(point.x, barYCenter,
             string.format(g_i18n:getText("ads_minigame_penalty_repair_slip"), (view.penaltyMs or 0) / 1000),
             0.0135, {0.95, 0.35, 0.30}, STYLE.PILL_DANGER_EDGE, 1)
-    elseif activeNode ~= nil and activeNode.inspected and activeNode.faulty and activeNode.status == "pending" then
+    elseif activeNode ~= nil and targetIdx == view.adjustIndex then
         local barWidth = 0.155 / aspect
         local barHeight = 0.013
         local barX = math.floor((point.x - barWidth * 0.5) / pxW + 0.5) * pxW

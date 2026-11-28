@@ -4753,7 +4753,7 @@ function M.repairComponent(vehicle, componentId, options)
     local definition = M.getComponentDefinition(componentId)
     local minimumRepairResource = tonumber(
         ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
-    ) or 0.30
+    ) or 0.40
     if state == nil or definition == nil or not vehicle.isServer
         or state.installed == false
         or definition.workshop == nil
@@ -5222,7 +5222,7 @@ function M.getVehicleAppraisal(vehicle)
                 local hasFailure = failures[id] ~= nil
                 local replace = defectRevealed or (hasFailure and (failures[id] >= 1
                     or definition.workshop.repairAllowed ~= true
-                    or resource < (tonumber(ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE) or 0.30)))
+                    or resource < (tonumber(ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE) or 0.40)))
                 if not replace then
                     materials = materials + ADS_Maintenance.getPartPrice(target, id, normalizePartType(state.partType))
                         * resource

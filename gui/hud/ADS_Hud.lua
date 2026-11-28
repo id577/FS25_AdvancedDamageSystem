@@ -59,7 +59,7 @@ ADS_Hud.SPEEDMETER_EXTENSION = {
 
 -- Seven instrument cells follow the existing arc and separators. Icons stay
 -- left of their readings; small unit captions sit above the lower separator.
--- Each text tier shares one size across all seven cells. Flow and pressure
+-- Captions share one size; values share one base size (shrinking per cell if wide). Flow and pressure
 -- have rings with the same visible diameter as the other instrument icons.
 -- Dimensions are vanilla HUD pixels, independent of screen aspect and scale.
 ADS_Hud.DASHBOARD_ARC = {
@@ -135,8 +135,8 @@ ADS_Hud.DASHBOARD_ARC = {
     separatorBelow = 4,
     -- Flow and pressure append their nominal maximum as a smaller grey
     -- "/max" after the value, like the service interval readout. The suffix
-    -- shrinks first to fit the cell; the shared value size reserves room
-    -- for the smallest suffix, so it only shrinks for extreme readings.
+    -- shrinks first to fit the cell; the cell's value size reserves room
+    -- for the smallest suffix, so only a wide reading shrinks within its cell.
     maxTextSize = 7.5,
     minMaxTextSize = 5.5,
     maxTextColor = {1, 1, 1, 0.5}
@@ -2239,7 +2239,7 @@ function ADS_Hud:drawDashboardDemand(indicator, posX, posY, reading, sweepProgre
     if sweepProgress ~= nil then
         if not hasScale then return end
         demand = math.clamp(sweepProgress, 0, 1) * reading.maxValue
-    elseif hasScale then
+    elseif hasScale and not reading.hideDemandTick then
         self:drawDashboardDemandTick(indicator, posX, posY, demand / reading.maxValue)
     end
     local text = formatDashboardFlow(demand, demand < 10 and demand > 0 and 1 or 0)
@@ -2348,7 +2348,7 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
 end
 
 -- Width the "/max" suffix needs at its smallest size, kept out of the
--- shared value-size fit so the maximum never forces the value off the cell.
+-- cell's value-size fit so the maximum never forces the value off the cell.
 function ADS_Hud:getDashboardMaxReserve(indicator, maxText)
     local size = self:scalePixelToScreenHeight(ADS_Hud.DASHBOARD_ARC.minMaxTextSize)
     local reserve = indicator.maxReserve
@@ -2361,7 +2361,7 @@ function ADS_Hud:getDashboardMaxReserve(indicator, maxText)
     return reserve.width
 end
 
--- Value in the shared bold size followed by a smaller grey " / max" whose
+-- Value in the bold base size followed by a smaller grey " / max" whose
 -- bottom meets the bottom of the value's text box. Re-measured only on text changes.
 function ADS_Hud:drawDashboardFraction(indicator, posX, posY, valueSize, reading)
     local arc = ADS_Hud.DASHBOARD_ARC
@@ -2376,7 +2376,7 @@ function ADS_Hud:drawDashboardFraction(indicator, posX, posY, valueSize, reading
         setTextBold(false)
         local suffixWidth = getTextWidth(maxSize, reading.maxText)
         setTextBold(true)
-        -- The shared value size already reserves the smallest suffix width.
+        -- The cell's value size already reserves the smallest suffix width.
         local suffixSize = maxSize
         if mainWidth + suffixWidth > width then
             suffixSize = math.max(maxSize * (width - mainWidth) / math.max(suffixWidth, 0.000001), minSize)
@@ -2525,6 +2525,7 @@ function ADS_Hud:drawDashboard()
     local spec = vehicle.spec_AdvancedDamageSystem
     local colors = ADS_VehiclePerformance.COLORS
     local motorState = vehicle:getMotorState()
+    local isMotorOff = motorState == 1
     local isStarting = motorState == 2 or motorState == 3
     -- Presentation only: sweep smoothly each frame, reset on vehicle changes
     -- or when the engine leaves its lamp-test/start sequence.
@@ -2545,7 +2546,7 @@ function ADS_Hud:drawDashboard()
     local function calculateIndicatorTargetColor(hudIndicatorId, mutateActiveState)
         local targetColor = colors.DEFAULT
 
-        if motorState ~= 1 then
+        if not isMotorOff then
             local activeData = activeIndicators[hudIndicatorId]
             if activeData then
                 local isActive = activeData.isActive
@@ -2575,19 +2576,14 @@ function ADS_Hud:drawDashboard()
                 end
             end
 
-            local vehicleHasCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
             local hasTransmissionTemp = ADS_VehicleProfile.getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL
-            local isNotHeated =
-                (spec.engineTemperature < ADS_Config.FACTORS.COLD_ENGINE.TEMPERATURE_THRESHOLD) or
-                (vehicleHasCVT and not AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.FACTORS.COLD_TRANSMISSION.TEMPERATURE_THRESHOLD) or
-                (vehicleHasCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
 
             if hudIndicatorId == self.indicators.coolant.name then
                 if spec.engineTemperature >= 110 then
                     targetColor = colors.CRITICAL
                 elseif targetColor == colors.DEFAULT and spec.engineTemperature > 99 then
                     targetColor = colors.WARNING
-                elseif targetColor == colors.DEFAULT and isNotHeated then
+                elseif targetColor == colors.DEFAULT and spec.engineTemperature < ADS_Config.FACTORS.COLD_ENGINE.TEMPERATURE_THRESHOLD then
                     targetColor = colors.COOL
                 end
             elseif hudIndicatorId == self.indicators.transmission.name and hasTransmissionTemp then
@@ -2660,6 +2656,7 @@ function ADS_Hud:drawDashboard()
     self.dashboardAccented = accented
     for slotIndex in pairs(accented) do accented[slotIndex] = nil end
 
+    local hotReadingColors = {}
     for hudIndicatorId, hudIndicatorData in pairs(self.indicators) do
         local icon = hudIndicatorData.icon
         local targetColor = calculateIndicatorTargetColor(hudIndicatorId, true)
@@ -2685,6 +2682,9 @@ function ADS_Hud:drawDashboard()
             activeData and activeData.breakdownSoundSeverity)
 
         local displayColor = self:applyIndicatorBlink(hudIndicatorId, targetColor)
+        if displayColor == colors.WARNING or displayColor == colors.CRITICAL then
+            hotReadingColors[hudIndicatorId] = displayColor
+        end
         local isBlinkOff = displayColor == colors.DEFAULT and targetColor ~= colors.DEFAULT
         if displayColor == colors.DEFAULT then displayColor = ADS_Hud.DASHBOARD_ARC.inactiveColor end
 
@@ -2752,13 +2752,13 @@ function ADS_Hud:drawDashboard()
     local valueTexts = {
         { indicator = self.indicators.engine, value = math.max(motorLoad * 100, 0), decimals = 0, unit = "%", color = motorLoadTextColor,
             progress = motorLoad },
-        { indicator = self.indicators.coolant, value = engineTemp, decimals = 0, unit = tempSign, color = white },
-        { indicator = self.indicators.transmission, value = transTemp, decimals = 0, unit = tempSign, color = white },
+        { indicator = self.indicators.coolant, value = engineTemp, decimals = 0, unit = tempSign, color = hotReadingColors.coolant or white },
+        { indicator = self.indicators.transmission, value = transTemp, decimals = 0, unit = tempSign, color = hotReadingColors.transmission or white },
         { indicator = self.indicators.battery, value = displaySystemVoltageV, decimals = 1, unit = "V", color = batteryVoltageTextColor }
     }
 
     if ADS_Hydraulic ~= nil and self.hydraulicIndicators ~= nil then
-        local temperature, flow, pressure, hot, highFlow, highPressure = ADS_Hydraulic.getReadings(vehicle)
+        local temperature, flow, pressure, _, highFlow, highPressure, temperatureState = ADS_Hydraulic.getReadings(vehicle)
         local demand = ADS_Hydraulic.getDemandReading(vehicle)
         flow, pressure, demand = self:smoothHydraulicReadings(vehicle, flow, pressure, demand)
         local readings = spec.hydraulicReadings
@@ -2771,7 +2771,7 @@ function ADS_Hud:drawDashboard()
         local pump = readings ~= nil and self.dashboardPump or nil
         if tempSign == "°F" and temperature ~= nil then temperature = temperature * 1.8 + 32 end
         local hydraulicValues = {
-            {name = "hydraulicTemperature", value = temperature, decimals = 0, unit = tempSign, warning = hot},
+            {name = "hydraulicTemperature", value = temperature, decimals = 0, unit = tempSign},
             {name = "hydraulicFlow", value = flow, decimals = 1, unit = "", warning = highFlow, demand = demand,
                 maxValue = pump ~= nil and pump.maxFlow > 0 and pump.maxFlow or nil,
                 progress = pump ~= nil and pump.maxFlow > 0 and flow ~= nil and flow / pump.maxFlow or nil},
@@ -2783,7 +2783,14 @@ function ADS_Hud:drawDashboard()
         local flowReading, pressureReading = hydraulicValues[2], hydraulicValues[3]
         -- Flow: green while covered, orange when the demand exceeds the
         -- delivered flow, red with the section when it exceeds the maximum.
-        if flowReading.value ~= nil and demand ~= nil then
+        if isMotorOff then
+            -- The smoothed sample can still show flow and pressure after shutdown.
+            -- Keep the readings visible (and 0 inside the flow ring) but extinguish the live pump indications.
+            flowReading.progress = flowReading.progress ~= nil and 0 or nil
+            pressureReading.progress = pressureReading.progress ~= nil and 0 or nil
+            flowReading.demand = flowReading.progress ~= nil and 0 or nil
+            flowReading.hideDemandTick = true
+        elseif flowReading.value ~= nil and demand ~= nil then
             if flowReading.maxValue ~= nil and demand > flowReading.maxValue then
                 flowReading.fillColor, flowReading.sectionColor = arc.flowColors.overMax, arc.sectionCriticalColor
             elseif flowReading.value < demand * arc.flowShortRatio then
@@ -2794,19 +2801,25 @@ function ADS_Hud:drawDashboard()
         end
         -- Pressure: the ring turns orange above the warning ratio by itself;
         -- the section lights only, in red, at the relief pressure.
-        if pressureReading.progress ~= nil then
+        if not isMotorOff and pressureReading.progress ~= nil then
             pressureReading.sectionColor = pressureReading.progress >= 1 and arc.sectionCriticalColor or arc.inactiveColor
         end
         for _, reading in ipairs(hydraulicValues) do
             local indicator = self.hydraulicIndicators[reading.name]
             reading.indicator = indicator
-            reading.color = reading.warning and ADS_Hud.COLOR_HINT_WARNING or white
+            local activeColor
+            if reading.name == "hydraulicTemperature" then
+                activeColor = isStarting and colors.WARNING or not isMotorOff and colors[temperatureState] or nil
+                reading.color = (activeColor == colors.WARNING or activeColor == colors.CRITICAL) and activeColor or white
+            else
+                activeColor = not isMotorOff and reading.warning and ADS_Hud.COLOR_HINT_WARNING or nil
+                reading.color = activeColor or white
+            end
             valueTexts[#valueTexts + 1] = reading
             isReadingVisible[reading.name] = reading.value ~= nil
             if reading.value ~= nil then
                 indicator.icon:setPosition(posX + indicator.offsetX, posY + indicator.offsetY)
-                local iconColor = isStarting and colors.WARNING
-                    or (reading.warning and ADS_Hud.COLOR_HINT_WARNING or ADS_Hud.DASHBOARD_ARC.inactiveColor)
+                local iconColor = isStarting and colors.WARNING or activeColor or ADS_Hud.DASHBOARD_ARC.inactiveColor
                 self:drawDashboardCellAccent(reading.name, not isStarting and reading.sectionColor or iconColor,
                     posX, posY, accented)
                 if not ADS_Hud.DASHBOARD_ARC.withoutIcon[reading.name] then
@@ -2836,7 +2849,6 @@ function ADS_Hud:drawDashboard()
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
     setTextBold(true)
-    local valueSize = self.indicatorValueTextSize
     for _, reading in ipairs(valueTexts) do
         if isReadingVisible[reading.indicator.name] == true and reading.value ~= nil then
             local decimals = reading.decimals
@@ -2851,8 +2863,8 @@ function ADS_Hud:drawDashboard()
             local text = reading.name == "hydraulicFlow" and formatDashboardFlow(reading.value, decimals)
                 or g_i18n:formatNumber(reading.value, decimals)
             reading.text = text .. reading.unit
-            valueSize = math.min(valueSize, getDashboardTextSize(reading.indicator, reading.text,
-                self.indicatorValueTextSize, width, "textGeometry"))
+            reading.textSize = getDashboardTextSize(reading.indicator, reading.text,
+                self.indicatorValueTextSize, width, "textGeometry")
         end
     end
     for _, valueText in ipairs(valueTexts) do
@@ -2863,10 +2875,11 @@ function ADS_Hud:drawDashboard()
                 self:drawDashboardDemand(indicator, posX, posY, valueText, self.dashboardStartupProgress)
             end
             if valueText.maxText ~= nil then
-                self:drawDashboardFraction(indicator, posX, posY, valueSize, valueText)
+                self:drawDashboardFraction(indicator, posX, posY, valueText.textSize, valueText)
             else
                 setTextColor(unpack(valueText.color))
-                renderText(posX + indicator.textOffsetX, posY + indicator.textOffsetY, valueSize, valueText.text)
+                renderText(posX + indicator.textOffsetX, posY + indicator.textOffsetY,
+                    valueText.textSize, valueText.text)
             end
         end
     end
@@ -3114,9 +3127,9 @@ local function getReadingsGeometry(hud, speedMeter, rows, height, cacheKey)
     for _, row in ipairs(rows) do
         setTextBold(false)
         row.labelSize = labelSize * math.min(1, width / math.max(getTextWidth(labelSize, row.label), 0.000001))
-        row.unitSize = unitSize
+        row.unitSize = unitSize * math.min(1, width / math.max(getTextWidth(unitSize, row.unit), 0.000001))
         row.labelHeight = getTextHeight(row.labelSize, row.label)
-        row.unitHeight = getTextHeight(unitSize, row.unit)
+        row.unitHeight = getTextHeight(row.unitSize, row.unit)
         setTextBold(true)
         row.valueSize = valueSize * math.min(1, width / math.max(getTextWidth(valueSize, row.value), 0.000001))
         row.valueHeight = getTextHeight(row.valueSize, row.value)
@@ -3183,26 +3196,37 @@ local function drawReadings(hud, speedMeter, centerX, baseY, height, rows, cache
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
 end
 
--- Rows live across frames: labels and units are looked up once, a value is
+-- Rows live across frames: labels and units are looked up on unit changes, a value is
 -- formatted only when its number changes, so the per-frame draw allocates nothing.
 local FUEL_READING_ROWS = {
-    {field = "current", labelKey = "ads_hud_fuel_instant_short", unitKey = "ads_hud_fuel_unit_hour"},
-    {field = "average", labelKey = "ads_hud_fuel_average_short", unitKey = "ads_hud_fuel_unit_hour"},
-    {field = "perHectare", labelKey = "ads_hud_fuel_hectare_short", unitKey = "ads_hud_fuel_unit_hectare"}
+    {field = "current", distanceField = "currentKmPerLiter", labelKey = "ads_hud_fuel_instant_short"},
+    {field = "average", distanceField = "averageKmPerLiter", labelKey = "ads_hud_fuel_average_short"},
+    {field = "perHectare", labelKey = "ads_hud_fuel_hectare_short"}
 }
 
 local function getFuelReadingRows(hud, readings)
+    local unit = ADS_Config.HUD_FUEL_UNITS[ADS_Config.HUD.FUEL_UNIT] or ADS_Config.HUD_FUEL_UNITS[1]
     local rows = hud.fuelReadingRows
-    if rows == nil then
+    if rows == nil or hud.fuelReadingUnit ~= unit then
         rows = {}
         for index, definition in ipairs(FUEL_READING_ROWS) do
+            local field, factor, unitKey = definition.field, 1, unit.unitKey
+            if definition.distanceField == nil then
+                factor = unit.areaFactor or 1
+                unitKey = unit.areaFactor ~= nil and "ads_hud_fuel_unit_gal_per_hectare" or "ads_hud_fuel_unit_hectare"
+            elseif unit.factor ~= nil then
+                field = definition.distanceField
+                factor = unit.factor
+            end
             rows[index] = {
-                field = definition.field,
+                field = field,
+                factor = factor,
                 label = g_i18n:getText(definition.labelKey),
-                unit = g_i18n:getText(definition.unitKey)
+                unit = g_i18n:getText(unitKey)
             }
         end
         hud.fuelReadingRows = rows
+        hud.fuelReadingUnit = unit
         hud.fuelReadingUnavailableText = g_i18n:getText("ads_hud_fuel_unavailable")
     end
 
@@ -3210,7 +3234,8 @@ local function getFuelReadingRows(hud, readings)
         local number = readings ~= nil and readings[row.field] or nil
         if row.value == nil or number ~= row.number then
             row.number = number
-            row.value = number ~= nil and g_i18n:formatNumber(number, 1) or hud.fuelReadingUnavailableText
+            row.value = number ~= nil and g_i18n:formatNumber(number * row.factor, 1)
+                or hud.fuelReadingUnavailableText
         end
     end
     return rows

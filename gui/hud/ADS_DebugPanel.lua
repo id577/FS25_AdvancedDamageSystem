@@ -3073,7 +3073,10 @@ local function buildHydraulicsDebugView(vehicle)
         data(text("flow"), string.format(text("fmt_flow"), pump.maxFlow), sources.maxFlow))
     dataRow(data(text("relief_setting"), string.format(text("fmt_bar"), pump.relief), sources.relief),
         data(text("rated_rpm"), string.format(text("fmt_rpm"), pump.ratedRpm), sources.ratedRpm))
-    local steeringData = pump.powerSteering == false
+    local steering = state.steering or {}
+    local steeringData = steering.isDriveSteering
+        and data(text("steering"), "--")
+        or pump.powerSteering == false
         and data(text("steering"), text("steering_none"), sources.powerSteering)
         or data(text("steering"), yesNo(pump.separateSteeringPump == true, "steering_separate", "steering_main"),
             sources.separateSteeringPump)
@@ -3111,7 +3114,7 @@ local function buildHydraulicsDebugView(vehicle)
     metrics(text("oil_state"), string.format(text("oil_state_format"), (state.oilLevel or 1) * 100,
             (state.oilQuality or 1) * 100, (state.filterClogging or 0) * 100),
         text("fill"), fill)
-    metrics(text("power"), string.format(text("power_format"), state.inputPowerKw, state.heatPowerKw),
+    metrics(text("heat"), string.format(text("heat_format"), (state.totalHeat or 0) * 100),
         text("relief"), state.isReliefOpen
             and string.format(text("relief_open"), state.reliefSeconds, state.reliefFlow) or text("relief_closed"))
     -- Weight the machine's own hitches carry now, against their lifting capacity.
@@ -3152,7 +3155,6 @@ local function buildHydraulicsDebugView(vehicle)
     end
     -- Steering: flow at fast steering and the pressure the wheels need now; then the
     -- steered axle load behind that pressure and how fast the wheels may follow.
-    local steering = state.steering or {}
     local fullRate = math.max(ADS_Config.HYDRAULICS.SIMULATION.STEERING.FULL_RATE, 0.001)
     local steerSpeed = text("steer_free")
     if steering.mode == "limited" or steering.mode == "stalled" or steering.mode == "manual"
@@ -3160,13 +3162,15 @@ local function buildHydraulicsDebugView(vehicle)
         steerSpeed = string.format(text("steer_" .. steering.mode), (steering.maxRate or 0) / fullRate * 100)
     end
     -- Without power steering the driver's effort replaces flow and pressure.
-    local steerValue = steering.isMechanical
+    local steerValue = steering.isDriveSteering and "--" or steering.isMechanical
         and string.format(text("steer_none_format"), (steering.effort or 0) * 100)
         or string.format(text("steer_format"), steering.fullFlow or 0, steering.pressure or 0, steering.relief or 0)
     metrics(text("steer"), steerValue, text("steer_speed"), steerSpeed)
     -- Developer view: which axle steers (wheel data) next to its load.
-    metrics(text("steer_axle"), loadText({loadKg = steering.axleKg or 0, capacityKg = steering.ratedKg or 0})
-        .. " | " .. tostring(steering.axlePosition or "front"))
+    if not steering.isDriveSteering then
+        metrics(text("steer_axle"), loadText({loadKg = steering.axleKg or 0, capacityKg = steering.ratedKg or 0})
+            .. " | " .. tostring(steering.axlePosition or "front"))
+    end
 
     -- Pump output and demand share one l/min scale (0..max(nominal flow, demand)): the demand bar's tick shows
     -- the flow available right now, the output bar's tick the nominal flow.

@@ -872,7 +872,7 @@
                         <Text profile="adsOwnSettingsReason" name="settingReason3" position="4px 15px" visible="false"/>
                         <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
-                    <!-- Four settings (with guest service): one more row on top. -->
+                    <!-- Four settings: one more row on top. -->
                     <ListItem profile="adsOwnSettingsItemWide" name="settingsBlockWideTemplate">
                         <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 158px"/>
                         <Bitmap profile="adsOwnSettingsDivider" position="4px 152px"/>
@@ -888,6 +888,26 @@
                         <Text profile="adsOwnSettingsLabel" name="settingLabel4" position="4px 4px"/>
                         <Text profile="adsOwnSettingsReason" name="settingReason4" position="4px 15px" visible="false"/>
                         <MultiTextOption profile="adsOwnSettingsOption" name="settingOption4" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
+                    </ListItem>
+                    <!-- Five settings (with used parts and guest service): one more row on top. -->
+                    <ListItem profile="adsOwnSettingsItemExtraWide" name="settingsBlockExtraWideTemplate">
+                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 195px"/>
+                        <Bitmap profile="adsOwnSettingsDivider" position="4px 189px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 152px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="4px 163px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="416px 151px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 115px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="4px 126px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="416px 114px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="4px 78px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason3" position="4px 89px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="416px 77px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel4" position="4px 41px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason4" position="4px 52px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption4" position="416px 40px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel5" position="4px 4px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason5" position="4px 15px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption5" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
                     <!-- Two settings (overtime hidden): the same rows without the empty third one. -->
                     <ListItem profile="adsOwnSettingsItemCompact" name="settingsBlockCompactTemplate">
@@ -954,7 +974,8 @@
                     <MultiTextOption profile="adsWsExecutorOption" id="executorOption" onClick="onClickExecutor" texts="Me|Staff"/>
                 </GuiElement>
                 <Bitmap profile="adsWsOrderEmptyIcon" id="orderEmptyIcon" visible="false"/>
-                <Text profile="adsWsOrderEmptyText" id="orderEmptyText" text="Nothing added yet" visible="false"/>
+                <Text profile="adsWsOrderEmptyText" id="orderEmptyText" text="$l10n_ads_ws_order_empty" visible="false"/>
+                <Text profile="adsWsOrderEmptySelfServiceText" id="orderEmptySelfServiceText" text="$l10n_ads_ws_order_empty_self_service" visible="false"/>
                 <SmoothList profile="adsWsOrderList" id="orderList">
                     <ListItem profile="adsWsOrderListItem" name="orderRowTemplate">
                         <RoundCorner profile="adsWsOrderRowSurface"/>
@@ -974,7 +995,7 @@
                         </Button>
                     </ListItem>
                 </SmoothList>
-                <GuiElement profile="adsWsOrderFooter">
+                <GuiElement profile="adsWsOrderFooter" id="orderFooter">
                     <RoundCorner profile="adsWsFooterSurface"/>
                     <Bitmap profile="adsWsFooterDivider"/>
                     <GuiElement profile="adsWsOrderSummary">
@@ -1355,6 +1376,7 @@
         <Profile name="adsWsApplyQualitySurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.66 0.82 0.16 1"/><colorHighlighted value="0.66 0.82 0.16 1"/><colorPressed value="0.30 0.38 0.07 1"/><colorDisabled value="0.12 0.12 0.11 1"/><cornerSize value="0.14"/></Profile>
         <Profile name="adsWsOrderEmptyIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="148px 344px"/><size value="64px 64px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.086 0.086 0.094 1"/></Profile>
         <Profile name="adsWsOrderEmptyText" extends="adsWsEmptyText"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 305px"/><size value="320px 64px"/><textColor value="0.086 0.086 0.094 1"/></Profile>
+        <Profile name="adsWsOrderEmptySelfServiceText" extends="adsWsOrderEmptyText"><position value="24px 247px"/><size value="312px 86px"/><textSize value="12px"/><textMaxNumLines value="5"/><textVerticalAlignment value="top"/></Profile>
         <Profile name="adsWsExecutorControls" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 198px"/><size value="340px 44px"/><imageColor value="0 0 0 0"/></Profile>
         <!-- Match the success status block's muted surface, border and accent. -->
         <Profile name="adsWsExecutorBorder" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="340px 44px"/><color value="0.2169 0.3267 0.0441 1"/><cornerSize value="0.30"/></Profile>
@@ -1413,6 +1435,7 @@
         <Profile name="adsOwnSettingsItem" extends="adsWsServiceListItem"><height value="147px"/></Profile>
         <Profile name="adsOwnSettingsItemCompact" extends="adsOwnSettingsItem"><height value="110px"/></Profile>
         <Profile name="adsOwnSettingsItemWide" extends="adsOwnSettingsItem"><height value="184px"/></Profile>
+        <Profile name="adsOwnSettingsItemExtraWide" extends="adsOwnSettingsItem"><height value="221px"/></Profile>
         <Profile name="adsOwnSettingsTitle" extends="adsWsServiceSectionTitle"/>
         <Profile name="adsOwnSettingsDivider" extends="adsWsServiceSectionDivider"/>
         <Profile name="adsOwnSettingsLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>

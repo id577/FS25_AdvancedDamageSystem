@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="GEM."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Eenheid voor brandstofverbruik"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Stelt de eenheid voor het actuele en gemiddelde brandstofverbruik in de HUD in."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
         <text name="ads_hud_hydraulic_flow_short" text="DEBIET"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="filter x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendement / slijtage"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Vermogen / warmte"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Hydraulische warmte"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Overstroom / omloop"/>
+        <text name="ads_debug_hy_lowering" text="Zakken"/>
+        <text name="ads_debug_hy_balance_format" text="Hydraulische warmte %.3f = Pomp %.3f + Overstroom / omloop %.3f + Zakken %.3f + Motor %.3f | Koelsysteem %.3f"/>
         <text name="ads_debug_hy_relief" text="Overdrukventiel"/>
         <text name="ads_debug_hy_relief_open" text="OPEN %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="dicht"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Onderdelen en materiaal"/>
         <text name="ads_own_setting_parts_storage" text="Uit het magazijn"/>
         <text name="ads_own_setting_parts_buy" text="Nieuw kopen"/>
+        <text name="ads_own_setting_parts_storage_first" text="Eerst uit magazijn"/>
+        <text name="ads_own_setting_used_parts" text="Gebruikte onderdelen plaatsen"/>
+        <text name="ads_own_setting_used_none" text="Nee"/>
+        <text name="ads_own_setting_used_any" text="Ja (alle)"/>
+        <text name="ads_own_setting_used_above_50" text="Boven 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Boven 80%"/>
         <text name="ads_own_setting_removed_parts" text="Verwijderde onderdelen"/>
         <text name="ads_own_setting_parts_keep" text="Bewaren"/>
         <text name="ads_own_setting_parts_sell" text="Direct verkopen"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Twee oliesoorten in één machine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s heeft een aparte werkhydrauliek met eigen tank. De transmissie loopt op UTTO-olie, de hydrauliek op hydraulische olie (HVLP 46). Controleer en onderhoud ze apart: elke olie heeft een eigen peil, kwaliteit en filter. Giet HVLP alleen in de hydrauliek en UTTO alleen in de transmissie.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydraulische olie oververhit"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="De olie van de werkhydrauliek wordt te heet. Gebruikelijke oorzaken: lang werken tegen het overdrukventiel (vastgehouden hendel, cilinder op de aanslag, overbelaste hefinrichting), laag oliepeil, vuile radiateur of hitte.&#10;&#10;Zet de hendels in neutraal, houd cilinders niet op de aanslag en laat de olie afkoelen: hete olie wordt dun, verliest zijn bescherming en versnelt slijtage van pomp en afdichtingen."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="De olie van de werkhydrauliek wordt te heet. Gebruikelijke oorzaken: lang werken tegen het overdrukventiel (vastgehouden hendel, cilinder op de aanslag, overbelaste hefinrichting), laag oliepeil, vuile radiateur of hitte.&#10;&#10;Zet de hendels in neutraal, houd cilinders niet op de aanslag en laat de olie afkoelen: hete olie wordt dun, verliest zijn bescherming en versnelt slijtage van pomp en afdichtingen.&#10;&#10;Controleer het oliepeil en de staat van de olie. Laat de pomp en kleppen nakijken als de olie bij een schone radiateur en passende belasting opnieuw oververhit raakt."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Koude hydraulische olie"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Je werkt met de hydrauliek op koude olie. De aparte hydrauliektank warmt zelfstandig en trager op dan de motor: koude olie is dik, de hydrauliek reageert traag en de pomp lijdt onder cavitatie.&#10;&#10;Laat de hydrauliek opwarmen op gematigd toerental, beweeg de werktuigen de eerste minuten rustig en vermijd zwaar heffen tot de olie ongeveer 30 °C bereikt. Een betere oliesoort blijft bij vorst langer vloeibaar."/>
         <text name="ads_tutorial_heavy_lift_message" text="Het lijkt erop dat dit werktuig te zwaar is voor je %s. De hydrauliek werkt op haar limiet, wat nadelig is voor de levensduur.&#10;&#10;Blijf binnen het hefvermogen: hoe dichter de werkdruk bij het overdrukventiel komt, hoe sneller pomp, ventielen en cilinders slijten."/>
@@ -2981,5 +2997,7 @@
         <text name="ads_minigame_feedback_repair_slip" text="Gereedschap geglipt!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Overbelasting — reset (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Punt inspecteren"/>
+        <text name="ads_ws_order_empty" text="Nog niets toegevoegd"/>
+        <text name="ads_ws_order_empty_self_service" text="Werkorders zijn niet beschikbaar bij zelfservice. Voer alle werkzaamheden rechtstreeks op het voertuig uit met de slagmoersleutel en andere gereedschappen."/>
     </texts>
 </l10n>

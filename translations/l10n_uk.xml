@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="СЕР."/>
         <text name="ads_hud_fuel_hectare_short" text="НА ГА"/>
         <text name="ads_hud_fuel_unit_hour" text="л/ч"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="км/100 л"/>
+        <text name="ads_hudFuelUnit_label" text="Одиниця витрати пального"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Задає одиницю миттєвої та середньої витрати пального на HUD."/>
         <text name="ads_hud_fuel_unit_hectare" text="л/га"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="ТЕМП"/>
         <text name="ads_hud_hydraulic_flow_short" text="ПОДАЧ"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="фільтр x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="ККД / знос"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Потужність / тепло"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f кВт"/>
+        <text name="ads_debug_hy_heat" text="Нагрів гідравліки"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Скидання потоку"/>
+        <text name="ads_debug_hy_lowering" text="Опускання"/>
+        <text name="ads_debug_hy_balance_format" text="Нагрів гідравліки %.3f = Насос %.3f + Скидання потоку %.3f + Опускання %.3f + Двигун %.3f | Система охолодження %.3f"/>
         <text name="ads_debug_hy_relief" text="Запобіжний клапан"/>
         <text name="ads_debug_hy_relief_open" text="ВІДКРИТО %.1f с | %.0f л/хв"/>
         <text name="ads_debug_hy_relief_closed" text="закрито"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Запчастини й матеріали"/>
         <text name="ads_own_setting_parts_storage" text="Зі складу"/>
         <text name="ads_own_setting_parts_buy" text="Купувати нові"/>
+        <text name="ads_own_setting_parts_storage_first" text="Спочатку зі складу"/>
+        <text name="ads_own_setting_used_parts" text="Встановлювати б/в"/>
+        <text name="ads_own_setting_used_none" text="Ні"/>
+        <text name="ads_own_setting_used_any" text="Так (будь-які)"/>
+        <text name="ads_own_setting_used_above_50" text="Більше 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Більше 80%"/>
         <text name="ads_own_setting_removed_parts" text="Зняті запчастини"/>
         <text name="ads_own_setting_parts_keep" text="Зберігати"/>
         <text name="ads_own_setting_parts_sell" text="Одразу продавати"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Дві оливи в одній машині"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="У %s окрема робоча гідравліка з власним баком. Трансмісія працює на оливі UTTO, гідравліка — на гідравлічній оливі (HVLP 46). Перевіряйте й обслуговуйте їх окремо: кожна олива має свій рівень, якість і фільтр. HVLP заливається тільки в гідравліку, UTTO — тільки в трансмісію.&#10;&#10;Вікно передзмінного огляду: утримуйте клавішу R, дивлячись на техніку."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Перегрів гідравлічної оливи"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Олива робочої гідравліки перегрівається. Звичайні причини: тривала робота на запобіжному клапані (утримуваний важіль, циліндр в упорі, перевантажений підйом), низький рівень оливи, забруднений радіатор або спека.&#10;&#10;Поверніть важелі в нейтраль, не тримайте циліндри в упорі й дайте оливі охолонути: гаряча олива розріджується, втрачає захисні властивості й прискорює знос насоса та ущільнень."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Олива робочої гідравліки перегрівається. Звичайні причини: тривала робота на запобіжному клапані (утримуваний важіль, циліндр в упорі, перевантажений підйом), низький рівень оливи, забруднений радіатор або спека.&#10;&#10;Поверніть важелі в нейтраль, не тримайте циліндри в упорі й дайте оливі охолонути: гаряча олива розріджується, втрачає захисні властивості й прискорює знос насоса та ущільнень.&#10;&#10;Перевірте рівень і стан оливи. Якщо радіатор чистий, вантаж допустимий, а перегрів повторюється, віддайте насос і клапани на діагностику."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Холодна гідравлічна олива"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Ви працюєте гідравлікою на холодній оливі. Окремий гідробак прогрівається сам по собі й повільніше за двигун: холодна олива густа, гідравліка відгукується повільно, а насос страждає від кавітації.&#10;&#10;Дайте гідравліці прогрітися на помірних обертах, перші хвилини працюйте знаряддями плавно й уникайте важких підйомів, доки олива не прогріється приблизно до 30 °C. Олива кращого класу довше зберігає плинність у мороз."/>
         <text name="ads_tutorial_heavy_lift_message" text="Схоже, це знаряддя занадто важке для вашого %s. Гідравліка працює на межі можливостей, що негативно вплине на її ресурс.&#10;&#10;Тримайте вантаж у межах вантажопідйомності: що ближче робочий тиск до тиску запобіжного клапана, то швидше зношуються насос, розподільник і циліндри."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Зрив регулювання!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Перевантаження — скидання (%.1f с)"/>
         <text name="ads_minigame_action_scan" text="Оглянути точку"/>
+        <text name="ads_ws_order_empty" text="Поки нічого не додано"/>
+        <text name="ads_ws_order_empty_self_service" text="Наряд-замовлення недоступне в режимі самообслуговування. Виконуйте всі роботи безпосередньо на техніці гайковертом та іншими інструментами."/>
     </texts>
 </l10n>
 

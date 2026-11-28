@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="ORT."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Yakıt tüketimi birimi"/>
+        <text name="ads_hudFuelUnit_tooltip" text="HUD’daki anlık ve ortalama yakıt tüketiminin birimini ayarlar."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="SICAK"/>
         <text name="ads_hud_hydraulic_flow_short" text="DEBİ"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="filtre x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Verim / aşınma"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Güç / ısı"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Hidrolik ısı"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Tahliye / baypas"/>
+        <text name="ads_debug_hy_lowering" text="İndirme"/>
+        <text name="ads_debug_hy_balance_format" text="Hidrolik ısı %.3f = Pompa %.3f + Tahliye / baypas %.3f + İndirme %.3f + Motor %.3f | Soğutma Sistemi %.3f"/>
         <text name="ads_debug_hy_relief" text="Emniyet valfi"/>
         <text name="ads_debug_hy_relief_open" text="AÇIK %.1f sn | %.0f l/dk"/>
         <text name="ads_debug_hy_relief_closed" text="kapalı"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Parçalar ve malzemeler"/>
         <text name="ads_own_setting_parts_storage" text="Depodan"/>
         <text name="ads_own_setting_parts_buy" text="Yeni satın al"/>
+        <text name="ads_own_setting_parts_storage_first" text="Önce depodan"/>
+        <text name="ads_own_setting_used_parts" text="İkinci el parça tak"/>
+        <text name="ads_own_setting_used_none" text="Hayır"/>
+        <text name="ads_own_setting_used_any" text="Evet (herhangi)"/>
+        <text name="ads_own_setting_used_above_50" text="%50 üzeri"/>
+        <text name="ads_own_setting_used_above_80" text="%80 üzeri"/>
         <text name="ads_own_setting_removed_parts" text="Sökülen parçalar"/>
         <text name="ads_own_setting_parts_keep" text="Sakla"/>
         <text name="ads_own_setting_parts_sell" text="Hemen sat"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Bir makinede iki yağ"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s, kendi deposuna sahip ayrı bir iş hidroliğine sahip. Şanzıman UTTO yağıyla, hidrolik ise hidrolik yağıyla (HVLP 46) çalışır. Bunları ayrı ayrı kontrol edin ve bakımını yapın: her yağın kendi seviyesi, kalitesi ve filtresi vardır. HVLP&apos;yi yalnızca hidroliğe, UTTO&apos;yu yalnızca şanzımana koyun.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hidrolik yağı aşırı ısınıyor"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="İş hidroliğinin yağı fazla ısınıyor. Olağan nedenler: emniyet valfine karşı uzun süre çalışma (tutulan kol, sonuna dayanmış silindir, aşırı yüklü kaldırma), düşük yağ seviyesi, kirli radyatör ya da sıcak hava.&#10;&#10;Kolları nötre alın, silindirleri sonuna dayalı tutmayın ve yağın soğumasını bekleyin: sıcak yağ incelir, koruma özelliğini kaybeder ve pompa ile contaların aşınmasını hızlandırır."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="İş hidroliğinin yağı fazla ısınıyor. Olağan nedenler: emniyet valfine karşı uzun süre çalışma (tutulan kol, sonuna dayanmış silindir, aşırı yüklü kaldırma), düşük yağ seviyesi, kirli radyatör ya da sıcak hava.&#10;&#10;Kolları nötre alın, silindirleri sonuna dayalı tutmayın ve yağın soğumasını bekleyin: sıcak yağ incelir, koruma özelliğini kaybeder ve pompa ile contaların aşınmasını hızlandırır.&#10;&#10;Yağ seviyesini ve durumunu kontrol edin. Radyatör temiz ve yük uygunken aşırı ısınma tekrarlanırsa pompayı ve valfleri kontrol ettirin."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Soğuk hidrolik yağı"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Hidroliği soğuk yağla kullanıyorsunuz. Ayrı hidrolik depo kendi kendine ve motordan daha yavaş ısınır: soğuk yağ koyudur, hidrolik yavaş tepki verir ve pompa kavitasyondan zarar görür.&#10;&#10;Hidroliğin orta devirde ısınmasına izin verin, ilk dakikalarda ekipmanları yumuşak hareket ettirin ve yağ yaklaşık 30 °C olana kadar ağır kaldırmalardan kaçının. Daha iyi sınıf yağ donda daha uzun süre akışkan kalır."/>
         <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Yükü kaldırma kapasitesi içinde tutun: çalışma basıncı emniyet valfine ne kadar yaklaşırsa pompa, valfler ve silindirler o kadar hızlı aşınır."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Alet kaydı!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Aşırı yük — sıfırlanıyor (%.1f sn)"/>
         <text name="ads_minigame_action_scan" text="Noktayı kontrol et"/>
+        <text name="ads_ws_order_empty" text="Henüz bir şey eklenmedi"/>
+        <text name="ads_ws_order_empty_self_service" text="Self-servis modunda iş emri kullanılamaz. Tüm işlemleri darbeli anahtar ve diğer aletlerle doğrudan araç üzerinde yapın."/>
     </texts>
 </l10n>
 

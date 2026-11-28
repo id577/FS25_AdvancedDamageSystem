@@ -51,16 +51,15 @@
 -- it and the wheels barely move; with the engine off steering is manual.
 -- A machine without power steering (powerSteering = false; old machines by
 -- year without data) takes no steering oil: the driver's effort through the
--- steering box sets the wheel speed from the same axle load, engine or not;
--- a crawler steered by clutches and brakes is not limited at all.
+-- steering box sets the wheel speed from the same axle load, engine or not.
+-- Skid steers and other machines steered through the drive take no steering
+-- flow from the work pump and keep their native steering input.
 -- The input is limited on the server in the physics update (filterSteeringInput).
 --
--- Heat: pump losses are the hydraulic power that does no work (excess flow of
--- an open-centre pump at the working pressure, the spool and line pressure
--- drops, the load-sensing margin), the internal leakage at the working
--- pressure and the mechanical loss of the pump. Valve heat is oil forced
--- through a restriction: relief spill and the throttled load while lowering.
--- ADS_Thermal turns valve heat into temperature faster (THERMAL.HYDRAULIC).
+-- Heat: the snapshot carries fractions of the machine's own cooler budget:
+-- pump duty and internal losses, pressurized oil returned without doing work,
+-- and gravity-driven lowering. Pressure and load are cubed; a closed check
+-- valve or a destroked pump is not a full-flow relief spill.
 --
 -- Circuit: work hydraulics share the transmission oil (UTTO) or have their own
 -- tank (sharedTransmissionCircuit = false). Without data, ordinary tractors and
@@ -112,11 +111,6 @@ end
 
 local function config()
     return ADS_Config.HYDRAULICS.SIMULATION
-end
-
--- bar x l/min / 600 = kW
-local function kilowatts(pressureBar, flowLpm)
-    return pressureBar * flowLpm / 600
 end
 
 local function getOwnMassKg(object)
@@ -293,6 +287,37 @@ function M.getBoomCoupling(vehicle)
     return found
 end
 
+local function hasDriveSteering(vehicle)
+    if vehicle.adsHasDriveSteering ~= nil then return vehicle.adsHasDriveSteering end
+    local articulation = vehicle.spec_articulatedAxis
+    if articulation ~= nil and articulation.componentJoint ~= nil then return false end
+    -- The base-game skid steers can expose game steering angles even though
+    -- their real steering is through the drive.
+    if M.getBoomCoupling(vehicle) == "skidSteer" then
+        vehicle.adsHasDriveSteering = true
+        return true
+    end
+
+    local wheels = vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}
+    local hasWheelAngles = #wheels > 0
+    for _, wheel in ipairs(wheels) do
+        local physics = wheel.physics or wheel
+        local minAngle, maxAngle = tonumber(physics.rotMin), tonumber(physics.rotMax)
+        if math.abs(minAngle or 0) > 0.01 or math.abs(maxAngle or 0) > 0.01 then
+            vehicle.adsHasDriveSteering = false
+            return false
+        end
+        hasWheelAngles = hasWheelAngles and minAngle ~= nil and maxAngle ~= nil
+    end
+    if hasWheelAngles then
+        vehicle.adsHasDriveSteering = true
+        return true
+    end
+    -- With incomplete wheel data, only known crawler hardware identifies
+    -- drive steering. Recheck once the wheel data becomes available.
+    return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasCrawlerTracks") == true
+end
+
 -- Estimated pump flow: tractors from FLOW_BASE_LPM + FLOW_PER_HP_LPM; a wheel
 -- loader's pump is sized for its boom, WHEEL_LOADER_FLOW_PER_HP_LPM per hp.
 local function estimatePumpFlow(vehicle, horsepower)
@@ -310,7 +335,6 @@ function M.resolvePump(vehicle)
     local horsepower = motor ~= nil and number(motor.peakMotorPower, 0, 0) * 1.36 or 0
     local massKg = getOwnMassKg(vehicle)
     local pump, sources = {}, {}
-    pump.enginePowerKw = horsepower / 1.36
     local capacity = C.LIFT_CAPACITY_PER_MASS
 
     pump.type, sources.type = resolve(vehicle, "pumpType",
@@ -336,20 +360,6 @@ function M.resolvePump(vehicle)
             C.STEERING.FLOW_MIN_LPM, C.STEERING.FLOW_MAX_LPM))
     pump.sources = sources
     return pump
-end
-
--- Rated hydraulic power of the machine's pump in kW (nominal flow x rated
--- relief pressure, console overrides ignored): what its oil cooler is sized for.
-function M.getNominalPumpPowerKw(vehicle)
-    local C = config()
-    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
-    local horsepower = motor ~= nil and number(motor.peakMotorPower, 0, 0) * 1.36 or 0
-    local pumpType = M.getDataValue(vehicle, "pumpType", true)
-        or (horsepower >= C.LOAD_SENSING_MIN_HP and M.PUMP_TYPES.LOAD_SENSING or M.PUMP_TYPES.GEAR)
-    local flow = M.getDataValue(vehicle, "pumpFlowLpm", true) or estimatePumpFlow(vehicle, horsepower)
-    local relief = M.getDataValue(vehicle, "reliefPressureBar", true)
-        or C.RELIEF_PRESSURE_BAR[pumpType] or C.RELIEF_PRESSURE_BAR.gear
-    return number(flow, 0, 0) * number(relief, 0, 0) / 600
 end
 
 -- ==========================================================
@@ -585,7 +595,8 @@ local function getJointDirection(cache, jointDesc)
     local lower, upper = tonumber(jointDesc.lowerAlpha), tonumber(jointDesc.upperAlpha)
     if alpha ~= nil and previous ~= nil and lower ~= nil and upper ~= nil and lower ~= upper
         and math.abs(alpha - previous) > JOINT_ALPHA_EPSILON then
-        return (alpha - previous) * (lower - upper) > 0 and M.DIRECTIONS.DOWN or M.DIRECTIONS.UP, true
+        return (alpha - previous) * (lower - upper) > 0 and M.DIRECTIONS.DOWN or M.DIRECTIONS.UP, true,
+            math.abs((alpha - previous) / (lower - upper))
     end
     return jointDesc.moveDown == true and M.DIRECTIONS.DOWN or M.DIRECTIONS.UP, false
 end
@@ -617,12 +628,18 @@ local function getToolDirection(cache, object, reference)
     return largest > 0 and M.DIRECTIONS.UP or M.DIRECTIONS.DOWN
 end
 
+local function pushingLimit(move, position, speed, minimum, maximum)
+    if position == nil or speed == nil then return false end
+    local travel = move * speed
+    return (travel > 0 and position == maximum) or (travel < 0 and position == minimum)
+end
+
 -- Commanded tools that really moved since the last update (rotation, translation
 -- or animation): each draws oil in proportion to its lever. Tools that move
 -- without a command (drift, dependent parts) draw nothing. Returns the summed
--- lever share of the moving tools and whether any commanded tool is held.
+-- lever share of the moving tools and whether a lever pushes into a travel limit.
 local function getToolMotion(cache, object)
-    local share, held = 0, false
+    local share, atEndStop = 0, false
     cache.toolPose = cache.toolPose or {}
     cache.nextToolPose = cache.nextToolPose or {}
     for _, tool in ipairs(object.spec_cylindered ~= nil and object.spec_cylindered.movingTools or {}) do
@@ -633,17 +650,22 @@ local function getToolMotion(cache, object)
         cache.nextToolPose[tool] = pose
         local lever = math.min(math.abs(number(tool.move, 0)), 1)
         if lever > 0.05 then
-            held = true
             local moved = false
             for index = 1, #pose do
                 if previous ~= nil and math.abs(pose[index] - previous[index]) > config().TOOL_MOTION_EPSILON then
                     moved = true
                 end
             end
-            if moved then share = share + lever end
+            if moved then
+                share = share + lever
+            elseif previous ~= nil then
+                -- Only a lever pushing into a native limit loads the stop.
+                atEndStop = atEndStop or pushingLimit(tool.move, rot[tool.rotationAxis], tool.rotSpeed, tool.rotMin, tool.rotMax)
+                    or pushingLimit(tool.move, trans[tool.translationAxis], tool.transSpeed, tool.transMin, tool.transMax)
+            end
         end
     end
-    return share, held
+    return share, atEndStop
 end
 
 -- Signs of the commanded tool movements of an arm, or nil when nothing is commanded.
@@ -745,7 +767,7 @@ end
 local function addLiftConsumer(context, row, parent, jointDesc, isControlled, object)
     local C, pump, vehicle = config(), context.pump, context.vehicle
     if jointDesc == nil then return end
-    local direction, moved = getJointDirection(context.cache, jointDesc)
+    local direction, moved, strokeShare = getJointDirection(context.cache, jointDesc)
     local consumer = newConsumer(row.name, M.FUNCTIONS.LIFT, direction)
     local capacityKg, capacitySource
     if parent == vehicle then
@@ -765,6 +787,9 @@ local function addLiftConsumer(context, row, parent, jointDesc, isControlled, ob
     -- The carrier's lifting cylinders: volume from its capacity, time from the joint.
     local moveSeconds = jointDesc.moveTime ~= nil and number(jointDesc.moveTime, 0, 0) / 1000 or nil
     consumer.demand = strokeFlow(capacityKg / 1000 * C.HITCH_CYLINDER_LITERS_PER_TONNE, moveSeconds)
+    if strokeShare ~= nil and moveSeconds ~= nil and context.dt ~= nil and context.dt > 0 then
+        consumer.loweringSpeed = number(strokeShare * moveSeconds * 1000 / context.dt, 0, 0, 1)
+    end
     applyLoweringFlow(consumer, C.LOWERING_FLOW_SHARE.LIFT)
     consumer.flowSource = "estimate"
     -- A joint flagged as moving that neither moves nor stalls (end of travel,
@@ -808,7 +833,7 @@ local function addCylinderConsumer(context, row, object, parent)
     if direction == M.DIRECTIONS.NEUTRAL and isSameCommand((cache.stalledCommands or {})[object], command) then
         direction = M.DIRECTIONS.UP
     end
-    local leverShare = getToolMotion(cache, object)
+    local leverShare, atEndStop = getToolMotion(cache, object)
     local consumer = newConsumer(row.name, M.FUNCTIONS.CYLINDERS, direction)
     consumer.object, consumer.command = object, command
     -- The own boom and an arm mounted on the machine (front loader) load the steered axle.
@@ -847,6 +872,8 @@ local function addCylinderConsumer(context, row, object, parent)
         consumer.demand = consumer.demand * math.min(math.max(leverShare, 1) * C.TOOL_FLOW_SHARE, 1)
     end
     applyLoadPressure(consumer, pump, loadKg, capacityKg)
+    consumer.loweringSpeed = math.min(leverShare, 1)
+    consumer.heatEndStop = atEndStop and leverShare == 0
     applyLoweringFlow(consumer, C.LOWERING_FLOW_SHARE.CYLINDERS)
     consumer.isActive = leverShare > 0 or stalled
     local commandKey = {}
@@ -1031,6 +1058,7 @@ local function addAnimationConsumer(context, row, object, name, kind)
             or consumer.loadPressure
         consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
             strokeFlow(massTonnes * A.LITERS_PER_TONNE, seconds))
+        consumer.loweringSpeed = math.min(math.abs(speed), 1)
         -- A single-acting tipping cylinder lowers under the body's weight.
         applyLoweringFlow(consumer, C.LOWERING_FLOW_SHARE.LIFT)
     else
@@ -1162,6 +1190,10 @@ end
 
 local function addSteeringConsumer(context)
     local C, pump, vehicle = config().STEERING, context.pump, context.vehicle
+    if hasDriveSteering(vehicle) then
+        context.steering = {fullFlow = 0, rate = 0, isDriveSteering = true}
+        return
+    end
     local rate = number(context.steeringRate, 0, 0, C.FULL_RATE)
     local speed = vehicle.getLastSpeed ~= nil and number(vehicle:getLastSpeed(), 0, 0) or 0
     local pressure, axleKg, ratedKg, axlePosition = M.getSteeringPressure(vehicle, context.consumers, speed)
@@ -1209,6 +1241,7 @@ end
 -- Steering speed limit (axis units / s) after the circuit solution, nil = free.
 local function getSteeringLimit(steering, isRunning)
     local C = config().STEERING
+    if steering ~= nil and steering.isDriveSteering then return nil, "free" end
     if steering ~= nil and steering.isMechanical then
         -- The steering box: the driver's effort, not the engine, sets the pace.
         if steering.steersWheels ~= true then return nil, "free" end
@@ -1333,7 +1366,8 @@ end
 -- operating = {rpm, oilTemperature, viscosityMultiplier, pumpWear (display), pumpLeakage,
 -- deliveryLoss, valveLeakage, oil level/quality, oil overfill (0..1), filter clogging}
 function M.solve(pump, consumers, operating)
-    local C = config()
+    local C, heat = config(), ADS_Config.THERMAL.HYDRAULIC
+    local ratedFlow = math.max(number(pump.maxFlow, 0, 0), 0.001)
     local viscosityRatio = M.getViscosityRatio(operating.oilTemperature, operating.viscosityMultiplier)
     local rpmRatio = number(number(operating.rpm, 0, 0) / number(pump.ratedRpm, 1, 1), 0, 0, C.MAX_RPM_RATIO)
     local relief = number(pump.relief, 200, 1)
@@ -1345,9 +1379,9 @@ function M.solve(pump, consumers, operating)
         boomCylinderLeakage = number(operating.boomCylinderLeakage, 0, 0, 1),
         hoseLeakage = number(operating.hoseLeakage, 0, 0, 1),
         valveOpeningLoss = number(operating.valveOpeningLoss, 0, 0, 1),
-        spoolLeakHeatKw = 0, hoseLostKw = 0,
+        internalLeakFlow = 0, loweringHeat = 0,
         relief = relief, consumers = consumers, demandFlow = 0, deliveredFlow = 0,
-        reliefFlow = 0, isReliefOpen = false, usefulPowerKw = 0, throttleHeatKw = 0, reliefHeatKw = 0}
+        reliefFlow = 0, isReliefOpen = false}
 
     -- Spool leakage of each function grows with its pressure; lowering runs on
     -- the load's own weight and the steering is fed ahead of the block.
@@ -1444,22 +1478,27 @@ function M.solve(pump, consumers, operating)
             local leaked = consumer.delivered * consumer.valveLoss
             consumer.delivered = consumer.delivered - leaked
             local internal = consumer.internalLossShare or 1
-            state.spoolLeakHeatKw = state.spoolLeakHeatKw + kilowatts(consumer.required, leaked * internal)
-            state.hoseLostKw = state.hoseLostKw + kilowatts(consumer.required, leaked * (1 - internal))
-        end
-        local usefulPressure = (consumer.direction == M.DIRECTIONS.DOWN or consumer.isSpilling) and 0
-            or consumer.required
-        if consumer.isSpilling then
-            state.reliefHeatKw = state.reliefHeatKw + kilowatts(consumer.required, consumer.delivered)
-        end
-        state.usefulPowerKw = state.usefulPowerKw + kilowatts(usefulPressure, consumer.delivered)
-        if consumer.direction == M.DIRECTIONS.DOWN then
-            state.throttleHeatKw = state.throttleHeatKw
-                + kilowatts(consumer.loadPressure, consumer.returnFlow or consumer.delivered)
+            consumer.internalLeakFlow = leaked * internal
+            state.internalLeakFlow = state.internalLeakFlow + consumer.internalLeakFlow
+        else
+            consumer.internalLeakFlow = 0
         end
     end
-    -- Only a dry tank stops the creep; a failed pump keeps it as before.
     state.flowRatios = computeFlowRatios(consumers, remaining, number(state.dryness, 0, 0, 1) < 1)
+    -- Return oil comes from the loaded cylinder, not the pump supply. Joint
+    -- travel and animation speed already include any imposed slowdown; booms
+    -- use lever travel and the function's available speed instead.
+    for _, consumer in ipairs(working) do
+        if consumer.direction == M.DIRECTIONS.DOWN and not consumer.isStalled then
+            local load = number(consumer.loadPressure / state.nominalRelief, 0, 0, 1)
+            local speed = number(consumer.loweringSpeed, 1, 0, 1)
+            if consumer.functionId == M.FUNCTIONS.CYLINDERS or consumer.loweringSpeed == nil then
+                speed = speed * (state.flowRatios[consumer.functionId] or 1)
+            end
+            state.loweringHeat = math.min(state.loweringHeat + heat.LOWERING_HEAT * load ^ 3 * speed,
+                heat.LOWERING_HEAT)
+        end
+    end
     -- Overload warning: a function in use holds against the relief valve.
     state.isOverloaded, state.isProtected = false, false
     for _, consumer in ipairs(working) do
@@ -1504,33 +1543,57 @@ function M.solve(pump, consumers, operating)
         if state.isReliefOpen then
             pressure = relief
             state.reliefFlow = math.max(available - state.deliveredFlow, 0)
-            state.reliefHeatKw = state.reliefHeatKw + kilowatts(relief, state.reliefFlow)
         end
     end
     state.pumpFlow, state.pressure = pumpFlow, pressure
-    state.hydraulicPowerKw = kilowatts(pressure, pumpFlow)
-    -- Leakage follows the displaced flow at the working pressure: all of it for a
-    -- gear pump, the delivery for a load-sensing pump, which still displaces a
-    -- minimum share at cut-off to hold the pressure.
-    local leakage = 1 - M.getVolumetricEfficiency(pressure / relief, viscosityRatio, state.pumpLeakage,
-        state.leakageFactor)
-    local displaced = math.max(pumpFlow, number(pump.maxFlow, 0, 0) * rpmRatio * C.VOLUMETRIC.MIN_DISPLACEMENT_SHARE)
-    state.leakageHeatKw = kilowatts(pressure, displaced * leakage)
-    state.displacedFlow = displaced
-    -- Air drawn in with a low level foams the oil; compressing it turns pump work into heat.
-    state.leakageHeatKw = state.leakageHeatKw + state.hydraulicPowerKw * C.OIL.AERATION.HEAT_FACTOR * state.aeration
-    local shaftPowerKw = state.hydraulicPowerKw + state.leakageHeatKw
-    state.inputPowerKw = shaftPowerKw / C.MECHANICAL_EFFICIENCY
-    state.mechanicalHeatKw = state.inputPowerKw - shaftPowerKw
-    -- Spool leakage is already part of the unused hydraulic power; here it is
-    -- only attributed to the valves.
-    state.valveHeatKw = state.reliefHeatKw + state.throttleHeatKw + state.spoolLeakHeatKw
-    -- Oil sprayed out of a broken hose takes its energy with it; oil held back
-    -- by a partly open spool never reaches the working pressure.
-    state.heatPowerKw = math.max(state.hydraulicPowerKw - state.usefulPowerKw - state.hoseLostKw, 0)
-        + state.throttleHeatKw
-        + state.leakageHeatKw + state.mechanicalHeatKw
-    state.pumpLossHeatKw = math.max(state.heatPowerKw - state.valveHeatKw, 0)
+    -- Preserve the displacement used by cavitation/wear. Heat uses rated flow,
+    -- not delivered flow: a small leak cannot cost the entire cooling budget.
+    state.displacedFlow = math.max(pumpFlow, number(pump.maxFlow, 0, 0) * rpmRatio * C.VOLUMETRIC.MIN_DISPLACEMENT_SHARE)
+    if rpmRatio <= 0 then
+        state.pumpHeat, state.spillHeat, state.loweringHeat, state.totalHeat = 0, 0, 0, 0
+        return state
+    end
+    local manifold, endStop = highestRequired, false
+    for _, consumer in ipairs(consumers) do
+        -- Heat-only observation: a commanded native end stop need not be an
+        -- active stroke. Do not change the flow ratios, protection or wear.
+        if consumer.heatEndStop and not consumer.isBlocked and not consumer.isDisabled then
+            manifold, endStop = relief, true
+        end
+    end
+    local pressureShare = number(math.max(manifold, pressure) / relief, 0, 0, 1)
+    local displacement = number(state.displacedFlow / ratedFlow, 0, 0, 1)
+    local duty = manifold > 0 and pressureShare * displacement or 0
+    -- Healthy volumetric losses are in PUMP_FULL already. Charge excess
+    -- leakage against displaced (pre-leak) flow, not surviving delivery.
+    local leakage = M.getVolumetricEfficiency(pressureShare, viscosityRatio, 0)
+        - M.getVolumetricEfficiency(pressureShare, viscosityRatio, state.pumpLeakage, state.leakageFactor)
+    local swept = pump.type == M.PUMP_TYPES.GEAR and rpmRatio or math.max(displacement,
+        math.min(demand / ratedFlow, rpmRatio))
+    local extraLoss = heat.LEAKAGE_HEAT * leakage + C.OIL.AERATION.HEAT_FACTOR * state.aeration
+    state.pumpHeat = heat.PUMP_IDLE + (heat.PUMP_FULL - heat.PUMP_IDLE) * duty
+        + pressureShare * math.min(swept, 1) * extraLoss
+
+    -- Open-centre bypass is at load-manifold pressure; outlet margin/line loss
+    -- is in pump duty. A lower-pressure branch throttles the difference.
+    -- External hose losses never return to the tank.
+    local bypass = math.max(pumpFlow - state.deliveredFlow, 0) / ratedFlow
+    local spillFactor = (state.isReliefOpen or endStop) and heat.OVERLOAD_SPILL_HEAT or heat.SPILL_HEAT
+    local pressureCube = (manifold / relief) ^ 3
+    local spill = bypass * pressureCube * spillFactor
+    for _, consumer in ipairs(working) do
+        local branchPressure = math.min(consumer.required, relief)
+        local wastedShare = manifold > 0 and (1 - branchPressure / manifold) or 0
+        local lost = consumer.internalLeakFlow / ratedFlow * (branchPressure / relief) ^ 3
+        if consumer.heatEndStop or consumer.isSpilling then
+            spill = spill + heat.OVERLOAD_SPILL_HEAT * consumer.delivered / ratedFlow * pressureCube
+        else
+            spill = spill + spillFactor * consumer.delivered / ratedFlow * wastedShare * pressureCube
+        end
+        spill = spill + heat.SPILL_HEAT * lost
+    end
+    state.spillHeat = math.min(spill, heat.OVERLOAD_SPILL_HEAT)
+    state.totalHeat = state.pumpHeat + state.spillHeat + state.loweringHeat
     return state
 end
 
@@ -1582,7 +1645,7 @@ end
 
 -- Current pump outlet pressure, not the pressure trapped behind individual
 -- valves. Oil temperature already travels through ADS_Thermal's stream.
--- Returns the three readings, followed by their orange-warning flags.
+-- Returns the three readings, their warning flags and the oil temperature state.
 function M.getReadings(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local readings = spec ~= nil and spec.hydraulicReadings or nil
@@ -1591,9 +1654,19 @@ function M.getReadings(vehicle)
     local temperature = separate and spec.hydraulicOilTemperature or spec.transmissionTemperature
     local overheat = ADS_Config.FACTORS.HYDRAULIC_OVERHEAT
     local limits = separate and overheat.SEPARATE or overheat.SHARED
-    local temperatureWarning = temperature ~= nil and temperature > limits.TEMPERATURE_THRESHOLD
+    local temperatureState
+    if temperature ~= nil and temperature > -90 then
+        if temperature >= overheat.INDICATOR_CRITICAL_TEMPERATURE then
+            temperatureState = "CRITICAL"
+        elseif temperature >= limits.TEMPERATURE_THRESHOLD then
+            temperatureState = "WARNING"
+        elseif temperature < ADS_Config.FACTORS.COLD_HYDRAULIC_OIL.TEMPERATURE_THRESHOLD then
+            temperatureState = "COOL"
+        end
+    end
+    local temperatureWarning = temperatureState == "WARNING" or temperatureState == "CRITICAL"
     return temperature, readings.flow / 10, readings.pressure,
-        temperatureWarning, readings.flowWarning == true, readings.pressureWarning == true
+        temperatureWarning, readings.flowWarning == true, readings.pressureWarning == true, temperatureState
 end
 
 -- Flow requested by the functions in use (l/min), in instrument precision.
@@ -1766,6 +1839,7 @@ function M.filterSteeringInput(vehicle, axisSide, dt)
     local seconds = number(dt, 0, 0) / 1000
     if spec == nil or seconds <= 0 then return axisSide end
     local steer = spec.hydraulicSteering
+    if steer ~= nil and steer.isDriveSteering then return axisSide end
     if steer == nil then
         steer = {wanted = 0, time = 0}
         spec.hydraulicSteering = steer
@@ -1961,12 +2035,12 @@ function M.update(vehicle, dt)
         pump = worn
     end
     local isRunning = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
-    local context = {vehicle = vehicle, spec = spec, pump = pump, cache = cache, consumers = {},
+    local context = {vehicle = vehicle, spec = spec, pump = pump, cache = cache, consumers = {}, dt = dt,
         steeringRate = takeSteeringRate(spec), isValveFailed = isValveFailed}
     if isRunning then
         M.collectConsumers(context)
-    elseif pump.powerSteering == false then
-        -- Steering by hand does not depend on the engine.
+    elseif pump.powerSteering == false or hasDriveSteering(vehicle) then
+        -- Resolve steering that does not use the work pump with the engine off.
         addSteeringConsumer(context)
     end
 
@@ -1994,6 +2068,11 @@ function M.update(vehicle, dt)
     state.steering.maxRate, state.steering.mode = getSteeringLimit(context.steering, isRunning)
     spec.hydraulicSteering = spec.hydraulicSteering or {wanted = 0, time = 0}
     spec.hydraulicSteering.maxRate = state.steering.maxRate
+    spec.hydraulicSteering.isDriveSteering = state.steering.isDriveSteering
+    if state.steering.isDriveSteering then
+        spec.hydraulicSteering.axis = nil
+        spec.hydraulicSteering.isCatchingUp = nil
+    end
 
     cache.reliefSeconds = state.isReliefOpen and cache.reliefSeconds + number(dt, 0, 0) / 1000 or 0
     state.reliefSeconds = cache.reliefSeconds

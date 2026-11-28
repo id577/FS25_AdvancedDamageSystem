@@ -131,13 +131,14 @@ local slow = makeVehicle("direct", 0.0, 0, 0.5)
 runMinutes(slow, 1)
 near(ADS_Thermal.getCoolingFanSpeed(slow), 0.5, 1e-6, "fan rotation follows engine rpm")
 
--- Stream symmetry: the fan command is the last field of the thermal stream.
+-- Fan command survives the thermal stream, including the optional oil node flag.
 local stream = {}
 streamWriteFloat32 = function(_, value) stream[#stream + 1] = value end
 streamWriteUInt8 = function(_, value) stream[#stream + 1] = value end
+streamWriteBool = streamWriteUInt8
 local readIndex = 0
 local function readNext() readIndex = readIndex + 1; return stream[readIndex] end
-streamReadFloat32, streamReadUInt8 = readNext, readNext
+streamReadFloat32, streamReadUInt8, streamReadBool = readNext, readNext, readNext
 local sender = makeVehicle("electronic", 0.0, 0, 1.0)
 sender.spec_AdvancedDamageSystem.coolingFanSpeedCommand = 0.6
 ADS_Thermal.writeStream(sender, 1)

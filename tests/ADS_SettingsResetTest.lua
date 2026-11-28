@@ -35,6 +35,7 @@ dofile("scripts/ADS_Utils.lua")
 dofile("scripts/events/ADS_SettingsSyncEvent.lua")
 dofile("gui/pages/ADS_SettingsPage.lua")
 local defaults = ADS_SettingsSyncEvent.captureConfig()
+local saveHudSettings = ADS_Config.saveHudSettings
 assertEqual(defaults.lubricationDryingSpeed, 1, "grease drying participates in 100 percent defaults")
 assertEqual(defaults.exhaustSmokeEnabled, true, "smoke toggle participates in enabled defaults")
 assertEqual(defaults.exhaustSmokeSize, 1.2, "smoke size participates in 120 percent defaults")
@@ -99,6 +100,7 @@ ADS_Config.TUTORIAL.MODE = not tutorialDefault
 ADS_Config.TUTORIAL.MESSAGES.ENGINE_OVERLOAD = true
 ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = 3
 ADS_Config.HUD.HIDE_ENGINE_LOAD = true
+ADS_Config.HUD.FUEL_UNIT = 3
 ADS_Config.HUD.SHOW_LIGHT_SYMBOLS = true
 ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS = true
 assertConfig(ADS_SettingsSyncEvent.captureDefaultConfig(), defaults, "defaults survive live changes")
@@ -209,5 +211,36 @@ local receivedDrying = ADS_SettingsSyncEvent.emptyNew()
 receivedDrying:readStream(dryingStream, nil)
 assertEqual(dryingStream.index, #dryingStream, "grease settings stream consumes every field")
 assertEqual(receivedDrying.lubricationDryingSpeed, 2, "non-default grease speed survives the stream")
+
+local hudDocument = {}
+getUserProfileAppPath = function() return "profile/" end
+createFolder = function() end
+createXMLFile = function() return hudDocument end
+fileExists = function() return true end
+loadXMLFile = function() return hudDocument end
+saveXMLFile = function() end
+delete = function() end
+setXMLBool = function(document, key, value) document[key] = value end
+setXMLFloat = setXMLBool
+getXMLBool = function(document, key) return document[key] end
+getXMLFloat = getXMLBool
+ADS_Config.saveHudSettings = saveHudSettings
+assertEqual(#ADS_SettingsPage.steps.hudFuelUnit, 4, "settings offer all four fuel units")
+assertEqual(ADS_SettingsPage.steps.hudFuelUnit[2], "ads_hud_fuel_unit_mpg_imp", "settings identify the imperial gallon")
+assertEqual(ADS_SettingsPage.steps.hudFuelUnit[3], "ads_hud_fuel_unit_mpg_us", "settings identify the US gallon")
+local previousBroadcasts = broadcasts
+ADS_SettingsPage:onHudFuelUnitChanged(4)
+assertEqual(ADS_Config.HUD.FUEL_UNIT, 4, "fuel unit applies immediately")
+assertEqual(hudDocument["adsHudSettings.fuelUnit"], 4, "fuel unit writes to local HUD profile")
+assertEqual(broadcasts, previousBroadcasts, "fuel unit never broadcasts shared settings")
+ADS_Config.HUD.FUEL_UNIT = 1
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.FUEL_UNIT, 4, "fuel unit survives reloading the HUD profile")
+hudDocument["adsHudSettings.fuelUnit"] = 2.5
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.FUEL_UNIT, 1, "unknown unit falls back to litres per hour")
+hudDocument["adsHudSettings.fuelUnit"] = nil
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.FUEL_UNIT, 1, "old HUD profiles default to litres per hour")
 
 print("ADS_SettingsResetTest: PASS")

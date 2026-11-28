@@ -287,7 +287,7 @@ local function checkMovement(expected, label)
     sampleImplements(tractor)
     equal(spec.isImplementOperating, expected, label .. " activity")
     equal(spec.implements[2].isCylinderedMoving, expected, label .. " cylinder snapshot")
-    local heat = getHydraulicHeat(tractor, spec, true)
+    local heat = getHydraulicHeat(tractor, true, false, 0)
     equal(heat, 0, label .. " no estimated heat without the simulation")
 end
 sprayer.spec_cylindered.movingToolNeedsSound = true
@@ -403,7 +403,7 @@ sprayer.spec_foldable.foldAnimTime = 0.1
 SpecializationUtil.raiseEvent(sprayer, "onFoldTimeChanged", 0.1)
 sampleImplements(tractor)
 equal(spec.isImplementOperating, true, "folding activity retained")
-local foldHeat = getHydraulicHeat(tractor, spec, true)
+local foldHeat = getHydraulicHeat(tractor, true, false, 0)
 equal(foldHeat, 0, "folding adds no estimated heat without the simulation")
 sprayer.spec_foldable.foldMoveDirection = 0
 
@@ -470,7 +470,7 @@ for _ = 1, 4 do
     SpecializationUtil.raiseEvent(pulse, "onMovingToolChanged", passiveHub, 1, 100)
     sampleImplements(pulseTractor)
     equal(pulseSpec.isImplementOperating, false, "Abbey passive geometry stays idle")
-    local _, _, _, heat = getHydraulicHeat(pulseTractor, pulseSpec, true)
+    local heat = getHydraulicHeat(pulseTractor, true, false, 0)
     equal(heat, 0, "Abbey towing generates no movement heat")
 end
 -- Even an authored actuator may be moved passively by terrain or chassis flex.
@@ -626,7 +626,7 @@ for index = 1, 6 do
     equal(combineSpec.isImplementOperating, false, "header damping while harvesting is passive " .. index)
     equal(combineSpec.operatingMass, 0, "header damping adds no motion mass " .. index)
 end
-local _, _, _, dampingHeat = getHydraulicHeat(combine, combineSpec, true)
+local dampingHeat = getHydraulicHeat(combine, true, false, 0)
 equal(dampingHeat, 0, "header damping generates no movement heat")
 headerControl.nextHeightDampingUpdateTime = g_time + 100
 cutterJoint.moveAlpha = cutterJoint.moveAlpha + 0.05

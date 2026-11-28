@@ -1,5 +1,5 @@
 -- Separate hydraulic oil node (ADS_Thermal): which machines get it, warm-up at
--- idle and at work, tank size, engine off, save/load and the network stream.
+-- idle and at work, catalog duty scenarios in both circuits, save/load and stream.
 -- Run: python tests/run_tests.py ADS_HydraulicOilThermalTest.lua
 local checks = 0
 local function check(condition, message)
@@ -34,7 +34,7 @@ ADS_VehiclePerformance = {
 ADS_VehicleProfile = {
     HYDRAULIC_FIELDS = {sharedTransmissionCircuit = "boolean", pumpType = "string"},
     getObjectCatalogValue = function(object, path)
-        local value = object.catalog ~= nil and object.catalog[path] or nil
+        local value = object.catalog and object.catalog[path]
         return value, value ~= nil and "catalog:vehicle" or nil
     end,
     getFluidCapacityFamily = function(vehicle) return vehicle.family end,
@@ -168,12 +168,25 @@ near(T.getHydraulicOilMass(bigTank), 2.5, 1e-9, "tank mass is capped")
 near(T.getHydraulicOilMass(makeVehicle({family = "loader", liters = 0})), 1, 1e-9,
     "an unknown tank uses the reference mass")
 
--- Simulation heat for the separate node is not scaled by engine power.
-local simulation = {pump = {enginePowerKw = 200}, pumpLossHeatKw = 2, valveHeatKw = 0}
-local scaledHeat = T.getHydraulicSimulationHeat(simulation)
-local unscaledHeat = T.getHydraulicSimulationHeat(simulation, true)
-near(unscaledHeat, 2 * ADS_Config.THERMAL.HYDRAULIC.HEAT_PER_KW, 1e-9, "unscaled pump heat")
-near(scaledHeat, unscaledHeat * 0.5, 1e-9, "transmission heat stays scaled by power")
+-- The common cooler also serves the gearbox, independent of engine size.
+local sample = {pumpHeat = 0.2, spillHeat = 0.3, loweringHeat = 0.1}
+near(T.getHydraulicSimulationHeat(sample, true), 0.6, 1e-9, "separate heat in cooler fractions")
+check(T.getHydraulicSimulationHeat(sample, false) < 0.6, "shared heat uses only the allocated cooler capacity")
+
+-- Exercise the actual card data path: all three nonzero sources are shown,
+-- then cleared together when the engine stops. No GUI or renderer is mocked in.
+local cardVehicle = makeVehicle({family = "loader"})
+local cardSpec = cardVehicle.spec_AdvancedDamageSystem
+cardSpec.rawHydraulicOilTemperature = 70
+cardSpec.hydraulicState = {isRunning = true, pumpHeat = 0.17, spillHeat = 0.31, loweringHeat = 0.22}
+g_i18n = {getText = function(_, key) return key end}
+for _, running in ipairs({true, false}) do
+    T.updateHydraulicOilThermalModel(cardVehicle, 250, cardSpec, running, 1, 20, 0)
+    local entry = T.getHydraulicOilDebugEntry(cardVehicle, cardSpec)
+    for i, value in ipairs({0.17, 0.31, 0.22}) do
+        near(entry.heatSources[i].value, running and value or 0, 1e-9, "card shows integrated source " .. i)
+    end
+end
 
 -- Engine off: slow cooling, never below ambient.
 idle.motorStarted = false
@@ -183,6 +196,127 @@ check(idleSpec.rawHydraulicOilTemperature < hotTemperature, "a stopped machine c
 check(idleSpec.rawHydraulicOilTemperature > hotTemperature - 10, "without circulation it cools slowly")
 for _ = 1, 600 * 4 do step(idle) end
 check(idleSpec.rawHydraulicOilTemperature >= ambient, "never below ambient")
+
+-- ----------------------------------------------------------
+--                   THERMAL SCENARIOS
+-- ----------------------------------------------------------
+
+ADS_VehicleCatalog = {vehicles = {}}
+dofile("scripts/core/catalog/tractorsS.lua")
+dofile("scripts/core/catalog/loaders.lua")
+dofile("scripts/core/catalog/harvesters.lua")
+local machines = {
+    {"Rex 4", "landini/seriesREX4/seriesREX4", "rearLift", 50},
+    {"JCB 541-70", "jcb/series547/series547", "boomLift", 100},
+    {"ROPA Tiger 6S", "ropa/tiger6S/tiger6S", "frontLift", 250}
+}
+local scenarios = {
+    {name = "normal", load = 0.70, ambient = 20, flow = 0.65, driveLoad = 0.30},
+    {name = "edge", load = 1, ambient = 20, bypass = 1, driveLoad = 0.54},
+    {name = "harsh", load = 0.94, ambient = 32, dirt = 0.70, bypass = 0.84, driveLoad = 0.34},
+    {name = "fault", load = 0.94, ambient = 32, dirt = 0.70, bypass = 0.84, driveLoad = 0.34, fault = true}
+}
+
+local function runScenario(machine, scenario, separate, direction)
+    local config = ADS_Config.HYDRAULICS.SIMULATION
+    local catalog = {}
+    for key, value in pairs(ADS_VehicleCatalog.vehicles["basegame:data/vehicles/" .. machine[2] .. ".xml"].features.hydraulics) do
+        catalog["hydraulics." .. key] = value
+        ADS_VehicleProfile.HYDRAULIC_FIELDS[key] = type(value)
+    end
+    catalog["hydraulics.sharedTransmissionCircuit"] = not separate
+    local vehicle = makeVehicle({family = "tractor", catalog = catalog, rpm = 1, liters = machine[4]})
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local pump = H.resolvePump(vehicle)
+    local loadKg = scenario.load * pump[machine[3]]
+    local pressure = pump.relief * loadKg / pump[machine[3]]
+    local flow = (scenario.flow or 0.08) * pump.maxFlow
+    check(T.hasHydraulicOilNode(vehicle) == separate, "scenario configured the requested circuit")
+    local limits = separate and ADS_Config.FACTORS.HYDRAULIC_OVERHEAT.SEPARATE or ADS_Config.FACTORS.HYDRAULIC_OVERHEAT.SHARED
+    local threshold = limits.TEMPERATURE_THRESHOLD
+    local temperatureField = separate and "rawHydraulicOilTemperature" or "rawTransmissionTemperature"
+    -- Matched gearbox and traction duty isolate pump size in the shared-oil comparison.
+    local driveLoad = scenario.driveLoad
+    ADS_VehiclePerformance.resolveEffect = function(_, id)
+        if scenario.fault then
+            if id == "FAN_CLUTCH_MODIFIER" then return {value = -0.35} end
+            if id == "HYDRAULIC_HEAT_MODIFIER" then return {value = 0.10} end
+        end
+    end
+    spec.rawEngineTemperature = 90
+    spec.coolingFan.engagement = 1
+    spec.oilCoolerFlow, spec.hydraulicOilCoolerFlow = 1, 1
+    local ratedTemperature = separate and ADS_Config.THERMAL.HYDRAULIC_OIL.OIL_COOLER_FULL_OPEN_TEMP
+        or ADS_Config.THERMAL.TRANSMISSION.OIL_COOLER_FULL_OPEN_TEMP
+    spec[temperatureField] = scenario.name == "normal" and ratedTemperature or threshold
+    local function updateHydraulics()
+        local raised = direction ~= "down"
+        local consumers = {{functionId = "lift", direction = direction or "up", required = raised and pressure or config.LOWERING_PRESSURE_BAR,
+            loadPressure = pressure, demand = raised and flow or flow * config.LOWERING_FLOW_SHARE.LIFT, loweringSpeed = 1}}
+        if scenario.bypass then
+            -- A high-flow, low-pressure branch on the same valve bank while the
+            -- loaded branch holds pressure. A destroked LS pump *alone* will not do this.
+            consumers[2] = {functionId = "motor", direction = "neutral", required = 0.02 * pump.relief,
+                demand = scenario.bypass * pump.maxFlow}
+        end
+        local state = H.solve(pump, consumers, {rpm = pump.ratedRpm, oilTemperature = spec[temperatureField],
+            pumpLeakage = scenario.fault and 0.16 or 0, valveLeakage = scenario.fault and 0.10 or 0,
+            oilQuality = scenario.fault and 0.4 or 1, oilLevel = scenario.fault and 0.70 or 1})
+        state.pump, state.isRunning = pump, true
+        spec.hydraulicState = state
+    end
+    local function thermalStep()
+        if separate then
+            return T.updateHydraulicOilThermalModel(vehicle, 250, spec, true, 1, scenario.ambient, scenario.dirt or 0)
+        end
+        return T.updateTransmissionThermalModel(vehicle, 250, spec, true, driveLoad, 1, scenario.ambient,
+            scenario.dirt or 0, false)
+    end
+    updateHydraulics()
+    local dbg = thermalStep()
+    local balanceRatio = dbg.totalHeat / dbg.totalCooling
+    local label = machine[1] .. (separate and " separate " or " shared ") .. scenario.name
+    if scenario.name == "normal" then
+        check(balanceRatio <= 0.60, label .. " consumes at most 60% of rated cooling")
+        if separate then near(dbg.totalCooling, 1, 1e-9, "clean cooler reference equals one") end
+    end
+    spec[temperatureField] = 60
+    local snapshotTime = 0
+    for _ = 1, 20 * 60 * 4 do
+        snapshotTime = snapshotTime + 250
+        while snapshotTime >= 200 do
+            updateHydraulics()
+            snapshotTime = snapshotTime - 200
+        end
+        dbg = thermalStep()
+    end
+    ADS_VehiclePerformance.resolveEffect = function() return nil end
+    local temperature = spec[temperatureField]
+    local critical = ADS_Config.FACTORS.HYDRAULIC_OVERHEAT.INDICATOR_CRITICAL_TEMPERATURE
+    if scenario.name == "normal" then
+        check(temperature < threshold, label .. " settles below yellow")
+    elseif scenario.fault then
+        check(temperature > critical, label .. " reaches red")
+    else
+        check(temperature >= threshold and temperature < critical, label .. " reaches yellow, not red")
+    end
+    return balanceRatio, temperature
+end
+
+for _, machine in ipairs(machines) do
+    for _, separate in ipairs({true, false}) do
+        local output, previous = {}, 0
+        for _, scenario in ipairs(scenarios) do
+            local ratio, temperature = runScenario(machine, scenario, separate)
+            check(temperature > previous, "successive scenarios must get hotter")
+            previous = temperature
+            output[#output + 1] = string.format("%s %.1f%% / %.1f C", scenario.name, ratio * 100, temperature)
+        end
+        local ratio, temperature = runScenario(machine, scenarios[1], separate, "down")
+        output[#output + 1] = string.format("lowering %.1f%% / %.1f C", ratio * 100, temperature)
+        print(machine[1] .. (separate and " separate: " or " shared: ") .. table.concat(output, " | "))
+    end
+end
 
 -- ----------------------------------------------------------
 --                  SAVE / LOAD AND STREAM

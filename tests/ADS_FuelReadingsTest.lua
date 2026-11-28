@@ -55,6 +55,7 @@ M.updateFuelReadings(v, 500)
 local readings = v.spec_AdvancedDamageSystem.fuelReadings
 near(readings.current, 30, "replicated fuel wins over stale native client display")
 near(readings.average, 30, "partial window displays available samples")
+near(readings.currentKmPerLiter, 10 / 30, "instant economy uses current speed and fuel rate")
 near(readings.perHectare, 5, "30 litres/hour divided by 6 hectares/hour")
 v.spec_AdvancedDamageSystem._fuelUsageRaw = 10
 M.updateFuelReadings(v, 1500)
@@ -69,6 +70,7 @@ local tail = readings.sampleTail
 v.spec_AdvancedDamageSystem._fuelUsageRaw = 0
 M.updateFuelReadings(v, 60000)
 near(readings.current, 0, "zero current consumption stays visible")
+assert(readings.currentKmPerLiter == nil, "zero fuel rate has no instant distance reading")
 near(readings.average, 8, "zero samples with running engine do not dilute average")
 near(readings.duration, 300000, "zero samples do not advance nonzero-usage window")
 assert(readings.sampleTail == tail, "zero samples do not allocate history entries")
@@ -77,6 +79,7 @@ v.spec_AdvancedDamageSystem._fuelUsageRaw = 8
 v.running = false
 M.updateFuelReadings(v, 60000)
 near(readings.current, 0, "engine off shows zero")
+assert(readings.currentKmPerLiter == nil, "engine off clears instant distance economy")
 near(readings.average, 8, "engine-off time does not dilute running-engine average")
 near(readings.duration, 300000, "engine-off time does not advance window")
 assert(readings.perHectare == nil, "engine off clears hectare reading")
@@ -96,16 +99,27 @@ v.electric = true
 M.updateFuelReadings(v, 500)
 assert(readings.current == nil and readings.average == nil and readings.perHectare == nil,
     "electric vehicles do not pretend to consume litres")
+assert(readings.currentKmPerLiter == nil and readings.averageKmPerLiter == nil,
+    "electric vehicles have no distance per litre")
 
 ADS_Config.VEHICLE_STATE.FUEL_READINGS.AVERAGE_WINDOW_MS = 1200
 v = vehicle()
 v.spec_AdvancedDamageSystem._fuelUsageRaw = 10
 M.updateFuelReadings(v, 1000)
 v.spec_AdvancedDamageSystem._fuelUsageRaw = 30
+v.speed = -20
 M.updateFuelReadings(v, 500)
 readings = v.spec_AdvancedDamageSystem.fuelReadings
 near(readings.average, (10 * 700 + 30 * 500) / 1200, "partial oldest sample is trimmed exactly")
 near(readings.samples[1].duration, 700, "remaining fraction is retained")
+near(readings.currentKmPerLiter, 20 / 30, "distance economy is positive when reversing")
+near(readings.averageKmPerLiter, (10 * 700 + 20 * 500) / (10 * 700 + 30 * 500),
+    "distance and fuel trim the same fraction of the oldest sample")
+v.speed = 0
+M.updateFuelReadings(v, 200)
+assert(readings.currentKmPerLiter == nil, "standing still clears instant distance economy")
+near(readings.averageKmPerLiter, (10 * 500 + 20 * 500) / (10 * 500 + 30 * 700),
+    "idling uses fuel without adding distance")
 
 v = vehicle()
 v.onField = false

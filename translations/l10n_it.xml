@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="MED."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Unità di consumo del carburante"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Imposta l’unità del consumo istantaneo e medio nel HUD."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
         <text name="ads_hud_hydraulic_flow_short" text="PORT"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="filtro x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendimento / usura"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Potenza / calore"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Calore idraulico"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Scarico / bypass"/>
+        <text name="ads_debug_hy_lowering" text="Abbassamento"/>
+        <text name="ads_debug_hy_balance_format" text="Calore idraulico %.3f = Pompa %.3f + Scarico / bypass %.3f + Abbassamento %.3f + Motore %.3f | Sistema di raffreddamento %.3f"/>
         <text name="ads_debug_hy_relief" text="Valvola di massima"/>
         <text name="ads_debug_hy_relief_open" text="APERTA %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="chiusa"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Ricambi e materiali"/>
         <text name="ads_own_setting_parts_storage" text="Dal magazzino"/>
         <text name="ads_own_setting_parts_buy" text="Acquista nuovi"/>
+        <text name="ads_own_setting_parts_storage_first" text="Prima dal magazzino"/>
+        <text name="ads_own_setting_used_parts" text="Installa parti usate"/>
+        <text name="ads_own_setting_used_none" text="No"/>
+        <text name="ads_own_setting_used_any" text="Sì (qualsiasi)"/>
+        <text name="ads_own_setting_used_above_50" text="Oltre il 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Oltre l’80%"/>
         <text name="ads_own_setting_removed_parts" text="Ricambi rimossi"/>
         <text name="ads_own_setting_parts_keep" text="Conserva"/>
         <text name="ads_own_setting_parts_sell" text="Vendi subito"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Due oli in una macchina"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s ha un&apos;idraulica di lavoro separata con serbatoio proprio. La trasmissione usa olio UTTO, l&apos;idraulica olio idraulico (HVLP 46). Controllali e mantienili separatamente: ogni olio ha livello, qualità e filtro propri. Versa l&apos;HVLP solo nell&apos;idraulica e l&apos;UTTO solo nella trasmissione.&#10;&#10;Tieni premuto R guardando il veicolo per aprire l&apos;ispezione pre-lavoro."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Surriscaldamento dell&apos;olio idraulico"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="L&apos;olio dell&apos;idraulica di lavoro si sta surriscaldando. Cause comuni: lavoro prolungato contro la valvola di massima (leva tenuta, cilindro a fine corsa, sollevamento sovraccarico), livello dell&apos;olio basso, radiatore intasato o caldo intenso.&#10;&#10;Riporta le leve in folle, non tenere i cilindri a fine corsa e lascia raffreddare l&apos;olio: l&apos;olio caldo si fluidifica, perde protezione e accelera l&apos;usura di pompa e guarnizioni."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="L&apos;olio dell&apos;idraulica di lavoro si sta surriscaldando. Cause comuni: lavoro prolungato contro la valvola di massima (leva tenuta, cilindro a fine corsa, sollevamento sovraccarico), livello dell&apos;olio basso, radiatore intasato o caldo intenso.&#10;&#10;Riporta le leve in folle, non tenere i cilindri a fine corsa e lascia raffreddare l&apos;olio: l&apos;olio caldo si fluidifica, perde protezione e accelera l&apos;usura di pompa e guarnizioni.&#10;&#10;Controlla il livello e le condizioni dell’olio. Se il surriscaldamento si ripete con il radiatore pulito e un carico adeguato, fai controllare pompa e valvole."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Olio idraulico freddo"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Stai usando l&apos;idraulica con olio freddo. Il serbatoio idraulico separato si scalda da solo e più lentamente del motore: l&apos;olio freddo è denso, l&apos;idraulica risponde lentamente e la pompa soffre di cavitazione.&#10;&#10;Lascia scaldare l&apos;idraulica a regime moderato, muovi gli attrezzi con delicatezza nei primi minuti ed evita i sollevamenti pesanti finché l&apos;olio non raggiunge circa 30 °C. Un olio di qualità superiore resta fluido più a lungo col gelo."/>
         <text name="ads_tutorial_heavy_lift_message" text="Sembra che questo attrezzo sia troppo pesante per il tuo %s. L'idraulica sta lavorando al limite e questo avrà un effetto negativo sulla sua durata.&#10;&#10;Mantieni il carico entro la capacità di sollevamento: più la pressione di lavoro si avvicina a quella della valvola di massima, più velocemente si usurano pompa, distributori e cilindri."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Attrezzo scivolato!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Sovraccarico — ripristino (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Ispeziona punto"/>
+        <text name="ads_ws_order_empty" text="Nessuna voce aggiunta"/>
+        <text name="ads_ws_order_empty_self_service" text="Gli ordini di lavoro non sono disponibili in modalità fai-da-te. Esegui tutti gli interventi direttamente sul veicolo con la chiave a impulsi e gli altri strumenti."/>
     </texts>
 </l10n>
 

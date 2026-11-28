@@ -293,7 +293,7 @@ local function openPage(multiplayer, client, server, admin)
 end
 local personalControls = {
     ads_tutorialMode = true, ads_tutorialResetTips = true,
-    ads_hudBackgroundOpacity = true, ads_hudHideEngineLoad = true,
+    ads_hudBackgroundOpacity = true, ads_hudHideEngineLoad = true, ads_hudFuelUnit = true,
     ads_hudReadingsReplaceUnlitLamps = true
 }
 for _, role in ipairs({

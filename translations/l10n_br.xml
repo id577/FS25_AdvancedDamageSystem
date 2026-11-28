@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="MÉD."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Unidade do consumo de combustível"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Define a unidade do consumo instantâneo e médio no HUD."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
         <text name="ads_hud_hydraulic_flow_short" text="VAZÃO"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="filtro x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendimento / desgaste"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Potência / calor"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Calor hidráulico"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Alívio / desvio"/>
+        <text name="ads_debug_hy_lowering" text="Descida"/>
+        <text name="ads_debug_hy_balance_format" text="Calor hidráulico %.3f = Bomba %.3f + Alívio / desvio %.3f + Descida %.3f + Motor %.3f | Sistema de arrefecimento %.3f"/>
         <text name="ads_debug_hy_relief" text="Válvula de alívio"/>
         <text name="ads_debug_hy_relief_open" text="ABERTA %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="fechada"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Peças e materiais"/>
         <text name="ads_own_setting_parts_storage" text="Do estoque"/>
         <text name="ads_own_setting_parts_buy" text="Comprar novas"/>
+        <text name="ads_own_setting_parts_storage_first" text="Primeiro do estoque"/>
+        <text name="ads_own_setting_used_parts" text="Instalar peças usadas"/>
+        <text name="ads_own_setting_used_none" text="Não"/>
+        <text name="ads_own_setting_used_any" text="Sim (qualquer)"/>
+        <text name="ads_own_setting_used_above_50" text="Acima de 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Acima de 80%"/>
         <text name="ads_own_setting_removed_parts" text="Peças removidas"/>
         <text name="ads_own_setting_parts_keep" text="Guardar"/>
         <text name="ads_own_setting_parts_sell" text="Vender imediatamente"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dois óleos em uma máquina"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s tem hidráulica de trabalho separada com tanque próprio. A transmissão usa óleo UTTO e a hidráulica, óleo hidráulico (HVLP 46). Verifique e faça a manutenção separadamente: cada óleo tem seu nível, qualidade e filtro. Coloque HVLP só na hidráulica e UTTO só na transmissão.&#10;&#10;Segure R olhando para o veículo para abrir a inspeção pré-operação."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Superaquecimento do óleo hidráulico"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="O óleo da hidráulica de trabalho está esquentando demais. Causas comuns: trabalho prolongado contra a válvula de alívio (alavanca mantida, cilindro no fim de curso, elevação sobrecarregada), nível de óleo baixo, radiador sujo ou calor forte.&#10;&#10;Volte as alavancas ao neutro, não mantenha cilindros no fim de curso e deixe o óleo esfriar: óleo quente afina, perde proteção e acelera o desgaste da bomba e das vedações."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="O óleo da hidráulica de trabalho está esquentando demais. Causas comuns: trabalho prolongado contra a válvula de alívio (alavanca mantida, cilindro no fim de curso, elevação sobrecarregada), nível de óleo baixo, radiador sujo ou calor forte.&#10;&#10;Volte as alavancas ao neutro, não mantenha cilindros no fim de curso e deixe o óleo esfriar: óleo quente afina, perde proteção e acelera o desgaste da bomba e das vedações.&#10;&#10;Verifique o nível e o estado do óleo. Se o aquecimento se repetir com radiador limpo e carga adequada, peça uma inspeção da bomba e das válvulas."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Óleo hidráulico frio"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Você está usando a hidráulica com o óleo frio. O tanque hidráulico separado aquece sozinho e mais devagar que o motor: óleo frio é espesso, a hidráulica responde devagar e a bomba sofre com cavitação.&#10;&#10;Deixe a hidráulica aquecer em rotação moderada, mova os implementos com suavidade nos primeiros minutos e evite elevações pesadas até o óleo chegar a uns 30 °C. Um óleo de classe melhor permanece fluido por mais tempo na geada."/>
         <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento está pesado demais para o seu %s. A hidráulica está trabalhando no limite, e isso vai afetar negativamente sua vida útil.&#10;&#10;Mantenha a carga dentro da capacidade de levante: quanto mais a pressão de trabalho se aproxima da válvula de alívio, mais rápido se desgastam a bomba, as válvulas e os cilindros."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Ferramenta escorregou!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Sobrecarga — reiniciando (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Inspecionar ponto"/>
+        <text name="ads_ws_order_empty" text="Nada adicionado ainda"/>
+        <text name="ads_ws_order_empty_self_service" text="As ordens de serviço não estão disponíveis no autoatendimento. Faça todos os procedimentos direto no veículo com a chave de impacto e outras ferramentas."/>
     </texts>
 </l10n>
 

@@ -297,18 +297,19 @@ local page = ADS_WorkshopDialog
 page.managementFarmId = 1
 local function row() return page:buildSettingsSection(record).rows[2] end
 local data = row()
-equal(#data.settings, 3)
-equal(data.settings[3].key, own.SETTINGS.REMOVED_PARTS)
-equal(data.settings[3].state, 2)
-equal(data.settings[3].disabled, false)
-equal(data.settings[3].texts[2], "Sell immediately (+10%)")
+equal(#data.settings, 4)
+equal(data.settings[3].key, own.SETTINGS.USED_PARTS)
+equal(data.settings[4].key, own.SETTINGS.REMOVED_PARTS)
+equal(data.settings[4].state, 2)
+equal(data.settings[4].disabled, false)
+equal(data.settings[4].texts[2], "Sell immediately (+10%)")
 local previousSignature = data.amount
 record.staff.storekeeper = 2
-equal(row().settings[3].texts[2], "Sell immediately (+5%)")
+equal(row().settings[4].texts[2], "Sell immediately (+5%)")
 equal(row().amount == previousSignature, false)
 record.staff.storekeeper = nil
-equal(row().settings[3].disabled, true)
-equal(row().settings[3].state, 1)
+equal(row().settings[4].disabled, true)
+equal(row().settings[4].state, 1)
 record.staff.storekeeper = 1
 local requested
 own.requestSetting = function(_, key, value, _, farmId) requested = {key, value, farmId} end
@@ -317,10 +318,43 @@ equal(requested[1], own.SETTINGS.REMOVED_PARTS)
 equal(requested[2], own.REMOVED_PARTS.KEEP)
 equal(requested[3], 1)
 config.MANAGEMENT_ENABLED = false
-equal(#row().settings, 2)
-equal(row().settings[2].key, own.SETTINGS.REMOVED_PARTS)
-equal(row().settings[2].disabled, false)
+equal(#row().settings, 3)
+equal(row().settings[3].key, own.SETTINGS.REMOVED_PARTS)
+equal(row().settings[3].disabled, false)
 config.MANAGEMENT_ENABLED = true
+
+-- Storage-first parts source and used-parts installation policy.
+local setSetting = actions[own.ACTION_SET_SETTING]
+record.staff = {storekeeper = 1}
+equal(own.getPartsSource(record, 1), own.PARTS_SOURCES.STORAGE)
+equal(own.getUsedPartsMode(record, 1), own.USED_PARTS.ANY)
+equal(setSetting.validate({farmId = 1}, {key = own.SETTINGS.PARTS_SOURCE, value = own.PARTS_SOURCES.STORAGE_FIRST}), true)
+equal(setSetting.apply({farmId = 1}, {key = own.SETTINGS.PARTS_SOURCE, value = own.PARTS_SOURCES.STORAGE_FIRST}), true)
+equal(own.getPartsSource(record, 1), own.PARTS_SOURCES.STORAGE_FIRST)
+record.staff = {}
+equal(own.getPartsSource(record, 1), own.PARTS_SOURCES.STORAGE)
+equal(setSetting.validate({farmId = 1}, {key = own.SETTINGS.USED_PARTS, value = own.USED_PARTS.ABOVE_80}), false)
+equal(row().settings[3].disabled, true)
+record.staff = {storekeeper = 1}
+equal(row().settings[3].disabled, false)
+equal(setSetting.validate({farmId = 1}, {key = own.SETTINGS.USED_PARTS, value = own.USED_PARTS.ABOVE_80}), true)
+equal(setSetting.apply({farmId = 1}, {key = own.SETTINGS.USED_PARTS, value = own.USED_PARTS.ABOVE_80}), true)
+equal(own.getUsedPartsMode(record, 1), own.USED_PARTS.ABOVE_80)
+record.staff = {}
+equal(own.getUsedPartsMode(record, 1), own.USED_PARTS.ANY)
+record.staff = {storekeeper = 1}
+equal(own.getUsedPartsMode(record, 1), own.USED_PARTS.ABOVE_80)
+equal(setSetting.validate({farmId = 1}, {key = own.SETTINGS.USED_PARTS, value = "invalid"}), false)
+-- Tolerance >= 99% for clean parts under NONE; strict checks for >50% / >80%.
+equal(own.isUsedPartAllowed(own.USED_PARTS.NONE, false, 1.0, 0, false, ""), true)
+equal(own.isUsedPartAllowed(own.USED_PARTS.NONE, true, 0.992, 0, false, ""), true)
+equal(own.isUsedPartAllowed(own.USED_PARTS.NONE, true, 0.995, 0, true, ""), false)
+equal(own.isUsedPartAllowed(own.USED_PARTS.NONE, true, 0.95, 0, false, ""), false)
+equal(own.isUsedPartAllowed(own.USED_PARTS.ABOVE_50, true, 0.49, 0, false, ""), false)
+equal(own.isUsedPartAllowed(own.USED_PARTS.ABOVE_50, true, 0.55, 0, false, ""), true)
+equal(own.isUsedPartAllowed(own.USED_PARTS.ABOVE_80, true, 0.79, 0, false, ""), false)
+equal(own.isUsedPartAllowed(own.USED_PARTS.ABOVE_80, true, 0.85, 0, false, ""), true)
+equal(own.isUsedPartAllowed(own.USED_PARTS.ANY, true, 0.10, 0.9, true, "x"), true)
 
 -- Optional settings use the same existing codec for saving and network
 -- synchronization. Older records safely default to keeping removed parts.
@@ -330,8 +364,12 @@ dofile("scripts/core/workshop/ADS_WorkshopState.lua")
 local encoded = ADS_WorkshopState.serializeData(record)
 local decoded = ADS_WorkshopState.deserializeData(encoded)
 equal(decoded.settings[sell.key], own.REMOVED_PARTS.SELL)
+equal(decoded.settings[own.SETTINGS.PARTS_SOURCE], own.PARTS_SOURCES.STORAGE_FIRST)
+equal(decoded.settings[own.SETTINGS.USED_PARTS], own.USED_PARTS.ABOVE_80)
 equal(ADS_WorkshopState.serializeData(decoded), encoded)
 equal(own.getRemovedPartsMode(decoded), own.REMOVED_PARTS.SELL)
+equal(own.getPartsSource(decoded, 1), own.PARTS_SOURCES.STORAGE_FIRST)
+equal(own.getUsedPartsMode(decoded, 1), own.USED_PARTS.ABOVE_80)
 decoded.settings = nil
 equal(own.getRemovedPartsMode(decoded), own.REMOVED_PARTS.KEEP)
 

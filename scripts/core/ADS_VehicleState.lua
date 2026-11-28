@@ -480,7 +480,7 @@ end
 local function createFuelReadings()
     return {current = nil, average = nil, perHectare = nil,
         samples = {}, sampleHead = 1, sampleTail = 0,
-        duration = 0, usageIntegral = 0, hasSample = false}
+        duration = 0, usageIntegral = 0, speedIntegral = 0, hasSample = false}
 end
 
 local function resetMovingStateRecursive(vehicle, visited)
@@ -2648,9 +2648,11 @@ function M.updateFuelReadings(vehicle, dt)
     end
     readings.hasSample = true
     readings.perHectare = nil
+    readings.currentKmPerLiter = nil
     if AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         readings.current = nil
         readings.average = nil
+        readings.averageKmPerLiter = nil
         return
     end
 
@@ -2662,19 +2664,26 @@ function M.updateFuelReadings(vehicle, dt)
 
     local config = ADS_Config.VEHICLE_STATE.FUEL_READINGS
     local window = math.max(tonumber(config.AVERAGE_WINDOW_MS) or 300000, 1)
+    local speed = vehicle.getLastSpeed ~= nil
+        and math.abs(AdvancedDamageSystem.sanitizeNumber(vehicle:getLastSpeed(), 0)) or 0
+    if speed > 0 and readings.current > 0 then
+        readings.currentKmPerLiter = speed / readings.current
+    end
     dt = AdvancedDamageSystem.sanitizeNumber(dt, 0, 0)
     if dt > 0 and readings.current > 0 then
         -- A sparse FIFO frees expired entries without shifting the whole window.
         readings.sampleTail = readings.sampleTail + 1
-        readings.samples[readings.sampleTail] = {usage = readings.current, duration = dt}
+        readings.samples[readings.sampleTail] = {usage = readings.current, speed = speed, duration = dt}
         readings.duration = readings.duration + dt
         readings.usageIntegral = readings.usageIntegral + readings.current * dt
+        readings.speedIntegral = readings.speedIntegral + speed * dt
         local excess = readings.duration - window
         while excess > 0 and readings.sampleHead <= readings.sampleTail do
             local sample = readings.samples[readings.sampleHead]
             local removed = math.min(excess, sample.duration)
             readings.duration = readings.duration - removed
             readings.usageIntegral = readings.usageIntegral - sample.usage * removed
+            readings.speedIntegral = readings.speedIntegral - sample.speed * removed
             sample.duration = sample.duration - removed
             excess = excess - removed
             if sample.duration <= 0 then
@@ -2683,9 +2692,11 @@ function M.updateFuelReadings(vehicle, dt)
             end
         end
         readings.average = readings.usageIntegral / readings.duration
+        -- Both integrals cover the same samples, so their ratio is km/l.
+        readings.averageKmPerLiter = readings.speedIntegral > 0
+            and readings.speedIntegral / readings.usageIntegral or nil
     end
 
-    local speed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
     if speed < config.MIN_WORK_SPEED or vehicle.getIsOnField == nil or not vehicle:getIsOnField() then
         return
     end

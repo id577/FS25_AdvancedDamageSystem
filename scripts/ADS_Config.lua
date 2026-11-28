@@ -1386,6 +1386,9 @@ ADS_Config = {
         HYDRAULIC_OVERHEAT = {
             SHARED = { TEMPERATURE_THRESHOLD = 95, FULL_EFFECT_TEMPERATURE = 120 },
             SEPARATE = { TEMPERATURE_THRESHOLD = 80, FULL_EFFECT_TEMPERATURE = 100 },
+            -- Instrument red zone. Wear still reaches full thermal effect at
+            -- the circuit's FULL_EFFECT_TEMPERATURE.
+            INDICATOR_CRITICAL_TEMPERATURE = 100,
             MINIMUM_LOAD_INFLUENCE = 0.25
         },
 
@@ -3372,7 +3375,7 @@ ADS_Config = {
         -- Labor costs 20% of the component base price per normative hour.
         COMPONENT_MIN_LABOR_HOURS = 1.0,
         COMPONENT_MAX_LABOR_HOURS = 4.0,
-        COMPONENT_MIN_REPAIR_RESOURCE = 0.30,
+        COMPONENT_MIN_REPAIR_RESOURCE = 0.40,
         -- Poor repair (F2b): the breakdown is removed, but a random share of
         -- the component stress stays. The chance is per component class
         -- (complex: needs tools beyond hand tools and a jack) and is scaled
@@ -3615,7 +3618,8 @@ ADS_Config = {
                 REPAIR_HOLD_DECAY_RATE = 0.25,
                 REPAIR_RISE_SPEED = 0.88,
                 REPAIR_FALL_SPEED = 0.62,
-                REPAIR_ZONE_WIDTH = 0.168,
+                REPAIR_ZONE_WIDTH = 0.25,
+                REPAIR_ZONE_FINAL_WIDTH = 0.10,
                 REPAIR_ZONE_DRIFT_AMP = 0.07,
                 REPAIR_ZONE_DRIFT_HZ = 0.42,
                 REPAIR_RED_THRESHOLD = 0.84,
@@ -4404,7 +4408,6 @@ ADS_Config = {
             -- Pressure drop over the open spool of an open-centre valve (a load-sensing
             -- valve has it inside LOAD_SENSING_MARGIN_BAR).
             VALVE_PRESSURE_DROP_BAR = 12,
-            MECHANICAL_EFFICIENCY = 0.9,
             -- Hydrostatic steering (orbitrol): the metering unit sends a fixed volume per
             -- steering wheel turn, so the flow follows how fast the driver steers and the
             -- pressure follows how hard the wheels turn.
@@ -4523,7 +4526,7 @@ ADS_Config = {
                 },
                 -- Oil of the work hydraulics (consumables). Below START_LEVEL the
                 -- pump draws air: fill falls to MIN_FILL at EMPTY_LEVEL and the foaming oil
-                -- turns HEAT_FACTOR of the hydraulic power into extra heat at full aeration.
+                -- adds HEAT_FACTOR of pump duty as heat at full aeration.
                 -- Below EMPTY_LEVEL the suction pickup lies mostly dry: the fill falls on
                 -- to 0 at DRY_LEVEL, where the pump delivers nothing and runs dry.
                 AERATION = { START_LEVEL = 0.80, EMPTY_LEVEL = 0.30, DRY_LEVEL = 0.10, MIN_FILL = 0.35,
@@ -4702,6 +4705,26 @@ ADS_Config = {
             POWERSHIFT_MAX_HEAT = 0.85,
             POWERSHIFT_MIN_HEAT = 0.10,
 
+            -- Cold values include the default x2 warm-up setting. Fade the
+            -- cold increment with oil temperature and use working heat as
+            -- drivetrain load or travel speed rises.
+            IDLE_HEAT = {
+                COLD_TEMPERATURE = 35,
+                WARM_TEMPERATURE = 55,
+                IDLE_LOAD = 0.05,
+                WORK_LOAD = 0.30,
+                WORK_SPEED_KPH = 8,
+                PROFILES = {
+                    manual = {cold = 0.13, warm = 0.085},
+                    manual_powershift = {cold = 0.18, warm = 0.115},
+                    powershift = {cold = 0.22, warm = 0.15},
+                    automatic = {cold = 0.23, warm = 0.15},
+                    variable = {cold = 0.27, warm = 0.18},
+                    skidSteer = {cold = 0.24, warm = 0.16},
+                    unknown = {cold = 0.15, warm = 0.09}
+                }
+            },
+
             MANUAL_BAD_LUBRICATION_EXTRA_HEAT = 0.20,
             MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT = 0.5,
             AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT = 0.70,
@@ -4731,59 +4754,32 @@ ADS_Config = {
             OIL_COOLER_CLOSE_SPEED = 0.012
         },
 
+        -- One unit is the clean, fully open cooler's capacity at its full-open
+        -- temperature, rated airflow and reference ambient. No machine size factor.
         HYDRAULIC = {
-            -- Heat from the hydraulic simulation (kW) becomes transmission heat units.
-            -- Pump losses heat the whole oil volume steadily; valve heat (relief spill,
-            -- throttled lowering) is a short, intense burst and counts VALVE_HEAT_PER_KW
-            -- so a 1-2 s lowering already lifts the oil temperature visibly.
-            -- The cap keeps a pump held against relief in range. Without the simulation
-            -- the hydraulics add no heat.
-            -- Both rates are for a machine of HEAT_REFERENCE_POWER_KW engine power; a bigger
-            -- machine has more oil and a larger cooler, so a kW heats it less (scale =
-            -- reference / engine power, limited to HEAT_SCALE_MIN..HEAT_SCALE_MAX).
-            HEAT_PER_KW = 0.10,
-            VALVE_HEAT_PER_KW = 0.25,
-            HEAT_REFERENCE_POWER_KW = 100,
-            HEAT_SCALE_MIN = 0.5,
-            HEAT_SCALE_MAX = 2.0,
-            MAX_HEAT = 1.8,
-            -- Low or aged separate hydraulic oil heats its idle circulation by up to
-            -- this share; the simulated work heat already contains the bad oil.
+            REFERENCE_AMBIENT = 20,
+            PUMP_IDLE = 0.05,
+            PUMP_FULL = 0.30,
+            LEAKAGE_HEAT = 1.0,
+            SPILL_HEAT = 1.0,
+            OVERLOAD_SPILL_HEAT = 1.2,
+            LOWERING_HEAT = 0.60,
+            -- Reserve part of the common cooler's capacity for the gearbox.
+            SHARED_COOLER_SHARE = 0.70,
             BAD_LUBRICATION_EXTRA_HEAT = 0.35
         },
 
-        -- Own oil node of separate work hydraulics (ADS_Hydraulic.hasSeparateCircuit).
-        -- The pump and valve heat of THERMAL.HYDRAULIC goes here instead of the
-        -- transmission, divided by the oil mass (tank litres / MASS_REFERENCE_LITERS)
-        -- instead of the engine power scale. Idle losses of the pump, the steering
-        -- priority valve and the line drops are a base heat that is strongest in
-        -- thick oil (viscosity ratio from COLD_VISCOSITY_START to COLD_VISCOSITY_FULL)
-        -- and follows the pump speed (a gear pump fully, a load-sensing pump on
-        -- standby only weakly). A running hot engine nearby adds ENGINE_COUPLING per
-        -- degree of difference. Tuned for about 2 min to 25 C and 3 min to 30 C at idle
-        -- from 15 C, much faster while working, about 40 C steady at idle.
-        -- The oil cooler sits in the radiator package: its bypass opens from
-        -- OIL_COOLER_OPEN_TEMP, its air is the radiator airflow (fan and ram air)
-        -- and radiator dirt reduces it.
+        -- Tank litres change response time only. Airflow, dirt, bypass and
+        -- oil condition change cooling; the adjoining engine warms a cold tank.
         HYDRAULIC_OIL = {
             MASS_REFERENCE_LITERS = 100,
             MASS_MIN = 0.6,
             MASS_MAX = 2.5,
-            IDLE_HEAT_MIN = 0.02,
-            IDLE_HEAT_COLD = 0.14,
+            COLD_PUMP_EXTRA = 0.08,
             COLD_VISCOSITY_START = 1.5,
             COLD_VISCOSITY_FULL = 6.0,
-            GEAR_RPM_INFLUENCE = 0.4,
-            LOAD_SENSING_RPM_INFLUENCE = 0.2,
             ENGINE_COUPLING = 0.0003,
-            RADIATOR_MAX_COOLING = 0.005,
-            -- The oil cooler is sized for the rated hydraulic power of the pump
-            -- (flow x relief pressure): RADIATOR_MAX_COOLING is for a pump of
-            -- COOLER_REFERENCE_PUMP_KW; bigger pumps get a proportionally bigger
-            -- cooler, limited to COOLER_SCALE_MIN..COOLER_SCALE_MAX.
-            COOLER_REFERENCE_PUMP_KW = 40,
-            COOLER_SCALE_MIN = 1.0,
-            COOLER_SCALE_MAX = 3.0,
+            CONVECTION_SHARE = 0.10,
             OIL_COOLER_OPEN_TEMP = 55,
             OIL_COOLER_FULL_OPEN_TEMP = 70,
             OIL_COOLER_MIN_FLOW = 0.08,
@@ -5767,11 +5763,24 @@ ADS_Config.sharedSettingsDirectory = "modSettings/FS25_AdvancedDamageSystem/"
 -- client draws, so they are not part of the synchronized server settings and
 -- live in the player's own profile (hudSettings.xml next to the shared
 -- settings) instead of the savegame.
+-- Indices are stored in the local HUD profile.
+local litersPerImperialGallon = 4.54609
+local litersPerUSGallon = 3.785411784
+ADS_Config.HUD_FUEL_UNITS = {
+    {unitKey = "ads_hud_fuel_unit_hour"},
+    {unitKey = "ads_hud_fuel_unit_mpg", settingKey = "ads_hud_fuel_unit_mpg_imp",
+        factor = litersPerImperialGallon / 1.609344, areaFactor = 1 / litersPerImperialGallon},
+    {unitKey = "ads_hud_fuel_unit_mpg", settingKey = "ads_hud_fuel_unit_mpg_us",
+        factor = litersPerUSGallon / 1.609344, areaFactor = 1 / litersPerUSGallon},
+    {unitKey = "ads_hud_fuel_unit_km_per_100l", factor = 100}
+}
+
 ADS_Config.HUD = {
     -- Extra passes of the speedometer background: 0 is vanilla, every whole
     -- step draws all background layers once more, the fraction a partial pass.
     BACKGROUND_OPACITY_BOOST = (0.80 - 0.58) / (0.58 * (1 - 0.58)), -- 80% panel fill opacity.
     HIDE_ENGINE_LOAD = false,
+    FUEL_UNIT = 1,
     -- Light symbol band (turn signals, beams, work lights, beacon) left of the
     -- instrument arc.
     SHOW_LIGHT_SYMBOLS = false,
@@ -6108,6 +6117,7 @@ end
 local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "backgroundOpacityBoost", valueType = "float", key = "BACKGROUND_OPACITY_BOOST" },
     { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" },
+    { xmlKey = "fuelUnit", valueType = "float", key = "FUEL_UNIT", validValues = ADS_Config.HUD_FUEL_UNITS },
     { xmlKey = "showLightSymbols", valueType = "bool", key = "SHOW_LIGHT_SYMBOLS" },
     { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" },
     { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" },
@@ -6153,7 +6163,7 @@ function ADS_Config.loadHudSettings()
 
     for _, field in ipairs(HUD_PERSISTENCE_FIELDS) do
         local value = getXMLValue(xmlFile, "adsHudSettings." .. field.xmlKey, field.valueType)
-        if value ~= nil then
+        if value ~= nil and (field.validValues == nil or field.validValues[value] ~= nil) then
             ADS_Config.HUD[field.key] = value
         end
     end

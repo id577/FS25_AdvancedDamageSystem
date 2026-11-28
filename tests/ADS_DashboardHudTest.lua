@@ -56,7 +56,7 @@ Overlay.render = overlay("").render
 g_overlayManager = {addTextureConfigFile = function() end, createOverlay = function(_, name) return overlay(name) end}
 GuiUtils = {getUVs = function(uvs) return uvs end}
 ADS_DebugPanel = {initialize = function() end}
-local fahrenheit, electric, manual = false, false, false
+local fahrenheit, electric, manual, cvt = false, false, false, false
 GameSettings = {SETTING = {USE_FAHRENHEIT = 1}}
 g_gameSettings = {getValue = function() return fahrenheit end}
 g_i18n = {languageShort = "ru",
@@ -65,15 +65,15 @@ g_i18n = {languageShort = "ru",
 ADS_VehiclePerformance = {COLORS = {DEFAULT = {0.1, 0.1, 0.1, 1},
     WARNING = {1, 0.7, 0, 1}, CRITICAL = {1, 0, 0, 1}, COOL = {0, 0, 1, 1}}}
 AdvancedDamageSystem = {TRANSMISSION_TYPES = {MANUAL = 1}, hasCVTAddon = function() return false end,
-    hasCVTTransmission = function() return false end, getIsElectricVehicle = function() return electric end}
+    hasCVTTransmission = function() return cvt end, getIsElectricVehicle = function() return electric end}
 ADS_VehicleProfile = {getTransmissionType = function() return manual and 1 or 2 end}
-local hot, highFlow, highPressure, pumpResolutions = false, false, false, 0
+local temperatureState, highFlow, highPressure, pumpResolutions = nil, false, false, 0
 local sampleTemperature, sampleFlow, samplePressure = 40, 60, 140
 -- nil keeps the demand overlay off for the layout checks; see the demand block.
 local sampleDemand = nil
 ADS_Hydraulic = {getReadings = function(v)
     if v.spec_AdvancedDamageSystem.hydraulicReadings == nil then return nil end
-    return sampleTemperature, sampleFlow, samplePressure, hot, highFlow, highPressure
+    return sampleTemperature, sampleFlow, samplePressure, false, highFlow, highPressure, temperatureState
 end, getDemandReading = function(v)
     if v.spec_AdvancedDamageSystem.hydraulicReadings == nil then return nil end
     return sampleDemand
@@ -110,9 +110,9 @@ meter.repairIcon:setPosition(0.83, 0.2); meter.repairIcon:setDimension(0.02, 0.0
 meter.fuelIcon:setPosition(0.86, 0.2); meter.fuelIcon:setDimension(0.02, 0.03)
 function meter:scalePixelValuesToScreenVector(x, y) return hud:scalePixelValuesToScreenVector(x, y) end
 function meter:scalePixelToScreenWidth(value) return hud:scalePixelToScreenWidth(value) end
-local statusText
+local statusText, demandTexts
 local function draw()
-    draws, texts, captions, maxTexts, dotDraws = {}, {}, {}, {}, {}
+    draws, texts, captions, maxTexts, dotDraws, demandTexts = {}, {}, {}, {}, {}, {}
     statusText = nil
     hud:drawDashboard()
     local allTexts = texts
@@ -125,13 +125,15 @@ local function draw()
         if isStatus then
             assert(statusText == nil, "exactly one status label")
             statusText = text
+        elseif text.alignment == RenderText.ALIGN_CENTER then
+            demandTexts[#demandTexts + 1] = text
         else
             local target = text.bold and texts or (text.text:sub(1, 3) == " / " and maxTexts or captions)
             target[#target + 1] = text
         end
     end
-    for _, tier in ipairs({texts, captions}) do
-        for i = 2, #tier do assert(tier[i].size == tier[1].size, "all text in a tier uses the same size") end
+    for i = 2, #captions do
+        assert(captions[i].size == captions[1].size, "all captions share the same size")
     end
     assert(#captions == #texts, "only displayed readings have captions")
 end
@@ -284,8 +286,10 @@ for _, factor in ipairs({0.75, 1, 1.5}) do
         assert(wasRendered(indicator.ring) and wasRendered(indicator.ringFill), "live hydraulic readings render their rings")
     end
 end
-assert(math.abs(texts[1].size - hud:scalePixelToScreenHeight(10.5)) < 0.000001,
-    "the maximum suffix does not shrink the shared value size for ordinary readings")
+for _, text in ipairs(texts) do
+    assert(math.abs(text.size - hud:scalePixelToScreenHeight(10.5)) < 0.000001,
+        "ordinary readings keep the shared base value size")
+end
 sampleFlow = 8.5; draw()
 assert(texts[6].text == "8.5" and maxTexts[1].text == " / 120", "small flows keep their tenth beside the maximum")
 sampleFlow = 60; draw()
@@ -405,7 +409,22 @@ assert(texts[6].text == "6554" and texts[7].text == "65535", "hydraulic values h
 for i, name in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
     local indicator = hud.indicators[name] or hud.hydraulicIndicators[name]
     assert(getTextWidth(texts[i].size, texts[i].text) <= indicator.textWidth + 0.000001,
-        "one shared numeric font size fits even the maximum hydraulic samples")
+        "every numeric reading fits its cell even at maximum hydraulic samples")
+    if i <= 5 then
+        assert(math.abs(texts[i].size - hud:scalePixelToScreenHeight(10.5)) < 0.000001,
+            "extreme hydraulic samples do not shrink the remaining dashboard numbers")
+    end
+end
+do
+    sampleFlow, samplePressure = 120, 140
+    draw()
+    local baseSize = hud:scalePixelToScreenHeight(10.5)
+    assert(texts[6].text == "120" and texts[6].size < baseSize,
+        "three-digit hydraulic flow shrinks within its own narrow cell")
+    for _, idx in ipairs({1, 2, 3, 4, 5, 7}) do
+        assert(math.abs(texts[idx].size - baseSize) < 0.000001,
+            "shrinking hydraulic flow leaves all other ADS dashboard numbers at full size")
+    end
 end
 sampleFlow, samplePressure = 60, 140
 -- Missing sensors leave centred dots with no unit caption, including both
@@ -521,9 +540,9 @@ motorState = 3; draw()
 checkSegments(ADS_VehiclePerformance.COLORS.WARNING, {true, true, true, true, true, true, true})
 assert(wasRendered(hud.dashboardHalo), "lit icons get a halo")
 motorState = 4
-hot = true; draw()
-checkSegments(ADS_Hud.COLOR_HINT_WARNING, {[5] = true})
-hot = false
+temperatureState = "WARNING"; draw()
+checkSegments(ADS_VehiclePerformance.COLORS.WARNING, {[5] = true})
+temperatureState = nil
 for _, state in ipairs({1, 2, 3, 4}) do
     motorState = state; draw()
     checkIconColours((state == 2 or state == 3) and ADS_VehiclePerformance.COLORS.WARNING
@@ -564,19 +583,27 @@ motorState, g_time = 4, nil; draw()
 spec.engineTemperature = 20; draw()
 assert(hud.indicators.coolant.icon.color[3] == ADS_VehiclePerformance.COLORS.COOL[3],
     "cold-engine indication keeps its existing colour")
+assert(texts[2].color[1] == 1 and texts[2].color[2] == 1, "cold coolant keeps white digits")
+spec.engineTemperature = 91; spec.transmissionTemperature = 40; cvt = true; draw()
+assert(hud.indicators.coolant.icon.color[2] == ADS_Hud.DASHBOARD_ARC.inactiveColor[2],
+    "a cold CVT does not colour the warm coolant icon")
+cvt = false
 spec.engineTemperature = 110; draw()
 assert(hud.indicators.coolant.icon.color[1] == ADS_VehiclePerformance.COLORS.CRITICAL[1]
     and hud.indicators.coolant.icon.color[2] == ADS_VehiclePerformance.COLORS.CRITICAL[2],
     "engine coolant lamp turns critical at 110 C without a boundary gap")
+assert(texts[2].color[2] == ADS_VehiclePerformance.COLORS.CRITICAL[2], "critical coolant digits match the lamp")
 spec.engineTemperature = 91; spec.transmissionTemperature = 95; draw()
 assert(hud.indicators.transmission.icon.color[2] == ADS_VehiclePerformance.COLORS.WARNING[2]
     and hud.indicators.coolant.icon.color[2] == ADS_Hud.DASHBOARD_ARC.inactiveColor[2],
     "transmission overheat lights the transmission lamp yellow first without lighting coolant")
+assert(texts[3].color[2] == ADS_VehiclePerformance.COLORS.WARNING[2], "hot transmission digits match the lamp")
 spec.transmissionTemperature = 110; draw()
 assert(hud.indicators.transmission.icon.color[1] == ADS_VehiclePerformance.COLORS.CRITICAL[1]
     and hud.indicators.transmission.icon.color[2] == ADS_VehiclePerformance.COLORS.CRITICAL[2]
     and hud.indicators.coolant.icon.color[2] == ADS_Hud.DASHBOARD_ARC.inactiveColor[2],
     "transmission overheat escalates to critical red on the transmission lamp at 110 C")
+assert(texts[3].color[2] == ADS_VehiclePerformance.COLORS.CRITICAL[2], "critical transmission digits match the lamp")
 spec.transmissionTemperature = 76
 fahrenheit = true; draw()
 assert(texts[2].text == "196°F" and texts[3].text == "169°F" and texts[5].text == "104°F",
@@ -584,11 +611,38 @@ assert(texts[2].text == "196°F" and texts[3].text == "169°F" and texts[5].text
 assert(captions[2].text == "fahrenheit" and captions[3].text == "fahrenheit" and captions[5].text == "fahrenheit",
     "temperature captions follow Fahrenheit instead of claiming Celsius")
 fahrenheit = false
-hot, highFlow, highPressure = true, true, true; draw()
-for i = 5, 7 do assert(texts[i].color[2] == ADS_Hud.COLOR_HINT_WARNING[2], "hydraulic warning colours preserved") end
-for _, name in ipairs({"hydraulicTemperature", "hydraulicPressure"}) do
-    assert(hud.hydraulicIndicators[name].icon.color[2] == ADS_Hud.COLOR_HINT_WARNING[2],
-        "hydraulic warning icons retain their warning colour")
+for _, state in ipairs({"COOL", "WARNING", "CRITICAL"}) do
+    temperatureState = state; draw()
+    local expected = ADS_VehiclePerformance.COLORS[state]
+    for channel = 1, 4 do
+        assert(hud.hydraulicIndicators.hydraulicTemperature.icon.color[channel] == expected[channel],
+            "hydraulic icon follows the temperature state")
+        assert(texts[5].color[channel] == (state == "COOL" and 1 or expected[channel]),
+            "hydraulic temperature digits follow hot colours and stay white when cold")
+    end
+end
+highFlow, highPressure = true, true; draw()
+for i = 6, 7 do assert(texts[i].color[2] == ADS_Hud.COLOR_HINT_WARNING[2], "flow and pressure warnings stay orange") end
+assert(hud.hydraulicIndicators.hydraulicPressure.icon.color[2] == ADS_Hud.COLOR_HINT_WARNING[2],
+    "pressure icon stays orange")
+do
+    local savedPressure, savedDemand = samplePressure, sampleDemand
+    samplePressure, sampleDemand = 210, 140
+    motorState = 1
+    for _, state in ipairs({"COOL", "WARNING", "CRITICAL"}) do
+        temperatureState = state; draw()
+        checkIconColours(ADS_Hud.DASHBOARD_ARC.inactiveColor)
+        checkSegments(ADS_VehiclePerformance.COLORS.WARNING, {})
+        for i = 5, 7 do
+            assert(texts[i].color[1] == 1 and texts[i].color[2] == 1 and texts[i].color[3] == 1,
+                "hydraulic readings stay white after shutdown")
+        end
+        assert(not wasRendered(hud.hydraulicIndicators.hydraulicFlow.ringFill)
+            and not wasRendered(hud.hydraulicIndicators.hydraulicPressure.ringFill), "pump rings go dark after shutdown")
+        assert(#demandTexts == 1 and demandTexts[1].text == "0",
+            "flow ring centre shows 0 when the engine is off")
+    end
+    samplePressure, sampleDemand = savedPressure, savedDemand
 end
 motorState = 3; draw()
 checkIconColours(ADS_VehiclePerformance.COLORS.WARNING)

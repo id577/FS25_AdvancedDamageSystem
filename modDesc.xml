@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.12.2.1</version>
+    <version>0.12.2.2</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,14 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.12.2.2:
+- Own workshop settings (with a storekeeper) now include a "Storage first" parts mode (use stock first and automatically buy missing parts) and an "Install used parts" policy (No / Any / Above 50% / Above 80%).
+- Component repairs now require at least 40% remaining life (below 40%, replacement is required), and the repair minigame’s tolerance zone narrows from 25% down to 10% for the final fault. The radial repair menu now states the exact reason when repair is blocked, and inspected sectors and zone markers match the 5-step resource bar color scale.
+- Added a HUD setting for fuel consumption units: l/h, imperial or US mpg (with area consumption in gal/ha), and km/100 l.
+- Rebalanced hydraulic and transmission heating: hydraulic oil now heats by load relative to machine capacity rather than size, idle transmission warm-up depends on gearbox type and oil temperature (slower on CVTs and compact hydrostatic loaders), and drive-steered machines such as skid steers no longer draw from work hydraulics when turning.
+- Improved dashboard indicators: coolant alerts match engine temperature and warning lamp colors, hydraulic gauges show cold and critical oil temperatures, warning lights and pump rings turn off when the engine is stopped, and three-digit flow readings no longer shrink other dashboard numbers.
+- Cleaned up the workshop self-service view: all work-order actions (including component repairs) are consistently blocked, order buttons and summary are hidden, and the cart directs players to perform work directly on the vehicle with tools.
 
 Changelog 0.12.2.1:
 - Manual component replacement now has two steps: remove the part, then fit a compatible spare and tighten its bolts in a cross pattern. Both steps can run automatically. Pick a nearby spare in the radial menu. Used parts retain their wear, accumulated stress, hidden defects and active breakdowns. Stop the engine before work. The vehicle cannot start while a part is removed.
@@ -268,6 +276,14 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.12.2.2:
+- Die Einstellungen der eigenen Werkstatt (mit Lagerist) bieten jetzt den Modus „Zuerst aus dem Lager“ (aus dem Lager nehmen und fehlende Teile automatisch zukaufen) sowie die Regel „Gebrauchtteile einbauen“ (Nein / Alle / Über 50 % / Über 80 %).
+- Bauteilreparaturen erfordern nun mindestens 40 % Restlebensdauer (darunter ist ein Austausch nötig), und die Toleranzzone im Reparatur-Minispiel verengt sich von 25 % auf 10 % für den letzten Defekt. Das Reparatur-Radialmenü nennt jetzt den genauen Sperrgrund, und geprüfte Sektoren sowie Zonenmarker nutzen die 5-stufige Farbskala der Ressourcenbalken.
+- Neue HUD-Einstellung für die Kraftstoffverbrauchseinheit: l/h, britische oder US-mpg (mit Flächenverbrauch in gal/ha) sowie km/100 l.
+- Hydraulik- und Getriebeerwärmung überarbeitet: Hydrauliköl erwärmt sich nun nach der relativen Auslastung statt nach der Maschinengröße, die Getriebeerwärmung im Leerlauf hängt von Getriebetyp und Öltemperatur ab (deutlich langsamer bei stufenlosen Getrieben und kompakten Hydrostaten), und über den Fahrantrieb lenkende Maschinen wie Kompaktlader belasten beim Lenken nicht mehr die Arbeitshydraulik.
+- Armaturenbrett-Anzeigen verbessert: Kühlmittelwarnungen entsprechen nun der Motortemperatur und Warnlampenfarbe, Hydraulikinstrumente zeigen kaltes und kritisch heißes Öl an, Warnlampen und Pumpenringe erlöschen bei abgestelltem Motor, und dreistellige Durchflusswerte verkleinern nicht mehr die übrigen Zahlen.
+- Selbstservice-Ansicht der Werkstatt bereinigt: Alle Auftragsaktionen (einschließlich Bauteilreparaturen) sind konsequent gesperrt, Auftragsschaltflächen und Zusammenfassung werden ausgeblendet, und der Warenkorb weist darauf hin, alle Arbeiten direkt am Fahrzeug mit Werkzeugen durchzuführen.
+
 Changelog 0.12.2.1:
 - Der manuelle Teilewechsel hat zwei Schritte: das Bauteil ausbauen, dann ein passendes Ersatzteil einsetzen und die Schrauben über Kreuz anziehen. Beide Schritte lassen sich automatisieren. Ersatzteile in der Nähe sind im Radialmenü wählbar. Gebrauchtteile behalten Verschleiß, angesammelte Belastung, verborgene Defekte und aktive Ausfälle. Vor der Arbeit den Motor abstellen. Bei ausgebautem Bauteil startet das Fahrzeug nicht.
 - Eine vollständige Zoneninspektion mit dem Schlagschrauber aktualisiert jetzt auch alle Verbrauchsmaterial-Werte in den Tabs „Wartung“ und „Übersicht“, während veraltete oder ungeprüfte Zonen grau mit ihrem Prüffortschritt statt in alten Statusfarben erscheinen.
@@ -516,6 +532,14 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.12.2.2:
+- Les paramètres de l’atelier personnel (avec magasinier) incluent désormais le mode « D’abord du stock » (prendre en stock et acheter automatiquement ce qui manque) et la règle « Monter des pièces d’occasion » (Non / Toutes / Plus de 50 % / Plus de 80 %).
+- La réparation d’un composant nécessite désormais au moins 40 % de durée de vie restante (en dessous, un remplacement est requis) et la zone de tolérance du mini-jeu de réparation se réduit de 25 % à 10 % pour le dernier défaut. Le menu radial de réparation indique désormais la raison exacte du blocage, et les secteurs et marqueurs de zone inspectés suivent l’échelle à 5 couleurs des barres de ressource.
+- Ajout d’un réglage HUD pour les unités de consommation de carburant : l/h, mpg impérial ou américain (avec consommation surfacique en gal/ha) et km/100 l.
+- Rééquilibrage thermique de l’hydraulique et de la transmission : l’huile hydraulique chauffe désormais selon la charge relative à la capacité de la machine et non sa taille, la montée en température de la transmission au ralenti dépend du type de boîte et de la température d’huile (plus lente sur les CVT et chargeuses hydrostatiques compactes), et les engins tournant par leur transmission comme les chargeuses compactes ne sollicitent plus l’hydraulique de travail.
+- Amélioration des indicateurs du tableau de bord : les alertes de liquide de refroidissement suivent la température moteur et la couleur des voyants, les instruments hydrauliques signalent l’huile froide ou en surchauffe critique, les voyants et anneaux de pompe s’éteignent moteur coupé et un débit à trois chiffres ne réduit plus la taille des autres valeurs.
+- Nettoyage du mode libre-service de l’atelier : toutes les actions de commande (y compris les réparations de composants) sont bloquées de manière cohérente, les boutons et le récapitulatif de commande sont masqués et le panier invite à effectuer les interventions directement sur le véhicule avec les outils.
 
 Changelog 0.12.2.1:
 - Le remplacement manuel se fait en deux étapes : démontez la pièce, puis montez une pièce compatible et serrez les boulons en croix. Chaque étape peut être automatisée. Choisissez une pièce à proximité dans le menu radial. Les pièces d’occasion conservent leur usure, leurs contraintes accumulées, leurs défauts cachés et leurs pannes actives. Arrêtez le moteur avant d’intervenir. Le véhicule ne peut pas démarrer tant qu’une pièce est démontée.

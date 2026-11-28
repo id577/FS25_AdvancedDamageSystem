@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="KA."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Polttoaineenkulutuksen yksikkö"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Määrittää hetkellisen ja keskimääräisen polttoaineenkulutuksen yksikön HUDissa."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="LÄMPÖ"/>
         <text name="ads_hud_hydraulic_flow_short" text="VIRTA"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="suodatin x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Hyötysuhde / kuluma"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Teho / lämpö"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Hydrauliikan lämpö"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Ohivirtaus"/>
+        <text name="ads_debug_hy_lowering" text="Lasku"/>
+        <text name="ads_debug_hy_balance_format" text="Hydrauliikan lämpö %.3f = Pumppu %.3f + Ohivirtaus %.3f + Lasku %.3f + Moottori %.3f | Jäähdytysjärjestelmä %.3f"/>
         <text name="ads_debug_hy_relief" text="Varoventtiili"/>
         <text name="ads_debug_hy_relief_open" text="AUKI %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="kiinni"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Osat ja materiaalit"/>
         <text name="ads_own_setting_parts_storage" text="Varastosta"/>
         <text name="ads_own_setting_parts_buy" text="Osta uusia"/>
+        <text name="ads_own_setting_parts_storage_first" text="Storage first"/>
+        <text name="ads_own_setting_used_parts" text="Install used parts"/>
+        <text name="ads_own_setting_used_none" text="No"/>
+        <text name="ads_own_setting_used_any" text="Yes (any)"/>
+        <text name="ads_own_setting_used_above_50" text="Above 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Above 80%"/>
         <text name="ads_own_setting_removed_parts" text="Irrotetut varaosat"/>
         <text name="ads_own_setting_parts_keep" text="Säilytä"/>
         <text name="ads_own_setting_parts_sell" text="Myy heti"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Kaksi öljyä yhdessä koneessa"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="Koneessa %s on erillinen työhydrauliikka omalla säiliöllä. Vaihteisto käyttää UTTO-öljyä, hydrauliikka hydrauliöljyä (HVLP 46). Tarkasta ja huolla ne erikseen: kummallakin öljyllä on oma tasonsa, laatunsa ja suodattimensa. Kaada HVLP vain hydrauliikkaan ja UTTO vain vaihteistoon.&#10;&#10;Avaa käyttöä edeltävä tarkastus pitämällä R pohjassa ja katsomalla konetta."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydrauliöljy ylikuumenee"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Työhydrauliikan öljy kuumenee liikaa. Tavalliset syyt: pitkä työ paineenrajoitusventtiiliä vasten (pidetty vipu, sylinteri ääriasennossa, ylikuormitettu nosto), alhainen öljyn taso, likainen jäähdytin tai helle.&#10;&#10;Palauta vivut vapaalle, älä pidä sylintereitä ääriasennossa ja anna öljyn jäähtyä: kuuma öljy ohenee, menettää suojaavat ominaisuutensa ja nopeuttaa pumpun ja tiivisteiden kulumista."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Työhydrauliikan öljy kuumenee liikaa. Tavalliset syyt: pitkä työ paineenrajoitusventtiiliä vasten (pidetty vipu, sylinteri ääriasennossa, ylikuormitettu nosto), alhainen öljyn taso, likainen jäähdytin tai helle.&#10;&#10;Palauta vivut vapaalle, älä pidä sylintereitä ääriasennossa ja anna öljyn jäähtyä: kuuma öljy ohenee, menettää suojaavat ominaisuutensa ja nopeuttaa pumpun ja tiivisteiden kulumista.&#10;&#10;Tarkista öljyn määrä ja kunto. Jos öljy kuumenee uudelleen sopivalla kuormalla ja puhtaalla jäähdyttimellä, tarkistuta pumppu ja venttiilit."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Kylmä hydrauliöljy"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Käytät hydrauliikkaa kylmällä öljyllä. Erillinen hydrauliikkasäiliö lämpenee omaan tahtiinsa ja hitaammin kuin moottori: kylmä öljy on paksua, hydrauliikka reagoi hitaasti ja pumppu kärsii kavitaatiosta.&#10;&#10;Anna hydrauliikan lämmetä maltillisilla kierroksilla, liikuta työlaitteita ensimmäiset minuutit rauhallisesti ja vältä raskaita nostoja, kunnes öljy on noin 30 °C. Parempi öljylaatu pysyy pakkasella pidempään juoksevana."/>
         <text name="ads_tutorial_heavy_lift_message" text="Näyttää siltä, että tämä laite on liian raskas %s:lle. Hydrauliikka toimii äärirajoillaan, mikä vaikuttaa negatiivisesti sen käyttöikään.&#10;&#10;Pidä kuorma nostokyvyn rajoissa: mitä lähempänä työpaine on varoventtiilin painetta, sitä nopeammin pumppu, venttiilit ja sylinterit kuluvat."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Työkalu lipsahti!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Ylikuorma — nollataan (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Tarkista piste"/>
+        <text name="ads_ws_order_empty" text="Mitään ei ole vielä lisätty"/>
+        <text name="ads_ws_order_empty_self_service" text="Työtilaukset eivät ole käytettävissä itsepalvelussa. Tee kaikki työt suoraan koneen luona iskevällä mutterinvääntimellä ja muilla työkaluilla."/>
     </texts>
 </l10n>
 

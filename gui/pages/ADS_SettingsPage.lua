@@ -888,6 +888,13 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_hudHideEngineLoad_label"),
         g_i18n:getText("ads_hudHideEngineLoad_tooltip")
     )
+    page.ads_hudFuelUnit = M:addMultiTextOption(
+        page,
+        "onHudFuelUnitChanged",
+        M.steps.hudFuelUnit,
+        g_i18n:getText("ads_hudFuelUnit_label"),
+        g_i18n:getText("ads_hudFuelUnit_tooltip")
+    )
     page.ads_hudShowLightSymbols = M:addBinaryOption(
         page,
         "onHudShowLightSymbolsChanged",
@@ -1043,6 +1050,7 @@ function M:updateADSSettings(currentPage)
     end
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
     currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
+    currentPage.ads_hudFuelUnit:setState(ADS_Config.HUD.FUEL_UNIT)
     currentPage.ads_hudShowLightSymbols:setIsChecked(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS == true, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
@@ -1464,6 +1472,12 @@ function M:onHudHideEngineLoadChanged(state)
     applyHudPreferences({ HIDE_ENGINE_LOAD = (state == BinaryOptionElement.STATE_RIGHT) })
 end
 
+function M:onHudFuelUnitChanged(state)
+    if ADS_Config.HUD_FUEL_UNITS[state] ~= nil then
+        applyHudPreferences({ FUEL_UNIT = state })
+    end
+end
+
 function M:onHudShowLightSymbolsChanged(state)
     applyHudPreferences({ SHOW_LIGHT_SYMBOLS = (state == BinaryOptionElement.STATE_RIGHT) })
 end
@@ -1803,6 +1817,11 @@ function M:generateAllSteps()
             table.insert(data.texts, string.format("%d%%", percent))
         end
         self.steps.hudBackgroundOpacity = data
+    end
+
+    self.steps.hudFuelUnit = {}
+    for index, unit in ipairs(ADS_Config.HUD_FUEL_UNITS) do
+        self.steps.hudFuelUnit[index] = g_i18n:getText(unit.settingKey or unit.unitKey)
     end
 
     self.steps.generated = true

@@ -34,18 +34,22 @@ server.adsSeparateHydraulicCircuit = false
 assert(H.getReadings(server) == 55, "shared circuit uses transmission oil temperature")
 
 local function warnings()
-    local _, _, _, hot, flowHigh, pressureHigh = H.getReadings(server)
-    return hot, flowHigh, pressureHigh
+    local _, _, _, hot, flowHigh, pressureHigh, temperatureState = H.getReadings(server)
+    return hot, flowHigh, pressureHigh, temperatureState
 end
 for _, separate in ipairs({false, true}) do
     server.adsSeparateHydraulicCircuit = separate
     local limits = separate and ADS_Config.FACTORS.HYDRAULIC_OVERHEAT.SEPARATE
         or ADS_Config.FACTORS.HYDRAULIC_OVERHEAT.SHARED
     local field = separate and "hydraulicOilTemperature" or "transmissionTemperature"
-    server.spec_AdvancedDamageSystem[field] = limits.TEMPERATURE_THRESHOLD
-    assert(warnings() == false, "temperature at its circuit threshold is not above it")
-    server.spec_AdvancedDamageSystem[field] = limits.TEMPERATURE_THRESHOLD + 0.1
-    assert(warnings() == true, "temperature above its circuit wear threshold warns")
+    for _, row in ipairs({
+        {29.9, false, "COOL"}, {30, false}, {limits.TEMPERATURE_THRESHOLD - 0.1, false},
+        {limits.TEMPERATURE_THRESHOLD, true, "WARNING"}, {99.9, true, "WARNING"}, {100, true, "CRITICAL"}
+    }) do
+        server.spec_AdvancedDamageSystem[field] = row[1]
+        local hot, _, _, temperatureState = warnings()
+        assert(hot == row[2] and temperatureState == row[3], "temperature state at " .. row[1] .. " C")
+    end
 end
 server.adsSeparateHydraulicCircuit = false
 server.spec_AdvancedDamageSystem.transmissionTemperature = 55

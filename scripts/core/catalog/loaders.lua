@@ -270,7 +270,7 @@ vehicles["basegame:data/vehicles/newHolland/l318/l318.xml"] = {
         "New Holland 300 Series manufacturer brochure, L318 gear pump 72 l/min, 210 bar (225 bar lift circuit): https://construction.newholland.com/lar/en/Gallery/Documents/Skid%20Steer%20Loaders/ING%20-%20Folheto%20SSL%20300%20-%20Atualizar.PDF",
         "Review estimate: retained ROC 820 kg and shared work/travel hydraulic reservoir; skid steering uses the travel circuit",
         "New Holland parts listing cross-references engine ECU SBA185186181 to the L318: https://www.newhollandrochester.com/shop/sba185186181/",
-        "ADS represents hydrostatic skid steering as powerSteering; FS25 uses brake compressor sounds, with no service-air outlet identified",
+        "FS25 uses brake compressor sounds, with no service-air outlet identified",
     }
 }
 

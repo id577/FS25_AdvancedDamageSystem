@@ -1392,6 +1392,23 @@ M.registerRule("serviceLimits", {priority = 40, check = function(ctx, vehicle, p
     return true
 end})
 
+local REASON_RESTRICTION_KEYS = {
+    repairNotAllowed = {
+        field = "repairRestriction",
+        keys = {
+            componentNotRepairable = "ads_ws_tip_block_component_not_repairable",
+            componentTooWorn = "ads_ws_tip_block_component_worn",
+            componentTerminalDamage = "ads_ws_tip_block_component_terminal"
+        }
+    },
+    quickFixNotAllowed = {
+        field = "quickFixRestriction",
+        keys = {
+            quickFixTerminalDamage = "ads_ws_tip_block_quick_fix_terminal"
+        }
+    }
+}
+
 --- Localizes an access error and formats its simple arguments. An argument
 --- prefixed with "$l10n_" is itself resolved as a localization key first.
 function M.formatReason(reasonCode, reasonArgs)
@@ -1399,6 +1416,13 @@ function M.formatReason(reasonCode, reasonArgs)
         return ""
     end
     local key = "ads_ws_error_" .. tostring(reasonCode)
+    local restriction = REASON_RESTRICTION_KEYS[reasonCode]
+    if restriction ~= nil and type(reasonArgs) == "table" then
+        local specificKey = restriction.keys[reasonArgs[restriction.field]]
+        if specificKey ~= nil then
+            key = specificKey
+        end
+    end
     local text = g_i18n ~= nil and g_i18n:getText(key) or key
     local arguments = {}
     for index, value in ipairs(reasonArgs or {}) do

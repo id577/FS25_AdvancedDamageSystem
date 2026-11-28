@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="ŚR."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Jednostka zużycia paliwa"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Ustawia jednostkę chwilowego i średniego zużycia paliwa na HUD."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
         <text name="ads_hud_hydraulic_flow_short" text="WYDAT"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="filtr x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Sprawność / zużycie"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Moc / ciepło"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Ciepło hydrauliki"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Przelew / obejście"/>
+        <text name="ads_debug_hy_lowering" text="Opuszczanie"/>
+        <text name="ads_debug_hy_balance_format" text="Ciepło hydrauliki %.3f = Pompa %.3f + Przelew / obejście %.3f + Opuszczanie %.3f + Silnik %.3f | Układ chłodzenia. %.3f"/>
         <text name="ads_debug_hy_relief" text="Zawór przelewowy"/>
         <text name="ads_debug_hy_relief_open" text="OTWARTY %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="zamknięty"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Części i materiały"/>
         <text name="ads_own_setting_parts_storage" text="Z magazynu"/>
         <text name="ads_own_setting_parts_buy" text="Kupuj nowe"/>
+        <text name="ads_own_setting_parts_storage_first" text="Najpierw z magazynu"/>
+        <text name="ads_own_setting_used_parts" text="Montuj części używane"/>
+        <text name="ads_own_setting_used_none" text="Nie"/>
+        <text name="ads_own_setting_used_any" text="Tak (dowolne)"/>
+        <text name="ads_own_setting_used_above_50" text="Powyżej 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Powyżej 80%"/>
         <text name="ads_own_setting_removed_parts" text="Wymontowane części"/>
         <text name="ads_own_setting_parts_keep" text="Zachowaj"/>
         <text name="ads_own_setting_parts_sell" text="Sprzedaj od razu"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dwa oleje w jednej maszynie"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s ma osobną hydraulikę roboczą z własnym zbiornikiem. Skrzynia biegów pracuje na oleju UTTO, hydraulika na oleju hydraulicznym (HVLP 46). Sprawdzaj i serwisuj je osobno: każdy olej ma własny poziom, jakość i filtr. HVLP wlewaj tylko do hydrauliki, a UTTO tylko do skrzyni biegów.&#10;&#10;Przytrzymaj R, patrząc na pojazd, aby otworzyć przegląd przed pracą."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Przegrzanie oleju hydraulicznego"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Olej hydrauliki roboczej się przegrzewa. Typowe przyczyny: długa praca na zaworze przelewowym (przytrzymywana dźwignia, siłownik w skrajnym położeniu, przeciążone podnoszenie), niski poziom oleju, zabrudzona chłodnica lub upał.&#10;&#10;Ustaw dźwignie w neutralu, nie trzymaj siłowników w skrajnym położeniu i pozwól olejowi ostygnąć: gorący olej rzednie, traci właściwości ochronne i przyspiesza zużycie pompy i uszczelnień."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Olej hydrauliki roboczej się przegrzewa. Typowe przyczyny: długa praca na zaworze przelewowym (przytrzymywana dźwignia, siłownik w skrajnym położeniu, przeciążone podnoszenie), niski poziom oleju, zabrudzona chłodnica lub upał.&#10;&#10;Ustaw dźwignie w neutralu, nie trzymaj siłowników w skrajnym położeniu i pozwól olejowi ostygnąć: gorący olej rzednie, traci właściwości ochronne i przyspiesza zużycie pompy i uszczelnień.&#10;&#10;Sprawdź poziom i stan oleju. Jeśli mimo czystej chłodnicy i odpowiedniego obciążenia olej znów się przegrzewa, zleć sprawdzenie pompy i zaworów."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Zimny olej hydrauliczny"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Pracujesz hydrauliką na zimnym oleju. Osobny zbiornik hydrauliczny nagrzewa się sam i wolniej niż silnik: zimny olej jest gęsty, hydraulika reaguje wolno, a pompa cierpi z powodu kawitacji.&#10;&#10;Pozwól hydraulice się rozgrzać na umiarkowanych obrotach, przez pierwsze minuty pracuj narzędziami płynnie i unikaj ciężkiego podnoszenia, aż olej osiągnie około 30 °C. Olej lepszej klasy dłużej zachowuje płynność na mrozie."/>
         <text name="ads_tutorial_heavy_lift_message" text="Wygląda na to, że ten osprzęt jest za ciężki dla Twojego %s. Hydraulika pracuje na granicy możliwości, co negatywnie wpłynie na jej żywotność.&#10;&#10;Utrzymuj ładunek w granicach udźwigu: im bliżej ciśnienie robocze jest ciśnienia zaworu przelewowego, tym szybciej zużywają się pompa, rozdzielacz i siłowniki."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Narzędzie się ześlizgnęło!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Przeciążenie — reset (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Sprawdź punkt"/>
+        <text name="ads_ws_order_empty" text="Nic jeszcze nie dodano"/>
+        <text name="ads_ws_order_empty_self_service" text="Zlecenia warsztatowe są niedostępne w trybie samoobsługi. Wykonuj wszystkie prace bezpośrednio przy pojeździe kluczem udarowym i innymi narzędziami."/>
     </texts>
 </l10n>
 

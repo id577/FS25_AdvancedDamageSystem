@@ -756,7 +756,13 @@ function W:buildSettingsSection(record)
     local O = ADS_OwnWorkshop
     local farmId = getFarmId(self)
     local hasStorekeeper = O.getStaffLevel(record, O.ROLES.STOREKEEPER, farmId) > 0
-    local fromStorage = O.getPartsSource(record, farmId) == O.PARTS_SOURCES.STORAGE
+    local partsSource = O.getPartsSource(record, farmId)
+    local partsSourceState = partsSource == O.PARTS_SOURCES.STORAGE_FIRST and 2
+        or partsSource == O.PARTS_SOURCES.BUY and 3 or 1
+    local usedParts = O.getUsedPartsMode(record, farmId)
+    local usedPartsState = usedParts == O.USED_PARTS.NONE and 1
+        or usedParts == O.USED_PARTS.ABOVE_50 and 3
+        or usedParts == O.USED_PARTS.ABOVE_80 and 4 or 2
     local saleText = text("ads_own_setting_parts_sell", "Sell immediately")
     local bonus = O.getPartsSaleBonus(record, farmId)
     if bonus > 0 then
@@ -768,8 +774,16 @@ function W:buildSettingsSection(record)
             state = 1, disabled = true, disabledReason = text("ads_own_setting_not_implemented", "not implemented yet")},
         {key = O.SETTINGS.PARTS_SOURCE, label = text("ads_own_setting_parts_source", "Parts and materials"),
             texts = {text("ads_own_setting_parts_storage", "From the storage"),
+                text("ads_own_setting_parts_storage_first", "Storage first"),
                 text("ads_own_setting_parts_buy", "Buy new")},
-            state = fromStorage and 1 or 2, disabled = not hasStorekeeper,
+            state = partsSourceState, disabled = not hasStorekeeper,
+            disabledReason = not hasStorekeeper and text("ads_own_setting_requires_storekeeper", "requires a storekeeper") or nil},
+        {key = O.SETTINGS.USED_PARTS, label = text("ads_own_setting_used_parts", "Install used parts"),
+            texts = {text("ads_own_setting_used_none", "No"),
+                text("ads_own_setting_used_any", "Yes (any)"),
+                text("ads_own_setting_used_above_50", "Above 50%"),
+                text("ads_own_setting_used_above_80", "Above 80%")},
+            state = usedPartsState, disabled = not hasStorekeeper,
             disabledReason = not hasStorekeeper and text("ads_own_setting_requires_storekeeper", "requires a storekeeper") or nil},
         {key = O.SETTINGS.REMOVED_PARTS, label = text("ads_own_setting_removed_parts", "Removed parts"),
             texts = {text("ads_own_setting_parts_keep", "Keep"), saleText},
@@ -803,9 +817,11 @@ function W:buildSettingsSection(record)
     end
     -- The summary starts at the viewport's top; the settings block draws
     -- its own title, so this section needs no separate list header.
-    -- The block height follows the number of settings (two, three or four).
+    -- The block height follows the number of settings (two to five).
     local template = #settings < 3 and "settingsBlockCompactTemplate"
-        or #settings > 3 and "settingsBlockWideTemplate" or "settingsBlockTemplate"
+        or #settings == 3 and "settingsBlockTemplate"
+        or #settings == 4 and "settingsBlockWideTemplate"
+        or "settingsBlockExtraWideTemplate"
     local rows = {{template = template,
         name = text("ads_own_section_settings", "Workshop settings"),
         amount = table.concat(stateText, ","), settings = settings}}
@@ -834,8 +850,16 @@ function W:onClickManageSetting(state, element)
         return
     end
     if key == O.SETTINGS.PARTS_SOURCE then
-        value = state == 2 and O.PARTS_SOURCES.BUY or O.PARTS_SOURCES.STORAGE
+        value = state == 2 and O.PARTS_SOURCES.STORAGE_FIRST
+            or state == 3 and O.PARTS_SOURCES.BUY
+            or O.PARTS_SOURCES.STORAGE
         current = O.getPartsSource(record, farmId)
+    elseif key == O.SETTINGS.USED_PARTS then
+        value = state == 1 and O.USED_PARTS.NONE
+            or state == 3 and O.USED_PARTS.ABOVE_50
+            or state == 4 and O.USED_PARTS.ABOVE_80
+            or O.USED_PARTS.ANY
+        current = O.getUsedPartsMode(record, farmId)
     elseif key == O.SETTINGS.REMOVED_PARTS then
         value = state == 2 and O.REMOVED_PARTS.SELL or O.REMOVED_PARTS.KEEP
         current = O.getRemovedPartsMode(record, farmId)
@@ -881,9 +905,9 @@ local function populateStorageRow(self, cell, row)
         return
     end
     if row.template == "settingsBlockTemplate" or row.template == "settingsBlockCompactTemplate"
-        or row.template == "settingsBlockWideTemplate" then
+        or row.template == "settingsBlockWideTemplate" or row.template == "settingsBlockExtraWideTemplate" then
         cell:getAttribute("settingsTitle"):setText(row.name or "")
-        for index = 1, 4 do
+        for index = 1, 5 do
             local setting = (row.settings or {})[index]
             local label = cell:getAttribute("settingLabel" .. index)
             if label ~= nil then

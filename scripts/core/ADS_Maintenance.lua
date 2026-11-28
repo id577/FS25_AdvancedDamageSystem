@@ -4286,7 +4286,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         end
         local minimumRepairResource = tonumber(
             ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
-        ) or 0.30
+        ) or 0.40
         -- Keep the public refusal code stable; the quote carries the exact
         -- restriction so help does not duplicate these eligibility rules.
         if definition.workshop == nil or definition.workshop.repairAllowed ~= true then
@@ -4437,7 +4437,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
     end,
     apply = function(vehicle, workOrder, procedure, ctx)
         local partState, _, partCost
-        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.usesPhysicalParts(ctx, vehicle) then
+        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.procedureUsesPhysicalPart ~= nil
+            and ADS_PlayerWorkshop.procedureUsesPhysicalPart(ctx, vehicle, procedure) then
             partState, _, partCost = ADS_PlayerWorkshop.getProcedurePartState(vehicle, workOrder, procedure)
             if partState == nil then
                 return false
@@ -4994,27 +4995,62 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
             end
         end
         -- A part taken from a parts box was paid when the box was bought:
-        -- the player, and the own workshop without a storekeeper (C3).
+        -- the player, and the own workshop when sourced from storage (C3).
         if quote.requirements.parts ~= nil and ADS_PlayerWorkshop ~= nil
             and ADS_PlayerWorkshop.usesPhysicalParts ~= nil
             and ADS_PlayerWorkshop.usesPhysicalParts(ctx, vehicle) then
-            local boxed = quote.partPrice
-            if quote.category == ADS_Workshop.WORK_CATEGORIES.CONSUMABLE then
-                boxed = boxed + quote.materialPrice
-                quote.materialPrice = 0
+            local canBuyMissing = ADS_PlayerWorkshop.canBuyMissingParts ~= nil
+                and ADS_PlayerWorkshop.canBuyMissingParts(ctx, vehicle)
+            local fromStorage = not canBuyMissing
+            if canBuyMissing then
+                if options ~= nil and options.procedureFromStorage ~= nil then
+                    fromStorage = options.procedureFromStorage == true
+                else
+                    local _, _, results = ADS_PlayerWorkshop.checkOrderParts(
+                        vehicle,
+                        {quote.procedure},
+                        options ~= nil and options.partsInventory or nil,
+                        {ctx = ctx, allowMissing = true}
+                    )
+                    fromStorage = results ~= nil and results[1] ~= nil and results[1].fromStorage == true
+                end
             end
-            quote.partPrice = 0
-            quote.price = math.max(quote.price - boxed, 0)
+            if fromStorage then
+                local boxed = quote.partPrice
+                if quote.category == ADS_Workshop.WORK_CATEGORIES.CONSUMABLE then
+                    boxed = boxed + quote.materialPrice
+                    quote.materialPrice = 0
+                end
+                quote.partPrice = 0
+                quote.price = math.max(quote.price - boxed, 0)
+            end
         end
-        -- Fluids, grease, battery and air filter of the staff without a
-        -- storekeeper come from the workshop storage, paid when bought (D1).
+        -- Fluids, grease, battery and air filter come from the workshop storage
+        -- when available (D1); in STORAGE_FIRST missing materials are bought.
         if quote.requirements.parts == nil and ADS_PlayerWorkshop ~= nil
             and ADS_PlayerWorkshop.usesStockMaterials ~= nil
             and ADS_PlayerWorkshop.isStockProcedure(quote.procedure)
             and ADS_PlayerWorkshop.usesStockMaterials(ctx, vehicle) then
-            local material = tonumber(quote.materialPrice) or 0
-            quote.materialPrice = 0
-            quote.price = math.max(quote.price - material, 0)
+            local canBuyMissing = ADS_PlayerWorkshop.canBuyMissingParts ~= nil
+                and ADS_PlayerWorkshop.canBuyMissingParts(ctx, vehicle)
+            local fromStorage = not canBuyMissing
+            if canBuyMissing then
+                if options ~= nil and options.stockFromStorage ~= nil then
+                    fromStorage = options.stockFromStorage == true
+                else
+                    local need = ADS_PlayerWorkshop.getStockNeed(vehicle, quote.procedure, ctx)
+                    local inv = options ~= nil and options.partsInventory or ADS_PlayerWorkshop.scanParts(vehicle, ctx)
+                    local mode = ADS_PlayerWorkshop.getUsedPartsMode ~= nil
+                        and ADS_PlayerWorkshop.getUsedPartsMode(ctx) or nil
+                    fromStorage = need == nil
+                        or ADS_PlayerWorkshop.getStockAmount(need, inv, mode) >= need.amount - 0.01
+                end
+            end
+            if fromStorage then
+                local material = tonumber(quote.materialPrice) or 0
+                quote.materialPrice = 0
+                quote.price = math.max(quote.price - material, 0)
+            end
         end
     end
 
@@ -6868,30 +6904,40 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     -- snapshot or count one box twice; the same allocation is reserved below.
     local partsInventory = nil
     local partsAllocation = nil
+    local stockPlan = nil
+    local canBuyMissing = false
     if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.usesPhysicalParts(ctx, vehicle) then
-        partsInventory = ADS_PlayerWorkshop.scanParts(vehicle)
+        canBuyMissing = ADS_PlayerWorkshop.canBuyMissingParts ~= nil
+            and ADS_PlayerWorkshop.canBuyMissingParts(ctx, vehicle)
+        partsInventory = ADS_PlayerWorkshop.scanParts(vehicle, ctx)
         local partsOk, partsReason, allocation = ADS_PlayerWorkshop.checkOrderParts(
-            vehicle, workOrder.procedures, partsInventory)
+            vehicle, workOrder.procedures, partsInventory, {ctx = ctx, allowMissing = canBuyMissing})
         if not partsOk then
             return false, partsReason
         end
         partsAllocation = allocation
-        -- The staff needs the materials of the whole order on the shelves (D1).
+        -- The staff needs the materials of the whole order on the shelves (D1);
+        -- in STORAGE_FIRST missing materials are bought instead of blocking.
         if ADS_PlayerWorkshop.usesStockMaterials ~= nil and ADS_PlayerWorkshop.usesStockMaterials(ctx, vehicle) then
-            local stockOk, stockReason = ADS_PlayerWorkshop.checkOrderStock(
-                vehicle, workOrder.procedures, partsInventory, ctx)
+            local stockOk, stockReason, plan = ADS_PlayerWorkshop.checkOrderStock(
+                vehicle, workOrder.procedures, partsInventory, ctx, {allowMissing = canBuyMissing})
             if not stockOk then
                 return false, stockReason
             end
+            stockPlan = plan
         end
     end
 
     -- Re-quote every procedure against the fresh context: the stored prices
     -- are only valid for the state they were quoted at.
-    for _, procedure in ipairs(workOrder.procedures) do
+    for index, procedure in ipairs(workOrder.procedures) do
         local quote = M.quoteProcedure(vehicle, procedure, ctx, {
             orderOptions = workOrder.options,
-            partsInventory = partsInventory
+            partsInventory = partsInventory,
+            procedureFromStorage = partsAllocation ~= nil and partsAllocation[index] ~= nil
+                and partsAllocation[index].fromStorage or nil,
+            stockFromStorage = stockPlan ~= nil and stockPlan[index] ~= nil
+                and stockPlan[index] or nil
         })
         if not quote.allowed then
             return false, quote.reason
@@ -6902,6 +6948,11 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
         procedure.duration = quote.duration
         procedure.remainingTime = quote.duration
         procedure.priceLines = copyPriceLines(quote.lines)
+        -- Bought stock materials are paid upfront in procedure.price; mark
+        -- stockCost = 0 so takeProcedureStock does not draw from the shelves.
+        if canBuyMissing and stockPlan ~= nil and stockPlan[index] == false then
+            procedure.stockCost = 0
+        end
     end
     table.sort(workOrder.procedures, function(first, second)
         local firstPriority = M.PROCEDURE_PRIORITY[first.type] or 999

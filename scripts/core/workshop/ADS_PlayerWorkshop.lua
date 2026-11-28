@@ -88,6 +88,59 @@ function M.usesPhysicalParts(ctx, vehicle)
         and ADS_OwnWorkshop.needsPhysicalParts(ctx, vehicle) == true
 end
 
+function M.canBuyMissingParts(ctx, vehicle)
+    if M.isSelfService(ctx) then
+        return false
+    end
+    return ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.canBuyMissingParts ~= nil
+        and ADS_OwnWorkshop.canBuyMissingParts(ctx, vehicle) == true
+end
+
+function M.getUsedPartsMode(ctx)
+    if M.isSelfService(ctx) then
+        return ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.USED_PARTS ~= nil
+            and ADS_OwnWorkshop.USED_PARTS.ANY or "any"
+    end
+    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getContextUsedPartsMode ~= nil then
+        return ADS_OwnWorkshop.getContextUsedPartsMode(ctx)
+    end
+    return "any"
+end
+
+--- Whether this specific procedure takes its part from a reserved physical box.
+--- In STORAGE_FIRST mode, procedures whose part was bought have no partBoxId.
+function M.procedureUsesPhysicalPart(ctx, vehicle, procedure)
+    if not M.usesPhysicalParts(ctx, vehicle) then
+        return false
+    end
+    if M.canBuyMissingParts(ctx, vehicle) and procedure ~= nil
+        and (procedure.partBoxId == nil or procedure.partBoxId == "") then
+        return false
+    end
+    return true
+end
+
+function M.isBoxAllowed(box, usedPartsMode)
+    if box == nil or ADS_SparePartsBox == nil then
+        return false
+    end
+    if ADS_OwnWorkshop == nil or ADS_OwnWorkshop.isUsedPartAllowed == nil then
+        return true
+    end
+    local state = ADS_SparePartsBox.getState(box)
+    if state == nil then
+        return false
+    end
+    return ADS_OwnWorkshop.isUsedPartAllowed(
+        usedPartsMode,
+        ADS_SparePartsBox.isUsed(box),
+        state.resource,
+        state.stress,
+        state.defect,
+        state.breakdowns
+    )
+end
+
 -- A partner brings its own equipment and parts. After submission the
 -- order carries that farm so dedicated servers and clients agree.
 local function getMechanicFarmId(vehicle)
@@ -257,7 +310,12 @@ ADS_Workshop.registerRule("playerSparePart", {priority = 30, check = function(ct
     if requirements == nil or requirements.parts == nil or not M.usesPhysicalParts(ctx, vehicle) then
         return true
     end
-    local allowed, reason = M.checkOrderParts(vehicle, {procedure}, options ~= nil and options.partsInventory or nil)
+    if M.canBuyMissingParts(ctx, vehicle) and requirements.parts.tier ~= "USED" then
+        return true
+    end
+    local allowed, reason = M.checkOrderParts(vehicle, {procedure},
+        options ~= nil and options.partsInventory or nil,
+        {ctx = ctx, allowMissing = M.canBuyMissingParts(ctx, vehicle)})
     return allowed, reason
 end})
 
@@ -341,9 +399,10 @@ local TIER_RANK = {
     USED = 1
 }
 
-local function matchesPart(box, vehicle, componentId, tier)
+local function matchesPart(box, vehicle, componentId, tier, usedPartsMode)
     return not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
         and ADS_SparePartsBox.isCompatible(box, vehicle, componentId, tier)
+        and M.isBoxAllowed(box, usedPartsMode)
 end
 
 -- Quality is chosen by the order. Rank the actual boxes within that quality
@@ -361,15 +420,16 @@ end
 
 --- Quality values in the procedure's own domain (part types or filter
 --- qualities), with counts of free compatible boxes. GUI only formats them.
-function M.getAvailableQualities(vehicle, procedure, inventory)
+function M.getAvailableQualities(vehicle, procedure, inventory, ctx)
     local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
     if requirement == nil then
-        return M.getStockQualities(vehicle, procedure, inventory)
+        return M.getStockQualities(vehicle, procedure, inventory, ctx)
     end
     inventory = inventory or M.scanParts(vehicle)
+    local usedPartsMode = M.getUsedPartsMode(ctx)
     local counts = {}
     for _, box in ipairs(inventory.boxes) do
-        if matchesPart(box, vehicle, requirement.componentId, nil) then
+        if matchesPart(box, vehicle, requirement.componentId, nil, usedPartsMode) then
             local tier = ADS_SparePartsBox.getState(box).tier
             counts[tier] = (counts[tier] or 0) + 1
         end
@@ -462,17 +522,18 @@ local STOCK_TIERS = {"LIZARD", "ORIGINAL", "PREMIUM"}
 
 --- Qualities of a stock procedure the storage holds enough of, with the
 --- amount on the shelves.
-function M.getStockQualities(vehicle, procedure, inventory)
+function M.getStockQualities(vehicle, procedure, inventory, ctx)
     if not M.isStockProcedure(procedure) then
         return {}
     end
     inventory = inventory or M.scanParts(vehicle)
+    local usedPartsMode = M.getUsedPartsMode(ctx)
     local options = {}
     for _, tier in ipairs(STOCK_TIERS) do
         local need = M.getStockNeed(vehicle, {type = procedure.type, targetId = procedure.targetId,
             consumableQuality = tier})
         if need ~= nil then
-            local amount = M.getStockAmount(need, inventory)
+            local amount = M.getStockAmount(need, inventory, usedPartsMode)
             if amount >= need.amount - STOCK_EPSILON then
                 options[#options + 1] = {value = tier, tier = tier, count = amount}
             end
@@ -493,9 +554,12 @@ function M.collectStockSources(object, list)
         local pallet = ADS_ConsumablePack.isExtractablePallet(object)
         if state ~= nil and state.targetId ~= nil and count > 0
             and (pallet or ADS_ConsumablePack.isGrippable(object)) then
+            local condition = tonumber(state.condition)
+            if condition == nil or condition < 0 then condition = 1.0 end
+            local isUsed = not pallet and (state.isUsed == true or condition < 0.9999)
             list[#list + 1] = {object = object, kind = M.STOCK_KINDS.PACK, key = state.targetId,
                 tier = state.quality, grade = string.upper(tostring(state.grade)), amount = count,
-                isPallet = pallet}
+                isPallet = pallet, condition = condition, isUsed = isUsed}
         end
         return
     end
@@ -547,10 +611,16 @@ function M.collectStockSources(object, list)
     end
 end
 
-local function matchesStock(source, need)
-    return not source.object.isDeleted and source.kind == need.kind and source.key == need.key
-        and string.upper(tostring(source.tier)) == string.upper(tostring(need.tier))
-        and (need.grade == nil or source.grade == need.grade)
+local function matchesStock(source, need, usedPartsMode)
+    if source.object.isDeleted or source.kind ~= need.kind or source.key ~= need.key
+        or string.upper(tostring(source.tier)) ~= string.upper(tostring(need.tier))
+        or (need.grade ~= nil and source.grade ~= need.grade) then
+        return false
+    end
+    if source.kind == M.STOCK_KINDS.PACK and ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.isUsedPartAllowed ~= nil then
+        return ADS_OwnWorkshop.isUsedPartAllowed(usedPartsMode, source.isUsed == true, source.condition, 0, false, "")
+    end
+    return true
 end
 
 -- Order of use: opened drums, opened canisters, full drums, full canisters
@@ -569,10 +639,10 @@ local function getStockRank(source)
 end
 
 --- The matching sources of a need in the order of use.
-function M.getStockSources(need, inventory)
+function M.getStockSources(need, inventory, usedPartsMode)
     local sources = {}
     for _, source in ipairs(inventory ~= nil and inventory.stock or {}) do
-        if matchesStock(source, need) then
+        if matchesStock(source, need, usedPartsMode) then
             sources[#sources + 1] = source
         end
     end
@@ -587,18 +657,43 @@ function M.getStockSources(need, inventory)
 end
 
 --- How much of a need the storage holds.
-function M.getStockAmount(need, inventory)
+function M.getStockAmount(need, inventory, usedPartsMode)
     local total = 0
-    for _, source in ipairs(M.getStockSources(need, inventory)) do
+    for _, source in ipairs(M.getStockSources(need, inventory, usedPartsMode)) do
         total = total + source.amount
     end
     return total
 end
 
 --- Whether the storage holds the material of every stock procedure of an
---- order at once (the procedures share the sources). Returns ok, reason.
-function M.checkOrderStock(vehicle, procedures, inventory, ctx)
+--- order at once (the procedures share the sources). With options.allowMissing
+--- (STORAGE_FIRST), returns true, nil, plan where plan[i] is true when
+--- procedure i is covered by storage and false when the storekeeper must buy.
+function M.checkOrderStock(vehicle, procedures, inventory, ctx, options)
     inventory = inventory or M.scanParts(vehicle)
+    local usedPartsMode = M.getUsedPartsMode(ctx)
+    local allowMissing = options ~= nil and options.allowMissing == true
+    if allowMissing then
+        local remaining, plan = {}, {}
+        for index, procedure in ipairs(procedures or {}) do
+            if procedure.stockCost == nil then
+                local need = M.getStockNeed(vehicle, procedure, ctx)
+                if need ~= nil then
+                    local key = table.concat({need.kind, need.key, tostring(need.tier), tostring(need.grade)}, "|")
+                    if remaining[key] == nil then
+                        remaining[key] = M.getStockAmount(need, inventory, usedPartsMode)
+                    end
+                    if remaining[key] >= need.amount - STOCK_EPSILON then
+                        remaining[key] = remaining[key] - need.amount
+                        plan[index] = true
+                    else
+                        plan[index] = false
+                    end
+                end
+            end
+        end
+        return true, nil, plan
+    end
     local demand, needs = {}, {}
     for _, procedure in ipairs(procedures or {}) do
         if procedure.stockCost == nil then
@@ -614,7 +709,7 @@ function M.checkOrderStock(vehicle, procedures, inventory, ctx)
         end
     end
     for key, amount in pairs(demand) do
-        if M.getStockAmount(needs[key], inventory) < amount - STOCK_EPSILON then
+        if M.getStockAmount(needs[key], inventory, usedPartsMode) < amount - STOCK_EPSILON then
             return false, "stockMaterialMissing"
         end
     end
@@ -625,12 +720,12 @@ end
 --- the purchase cost and, for a fixed-size part, its state; false when the
 --- storage holds too little (nothing is taken then). A fixed-size part also
 --- returns its source position for the removed item at completion.
-function M.takeStock(vehicle, need, inventory)
+function M.takeStock(vehicle, need, inventory, usedPartsMode)
     if vehicle == nil or not vehicle.isServer or need == nil then
         return false
     end
     inventory = inventory or M.scanParts(vehicle)
-    local sources = M.getStockSources(need, inventory)
+    local sources = M.getStockSources(need, inventory, usedPartsMode)
     local available = 0
     for _, source in ipairs(sources) do
         available = available + source.amount
@@ -696,7 +791,7 @@ function M.takeProcedureStock(ctx, vehicle, procedure)
         end
         return true
     end
-    local taken, cost, partState, partPosition = M.takeStock(vehicle, need)
+    local taken, cost, partState, partPosition = M.takeStock(vehicle, need, nil, M.getUsedPartsMode(ctx))
     if not taken then
         return false
     end
@@ -708,7 +803,7 @@ end
 
 ADS_Workshop.registerRule("staffStockMaterial", {priority = 31, check = function(ctx, vehicle, procedure, requirements, options)
     if procedure == nil or procedure.stockCost ~= nil or not M.isStockProcedure(procedure)
-        or not M.usesStockMaterials(ctx, vehicle) then
+        or not M.usesStockMaterials(ctx, vehicle) or M.canBuyMissingParts(ctx, vehicle) then
         return true
     end
     local need = M.getStockNeed(vehicle, procedure, ctx)
@@ -716,7 +811,7 @@ ADS_Workshop.registerRule("staffStockMaterial", {priority = 31, check = function
         return true
     end
     local inventory = options ~= nil and options.partsInventory or nil
-    if M.getStockAmount(need, inventory or M.scanParts(vehicle)) < need.amount - STOCK_EPSILON then
+    if M.getStockAmount(need, inventory or M.scanParts(vehicle), M.getUsedPartsMode(ctx)) < need.amount - STOCK_EPSILON then
         return false, "stockMaterialMissing"
     end
     return true
@@ -729,15 +824,19 @@ function M.isPartShortageReason(reason)
 end
 
 --- Available qualities normally constrain the switch. A missing requested
---- tier (or exhausted order allocation) opens the new-part catalog instead,
---- so a wishlist keeps its quality until that exact part is obtained.
-function M.getSelectableQualities(vehicle, procedure, inventory, missingAllocation)
-    local available = M.getAvailableQualities(vehicle, procedure, inventory)
+--- tier (or exhausted order allocation, or STORAGE_FIRST) opens the new-part
+--- catalog instead, so a wishlist keeps its quality until obtained.
+function M.getSelectableQualities(vehicle, procedure, inventory, missingAllocation, ctx)
+    local available = M.getAvailableQualities(vehicle, procedure, inventory, ctx)
+    local canBuy = M.canBuyMissingParts(ctx, vehicle)
     local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
     if requirement == nil then
-        -- Stock materials: the qualities on the shelves; with none the
-        -- switch keeps every quality for planning (bought in the shop).
-        if #available > 0 or not M.isStockProcedure(procedure) then
+        -- Stock materials: in STORAGE_FIRST all catalog tiers stay selectable;
+        -- otherwise only the qualities on the shelves (or all for planning when empty).
+        if not canBuy and (#available > 0 or not M.isStockProcedure(procedure)) then
+            return available
+        end
+        if not M.isStockProcedure(procedure) then
             return available
         end
         local options = {}
@@ -746,9 +845,11 @@ function M.getSelectableQualities(vehicle, procedure, inventory, missingAllocati
         end
         return options
     end
-    for _, option in ipairs(available) do
-        if option.tier == requirement.tier and not missingAllocation then
-            return available
+    if not canBuy then
+        for _, option in ipairs(available) do
+            if option.tier == requirement.tier and not missingAllocation then
+                return available
+            end
         end
     end
     local types = ADS_Maintenance.PROCEDURE_TYPES
@@ -756,7 +857,7 @@ function M.getSelectableQualities(vehicle, procedure, inventory, missingAllocati
         and AdvancedDamageSystem.PART_TYPES or ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PART_QUALITIES
     local options = {}
     -- Used parts cannot be ordered from PARTS; they remain selectable only
-    -- when their physical box is present.
+    -- when their physical box is present and allowed by the workshop policy.
     for _, option in ipairs(available) do
         if option.tier == "USED" then options[#options + 1] = option end
     end
@@ -768,13 +869,16 @@ end
 
 --- Allocates without reserving or changing any box. One physical box can
 --- satisfy only one demand in the entire order. Results follow input order.
-function M.checkOrderParts(vehicle, procedures, inventory)
+function M.checkOrderParts(vehicle, procedures, inventory, options)
     inventory = inventory or M.scanParts(vehicle)
+    local ctx = options ~= nil and options.ctx or nil
+    local allowMissing = options ~= nil and options.allowMissing == true
+    local usedPartsMode = options ~= nil and options.usedPartsMode or M.getUsedPartsMode(ctx)
     local used, results = {}, {}
     local allowed, firstReason = true, nil
     for index, procedure in ipairs(procedures or {}) do
         local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
-        local result = {allowed = true, requirement = requirement, boxes = {}, procedure = procedure, isUsed = false}
+        local result = {allowed = true, fromStorage = false, requirement = requirement, boxes = {}, procedure = procedure, isUsed = false}
         results[index] = result
         if requirement ~= nil then
             local otherQuality, candidates = false, {}
@@ -782,7 +886,8 @@ function M.checkOrderParts(vehicle, procedures, inventory)
                 for _, box in ipairs(inventory.boxes) do
                     if not used[box] and not box.isDeleted and box.uniqueId == requirement.partBoxId
                         and not ADS_SparePartsBox.isReserved(box)
-                        and ADS_SparePartsBox.isCompatible(box, vehicle, requirement.componentId, nil) then
+                        and ADS_SparePartsBox.isCompatible(box, vehicle, requirement.componentId, nil)
+                        and M.isBoxAllowed(box, usedPartsMode) then
                         candidates[#candidates + 1] = box
                         break
                     end
@@ -790,6 +895,7 @@ function M.checkOrderParts(vehicle, procedures, inventory)
                 if #candidates > 0 then
                     local box = candidates[1]
                     result.boxes[#result.boxes + 1] = box
+                    result.fromStorage = true
                     result.isUsed = ADS_SparePartsBox.isUsed(box)
                     used[box] = true
                     local boxTier = ADS_SparePartsBox.getState(box).tier
@@ -805,7 +911,8 @@ function M.checkOrderParts(vehicle, procedures, inventory)
             else
                 for _, box in ipairs(inventory.boxes) do
                     if not used[box] and not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
-                        and ADS_SparePartsBox.isCompatible(box, vehicle, requirement.componentId, nil) then
+                        and ADS_SparePartsBox.isCompatible(box, vehicle, requirement.componentId, nil)
+                        and M.isBoxAllowed(box, usedPartsMode) then
                         if requirement.tier ~= nil and ADS_SparePartsBox.isCompatible(
                             box, vehicle, requirement.componentId, requirement.tier) then
                             candidates[#candidates + 1] = box
@@ -815,13 +922,18 @@ function M.checkOrderParts(vehicle, procedures, inventory)
                     end
                 end
                 table.sort(candidates, isBetterPartsBox)
-                for index = 1, math.min(#candidates, requirement.quantity) do
-                    local box = candidates[index]
+                for idx = 1, math.min(#candidates, requirement.quantity) do
+                    local box = candidates[idx]
                     result.boxes[#result.boxes + 1] = box
                     result.isUsed = result.isUsed or ADS_SparePartsBox.isUsed(box)
                     used[box] = true
                 end
-                if #result.boxes < requirement.quantity then
+                if #result.boxes >= requirement.quantity then
+                    result.fromStorage = true
+                elseif allowMissing and requirement.tier ~= "USED" then
+                    result.allowed = true
+                    result.fromStorage = false
+                else
                     result.allowed = false
                     result.reason = otherQuality and "playerPartQualityMismatch"
                         or "playerPartRequired"
@@ -1377,16 +1489,18 @@ end
 
 --- Server: a free box of the same part within the parts radius takes over
 --- the procedure (B7): it is reserved, the old box (if any) is freed.
-local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox)
+local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox, ctx)
     local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
     if requirement == nil or vehicle.uniqueId == nil or ADS_SparePartsBox == nil then
         return nil
     end
+    local usedPartsMode = M.getUsedPartsMode(ctx)
     local candidates = {}
     for _, candidate in pairs(getAllVehicles()) do
         if candidate ~= oldBox and not candidate.isDeleted and ADS_SparePartsBox.isBox(candidate)
             and not ADS_SparePartsBox.isReserved(candidate)
             and ADS_SparePartsBox.isCompatible(candidate, vehicle, requirement.componentId, requirement.tier)
+            and M.isBoxAllowed(candidate, usedPartsMode)
             and isBoxInRadius(vehicle, candidate) then
             candidates[#candidates + 1] = candidate
         end
@@ -1409,7 +1523,7 @@ end
 --- needs its box to exist. A missing or distant box gives way to a free box
 --- of the same part within the radius. Returns ok and the stop reason
 --- (part: too far, lost: no box any more).
-local function isPartAtHand(vehicle, workOrder, procedure)
+local function isPartAtHand(vehicle, workOrder, procedure, ctx)
     if procedure == nil or ADS_Maintenance.getProcedurePartRequirement(procedure) == nil then
         return true
     end
@@ -1418,7 +1532,7 @@ local function isPartAtHand(vehicle, workOrder, procedure)
         return true
     end
     if procedure.type ~= ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT
-        and substituteProcedureBox(vehicle, workOrder, procedure, box) ~= nil then
+        and substituteProcedureBox(vehicle, workOrder, procedure, box, ctx) ~= nil then
         return true
     end
     return false, box == nil and M.STOP_REASONS.LOST or M.STOP_REASONS.PART
@@ -1638,7 +1752,10 @@ function M.canBeginProcedure(ctx, vehicle, workOrder, procedure, options)
     if not M.usesPhysicalParts(ctx, vehicle) then
         return true
     end
-    local partOk, partReason = isPartAtHand(vehicle, workOrder, procedure)
+    local partOk, partReason = true, nil
+    if M.procedureUsesPhysicalPart(ctx, vehicle, procedure) then
+        partOk, partReason = isPartAtHand(vehicle, workOrder, procedure, ctx)
+    end
     if partOk then
         -- The staff takes the material of the procedure off the shelves (D1).
         return M.takeProcedureStock(ctx, vehicle, procedure)
@@ -1665,12 +1782,15 @@ ADS_Workshop.registerProgressRule("physicalParts", {priority = 21, check = funct
         return true
     end
     local procedure = workOrder ~= nil and workOrder.procedures ~= nil and workOrder.procedures[1] or nil
-    local partOk, partReason = isPartAtHand(vehicle, workOrder, procedure)
+    local partOk, partReason = true, nil
+    if M.procedureUsesPhysicalPart(ctx, vehicle, procedure) then
+        partOk, partReason = isPartAtHand(vehicle, workOrder, procedure, ctx)
+    end
     if partOk then
         -- The material of the next procedure must be on the shelves (D1).
         if procedure ~= nil and procedure.stockCost == nil and M.usesStockMaterials(ctx, vehicle) then
             local need = M.getStockNeed(vehicle, procedure, ctx)
-            if need ~= nil and M.getStockAmount(need, M.scanParts(vehicle)) < need.amount - STOCK_EPSILON then
+            if need ~= nil and M.getStockAmount(need, M.scanParts(vehicle), M.getUsedPartsMode(ctx)) < need.amount - STOCK_EPSILON then
                 return false, "stockNotInStorage", {labelKey = "ads_ws_hold_stock_storage"}
             end
         end
@@ -1683,7 +1803,7 @@ end})
 
 -- The box of a completed procedure is used up.
 ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, function(ctx, vehicle, workOrder, procedure)
-    if vehicle == nil or not vehicle.isServer or procedure == nil or not M.usesPhysicalParts(ctx, vehicle)
+    if vehicle == nil or not vehicle.isServer or procedure == nil or not M.procedureUsesPhysicalPart(ctx, vehicle, procedure)
         or ADS_Maintenance.getProcedurePartRequirement(procedure) == nil then
         return
     end
@@ -1981,7 +2101,8 @@ local DEFAULT_MINIGAME_CONFIG = {
     REPAIR_HOLD_DECAY_RATE = 0.25,
     REPAIR_RISE_SPEED = 0.88,
     REPAIR_FALL_SPEED = 0.62,
-    REPAIR_ZONE_WIDTH = 0.168,
+    REPAIR_ZONE_WIDTH = 0.25,
+    REPAIR_ZONE_FINAL_WIDTH = 0.10,
     REPAIR_ZONE_DRIFT_AMP = 0.07,
     REPAIR_ZONE_DRIFT_HZ = 0.42,
     REPAIR_RED_THRESHOLD = 0.84,
@@ -2186,9 +2307,7 @@ local function createMiniGameState(vehicle, order, procedure)
                 failed = false,
                 angle = 0,
                 baseCenter = 0.46 + ((i % 3) - 1) * 0.06,
-                driftPhase = (i - 1) * 1.1,
-                greenMin = 0.38,
-                greenMax = 0.548
+                driftPhase = (i - 1) * 1.1
             }
         end
         return {
@@ -2213,8 +2332,8 @@ local function createMiniGameState(vehicle, order, procedure)
             gauge = 0,
             repairElapsedMs = 0,
             repairRedMs = 0,
-            repairZoneMin = 0.38,
-            repairZoneMax = 0.548,
+            repairDoneCount = alreadyDone,
+            repairFaultCount = boltCount,
             repairRedThreshold = math.clamp(tonumber(cfg.REPAIR_RED_THRESHOLD) or 0.84, 0.65, 0.98),
             penaltyMs = 0,
             extractingBoltIndex = nil,
@@ -2300,8 +2419,13 @@ local SOUND_MINIGAME_TIGHTENED = "player.repairGame.boltTightenSuccess"
 local SOUND_MINIGAME_INSTALL_FAIL = "player.repairGame.partSeatFail"
 local SOUND_MINIGAME_INSTALL_SUCCESS = "player.repairGame.partSeatSuccess"
 
-local function computeRepairZone(cfg, node, elapsedMs)
-    local width = math.clamp(tonumber(cfg.REPAIR_ZONE_WIDTH) or 0.168, 0.08, 0.45)
+local function computeRepairZone(cfg, node, elapsedMs, doneCount, faultCount)
+    local initialWidth = math.clamp(tonumber(cfg.REPAIR_ZONE_WIDTH)
+        or DEFAULT_MINIGAME_CONFIG.REPAIR_ZONE_WIDTH, 0.10, 0.45)
+    local finalWidth = math.clamp(tonumber(cfg.REPAIR_ZONE_FINAL_WIDTH)
+        or DEFAULT_MINIGAME_CONFIG.REPAIR_ZONE_FINAL_WIDTH, 0.10, initialWidth)
+    local progress = doneCount / math.max(faultCount - 1, 1)
+    local width = initialWidth * (finalWidth / initialWidth) ^ progress
     local amp = tonumber(cfg.REPAIR_ZONE_DRIFT_AMP) or 0.07
     local hz = tonumber(cfg.REPAIR_ZONE_DRIFT_HZ) or 0.42
     local center = (node.baseCenter or 0.46) + math.sin((elapsedMs or 0) / 1000 * 2 * math.pi * hz + (node.driftPhase or 0)) * amp
@@ -2764,7 +2888,8 @@ updateMiniGame = function(vehicle, order, procedure, dt)
         local activeNode = activeIdx ~= nil and miniGame.bolts[activeIdx] or nil
         if activeNode ~= nil and activeNode.inspected and activeNode.faulty == true and activeNode.status == "pending" then
             miniGame.adjustIndex = activeIdx
-            local zMin, zMax, redThr = computeRepairZone(cfg, activeNode, miniGame.repairElapsedMs)
+            local zMin, zMax, redThr = computeRepairZone(cfg, activeNode, miniGame.repairElapsedMs,
+                miniGame.repairDoneCount, miniGame.repairFaultCount)
             miniGame.repairZoneMin, miniGame.repairZoneMax, miniGame.repairRedThreshold = zMin, zMax, redThr
             local rise = tonumber(cfg.REPAIR_RISE_SPEED) or 0.88
             local fall = tonumber(cfg.REPAIR_FALL_SPEED) or 0.62
@@ -2786,6 +2911,7 @@ updateMiniGame = function(vehicle, order, procedure, dt)
                     activeNode.holdProgress = math.min((activeNode.holdProgress or 0) + dt / holdTarget, 1)
                     if activeNode.holdProgress >= 1 then
                         activeNode.status = "removed"
+                        miniGame.repairDoneCount = miniGame.repairDoneCount + 1
                         activeNode.failed = false
                         miniGame.holding = false
                         miniGame.holdingIndex = nil
@@ -2870,12 +2996,8 @@ function M.getMiniGameView()
     local cfg = M.getMiniGameConfig()
     local doneCount, totalCount = 0, 0
     if miniGame.mode == "repair" then
-        for _, n in ipairs(miniGame.bolts) do
-            if n.faulty then
-                totalCount = totalCount + 1
-                if n.status == "removed" then doneCount = doneCount + 1 end
-            end
-        end
+        doneCount = miniGame.repairDoneCount
+        totalCount = miniGame.repairFaultCount
     else
         totalCount = #miniGame.bolts
         for _, b in ipairs(miniGame.bolts) do
@@ -2902,8 +3024,8 @@ function M.getMiniGameView()
         seatInZone = miniGame.seatState == "active" and seatRingD >= seatInnerD and seatRingD <= seatOuterD,
         nextBoltIndex = miniGame.nextBoltIndex,
         adjustIndex = miniGame.adjustIndex,
-        repairZoneMin = miniGame.repairZoneMin or 0.38,
-        repairZoneMax = miniGame.repairZoneMax or 0.548,
+        repairZoneMin = miniGame.repairZoneMin,
+        repairZoneMax = miniGame.repairZoneMax,
         repairRedThreshold = tonumber(miniGame.repairRedThreshold) or (tonumber(cfg.REPAIR_RED_THRESHOLD) or 0.84),
         bolts = miniGame.bolts,
         aimedIndex = miniGame.aimedIndex,
@@ -3364,7 +3486,7 @@ updateImpactWrenchAnimation = function(dt)
     local working = held and order ~= nil and order.hold == nil
         and not localStopRequested and not isGuiOpen()
     local miniGameHolding = working and miniGameActive and miniGame ~= nil
-        and (miniGame.phase == "bolts" or miniGame.phase == "repair")
+        and miniGame.phase == "bolts"
         and miniGame.holding == true and (miniGame.penaltyMs or 0) <= 0
     if working and miniGameActive then
         working = miniGameHolding
@@ -3685,13 +3807,26 @@ function M.getHandWorkOption(vehicle, componentId, procedureType, report, invent
     -- Real seconds, as the remaining time of the running order (getRemainingRealSeconds).
     option.realSeconds = option.hours * M.getSecondsPerNormHour()
     if procedureType == types.REPAIR_COMPONENT then
+        if not quote.allowed and (quote.reason == "vehicleForSale" or quote.reason == "contractNotAuthorized") then
+            option.reason = ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
+            return option
+        end
         if ADS_Components ~= nil and ADS_Components.isComponentInstalled ~= nil
             and not ADS_Components.isComponentInstalled(vehicle, componentId) then
             option.reason = ADS_Workshop.formatReason("componentDismantled")
             return option
         end
+        local repairRestriction = not quote.allowed
+            and quote.reason == "repairNotAllowed"
+            and type(quote.reasonArgs) == "table"
+            and quote.reasonArgs.repairRestriction or nil
+        -- Component non-repairability is a static registry property and reveals no hidden condition.
+        if repairRestriction == "componentNotRepairable" then
+            option.reason = ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
+            return option
+        end
         -- As the window: a confirmed fault still active on the vehicle, or a revealed load.
-        local statusId = ADS_Maintenance.getConfirmedComponentStatus(report, componentId)
+        local statusId, _, confirmedResource = ADS_Maintenance.getConfirmedComponentStatus(report, componentId)
         local activeFault = false
         for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
             if type(breakdown) == "table" and breakdown.componentId == componentId then
@@ -3699,8 +3834,20 @@ function M.getHandWorkOption(vehicle, componentId, procedureType, report, invent
                 break
             end
         end
-        if not ((statusId == ADS_Maintenance.COMPONENT_STATUS.FAULT and activeFault)
-            or ADS_Maintenance.hasRevealedStressFinding(vehicle, componentId, report)) then
+        local hasRepairTarget = (statusId == ADS_Maintenance.COMPONENT_STATUS.FAULT and activeFault)
+            or ADS_Maintenance.hasRevealedStressFinding(vehicle, componentId, report)
+        if not hasRepairTarget then
+            -- Show low-resource refusal only once inspection already revealed the low resource.
+            local minimumRepairResource = tonumber(
+                ADS_Config ~= nil and ADS_Config.MAINTENANCE ~= nil
+                and ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
+            ) or 0.40
+            if repairRestriction == "componentTooWorn"
+                and (statusId == ADS_Maintenance.COMPONENT_STATUS.REPLACEMENT
+                    or (confirmedResource ~= nil and confirmedResource < minimumRepairResource)) then
+                option.reason = ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
+                return option
+            end
             option.reason = g_i18n:getText("ads_ws_detail_no_faults")
             return option
         end

@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="Ø"/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Einheit für Kraftstoffverbrauch"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Legt die Einheit für den aktuellen und mittleren Kraftstoffverbrauch im HUD fest."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
         <text name="ads_hud_hydraulic_flow_short" text="FÖRD"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="Filter x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Wirkungsgrad / Verschleiß"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Leistung / Wärme"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Hydraulikwärme"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Rücklauf / Bypass"/>
+        <text name="ads_debug_hy_lowering" text="Absenken"/>
+        <text name="ads_debug_hy_balance_format" text="Hydraulikwärme %.3f = Pumpe %.3f + Rücklauf / Bypass %.3f + Absenken %.3f + Motor %.3f | Kühlsystem %.3f"/>
         <text name="ads_debug_hy_relief" text="Druckbegrenzung"/>
         <text name="ads_debug_hy_relief_open" text="OFFEN %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="geschlossen"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Teile und Material"/>
         <text name="ads_own_setting_parts_storage" text="Aus dem Lager"/>
         <text name="ads_own_setting_parts_buy" text="Neu kaufen"/>
+        <text name="ads_own_setting_parts_storage_first" text="Zuerst aus dem Lager"/>
+        <text name="ads_own_setting_used_parts" text="Gebrauchtteile einbauen"/>
+        <text name="ads_own_setting_used_none" text="Nein"/>
+        <text name="ads_own_setting_used_any" text="Ja (alle)"/>
+        <text name="ads_own_setting_used_above_50" text="Über 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Über 80%"/>
         <text name="ads_own_setting_removed_parts" text="Ausgebaute Ersatzteile"/>
         <text name="ads_own_setting_parts_keep" text="Behalten"/>
         <text name="ads_own_setting_parts_sell" text="Sofort verkaufen"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Zwei Öle in einer Maschine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s hat eine separate Arbeitshydraulik mit eigenem Tank. Das Getriebe läuft mit UTTO-Öl, die Hydraulik mit Hydrauliköl (HVLP 46). Prüfe und warte beide getrennt: Jedes Öl hat eigenen Stand, eigene Qualität und eigenen Filter. HVLP nur in die Hydraulik, UTTO nur ins Getriebe füllen.&#10;&#10;Die Kontrolle vor Arbeitsbeginn öffnet sich, wenn du R gedrückt hältst und auf das Fahrzeug schaust."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydrauliköl überhitzt"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Das Öl der Arbeitshydraulik wird zu heiß. Übliche Ursachen: langes Arbeiten gegen das Druckbegrenzungsventil (gehaltener Hebel, Zylinder am Anschlag, überladener Hub), niedriger Ölstand, verschmutzter Kühler oder Hitze.&#10;&#10;Stelle die Hebel auf neutral, halte Zylinder nicht am Anschlag und lass das Öl abkühlen: Heißes Öl wird dünn, verliert seine Schutzwirkung und beschleunigt den Verschleiß von Pumpe und Dichtungen."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Das Öl der Arbeitshydraulik wird zu heiß. Übliche Ursachen: langes Arbeiten gegen das Druckbegrenzungsventil (gehaltener Hebel, Zylinder am Anschlag, überladener Hub), niedriger Ölstand, verschmutzter Kühler oder Hitze.&#10;&#10;Stelle die Hebel auf neutral, halte Zylinder nicht am Anschlag und lass das Öl abkühlen: Heißes Öl wird dünn, verliert seine Schutzwirkung und beschleunigt den Verschleiß von Pumpe und Dichtungen.&#10;&#10;Ölstand und Ölzustand prüfen. Tritt die Überhitzung bei sauberem Kühler und passender Last erneut auf, Pumpe und Ventile prüfen lassen."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Kaltes Hydrauliköl"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Du arbeitest mit kaltem Hydrauliköl. Der separate Hydrauliktank erwärmt sich eigenständig und langsamer als der Motor: Kaltes Öl ist zäh, die Hydraulik reagiert träge und die Pumpe leidet unter Kavitation.&#10;&#10;Lass die Hydraulik bei mäßiger Drehzahl warmlaufen, bewege die Geräte in den ersten Minuten sanft und vermeide schwere Hübe, bis das Öl etwa 30 °C erreicht. Eine bessere Ölsorte bleibt bei Frost länger flüssig."/>
         <text name="ads_tutorial_heavy_lift_message" text="Dieses Anbaugerät ist offenbar zu schwer für Ihren %s. Die Hydraulik arbeitet bereits am Limit, und das wirkt sich negativ auf ihre Lebensdauer aus.&#10;&#10;Bleiben Sie innerhalb der Hubkraft: Je näher der Arbeitsdruck am Druckbegrenzungsventil liegt, desto schneller verschleißen Pumpe, Ventile und Zylinder."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Werkzeug abgerutscht!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Überlastung — Rücksetzen (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Punkt prüfen"/>
+        <text name="ads_ws_order_empty" text="Noch nichts hinzugefügt"/>
+        <text name="ads_ws_order_empty_self_service" text="Arbeitsaufträge sind im Selbstservice nicht verfügbar. Führen Sie alle Arbeiten mit dem Schlagschrauber und anderen Werkzeugen direkt am Fahrzeug durch."/>
     </texts>
 </l10n>
 

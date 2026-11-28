@@ -58,6 +58,7 @@ local nativeDraw = SpeedMeterDisplay.draw
 if DAMAGE_BAR_SELECTION_LOAD_FIRST then
     dofile("1_other_data/FS25_DamageBarSelection/DamageBarSelection.lua")
 end
+dofile("scripts/ADS_Config.lua")
 dofile("gui/hud/ADS_Hud.lua")
 if not DAMAGE_BAR_SELECTION_LOAD_FIRST then
     dofile("1_other_data/FS25_DamageBarSelection/DamageBarSelection.lua")

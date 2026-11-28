@@ -225,9 +225,11 @@ equal(select(2, P.checkOrderParts(tractor, {component})), "playerPartRequired", 
 g_currentMission.vehicleSystem.vehicles = {premium, filterBox}
 local componentInstalled = false
 ADS_Components = {
-    getComponentDefinition = function() return {workshop = {requiredEquipmentLevel = {replacement = 1},
-        priceRatio = 0.05, laborHours = {replacement = 1}, usedPartAllowed = false}} end,
-    getComponentState = function() return {installed = componentInstalled} end,
+    getComponentDefinition = function() return {workshop = {repairAllowed = true,
+        requiredEquipmentLevel = {replacement = 1}, priceRatio = 0.05, laborHours = {replacement = 1},
+        usedPartAllowed = false}} end,
+    getComponentState = function() return {installed = componentInstalled, resource = 1.0} end,
+    getComponentMaintenanceAssessment = function() return {requiresRepair = false} end,
     isComponentInstalled = function() return componentInstalled end
 }
 tractor.getPrice = function() return 100000 end
@@ -278,6 +280,78 @@ do
     equal(busy.reason, "ads_ws_work_status_active", "one order at a time")
     g_currentMission.vehicleSystem.vehicles = {premium, filterBox}
     spec.workOrder, ADS_Maintenance.validateWorkOrderProcedure, g_farmManager = savedOrder, savedValidate, savedFarms
+    tractor.getActiveBreakdowns = nil
+end
+do
+    equal(W.formatReason("repairNotAllowed"), "ads_ws_error_repairNotAllowed",
+        "plain repairNotAllowed keeps generic error key")
+    equal(W.formatReason("repairNotAllowed", {repairRestriction = "componentNotRepairable"}),
+        "ads_ws_tip_block_component_not_repairable", "non-repairable restriction formats to specific key")
+    equal(W.formatReason("repairNotAllowed", {repairRestriction = "componentTooWorn"}),
+        "ads_ws_tip_block_component_worn", "too-worn restriction formats to specific key")
+    equal(W.formatReason("repairNotAllowed", {repairRestriction = "componentTerminalDamage"}),
+        "ads_ws_tip_block_component_terminal", "terminal restriction formats to specific key")
+    equal(W.formatReason("quickFixNotAllowed", {quickFixRestriction = "quickFixTerminalDamage"}),
+        "ads_ws_tip_block_quick_fix_terminal", "terminal quick-fix restriction formats to specific key")
+
+    local spec = tractor.spec_AdvancedDamageSystem
+    local savedInstalled = componentInstalled
+    local savedOrder = spec.workOrder
+    local savedQuote = ADS_Maintenance.quoteProcedure
+    local savedStatus = ADS_Maintenance.getConfirmedComponentStatus
+    local savedStress = ADS_Maintenance.hasRevealedStressFinding
+    local savedFarms = g_farmManager
+    componentInstalled = true
+    spec.workOrder = nil
+    tractor.getActiveBreakdowns = function() return {} end
+    ADS_Maintenance.hasRevealedStressFinding = function() return false end
+    g_farmManager = {getFarmById = function() return {money = 1000000} end}
+
+    local mockQuote = {allowed = false, reason = "repairNotAllowed", reasonArgs = {repairRestriction = "componentNotRepairable"}}
+    local mockStatus, mockResource = ADS_Maintenance.COMPONENT_STATUS.NORMAL, 0.9
+    ADS_Maintenance.quoteProcedure = function() return mockQuote end
+    ADS_Maintenance.getConfirmedComponentStatus = function() return mockStatus, nil, mockResource end
+
+    local notRepairable = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, {}, {})
+    equal(notRepairable.allowed, false, "non-repairable component blocked")
+    equal(notRepairable.reason, "ads_ws_tip_block_component_not_repairable",
+        "non-repairable component surfaces registry restriction without active fault")
+
+    mockQuote = {allowed = false, reason = "repairNotAllowed", reasonArgs = {repairRestriction = "componentTooWorn"}}
+    mockStatus, mockResource = ADS_Maintenance.COMPONENT_STATUS.NOT_INSPECTED, nil
+    local uninspectedWorn = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, {}, {})
+    equal(uninspectedWorn.reason, "ads_ws_detail_no_faults",
+        "uninspected worn component hides unconfirmed wear behind no-faults message")
+
+    mockStatus, mockResource = ADS_Maintenance.COMPONENT_STATUS.REPLACEMENT, 0.25
+    local inspectedWorn = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, {}, {})
+    equal(inspectedWorn.reason, "ads_ws_tip_block_component_worn",
+        "inspected low-resource component surfaces worn repair restriction even without breakdown")
+
+    mockStatus = ADS_Maintenance.COMPONENT_STATUS.FAULT
+    tractor.getActiveBreakdowns = function() return {b1 = {componentId = "radiator"}} end
+    local faultWorn = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, {}, {})
+    equal(faultWorn.reason, "ads_ws_tip_block_component_worn",
+        "faulted low-resource component surfaces worn repair restriction")
+
+    mockQuote = {allowed = false, reason = "repairNotAllowed", reasonArgs = {repairRestriction = "componentTerminalDamage"}}
+    local terminalFault = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, {}, {})
+    equal(terminalFault.reason, "ads_ws_tip_block_component_terminal",
+        "terminal fault surfaces terminal repair restriction")
+
+    mockQuote = {allowed = false, reason = "vehicleForSale"}
+    mockStatus, mockResource = ADS_Maintenance.COMPONENT_STATUS.NOT_INSPECTED, nil
+    tractor.getActiveBreakdowns = function() return {} end
+    local forSale = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, {}, {})
+    equal(forSale.reason, "ads_ws_error_vehicleForSale",
+        "vehicle-for-sale lock is surfaced before no-faults check")
+
+    componentInstalled = savedInstalled
+    spec.workOrder = savedOrder
+    ADS_Maintenance.quoteProcedure = savedQuote
+    ADS_Maintenance.getConfirmedComponentStatus = savedStatus
+    ADS_Maintenance.hasRevealedStressFinding = savedStress
+    g_farmManager = savedFarms
     tractor.getActiveBreakdowns = nil
 end
 equal(ADS_Maintenance.getProcedurePartRequirement(filter).tier, "PREMIUM", "filter tier conversion")

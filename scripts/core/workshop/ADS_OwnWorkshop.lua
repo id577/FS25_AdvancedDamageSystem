@@ -75,11 +75,15 @@ M.ACTION_CANCEL_PLAN_ITEM = "ownWorkshopCancelPlanItem"
 M.ACTION_SET_SETTING = "ownWorkshopSetSetting"
 
 -- Workshop settings (management page). PARTS_SOURCE: whether the staff
--- with a storekeeper uses the workshop storage first or buys new parts and
--- materials; without a storekeeper the storage is always used.
+-- with a storekeeper uses the workshop storage only, takes from storage first
+-- and buys what is missing, or always buys new parts and materials; without a
+-- storekeeper the storage is always used. USED_PARTS: whether the staff may
+-- install used parts from the storage (none / any / >50% / >80%).
 -- REMOVED_PARTS: keep the old items (default) or let the storekeeper sell them.
-M.SETTINGS = {PARTS_SOURCE = "partsSource", REMOVED_PARTS = "removedParts"}
-M.PARTS_SOURCES = {STORAGE = "storage", BUY = "buy"}
+M.SETTINGS = {PARTS_SOURCE = "partsSource", USED_PARTS = "usedParts", REMOVED_PARTS = "removedParts"}
+M.PARTS_SOURCES = {STORAGE = "storage", STORAGE_FIRST = "storageFirst", BUY = "buy"}
+M.USED_PARTS = {NONE = "none", ANY = "any", ABOVE_50 = "above50", ABOVE_80 = "above80"}
+M.NEW_PART_RESOURCE_TOLERANCE = 0.99
 M.REMOVED_PARTS = {KEEP = "keep", SELL = "sell"}
 
 M.PLAN_KINDS = {
@@ -980,7 +984,17 @@ ADS_WorkshopState.registerAction(M.ACTION_SET_SETTING, {
         local key = payload ~= nil and payload.key or nil
         local value = payload ~= nil and payload.value or nil
         if key == M.SETTINGS.PARTS_SOURCE
-            and (value == M.PARTS_SOURCES.STORAGE or value == M.PARTS_SOURCES.BUY) then
+            and (value == M.PARTS_SOURCES.STORAGE
+                or value == M.PARTS_SOURCES.STORAGE_FIRST
+                or value == M.PARTS_SOURCES.BUY) then
+            return true
+        end
+        if key == M.SETTINGS.USED_PARTS
+            and (value == M.USED_PARTS.NONE
+                or value == M.USED_PARTS.ANY
+                or value == M.USED_PARTS.ABOVE_50
+                or value == M.USED_PARTS.ABOVE_80)
+            and M.getStaffLevel(M.getRecord(context.farmId), M.ROLES.STOREKEEPER, context.farmId) > 0 then
             return true
         end
         if key == M.SETTINGS.REMOVED_PARTS
@@ -1500,7 +1514,8 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_STARTED,
         -- startWorkOrder priced and reserved the parts by the storekeeper of
         -- this tick. Keep that source for the whole order, so a storekeeper
         -- leaving or returning never re-sources or re-bills started work.
-        local storage = M.needsPhysicalParts(ctx)
+        local source = M.getOrderPartsSource(ctx)
+        local storage = source ~= M.PARTS_SOURCES.BUY
         local workOrderId = workOrder ~= nil and tonumber(workOrder.id) or nil
         local takesBay = hasBuilding(ctx)
         updateRecord(ctx.farmId, function(data)
@@ -1509,7 +1524,7 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_STARTED,
             end
             if workOrderId ~= nil then
                 data.orderParts = data.orderParts or {}
-                data.orderParts[vehicle.uniqueId] = {id = workOrderId, storage = storage}
+                data.orderParts[vehicle.uniqueId] = {id = workOrderId, storage = storage, source = source}
             end
         end)
     end)
@@ -2050,13 +2065,11 @@ end)
 --                  PARTS FROM STORAGE (C3)
 -- ==========================================================
 
---- Whether the staff of this context works only with the parts boxes in
---- the workshop storage: no storekeeper buys them. With a storekeeper the
---- part is bought at the catalog price when the work starts. A running
---- order of the vehicle keeps the source fixed at its start (orderParts).
-function M.needsPhysicalParts(ctx, vehicle)
+--- Effective parts source for this context and vehicle. A running order keeps
+--- the source fixed at its start (orderParts).
+function M.getOrderPartsSource(ctx, vehicle)
     if not hasUpgrades(ctx) then
-        return false
+        return M.PARTS_SOURCES.BUY
     end
     local record = getContextRecord(ctx)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -2065,10 +2078,26 @@ function M.needsPhysicalParts(ctx, vehicle)
     local fixed = key ~= nil and record.orderParts ~= nil and record.orderParts[key] or nil
     if fixed ~= nil and workOrder ~= nil and workOrder.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
         and fixed.id == tonumber(workOrder.id) then
-        return fixed.storage == true
+        if fixed.source == M.PARTS_SOURCES.STORAGE
+            or fixed.source == M.PARTS_SOURCES.STORAGE_FIRST
+            or fixed.source == M.PARTS_SOURCES.BUY then
+            return fixed.source
+        end
+        return fixed.storage == true and M.PARTS_SOURCES.STORAGE or M.PARTS_SOURCES.BUY
     end
-    return M.getStaffLevel(record, M.ROLES.STOREKEEPER, ctx.farmId) <= 0
-        or M.getPartsSource(record, ctx.farmId) == M.PARTS_SOURCES.STORAGE
+    return M.getPartsSource(record, ctx.farmId)
+end
+
+--- Whether the staff of this context uses parts boxes and materials from the
+--- workshop storage (STORAGE or STORAGE_FIRST).
+function M.needsPhysicalParts(ctx, vehicle)
+    return M.getOrderPartsSource(ctx, vehicle) ~= M.PARTS_SOURCES.BUY
+end
+
+--- Whether the storekeeper automatically buys parts and materials that are
+--- missing from the workshop storage (STORAGE_FIRST).
+function M.canBuyMissingParts(ctx, vehicle)
+    return M.getOrderPartsSource(ctx, vehicle) == M.PARTS_SOURCES.STORAGE_FIRST
 end
 
 --- Storekeeper level (0..3) of the own workshop of this context, 0 for any
@@ -2081,15 +2110,69 @@ function M.getStorekeeperLevel(ctx)
     return M.getStaffLevel(getContextRecord(ctx), M.ROLES.STOREKEEPER, ctx.farmId)
 end
 
---- Where the staff takes parts and materials: the storage (default) or new
---- ones bought by the storekeeper. Without a storekeeper always the storage.
+--- Where the staff takes parts and materials: storage only (default), storage
+--- first with automatic purchase of missing items, or always buy new. Without
+--- a storekeeper always the storage.
 function M.getPartsSource(record, farmId)
     if M.getStaffLevel(record, M.ROLES.STOREKEEPER, farmId) <= 0 then
         return M.PARTS_SOURCES.STORAGE
     end
     local settings = record ~= nil and record.settings or nil
-    return settings ~= nil and settings[M.SETTINGS.PARTS_SOURCE] == M.PARTS_SOURCES.BUY
-        and M.PARTS_SOURCES.BUY or M.PARTS_SOURCES.STORAGE
+    local value = settings ~= nil and settings[M.SETTINGS.PARTS_SOURCE] or nil
+    if value == M.PARTS_SOURCES.STORAGE_FIRST or value == M.PARTS_SOURCES.BUY then
+        return value
+    end
+    return M.PARTS_SOURCES.STORAGE
+end
+
+--- Policy for installing used parts from the workshop storage. Safe default
+--- for old saves and without a storekeeper is ANY; the saved preference is
+--- kept so hiring a storekeeper again restores the chosen mode.
+function M.getUsedPartsMode(record, farmId)
+    if M.getStaffLevel(record, M.ROLES.STOREKEEPER, farmId) <= 0 then
+        return M.USED_PARTS.ANY
+    end
+    local settings = record ~= nil and record.settings or nil
+    local value = settings ~= nil and settings[M.SETTINGS.USED_PARTS] or nil
+    if value == M.USED_PARTS.NONE or value == M.USED_PARTS.ABOVE_50 or value == M.USED_PARTS.ABOVE_80 then
+        return value
+    end
+    return M.USED_PARTS.ANY
+end
+
+function M.getContextUsedPartsMode(ctx)
+    if ctx == nil or not hasUpgrades(ctx) then
+        return M.USED_PARTS.ANY
+    end
+    return M.getUsedPartsMode(getContextRecord(ctx), ctx.farmId)
+end
+
+--- Whether a part with the given usage/condition satisfies the workshop's
+--- used-parts installation policy. Parts at >= 99% resource without stress,
+--- defects or breakdowns are treated as new within tolerance.
+function M.isUsedPartAllowed(mode, isUsed, resource, stress, defect, breakdowns)
+    if mode == nil or mode == M.USED_PARTS.ANY then
+        return true
+    end
+    local res = tonumber(resource)
+    if res == nil or res < 0 then
+        res = 1.0
+    end
+    local st = tonumber(stress) or 0
+    local cleanNew = (not isUsed)
+        or (res >= M.NEW_PART_RESOURCE_TOLERANCE and st <= 0.01 and defect ~= true and (breakdowns == nil or breakdowns == ""))
+    if mode == M.USED_PARTS.NONE then
+        return cleanNew
+    end
+    if cleanNew then
+        return true
+    end
+    if mode == M.USED_PARTS.ABOVE_50 then
+        return res >= 0.50
+    elseif mode == M.USED_PARTS.ABOVE_80 then
+        return res >= 0.80
+    end
+    return true
 end
 
 -- ==========================================================

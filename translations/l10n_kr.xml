@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="평균"/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="연료 소비 단위"/>
+        <text name="ads_hudFuelUnit_tooltip" text="HUD에 표시되는 순간 및 평균 연료 소비의 단위를 설정합니다."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="온도"/>
         <text name="ads_hud_hydraulic_flow_short" text="유량"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="필터 x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="효율 / 마모"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="동력 / 발열"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="유압 발열"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="우회 유량"/>
+        <text name="ads_debug_hy_lowering" text="하강"/>
+        <text name="ads_debug_hy_balance_format" text="유압 발열 %.3f = 펌프 %.3f + 우회 유량 %.3f + 하강 %.3f + 엔진 %.3f | 냉각 시스템 %.3f"/>
         <text name="ads_debug_hy_relief" text="릴리프 밸브"/>
         <text name="ads_debug_hy_relief_open" text="열림 %.1f초 | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="닫힘"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="부품 및 재료"/>
         <text name="ads_own_setting_parts_storage" text="창고에서"/>
         <text name="ads_own_setting_parts_buy" text="새로 구매"/>
+        <text name="ads_own_setting_parts_storage_first" text="Storage first"/>
+        <text name="ads_own_setting_used_parts" text="Install used parts"/>
+        <text name="ads_own_setting_used_none" text="No"/>
+        <text name="ads_own_setting_used_any" text="Yes (any)"/>
+        <text name="ads_own_setting_used_above_50" text="Above 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Above 80%"/>
         <text name="ads_own_setting_removed_parts" text="탈거한 부품"/>
         <text name="ads_own_setting_parts_keep" text="보관"/>
         <text name="ads_own_setting_parts_sell" text="즉시 판매"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="한 장비에 두 가지 오일"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s에는 자체 탱크가 있는 별도 작업 유압이 있습니다. 변속기는 UTTO 오일, 유압은 유압유(HVLP 46)를 사용합니다. 두 오일은 레벨, 품질, 필터가 각각 따로 있으니 따로 점검하고 정비하세요. HVLP는 유압에만, UTTO는 변속기에만 넣습니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="유압유 과열"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="작업 유압 오일이 너무 뜨거워지고 있습니다. 흔한 원인: 릴리프 밸브에 걸린 채 장시간 작업(레버 유지, 실린더 끝단 정지, 과부하 리프트), 낮은 오일 레벨, 막힌 라디에이터, 더운 날씨.&#10;&#10;레버를 중립으로 돌리고 실린더를 끝단에 붙잡아 두지 말고 오일을 식히세요. 뜨거운 오일은 묽어져 보호 성능을 잃고 펌프와 씰의 마모를 가속합니다."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="작업 유압 오일이 너무 뜨거워지고 있습니다. 흔한 원인: 릴리프 밸브에 걸린 채 장시간 작업(레버 유지, 실린더 끝단 정지, 과부하 리프트), 낮은 오일 레벨, 막힌 라디에이터, 더운 날씨.&#10;&#10;레버를 중립으로 돌리고 실린더를 끝단에 붙잡아 두지 말고 오일을 식히세요. 뜨거운 오일은 묽어져 보호 성능을 잃고 펌프와 씰의 마모를 가속합니다.&#10;&#10;오일량과 상태를 확인하세요. 라디에이터가 깨끗하고 하중이 적절한데도 과열이 반복되면 펌프와 밸브 점검을 받으세요."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="차가운 유압유"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="차가운 오일로 유압을 사용하고 있습니다. 별도 유압 탱크는 엔진과 따로, 더 천천히 데워집니다. 차가운 오일은 끈적해 유압 반응이 느리고 펌프가 캐비테이션으로 손상됩니다.&#10;&#10;적당한 회전수로 유압을 예열하고 처음 몇 분은 작업기를 부드럽게 움직이며 오일이 약 30 °C가 될 때까지 무거운 작업을 피하세요. 등급이 높은 오일은 영하에서 더 오래 유동성을 유지합니다."/>
         <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s 차량에 너무 무거운 것 같습니다. 유압 시스템이 한계까지 일하고 있으며, 이는 수명에 부정적인 영향을 줍니다.&#10;&#10;작업 하중을 인양 능력 이내로 유지하세요. 작동 압력이 릴리프 밸브 압력에 가까울수록 펌프, 밸브, 실린더가 빨리 마모됩니다."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="공구 미끄러짐!"/>
         <text name="ads_minigame_penalty_repair_slip" text="과부하 — 재설정 중 (%.1f초)"/>
         <text name="ads_minigame_action_scan" text="지점 점검"/>
+        <text name="ads_ws_order_empty" text="아직 추가된 항목이 없습니다"/>
+        <text name="ads_ws_order_empty_self_service" text="셀프 정비 모드에서는 작업 지시서를 사용할 수 없습니다. 임팩트 렌치와 다른 공구를 사용해 장비에서 직접 모든 작업을 진행하세요."/>
     </texts>
 </l10n>
 

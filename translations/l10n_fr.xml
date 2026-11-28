@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="MOY."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Unité de consommation de carburant"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Définit l’unité de consommation instantanée et moyenne dans le HUD."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
         <text name="ads_hud_hydraulic_flow_short" text="DÉBIT"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="filtre x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendement / usure"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Puissance / chaleur"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Chauffe hydraulique"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Décharge / dérivation"/>
+        <text name="ads_debug_hy_lowering" text="Descente"/>
+        <text name="ads_debug_hy_balance_format" text="Chauffe hydraulique %.3f = Pompe %.3f + Décharge / dérivation %.3f + Descente %.3f + Moteur %.3f | Système de refroidissement %.3f"/>
         <text name="ads_debug_hy_relief" text="Clapet de décharge"/>
         <text name="ads_debug_hy_relief_open" text="OUVERT %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="fermé"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Pièces et matériel"/>
         <text name="ads_own_setting_parts_storage" text="Depuis le stock"/>
         <text name="ads_own_setting_parts_buy" text="Acheter neuf"/>
+        <text name="ads_own_setting_parts_storage_first" text="D’abord du stock"/>
+        <text name="ads_own_setting_used_parts" text="Monter des pièces d’occasion"/>
+        <text name="ads_own_setting_used_none" text="Non"/>
+        <text name="ads_own_setting_used_any" text="Oui (toutes)"/>
+        <text name="ads_own_setting_used_above_50" text="Plus de 50 %"/>
+        <text name="ads_own_setting_used_above_80" text="Plus de 80 %"/>
         <text name="ads_own_setting_removed_parts" text="Pièces démontées"/>
         <text name="ads_own_setting_parts_keep" text="Conserver"/>
         <text name="ads_own_setting_parts_sell" text="Vendre immédiatement"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Deux huiles dans une machine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s possède une hydraulique de travail séparée avec son propre réservoir. La transmission fonctionne à l&apos;huile UTTO, l&apos;hydraulique à l&apos;huile hydraulique (HVLP 46). Contrôlez et entretenez-les séparément : chaque huile a son niveau, sa qualité et son filtre. Versez la HVLP uniquement dans l&apos;hydraulique et l&apos;UTTO uniquement dans la transmission.&#10;&#10;Maintenez R en regardant le véhicule pour ouvrir l&apos;inspection avant travail."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Surchauffe de l&apos;huile hydraulique"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="L&apos;huile de l&apos;hydraulique de travail chauffe trop. Causes habituelles : travail prolongé sur le limiteur de pression (levier maintenu, vérin en butée, levage surchargé), niveau d&apos;huile bas, radiateur encrassé ou forte chaleur.&#10;&#10;Remettez les leviers au neutre, ne maintenez pas les vérins en butée et laissez l&apos;huile refroidir : une huile chaude se fluidifie, perd ses propriétés protectrices et accélère l&apos;usure de la pompe et des joints."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="L&apos;huile de l&apos;hydraulique de travail chauffe trop. Causes habituelles : travail prolongé sur le limiteur de pression (levier maintenu, vérin en butée, levage surchargé), niveau d&apos;huile bas, radiateur encrassé ou forte chaleur.&#10;&#10;Remettez les leviers au neutre, ne maintenez pas les vérins en butée et laissez l&apos;huile refroidir : une huile chaude se fluidifie, perd ses propriétés protectrices et accélère l&apos;usure de la pompe et des joints.&#10;&#10;Vérifiez le niveau et l’état de l’huile. Si la surchauffe se reproduit avec un radiateur propre et une charge adaptée, faites contrôler la pompe et les distributeurs."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Huile hydraulique froide"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Vous utilisez l&apos;hydraulique avec une huile froide. Le réservoir hydraulique séparé chauffe tout seul, plus lentement que le moteur : l&apos;huile froide est épaisse, l&apos;hydraulique répond lentement et la pompe souffre de cavitation.&#10;&#10;Laissez l&apos;hydraulique chauffer à régime modéré, manœuvrez les outils en douceur les premières minutes et évitez les levages lourds jusqu&apos;à ce que l&apos;huile atteigne environ 30 °C. Une huile de meilleure qualité reste fluide plus longtemps par gel."/>
         <text name="ads_tutorial_heavy_lift_message" text="Cet outil semble trop lourd pour votre %s. L'hydraulique travaille à sa limite, ce qui aura un effet négatif sur sa durée de vie.&#10;&#10;Restez dans la limite de la capacité de levage : plus la pression de travail approche celle du limiteur de pression, plus la pompe, les distributeurs et les vérins s'usent vite."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Outil dérapé !"/>
         <text name="ads_minigame_penalty_repair_slip" text="Surcharge — réarmement (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Inspecter le point"/>
+        <text name="ads_ws_order_empty" text="Rien n’a encore été ajouté"/>
+        <text name="ads_ws_order_empty_self_service" text="L’ordre de réparation est indisponible en libre-service. Effectuez toutes les opérations directement sur le véhicule avec la clé à chocs et les autres outils."/>
     </texts>
 </l10n>
 

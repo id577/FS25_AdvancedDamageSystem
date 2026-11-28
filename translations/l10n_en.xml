@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="AVG"/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Fuel consumption unit"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Sets the unit for current and average fuel consumption on the HUD."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
         <text name="ads_hud_hydraulic_flow_short" text="FLOW"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="filter x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Efficiency / wear"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Power / heat"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Hydraulic heat"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Spill / bypass"/>
+        <text name="ads_debug_hy_lowering" text="Lowering"/>
+        <text name="ads_debug_hy_balance_format" text="Hydraulic heat %.3f = Pump %.3f + Spill / bypass %.3f + Lowering %.3f + Engine %.3f | Cooling System %.3f"/>
         <text name="ads_debug_hy_relief" text="Relief valve"/>
         <text name="ads_debug_hy_relief_open" text="OPEN %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="closed"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Parts and materials"/>
         <text name="ads_own_setting_parts_storage" text="From the storage"/>
         <text name="ads_own_setting_parts_buy" text="Buy new"/>
+        <text name="ads_own_setting_parts_storage_first" text="Storage first"/>
+        <text name="ads_own_setting_used_parts" text="Install used parts"/>
+        <text name="ads_own_setting_used_none" text="No"/>
+        <text name="ads_own_setting_used_any" text="Yes (any)"/>
+        <text name="ads_own_setting_used_above_50" text="Above 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Above 80%"/>
         <text name="ads_own_setting_removed_parts" text="Removed parts"/>
         <text name="ads_own_setting_parts_keep" text="Keep"/>
         <text name="ads_own_setting_parts_sell" text="Sell immediately"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Two Oils in One Machine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s has separate work hydraulics with its own tank. The transmission runs on UTTO oil, the hydraulics on hydraulic oil (HVLP 46). Check and service them separately: each oil has its own level, quality and filter. Pour HVLP only into the hydraulics and UTTO only into the transmission.&#10;&#10;Hold R while looking at the vehicle to open the pre-operation inspection."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydraulic Oil Overheating"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="The oil of the work hydraulics is getting too hot. Usual causes: long work against the relief valve (a held lever, a cylinder at its end stop, an overloaded lift), a low oil level, a clogged radiator or hot weather.&#10;&#10;Return the levers to neutral, avoid holding cylinders at their end stops and let the oil cool down: hot oil thins, loses its protective properties and accelerates wear of the pump and seals."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="The oil of the work hydraulics is getting too hot. Usual causes: long work against the relief valve (a held lever, a cylinder at its end stop, an overloaded lift), a low oil level, a clogged radiator or hot weather.&#10;&#10;Return the levers to neutral, avoid holding cylinders at their end stops and let the oil cool down: hot oil thins, loses its protective properties and accelerates wear of the pump and seals.&#10;&#10;Check oil level and condition. If overheating returns with a clean radiator and a suitable load, have the pump and valves inspected."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Cold Hydraulic Oil"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="You are working the hydraulics with cold oil. The separate hydraulic tank warms up on its own, more slowly than the engine: cold oil is thick, the hydraulics respond slowly and the pump is stressed by cavitation.&#10;&#10;Let the hydraulics warm up at moderate engine speed, move the implements gently for the first minutes and avoid heavy lifting until the oil reaches about 30 °C. A better oil grade stays fluid longer in frost."/>
         <text name="ads_tutorial_heavy_lift_message" text="It looks like this implement is too heavy for your %s. The hydraulics are working at their limit, which will negatively affect their service life.&#10;&#10;Keep the load within the lifting capacity: the closer the working pressure gets to the relief valve, the faster the pump, valves and cylinders wear."/>
@@ -2981,5 +2997,7 @@
         <text name="ads_minigame_feedback_repair_slip" text="Tool slipped!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Overload — resetting tool (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Inspect point"/>
+        <text name="ads_ws_order_empty" text="Nothing added yet"/>
+        <text name="ads_ws_order_empty_self_service" text="Work orders are unavailable in self-service. Perform all work directly on the vehicle using the impact wrench and other tools."/>
     </texts>
 </l10n>

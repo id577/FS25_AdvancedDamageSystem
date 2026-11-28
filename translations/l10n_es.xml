@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="MED."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Unidad de consumo de combustible"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Define la unidad del consumo instantáneo y medio en el HUD."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
         <text name="ads_hud_hydraulic_flow_short" text="CAUDAL"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="filtro x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendimiento / desgaste"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Potencia / calor"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Calor hidráulico"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Descarga / derivación"/>
+        <text name="ads_debug_hy_lowering" text="Descenso"/>
+        <text name="ads_debug_hy_balance_format" text="Calor hidráulico %.3f = Bomba %.3f + Descarga / derivación %.3f + Descenso %.3f + Motor %.3f | Sistema de Refrigeración %.3f"/>
         <text name="ads_debug_hy_relief" text="Válvula de alivio"/>
         <text name="ads_debug_hy_relief_open" text="ABIERTA %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="cerrada"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Piezas y materiales"/>
         <text name="ads_own_setting_parts_storage" text="Del almacén"/>
         <text name="ads_own_setting_parts_buy" text="Comprar nuevas"/>
+        <text name="ads_own_setting_parts_storage_first" text="Primero del almacén"/>
+        <text name="ads_own_setting_used_parts" text="Instalar piezas usadas"/>
+        <text name="ads_own_setting_used_none" text="No"/>
+        <text name="ads_own_setting_used_any" text="Sí (cualquiera)"/>
+        <text name="ads_own_setting_used_above_50" text="Más del 50%"/>
+        <text name="ads_own_setting_used_above_80" text="Más del 80%"/>
         <text name="ads_own_setting_removed_parts" text="Piezas retiradas"/>
         <text name="ads_own_setting_parts_keep" text="Guardar"/>
         <text name="ads_own_setting_parts_sell" text="Vender al instante"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dos aceites en una máquina"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s tiene una hidráulica de trabajo independiente con depósito propio. La transmisión usa aceite UTTO y la hidráulica, aceite hidráulico (HVLP 46). Revísalos y mantenlos por separado: cada aceite tiene su nivel, su calidad y su filtro. Echa HVLP solo en la hidráulica y UTTO solo en la transmisión.&#10;&#10;Mantén pulsada R mirando el vehículo para abrir la inspección previa."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Sobrecalentamiento del aceite hidráulico"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="El aceite de la hidráulica de trabajo se calienta demasiado. Causas habituales: trabajo prolongado contra la válvula de alivio (palanca mantenida, cilindro a tope, elevación sobrecargada), nivel de aceite bajo, radiador sucio o calor intenso.&#10;&#10;Pon las palancas en neutro, no mantengas los cilindros a tope y deja que el aceite se enfríe: el aceite caliente se vuelve fluido, pierde protección y acelera el desgaste de la bomba y las juntas."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="El aceite de la hidráulica de trabajo se calienta demasiado. Causas habituales: trabajo prolongado contra la válvula de alivio (palanca mantenida, cilindro a tope, elevación sobrecargada), nivel de aceite bajo, radiador sucio o calor intenso.&#10;&#10;Pon las palancas en neutro, no mantengas los cilindros a tope y deja que el aceite se enfríe: el aceite caliente se vuelve fluido, pierde protección y acelera el desgaste de la bomba y las juntas.&#10;&#10;Comprueba el nivel y el estado del aceite. Si vuelve a sobrecalentarse con el radiador limpio y una carga adecuada, pide que revisen la bomba y las válvulas."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Aceite hidráulico frío"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Estás usando la hidráulica con el aceite frío. El depósito hidráulico independiente se calienta por su cuenta y más despacio que el motor: el aceite frío es espeso, la hidráulica responde lenta y la bomba sufre cavitación.&#10;&#10;Deja que la hidráulica se caliente a régimen moderado, mueve los aperos con suavidad los primeros minutos y evita elevaciones pesadas hasta que el aceite llegue a unos 30 °C. Un aceite de mejor calidad sigue fluido más tiempo con heladas."/>
         <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento es demasiado pesado para tu %s. La hidráulica está trabajando al límite, y eso afectará negativamente a su vida útil.&#10;&#10;Mantén la carga dentro de la capacidad de elevación: cuanto más se acerca la presión de trabajo a la de la válvula de alivio, más rápido se desgastan la bomba, las válvulas y los cilindros."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="¡Herramienta resbaló!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Sobrecarga — reiniciando (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Inspeccionar punto"/>
+        <text name="ads_ws_order_empty" text="Aún no se ha añadido nada"/>
+        <text name="ads_ws_order_empty_self_service" text="Las órdenes de trabajo no están disponibles en autoservicio. Realiza todos los trabajos directamente en el vehículo con la llave de impacto y otras herramientas."/>
     </texts>
 </l10n>
 

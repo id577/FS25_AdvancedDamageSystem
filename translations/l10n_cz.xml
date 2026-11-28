@@ -14,7 +14,14 @@
         <text name="ads_hud_fuel_average_short" text="PRŮM."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
+        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
+        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
+        <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
+        <text name="ads_hudFuelUnit_label" text="Jednotka spotřeby paliva"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Nastaví jednotku okamžité a průměrné spotřeby paliva na HUD."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEPL"/>
         <text name="ads_hud_hydraulic_flow_short" text="PRŮTOK"/>
@@ -107,8 +114,11 @@
         <text name="ads_debug_hy_fill_filter" text="filtr x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Účinnost / opotřebení"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_power" text="Výkon / teplo"/>
-        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_heat" text="Ohřev hydrauliky"/>
+        <text name="ads_debug_hy_heat_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_spill" text="Přepouštění"/>
+        <text name="ads_debug_hy_lowering" text="Spouštění"/>
+        <text name="ads_debug_hy_balance_format" text="Ohřev hydrauliky %.3f = Čerpadlo %.3f + Přepouštění %.3f + Spouštění %.3f + Motor %.3f | Chladicí systém %.3f"/>
         <text name="ads_debug_hy_relief" text="Pojistný ventil"/>
         <text name="ads_debug_hy_relief_open" text="OTEVŘENÝ %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="zavřený"/>
@@ -1321,6 +1331,12 @@
         <text name="ads_own_setting_parts_source" text="Díly a materiál"/>
         <text name="ads_own_setting_parts_storage" text="Ze skladu"/>
         <text name="ads_own_setting_parts_buy" text="Kupovat nové"/>
+        <text name="ads_own_setting_parts_storage_first" text="Nejprve ze skladu"/>
+        <text name="ads_own_setting_used_parts" text="Montovat použité díly"/>
+        <text name="ads_own_setting_used_none" text="Ne"/>
+        <text name="ads_own_setting_used_any" text="Ano (jakékoli)"/>
+        <text name="ads_own_setting_used_above_50" text="Nad 50 %"/>
+        <text name="ads_own_setting_used_above_80" text="Nad 80 %"/>
         <text name="ads_own_setting_removed_parts" text="Demontované díly"/>
         <text name="ads_own_setting_parts_keep" text="Ponechat"/>
         <text name="ads_own_setting_parts_sell" text="Ihned prodat"/>
@@ -1917,7 +1933,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dva oleje v jednom stroji"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s má samostatnou pracovní hydrauliku s vlastní nádrží. Převodovka pracuje s olejem UTTO, hydraulika s hydraulickým olejem (HVLP 46). Kontrolujte a servisujte je zvlášť: každý olej má vlastní hladinu, kvalitu a filtr. HVLP lijte jen do hydrauliky a UTTO jen do převodovky.&#10;&#10;Kontrolu před prací otevřete podržením R při pohledu na stroj."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Přehřátí hydraulického oleje"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Olej pracovní hydrauliky se přehřívá. Obvyklé příčiny: dlouhá práce na pojistném ventilu (držená páka, válec na dorazu, přetížené zvedání), nízká hladina oleje, zanesený chladič nebo horko.&#10;&#10;Vraťte páky do neutrálu, nedržte válce na dorazu a nechte olej vychladnout: horký olej řídne, ztrácí ochranné vlastnosti a urychluje opotřebení čerpadla a těsnění."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Olej pracovní hydrauliky se přehřívá. Obvyklé příčiny: dlouhá práce na pojistném ventilu (držená páka, válec na dorazu, přetížené zvedání), nízká hladina oleje, zanesený chladič nebo horko.&#10;&#10;Vraťte páky do neutrálu, nedržte válce na dorazu a nechte olej vychladnout: horký olej řídne, ztrácí ochranné vlastnosti a urychluje opotřebení čerpadla a těsnění.&#10;&#10;Zkontrolujte hladinu a stav oleje. Pokud se olej přehřívá i s čistým chladičem a přiměřenou zátěží, nechte zkontrolovat čerpadlo a ventily."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Studený hydraulický olej"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Pracujete s hydraulikou na studeném oleji. Samostatná hydraulická nádrž se ohřívá sama a pomaleji než motor: studený olej je hustý, hydraulika reaguje pomalu a čerpadlo trpí kavitací.&#10;&#10;Nechte hydrauliku zahřát při mírných otáčkách, první minuty pracujte s nářadím plynule a vyhněte se těžkému zvedání, dokud olej nedosáhne asi 30 °C. Olej lepší třídy zůstává v mrazu déle tekutý."/>
         <text name="ads_tutorial_heavy_lift_message" text="Zdá se, že toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici svých možností, což negativně ovlivní její životnost.&#10;&#10;Držte náklad v mezích nosnosti: čím blíže je pracovní tlak tlaku pojistného ventilu, tím rychleji se opotřebovává čerpadlo, rozvaděč a válce."/>
@@ -2981,6 +2997,8 @@
         <text name="ads_minigame_feedback_repair_slip" text="Nástroj sklouzl!"/>
         <text name="ads_minigame_penalty_repair_slip" text="Přetížení — reset (%.1f s)"/>
         <text name="ads_minigame_action_scan" text="Zkontrolovat bod"/>
+        <text name="ads_ws_order_empty" text="Zatím nic nepřidáno"/>
+        <text name="ads_ws_order_empty_self_service" text="Zakázky nejsou v samoobslužném režimu dostupné. Všechny úkony provádějte přímo na stroji rázovým utahovákem a dalšími nástroji."/>
     </texts>
 </l10n>
 

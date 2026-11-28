@@ -252,4 +252,40 @@ for _, example in ipairs({{"LIZARD", 0.36}, {"PREMIUM", 0.336}}) do
     near(object.spec_AdvancedDamageSystem.consumables.hitchLubrication.level, 1 - example[2], 1e-12,
         example[1] .. " scales only the rain increase")
 end
+do
+    local originalGetTransmissionType = ADS_VehicleProfile.getTransmissionType
+    ADS_VehicleProfile.getTransmissionType = function(object) return object.testTransmissionType end
+    local currentBoost = ADS_Config.THERMAL.WARMING_BOOST_POWER
+    local warmupVehicle = makeVehicle(true, 12)
+    local warmupSpec = warmupVehicle.spec_AdvancedDamageSystem
+    warmupVehicle.getLastSpeed = function(self) return self.testSpeed or 0 end
+    local function gearboxHeat(kind, temperature, load, speed, family)
+        warmupVehicle.testTransmissionType, warmupVehicle.testSpeed = kind, speed
+        warmupSpec.vehicleProfile = {fluidCapacityCalculation = {family = family}}
+        warmupSpec.rawTransmissionTemperature = temperature
+        local debugData = ADS_Thermal.updateTransmissionThermalModel(
+            warmupVehicle, 0, warmupSpec, true, load, 0, 12, 0, kind == "variable"
+        )
+        return debugData.transmissionHeat
+    end
+
+    for _, row in ipairs({
+        {"manual", 0.13, 0.085}, {"manual_powershift", 0.18, 0.115},
+        {"powershift", 0.22, 0.15}, {"automatic", 0.23, 0.15},
+        {"variable", 0.27, 0.18}, {"unknown", 0.15, 0.09},
+        {"variable", 0.24, 0.16, "skidSteer"}
+    }) do
+        near(gearboxHeat(row[1], 12, 0.05, 0, row[4]), row[2], 0.000001, "cold idle " .. row[1])
+        near(gearboxHeat(row[1], 60, 0.05, 0, row[4]), row[3], 0.000001, "warm idle " .. row[1])
+    end
+    near(gearboxHeat("variable", 45, 0.05, 0, "skidSteer"), 0.20, 0.000001, "idle heat tapers in warm oil")
+    near(gearboxHeat("variable", 12, 0.35, 0), 0.795, 0.000001, "working heat at standstill")
+    near(gearboxHeat("variable", 12, 0.05, 8), 0.54, 0.000001, "unloaded road travel keeps working heat")
+    near(gearboxHeat("variable", 12, 0.05, 4), 0.405, 0.000001, "idle heat fades at low speed")
+    ADS_Config.THERMAL.WARMING_BOOST_POWER = 1
+    near(gearboxHeat("variable", 12, 0.05, 0, "skidSteer"), 0.16, 0.000001, "warm-up can be disabled at idle")
+    ADS_Config.THERMAL.WARMING_BOOST_POWER = currentBoost
+    ADS_VehicleProfile.getTransmissionType = originalGetTransmissionType
+end
+
 print(string.format("ADS_InactiveModelsTest: PASS (%d assertions)", assertions))

@@ -53,7 +53,7 @@ getWorldTranslation = function(node) return 0, node.y or 0, 0 end
 
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_VehicleCatalog.lua")
-for _, category in ipairs({"tractorsS", "tractorsM", "tractorsL", "planters"}) do
+for _, category in ipairs({"tractorsS", "tractorsM", "tractorsL", "planters", "loaders"}) do
     dofile("scripts/core/catalog/" .. category .. ".lua")
 end
 dofile("scripts/core/ADS_VehicleProfile.lua")
@@ -153,13 +153,15 @@ local operating = {rpm = 2200, oilTemperature = 50, pumpWear = 0}
 local gearPump = {type = "gear", maxFlow = 60, relief = 190, ratedRpm = 2200}
 local lsPump = {type = "loadSensing", maxFlow = 150, relief = 200, ratedRpm = 2200}
 
+local heat = ADS_Config.THERMAL.HYDRAULIC
+local function totalHeat(state) return state.pumpHeat + state.spillHeat + state.loweringHeat end
 local state = H.solve(lsPump, {}, operating)
 equal(state.pressure, C.STANDBY_PRESSURE_BAR, "LS idles at standby")
 equal(state.pumpFlow, 0, "LS delivers nothing without demand")
 state = H.solve(gearPump, {}, operating)
 check(state.pumpFlow > 55, "gear pump always circulates its flow")
 check(state.pressure < 20, "open centre circulates at low pressure")
-check(state.heatPowerKw > 0 and state.heatPowerKw < 2, "circulation loss is small")
+near(totalHeat(state), heat.PUMP_IDLE, 1e-9, "warm unloaded circulation costs only pump background")
 
 local function consumer(required, demand, direction, loadPressure)
     return {name = "test", functionId = "lift", direction = direction or "up", required = required,
@@ -170,14 +172,13 @@ equal(state.isReliefOpen, true, "load above relief opens the valve")
 equal(state.pressure, 190, "pressure held at relief")
 equal(state.consumers[1].delivered, 0, "overloaded lift stalls")
 near(state.reliefFlow, state.availableFlow, 0.001, "gear pump spills the whole flow over relief")
-near(state.valveHeatKw, 190 * state.reliefFlow / 600, 0.01, "relief spill is valve heat")
-check(state.heatPowerKw > 190 * state.availableFlow / 600, "all gear-pump power plus its losses becomes heat")
-check(state.mechanicalHeatKw > 0 and state.leakageHeatKw > 0, "pump friction and leakage heat the oil")
+near(state.spillHeat, heat.OVERLOAD_SPILL_HEAT * state.reliefFlow / gearPump.maxFlow, 0.001, "relief heats by spilled flow share")
+check(totalHeat(state) > 1, "sustained full-flow relief exceeds nominal cooling")
+local gearStallHeat = totalHeat(state)
 state = H.solve(lsPump, {consumer(250, 40)}, operating)
 equal(state.pumpFlow, 0, "LS pump cuts off at relief")
-local gearStallHeat = H.solve(gearPump, {consumer(250, 40)}, operating).heatPowerKw
-equal(state.valveHeatKw, 0, "LS cut-off spills nothing over relief")
-check(state.heatPowerKw > 0 and state.heatPowerKw < gearStallHeat * 0.3, "LS stall only feeds its leakage")
+equal(state.spillHeat, 0, "LS cut-off spills nothing over relief")
+check(totalHeat(state) > 0 and totalHeat(state) < gearStallHeat * 0.3, "LS cut-off only feeds the pump losses")
 
 state = H.solve(lsPump, {consumer(120, 40)}, operating)
 equal(state.isReliefOpen, false, "load below relief")
@@ -186,11 +187,31 @@ check(state.pressure > 120 and state.pressure < 150, "LS pressure = load + margi
 
 state = H.solve(lsPump, {consumer(C.LOWERING_PRESSURE_BAR, 40, "down", 150)}, operating)
 check(state.pressure < 60, "lowering runs at low pump pressure")
-near(state.throttleHeatKw, 150 * 40 / 600, 0.001, "lowered load is throttled into heat")
-near(state.valveHeatKw, state.throttleHeatKw, 0.001, "throttled lowering is valve heat")
+near(state.loweringHeat, heat.LOWERING_HEAT * (150 / 200) ^ 3, 0.001, "lowering follows cubed load at full stroke speed")
+equal(state.spillHeat, 0, "return flow is not counted again as relief")
+local slowLower = consumer(C.LOWERING_PRESSURE_BAR, 40, "down", 150)
+slowLower.loweringSpeed = 0.25
+near(H.solve(lsPump, {slowLower}, operating).loweringHeat, state.loweringHeat * 0.25, 1e-9, "slow lowering releases heat more slowly")
+slowLower.isActive = false
+equal(H.solve(lsPump, {slowLower}, operating).loweringHeat, 0, "no lowering heat after motion ends")
+local light = H.solve(lsPump, {consumer(C.LOWERING_PRESSURE_BAR, 40, "down", 20)}, operating)
+near(light.loweringHeat, 0.6 * 0.1 ^ 3, 1e-9, "light lowering has no artificial threshold")
+-- Same duty on geometrically scaled machines, including almost all flow
+-- bypassing a slowly raised load. This is the adverse normal case for gear pumps.
+for _, kind in ipairs({"gear", "loadSensing"}) do
+    for _, demand in ipairs({0.001, 0.1, 0.65, 1}) do
+        local reference
+        for _, nominal in ipairs({50, 140, 600}) do
+            local sized = {type = kind, relief = 200, maxFlow = nominal, ratedRpm = 2200}
+            local sample = H.solve(sized, {consumer(140, nominal * demand)}, operating)
+            check(sample.totalHeat <= 0.60, "70% load stays within 60% of reference cooling")
+            if reference then near(sample.totalHeat, reference, 1e-9, "scaling all flows preserves heat") end
+            reference = sample.totalHeat
+        end
+    end
+end
 local lifting = H.solve(gearPump, {consumer(100, 40)}, operating)
-check(lifting.heatPowerKw > lifting.mechanicalHeatKw + lifting.leakageHeatKw
-    and lifting.pressure >= 100 + C.VALVE_PRESSURE_DROP_BAR, "open-centre lift pays the spool drop")
+check(lifting.spillHeat > 0 and lifting.pressure >= 100 + C.VALVE_PRESSURE_DROP_BAR, "open-centre lift bypasses unused flow")
 
 operating.rpm = 900
 state = H.solve(gearPump, {consumer(100, 40), consumer(80, 30)}, operating)
@@ -212,7 +233,7 @@ local healthyHeavy = H.solve(gearPump, {consumer(170, 60)}, {rpm = 2200, oilTemp
 local wornHeavy = H.solve(gearPump, {consumer(170, 60)}, {rpm = 2200, oilTemperature = 50, pumpLeakage = 0.3})
 check(healthyLight.availableFlow - wornLight.availableFlow < healthyHeavy.availableFlow - wornHeavy.availableFlow,
     "a worn pump loses more delivery under heavy load")
-check(wornHeavy.leakageHeatKw > healthyHeavy.leakageHeatKw, "a worn pump heats the oil more")
+check(wornHeavy.pumpHeat > healthyHeavy.pumpHeat, "a worn pump heats the oil more")
 local failing = H.solve(gearPump, {consumer(40, 60)}, {rpm = 2200, oilTemperature = 50, deliveryLoss = 0.4})
 near(failing.availableFlow, healthyLight.availableFlow * 0.6, 0.01, "a failing pump loses delivery at any pressure")
 local dead = H.solve(gearPump, {consumer(40, 60)}, {rpm = 2200, oilTemperature = 50, deliveryLoss = 1})
@@ -265,7 +286,7 @@ local lowering = H.getState(rex).consumers[1]
 near(lowering.demand, lowering.returnFlow * C.LOWERING_FLOW_SHARE.LIFT, 0.001, "a lowering hitch asks the pump for a small share only")
 local heating = H.solve(gearPump, {{name = "t", functionId = "lift", direction = "down", required = 15, demand = 4,
     returnFlow = 40, delivered = 0, loadPressure = 100}}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
-near(heating.throttleHeatKw, 100 * 40 / 600, 0.001, "valve heat follows the returning oil, not the pump flow")
+near(heating.loweringHeat, heat.LOWERING_HEAT * (100 / gearPump.relief) ^ 3, 0.001, "valve heat follows the returning oil, not the pump flow")
 
 plough.mass = 3.0
 rex.spec_AdvancedDamageSystem.implements[2].mass = 3.0
@@ -445,6 +466,7 @@ local rexFlow = H.getState(rex).pump.maxFlow
 commands:hydraulicSim("reset")
 print = originalPrint
 local output = table.concat(printed, "\n")
+check(output:find("fraction of reference cooling", 1, true) and not output:find(" kW", 1, true), "heat is reported against the cooler budget")
 check(output:find("pump: gear", 1, true) ~= nil, "info prints the pump")
 check(output:find("Usage", 1, true) ~= nil, "invalid value prints usage")
 equal(preceaFlow, 40, "set on an implement row")
@@ -484,7 +506,7 @@ equal(state.demandFlow, 0, "a function that does not move asks for no flow")
 check(state.pressure < 20, "an idle hitch leaves the open-centre pump circulating")
 equal(state.consumers[1].potentialDemand, 40, "the idle function keeps what it would ask for")
 equal(state.isReliefOpen, false, "an idle overloaded hitch does not open the relief valve")
-check(state.heatPowerKw < 2, "holding a load makes no flow heat")
+check(totalHeat(state) < 0.1, "holding a load makes no flow heat")
 
 equal(H.getMotorSpeedFactor(1), 1, "no slowdown with full flow")
 equal(H.getMotorSpeedFactor(FS.MOTOR_FULL_RATIO), 1, "no slowdown at the full ratio")
@@ -698,6 +720,40 @@ AttacherJoints = originalJointTypes
 end
 
 -- Input filter: free without a limit, rate-limited with one, AI untouched.
+do
+local originalAttacherJoints = AttacherJoints
+AttacherJoints = {JOINTTYPE_SKIDSTEER = 1}
+local l318 = makeTractor("data/vehicles/newHolland/l318/l318.xml", 68, 2.43)
+l318.spec_articulatedAxis = {}
+l318.spec_attacherJoints = {attacherJoints = {{jointType = AttacherJoints.JOINTTYPE_SKIDSTEER}}}
+l318.spec_wheels = {wheels = {{physics = {rotMin = -0.6, rotMax = 0.6}}}}
+local spec = l318.spec_AdvancedDamageSystem
+H.update(l318, 200)
+local baseline = H.getState(l318)
+spec.hydraulicSteering.wanted, spec.hydraulicSteering.time = 1, 0.2
+H.update(l318, 200)
+local turning = H.getState(l318)
+check(turning.steering.isDriveSteering and turning.steering.consumer == nil, "L318 has no steering consumer")
+equal(turning.pressure, baseline.pressure, "turning the L318 leaves pump pressure unchanged")
+equal(totalHeat(turning), totalHeat(baseline), "turning the L318 adds no pump heat")
+l318.motorStarted = false
+H.update(l318, 200)
+equal(H.filterSteeringInput(l318, 1, 16), 1, "drive steering passes the native input with the engine off")
+equal(spec.hydraulicSteering.maxRate, nil, "drive steering never gets a hydraulic speed limit")
+
+local function steeringForFixedWheels(articulated)
+    local vehicle = makeTractor("data/vehicles/test/fixedWheels.xml", 100, 6)
+    vehicle.spec_wheels = {wheels = {{physics = {rotMin = 0, rotMax = 0}}}}
+    vehicle.spec_articulatedAxis = articulated and {componentJoint = {}} or nil
+    vehicle.spec_AdvancedDamageSystem.hydraulicSteering = {wanted = 1, time = 0.2}
+    H.update(vehicle, 200)
+    return H.getState(vehicle).steering
+end
+check(steeringForFixedWheels(false).isDriveSteering, "fixed wheels without articulation take no steering oil")
+check(steeringForFixedWheels(true).consumer ~= nil, "an articulated frame can take steering oil with fixed wheels")
+AttacherJoints = originalAttacherJoints
+end
+
 local steerSpec = steerTractor.spec_AdvancedDamageSystem
 equal(H.filterSteeringInput(steerTractor, 0, 16), 0, "first frame starts at the input")
 equal(H.filterSteeringInput(steerTractor, 0.8, 100), 0.8, "free steering follows the input")
@@ -743,7 +799,7 @@ H.update(steerTractor, 200)
 local heavy = H.getState(steerTractor)
 equal(heavy.steering.mode, "stalled", "front load at standstill stalls the steering")
 near(heavy.steering.maxRate, SC.FULL_RATE * SC.STALL_RATE_RATIO, 0.0001, "stalled steering barely moves")
-check(heavy.valveHeatKw > 0, "steering relief spill is valve heat")
+check(heavy.spillHeat > 0, "steering relief spill is valve heat")
 
 -- Engine off: manual steering.
 steerTractor.motorStarted = false
@@ -790,7 +846,7 @@ oldTractor.motorStarted = true
 oldTractor.hasCrawlerTracks = true
 H.update(oldTractor, 200)
 equal(H.getState(oldTractor).steering.mode, "free", "a clutch-and-brake crawler is not limited")
-check(H.getState(oldTractor).steering.isMechanical, "the crawler still takes no steering oil")
+check(H.getState(oldTractor).steering.isDriveSteering, "the crawler still takes no steering oil")
 oldTractor.hasCrawlerTracks = nil
 H.update(oldTractor, 200)
 local shown = {}
@@ -888,7 +944,7 @@ tipper.play("tipBack", -1)
 H.update(tipTractor, 200)
 tipping = consumersOf(tipTractor, "tipping")
 equal(tipping[1].direction, "down", "negative speed lowers the body")
-check(H.getState(tipTractor).throttleHeatKw > 0, "lowering body throttles its weight into heat")
+check(H.getState(tipTractor).loweringHeat > 0, "lowering body throttles its weight into heat")
 tipper.play("tipBack", nil)
 tipper.play("coverOpen", 1)
 H.update(tipTractor, 200)
@@ -948,7 +1004,7 @@ near(H.getOilLeakageFactor(0), OIL.QUALITY.MAX_LEAKAGE_FACTOR, 0.0001, "worn-out
 local fresh = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
 local low = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilLevel = 0.4})
 check(low.availableFlow < fresh.availableFlow * 0.7, "low oil level costs flow")
-check(low.pumpLossHeatKw / low.hydraulicPowerKw > fresh.pumpLossHeatKw / fresh.hydraulicPowerKw,
+check(low.pumpHeat > fresh.pumpHeat,
     "foaming oil turns more of the pump power into heat")
 equal(low.isColdLimited, false, "low level is not a cold oil warning")
 local aged = H.solve(gearPump, {consumer(150, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilQuality = 0})
@@ -990,7 +1046,7 @@ local overfill = ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
 local overfilled = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilOverfill = 1})
 near(overfilled.airFill, 1 - overfill.FILL_LOSS, 0.0001, "a full overfill costs FILL_LOSS of the pump fill")
 near(overfilled.aeration, overfill.AERATION, 0.0001, "a full overfill aerates the oil")
-check(overfilled.pumpLossHeatKw / overfilled.hydraulicPowerKw > fresh.pumpLossHeatKw / fresh.hydraulicPowerKw,
+check(overfilled.pumpHeat > fresh.pumpHeat,
     "aerated overfilled oil heats more")
 local halfOverfilled = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilOverfill = 0.5})
 near(halfOverfilled.airFill, 1 - overfill.FILL_LOSS * 0.25, 0.0001, "the overfill effects are quadratic")
@@ -1020,7 +1076,7 @@ local heavyLift = consumer(170, 30)
 lightLift.functionId, heavyLift.functionId = "lift", "cylinders"
 local leaky = H.solve(gearPump, {lightLift, heavyLift}, {rpm = 2200, oilTemperature = 50, valveLeakage = 0.4})
 check(leaky.flowRatios.cylinders < leaky.flowRatios.lift, "worn spools slow a heavy function more than a light one")
-check(leaky.spoolLeakHeatKw > 0 and leaky.valveHeatKw >= leaky.spoolLeakHeatKw, "spool leakage heats as valve heat")
+check(leaky.internalLeakFlow > 0 and leaky.spillHeat > 0, "spool leakage heats as valve heat")
 -- Relief loss and a failed block through the update.
 local valveTractor = makeTractor("data/vehicles/test/valveTractor.xml", 100, 4)
 local valveJoint = {moveAlpha = 0.8, lowerAlpha = 1, upperAlpha = 0, moveDown = false, moveTime = 3000,
@@ -1071,14 +1127,14 @@ valveEffects.HITCH_CYLINDER_LEAKAGE_EFFECT = nil
 local cracked = H.solve(gearPump, {consumer(150, 30)}, {rpm = 2200, oilTemperature = 50, hoseLeakage = 0.3})
 local sound = H.solve(gearPump, {consumer(150, 30)}, {rpm = 2200, oilTemperature = 50})
 check(cracked.consumers[1].delivered < sound.consumers[1].delivered, "a cracked hose loses flow under pressure")
-equal(cracked.spoolLeakHeatKw, 0, "oil sprayed out does not heat the circuit")
-check(cracked.heatPowerKw <= sound.heatPowerKw, "a cracked hose adds no heat")
+equal(cracked.internalLeakFlow, 0, "oil sprayed out does not heat the circuit")
+check(totalHeat(cracked) <= totalHeat(sound), "a cracked hose adds no heat")
 -- Weak solenoids: the same share lost at any pressure, without heat.
 local lightOpen = H.solve(gearPump, {consumer(40, 30)}, {rpm = 2200, oilTemperature = 50, valveOpeningLoss = 0.5})
 local heavyOpen = H.solve(gearPump, {consumer(160, 30)}, {rpm = 2200, oilTemperature = 50, valveOpeningLoss = 0.5})
 near(lightOpen.consumers[1].valveLoss, 0.5, 0.0001, "a partly open spool loses its share with a light load")
 near(heavyOpen.consumers[1].valveLoss, 0.5, 0.0001, "and the same with a heavy load")
-equal(lightOpen.spoolLeakHeatKw, 0, "oil held back by the spool does not heat")
+equal(lightOpen.internalLeakFlow, 0, "oil held back by the spool does not heat")
 valveEffects.HYDRAULIC_HOSE_LEAKAGE_EFFECT = 1
 valveJoint.moveDown, valveJoint.moveAlpha = false, 0.74
 H.update(valveTractor, 200)
@@ -1165,6 +1221,14 @@ equal(boomConsumer().direction, "down", "own boom lowering")
 boomTool.move = 0
 H.update(tele, 200)
 equal(boomConsumer().isActive, false, "released boom stops drawing oil")
+boomTool.rotationAxis, boomTool.rotMin, boomTool.move = 1, 0, -1
+H.update(tele, 200)
+check(boomConsumer().heatEndStop, "a held lever into the native limit is a pressurized end stop")
+check(H.getState(tele).pumpHeat > heat.PUMP_IDLE, "holding pressure at the stop costs pump heat")
+boomTool.move = 1
+H.update(tele, 200)
+check(not boomConsumer().heatEndStop, "reversing away from the limit clears stop heat immediately")
+boomTool.move = 0
 tiltTool.move, tiltTool.curRot[1] = 1, 0.2
 H.update(tele, 200)
 equal(boomConsumer().isActive, true, "tilting the forks draws oil without any height change")
