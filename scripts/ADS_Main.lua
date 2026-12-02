@@ -1,56 +1,139 @@
-ADS_Main = {}
+ADS_Main = ADS_Main or {}
 
+local M = ADS_Main
+local workshopUpdateElapsed
 local modDirectory = g_currentModDirectory
 local modName = g_currentModName
 
-source(g_currentModDirectory .. "scripts/ADS_Config.lua")
-source(g_currentModDirectory .. "scripts/ADS_Utils.lua")
-source(g_currentModDirectory .. "scripts/ADS_Breakdowns.lua")
-source(g_currentModDirectory .. "scripts/ADS_Leasing.lua")
-source(g_currentModDirectory .. "scripts/ADS_Tutorial.lua")
-source(g_currentModDirectory .. "gui/ADS_WorkshopDialog.lua")
-source(g_currentModDirectory .. "gui/ADS_MaintenanceLogDialog.lua")
-source(g_currentModDirectory .. "gui/ADS_ReportDialog.lua")
-source(g_currentModDirectory .. "gui/ADS_InspectionDialog.lua")
-source(g_currentModDirectory .. "gui/ADS_SellItemDialog.lua")
-source(g_currentModDirectory .. "gui/ADS_InGameMenuFrame.lua")
-source(g_currentModDirectory .. "gui/ADS_MaintenanceTwoOptionsDialog.lua")
-source(g_currentModDirectory .. "gui/ADS_MaintenanceThreeOptionsDialog.lua")
-source(g_currentModDirectory .. "gui/ADS_WelcomeDialog.lua")
-source(g_currentModDirectory .. "gui/ADS_SettingsPage.lua")
-source(g_currentModDirectory .. "scripts/ADS_Hud.lua")
-source(g_currentModDirectory .. "scripts/ADS_Telemetry.lua")
-source(g_currentModDirectory .. "scripts/ADS_PlayerInput.lua")
-source(g_currentModDirectory .. "events/ADS_VehicleChangeStatusEvent.lua")
-source(g_currentModDirectory .. "events/ADS_WorkshopChangeStatusEvent.lua")
-source(g_currentModDirectory .. "events/ADS_ServiceRequestEvent.lua")
-source(g_currentModDirectory .. "events/ADS_CancelServiceEvent.lua")
-source(g_currentModDirectory .. "events/ADS_SettingsSyncEvent.lua")
-source(g_currentModDirectory .. "events/ADS_EffectSyncEvent.lua")
-source(g_currentModDirectory .. "events/ADS_LogEntrySyncEvent.lua")
-source(g_currentModDirectory .. "events/ADS_ConsoleCommandEvent.lua")
-source(g_currentModDirectory .. "events/ADS_StartButtonEvent.lua")
-source(g_currentModDirectory .. "events/ADS_HandToolSyncEvent.lua")
-source(g_currentModDirectory .. "events/ADS_JumperCablesEvent.lua")
+-- ==========================================================
+--                         SOURCE LOADING
+-- ==========================================================
 
-function ADS_Main.loadGuiProfiles()
-    if ADS_Main.guiProfilesLoaded or g_gui == nil then
-        return
-    end
+-- ----------------------------------------------------------
+--                         SHARED
+-- ----------------------------------------------------------
 
-    g_gui:loadProfiles(modDirectory .. "gui/guiProfiles.xml")
+source(modDirectory .. "scripts/ADS_Config.lua")
+source(modDirectory .. "scripts/ADS_Utils.lua")
+source(modDirectory .. "scripts/core/ADS_Audio.lua")
 
-    if g_overlayManager ~= nil
-        and (g_overlayManager.textureConfigs == nil or g_overlayManager.textureConfigs.ads_MenuIcon == nil) then
-        g_overlayManager:addTextureConfigFile(modDirectory .. "images/menuIcon.xml", "ads_MenuIcon")
-    end
+-- ----------------------------------------------------------
+--                         GAMEPLAY AND INTEGRATIONS
+-- ----------------------------------------------------------
 
-    ADS_Main.guiProfilesLoaded = true
-end
+source(modDirectory .. "scripts/ADS_Leasing.lua")
+source(modDirectory .. "scripts/ADS_Tutorial.lua")
+source(modDirectory .. "scripts/items/ADS_Canisters.lua")
+source(modDirectory .. "scripts/items/ADS_VehicleToolBox.lua")
+source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
+source(modDirectory .. "scripts/core/ADS_ServicePoints.lua")
+source(modDirectory .. "scripts/core/ADS_Puddles.lua")
+source(modDirectory .. "scripts/core/ADS_FieldDrain.lua")
+source(modDirectory .. "scripts/core/ADS_FieldFilters.lua")
+source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
+source(modDirectory .. "scripts/items/ADS_Cables.lua")
+source(modDirectory .. "scripts/items/ADS_DrainHose.lua")
+source(modDirectory .. "scripts/core/ADS_Inventory.lua")
+
+-- ----------------------------------------------------------
+--                         GUI
+-- ----------------------------------------------------------
+
+source(modDirectory .. "gui/elements/ADS_SegmentedOptionElement.lua")
+source(modDirectory .. "gui/elements/ADS_VehicleSummaryTooltip.lua")
+source(modDirectory .. "gui/elements/ADS_ConsumableTooltip.lua")
+source(modDirectory .. "gui/dialogs/ADS_MaintenanceLogDialog.lua")
+source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopDialog.lua")
+source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopManagePage.lua")
+source(modDirectory .. "gui/dialogs/ADS_InspectionDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_SellItemDialog.lua")
+source(modDirectory .. "gui/pages/ADS_InventoryPage.lua")
+source(modDirectory .. "gui/pages/ADS_InGameMenuFrame.lua")
+source(modDirectory .. "gui/dialogs/workshop/ADS_WorkOrderConfirmationDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
+source(modDirectory .. "gui/dialogs/workshop/ADS_EvacuationDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_RadiatorFanSettingsDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_ReplacementHoursDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_SmokeSettingsDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_VehicleSetupDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_PartsDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_DisposalDialog.lua")
+source(modDirectory .. "gui/dialogs/workshop/ADS_InspectionSetupDialog.lua")
+source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopTypeDialog.lua")
+source(modDirectory .. "gui/dialogs/workshop/ADS_ServicePartnersDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.lua")
+source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
+
+-- ----------------------------------------------------------
+--                         INPUT AND HUD
+-- ----------------------------------------------------------
+
+source(modDirectory .. "scripts/input/ADS_ThrottleControl.lua")
+source(modDirectory .. "gui/hud/ADS_DebugPanel.lua")
+source(modDirectory .. "gui/hud/ADS_Hud.lua")
+source(modDirectory .. "gui/hud/ADS_ServicePointHud.lua")
+source(modDirectory .. "scripts/input/ADS_PlayerInput.lua")
+
+-- ----------------------------------------------------------
+--                         THIRD-PARTY MOD COMPATIBILITY
+-- ----------------------------------------------------------
+
+source(modDirectory .. "scripts/compat/ADS_Compat.lua")
+source(modDirectory .. "scripts/compat/ADS_Compat_EnhancedVehicle.lua")
+source(modDirectory .. "scripts/compat/ADS_Compat_VariableTirePressure.lua")
+source(modDirectory .. "scripts/compat/ADS_Compat_EasyDevControls.lua")
+
+-- ----------------------------------------------------------
+--                         NETWORK EVENTS
+-- ----------------------------------------------------------
+
+source(modDirectory .. "scripts/events/ADS_VehicleChangeStatusEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WorkshopChangeStatusEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WorkOrderRequestEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WorkOrderCancelEvent.lua")
+source(modDirectory .. "scripts/events/ADS_PlayerWorkEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ServiceIntervalEvent.lua")
+source(modDirectory .. "scripts/events/ADS_EvacuationEvent.lua")
+source(modDirectory .. "scripts/events/ADS_BatteryTerminalsEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ConsumableActionEvent.lua")
+source(modDirectory .. "scripts/events/ADS_PartsPurchaseEvent.lua")
+source(modDirectory .. "scripts/events/ADS_SettingsSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_VehicleSetupEvent.lua")
+source(modDirectory .. "scripts/events/ADS_EffectSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_PuddleEvent.lua")
+source(modDirectory .. "scripts/events/ADS_LogEntrySyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_InspectionZoneEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WorkshopStateSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WorkshopActionEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ConsoleCommandEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ReinitializeVehiclesEvent.lua")
+source(modDirectory .. "scripts/events/ADS_VehicleExclusionEvent.lua")
+source(modDirectory .. "scripts/events/ADS_UEYItemSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_StartButtonEvent.lua")
+source(modDirectory .. "scripts/events/ADS_FullThrottleEvent.lua")
+source(modDirectory .. "scripts/events/ADS_RadiatorFanReversalEvent.lua")
+source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
+source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
+source(modDirectory .. "scripts/events/ADS_BatteryTesterEvent.lua")
+source(modDirectory .. "scripts/events/ADS_TractorJackEvent.lua")
+source(modDirectory .. "scripts/events/ADS_FieldServiceSkidEvent.lua")
+source(modDirectory .. "scripts/events/ADS_OilDrainCartEvent.lua")
+source(modDirectory .. "scripts/events/ADS_DrainHoseEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ToolCaseEvent.lua")
+source(modDirectory .. "scripts/events/ADS_VehicleToolBoxEvent.lua")
+source(modDirectory .. "scripts/events/ADS_CanisterEvent.lua")
+source(modDirectory .. "scripts/events/ADS_OilDispenserEvent.lua")
+source(modDirectory .. "scripts/events/ADS_InventoryActionEvent.lua")
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
 
 local function log_dbg(...)
     if ADS_Config.DEBUG then
-        local args = {...}
+        local args = { ... }
         for i = 1, #args do
             args[i] = tostring(args[i])
         end
@@ -58,151 +141,34 @@ local function log_dbg(...)
     end
 end
 
--- ===========================================================
---                   SPECIALIZATION REGISTRATION
--- ===========================================================
-
-function ADS_Main.initSpec()
-    g_specializationManager:addSpecialization("AdvancedDamageSystem", "AdvancedDamageSystem", g_currentModDirectory.."scripts/ADS_Specialization.lua", "")
-    TypeManager.finalizeTypes = Utils.appendedFunction(TypeManager.finalizeTypes, ADS_Main.registerSpecializationToVehicles)
-end
-
-function ADS_Main.registerSpecializationToVehicles()
-	local specName = "AdvancedDamageSystem"
-	for vehicleType, vehicle in pairs(g_vehicleTypeManager.types) do
-		if vehicle ~= nil and 
-            not string.find(string.lower(vehicleType), "handtool") and
-            not string.find(string.lower(vehicleType), "pushable") and
-            not string.find(vehicleType, "FS25_lsfmFarmEquipmentPack") and
-            not string.find(vehicleType, "FS25_FillablePallet")  and
-            not string.find(vehicleType, "FS25_ASM_FarmyardTrailerDolly")  and
-            vehicleType ~= "motorbike" and 
-            vehicleType ~= "inlineWrapper" and 
-            vehicleType ~= "locomotive" and 
-            vehicleType ~= "conveyorBelt" and 
-            vehicleType ~= "pickupConveyorBelt" and 
-            vehicleType ~= "woodCrusherTrailermotorized" and 
-            vehicleType ~= "baleWrapper" and 
-            vehicleType ~= "craneTrailer" and
-            vehicleType ~= "highPressureWasher" and
-            vehicleType ~= "pdlc_highlandsFishingPack.cargoBoat" and
-            vehicleType ~= "pdlc_highlandsFishingPack.boat" then
-
-			local ismotorized = false;
-			local hasNotADS = true;
-			for name, spec in pairs(vehicle.specializationsByName) do
-				if name == "motorized" then
-					ismotorized = true;
-				elseif name == "AdvancedDamageSystem" then
-					hasNotADS = false;
-				end
-			end
-			if hasNotADS and ismotorized then
-				local specObject = g_specializationManager:getSpecializationObjectByName(specName);
-				if specObject then
-                    vehicle.specializationsByName[specName] = specObject;
-				    table.insert(vehicle.specializationNames, specName);
-				    table.insert(vehicle.specializations, specObject);
-                end
-			end
-		end
-	end
-    log_dbg("Specialization applied!")
-end
-
--- ===========================================================
---                  HANDTOOLS REGISTRATION
--- ===========================================================
-
-local htPath = modDirectory .. "xml/handTools.xml"
-local xmlFile = XMLFile.loadIfExists("adsHandTools", htPath)
-
-if xmlFile ~= nil then
-    xmlFile:iterate("handTools.specializations.specialization", function(_, key)
-        local name = xmlFile:getString(key .. "#name")
-        local className = xmlFile:getString(key .. "#className")
-        local filename = xmlFile:getString(key .. "#filename")
-
-        g_handToolSpecializationManager:addSpecialization(name, className, modDirectory .. filename)
-    end)
-
-    xmlFile:iterate("handTools.types.type", function(_, key)
-        g_handToolTypeManager:loadTypeFromXML(xmlFile.handle, key, false, nil, modName)
-    end)
-
-    xmlFile:delete()
-end
-
-
 -- ==========================================================
---             HUD, GUI and Workshop Screen Reg
+--                 BASE GAME COMPATIBILITY
 -- ==========================================================
 
-function ADS_Main:onStartMission()
-    ADS_Main.loadGuiProfiles()
-    self.shopMenuPageInstalled = false
-    self.shopMenuFrame = nil
+-- FS25 may set the automatic-steering dirty flag after its field course has
+-- already been cleared. The base callback dereferences that nil course while
+-- serializing the update stream, which breaks dedicated-server synchronization.
+local function onWriteAIAutomaticSteeringUpdateStream(self, superFunc, streamId, connection, dirtyMask)
+    if not connection:getIsServer() then
+        local spec = self.spec_aiAutomaticSteering
+        if spec ~= nil and spec.steeringFieldCourse ~= nil then
+            superFunc(self, streamId, connection, dirtyMask)
+        else
+            streamWriteBool(streamId, false)
 
-    ADS_WorkshopDialog.register()
-    ADS_MaintenanceLogDialog.register()
-    ADS_ReportDialog.register()
-    ADS_InspectionDialog.register()
-    ADS_SellItemDialog.register()
-    ADS_MaintenanceTwoOptionsDialog.register()
-    ADS_MaintenanceThreeOptionsDialog.register()
-    ADS_WelcomeDialog.register()
-
-    local mission = g_currentMission
-    ADS_Main.hud = ADS_Hud:new()
-    ADS_Main.hud:setScale(g_gameSettings:getValue(GameSettings.SETTING.UI_SCALE))
-	ADS_Main.hud:setVehicle(nil)
-
-	table.insert(mission.hud.displayComponents, ADS_Main.hud)
-
-	mission.hud.setControlledVehicle = Utils.appendedFunction(mission.hud.setControlledVehicle, function(self, vehicle)
-		ADS_Main.hud:setVehicle(vehicle)
-		ADS_Main.hud:setVisible(vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle, true)
-	end)
-
-	mission.hud.drawControlledEntityHUD = Utils.appendedFunction(mission.hud.drawControlledEntityHUD, function(self)
-		ADS_Main.hud:draw()
-	end)
-
-    -- spec list damage fix (store and garage overwiev)
-    for _, spec in ipairs(g_storeManager.specTypes) do
-        if spec.name == 'wearable' then
-            local origFunc = spec.getValueFunc
-            spec.getValueFunc = function(s, v)
-                if v ~= nil and v.spec_AdvancedDamageSystem ~= nil and not v.spec_AdvancedDamageSystem.isExcludedVehicle then
-                    return ADS_Utils.formatTimeAgo(v:getLastMaintenanceDate())
-                else
-                    return origFunc(s, v)
-                end
+            if spec ~= nil and bit32.band(dirtyMask, spec.dirtyFlag) ~= 0 then
+                log_dbg("AIAutomaticSteering update skipped: missing steering field course")
             end
         end
     end
 end
 
-
-function ADS_Main.onCustomRepairClick(screenInstance)
-    ADS_WorkshopDialog.show(screenInstance.vehicle)
+if AIAutomaticSteering ~= nil and AIAutomaticSteering.onWriteUpdateStream ~= nil then
+    AIAutomaticSteering.onWriteUpdateStream = Utils.overwrittenFunction(
+        AIAutomaticSteering.onWriteUpdateStream,
+        onWriteAIAutomaticSteeringUpdateStream
+    )
 end
-
--- workshop repairButton control for ADS vehicles
-function ADS_Main.hookRepairButton(screenInstance, vehicle)
-    if screenInstance.ads_originalRepairCallback == nil and screenInstance.repairButton.onClickCallback ~= nil then
-        screenInstance.ads_originalRepairCallback = screenInstance.repairButton.onClickCallback
-    end
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
-        screenInstance.repairButton.onClickCallback = function()           
-            ADS_Main.onCustomRepairClick(screenInstance)
-        end
-        screenInstance.repairButton:setDisabled(false)
-    else
-        screenInstance.repairButton.onClickCallback = screenInstance.ads_originalRepairCallback
-    end
-end
-
 
 local function getReliability(storeItem)
     if storeItem.specs.power ~= nil then
@@ -218,11 +184,268 @@ local function getMaintainability(storeItem)
     end
 end
 
--- adds spec while browsing
-    g_storeManager:addSpecType("reliability", "shopListAttributeIconReliability", nil, getReliability, StoreSpecies.VEHICLE)
-g_storeManager:addSpecType("maintainability", "shopListAttributeIconMaintainability", nil, getMaintainability, StoreSpecies.VEHICLE)
+local function getIsSupportedVehicleType(vehicleType, vehicle)
+    if vehicle == nil then
+        return false
+    end
 
-function ADS_Main.addShopMenuPage(frame, pageName, uvs, predicateFunc, insertAfter)
+    local lowerVehicleType = string.lower(vehicleType)
+    return not string.find(lowerVehicleType, "handtool")
+        and not string.find(lowerVehicleType, "pushable")
+        and not string.find(lowerVehicleType, "portable")
+        and not string.find(lowerVehicleType, "taczka")
+        and not string.find(vehicleType, "FS25_lsfmFarmEquipmentPack")
+        and not string.find(vehicleType, "FS25_FillablePallet")
+        and not string.find(vehicleType, "FS25_ASM_FarmyardTrailerDolly")
+        and vehicleType ~= "motorbike"
+        and vehicleType ~= "inlineWrapper"
+        and not string.find(lowerVehicleType, "locomotive", 1, true)
+        and vehicleType ~= "conveyorBelt"
+        and vehicleType ~= "pickupConveyorBelt"
+        and vehicleType ~= "woodCrusherTrailermotorized"
+        and vehicleType ~= "baleWrapper"
+        and vehicleType ~= "craneTrailer"
+        and vehicleType ~= "highPressureWasher"
+        and vehicleType ~= "pdlc_highlandsFishingPack.cargoBoat"
+        and vehicleType ~= "pdlc_highlandsFishingPack.boat"
+end
+
+local function updateOpenWorkshopDialog()
+    local dialog = ADS_WorkshopDialog.INSTANCE
+    if dialog == nil
+            or not dialog.isDialogOpen
+            or dialog.vehicle == nil
+            or dialog.vehicle.spec_AdvancedDamageSystem == nil then
+        return
+    end
+
+    local currentStatus = dialog.vehicle:getCurrentStatus()
+    if dialog.lastObservedStatus ~= currentStatus then
+        dialog:updateScreen()
+    elseif currentStatus ~= AdvancedDamageSystem.STATUS.READY then
+        dialog:updateServiceProgressText()
+    end
+end
+
+-- ==========================================================
+--                         STATE INITIALIZATION
+-- ==========================================================
+
+local function initializeState()
+    M.vehicles = {}
+    M.numVehicles = 0
+    M.previousKey = nil
+    M.updateAlphaTimer = 0
+    workshopUpdateElapsed = nil
+    M.isWorkshopOpen = true
+    M.currentWeather = WeatherType.SUN
+    M.currentWeatherFactor = 1.0
+    M.UEY_AGE_RELATED_QUALITY = "AGE_RELATED_ADS"
+
+    if ADS_Audio ~= nil and ADS_Audio.loadGlobalSamples ~= nil then
+        local loadedSamples = ADS_Audio.loadGlobalSamples()
+        if loadedSamples ~= nil then
+            M.samples = loadedSamples
+        end
+    end
+    M.samples = M.samples or {}
+end
+
+-- ==========================================================
+--                         GUI RESOURCES
+-- ==========================================================
+
+function M.loadGuiProfiles()
+    if M.guiProfilesLoaded or g_gui == nil then
+        return
+    end
+
+    if g_overlayManager ~= nil
+        and (g_overlayManager.textureConfigs == nil
+            or g_overlayManager.textureConfigs.ads_WorkshopVehicleAttributes == nil) then
+        g_overlayManager:addTextureConfigFile(
+            modDirectory .. "images/icons/workshop/workshop_vehicle_attributes.xml",
+            "ads_WorkshopVehicleAttributes"
+        )
+    end
+
+    g_gui:loadProfiles(modDirectory .. "gui/profiles/guiProfiles.xml")
+
+    if g_overlayManager ~= nil
+        and (g_overlayManager.textureConfigs == nil or g_overlayManager.textureConfigs.ads_MenuIcon == nil) then
+        g_overlayManager:addTextureConfigFile(modDirectory .. "images/icons/menu/menuIcon.xml", "ads_MenuIcon")
+    end
+
+    M.guiProfilesLoaded = true
+end
+
+-- ==========================================================
+--                         SPECIALIZATION REGISTRATION
+-- ==========================================================
+
+function M.initSpec()
+    g_specializationManager:addSpecialization(
+        "AdvancedDamageSystem",
+        "AdvancedDamageSystem",
+        modDirectory .. "scripts/core/ADS_Specialization.lua",
+        ""
+    )
+    TypeManager.finalizeTypes = Utils.appendedFunction(TypeManager.finalizeTypes, M.registerSpecializationToVehicles)
+end
+
+function M.registerSpecializationToVehicles()
+    local specName = "AdvancedDamageSystem"
+    for vehicleType, vehicle in pairs(g_vehicleTypeManager.types) do
+        if getIsSupportedVehicleType(vehicleType, vehicle) then
+            local isMotorized = false
+            local hasNotADS = true
+            local isPushHandTool = false
+            for name in pairs(vehicle.specializationsByName) do
+                if name == "motorized" then
+                    isMotorized = true
+                elseif name == "AdvancedDamageSystem" then
+                    hasNotADS = false
+                elseif string.find(string.lower(name), "pushhandtool", 1, true) ~= nil then
+                    isPushHandTool = true
+                end
+            end
+
+            if hasNotADS and isMotorized and not isPushHandTool then
+                local specObject = g_specializationManager:getSpecializationObjectByName(specName)
+                if specObject then
+                    vehicle.specializationsByName[specName] = specObject
+                    table.insert(vehicle.specializationNames, specName)
+                    table.insert(vehicle.specializations, specObject)
+                end
+            end
+        end
+    end
+    log_dbg("Specialization applied!")
+
+    M:tryInstallUEYCompatibility()
+    M:tryInstallUEYAgeRelatedProfileUI()
+end
+
+-- ==========================================================
+--                         HAND TOOL REGISTRATION
+-- ==========================================================
+
+function M.registerHandTools()
+    local handToolsPath = modDirectory .. "xml/handTools.xml"
+    local xmlFile = XMLFile.loadIfExists("adsHandTools", handToolsPath)
+    if xmlFile == nil then
+        return
+    end
+
+    xmlFile:iterate("handTools.specializations.specialization", function(_, key)
+        local name = xmlFile:getString(key .. "#name")
+        local className = xmlFile:getString(key .. "#className")
+        local filename = xmlFile:getString(key .. "#filename")
+
+        g_handToolSpecializationManager:addSpecialization(name, className, modDirectory .. filename)
+    end)
+
+    xmlFile:iterate("handTools.types.type", function(_, key)
+        g_handToolTypeManager:loadTypeFromXML(xmlFile.handle, key, false, nil, modName)
+    end)
+
+    xmlFile:delete()
+end
+
+-- ==========================================================
+--                         MISSION AND HUD
+-- ==========================================================
+
+function M:onStartMission()
+    ADS_Canisters.validateRequiredFillTypes()
+    ADS_Config.loadTutorialSettings()
+    M.loadGuiProfiles()
+    ADS_ThrottleControl.installCameraHooks()
+    ADS_ThrottleControl.installInputHelpHooks()
+    ADS_AIWorker.installMissionHooks()
+    self.shopMenuPageInstalled = false
+    self.shopMenuFrame = nil
+
+    ADS_WorkshopDialog.register()
+    -- Item-trade profiles inherit the workshop surfaces and cells.
+    g_gui:loadProfiles(modDirectory .. "gui/profiles/adsItemTradeProfiles.xml")
+    ADS_MaintenanceLogDialog.register()
+    ADS_InspectionDialog.register()
+    ADS_SellItemDialog.register()
+    ADS_WorkOrderConfirmationDialog.register()
+    ADS_ServiceIntervalDialog.register()
+    ADS_EvacuationDialog.register()
+    ADS_RadiatorFanSettingsDialog.register()
+    ADS_InspectionSetupDialog.register()
+    ADS_WorkshopTypeDialog.register()
+    ADS_WelcomeDialog.register()
+    ADS_Canisters.preloadAssets()
+
+    local mission = g_currentMission
+    M.hud = ADS_Hud:new()
+    M.hud:setScale(g_gameSettings:getValue(GameSettings.SETTING.UI_SCALE))
+    M.hud:setVehicle(nil)
+
+    table.insert(mission.hud.displayComponents, M.hud)
+
+    mission.hud.setControlledVehicle = Utils.appendedFunction(mission.hud.setControlledVehicle, function(self, vehicle)
+        M.hud:setVehicle(vehicle)
+        M.hud:setVisible(vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded(), true)
+    end)
+
+    mission.hud.drawControlledEntityHUD = Utils.appendedFunction(mission.hud.drawControlledEntityHUD, function(self)
+        M.hud:draw()
+    end)
+
+    for _, spec in ipairs(g_storeManager.specTypes) do
+        if spec.name == 'wearable' then
+            local origFunc = spec.getValueFunc
+            spec.getValueFunc = function(s, v)
+                if v ~= nil and v.spec_AdvancedDamageSystem ~= nil and not v:getIsADSExcluded() then
+                    return ADS_Utils.formatTimeAgo(v:getLastMaintenanceDate())
+                else
+                    return origFunc(s, v)
+                end
+            end
+        end
+    end
+end
+
+function M:keyEvent(_, sym, _, isDown)
+    ADS_PlayerInput.onKeyEvent(sym, isDown)
+end
+
+function M:mouseEvent(posX, posY, isDown, isUp, button)
+    local hud = M.hud
+
+    if hud ~= nil then
+        ADS_DebugPanel.onMouseEvent(hud, posX, posY, isDown, isUp, button)
+    end
+end
+
+-- ==========================================================
+--                         SHOP INTEGRATION
+-- ==========================================================
+
+function M.onCustomRepairClick(screenInstance)
+    ADS_WorkshopDialog.show(screenInstance.vehicle, nil, screenInstance.owner)
+end
+
+function M.hookRepairButton(screenInstance, vehicle)
+    if screenInstance.ads_originalRepairCallback == nil and screenInstance.repairButton.onClickCallback ~= nil then
+        screenInstance.ads_originalRepairCallback = screenInstance.repairButton.onClickCallback
+    end
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+        screenInstance.repairButton.onClickCallback = function()
+            M.onCustomRepairClick(screenInstance)
+        end
+        screenInstance.repairButton:setDisabled(false)
+    else
+        screenInstance.repairButton.onClickCallback = screenInstance.ads_originalRepairCallback
+    end
+end
+
+function M.addShopMenuPage(frame, pageName, uvs, predicateFunc, insertAfter)
     local targetPosition = 0
 
     g_shopMenu.controlIDs[pageName] = nil
@@ -264,7 +487,7 @@ function ADS_Main.addShopMenuPage(frame, pageName, uvs, predicateFunc, insertAft
     g_shopMenu.pagingElement:updateAbsolutePosition()
     g_shopMenu.pagingElement:updatePageMapping()
     g_shopMenu:registerPage(g_shopMenu[pageName], nil, predicateFunc)
-    g_shopMenu:addPageTab(g_shopMenu[pageName], Utils.getFilename("images/menuIcon.dds", modDirectory), GuiUtils.getUVs(uvs))
+    g_shopMenu:addPageTab(g_shopMenu[pageName], Utils.getFilename("images/icons/menu/menuIcon.dds", modDirectory), GuiUtils.getUVs(uvs))
 
     for i = 1, #g_shopMenu.pageFrames do
         local child = g_shopMenu.pageFrames[i]
@@ -278,7 +501,7 @@ function ADS_Main.addShopMenuPage(frame, pageName, uvs, predicateFunc, insertAft
     g_shopMenu:rebuildTabList()
 end
 
-function ADS_Main:tryRegisterShopMenuPage()
+function M:tryRegisterShopMenuPage()
     if self.shopMenuPageInstalled then
         return true
     end
@@ -293,7 +516,7 @@ function ADS_Main:tryRegisterShopMenuPage()
     end
 
     local frame = ADS_InGameMenuFrame.register()
-    ADS_Main.addShopMenuPage(frame, ADS_InGameMenuFrame.PAGE_NAME, {0, 0, 1024, 1024}, function()
+    M.addShopMenuPage(frame, ADS_InGameMenuFrame.PAGE_NAME, {0, 0, 1024, 1024}, function()
         return true
     end, "pageUsedSale")
     frame:initialize()
@@ -303,10 +526,79 @@ function ADS_Main:tryRegisterShopMenuPage()
     return true
 end
 
+-- ----------------------------------------------------------
+--                    SHOP PARTS BUTTON
+-- ----------------------------------------------------------
 
--- adds spec in config screen 
-function ADS_Main.processAttributeData(self, storeItem, vehicle, saleItem)
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+-- The vehicle shop (ShopConfigScreen) gets a Parts button next to Buy: the
+-- parts menu of the model on display (ADS_PartsDialog.showForShop), or of
+-- the owned vehicle being reconfigured. The shop loads its preview vehicle
+-- asynchronously and hands it to processAttributeData; that preview lists
+-- the parts, so the button shows once it is there.
+local SHOP_PARTS_BUTTON_PROFILE = "buttonExtra1"
+
+local function isADSVehicle(vehicle)
+    return vehicle ~= nil and vehicle.isDeleted ~= true and vehicle.spec_AdvancedDamageSystem ~= nil
+        and not vehicle:getIsADSExcluded()
+end
+
+-- The shop's ADS preview of the store item on display, or nil.
+local function getShopPreviewVehicle(screen)
+    local vehicle = screen.adsPartsPreviewVehicle
+    local storeItem = screen.storeItem
+    if not isADSVehicle(vehicle) or storeItem == nil or vehicle.configFileName == nil
+        or string.lower(vehicle.configFileName) ~= string.lower(storeItem.xmlFilename or "") then
+        return nil
+    end
+    return vehicle
+end
+
+local function onClickShopParts(screen)
+    if isADSVehicle(screen.vehicle) then
+        ADS_PartsDialog.show(screen.vehicle)
+        return
+    end
+    local preview = getShopPreviewVehicle(screen)
+    if preview ~= nil then
+        ADS_PartsDialog.showForShop(preview, ADS_PartsShop.createModelTarget(screen.storeItem))
+    end
+end
+
+local function ensureShopPartsButton(screen)
+    if screen.adsPartsButton ~= nil or screen.buyButton == nil or screen.buyButton.parent == nil then
+        return screen.adsPartsButton
+    end
+    local button = screen.buyButton:clone(screen.buyButton.parent)
+    button:applyProfile(SHOP_PARTS_BUTTON_PROFILE)
+    button:setText(g_i18n:getText("ads_parts_button"))
+    button.name = "adsPartsButton"
+    screen.onClickAdsParts = function()
+        onClickShopParts(screen)
+    end
+    button.onClickCallback = screen.onClickAdsParts
+    screen.adsPartsButton = button
+    return button
+end
+
+function M.updateShopPartsButton(screen)
+    local button = ensureShopPartsButton(screen)
+    if button == nil then
+        return
+    end
+    local available = isADSVehicle(screen.vehicle) or getShopPreviewVehicle(screen) ~= nil
+    button:setVisible(available)
+    button:setDisabled(not available)
+    if screen.buttonsPanel ~= nil then
+        screen.buttonsPanel:invalidateLayout()
+    end
+end
+
+function M.processAttributeData(self, storeItem, vehicle, saleItem)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
+        self.adsPartsPreviewVehicle = vehicle
+        M.updateShopPartsButton(self)
+    end
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
         local reliabilityItemElement = self.attributeItem:clone(self.attributesLayout)
         local reliabilityIconElement = reliabilityItemElement:getDescendantByName("icon")
         local reliabilityTextElement = reliabilityItemElement:getDescendantByName("text")
@@ -326,17 +618,21 @@ function ADS_Main.processAttributeData(self, storeItem, vehicle, saleItem)
     end
 end
 
--- workshop condition bar fix
-function ADS_Main.setStatusBarValue(screenInstance, superFunc, bar, value)
+function M.setStatusBarValue(screenInstance, superFunc, bar, value)
+    -- Other mods (e.g. Shared Market) call WorkshopScreen.setStatusBarValue with their
+    -- own screen as self, which has no vehicle list: keep the vanilla bar there.
+    if type(screenInstance) ~= "table" or type(screenInstance.vehicles) ~= "table" then
+        return superFunc(screenInstance, bar, value)
+    end
     local vehicle = nil
 
     for _, v in screenInstance.vehicles do
-        if v:getDamageAmount() == 1 - value then
+        if v ~= nil and v.getDamageAmount ~= nil and v:getDamageAmount() == 1 - value then
             vehicle = v
         end
     end
 
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
         local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
         if isCompleteInspection then
             value = math.clamp(condition or 0, 0, 1)
@@ -355,15 +651,18 @@ function ADS_Main.setStatusBarValue(screenInstance, superFunc, bar, value)
     superFunc(screenInstance, bar, value)
 end
 
--- garage overwiev fix
-function ADS_Main.populateCellForItemInSection(self, superFunc, list, section, index, cell)
+function M.populateCellForItemInSection(self, superFunc, list, section, index, cell)
     if list.id == 'vehiclesList' then
         local vehicle = self.vehicles[index].vehicle
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
             superFunc(self, list, section, index, cell)
             local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
             cell:getAttribute("damage"):setText(ADS_Utils.formatCondition(condition, isCompleteInspection))
-            cell:getAttribute("damage"):setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
+            if condition ~= nil then
+                cell:getAttribute("damage"):setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
+            else
+                cell:getAttribute("damage"):setTextColor(0.65, 0.65, 0.65, 1)
+            end
         else
             superFunc(self, list, section, index, cell)
         end
@@ -372,117 +671,461 @@ function ADS_Main.populateCellForItemInSection(self, superFunc, list, section, i
     end
 end
 
+-- ==========================================================
+--                         USED EQUIPMENT YARDS INTEGRATION
+-- ==========================================================
 
-FSBaseMission.onStartMission = Utils.prependedFunction(FSBaseMission.onStartMission, ADS_Main.onStartMission)
-FSBaseMission.saveSavegame = Utils.appendedFunction(FSBaseMission.saveSavegame, ADS_Config.saveToXMLFile)
-Mission00.loadMission00Finished = Utils.appendedFunction(Mission00.loadMission00Finished, function()
-    log_dbg("Mission00.loadMission00Finished hook fired")
-    ADS_Config.loadFromXMLFile()
-end)
-FSBaseMission.sendInitialClientState = Utils.appendedFunction(FSBaseMission.sendInitialClientState, function(_, connection)
-    if g_server ~= nil then
-        connection:sendEvent(ADS_SettingsSyncEvent.new())
+function M:onUEYRollItem(superFunc, ...)
+    local item = superFunc(self, ...)
+    if item == nil then
+        return nil
     end
-end)
-WorkshopScreen.setVehicle = Utils.appendedFunction(WorkshopScreen.setVehicle, ADS_Main.hookRepairButton)
-WorkshopScreen.setStatusBarValue = Utils.overwrittenFunction(WorkshopScreen.setStatusBarValue, ADS_Main.setStatusBarValue)
-InGameMenuStatisticsFrame.populateCellForItemInSection = Utils.overwrittenFunction(InGameMenuStatisticsFrame.populateCellForItemInSection, ADS_Main.populateCellForItemInSection)
-ShopConfigScreen.processAttributeData = Utils.appendedFunction(ShopConfigScreen.processAttributeData, ADS_Main.processAttributeData)
 
+    item.adsNewListing = true
+    if self.config ~= nil
+            and self.config.quality == M.UEY_AGE_RELATED_QUALITY
+            and AdvancedDamageSystem.applyUEYAgeRelatedProfile ~= nil then
+        AdvancedDamageSystem.applyUEYAgeRelatedProfile(self, item)
+    end
+    return item
+end
 
-ADS_Main.initSpec()
+function M:onUEYPopulateOptions()
+    local ueyEnvironment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local dialogClass = ueyEnvironment ~= nil and ueyEnvironment.YardConfigDialog or nil
+    local ueyI18n = ueyEnvironment ~= nil and ueyEnvironment.g_i18n or nil
+    if dialogClass == nil or ueyI18n == nil or self.qualityOption == nil then
+        return
+    end
+
+    local qualityTexts = {}
+    for _, qualityId in ipairs(dialogClass.QUALITY_OPTIONS or {}) do
+        if qualityId == M.UEY_AGE_RELATED_QUALITY then
+            qualityTexts[#qualityTexts + 1] = g_i18n:getText("ads_uey_quality_age_related")
+        else
+            qualityTexts[#qualityTexts + 1] = ueyI18n:getText("uey_config_quality_" .. qualityId)
+        end
+    end
+    self.qualityOption:setTexts(qualityTexts)
+
+    local qualityState = 1
+    for index, qualityId in ipairs(dialogClass.QUALITY_OPTIONS or {}) do
+        if self.config ~= nil and qualityId == self.config.quality then
+            qualityState = index
+            break
+        end
+    end
+    self.qualityOption:setState(qualityState)
+end
+
+function M:tryInstallUEYAgeRelatedProfileUI()
+    if self.ueyAgeRelatedProfileUIInstalled then
+        return true
+    end
+
+    if g_modIsLoaded == nil or g_modIsLoaded["FS25_UsedEquipmentYards"] ~= true then
+        return false
+    end
+
+    local ueyEnvironment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local dialogClass = ueyEnvironment ~= nil and ueyEnvironment.YardConfigDialog or nil
+    if type(dialogClass) ~= "table"
+            or type(dialogClass.QUALITY_OPTIONS) ~= "table"
+            or type(dialogClass.populateOptions) ~= "function" then
+        return false
+    end
+
+    local optionExists = false
+    for _, qualityId in ipairs(dialogClass.QUALITY_OPTIONS) do
+        if qualityId == M.UEY_AGE_RELATED_QUALITY then
+            optionExists = true
+            break
+        end
+    end
+    if not optionExists then
+        dialogClass.QUALITY_OPTIONS[#dialogClass.QUALITY_OPTIONS + 1] = M.UEY_AGE_RELATED_QUALITY
+    end
+
+    dialogClass.populateOptions = Utils.appendedFunction(
+        dialogClass.populateOptions,
+        M.onUEYPopulateOptions
+    )
+    self.ueyAgeRelatedProfileUIInstalled = true
+    log_dbg("UEY age-related quality option installed")
+    return true
+end
+
+function M:onUEYVehicleLoaded(loadedVehicles, loadState, args)
+    local item = args ~= nil and args.item or nil
+    local vehicle = item ~= nil and item.vehicle or nil
+    if vehicle ~= nil and AdvancedDamageSystem.initializeUEYItem ~= nil then
+        AdvancedDamageSystem.initializeUEYItem(vehicle, item)
+    end
+end
+
+function M:onUEYInventorySpawned()
+    if self.items == nil or AdvancedDamageSystem.initializeUEYItem == nil then
+        return
+    end
+
+    for _, item in ipairs(self.items) do
+        if item.vehicle ~= nil then
+            AdvancedDamageSystem.initializeUEYItem(item.vehicle, item)
+        end
+    end
+end
+
+function M:onUEYPlayerHUDUpdate(dt)
+    if Platform == nil
+            or Platform.playerInfo == nil
+            or not Platform.playerInfo.showVehicleInfo
+            or not self.isVehicle
+            or self.object == nil then
+        return
+    end
+
+    local vehicle = self.object
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local item = AdvancedDamageSystem.getUEYItem(vehicle)
+    if spec == nil or item == nil then
+        return
+    end
+
+    local box = self.objectBox
+    if box == nil then
+        return
+    end
+
+    local ueyEnvironment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local ueyI18n = ueyEnvironment ~= nil and ueyEnvironment.g_i18n or nil
+    if ueyI18n == nil then
+        return
+    end
+
+    local conditionLevel = vehicle.getConditionLevel ~= nil
+        and vehicle:getConditionLevel()
+        or spec.conditionLevel
+    local conditionText = ADS_Utils.formatCondition(
+        math.clamp(tonumber(conditionLevel) or 1, 0.0, 1),
+        false
+    )
+
+    box:clear()
+    box:setTitle(vehicle:getFullName())
+    box:addLine(ueyI18n:getText("uey_hud_forSale"), ueyI18n:formatMoney(item.price))
+
+    local storeItem = g_storeManager:getItemByXMLFilename(item.xmlFilename)
+    local productionYear = nil
+    if storeItem ~= nil then
+        pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
+        productionYear = storeItem.specs ~= nil and tonumber(storeItem.specs.year) or nil
+    end
+    if storeItem ~= nil and storeItem.categoryNames ~= nil and storeItem.categoryNames[1] ~= nil then
+        local category = g_storeManager.categoryByName[storeItem.categoryNames[1]]
+        if category ~= nil then
+            box:addLine(ueyI18n:getText("uey_hud_category"), category.title)
+        end
+    end
+
+    local wearPercent = (tonumber(item.wear) or 0) * 100
+    local hours = (tonumber(item.operatingTime) or 0) / 3600000
+    if productionYear ~= nil and productionYear == productionYear then
+        box:addLine(g_i18n:getText("ads_uey_year"), tostring(math.floor(productionYear + 0.5)))
+    end
+    box:addLine(g_i18n:getText("ads_ws_label_condition"), conditionText)
+    box:addLine(ueyI18n:getText("uey_hud_wear"), ("%.2f %%"):format(wearPercent))
+    box:addLine(ueyI18n:getText("uey_hud_hours"), ("%.2f"):format(hours))
+    box:showNextFrame()
+end
+
+function M:tryInstallUEYInfoPanelCompatibility()
+    if self.ueyInfoPanelInstalled then
+        return true
+    end
+
+    if g_modIsLoaded == nil or g_modIsLoaded["FS25_UsedEquipmentYards"] ~= true then
+        return false
+    end
+
+    if type(PlayerHUDUpdater) ~= "table" or type(PlayerHUDUpdater.update) ~= "function" then
+        return false
+    end
+
+    PlayerHUDUpdater.update = Utils.appendedFunction(
+        PlayerHUDUpdater.update,
+        M.onUEYPlayerHUDUpdate
+    )
+    self.ueyInfoPanelInstalled = true
+    log_dbg("UEY info-panel hook installed")
+    return true
+end
+
+function M:tryInstallUEYCompatibility()
+    if self.ueyCompatibilityInstalled then
+        return true
+    end
+
+    if g_modIsLoaded == nil or g_modIsLoaded["FS25_UsedEquipmentYards"] ~= true then
+        return false
+    end
+
+    local ueyEnvironment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local yardInventoryClass = ueyEnvironment ~= nil and ueyEnvironment.YardInventory or nil
+    local failureReason = nil
+    if ueyEnvironment == nil then
+        failureReason = "mod environment is unavailable"
+    elseif type(yardInventoryClass) ~= "table" then
+        failureReason = "YardInventory is unavailable in the UEY environment"
+    elseif type(yardInventoryClass.onVehicleLoaded) ~= "function" then
+        failureReason = "YardInventory.onVehicleLoaded is unavailable"
+    elseif type(yardInventoryClass.spawn) ~= "function" then
+        failureReason = "YardInventory.spawn is unavailable"
+    elseif type(yardInventoryClass.rollItem) ~= "function" then
+        failureReason = "YardInventory.rollItem is unavailable"
+    end
+
+    if failureReason ~= nil then
+        if self.ueyCompatibilityLastFailure ~= failureReason then
+            self.ueyCompatibilityLastFailure = failureReason
+            log_dbg("UEY compatibility hooks not installed:", failureReason)
+        end
+        return false
+    end
+
+    yardInventoryClass.onVehicleLoaded = Utils.appendedFunction(
+        yardInventoryClass.onVehicleLoaded,
+        M.onUEYVehicleLoaded
+    )
+    yardInventoryClass.spawn = Utils.appendedFunction(
+        yardInventoryClass.spawn,
+        M.onUEYInventorySpawned
+    )
+    yardInventoryClass.rollItem = Utils.overwrittenFunction(
+        yardInventoryClass.rollItem,
+        M.onUEYRollItem
+    )
+    if ADS_UsedVehicles ~= nil and not ADS_UsedVehicles.installUEYPlayerSalePricing(ueyEnvironment) then
+        log_dbg("UEY player sale appraisal hooks are unavailable")
+    end
+    self.ueyCompatibilityInstalled = true
+    self.ueyCompatibilityLastFailure = nil
+    log_dbg("UEY compatibility hooks installed")
+    return true
+end
 
 -- ==========================================================
---                        CORE UPDATE
+--                         REDTAPE INTEGRATION
 -- ==========================================================
 
-ADS_Main.vehicles = {}
-ADS_Main.numVehicles = 0
-ADS_Main.previousKey = nil
-ADS_Main.updateAlphaTimer = 0
-ADS_Main.workshopCheckTimer = 0
-ADS_Main.isWorkshopOpen = true
-ADS_Main.currentWeather = WeatherType.SUN
-ADS_Main.currentWeatherFactor = 1.0
-ADS_Main.samples = ADS_Main.samples or {}
+function M.onRedTapeVehicleLoaded(scheme, vehicles, vehicleLoadState, loadingInfo)
+    if vehicleLoadState ~= VehicleLoadingState.OK
+            or vehicles == nil
+            or AdvancedDamageSystem.initializeRedTapeVehicle == nil
+            or g_currentMission == nil
+            or not g_currentMission:getIsServer() then
+        return
+    end
 
-local xmlFile = loadXMLFile("adsSounds2D", Utils.getFilename("sounds/ads_sounds.xml", g_currentModDirectory))
-ADS_Main.samples.notification2D = g_soundManager:loadSample2DFromXML(xmlFile, "sounds", "notification2D", g_currentModDirectory, 1, AudioGroup.GUI)
-ADS_Main.samples.maintenanceCompleted2D = g_soundManager:loadSample2DFromXML(xmlFile, "sounds", "maintenanceCompleted2D", g_currentModDirectory, 1, AudioGroup.GUI)
+    for _, vehicle in pairs(vehicles) do
+        if vehicle ~= nil
+                and vehicle.isDeleted ~= true
+                and vehicle.spec_AdvancedDamageSystem ~= nil then
+            AdvancedDamageSystem.initializeRedTapeVehicle(vehicle, scheme, false)
+        end
+    end
+end
 
--- Compute workshop open/close from config hours and current game time.
--- Runs on all machines for consistent local state.
-function ADS_Main:evaluateWorkshopState()
-    if g_currentMission == nil or g_currentMission.environment == nil then
+function M:tryInstallRedTapeCompatibility()
+    if self.redTapeCompatibilityInstalled then
+        return true
+    end
+
+    if g_modIsLoaded == nil or g_modIsLoaded["FS25_RedTape"] ~= true then
+        return false
+    end
+
+    local redTapeEnvironment = type(FS25_RedTape) == "table" and FS25_RedTape or nil
+    local schemeClass = redTapeEnvironment ~= nil and redTapeEnvironment.RTScheme or nil
+    local failureReason = nil
+    if redTapeEnvironment == nil then
+        failureReason = "mod environment is unavailable"
+    elseif type(schemeClass) ~= "table" then
+        failureReason = "RTScheme is unavailable in the RedTape environment"
+    elseif type(schemeClass.onSpawnedVehicle) ~= "function" then
+        failureReason = "RTScheme.onSpawnedVehicle is unavailable"
+    end
+
+    if failureReason ~= nil then
+        if self.redTapeCompatibilityLastFailure ~= failureReason then
+            self.redTapeCompatibilityLastFailure = failureReason
+            log_dbg("RedTape compatibility hook not installed:", failureReason)
+        end
+        return false
+    end
+
+    schemeClass.onSpawnedVehicle = Utils.appendedFunction(
+        schemeClass.onSpawnedVehicle,
+        M.onRedTapeVehicleLoaded
+    )
+    self.redTapeCompatibilityInstalled = true
+    self.redTapeCompatibilityLastFailure = nil
+    log_dbg("RedTape compatibility hook installed")
+    return true
+end
+
+function M:syncActiveRedTapeVehicles(dt)
+    if g_currentMission == nil
+            or not g_currentMission:getIsServer()
+            or type(g_currentMission.RedTape) ~= "table"
+            or AdvancedDamageSystem.initializeRedTapeVehicle == nil then
+        return
+    end
+
+    self.redTapeCompatibilityTimer = (tonumber(self.redTapeCompatibilityTimer) or 0) + (tonumber(dt) or 0)
+    if self.redTapeCompatibilityTimer < 1000 then
+        return
+    end
+    self.redTapeCompatibilityTimer = self.redTapeCompatibilityTimer % 1000
+
+    local schemeSystem = g_currentMission.RedTape.SchemeSystem
+    if type(schemeSystem) ~= "table" or type(schemeSystem.activeSchemesByFarm) ~= "table" then
+        return
+    end
+
+    for _, schemes in pairs(schemeSystem.activeSchemesByFarm) do
+        for _, scheme in pairs(schemes or {}) do
+            for _, vehicle in pairs(scheme.vehicles or {}) do
+                if vehicle ~= nil
+                        and vehicle.isDeleted ~= true
+                        and vehicle.spec_AdvancedDamageSystem ~= nil
+                        and vehicle.spec_AdvancedDamageSystem.redTapeInitialized ~= true
+                        and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded()) then
+                    AdvancedDamageSystem.initializeRedTapeVehicle(vehicle, scheme, true)
+                end
+            end
+        end
+    end
+end
+
+-- ==========================================================
+--                         WORKSHOP AVAILABILITY
+-- ==========================================================
+
+function M:evaluateWorkshopState()
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    if environment == nil then
         return self.isWorkshopOpen
     end
-    local currentDayHour = g_currentMission.environment.dayTime / (60 * 60 * 1000)
-    return (currentDayHour >= ADS_Config.WORKSHOP.OPEN_HOUR
-        and currentDayHour < ADS_Config.WORKSHOP.CLOSE_HOUR)
+    -- The notification state follows the dealer working hours only; the 24/7
+    -- settings of a type are honored by ADS_Workshop.isOpen instead. The hours
+    -- come from the resolved DEALER context, so schedule modifiers apply.
+    return ADS_Workshop.isInWorkingHours(AdvancedDamageSystem.WORKSHOP.DEALER)
 end
 
-function ADS_Main:isWorkshopTypeAlwaysAvailable(workshopType)
-    local workshopConfig = ADS_Config.WORKSHOP
+-- The vehicle is optional; with it the schedule follows the context of its
+-- farm (own workshop staff moves the working hours).
+function M:isWorkshopTypeAlwaysAvailable(workshopType, vehicle)
+    return ADS_Workshop.isAlwaysAvailable(ADS_Workshop.resolveContext(workshopType, vehicle))
+end
 
-    if workshopType == AdvancedDamageSystem.WORKSHOP.DEALER then
-        return workshopConfig.DEALER_ALWAYS_AVAILABLE == true
-    elseif workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE then
-        return workshopConfig.MOBILE_ALWAYS_AVAILABLE == true
-    elseif workshopType == AdvancedDamageSystem.WORKSHOP.OWN then
-        return workshopConfig.OWN_ALWAYS_AVAILABLE == true
+function M:isWorkshopTypeOpen(workshopType, vehicle)
+    -- Thin compatibility delegate; the synchronized ADS_Main.isWorkshopOpen
+    -- flag only drives the dealer hours notification.
+    return ADS_Workshop.isOpen(ADS_Workshop.resolveContext(workshopType, vehicle))
+end
+
+function M:applyWorkshopState(isWorkshopOpen, forceNotify, synchronize)
+    if not forceNotify and isWorkshopOpen == self.isWorkshopOpen then
+        return false
     end
 
-    return false
-end
-
-function ADS_Main:isWorkshopTypeOpen(workshopType)
-    return self:isWorkshopTypeAlwaysAvailable(workshopType) or self.isWorkshopOpen == true
-end
-
-
--- Re-evaluate and broadcast workshop state immediately (settings change).
-function ADS_Main:forceWorkshopUpdate(forceNotify)
-    local isWorkshopOpen = self:evaluateWorkshopState()
-    if forceNotify or isWorkshopOpen ~= self.isWorkshopOpen then
-        self.isWorkshopOpen = isWorkshopOpen
-        if g_currentMission:getIsServer() then
-            ADS_WorkshopChangeStatusEvent.send(self.isWorkshopOpen)
-        end
-        g_messageCenter:publish(MessageType.ADS_WORKSHOP_CHANGE_STATUS, self.isWorkshopOpen)
+    self.isWorkshopOpen = isWorkshopOpen
+    if synchronize and g_currentMission:getIsServer() then
+        ADS_WorkshopChangeStatusEvent.send(self.isWorkshopOpen)
     end
+    g_messageCenter:publish(MessageType.ADS_WORKSHOP_CHANGE_STATUS, self.isWorkshopOpen)
+    return true
 end
 
+function M:forceWorkshopUpdate(forceNotify)
+    self:applyWorkshopState(self:evaluateWorkshopState(), forceNotify, true)
+end
 
-function ADS_Main:update(dt)
+local function updateWorkshopAvailability(dt)
+    local needsInitialCheck = workshopUpdateElapsed == nil
+    local elapsed = (workshopUpdateElapsed or 0) + dt
+    local interval = ADS_Config.MAIN.UPDATE_DELAY
+    if not needsInitialCheck and elapsed < interval then
+        workshopUpdateElapsed = elapsed
+        return
+    end
+
+    -- One check per frame; carry the remainder instead of catching up repeatedly.
+    if elapsed >= interval then
+        elapsed = elapsed % interval
+    end
+    workshopUpdateElapsed = elapsed
+    M:forceWorkshopUpdate()
+    if ADS_Evacuation ~= nil then ADS_Evacuation.processServer() end
+end
+
+-- ==========================================================
+--                         CORE UPDATE
+-- ==========================================================
+
+function M:update(dt)
+    ADS_Canisters.updateFillTypeWarning()
+    if g_client ~= nil and ADS_FieldServiceSkid ~= nil then
+        ADS_FieldServiceSkid.updateDriverAction()
+        ADS_FieldServiceSkid.updateHolderEquip()
+    end
+    ADS_Cables.update(dt)
+    ADS_Canisters.updatePendingParkStates(dt)
+    ADS_VehicleToolBox.update(dt)
+    -- Workshop state changes of the previous frame travel as one batch.
+    if ADS_WorkshopState ~= nil then
+        ADS_WorkshopState.flushPendingSync()
+    end
+
+    if not self.redTapeCompatibilityInstalled then
+        self:tryInstallRedTapeCompatibility()
+    end
+    if self.redTapeCompatibilityInstalled then
+        self:syncActiveRedTapeVehicles(dt)
+    end
+    if not self.ueyCompatibilityInstalled then
+        self:tryInstallUEYCompatibility()
+    end
+    if not self.ueyInfoPanelInstalled then
+        self:tryInstallUEYInfoPanelCompatibility()
+    end
+    if not self.ueyAgeRelatedProfileUIInstalled then
+        self:tryInstallUEYAgeRelatedProfileUI()
+    end
+    ADS_Compat.tryInstallAll()
+
     if g_currentMission ~= nil and g_currentMission.getIsClient ~= nil and g_currentMission:getIsClient() then
         if not self.shopMenuPageInstalled then
             self:tryRegisterShopMenuPage()
         end
     end
 
-    local function updateOpenWorkshopDialog()
-        local dialog = ADS_WorkshopDialog.INSTANCE
-        if dialog == nil or not dialog.isDialogOpen or dialog.vehicle == nil or dialog.vehicle.spec_AdvancedDamageSystem == nil then
-            return
-        end
+    updateWorkshopAvailability(dt)
 
-        local currentStatus = dialog.vehicle:getCurrentStatus()
-        if dialog.lastObservedStatus ~= currentStatus then
-            dialog:updateScreen()
-        elseif currentStatus ~= AdvancedDamageSystem.STATUS.READY then
-            dialog:updateServiceProgressText()
-        end
+    -- Self-service work of the local player: conditions and progress.
+    if g_client ~= nil and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.updateClient ~= nil then
+        ADS_PlayerWorkshop.updateClient(dt)
     end
-
-    --- workshop
-    self.workshopCheckTimer = self.workshopCheckTimer + dt
-    if self.workshopFirstEval == nil or self.workshopCheckTimer >= ADS_Config.CORE_UPDATE_DELAY then
-        self.workshopFirstEval = true
-        self:forceWorkshopUpdate()
-        if self.workshopCheckTimer >= ADS_Config.CORE_UPDATE_DELAY then
-            self.workshopCheckTimer = self.workshopCheckTimer - ADS_Config.CORE_UPDATE_DELAY
-        end
+    if g_server ~= nil and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.updateServer ~= nil then
+        ADS_PlayerWorkshop.updateServer(dt)
     end
+    if g_server ~= nil then ADS_FieldDrain.updateServer(dt) end
+    if g_client ~= nil then
+        ADS_FieldDrain.updateClient(dt)
+        ADS_FieldFilters.updateClient()
+    end
+    if g_server ~= nil then ADS_FieldFilters.updateServer() end
+    if g_server ~= nil then ADS_Canisters.updateGroundRescueServer(dt) end
 
     if not g_currentMission:getIsServer() or self.numVehicles == 0 then
         self.previousKey = nil
@@ -492,8 +1135,7 @@ function ADS_Main:update(dt)
 
     self.updateAlphaTimer = self.updateAlphaTimer + dt
 
-    --- vehicles
-    local timePerVehicle = ADS_Config.CORE_UPDATE_DELAY / self.numVehicles
+    local timePerVehicle = ADS_Config.MAIN.UPDATE_DELAY / self.numVehicles
     local vehiclesToUpdate = math.floor(self.updateAlphaTimer / timePerVehicle)
 
     if vehiclesToUpdate < 1 then
@@ -506,36 +1148,32 @@ function ADS_Main:update(dt)
         self.previousKey, vehicle = next(self.vehicles, self.previousKey)
 
         if self.previousKey == nil and self.numVehicles > 0 then
-             self.previousKey, vehicle = next(self.vehicles)
+            self.previousKey, vehicle = next(self.vehicles)
         end
-        
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
-            vehicle:adsUpdate(ADS_Config.CORE_UPDATE_DELAY, self.isWorkshopOpen)
 
-            --- meta
+        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+            AdvancedDamageSystem.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
+
             local spec = vehicle.spec_AdvancedDamageSystem
-            spec.metaUpdateTimer = spec.metaUpdateTimer + ADS_Config.CORE_UPDATE_DELAY
-            if spec.metaUpdateTimer > ADS_Config.META_UPDATE_DELAY then
+            spec.metaUpdateTimer = spec.metaUpdateTimer + ADS_Config.MAIN.UPDATE_DELAY
+            if spec.metaUpdateTimer > ADS_Config.MAIN.META_UPDATE_DELAY then
 
                 if g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather ~= nil then
-                    ADS_Main.currentWeather = g_currentMission.environment.weather:getCurrentWeatherType()
-                    if ADS_Main.currentWeather == WeatherType.RAIN then
-                        ADS_Main.currentWeatherFactor = ADS_Config.CORE.RAIN_FACTOR or 1.0
-                    elseif ADS_Main.currentWeather == WeatherType.SNOW then
-                        ADS_Main.currentWeatherFactor = ADS_Config.CORE.SNOW_FACTOR or 1.0
-                    elseif ADS_Main.currentWeather == WeatherType.HAIL then
-                        ADS_Main.currentWeatherFactor = ADS_Config.CORE.HALL_FACTOR or 1.0
+                    M.currentWeather = g_currentMission.environment.weather:getCurrentWeatherType()
+                    if M.currentWeather == WeatherType.RAIN then
+                        M.currentWeatherFactor = ADS_Config.MAIN.RAIN_FACTOR or 1.0
+                    elseif M.currentWeather == WeatherType.SNOW then
+                        M.currentWeatherFactor = ADS_Config.MAIN.SNOW_FACTOR or 1.0
+                    elseif M.currentWeather == WeatherType.HAIL then
+                        M.currentWeatherFactor = ADS_Config.MAIN.HALL_FACTOR or 1.0
                     else
-                        ADS_Main.currentWeatherFactor = 1.0
+                        M.currentWeatherFactor = 1.0
                     end
                 end
 
-                if not vehicle:getIsOperating() then
-                    spec.isUnderRoof = vehicle:isUnderRoof()
-                end
+                spec.isUnderRoof = vehicle:isUnderRoof()
 
-                spec.metaUpdateTimer = spec.metaUpdateTimer - ADS_Config.META_UPDATE_DELAY
-  
+                spec.metaUpdateTimer = spec.metaUpdateTimer - ADS_Config.MAIN.META_UPDATE_DELAY
             end
         end
     end
@@ -543,24 +1181,159 @@ function ADS_Main:update(dt)
     updateOpenWorkshopDialog()
 end
 
-function ADS_Main:loadMap()
+-- ==========================================================
+--                         MAP LIFECYCLE
+-- ==========================================================
+
+function M:loadMap()
+    workshopUpdateElapsed = nil
+    if not ADS_ObjectStorage.installHooks() then
+        Logging.error("[ADS] Native item storage integration is unavailable")
+    end
     log_dbg("loadMap() called")
-    ADS_Main.loadGuiProfiles()
+    self:tryInstallUEYCompatibility()
+    ADS_Compat.tryInstallAll()
+    M.loadGuiProfiles()
     ADS_SettingsPage.reset()
     self.shopMenuPageInstalled = false
     self.shopMenuFrame = nil
     ADS_Config.loadFromXMLFile()
+    ADS_Config.loadHudSettings()
+    ADS_Config.loadTutorialSettings()
+    if ADS_Workshop ~= nil and ADS_Workshop.attachMessageCenter ~= nil then
+        ADS_Workshop.attachMessageCenter()
+    end
     self:tryRegisterShopMenuPage()
+    if ADS_Canisters ~= nil and ADS_Canisters.exposeGlobalTexts ~= nil then
+        ADS_Canisters.exposeGlobalTexts()
+    end
 end
 
-function ADS_Main:deleteMap()
+function M:deleteMap()
+    ADS_Canisters.resetFillTypeAvailability()
+    if ADS_Evacuation ~= nil then ADS_Evacuation.reset() end
+    ADS_UsedFluids.reset()
+    ADS_ServicePointHud.delete()
+    ADS_FieldDrain.reset()
+    ADS_FieldFilters.reset()
+    ADS_Config.unloadTutorialSettings()
+    M.hud = nil
+    workshopUpdateElapsed = nil
+    if ADS_Workshop ~= nil and ADS_Workshop.detachMessageCenter ~= nil then
+        ADS_Workshop.detachMessageCenter()
+    end
+    if ADS_Audio ~= nil and ADS_Audio.releaseGlobalSamples ~= nil then
+        ADS_Audio.releaseGlobalSamples()
+        M.samples = nil
+    end
     self.shopMenuPageInstalled = false
     self.shopMenuFrame = nil
-    ADS_Main.guiProfilesLoaded = nil
+    M.guiProfilesLoaded = nil
     ADS_Config._loaded = nil
     ADS_SettingsPage.reset()
+    ADS_Canisters.releaseAssets()
+    ADS_Canisters.resetPendingParkStates()
+    ADS_Cables.deleteAll()
+    ADS_VehicleToolBox.reset()
 end
 
-addModEventListener(ADS_Main)
+-- ==========================================================
+--                         BOOTSTRAP
+-- ==========================================================
 
+local function registerShopSpecTypes()
+    g_storeManager:addSpecType(
+        "reliability",
+        "shopListAttributeIconReliability",
+        nil,
+        getReliability,
+        StoreSpecies.VEHICLE
+    )
+    g_storeManager:addSpecType(
+        "maintainability",
+        "shopListAttributeIconMaintainability",
+        nil,
+        getMaintainability,
+        StoreSpecies.VEHICLE
+    )
+end
 
+local function installHooks()
+    FSBaseMission.onStartMission = Utils.prependedFunction(
+        FSBaseMission.onStartMission,
+        M.onStartMission
+    )
+    FSBaseMission.saveSavegame = Utils.appendedFunction(
+        FSBaseMission.saveSavegame,
+        ADS_Config.saveToXMLFile
+    )
+    FSBaseMission.saveSavegame = Utils.appendedFunction(
+        FSBaseMission.saveSavegame,
+        function()
+            if ADS_WorkshopState ~= nil then
+                ADS_WorkshopState.saveToXMLFile()
+            end
+            ADS_VehicleSetup.saveToXMLFile()
+            ADS_Puddles.saveToXMLFile()
+        end
+    )
+    Mission00.loadMission00Finished = Utils.appendedFunction(
+        Mission00.loadMission00Finished,
+        function()
+            log_dbg("Mission00.loadMission00Finished hook fired")
+            ADS_Config.loadFromXMLFile()
+            -- The workshop state loads with the settings, before the first
+            -- update tick can resolve a workshop context.
+            if ADS_WorkshopState ~= nil then
+                ADS_WorkshopState.loadFromXMLFile()
+            end
+            ADS_Puddles.loadFromXMLFile()
+        end
+    )
+    FSBaseMission.sendInitialClientState = Utils.appendedFunction(
+        FSBaseMission.sendInitialClientState,
+        function(_, connection)
+            if g_server ~= nil then
+                ADS_SettingsSyncEvent.synchronize(connection)
+                if ADS_WorkshopState ~= nil then
+                    ADS_WorkshopState.synchronize(connection)
+                end
+                ADS_VehicleToolBox.synchronize(connection)
+                ADS_VehicleSetup.synchronize(connection)
+                ADS_Puddles.synchronize(connection)
+            end
+        end
+    )
+    WorkshopScreen.setVehicle = Utils.appendedFunction(
+        WorkshopScreen.setVehicle,
+        M.hookRepairButton
+    )
+    WorkshopScreen.setStatusBarValue = Utils.overwrittenFunction(
+        WorkshopScreen.setStatusBarValue,
+        M.setStatusBarValue
+    )
+    InGameMenuStatisticsFrame.populateCellForItemInSection = Utils.overwrittenFunction(
+        InGameMenuStatisticsFrame.populateCellForItemInSection,
+        M.populateCellForItemInSection
+    )
+    ShopConfigScreen.processAttributeData = Utils.appendedFunction(
+        ShopConfigScreen.processAttributeData,
+        M.processAttributeData
+    )
+    if ShopConfigScreen.updateButtons ~= nil then
+        ShopConfigScreen.updateButtons = Utils.appendedFunction(
+            ShopConfigScreen.updateButtons,
+            M.updateShopPartsButton
+        )
+    end
+    ADS_Canisters.installShopHooks()
+    adsHandTools.installToolBoxColorHooks()
+    ADS_ObjectStorage.installHooks()
+end
+
+M.registerHandTools()
+registerShopSpecTypes()
+installHooks()
+M.initSpec()
+initializeState()
+addModEventListener(M)

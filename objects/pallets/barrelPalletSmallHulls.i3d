@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="barrelPalletSmallHulls" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1">
+    </Material>
+  </Materials>
+
+
+  <!-- The stock CPU drum hull of barrelPalletBase (shape 4), placed for the two drums of the
+       single euro pallet (oilBarrelPalletSmall). Tension belts only, no physics. -->
+  <Shapes externalShapesFile="barrelPalletBase.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="barrelPalletSmallHulls" nodeId="1">
+      <Shape name="beltBarrel1" translation="-0.297 0.5994 0" scale="0.932 1.078 0.886" shapeId="4" collision="false" nonRenderable="true" materialIds="1" nodeId="2"/>
+      <Shape name="beltBarrel2" translation="0.297 0.5994 0" scale="0.932 1.078 0.886" shapeId="4" collision="false" nonRenderable="true" materialIds="1" nodeId="3"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

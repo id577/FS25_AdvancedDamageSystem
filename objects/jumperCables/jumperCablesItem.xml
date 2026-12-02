@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_jumper_cables_name</name>
+        <functions>
+            <function>$l10n_ads_jumper_cables_function</function>
+        </functions>
+        <image>images/pictures/store/jumperCables.dds</image>
+        <price>45</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.13</shopHeight>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_jumper_cables_name</typeDesc>
+        <filename>objects/jumperCables/jumperCablesItem.i3d</filename>
+        <size width="0.5" length="0.36" height="0.13"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <!-- Same PhysX mass as the other small tools for a stable grip. -->
+            <component centerOfMass="0 0.035 0" solverIterationCount="10" mass="12"/>
+        </components>
+    </base>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltCoils"/>
+            <meshNode node="beltClamps"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="beltCoils" node="0&gt;3|0|0"/>
+        <i3dMapping id="beltClamps" node="0&gt;3|0|1"/>
+    </i3dMappings>
+</vehicle>

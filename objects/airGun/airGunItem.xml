@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- ADS: shop blow gun for a machine's own compressed air, as a physical object like the
+         grease gun. It lies in the world, is picked up with the hands, goes into the vehicle
+         tool box or the field service case, and is taken into a firm grip (R): ADS_Canisters
+         parks it and hands out the proxy vehicleAirBlowerHand.xml. The proxy connects to the
+         air outlet point of a machine with service air (ADS_VehicleProfile.hasServiceAir) and
+         blows like the compressor's gun while that machine's engine runs. -->
+    <storeData>
+        <name>$l10n_ads_air_gun_name</name>
+        <functions>
+            <function>$l10n_ads_air_blower_function</function>
+            <function>$l10n_ads_air_gun_item_function</function>
+        </functions>
+        <image>images/pictures/store/airGunItem.dds</image>
+        <price>40</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.08</shopHeight>
+        <storeIconRendering>
+            <settings cameraXRot="-25" cameraYRot="35"/>
+        </storeIconRendering>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_air_gun_name</typeDesc>
+        <filename>objects/airGun/airGunItem.i3d</filename>
+        <size width="0.3" length="0.45" height="0.08"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <!-- Same PhysX mass as the other small tools for a stable grip. -->
+            <component centerOfMass="0 0.03 0" solverIterationCount="10" mass="12"/>
+        </components>
+    </base>
+
+    <!-- Same colors as the air compressor; ADS_HandTools (TETHERED_PAINT) tints the housing
+         material of gunVisual and the hand proxy copies it (ADS_Canisters.copyToolItemPaint). -->
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="0.077 0.089 0.105" saveId="GRAPHITE" isDefault="true"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+    </baseColorConfigurations>
+
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.2" jointTransY="0.04"/>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBody"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="airGunItem" node="0&gt;"/>
+        <i3dMapping id="triggers" node="0&gt;0"/>
+        <i3dMapping id="dynamicMountTrigger" node="0&gt;0|0"/>
+        <i3dMapping id="visual" node="0&gt;1"/>
+        <i3dMapping id="gunVisual" node="0&gt;1|0|0"/>
+        <i3dMapping id="beltBody" node="0&gt;2|0|0"/>
+    </i3dMappings>
+</vehicle>

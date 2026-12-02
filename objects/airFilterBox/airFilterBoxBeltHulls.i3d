@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="airFilterBoxBeltHulls" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_beltHull" materialId="1" diffuseColor="1 1 1 1">
+    </Material>
+  </Materials>
+
+
+  <!-- Box CPU outlines for tension belts (39 x 24 vertices), no physics. Per grade: child 0 the loose filter box, child i pallet slot i (visual bounds + 1 mm). -->
+  <Shapes externalShapesFile="airFilterBoxBeltHulls.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="airFilterBoxBeltHulls" nodeId="1">
+      <TransformGroup name="beltHulls_S" nodeId="2">
+        <Shape name="beltSingle_S" shapeId="1" collision="false" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_01" shapeId="2" collision="false" nodeId="4" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_02" shapeId="3" collision="false" nodeId="5" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_03" shapeId="4" collision="false" nodeId="6" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_04" shapeId="5" collision="false" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_05" shapeId="6" collision="false" nodeId="8" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_06" shapeId="7" collision="false" nodeId="9" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_07" shapeId="8" collision="false" nodeId="10" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_08" shapeId="9" collision="false" nodeId="11" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_09" shapeId="10" collision="false" nodeId="12" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_10" shapeId="11" collision="false" nodeId="13" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_11" shapeId="12" collision="false" nodeId="14" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotS_12" shapeId="13" collision="false" nodeId="15" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="beltHulls_M" nodeId="16">
+        <Shape name="beltSingle_M" shapeId="14" collision="false" nodeId="17" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_01" shapeId="15" collision="false" nodeId="18" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_02" shapeId="16" collision="false" nodeId="19" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_03" shapeId="17" collision="false" nodeId="20" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_04" shapeId="18" collision="false" nodeId="21" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_05" shapeId="19" collision="false" nodeId="22" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_06" shapeId="20" collision="false" nodeId="23" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_07" shapeId="21" collision="false" nodeId="24" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_08" shapeId="22" collision="false" nodeId="25" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_09" shapeId="23" collision="false" nodeId="26" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_10" shapeId="24" collision="false" nodeId="27" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_11" shapeId="25" collision="false" nodeId="28" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotM_12" shapeId="26" collision="false" nodeId="29" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="beltHulls_L" nodeId="30">
+        <Shape name="beltSingle_L" shapeId="27" collision="false" nodeId="31" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_01" shapeId="28" collision="false" nodeId="32" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_02" shapeId="29" collision="false" nodeId="33" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_03" shapeId="30" collision="false" nodeId="34" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_04" shapeId="31" collision="false" nodeId="35" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_05" shapeId="32" collision="false" nodeId="36" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_06" shapeId="33" collision="false" nodeId="37" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_07" shapeId="34" collision="false" nodeId="38" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_08" shapeId="35" collision="false" nodeId="39" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_09" shapeId="36" collision="false" nodeId="40" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_10" shapeId="37" collision="false" nodeId="41" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_11" shapeId="38" collision="false" nodeId="42" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltSlotL_12" shapeId="39" collision="false" nodeId="43" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

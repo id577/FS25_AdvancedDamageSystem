@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUI onOpen="onOpen" onClose="onClose">
+    <GuiElement profile="newLayer"/>
+    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+    <GuiElement profile="adsWorkOrderStandardDialog" id="dialogElement" with="anchorMiddleCenter">
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+        <GuiElement profile="fs25_dialogContentContainer">
+            <!-- Start-work confirmation. -->
+            <GuiElement profile="adsWorkOrderContentPanel" id="startDialog">
+                <Bitmap profile="adsWorkOrderHeaderIcon" id="startHeaderIcon"/>
+                <Text profile="adsWorkOrderHeaderTitle" id="startTitleElement" text="$l10n_ads_ws_start_title"/>
+                <Text profile="adsWorkOrderQuestion" id="startQuestionText" text="$l10n_ads_ws_start_question"/>
+                <Bitmap profile="adsWorkOrderStartHeaderDivider" id="startHeaderDivider"/>
+
+                <Text profile="adsWorkOrderSectionTitle" id="startSectionTitle" text="$l10n_ads_ws_confirm_selected_work"/>
+                <SmoothList profile="adsWorkOrderStartList" id="startProcedureList">
+                    <ListItem profile="adsWorkOrderStartListItem" name="startProcedureRowTemplate">
+                        <RoundCorner profile="adsWorkOrderRowSurface"/>
+                        <Bitmap profile="adsWorkOrderProcedureIcon" name="procedureIcon"/>
+                        <Text profile="adsWorkOrderProcedureName" name="procedureName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWorkOrderProcedureDuration" name="procedureDuration"/>
+                        <Text profile="adsWorkOrderProcedurePrice" name="procedurePrice"/>
+                        <Button profile="adsWorkOrderRemoveButton" name="removeProcedure" onClick="onClickRemoveProcedure" visible="false">
+                            <RoundCorner profile="adsWsRemoveButtonSurface"/>
+                            <Bitmap profile="adsWorkOrderRemoveIcon" name="removeProcedureIcon"/>
+                        </Button>
+                        <Bitmap profile="adsWorkOrderRowDivider"/>
+                    </ListItem>
+                </SmoothList>
+
+                <!-- Toggle rows under the summary: the service interval question
+                     first, then the order options. ADS_WorkOrderConfirmationDialog
+                     lays the page out from the bottom up: hidden toggles take no
+                     space, the procedure list is as high as its rows (up to five,
+                     then it scrolls) and the dialog height follows the content. -->
+                <GuiElement profile="adsWorkOrderOptionRow" id="resetServiceIntervalRow" position="20px 13px">
+                    <Text profile="adsWorkOrderOptionLabel" id="resetServiceIntervalLabel" text="$l10n_ads_ws_reset_service_interval_question"/>
+                    <BinaryOption profile="adsWorkOrderOptionSwitch" id="resetServiceIntervalOption" useYesNoTexts="true" onClick="onClickResetServiceIntervalOption"/>
+                </GuiElement>
+                <GuiElement profile="adsWorkOrderOptionRow" id="orderOptionRow1" position="20px 244px" visible="false">
+                    <Text profile="adsWorkOrderOptionLabel" id="orderOptionLabel1"/>
+                    <BinaryOption profile="adsWorkOrderOptionSwitch" id="orderOptionSwitch1" useYesNoTexts="true" onClick="onClickOrderOption1"/>
+                </GuiElement>
+                <GuiElement profile="adsWorkOrderOptionRow" id="orderOptionRow2" position="20px 214px" visible="false">
+                    <Text profile="adsWorkOrderOptionLabel" id="orderOptionLabel2"/>
+                    <BinaryOption profile="adsWorkOrderOptionSwitch" id="orderOptionSwitch2" useYesNoTexts="true" onClick="onClickOrderOption2"/>
+                </GuiElement>
+                <GuiElement profile="adsWorkOrderOptionRow" id="orderOptionRow3" position="20px 184px" visible="false">
+                    <Text profile="adsWorkOrderOptionLabel" id="orderOptionLabel3"/>
+                    <BinaryOption profile="adsWorkOrderOptionSwitch" id="orderOptionSwitch3" useYesNoTexts="true" onClick="onClickOrderOption3"/>
+                </GuiElement>
+
+                <RoundCorner profile="adsWorkOrderSelfServiceHintSurface" id="startSelfServiceHintSurface" position="20px 55px" visible="false">
+                    <Text profile="adsWorkOrderSelfServiceHint" id="startSelfServiceHint" text="$l10n_ads_inspection_setup_self_service_hint"/>
+                </RoundCorner>
+
+                <RoundCorner profile="adsWorkOrderStartSummarySurface" id="startSummarySurface" position="20px 55px">
+                    <GuiElement profile="adsWorkOrderSummaryRow" id="startTotalRow" position="0px 81px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="startTotalIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" id="startTotalLabel" text="$l10n_ads_ws_order_total"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="startTotalValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWorkOrderSummaryRow" id="startDurationRow" position="0px 45px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="startDurationIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" id="startDurationLabel" text="$l10n_ads_ws_order_duration"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="startDurationValue" text="-"/>
+                    </GuiElement>
+                    <!-- Wait before the work starts (a dealer queue); shown only
+                         when the order waits. The finish time counts it in. -->
+                    <GuiElement profile="adsWorkOrderSummaryRow" id="startWaitRow" position="0px 45px" visible="false">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="startWaitIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_wait"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="startWaitValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWorkOrderSummaryRow" id="startFinishRow" position="0px 9px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="startFinishIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" id="startFinishLabel" text="$l10n_ads_ws_order_finish"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="startFinishValue" text="-"/>
+                    </GuiElement>
+                </RoundCorner>
+            </GuiElement>
+
+            <!-- Running-work cancellation confirmation. -->
+            <GuiElement profile="adsWorkOrderContentPanel" id="cancelDialog" visible="false">
+                <Bitmap profile="adsWorkOrderHeaderIcon" id="cancelHeaderIcon"/>
+                <Text profile="adsWorkOrderHeaderTitle" id="cancelTitleElement" text="$l10n_ads_ws_cancel_title"/>
+                <Text profile="adsWorkOrderCancelQuestion" id="cancelQuestionText" text="$l10n_ads_ws_cancel_question"/>
+                <Bitmap profile="adsWorkOrderCancelHeaderDivider" id="cancelHeaderDivider"/>
+
+                <Text profile="adsWorkOrderCancelCompletedTitle" id="cancelCompletedTitle" text="$l10n_ads_ws_confirm_completed"/>
+                <Text profile="adsWorkOrderCompletedEmptyText" id="completedEmptyText" text="$l10n_ads_ws_confirm_completed_empty" visible="false"/>
+                <SmoothList profile="adsWorkOrderCompletedList" id="completedProcedureList">
+                    <ListItem profile="adsWorkOrderCancelListItem" name="completedProcedureRowTemplate">
+                        <RoundCorner profile="adsWorkOrderRowSurface"/>
+                        <Bitmap profile="adsWorkOrderStatusIcon" name="statusIcon"/>
+                        <Text profile="adsWorkOrderCompletedName" name="procedureName" textLayoutMode="scrolling"/>
+                        <Bitmap profile="adsWorkOrderRowDivider"/>
+                    </ListItem>
+                </SmoothList>
+
+                <Text profile="adsWorkOrderCancelPendingTitle" id="cancelPendingTitle" text="$l10n_ads_ws_confirm_not_completed"/>
+                <SmoothList profile="adsWorkOrderPendingList" id="pendingProcedureList">
+                    <ListItem profile="adsWorkOrderCancelListItem" name="pendingProcedureRowTemplate">
+                        <RoundCorner profile="adsWorkOrderRowSurface"/>
+                        <Bitmap profile="adsWorkOrderStatusIcon" name="statusIcon"/>
+                        <Text profile="adsWorkOrderPendingName" name="procedureName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWorkOrderPendingRefund" name="procedureRefund"/>
+                        <Bitmap profile="adsWorkOrderRowDivider"/>
+                    </ListItem>
+                </SmoothList>
+
+                <RoundCorner profile="adsWorkOrderFinanceSurface" id="cancelFinanceSurface" position="20px 20px">
+                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 52px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="chargedIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_confirm_charged_completed"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="chargedValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 16px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="refundIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_confirm_refund"/>
+                        <Text profile="adsWorkOrderSummaryValueRefund" id="refundValue" text="-"/>
+                    </GuiElement>
+                </RoundCorner>
+            </GuiElement>
+        </GuiElement>
+
+        <BoxLayout profile="fs25_dialogButtonBox">
+            <Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack"/>
+            <Button profile="buttonOK" id="confirmButton" text="$l10n_button_confirm" onClick="onClickConfirm" focusInit="onOpen"/>
+        </BoxLayout>
+    </GuiElement>
+
+    <GuiProfiles>
+        <Profile name="adsWorkOrderStandardDialog" extends="fs25_dialogBg"><size value="600px 660px"/></Profile>
+        <Profile name="adsWorkOrderContentPanel" extends="emptyPanel" with="anchorStretchingYStretchingX"/>
+
+        <Profile name="adsWorkOrderHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 514px"/><size value="52px 52px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsWorkOrderHeaderTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="82px 518px"/><size value="478px 44px"/><textSize value="27px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWorkOrderQuestion" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 440px"/><size value="540px 64px"/><textSize value="15px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="top"/><textMaxNumLines value="3"/></Profile>
+        <Profile name="adsWorkOrderCancelQuestion" extends="adsWorkOrderQuestion"/>
+        <Profile name="adsWorkOrderHeaderDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 428px"/><size value="540px 2px"/></Profile>
+        <Profile name="adsWorkOrderStartHeaderDivider" extends="adsWorkOrderHeaderDivider"><position value="20px 460px"/></Profile>
+        <Profile name="adsWorkOrderCancelHeaderDivider" extends="adsWorkOrderHeaderDivider"><position value="20px 444px"/></Profile>
+        <Profile name="adsWorkOrderSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 426px"/><size value="540px 24px"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsWorkOrderStartList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 185px"/><size value="540px 231px"/><listItemSpacing value="4px"/></Profile>
+        <Profile name="adsWorkOrderOptionRow" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="540px 28px"/></Profile>
+        <Profile name="adsWorkOrderOptionLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="335px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <!-- The label needs the wider box: at 14px the longest option text
+             (option_express, 38 characters) does not fit the former 295px, so
+             the toggle gives up 40px of its width. -->
+        <Profile name="adsWorkOrderOptionSwitch" extends="fs25_settingsBinaryOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="345px 0px"/><size value="195px 28px"/><defaultProfileButtonLeft value="adsWorkOrderOptionHalfLeft"/><defaultProfileButtonRight value="adsWorkOrderOptionHalfRight"/></Profile>
+        <!-- The toggle halves scale with the option label, so the row reads at
+             the same size as the follow-up rows of the inspection dialog. -->
+        <Profile name="adsWorkOrderOptionHalfLeft" extends="fs25_binaryOptionLeft"><textSize value="14px"/></Profile>
+        <Profile name="adsWorkOrderOptionHalfRight" extends="fs25_binaryOptionRight"><textSize value="14px"/></Profile>
+        <Profile name="adsWorkOrderStartListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="41px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWorkOrderRowSurface" extends="adsWsRowSurface"><cornerSize value="0.15"/></Profile>
+        <Profile name="adsWorkOrderRowDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="533px 0.5px"/></Profile>
+        <Profile name="adsWorkOrderProcedureIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="7px 4px"/><size value="32px 32px"/><imageSize value="64 64"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsWorkOrderProcedureName" extends="adsWsCell"><position value="45px 0px"/><size value="250px 41px"/><textSize value="12px"/><textUpperCase value="false"/></Profile>
+        <Profile name="adsWorkOrderProcedureDuration" extends="adsWorkOrderProcedureName"><position value="300px 0px"/><size value="140px 41px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="right"/></Profile>
+        <Profile name="adsWorkOrderProcedurePrice" extends="adsWorkOrderProcedureDuration"><position value="450px 0px"/><size value="80px 41px"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/></Profile>
+        <Profile name="adsWorkOrderRemoveButton" extends="adsWsRemoveButton"><position value="490px 3px"/><size value="40px 35px"/></Profile>
+        <Profile name="adsWorkOrderRemoveIcon" extends="adsWsRemoveButtonIcon"><position value="11px 8px"/></Profile>
+
+        <Profile name="adsWorkOrderStartSummarySurface" extends="adsWsMainPanelSurface"><position value="0px 0px"/><size value="540px 120px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
+        <Profile name="adsWorkOrderSelfServiceHintSurface" extends="adsWorkOrderStartSummarySurface"><size value="540px 64px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsWorkOrderSelfServiceHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="16px 8px"/><size value="508px 48px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="5"/></Profile>
+        <Profile name="adsWorkOrderSummaryRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="540px 31px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWorkOrderSummaryIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="16px 3px"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsWorkOrderSummaryLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="50px 0px"/><size value="250px 31px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWorkOrderSummaryValue" extends="adsWorkOrderSummaryLabel"><position value="330px 0px"/><size value="200px 31px"/><textSize value="13px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="right"/></Profile>
+
+        <Profile name="adsWorkOrderCancelCompletedTitle" extends="adsWorkOrderSectionTitle"><position value="20px 410px"/><textColor value="0.46 0.62 0.12 1"/></Profile>
+        <Profile name="adsWorkOrderCompletedList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 312px"/><size value="540px 88px"/><listItemSpacing value="4px"/></Profile>
+        <Profile name="adsWorkOrderCompletedEmptyText" extends="adsWsOrderEmptyText"><position value="20px 366px"/><size value="540px 34px"/><textSize value="12px"/><textAlignment value="left"/></Profile>
+        <Profile name="adsWorkOrderCancelPendingTitle" extends="adsWorkOrderSectionTitle"><position value="20px 278px"/><textColor value="0.90 0.49 0.10 1"/></Profile>
+        <Profile name="adsWorkOrderPendingList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 127px"/><size value="540px 141px"/><listItemSpacing value="4px"/></Profile>
+        <Profile name="adsWorkOrderCancelListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="39px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWorkOrderStatusIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="8px 5px"/><size value="29px 29px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsWorkOrderCompletedName" extends="adsWsCell"><position value="46px 0px"/><size value="484px 39px"/><textSize value="12px"/><textUpperCase value="false"/></Profile>
+        <Profile name="adsWorkOrderPendingName" extends="adsWorkOrderCompletedName"><size value="350px 39px"/></Profile>
+        <Profile name="adsWorkOrderPendingRefund" extends="adsWorkOrderCompletedName"><position value="405px 0px"/><size value="125px 39px"/><textBold value="true"/><textColor value="0.46 0.62 0.12 1"/><textAlignment value="right"/></Profile>
+
+        <Profile name="adsWorkOrderFinanceSurface" extends="adsWsMainPanelSurface"><position value="0px 0px"/><size value="540px 97px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
+        <Profile name="adsWorkOrderSummaryValueRefund" extends="adsWorkOrderSummaryValue"><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
+    </GuiProfiles>
+</GUI>

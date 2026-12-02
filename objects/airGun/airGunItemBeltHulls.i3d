@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="airGunItemBeltHulls" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_beltHull" materialId="1" diffuseColor="1 1 1 1">
+    </Material>
+  </Materials>
+
+
+  <!-- Box CPU outlines for tension belts, no physics. -->
+  <Shapes externalShapesFile="airGunItemBeltHulls.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="airGunItemBeltHulls" nodeId="1">
+      <TransformGroup name="beltHulls" nodeId="2">
+        <Shape name="beltBody" shapeId="1" collision="false" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

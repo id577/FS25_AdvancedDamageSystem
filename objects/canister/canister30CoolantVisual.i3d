@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="canister30CoolantVisual" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <!-- Shared world/hand visuals. Child scale retains the 59 cm body.
+       Square labels fit the molded inset at y=0.0772..0.2372, z=-0.0788..0.0812.
+       Artwork uses dedicated square sources; prepare POT inputs for conversion. -->
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="2" filename="../../images/textures/canister/labels/label_coolant_lizard_30l_square.dds"/>
+    <File fileId="4" filename="../../images/textures/canister/labels/label_coolant_original_30l_square.dds"/>
+    <File fileId="5" filename="../../images/textures/canister/labels/label_coolant_premium_30l_square.dds"/>
+    <File fileId="1" filename="canister30CoolantBody.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="mat_label_coolant_lizard" materialId="1" specularColor="0.45098 1 0">
+      <Texture fileId="2"/>
+    </Material>
+    <Material name="mat_label_coolant_original" materialId="2" specularColor="0.45098 1 0">
+      <Texture fileId="4"/>
+    </Material>
+    <Material name="mat_label_coolant_premium" materialId="3" specularColor="0.45098 1 0">
+      <Texture fileId="5"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="canister30Visual.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="canister30Coolant" nodeId="6">
+      <ReferenceNode name="canister30CoolantBody" scale="1.7 1.7 1.7" referenceId="1" nodeId="13"/>
+      <Shape name="labelCoolantLizard" scale="1.7 1.7 1.7" shapeId="1" visibility="false" nodeId="21" castsShadows="false" receiveShadows="true" materialIds="1"/>
+      <Shape name="labelCoolantOriginal" scale="1.7 1.7 1.7" shapeId="1" nodeId="22" castsShadows="false" receiveShadows="true" materialIds="2"/>
+      <Shape name="labelCoolantPremium" scale="1.7 1.7 1.7" shapeId="1" visibility="false" nodeId="23" castsShadows="false" receiveShadows="true" materialIds="3"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

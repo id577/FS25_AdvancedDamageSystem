@@ -1,0 +1,794 @@
+-- Hired worker (vanilla helper, Courseplay, AutoDrive) on an ADS vehicle.
+-- Overload/overheat control: PID on the cruise speed, specialization timer.
+-- Optional shift rules, server only, both on by default:
+--   self-service greases the points below the threshold with the recommended
+--   grease (paid at the cartridge price per gram, free on contract vehicles),
+--   blows out the removable air-filter clogging and the radiator with the
+--   intakes (reversible-fan cycle when installed); one log record per day;
+--   refusal stops the worker while a consumable violates the warranty and
+--   leasing operating thresholds (ADS_Consumables.getMaintenanceCondition)
+--   or self-service lacked the money for grease; contract vehicles are never
+--   refused.
+-- A shift is checked when it starts and every AI_WORKER.SHIFT_CHECK_INTERVAL_MS
+-- of work in the distributed vehicle cycle (adsUpdate). AIJob shifts
+-- (vanilla, Courseplay and the jobs AutoDrive hands over) start in the
+-- wrapped AIJob:canStartWork, whose refusal message the engine shows when it
+-- stops the job. AutoDrive has no AIJob: its shift starts on the first cycle
+-- it is active and is stopped there like a breakdown stop.
+-- Servicing is silent; missing grease money is notified once per shift, the
+-- refusal once per stop. Shift state is transient and never saved.
+ADS_AIWorker = ADS_AIWorker or {}
+
+local M = ADS_AIWorker
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+local function createPidState()
+    return {
+        integral = 0,
+        lastError = 0,
+        filteredStress = 0,
+        currentReduction = 0,
+        baseCruiseSpeed = nil,
+        applyTimer = 0,
+        lastAppliedSpeed = nil
+    }
+end
+
+local function createDebugState()
+    return {
+        stress = 0,
+        filteredStress = 0,
+        error = 0,
+        integral = 0,
+        derivative = 0,
+        reduction = 0,
+        targetSpeed = 0,
+        appliedSpeed = 0,
+        baseCruiseSpeed = 0,
+        loadStress = 0,
+        engineStress = 0,
+        transStress = 0
+    }
+end
+
+local function resetDebugState(debugState)
+    debugState.stress = 0
+    debugState.filteredStress = 0
+    debugState.error = 0
+    debugState.integral = 0
+    debugState.derivative = 0
+    debugState.reduction = 0
+    debugState.targetSpeed = 0
+    debugState.appliedSpeed = 0
+    debugState.baseCruiseSpeed = 0
+    debugState.loadStress = 0
+    debugState.engineStress = 0
+    debugState.transStress = 0
+end
+
+local function normalizeToUnit(value, startValue, fullValue)
+    local denominator = math.max(fullValue - startValue, 0.0001)
+    return math.clamp((value - startValue) / denominator, 0.0, 1.0)
+end
+
+local function getIsSoilSamplingActive(vehicle)
+    local visited = {}
+
+    local function visit(object)
+        if object == nil or visited[object] then
+            return false
+        end
+        visited[object] = true
+
+        local soilSamplerSpec = object["spec_FS25_precisionFarming.soilSampler"]
+        if soilSamplerSpec ~= nil and soilSamplerSpec.isSampling then
+            return true
+        end
+
+        local attacherJoints = object.spec_attacherJoints
+        local attachedImplements = attacherJoints ~= nil and attacherJoints.attachedImplements or nil
+        if attachedImplements ~= nil then
+            for _, implementData in pairs(attachedImplements) do
+                if visit(implementData.object) then
+                    return true
+                end
+            end
+        end
+
+        return false
+    end
+
+    return visit(vehicle)
+end
+
+-- ==========================================================
+--                         STATE INITIALIZATION
+-- ==========================================================
+
+function M.initializeState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    spec.aiWorkerPid = createPidState()
+    spec.debugData = spec.debugData or {}
+    spec.debugData.aiWorker = createDebugState()
+end
+
+function M.ensureState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return nil
+    end
+
+    if spec.aiWorkerPid == nil then
+        spec.aiWorkerPid = createPidState()
+    end
+
+    spec.debugData = spec.debugData or {}
+    if spec.debugData.aiWorker == nil then
+        spec.debugData.aiWorker = createDebugState()
+    end
+
+    return spec.aiWorkerPid
+end
+
+-- ==========================================================
+--                         STATE RESET
+-- ==========================================================
+
+function M.resetAiWorkerCruiseControlState(vehicle, restoreCruiseSpeed)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then
+        return
+    end
+
+    local state = spec.aiWorkerPid
+    if state == nil then
+        return
+    end
+
+    if restoreCruiseSpeed ~= false and state.baseCruiseSpeed ~= nil and state.baseCruiseSpeed > 0 then
+        local motor = vehicle:getMotor()
+        vehicle:setCruiseControlMaxSpeed(motor:getMaximumForwardSpeed() * 3.6, nil)
+    end
+
+    state.integral = 0
+    state.lastError = 0
+    state.filteredStress = 0
+    state.currentReduction = 0
+    state.baseCruiseSpeed = nil
+    state.applyTimer = 0
+    state.lastAppliedSpeed = nil
+
+    if ADS_Config.DEBUG and spec.debugData and spec.debugData.aiWorker then
+        resetDebugState(spec.debugData.aiWorker)
+    end
+end
+
+-- ==========================================================
+--                         SPEED LIMITS
+-- ==========================================================
+
+function M.getAiWorkerImplementSpeedLimit(vehicle)
+    local speedLimit = math.huge
+    local attacherJoints = vehicle.spec_attacherJoints
+    local attachedImplements = attacherJoints ~= nil and attacherJoints.attachedImplements or nil
+
+    if attachedImplements ~= nil and next(attachedImplements) ~= nil then
+        for _, implementData in pairs(attachedImplements) do
+            if implementData.object ~= nil then
+                local implement = implementData.object
+                local currentSpeedLimit = implement.speedLimit
+                if currentSpeedLimit ~= nil and implement.getIsLowered ~= nil and implement:getIsLowered() then
+                    speedLimit = math.min(speedLimit, currentSpeedLimit)
+                end
+            end
+        end
+    end
+
+    return ADS_VehiclePerformance.getHarvestWorkSpeedLimit(vehicle, speedLimit)
+end
+
+-- ==========================================================
+--                         PID CONTROL
+-- ==========================================================
+
+function M.updateAiWorkerCruiseControl(vehicle, dt)
+    if not vehicle.isServer then
+        return
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then
+        return
+    end
+
+    if vehicle.propertyState == 4 and not ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION then
+        vehicle:resetAiWorkerCruiseControlState()
+        return
+    end
+
+    local config = ADS_Config.AI_WORKER and ADS_Config.AI_WORKER.PID
+    if config == nil then
+        return
+    end
+
+    local state = M.ensureState(vehicle)
+
+    if not vehicle:getIsAIActive() or not vehicle:getIsMotorStarted() then
+        vehicle:resetAiWorkerCruiseControlState()
+        return
+    end
+
+    if getIsSoilSamplingActive(vehicle) then
+        vehicle:resetAiWorkerCruiseControlState(false)
+        return
+    end
+
+    local cruiseSpeed = vehicle:getCruiseControlSpeed() or 0
+    if cruiseSpeed <= 0 then
+        vehicle:resetAiWorkerCruiseControlState()
+        return
+    end
+
+    local dtMs = math.max(dt or ADS_Config.SPECIALIZATION.UPDATE_DELAY, 1)
+    local dtSeconds = math.max(dtMs / 1000, 0.05)
+    local motorLoad = math.max(spec.dynamicMotorLoad or vehicle:getMotorLoadPercentage() or 0, 0)
+    local rawEngineTemperature = AdvancedDamageSystem.sanitizeNumber(
+        spec.rawEngineTemperature or spec.engineTemperature,
+        20,
+        -80,
+        160
+    )
+    local vehicleHaveCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
+    local rawTransmissionTemperature = vehicleHaveCVT
+        and AdvancedDamageSystem.sanitizeNumber(
+            spec.rawTransmissionTemperature or spec.transmissionTemperature,
+            20,
+            -80,
+            180
+        )
+        or nil
+
+    local loadStress = normalizeToUnit(motorLoad, config.LOAD_START, config.LOAD_FULL)
+    local engineStress = normalizeToUnit(
+        rawEngineTemperature,
+        config.ENGINE_TEMP_START,
+        config.ENGINE_TEMP_FULL
+    )
+    local transStress = rawTransmissionTemperature ~= nil
+        and normalizeToUnit(
+            rawTransmissionTemperature,
+            config.TRANS_TEMP_START,
+            config.TRANS_TEMP_FULL
+        )
+        or 0
+
+    local stress = loadStress * config.WEIGHT_LOAD
+        + engineStress * config.WEIGHT_ENGINE_TEMP
+        + transStress * config.WEIGHT_TRANS_TEMP
+    stress = math.clamp(stress, 0.0, 1.0)
+
+    local filterTau = math.max(config.FILTER_TAU or 0.7, 0.05)
+    local filterAlpha = dtSeconds / (filterTau + dtSeconds)
+    state.filteredStress = state.filteredStress + (stress - state.filteredStress) * filterAlpha
+
+    local error = state.filteredStress - config.TARGET_STRESS
+    if math.abs(error) < config.DEADBAND then
+        error = 0
+    end
+
+    local lastError = state.lastError or 0
+    local derivative = (error - lastError) / math.max(dtSeconds, 0.001)
+    local maxReduction = math.max(config.MAX_REDUCTION or 16, 0)
+    local maxIntegral = math.max(config.MAX_INTEGRAL or 3, 0.001)
+    local integrate = true
+
+    if (state.currentReduction <= 0 and error < 0)
+            or (state.currentReduction >= maxReduction and error > 0) then
+        integrate = false
+    end
+    if integrate then
+        state.integral = math.clamp(
+            (state.integral or 0) + error * dtSeconds,
+            -maxIntegral,
+            maxIntegral
+        )
+    end
+
+    local rateCommand = config.KP * error
+        + config.KI * state.integral
+        + config.KD * derivative
+    local reductionRate = math.max(config.REDUCTION_RATE_DOWN or 8.0, 0.1)
+    local recoveryRate = math.max(config.RECOVERY_RATE_UP or 2.5, 0.1)
+    rateCommand = math.clamp(rateCommand, -recoveryRate, reductionRate)
+    state.currentReduction = math.clamp(
+        state.currentReduction + rateCommand * dtSeconds,
+        0,
+        maxReduction
+    )
+
+    local emergency = rawEngineTemperature >= (config.EMERGENCY_ENGINE_TEMP or 112)
+        or (
+            rawTransmissionTemperature ~= nil
+            and rawTransmissionTemperature >= (config.EMERGENCY_TRANS_TEMP or 112)
+        )
+    if emergency then
+        state.currentReduction = maxReduction
+        state.integral = math.max(state.integral, 0)
+    end
+
+    local minSpeed = math.max(config.MIN_SPEED or 5.0, 0)
+    local estimatedBaseCruiseSpeed = math.max(cruiseSpeed + state.currentReduction, minSpeed)
+    if state.baseCruiseSpeed == nil then
+        state.baseCruiseSpeed = estimatedBaseCruiseSpeed
+    end
+
+    if estimatedBaseCruiseSpeed > state.baseCruiseSpeed then
+        state.baseCruiseSpeed = estimatedBaseCruiseSpeed
+    elseif state.currentReduction < 0.25 then
+        local syncDownRate = math.max(config.BASE_SYNC_DOWN_RATE or 1.8, 0.1)
+        local syncBlend = math.min(dtSeconds * syncDownRate, 1.0)
+        state.baseCruiseSpeed = state.baseCruiseSpeed
+            + (estimatedBaseCruiseSpeed - state.baseCruiseSpeed) * syncBlend
+    end
+
+    local baseSpeedLimit = state.baseCruiseSpeed
+    local implementSpeedLimit = vehicle:getAiWorkerImplementSpeedLimit()
+    if implementSpeedLimit ~= math.huge then
+        baseSpeedLimit = math.min(baseSpeedLimit, implementSpeedLimit)
+    end
+
+    local targetSpeed = math.max(minSpeed, baseSpeedLimit - state.currentReduction)
+    local maxUpStep = recoveryRate * dtSeconds
+    local maxDownStep = reductionRate * dtSeconds
+    if targetSpeed > cruiseSpeed then
+        targetSpeed = math.min(targetSpeed, cruiseSpeed + maxUpStep)
+    elseif targetSpeed < cruiseSpeed then
+        targetSpeed = math.max(targetSpeed, cruiseSpeed - maxDownStep)
+    end
+    targetSpeed = math.floor(targetSpeed * 10 + 0.5) / 10
+
+    state.applyTimer = (state.applyTimer or 0) + dtMs
+    local applyInterval = math.max(config.APPLY_INTERVAL_MS or 180, 50)
+    local minApplyDelta = math.max(config.MIN_APPLY_DELTA or 0.2, 0.01)
+    local shouldApply = emergency
+
+    if not shouldApply and state.applyTimer >= applyInterval then
+        local lastAppliedSpeed = state.lastAppliedSpeed or cruiseSpeed
+        if math.abs(targetSpeed - lastAppliedSpeed) >= minApplyDelta
+                or math.abs(targetSpeed - cruiseSpeed) >= minApplyDelta then
+            shouldApply = true
+        end
+    end
+
+    if shouldApply then
+        vehicle:setCruiseControlMaxSpeed(targetSpeed, nil)
+        state.lastAppliedSpeed = targetSpeed
+        state.applyTimer = 0
+    end
+
+    state.lastError = error
+
+    if ADS_Config.DEBUG and spec.debugData and spec.debugData.aiWorker then
+        local debugState = spec.debugData.aiWorker
+        debugState.stress = stress
+        debugState.filteredStress = state.filteredStress
+        debugState.error = error
+        debugState.integral = state.integral
+        debugState.derivative = derivative
+        debugState.reduction = state.currentReduction
+        debugState.targetSpeed = targetSpeed
+        debugState.appliedSpeed = state.lastAppliedSpeed or cruiseSpeed
+        debugState.baseCruiseSpeed = state.baseCruiseSpeed or 0
+        debugState.loadStress = loadStress
+        debugState.engineStress = engineStress
+        debugState.transStress = transStress
+    end
+end
+
+-- ==========================================================
+--                         SHIFT RULES
+-- ==========================================================
+
+M.AUTOMATION = {
+    AI_JOB = "aiJob",
+    AUTO_DRIVE = "autoDrive"
+}
+
+M.AI_MESSAGE_NAME = "ADS_ERROR_POOR_MAINTENANCE"
+M.REFUSAL_TEXT_KEY = "ads_aiWorker_refusal_message"
+M.MISSING_MONEY_TEXT_KEY = "ads_aiWorker_no_money_notification"
+
+-- Contract (mission) vehicles: the property state the cruise control uses.
+local CONTRACT_PROPERTY_STATE = 4
+
+local LUBRICATION_ORDER = {
+    "chassisLubrication",
+    "hitchLubrication",
+    "loaderLubrication",
+    "workUnitLubrication"
+}
+
+-- A reversible-fan cycle that cannot start for these reasons is retried at
+-- the next check; any other reason falls back to the manual blow-out.
+local FAN_RETRY_REASONS = {
+    engineStopped = true,
+    active = true,
+    coolingDown = true
+}
+
+-- ----------------------------------------------------------
+--                         HELPERS
+-- ----------------------------------------------------------
+
+local function sanitize(value, fallback, minValue, maxValue)
+    return AdvancedDamageSystem.sanitizeNumber(value, fallback, minValue, maxValue)
+end
+
+function M.isSelfServiceEnabled()
+    local config = ADS_Config.AI_WORKER ~= nil and ADS_Config.AI_WORKER.SELF_SERVICE or nil
+    return config ~= nil and config.ENABLED == true
+end
+
+function M.isRefusalEnabled()
+    local config = ADS_Config.AI_WORKER ~= nil and ADS_Config.AI_WORKER.REFUSAL or nil
+    return config ~= nil and config.ENABLED == true
+end
+
+local function areShiftRulesEnabled()
+    return M.isSelfServiceEnabled() or M.isRefusalEnabled()
+end
+
+local function isContractVehicle(vehicle)
+    return vehicle.propertyState == CONTRACT_PROPERTY_STATE
+end
+
+local function isAutoDriveActive(vehicle)
+    local stateModule = vehicle.ad ~= nil and vehicle.ad.stateModule or nil
+    return stateModule ~= nil and stateModule.isActive ~= nil and stateModule:isActive() == true
+end
+
+--- AutoDrive first: it is stopped through its own module, not as an AIJob.
+function M.getActiveAutomation(vehicle)
+    if vehicle == nil then return nil end
+    if isAutoDriveActive(vehicle) then return M.AUTOMATION.AUTO_DRIVE end
+    if vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true then
+        return M.AUTOMATION.AI_JOB
+    end
+    return nil
+end
+
+local function isShiftVehicle(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or spec.consumables == nil or not vehicle.isServer then return false end
+    if vehicle:getIsADSExcluded() or vehicle:isUnderService() then return false end
+    return not (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
+        and not (ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle))
+end
+
+local function getFarmBalance(farmId)
+    local farm = g_farmManager ~= nil and g_farmManager:getFarmById(farmId) or nil
+    if farm == nil then return 0 end
+    if farm.getBalance ~= nil then return tonumber(farm:getBalance()) or 0 end
+    return tonumber(farm.money) or 0
+end
+
+local function notifyOwner(vehicle, textKey)
+    if ADS_VehicleChangeStatusEvent == nil then return end
+    local name = vehicle.getFullName ~= nil and vehicle:getFullName() or ""
+    ADS_VehicleChangeStatusEvent.sendLocalized(vehicle, textKey, {name})
+end
+
+-- ----------------------------------------------------------
+--                       SELF-SERVICE
+-- ----------------------------------------------------------
+
+--- Greases every applicable point below the threshold to full with its
+--- recommended grease. A point the farm cannot pay for stays as it is.
+local function greasePoints(vehicle, config, result)
+    local threshold = sanitize(config.LUBRICATION_LEVEL, 0.80, 0, 1)
+    local isContract = isContractVehicle(vehicle)
+    local farmId = vehicle:getOwnerFarmId()
+    local balance = isContract and math.huge or getFarmBalance(farmId)
+    for _, key in ipairs(LUBRICATION_ORDER) do
+        local state = ADS_Consumables.getConsumableState(vehicle, key)
+        if state ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, key)
+            and sanitize(state.level, 1, 0, 1) < threshold then
+            local level = sanitize(state.level, 1, 0, 1)
+            local tier = ADS_Consumables.getRecommendedGreaseType(key)
+            local pricePerGram = isContract and 0 or (ADS_Maintenance.getGreasePricePerGram(tier) or 0)
+            local grams = ADS_Consumables.getLubricationPointGrams(vehicle, key) * (1 - level)
+            if grams * pricePerGram > balance then
+                result.missingMoney = true
+            else
+                local usedGrams = ADS_Consumables.addGrease(vehicle, {key}, grams, tier) or 0
+                if usedGrams > 0 then
+                    local price = usedGrams * pricePerGram
+                    balance = balance - price
+                    ADS_Maintenance.recordWorkerService(vehicle,
+                        ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, key, tier, price)
+                    result.changed = true
+                    result.price = result.price + price
+                end
+            end
+        end
+    end
+    -- One charge per check, shown as a money change like other running costs.
+    if result.price > 0 then
+        g_currentMission:addMoney(-result.price, farmId, MoneyType.VEHICLE_RUNNING_COSTS, true, true)
+    end
+end
+
+--- Blows out the removable air-filter clogging, then the radiator and the
+--- intakes: by a reversible-fan cycle when installed, otherwise by hand.
+local function blowOut(vehicle, config, result)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if ADS_Consumables.getRemovableAirFilterClogging(vehicle) > sanitize(config.AIR_FILTER_CLOGGING, 0.30, 0, 1)
+        and ADS_Consumables.blowOutInstalledAirFilter(vehicle) > 0 then
+        ADS_Maintenance.recordWorkerService(vehicle,
+            ADS_Maintenance.BLOW_OUT_LOG_PROCEDURE_TYPE, "airFilter", nil, 0)
+        result.changed = true
+    end
+
+    if not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") then return end
+    local clogging = math.max(sanitize(spec.radiatorClogging, 0, 0, 1), sanitize(spec.airIntakeClogging, 0, 0, 1))
+    if clogging <= sanitize(config.RADIATOR_CLOGGING, 0.30, 0, 1) then return end
+
+    local cleaned = false
+    if ADS_Consumables.hasReversibleFan(vehicle) then
+        local started, reason = ADS_Consumables.startRadiatorFanReversal(vehicle)
+        if not started and FAN_RETRY_REASONS[reason] then return end
+        cleaned = started == true
+    end
+    if not cleaned then
+        cleaned = ADS_Consumables.blowOutRadiatorAndAirIntake(vehicle) > 0
+    end
+    if cleaned then
+        ADS_Maintenance.recordWorkerService(vehicle,
+            ADS_Maintenance.BLOW_OUT_LOG_PROCEDURE_TYPE, "radiator", nil, 0)
+        result.changed = true
+    end
+end
+
+--- Server: services the vehicle by the self-service rules, regardless of
+--- whether the setting is on (console and shift checks decide that).
+--- Returns {changed, missingMoney, price}.
+function M.serviceVehicle(vehicle)
+    local result = {changed = false, missingMoney = false, price = 0}
+    if not isShiftVehicle(vehicle) then return result end
+    local config = ADS_Config.AI_WORKER.SELF_SERVICE or {}
+    greasePoints(vehicle, config, result)
+    blowOut(vehicle, config, result)
+    if result.changed then
+        ADS_Consumables.raiseDirty(vehicle)
+    end
+    return result
+end
+
+-- ----------------------------------------------------------
+--                         REFUSAL
+-- ----------------------------------------------------------
+
+--- Consumables that violate the warranty and leasing operating thresholds,
+--- sorted by key: {key, operation, severity}. Empty for contract vehicles.
+function M.getRefusalReasons(vehicle)
+    local reasons = {}
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or isContractVehicle(vehicle) then
+        return reasons
+    end
+    for key in pairs(ADS_Consumables.REPLACEABLE_KEYS) do
+        local condition = ADS_Consumables.getMaintenanceCondition(vehicle, key, true)
+        if condition ~= nil and condition.severity > 0 then
+            reasons[#reasons + 1] = {key = key, operation = condition.operation, severity = condition.severity}
+        end
+    end
+    table.sort(reasons, function(a, b) return a.key < b.key end)
+    return reasons
+end
+
+--- Stops AutoDrive as an error stop with the refusal notification, and an
+--- AIJob with the refusal message (the engine notifies the owner).
+function M.stopAutomation(vehicle)
+    local stopped = false
+    if isAutoDriveActive(vehicle) and vehicle.stopAutoDrive ~= nil then
+        vehicle.ad.isStoppingWithError = true
+        if vehicle.ad.stateModule.setLoopsDone ~= nil then
+            vehicle.ad.stateModule:setLoopsDone(0)
+        end
+        vehicle:stopAutoDrive()
+        notifyOwner(vehicle, M.REFUSAL_TEXT_KEY)
+        stopped = true
+    end
+    if vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() and vehicle.stopCurrentAIJob ~= nil
+        and ADS_AIMessageErrorPoorMaintenance ~= nil then
+        vehicle:stopCurrentAIJob(ADS_AIMessageErrorPoorMaintenance.new())
+        stopped = true
+    end
+    return stopped
+end
+
+-- ----------------------------------------------------------
+--                          SHIFT
+-- ----------------------------------------------------------
+
+local function createShiftState(automation)
+    return {automation = automation, checkTimer = 0, missingMoneyNotified = false, refused = false}
+end
+
+--- One check: self-service first, then the refusal. Returns true when the
+--- worker must stop.
+local function runShiftCheck(vehicle, shift)
+    local missingMoney = false
+    if M.isSelfServiceEnabled() then
+        missingMoney = M.serviceVehicle(vehicle).missingMoney
+        if missingMoney and not shift.missingMoneyNotified then
+            shift.missingMoneyNotified = true
+            notifyOwner(vehicle, M.MISSING_MONEY_TEXT_KEY)
+        end
+    end
+    if not M.isRefusalEnabled() or isContractVehicle(vehicle) then return false end
+    return missingMoney or #M.getRefusalReasons(vehicle) > 0
+end
+
+--- Server: start check of a shift. An AIJob start keeps the shift the
+--- vehicle cycle may already have opened for this run; a refused one is new.
+local function startShift(vehicle, automation)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local shift = spec.aiWorkerShift
+    if shift == nil or shift.refused then
+        shift = createShiftState(automation)
+        spec.aiWorkerShift = shift
+    end
+    shift.checkTimer = 0
+    shift.refused = runShiftCheck(vehicle, shift)
+    return shift.refused
+end
+
+--- Server, wrapped AIJob:canStartWork: returns the refusal message, or nil.
+function M.onJobStartWork(job)
+    if not areShiftRulesEnabled() then return nil end
+    local parameter = job ~= nil and job.vehicleParameter or nil
+    local vehicle = parameter ~= nil and parameter.getVehicle ~= nil and parameter:getVehicle() or nil
+    if not isShiftVehicle(vehicle) then return nil end
+    if startShift(vehicle, M.AUTOMATION.AI_JOB) and ADS_AIMessageErrorPoorMaintenance ~= nil then
+        return ADS_AIMessageErrorPoorMaintenance.new()
+    end
+    return nil
+end
+
+--- Server, distributed vehicle cycle. An AIJob shift is opened without a
+--- start check (canStartWork owns it); AutoDrive is checked at once.
+function M.updateShift(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isServer then return end
+    local automation = areShiftRulesEnabled() and M.getActiveAutomation(vehicle) or nil
+    if automation == nil or not isShiftVehicle(vehicle) then
+        spec.aiWorkerShift = nil
+        return
+    end
+
+    local shift = spec.aiWorkerShift
+    if shift == nil then
+        if automation == M.AUTOMATION.AI_JOB then
+            spec.aiWorkerShift = createShiftState(automation)
+        elseif startShift(vehicle, automation) then
+            M.stopAutomation(vehicle)
+        end
+        return
+    end
+    -- A refused shift waits for the stop to take effect.
+    if shift.refused then return end
+
+    local interval = math.max(sanitize(ADS_Config.AI_WORKER.SHIFT_CHECK_INTERVAL_MS, 5000, 0), 250)
+    shift.checkTimer = shift.checkTimer + sanitize(dt, 0, 0)
+    if shift.checkTimer < interval then return end
+    shift.checkTimer = shift.checkTimer % interval
+    shift.refused = runShiftCheck(vehicle, shift)
+    if shift.refused then
+        M.stopAutomation(vehicle)
+    end
+end
+
+-- ----------------------------------------------------------
+--                       MISSION HOOKS
+-- ----------------------------------------------------------
+
+local wrappedJobClasses = {}
+local canStartWorkWrappers = {}
+
+--- Wraps a job class's own canStartWork once. Vanilla jobs inherit AIJob's
+--- through metatables; Courseplay classes hold shallow copies of it.
+local function wrapCanStartWork(classObject)
+    if type(classObject) ~= "table" or wrappedJobClasses[classObject] then return end
+    local original = rawget(classObject, "canStartWork")
+    if type(original) ~= "function" or canStartWorkWrappers[original] then return end
+    local wrapper = function(job, ...)
+        local canStart, aiMessage = original(job, ...)
+        if not canStart then return canStart, aiMessage end
+        local refusal = M.onJobStartWork(job)
+        if refusal ~= nil then return false, refusal end
+        return canStart, aiMessage
+    end
+    canStartWorkWrappers[wrapper] = true
+    wrappedJobClasses[classObject] = true
+    classObject.canStartWork = wrapper
+end
+
+--- Mission start, server and clients (after mods registered their job types
+--- in loadMap): the refusal message must exist on every peer, its index
+--- travels with the job stop event.
+function M.installMissionHooks()
+    local mission = g_currentMission
+    if mission == nil then return end
+    if AIJob ~= nil then wrapCanStartWork(AIJob) end
+    local jobTypeManager = mission.aiJobTypeManager
+    for _, jobType in ipairs(jobTypeManager ~= nil and jobTypeManager.jobTypes or {}) do
+        wrapCanStartWork(jobType.classObject)
+    end
+    local messageManager = mission.aiMessageManager
+    if messageManager ~= nil and ADS_AIMessageErrorPoorMaintenance ~= nil
+        and (messageManager.nameToIndex == nil or messageManager.nameToIndex[M.AI_MESSAGE_NAME] == nil) then
+        messageManager:registerMessage(M.AI_MESSAGE_NAME, ADS_AIMessageErrorPoorMaintenance)
+    end
+end
+
+-- ==========================================================
+--                         REGISTRATION
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                         VEHICLE FUNCTIONS
+-- ----------------------------------------------------------
+
+function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(
+        vehicleType,
+        "resetAiWorkerCruiseControlState",
+        M.resetAiWorkerCruiseControlState
+    )
+    SpecializationUtil.registerFunction(
+        vehicleType,
+        "getAiWorkerImplementSpeedLimit",
+        M.getAiWorkerImplementSpeedLimit
+    )
+    SpecializationUtil.registerFunction(
+        vehicleType,
+        "updateAiWorkerCruiseControl",
+        M.updateAiWorkerCruiseControl
+    )
+end
+
+-- ----------------------------------------------------------
+--                         COMPATIBILITY ALIASES
+-- ----------------------------------------------------------
+
+function M.installCompatibilityAliases()
+    AdvancedDamageSystem.resetAiWorkerCruiseControlState = M.resetAiWorkerCruiseControlState
+    AdvancedDamageSystem.getAiWorkerImplementSpeedLimit = M.getAiWorkerImplementSpeedLimit
+    AdvancedDamageSystem.updateAiWorkerCruiseControl = M.updateAiWorkerCruiseControl
+end
+
+-- ==========================================================
+--                   REFUSAL AI MESSAGE
+-- ==========================================================
+
+-- Stop reason of a refused AIJob shift. The engine formats the text with the
+-- helper name and shows it to the farm that started the job.
+if AIMessage ~= nil then
+    ADS_AIMessageErrorPoorMaintenance = ADS_AIMessageErrorPoorMaintenance or {}
+    local ADS_AIMessageErrorPoorMaintenance_mt = Class(ADS_AIMessageErrorPoorMaintenance, AIMessage)
+
+    function ADS_AIMessageErrorPoorMaintenance.new(customMt)
+        return AIMessage.new(customMt or ADS_AIMessageErrorPoorMaintenance_mt)
+    end
+
+    function ADS_AIMessageErrorPoorMaintenance:getI18NText()
+        return g_i18n:getText(ADS_AIWorker.REFUSAL_TEXT_KEY)
+    end
+end

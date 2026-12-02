@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="greaseGunItem.i3d" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="GIANTS Editor 64bit" version="10.0.11"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/greaseGun/texture.dds"/>
+    <File fileId="2" filename="../../images/textures/greaseGun/texture_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/greaseGun/texture_specular.dds"/>
+    <File fileId="4" filename="greaseGunBeltHull.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="adsGreaseGun_mat" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+    <Material name="ads_collision" materialId="2" diffuseColor="1 1 1 1">
+    </Material>
+    <Material name="ads_trigger" materialId="3" diffuseColor="0.494118 0.494118 0.494118 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="greaseGunItem.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="greaseGunItem" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="2">
+      <TransformGroup name="triggers" nodeId="2">
+        <Shape name="dynamicMountTrigger" shapeId="2" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" clipDistance="100" nodeId="3" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="3"/>
+      </TransformGroup>
+      <TransformGroup name="visual" translation="0.0005 0.0398 0.225" rotation="-90 0 0" scale="1.5 1.5 1.5" nodeId="4">
+        <Shape name="body" shapeId="3" clipDistance="80" nodeId="5" castsShadows="true" receiveShadows="true" materialIds="1">
+          <Shape name="hose" shapeId="4" nodeId="100" castsShadows="true" receiveShadows="true" clipDistance="80" materialIds="1"/>
+          <TransformGroup name="linkPivot" translation="0.019 0.288 0" nodeId="101">
+            <Shape name="link" shapeId="5" nodeId="102" castsShadows="true" receiveShadows="true" clipDistance="80" materialIds="1"/>
+            <TransformGroup name="leverPivot" translation="0.009 0.016 0" nodeId="103">
+              <Shape name="lever" shapeId="6" nodeId="104" castsShadows="true" receiveShadows="true" clipDistance="80" materialIds="1"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="plungerNode" translation="0.0335 0.268 0" nodeId="105">
+            <Shape name="plunger" shapeId="7" nodeId="106" castsShadows="true" receiveShadows="true" clipDistance="80" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="followerNode" translation="0 0.019 0" nodeId="107">
+            <Shape name="follower" shapeId="8" nodeId="108" castsShadows="true" receiveShadows="true" clipDistance="80" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="nozzleNode" translation="-0.088 0.056 0" nodeId="109"/>
+        </Shape>
+        <!-- Dedicated CPU outline avoids tracing the detailed visual mesh. -->
+        <ReferenceNode name="greaseGunBeltHull" referenceId="4" referenceRuntimeLoaded="true" nodeId="6"/>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

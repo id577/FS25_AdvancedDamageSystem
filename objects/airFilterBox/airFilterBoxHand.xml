@@ -1,0 +1,40 @@
+<handTool type="adsPartHand" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- Visual proxy of a single airFilterBox held in a firm grip (same mechanism as the canister:
+         ADS_Canisters parks the part, adsCanisterHandTool shows it). Grade and quality label
+         follow the gripped part (ADS_ConsumablePack.applyHandVisuals). Never sold or saved.
+         handNode / firstPersonNode are copied from canisterHand and meant to be tuned in GIANTS Editor. -->
+    <storeData>
+        <name>$l10n_ads_part_hand_name</name>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base canBeDropped="false" canBeSaved="false" canCrouch="true" walkMultiplier="0.8" runMultiplier="0.7">
+        <filename>objects/airFilterBox/airFilterBoxHand.i3d</filename>
+        <typeDesc>$l10n_ads_air_filter_box_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <i3dMappings>
+        <i3dMapping id="airFilterBoxHand" node="0>"/>
+        <i3dMapping id="firstPersonNode" node="0>0"/>
+        <i3dMapping id="graphics" node="0>1"/>
+        <i3dMapping id="grade_L" node="0>1|0"/>
+        <i3dMapping id="grade_L_labels" node="0>1|0|0"/>
+        <i3dMapping id="grade_M" node="0>1|1"/>
+        <i3dMapping id="grade_M_labels" node="0>1|1|0"/>
+        <i3dMapping id="grade_S" node="0>1|2"/>
+        <i3dMapping id="grade_S_labels" node="0>1|2|0"/>
+        <i3dMapping id="handNode" node="0>2"/>
+    </i3dMappings>
+</handTool>

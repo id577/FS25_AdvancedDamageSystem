@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<GUIProfiles>
+    <!-- Shared purchase/disposal catalog and cart styles; loaded after workshop profiles. -->
+    <Profile name="adsPartsDialog" extends="fs25_dialogBg"><size value="900px 900px"/></Profile>
+    <Profile name="adsPartsHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 736px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+    <Profile name="adsPartsTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 761px"/><size value="784px 30px"/><textSize value="25px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsPartsVehicleName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 737px"/><size value="784px 22px"/><textSize value="14px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+
+    <!-- Section blocks as in the service interval menu: border, surface,
+         green title and divider inside; the list sits below the divider. -->
+    <Profile name="adsPartsSectionBorder" extends="adsWsMainPanelBorder"><cornerSize value="0.34"/></Profile>
+    <Profile name="adsPartsSectionSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><cornerSize value="0.26"/></Profile>
+    <Profile name="adsPartsSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="810px 25px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsPartsSectionDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="810px 1px"/></Profile>
+
+    <!-- Row width 812px (with docked scrollbar at 832px): icon, name 52-322, controls 406-806. -->
+    <Profile name="adsPartsList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 10px"/><listItemSpacing value="4px"/></Profile>
+    <Profile name="adsPartsSliderBox" extends="fs25_sliderDockedBox"><anchors value="0 0 0 0"/><pivot value="0 0"/></Profile>
+    <Profile name="adsPartsListSlider" extends="fs25_helpLineSlider"/>
+    <Profile name="adsPartsListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX"><height value="40px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+    <Profile name="adsPartsRowSurface" extends="baseReference" with="anchorStretchingYStretchingX"><position value="0px 0px"/><size value="100% 100%"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.15"/></Profile>
+    <Profile name="adsPartsRowIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 6px"/><size value="28px 28px"/><imageSize value="64 64"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+    <Profile name="adsPartsRowName" extends="adsWsCell"><position value="52px 0px"/><size value="270px 40px"/><textSize value="13px"/></Profile>
+    <Profile name="adsPartsRowPrice" extends="adsWsCell"><position value="592px 0px"/><size value="104px 40px"/><textSize value="13px"/><textBold value="true"/><textAlignment value="right"/></Profile>
+    <!-- Same look as the empty cart of the workshop window (adsWsOrderEmpty*). -->
+    <Profile name="adsPartsEmptyOrderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="401px 50px"/><size value="48px 48px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.086 0.086 0.094 1"/></Profile>
+    <Profile name="adsPartsEmptyOrderText" extends="ads_textHeaderGrey"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 10px"/><size value="810px 40px"/><textSize value="16px"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textColor value="0.086 0.086 0.094 1"/></Profile>
+    <Profile name="adsPartsDeliveryLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 31px"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsPartsDeliveryHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 8px"/><size value="810px 18px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsPartsDeliveryOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="480px 30px"/><size value="350px 30px"/><defaultProfileText value="adsPartsDeliveryOptionText"/></Profile>
+    <Profile name="adsPartsDeliveryOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsPartsOrderCount" extends="adsWsCell"><position value="406px 0px"/><size value="60px 40px"/><textSize value="13px"/><textBold value="true"/><textAlignment value="right"/><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
+    <Profile name="adsPartsOrderUnitPrice" extends="adsWsCell"><position value="472px 0px"/><size value="114px 40px"/><textSize value="12px"/><textAlignment value="right"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
+
+
+    <!-- Quality and quantity switches share one slot left of the price. -->
+    <Profile name="adsPartsRowOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="416px 5px"/><size value="170px 30px"/><defaultProfileText value="adsPartsRowOptionText"/></Profile>
+    <Profile name="adsPartsRowOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="30px 0px"/><size value="110px 30px"/><textSize value="15px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsPartsAddButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="712px 4px"/><size value="84px 32px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsPartsAddButtonSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.60 0.73 0.12 1"/><colorHighlighted value="0.60 0.73 0.12 1"/><colorPressed value="0.36 0.45 0.08 1"/><colorDisabled value="0.028 0.028 0.026 1"/><cornerSize value="0.16"/></Profile>
+
+    <Profile name="adsPartsRemoveButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="762px 2px"/><size value="44px 36px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/></Profile>
+    <Profile name="adsPartsRemoveButtonSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.18 0.045 0.035 1"/><colorFocused value="0.58 0.07 0.05 1"/><colorHighlighted value="0.58 0.07 0.05 1"/><colorPressed value="0.42 0.035 0.025 1"/><cornerSize value="0.18"/></Profile>
+    <Profile name="adsPartsRemoveButtonIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="13px 9px"/><size value="18px 18px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.78 0.78 0.78 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/></Profile>
+
+    <Profile name="adsPartsSummarySurface" extends="adsWsMainPanelSurface"><position value="15px 22px"/><size value="850px 70px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
+    <Profile name="adsPartsSummaryRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="850px 31px"/><imageColor value="0 0 0 0"/></Profile>
+    <Profile name="adsPartsSummaryIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="16px 4px"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+    <Profile name="adsPartsSummaryLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="50px 0px"/><size value="400px 31px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsPartsSummaryValue" extends="adsPartsSummaryLabel"><position value="440px 0px"/><size value="390px 31px"/><textSize value="14px"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="right"/></Profile>
+    <Profile name="adsPartsSummaryTotal" extends="adsPartsSummaryValue"><textSize value="17px"/></Profile>
+</GUIProfiles>

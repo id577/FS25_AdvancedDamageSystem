@@ -6,16 +6,32 @@
   </Asset>
 
   <Files>
-    <File fileId="1" filename="texture.dds"/>
-    <File fileId="2" filename="texture_normal.dds"/>
+    <File fileId="1" filename="../../images/textures/greaseGun/texture.dds"/>
+    <File fileId="2" filename="../../images/textures/greaseGun/texture_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/greaseGun/texture_specular.dds"/>
+    <File fileId="4" filename="../../images/textures/greaseCartridge/greaseCartridge_label_lizard.dds"/>
+    <File fileId="5" filename="../../images/textures/greaseCartridge/greaseCartridge_label_original.dds"/>
+    <File fileId="6" filename="../../images/textures/greaseCartridge/greaseCartridge_label_premium.dds"/>
   </Files>
 
 
   <Materials>
-    <Material name="Material.001" materialId="18" specularColor="0.8 1 0.8">
+    <Material name="adsGreaseGun_mat" materialId="18">
       <Texture fileId="1"/>
       <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
     </Material>
+    <Material name="reloadSleeveMetal" materialId="19" diffuseColor="0.12 0.13 0.14 1" specularColor="0.5 1 0"/>
+    <Material name="reloadCartridgeLizard" materialId="20" specularColor="0.35 1 0">
+      <Texture fileId="4"/>
+    </Material>
+    <Material name="reloadCartridgeOriginal" materialId="21" specularColor="0.35 1 0">
+      <Texture fileId="5"/>
+    </Material>
+    <Material name="reloadCartridgePremium" materialId="22" specularColor="0.35 1 0">
+      <Texture fileId="6"/>
+    </Material>
+    <Material name="reloadCartridgeGrease" materialId="23" diffuseColor="0.25 0.16 0.045 1" specularColor="0.25 1 0"/>
   </Materials>
 
 
@@ -25,10 +41,63 @@
   <Scene>
     <TransformGroup name="greaseGun" lockedgroup="true" nodeId="8">
       <TransformGroup name="graphics" nodeId="9">
-        <Shape name="body" translation="0.0880418 3.23752e-05 -5.95374e-06" rotation="-37.0022 -72.4608 35.7002" scale="1.5 1.5 1.5" shapeId="1" nodeId="10" castsShadows="true" receiveShadows="true" distanceBlending="false" materialIds="18"/>
+        <!-- Pump around the handNode grip; the inverse offset keeps the rest pose unchanged. -->
+        <TransformGroup name="pumpPivot" translation="-0.0117173 0.32997 -7.39185e-05" nodeId="14">
+          <TransformGroup name="pumpVisuals" translation="0.0117173 -0.32997 7.39185e-05" nodeId="15">
+            <Shape name="body" translation="0.0880418 3.23752e-05 -5.95374e-06" rotation="-37.0022 -72.4608 35.7002" scale="1.5 1.5 1.5" shapeId="1" nodeId="10" castsShadows="true" receiveShadows="true" distanceBlending="false" materialIds="18">
+              <Shape name="hoseHead" shapeId="2" nodeId="100" castsShadows="true" receiveShadows="true" materialIds="18"/>
+              <TransformGroup name="linkPivot" translation="0.019 0.288 0" nodeId="101">
+                <Shape name="link" shapeId="5" nodeId="102" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <TransformGroup name="leverPivot" translation="0.009 0.016 0" nodeId="103">
+                  <Shape name="lever" shapeId="6" nodeId="104" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                </TransformGroup>
+              </TransformGroup>
+              <TransformGroup name="plungerNode" translation="0.0335 0.268 0" nodeId="105">
+                <Shape name="plunger" shapeId="7" nodeId="106" castsShadows="true" receiveShadows="true" materialIds="18"/>
+              </TransformGroup>
+              <TransformGroup name="followerNode" translation="0 0.019 0" nodeId="107">
+                <Shape name="follower" shapeId="8" nodeId="108" castsShadows="true" receiveShadows="true" materialIds="18"/>
+              </TransformGroup>
+              <!-- Hose chain: segments are posed along a curve by ADS_HandTools (swing, reach onto the nipple). -->
+              <TransformGroup name="hose" nodeId="109">
+                <Shape name="hoseSegment01" translation="-0.058 0.269 0" shapeId="3" nodeId="110" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment02" translation="-0.0706487 0.266863 0" shapeId="3" nodeId="111" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment03" translation="-0.0808598 0.259234 0" shapeId="3" nodeId="112" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment04" translation="-0.0865952 0.247754 0" shapeId="3" nodeId="113" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment05" translation="-0.0892216 0.235137 0" shapeId="3" nodeId="114" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment06" translation="-0.0902296 0.222278 0" shapeId="3" nodeId="115" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment07" translation="-0.0903845 0.209377 0" shapeId="3" nodeId="116" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment08" translation="-0.090088 0.196477 0" shapeId="3" nodeId="117" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment09" translation="-0.0895773 0.183584 0" shapeId="3" nodeId="118" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment10" translation="-0.0890095 0.170693 0" shapeId="3" nodeId="119" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment11" translation="-0.0884989 0.1578 0" shapeId="3" nodeId="120" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="hoseSegment12" translation="-0.0881366 0.144902 0" shapeId="3" nodeId="121" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <TransformGroup name="hoseCoupler" translation="-0.088 0.132 0" rotation="90 0 0" nodeId="122">
+                  <Shape name="coupler" shapeId="4" nodeId="123" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                  <TransformGroup name="nozzleNode" translation="0 0 0.076" nodeId="124"/>
+                </TransformGroup>
+              </TransformGroup>
+              <!-- Open barrel and replacement cartridge, posed only during the local reload. -->
+              <TransformGroup name="reloadCylinder" translation="0 0.247 0" nodeId="130">
+                <Shape name="cylinder" shapeId="9" nodeId="131" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="innerSleeve" shapeId="10" nodeId="132" castsShadows="true" receiveShadows="true" materialIds="19"/>
+                <TransformGroup name="reloadCartridge" visibility="false" nodeId="133">
+                  <Shape name="cartridgeLizard" shapeId="12" visibility="false" nodeId="134" castsShadows="true" receiveShadows="true" materialIds="20"/>
+                  <Shape name="cartridgeOriginal" shapeId="12" nodeId="135" castsShadows="true" receiveShadows="true" materialIds="21"/>
+                  <Shape name="cartridgePremium" shapeId="12" visibility="false" nodeId="136" castsShadows="true" receiveShadows="true" materialIds="22"/>
+                  <Shape name="cartridgeEnds" shapeId="13" nodeId="137" castsShadows="true" receiveShadows="true" materialIds="23"/>
+                </TransformGroup>
+              </TransformGroup>
+              <Shape name="headUnderside" shapeId="11" nodeId="138" castsShadows="true" receiveShadows="true" materialIds="19"/>
+            </Shape>
+          </TransformGroup>
+        </TransformGroup>
       </TransformGroup>
       <TransformGroup name="handNode" translation="-0.0117173 0.32997 -7.39185e-05" rotation="-49.3208 13.2875 91.924" nodeId="11">
-        <TransformGroup name="raycastNode" translation="0.0728855 0.0142458 -0.0299484" rotation="49.8188 -8.69255 -9.74645" scale="1.01395 1.0149 1.0149" nodeId="12"/>
+        <TransformGroup name="raycastNode" translation="0.0728855 0.0142458 -0.0299484" rotation="49.8188 -8.69255 -9.74645" scale="1.01395 1.0149 1.0149" nodeId="12">
+          <!-- Where the hose coupler is pushed during a pump stroke (a nipple in front of the gun). -->
+          <TransformGroup name="hoseTarget" translation="0 0 -0.2" nodeId="200"/>
+        </TransformGroup>
       </TransformGroup>
       <TransformGroup name="firstPersonNode" translation="-0.226857 0.431383 0.742539" rotation="-180 5.17004 -180" nodeId="13"/>
     </TransformGroup>

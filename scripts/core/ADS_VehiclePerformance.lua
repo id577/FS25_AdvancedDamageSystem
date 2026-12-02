@@ -1,0 +1,14350 @@
+ADS_VehiclePerformance = ADS_VehiclePerformance or {}
+
+local M = ADS_VehiclePerformance
+local modDirectory = g_currentModDirectory or ""
+
+-- Harvest failures act on the combine and its native cutters; work-speed
+-- penalties leave transport speed intact. Yield losses are capped per profile
+-- and limited to finite hoppers for root/vegetable/sugarcane/vine/cotton units.
+-- Cotton losses apply only at crop intake. Separate forming/unloading faults
+-- preserve native chamber cotton and ready modules; mechanism poses and queued
+-- formation extend the existing save/network performance envelope.
+-- Vineyard faults guard plant harvesting before fruit removal; tipper faults hold
+-- native hopper motion while preserving gravity flow and pose restoration.
+-- New IDs are appended only.
+-- Speed-lifting effects also extend the selectable cruise-control ceiling;
+-- its full bonus is available at rest while the motor keeps its speed fade.
+-- Native saved presets are restored after effects load, avoiding factory-cap
+-- clamping by Drivable:onLoad before the tuning is available.
+-- Transmission tuning also covers grouped starting gears. Physical clutch
+-- feedback is converted back to factory ratios before the next physics call,
+-- so a slipping clutch cannot accumulate the tuning multiplier.
+-- PTO failures share the live mechanical-drive checks in ADS_VehicleState;
+-- tools powered without a shaft are not disabled by the tractor's PTO faults.
+-- ENGINE_WARMUP is a general dynamic condition driven by engine and air
+-- temperature; its effect list currently supplies automatic white exhaust.
+-- With no smoke contribution, motorized vehicles resolve the configured base
+-- preset. The renderer keeps the shared diesel gate; no base state is saved.
+-- Cylinder/piston, cylinder-head, turbo and injector failures carry explicit
+-- smoke presets above their own wear smoke; the renderer blends all sources.
+-- Passive boom leakage suppresses actuator-activity signals while native
+-- setters keep the actual pose and its existing network flags consistent.
+-- SERVICE_AIR_KIT marks a workshop-fitted compressed-air outlet for the shop blow gun.
+-- ANTI_THEFT_SYSTEM is a persistent installation mark for The Contractor;
+-- ADS adds no theft behavior and retains the mark when that mod is disabled.
+-- Light effects require the native Lights state and mask API; motorized
+-- objects without them must remain safe during save loading and MP joins.
+-- Physical torque refreshes require a native motorized node; scripted map
+-- equipment can retain a motor object without owning a physics motor.
+
+local CONDITION_NAME_ALIASES = {
+    TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
+}
+
+local function normalizeConditionName(conditionName)
+    conditionName = string.upper(tostring(conditionName or ""))
+    return CONDITION_NAME_ALIASES[conditionName] or conditionName
+end
+
+local function log_dbg(...)
+    if ADS_Config and ADS_Config.DEBUG then
+        local args = {...}
+        for i = 1, #args do
+            args[i] = tostring(args[i])
+        end
+        print("[ADS_VEHICLE_PERFORMANCE] " .. table.concat(args, " "))
+    end
+end
+
+-- ==========================================================
+--                        CONSTANTS
+-- ==========================================================
+
+M.DEFAULTS = {
+    BREAKDOWN_PROGRESS = 0.0,
+    IS_VISIBLE = false,
+    IS_SELECTED_FOR_REPAIR = false
+}
+
+M.CONDITION_KINDS = {
+    STATE = "STATE",
+    COMPONENT = "COMPONENT"
+}
+
+-- Component failures stay owned by their component for repair and diagnostics,
+-- but only STRESS failures may be rolled by wear or stress. CONDITION failures
+-- are added exclusively by their event or runtime state.
+M.FAILURE_TRIGGERS = {
+    STRESS = "STRESS",
+    CONDITION = "CONDITION"
+}
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+local function canRaiseDirtyFlag(vehicle, spec)
+    return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_breakdowns ~= nil
+end
+
+local function serializeForDirtyCheck(breakdowns)
+    local parts = {}
+    local syncStep = math.max(
+        tonumber(ADS_Config.BREAKDOWNS.BREAKDOWN_PROGRESS_SYNC_STEP) or 0.0025,
+        0.000001
+    )
+
+    for id, breakdown in pairs(breakdowns or {}) do
+        local breakdownProgress = math.clamp(
+            tonumber(breakdown.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+            0.0,
+            1.0
+        )
+        breakdownProgress = math.floor(breakdownProgress / syncStep + 0.5) * syncStep
+        local visible = breakdown.isVisible and 1 or 0
+        local selected = breakdown.isSelectedForRepair and 1 or 0
+        table.insert(parts, string.format(
+            "%s,%.4f,%d,%d,%s",
+            id,
+            breakdownProgress,
+            visible,
+            selected,
+            tostring(breakdown.componentId or "")
+        ))
+    end
+
+    table.sort(parts)
+    return table.concat(parts, ";")
+end
+
+local function serializeDebugEffects(debugEffects)
+    local records = {}
+    for effectId, parameters in pairs(debugEffects or {}) do
+        local fields = { "v5e", ADS_Utils.encodeDelimitedString(effectId) }
+        local parameterNames = {}
+        for parameterName, _ in pairs(parameters or {}) do
+            table.insert(parameterNames, parameterName)
+        end
+        table.sort(parameterNames)
+        table.insert(fields, tostring(#parameterNames))
+        for _, parameterName in ipairs(parameterNames) do
+            table.insert(fields, ADS_Utils.encodeDelimitedString(parameterName))
+            table.insert(fields, string.format("%.17g", tonumber(parameters[parameterName]) or 0))
+        end
+        table.insert(records, table.concat(fields, ","))
+    end
+    table.sort(records)
+    return table.concat(records, ";")
+end
+
+local function deserializeDebugEffects(serialized)
+    local debugEffects = {}
+    for record in string.gmatch(serialized or "", "([^;]+)") do
+        local fields = {}
+        for field in string.gmatch(record, "([^,]+)") do
+            table.insert(fields, field)
+        end
+        if fields[1] == "v5e" then
+            local effectId = ADS_Utils.decodeDelimitedString(fields[2])
+            local parameterCount = tonumber(fields[3])
+            if effectId ~= "" and parameterCount ~= nil and #fields == 3 + parameterCount * 2 then
+                local parameters = {}
+                local valid = true
+                for index = 1, parameterCount do
+                    local parameterName = ADS_Utils.decodeDelimitedString(fields[2 + index * 2])
+                    local value = tonumber(fields[3 + index * 2])
+                    if parameterName == "" or value == nil then
+                        valid = false
+                        break
+                    end
+                    parameters[parameterName] = value
+                end
+                if valid then
+                    debugEffects[effectId] = parameters
+                end
+            end
+        end
+    end
+    -- Older saves used separate visual prototypes. Keep their selected profile
+    -- and parameters as one regular debug contribution to the production effect.
+    local smoke = debugEffects.EXHAUST_SMOKE_EFFECT
+    for _, retiredName in ipairs({"EXHAUST_PUFF_TEST_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT", "DARK_EXHAUST_EFFECT"}) do
+        if smoke == nil and debugEffects[retiredName] ~= nil then
+            smoke = debugEffects[retiredName]
+            smoke.profile = smoke.profile or 1
+        end
+        debugEffects[retiredName] = nil
+    end
+    debugEffects.EXHAUST_SMOKE_EFFECT = smoke
+    return debugEffects
+end
+
+local function getHitchImplementIdentity(object)
+    return tostring((object.getUniqueId ~= nil and object:getUniqueId()) or object.uniqueId or object.configFileName or "-")
+end
+
+local function getHitchNetworkId(object)
+    return tonumber(NetworkUtil ~= nil and NetworkUtil.getObjectId ~= nil and NetworkUtil.getObjectId(object)
+        or object.id) or 0
+end
+
+local function serializeHitchHoldStates(states, forSave)
+    local records = {}
+    for index, state in pairs(states or {}) do
+        -- v6 keeps the same envelope/fields, distinguishing raised passive
+        -- strokes and completed lowered holds from legacy lower-command leakage.
+        table.insert(records, string.format("v6h,%d,%s,%d,%.6f,%.6f,%d,%d", index,
+            ADS_Utils.encodeDelimitedString(state.implementId), forSave and 0 or state.networkId,
+            state.alpha, state.speedRatio, state.forced and 1 or 0, state.moveDown and 1 or 0))
+    end
+    table.sort(records)
+    return table.concat(records, ";")
+end
+
+local function deserializeHitchHoldStates(serialized)
+    local states = {}
+    for record in string.gmatch(serialized or "", "([^;]+)") do
+        local version, index, id, networkId, alpha, speed, forced, moveDown = string.match(record,
+            "^v([56])h,(%d+),([^,]+),(%d+),([^,]+),([^,]+),([01]),([01])$")
+        index, networkId, alpha, speed = tonumber(index), tonumber(networkId), tonumber(alpha), tonumber(speed)
+        if index ~= nil and index > 0 and index <= 65535 and networkId ~= nil and networkId <= 4294967295
+            and alpha ~= nil and alpha >= 0 and alpha <= 1
+            and speed ~= nil and speed >= 0 and speed <= 1 then
+            states[index] = {implementId = ADS_Utils.decodeDelimitedString(id), networkId = networkId,
+                alpha = alpha, speedRatio = speed, forced = forced == "1", moveDown = moveDown == "1",
+                legacyMoveDown = version == "5" and forced == "1" and moveDown == "1"}
+        end
+    end
+    return states
+end
+
+-- Cotton mechanism poses share the existing extensible performance string.
+-- Native Baler owns crop volumes and physical modules; these records restore only
+-- commands, queued formation, poses and unfinished/overflow bookkeeping omitted
+-- by the native Baler save, without copying crop volumes or physical bale objects.
+local function serializeCottonModuleState(state)
+    if state == nil then return "" end
+    local parts = {string.format("v7c,%d,%d,%d,%d,%d,%d,%.6f,%.6f", state.unloadingState,
+        state.platformReady and 1 or 0, state.platformDrop and 1 or 0,
+        state.bufferStarted and 1 or 0, state.finishPending and 1 or 0, state.moduleReady and 1 or 0,
+        state.lastBaleFillLevel, state.overflow)}
+    local names = {}
+    for name in pairs(state.animations or {}) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local animation = state.animations[name]
+        parts[#parts + 1] = string.format("v7a,%s,%.6f,%.6f,%d", ADS_Utils.encodeDelimitedString(name),
+            animation.time, animation.speed, animation.playing and 1 or 0)
+    end
+    return table.concat(parts, ";")
+end
+
+local function deserializeCottonModuleState(serialized)
+    local state, animations = nil, {}
+    for record in string.gmatch(serialized or "", "([^;]+)") do
+        local status, ready, dropping, buffer, pending, moduleReady, lastFill, overflow = record:match(
+            "^v7c,(%d+),([01]),([01]),([01]),([01]),([01]),([^,]+),([^,]+)$")
+        status, lastFill, overflow = tonumber(status), tonumber(lastFill), tonumber(overflow)
+        if status ~= nil and Baler ~= nil
+            and (status == Baler.UNLOADING_CLOSED or status == Baler.UNLOADING_OPENING
+                or status == Baler.UNLOADING_OPEN or status == Baler.UNLOADING_CLOSING)
+            and lastFill ~= nil and lastFill >= -1 and lastFill < math.huge
+            and overflow ~= nil and overflow >= 0 and overflow < math.huge then
+            state = {unloadingState = status, platformReady = ready == "1", platformDrop = dropping == "1",
+                bufferStarted = buffer == "1", finishPending = pending == "1", moduleReady = moduleReady == "1",
+                lastBaleFillLevel = lastFill, overflow = overflow}
+        end
+        local name, time, speed, playing = record:match("^v7a,([^,]+),([^,]+),([^,]+),([01])$")
+        time, speed = tonumber(time), tonumber(speed)
+        if name ~= nil and time ~= nil and time >= 0 and time <= 1
+            and speed ~= nil and speed >= -100 and speed <= 100 then
+            name = ADS_Utils.decodeDelimitedString(name)
+            if name ~= "" then animations[name] = {time = time, speed = speed, playing = playing == "1"} end
+        end
+    end
+    if state ~= nil then state.animations = animations end
+    return state
+end
+
+local function serializePerformanceState(spec, forSave)
+    local parts = {}
+    for _, part in ipairs({ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}),
+        serializeDebugEffects(spec.debugEffects), serializeHitchHoldStates(spec.hitchHoldDriftStates, forSave),
+        serializeCottonModuleState(spec.cottonModuleState)}) do
+        if part ~= "" then table.insert(parts, part) end
+    end
+    return table.concat(parts, ";")
+end
+
+local function hasEnteredPlayerInVehicleChain(rootVehicle)
+    if rootVehicle == nil then
+        return false
+    end
+
+    if rootVehicle.getIsEntered ~= nil and rootVehicle:getIsEntered() then
+        return true
+    end
+
+    if rootVehicle.getChildVehicles ~= nil then
+        for _, vehicle in ipairs(rootVehicle:getChildVehicles()) do
+            if vehicle ~= nil and vehicle.getIsEntered ~= nil and vehicle:getIsEntered() then
+                return true
+            end
+        end
+    end
+
+    return false
+end
+
+-- ==========================================================
+--                    SCHEMA REGISTRATION
+-- ==========================================================
+
+function M.registerSavegameSchema(schemaSavegame, baseKey)
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#breakdowns", "Breakdowns, debug effects and authoritative hitch hold poses")
+end
+
+-- ==========================================================
+--                    STATE INITIALIZATION
+-- ==========================================================
+
+function M.initializeState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if ADS_ExhaustPuffs ~= nil then ADS_ExhaustPuffs.release(vehicle) end
+    spec.debugData = {}
+    spec.activeBreakdowns = {}
+    spec.debugEffects = {}
+    spec.hitchHoldDriftStates = {}
+    spec.hitchHoldRestorePending = {}
+    -- Derived server-only samples; poses remain the saved/networked state.
+    spec.hydraulicHoldDriftCache = nil
+    if vehicle.spec_cylindered ~= nil then vehicle.spec_cylindered.adsWorkEquipmentInput = nil end
+    spec.effectRuntime = {}
+    spec.effectRevision = 0
+    spec.resolvedEffectCache = {}
+    spec.effectUpdateBatchDepth = 0
+    spec.effectUpdateBatchResolvedChanged = false
+    spec.effectUpdateBatchLifecycleChanged = false
+    spec.activeIndicators = {}
+    spec.activeFunctions = {}
+    spec.originalFunctions = {}
+    spec.pendingSideNotifications = {}
+    spec.wheelSeizureTargetIndex = nil
+    spec.wheelSeizureTargetWheel = nil
+    spec.wheelSeizureTargetCrawlerOnly = nil
+    spec.lastAppliedMotorPerformanceScale = nil
+    spec.starterAttemptInProgress = false
+    spec.starterAttemptNextAllowedTimeMs = 0
+end
+
+function M.invalidateResolvedEffects(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 0
+    end
+
+    spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0) + 1
+    spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
+        and spec.resolvedEffectCache
+        or {}
+    return spec.effectRevision
+end
+
+local function commitResolvedEffectChanges(vehicle, resolvedChanged, lifecycleChanged)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or (resolvedChanged ~= true and lifecycleChanged ~= true) then
+        return
+    end
+
+    if (tonumber(spec.effectUpdateBatchDepth) or 0) > 0 then
+        spec.effectUpdateBatchResolvedChanged = spec.effectUpdateBatchResolvedChanged == true or resolvedChanged == true
+        spec.effectUpdateBatchLifecycleChanged = spec.effectUpdateBatchLifecycleChanged == true or lifecycleChanged == true
+        return
+    end
+
+    if resolvedChanged then
+        M.invalidateResolvedEffects(vehicle)
+        M.refreshMotorPerformance(vehicle, false)
+    end
+    if lifecycleChanged and vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
+end
+
+function M.beginEffectUpdateBatch(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    spec.effectUpdateBatchDepth = math.max(math.floor(tonumber(spec.effectUpdateBatchDepth) or 0), 0) + 1
+    return true
+end
+
+function M.endEffectUpdateBatch(vehicle, resolvedChanged, lifecycleChanged)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or (tonumber(spec.effectUpdateBatchDepth) or 0) <= 0 then
+        return false
+    end
+
+    spec.effectUpdateBatchDepth = spec.effectUpdateBatchDepth - 1
+    if spec.effectUpdateBatchDepth > 0 then
+        return false
+    end
+
+    resolvedChanged = spec.effectUpdateBatchResolvedChanged == true or resolvedChanged == true
+    lifecycleChanged = spec.effectUpdateBatchLifecycleChanged == true or lifecycleChanged == true
+    spec.effectUpdateBatchResolvedChanged = false
+    spec.effectUpdateBatchLifecycleChanged = false
+    commitResolvedEffectChanges(vehicle, resolvedChanged, lifecycleChanged)
+    return resolvedChanged or lifecycleChanged
+end
+
+function M.normalizeState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.activeBreakdowns = type(spec.activeBreakdowns) == "table" and spec.activeBreakdowns or {}
+    spec.debugEffects = type(spec.debugEffects) == "table" and spec.debugEffects or {}
+    spec.hitchHoldDriftStates = type(spec.hitchHoldDriftStates) == "table" and spec.hitchHoldDriftStates or {}
+    spec.hitchHoldRestorePending = type(spec.hitchHoldRestorePending) == "table" and spec.hitchHoldRestorePending or {}
+    spec.cottonModuleState = type(spec.cottonModuleState) == "table" and spec.cottonModuleState or nil
+    spec.cottonModuleRestorePending = spec.cottonModuleRestorePending == true
+    spec.effectRuntime = type(spec.effectRuntime) == "table" and spec.effectRuntime or {}
+    spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
+    spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
+        and spec.resolvedEffectCache
+        or {}
+    spec.effectUpdateBatchDepth = math.max(math.floor(tonumber(spec.effectUpdateBatchDepth) or 0), 0)
+    spec.effectUpdateBatchResolvedChanged = spec.effectUpdateBatchResolvedChanged == true
+    spec.effectUpdateBatchLifecycleChanged = spec.effectUpdateBatchLifecycleChanged == true
+    spec.activeIndicators = type(spec.activeIndicators) == "table" and spec.activeIndicators or {}
+    spec.activeFunctions = type(spec.activeFunctions) == "table" and spec.activeFunctions or {}
+    spec.originalFunctions = type(spec.originalFunctions) == "table" and spec.originalFunctions or {}
+    spec.pendingSideNotifications = type(spec.pendingSideNotifications) == "table"
+        and spec.pendingSideNotifications
+        or {}
+    spec.lastAppliedMotorPerformanceScale = tonumber(spec.lastAppliedMotorPerformanceScale)
+    spec.starterAttemptInProgress = spec.starterAttemptInProgress == true
+    spec.starterAttemptNextAllowedTimeMs = math.max(
+        tonumber(spec.starterAttemptNextAllowedTimeMs) or 0,
+        0
+    )
+
+    local normalizedBreakdowns = {}
+    for id, breakdown in pairs(spec.activeBreakdowns) do
+        local canonicalId = normalizeConditionName(id)
+        if type(breakdown) ~= "table" then
+            breakdown = nil
+        else
+            breakdown.breakdownProgress = math.clamp(
+                tonumber(breakdown.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+                0.0,
+                1.0
+            )
+            breakdown.isVisible = breakdown.isVisible == true
+            breakdown.isSelectedForRepair = breakdown.isSelectedForRepair == true
+            local definition = M.ConditionRegistry[canonicalId]
+            if definition ~= nil and definition.componentId ~= nil
+                and (breakdown.componentId == nil or breakdown.componentId == "") then
+                breakdown.componentId = definition.componentId
+            end
+        end
+        if breakdown ~= nil
+            and (normalizedBreakdowns[canonicalId] == nil or id == canonicalId) then
+            normalizedBreakdowns[canonicalId] = breakdown
+        end
+    end
+    spec.activeBreakdowns = normalizedBreakdowns
+
+    local normalizedDebugEffects = {}
+    for effectId, parameters in pairs(spec.debugEffects) do
+        local canonicalEffectId, effectDefinition = M.getEffectDefinition(effectId)
+        if effectDefinition ~= nil and type(parameters) == "table" then
+            for parameterName, value in pairs(parameters) do
+                if type(parameterName) ~= "string" or tonumber(value) == nil then
+                    parameters[parameterName] = nil
+                else
+                    parameters[parameterName] = tonumber(value)
+                end
+            end
+            -- Prefer an explicitly canonical entry if both the current and a
+            -- legacy alias were present in an old serialized debug state.
+            if normalizedDebugEffects[canonicalEffectId] == nil or effectId == canonicalEffectId then
+                normalizedDebugEffects[canonicalEffectId] = parameters
+            end
+        end
+    end
+    spec.debugEffects = normalizedDebugEffects
+
+end
+
+-- ----------------------------------------------------------
+--                     STATE MUTATION
+-- ----------------------------------------------------------
+
+function M.setBreakdownVisible(vehicle, breakdownId, isVisible)
+    local breakdown = M.getActiveBreakdowns(vehicle)[normalizeConditionName(breakdownId)]
+    if breakdown == nil or breakdown.isVisible == (isVisible == true) then
+        return false
+    end
+
+    breakdown.isVisible = isVisible == true
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.clearNotifications(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec ~= nil then
+        spec.pendingSideNotifications = {}
+    end
+end
+
+function M.setBreakdownSelectedForRepair(vehicle, breakdownId, isSelected)
+    local breakdown = M.getActiveBreakdowns(vehicle)[normalizeConditionName(breakdownId)]
+    if breakdown == nil or breakdown.isSelectedForRepair == (isSelected == true) then
+        return false
+    end
+
+    breakdown.isSelectedForRepair = isSelected == true
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.getActiveBreakdowns(vehicle)
+    return vehicle.spec_AdvancedDamageSystem.activeBreakdowns
+end
+
+-- ==========================================================
+--                      SAVE AND LOAD
+-- ==========================================================
+
+function M.saveState(vehicle, xmlFile, key)
+    M.captureCottonModuleState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    xmlFile:setValue(key .. "#breakdowns", serializePerformanceState(spec, true))
+end
+
+function M.loadState(vehicle, xmlFile, key)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local serialized = xmlFile:getValue(key .. "#breakdowns", "")
+    spec.activeBreakdowns = serialized ~= nil and serialized ~= ""
+        and ADS_Utils.deserializeBreakdowns(serialized)
+        or {}
+    spec.debugEffects = deserializeDebugEffects(serialized)
+    spec.hitchHoldDriftStates = deserializeHitchHoldStates(serialized)
+    spec.cottonModuleState = deserializeCottonModuleState(serialized)
+    spec.cottonModuleRestorePending = spec.cottonModuleState ~= nil
+    spec.hydraulicHoldDriftCache = nil
+    if vehicle.spec_cylindered ~= nil then vehicle.spec_cylindered.adsWorkEquipmentInput = nil end
+    spec.hitchHoldRestorePending = {}
+    for index, state in pairs(spec.hitchHoldDriftStates) do
+        -- Earlier saves used the native lower command for passive leakage.
+        -- Keep their pose, but restore the new raised command state on attach.
+        if state.legacyMoveDown then state.moveDown = false end
+        spec.hitchHoldRestorePending[index] = true
+    end
+    M.normalizeState(vehicle)
+    M.invalidateResolvedEffects(vehicle)
+end
+
+-- ==========================================================
+--                   NETWORK SYNCHRONIZATION
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                       INITIAL STREAM
+-- ----------------------------------------------------------
+
+function M.writeStream(vehicle, streamId)
+    M.captureCottonModuleState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    streamWriteString(streamId, serializePerformanceState(spec))
+end
+
+function M.readStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local previousBreakdowns = spec.activeBreakdowns or {}
+    local serialized = streamReadString(streamId)
+    local previousDebugEffects = spec.debugEffects or {}
+    spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(serialized)
+    spec.debugEffects = deserializeDebugEffects(serialized)
+    spec.hitchHoldDriftStates = deserializeHitchHoldStates(serialized)
+    spec.cottonModuleState = deserializeCottonModuleState(serialized)
+    spec.cottonModuleRestorePending = spec.cottonModuleState ~= nil
+    spec.hitchHoldRestorePending = {}
+    for index in pairs(spec.hitchHoldDriftStates) do spec.hitchHoldRestorePending[index] = true end
+    M.normalizeState(vehicle)
+
+    local resolvedChanged, lifecycleChanged = M.getEffectChangeFlags(
+        vehicle,
+        previousBreakdowns,
+        spec.activeBreakdowns
+    )
+    local changedDebugEffectIds = {}
+    for effectId, _ in pairs(previousDebugEffects) do
+        if serializeDebugEffects({ [effectId] = previousDebugEffects[effectId] })
+            ~= serializeDebugEffects({ [effectId] = spec.debugEffects[effectId] }) then
+            changedDebugEffectIds[effectId] = true
+        end
+    end
+    for effectId, _ in pairs(spec.debugEffects) do
+        if serializeDebugEffects({ [effectId] = previousDebugEffects[effectId] })
+            ~= serializeDebugEffects({ [effectId] = spec.debugEffects[effectId] }) then
+            changedDebugEffectIds[effectId] = true
+        end
+    end
+    for effectId, _ in pairs(changedDebugEffectIds) do
+        M.resetEffectRuntime(vehicle, effectId)
+        resolvedChanged = true
+        lifecycleChanged = true
+    end
+    if resolvedChanged then
+        M.invalidateResolvedEffects(vehicle)
+    end
+    return resolvedChanged, lifecycleChanged
+end
+
+-- ----------------------------------------------------------
+--                       UPDATE STREAM
+-- ----------------------------------------------------------
+
+function M.writeUpdateStream(vehicle, streamId, dirtyMask)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_breakdowns) ~= 0) then
+        M.writeStream(vehicle, streamId)
+    end
+end
+
+function M.readUpdateStream(vehicle, streamId)
+    if streamReadBool(streamId) then
+        local resolvedChanged, lifecycleChanged = M.readStream(vehicle, streamId)
+        if lifecycleChanged then
+            vehicle:reconcileEffectLifecycle()
+        elseif resolvedChanged then
+            -- Severity-only updates do not add or remove handlers, but the motor
+            -- properties must still follow the new effect values.
+            M.refreshMotorPerformance(vehicle, false)
+        end
+    end
+end
+
+-- ==========================================================
+--                       DIRTY TRACKING
+-- ==========================================================
+
+function M.initializeSyncState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+        .. "|" .. serializeDebugEffects(spec.debugEffects)
+        .. "|" .. serializeHitchHoldStates(spec.hitchHoldDriftStates)
+        .. "|" .. serializeCottonModuleState(spec.cottonModuleState)
+end
+
+function M.raiseDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if not canRaiseDirtyFlag(vehicle, spec) then
+        return false
+    end
+
+    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
+    M.initializeSyncState(vehicle)
+    return true
+end
+
+function M.markDirty(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if not canRaiseDirtyFlag(vehicle, spec) then
+        return false
+    end
+
+    local serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+        .. "|" .. serializeDebugEffects(spec.debugEffects)
+        .. "|" .. serializeHitchHoldStates(spec.hitchHoldDriftStates)
+        .. "|" .. serializeCottonModuleState(spec.cottonModuleState)
+    if spec._lastSyncBreakdowns_serialized ~= serialized then
+        return M.raiseDirty(vehicle)
+    end
+
+    return false
+end
+
+function M.updateActiveFunctions(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    -- The specialization calls this at its 100 ms cadence. Frame/physics hooks
+    -- only consume these samples and account for movement since sampling.
+    M.restoreCottonModuleState(vehicle)
+    M.captureCottonModuleState(vehicle)
+    M.updateHydraulicHoldDriftStates(vehicle)
+    M.updateWorkEquipmentStickingStates(vehicle)
+    for _, func in pairs(spec.activeFunctions or {}) do
+        func(vehicle, dt)
+    end
+end
+
+
+M.DASHBOARD = {
+    ENGINE = "engine",
+    WARNING = "warning",
+    TRANSMISSION = "transmission",
+    BRAKES = "brakes",
+    BATTERY = "battery",
+    COOLANT = "coolant",
+    OIL = "oil"
+}
+
+M.COLORS = {
+    DEFAULT = {1, 1, 1, 0.03},
+    COOL = { 0.0097, 0.4287, 0.6445, 1 },
+    WARNING  = { 1, 0.4287, 0.0006, 1 },
+    CRITICAL = {0.8069, 0.0097, 0.0097, 1}
+}
+
+local color = ADS_VehiclePerformance.COLORS
+local db = ADS_VehiclePerformance.DASHBOARD
+
+ADS_VehiclePerformance.COLOR_PRIORITY = {
+    [color.CRITICAL] = 3,
+    [color.WARNING]  = 2,
+    [color.COOL]     = 1,
+    [color.DEFAULT]  = 0
+}
+
+-- ==========================================================
+--                  PERFORMANCE REGISTRIES
+-- ==========================================================
+
+local function getTransmissionType(vehicle)
+    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getTransmissionType ~= nil then
+        return ADS_VehicleProfile.getTransmissionType(vehicle)
+    end
+    return AdvancedDamageSystem.TRANSMISSION_TYPES.UNKNOWN
+end
+
+--- Effects of overfilled UTTO on the transmission: hotter gearbox (a share of
+--- its bad-lubrication heat), drag (less power, more fuel). Shared by the
+--- separate-hydraulics and the shared-circuit overfill states.
+function M.getTransmissionOverfillEffects()
+    return {
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.MANUAL_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.AUTOMATIC
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.CVT_BAD_LUBRICATION_EXTRA_HEAT
+                        * ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.HEAT_SHARE
+                },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.TORQUE },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.FUEL_CONSUMPTION },
+            },
+        },
+    }
+end
+
+function M.isSharedHydraulicCircuit(vehicle)
+    return ADS_Consumables ~= nil and ADS_Consumables.hasSeparateHydraulicOil ~= nil
+        and not ADS_Consumables.hasSeparateHydraulicOil(vehicle)
+end
+
+function M.getUttoOverfillProgress(vehicle, startLevel)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local oil = spec ~= nil and spec.consumables ~= nil and spec.consumables.transmissionHydraulicOil or nil
+    if oil == nil or ADS_Consumables == nil or ADS_Consumables.getOverfillProgress == nil then
+        return 0.0
+    end
+    return ADS_Consumables.getOverfillProgress(oil, "transmissionHydraulicOil", startLevel)
+end
+
+
+local function isHydraulicSteppedTransmission(vehicle)
+    local transmissionType = getTransmissionType(vehicle)
+    return transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
+        or transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT
+        or transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.AUTOMATIC
+end
+
+local function isVariableTransmission(vehicle)
+    return getTransmissionType(vehicle) == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
+end
+
+function M.isEntryApplicable(vehicle, entry)
+    if type(entry) ~= "table" then
+        return true
+    end
+    if entry.isApplicable ~= nil then
+        local isApplicable = type(entry.isApplicable) == "function"
+            and entry.isApplicable(vehicle) == true
+            or entry.isApplicable == true
+        if not isApplicable then
+            return false
+        end
+    end
+    if entry.applicability ~= nil and ADS_Components ~= nil and ADS_Components.isApplicable ~= nil then
+        return ADS_Components.isApplicable(vehicle, entry.applicability) == true
+    end
+    return true
+end
+
+local function createEmptyComponentFailure(componentId)
+    return {
+        kind = M.CONDITION_KINDS.COMPONENT,
+        componentId = componentId,
+        description = "ads_log_repair_desc_generic",
+        effects = {},
+        indicators = {},
+        inspection = {}
+    }
+end
+
+-- ==========================================================
+--                     EFFECT REGISTRY
+-- ==========================================================
+
+M.EFFECT_DELIVERY = {
+    VALUE = "VALUE",
+    HANDLER = "HANDLER",
+    VALUE_AND_HANDLER = "VALUE_AND_HANDLER"
+}
+
+M.EFFECT_KINDS = {
+    VALUE = "VALUE",
+    BEHAVIOR = "BEHAVIOR",
+    VALUE_AND_BEHAVIOR = "VALUE_AND_BEHAVIOR"
+}
+
+M.EFFECT_AGGREGATIONS = {
+    SUM = "sum",
+    MULTIPLY = "multiply",
+    MINIMUM = "min",
+    MAXIMUM = "max",
+    BOOLEAN_OR = "boolean_or"
+}
+
+M.EFFECT_VALUE_MODES = {
+    ADDITIVE_SCALE = "ADDITIVE_SCALE",
+    DIRECT_SCALE = "DIRECT_SCALE",
+    BOOLEAN = "BOOLEAN",
+    NUMBER = "NUMBER"
+}
+
+local valueDelivery = M.EFFECT_DELIVERY.VALUE
+local handledValueDelivery = M.EFFECT_DELIVERY.VALUE_AND_HANDLER
+local valueModes = M.EFFECT_VALUE_MODES
+
+local function getEffectKindForDelivery(delivery)
+    if delivery == M.EFFECT_DELIVERY.HANDLER then
+        return M.EFFECT_KINDS.BEHAVIOR
+    elseif delivery == M.EFFECT_DELIVERY.VALUE_AND_HANDLER then
+        return M.EFFECT_KINDS.VALUE_AND_BEHAVIOR
+    end
+    return M.EFFECT_KINDS.VALUE
+end
+
+local function defineEffect(aggregation, delivery, valueMode, minimumValue, maximumValue, runtimeDefaults, kind)
+    return {
+        aggregation = aggregation,
+        delivery = delivery,
+        kind = kind or getEffectKindForDelivery(delivery),
+        valueMode = valueMode,
+        valueBounds = {
+            min = minimumValue,
+            max = maximumValue
+        },
+        runtimeDefaults = runtimeDefaults or {}
+    }
+end
+
+M.EffectRegistry = {
+    -- Mean engine-running time between complete charging dropouts, in minutes.
+    ALTERNATOR_CHARGE_DROPOUT_EFFECT = defineEffect(
+        "min",
+        handledValueDelivery,
+        valueModes.NUMBER,
+        0.1,
+        120,
+        { status = "IDLE", timer = 0 }
+    ),
+    ALTERNATOR_BEARING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    ALTERNATOR_OUTPUT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    BRAKE_FORCE_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0, { timer = 0, soundPlayed = false }),
+    BREAKDOWN_PROBABILITIES_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.NUMBER, 0, 10),
+    COOLANT_PUMP_BEARING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    -- Fraction of the full coolant capacity lost over one configured maintenance interval.
+    COOLANT_LEAK_RATE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 2),
+    CVT_MAX_RATIO_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    CVT_PRESSURE_DROP_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE" }),
+    CVT_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
+        lastUpdateMs = 0,
+        lastAccelerationFactor = 0.0,
+        targetTorqueLoss = 0.0,
+        appliedTorqueLoss = 0.0,
+        speedRatio = 0.0,
+        loadFactor = 0.0,
+        lossTorque = 0.0,
+        lostPowerHp = 0.0,
+        extraHeat = 0.0,
+        upperSlipActive = false
+    }),
+    EXHAUST_SMOKE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    ELECTRICAL_CONTACT_RESISTANCE_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 10, { timer = 0, status = "IDLE" }),
+    EMPTY_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    ENGINE_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1, { status = "IDLE" }),
+    ENGINE_HARD_START_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE", currentCount = 0, soundPlaying = false }),
+    ENGINE_MAX_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, 0, 10),
+    -- Mean engine-running time between hesitation incidents, in minutes.
+    ENGINE_HESITATION_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0.1, 120, { timer = 0, status = "IDLE", cruiseState = 0 }),
+    ENGINE_KNOCKING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    ENGINE_LUBRICATION_LEVEL_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 0),
+    -- Fraction of the engine heat added by mechanical issues such as bad lubrication.
+    ENGINE_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    ENGINE_DEPOSIT_RATE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, 0, 1),
+    OIL_CONTAMINATION_RATE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, 0, 1),
+    ENGINE_LIMP_EFFECT = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    -- Mean engine-running time between seizure incidents, in minutes.
+    ENGINE_SEIZURE_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0.1, 120, { timer = 0, status = "IDLE" }),
+    ENGINE_STALLS_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000),
+    ENGINE_TORQUE_MODIFIER = defineEffect(
+        "sum",
+        handledValueDelivery,
+        valueModes.ADDITIVE_SCALE,
+        -1,
+        ADS_Config.VEHICLE_PERFORMANCE.ENGINE_TORQUE_MODIFIER_MAX
+    ),
+    FAN_CLUTCH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    FAN_CLUTCH_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    FUEL_PUMP_TICKING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    GEARBOX_WHINE_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    FINAL_DRIVE_WHINE_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    FUEL_CONSUMPTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 10),
+    -- Fraction of discrete gear stages made unavailable; any positive value
+    -- removes at least one stage, while 1.0 removes every stage.
+    GEAR_STAGE_UNAVAILABLE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
+        supported = false,
+        status = "INACTIVE",
+        blockedForward = {},
+        blockedReverse = {},
+        blockedGroups = {},
+        blockedForwardCount = 0,
+        blockedReverseCount = 0,
+        totalForward = 0,
+        totalReverse = 0,
+        lastRequestedStage = nil,
+        lastSelectedStage = nil,
+        lastDirection = nil
+    }),
+    GEAR_REJECTION_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE" }),
+    GEAR_SHIFT_FAILURE_CHANCE = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, status = "IDLE" }),
+    HYDRAULIC_HOLD_DRIFT_EFFECT = defineEffect("max", handledValueDelivery, valueModes.DIRECT_SCALE, 0, 1, { status = "IDLE", timer = 0 }),
+    HYDRAULIC_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 50),
+    -- Leaks of transmission parts: the UTTO also with separate hydraulics, whose
+    -- leaks (HYDRAULIC_OIL_CONSUMPTION_MODIFIER) lose the hydraulic oil.
+    TRANSMISSION_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 50),
+    -- Burst hose: share of the work hydraulics' oil tank lost per second while the
+    -- pump runs (ADS_Consumables.applyHydraulicBurstLoss).
+    HYDRAULIC_OIL_BURST_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Main pump wear and failure for the hydraulic simulation (ADS_Hydraulic):
+    -- extra internal leakage at relief pressure, and the share of the delivery
+    -- lost at any pressure (1 = the pump no longer delivers).
+    HYDRAULIC_PUMP_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    HYDRAULIC_PUMP_DELIVERY_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Valve block wear and failure for the simulation: spool leakage at relief
+    -- pressure (share of a function's flow), relief pressure lost by a worn
+    -- relief valve, and a failed block (1: the work functions get no oil).
+    HYDRAULIC_VALVE_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    HYDRAULIC_RELIEF_PRESSURE_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    HYDRAULIC_VALVE_BLOCK_FAILED = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Hitch lift cylinders for the simulation: oil passing the piston at relief
+    -- pressure (share of the lifting flow); 1 = the hitch no longer lifts.
+    HITCH_CYLINDER_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- The same for the cylinders of the machine's own boom or arm.
+    WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Work-circuit oil lost through a cracked hose at relief pressure (share of
+    -- a work function's flow); 1 = burst, the work functions get no pressure.
+    HYDRAULIC_HOSE_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Electro-hydraulic spools opening only partly (undervoltage): share of a
+    -- work function's flow lost at any pressure, without heat.
+    HYDRAULIC_VALVE_OPENING_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Fraction of the hydraulic heat added by mechanical issues such as bad lubrication.
+    HYDRAULIC_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    HYDRAULIC_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    WORK_EQUIPMENT_SPEED_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    HITCH_SPEED_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    WORK_EQUIPMENT_HOLD_DRIFT_EFFECT = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
+    -- Command reversal dead time in milliseconds; native poses stay authoritative.
+    WORK_EQUIPMENT_BACKLASH_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0,
+        ADS_Config.HYDRAULICS.WORK_EQUIPMENT_BACKLASH.MAX_DELAY_MS),
+    WORK_EQUIPMENT_STICKING_EFFECT = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
+    IDLE_HUNTING_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, rpmBackup = 0 }),
+    LIGHTS_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    LIGHTS_FLICKER_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE", maskBackup = 0 }),
+    -- Undervoltage load shedding of the lights. Value 1.0 switches the lights
+    -- off and latches them off until the effect is removed; the driver's
+    -- light mask is restored then.
+    LIGHTS_BROWNOUT_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    -- Per-consumer load multiplier (1.0 = full draw, 0.0 = switched off).
+    -- Contributions name the consumer of ELECTRICAL.CONSUMERS in
+    -- targetConsumer and are read through resolveEffectForConsumer.
+    ELECTRICAL_CONSUMER_LOAD_MODIFIER = defineEffect("multiply", valueDelivery, valueModes.NUMBER, 0, 1),
+    MAX_SPEED_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    MOTOR_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 10),
+    -- Protective body treatment level: value 1.0 slows paint wear down ten
+    -- times, intermediate values scale the protection linearly.
+    PAINT_WEAR_RATE_MODIFIER = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
+    TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE" }),
+    PTO_AUTO_DISENGAGE_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { status = "IDLE" }),
+    PTO_FAILURE = defineEffect("max", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    PTO_TORQUE_TRANSFER_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 1),
+    STEERING_SENSITIVITY_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    STEERING_STATIC_BIAS_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    STARTER_CURRENT_DRAW_MODIFIER = defineEffect("max", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 3),
+    STARTER_ENGAGEMENT_FAILURE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    STARTER_FULL_FAILURE_EFFECT = defineEffect("boolean_or", valueDelivery, valueModes.BOOLEAN, 0, 1),
+    -- Mean regulating time between temporary sticking incidents, in minutes.
+    THERMOSTAT_INTERMITTENT_STICK_EFFECT = defineEffect(
+        "min",
+        handledValueDelivery,
+        valueModes.NUMBER,
+        0.1,
+        120,
+        { status = "IDLE", timer = 0, stuckPosition = nil, lastPosition = nil }
+    ),
+    THERMOSTAT_MAX_OPENING_LIMIT = defineEffect("min", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
+    THERMOSTAT_MIN_OPENING_LIMIT = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
+    THERMOSTAT_RESPONSE_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    THERMOSTAT_STUCK_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, -1, 1),
+    TRANSMISSION_MAX_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 10),
+    -- Fraction of the transmission heat added by mechanical issues such as bad lubrication.
+    TRANSMISSION_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    CLUTCH_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { slipFactor = 0.0 }),
+    TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT = defineEffect(
+        "max",
+        handledValueDelivery,
+        valueModes.NUMBER,
+        0,
+        1,
+        {
+            targetTorqueLoss = 0,
+            appliedTorqueLoss = 0,
+            speedRatio = 0,
+            loadFactor = 0,
+            slipRatio = 0,
+            lossTorque = 0,
+            lostPowerHp = 0,
+            active = false
+        }
+    ),
+    TRANSMISSION_INTERNAL_DRAG_EFFECT = defineEffect(
+        "max",
+        handledValueDelivery,
+        valueModes.NUMBER,
+        0,
+        1,
+        {
+            targetTorqueLoss = 0,
+            appliedTorqueLoss = 0,
+            speedRatio = 0,
+            speedFactor = 0,
+            loadFactor = 0,
+            effectIntensity = 0,
+            lossTorque = 0,
+            lostPowerHp = 0,
+            extraHeat = 0,
+            active = false
+        }
+    ),
+    DRIVE_AXLE_DRAG_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
+        targetTorqueLoss = 0,
+        appliedTorqueLoss = 0,
+        speedRatio = 0,
+        lossTorque = 0,
+        lostPowerHp = 0,
+        extraHeat = 0,
+        active = false
+    }),
+    -- Mean moving-under-load time between interruptions, in minutes.
+    DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0.1, 120, {
+        timer = 0,
+        status = "IDLE",
+        amplitude = 0,
+        active = false
+    }),
+    FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
+        appliedTorqueLoss = 0,
+        lossTorque = 0,
+        lostPowerHp = 0,
+        active = false
+    }),
+    TURBO_WHISTLE_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    UNLOADING_AUGER_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    UNLOADING_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    VALVE_TRAIN_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 10),
+    VIBRATION_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 10),
+    WHEEL_HUB_BEARING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 10),
+    WHEEL_SEIZURE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    WHEEL_SEIZURE_GRIND_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 10),
+    YIELD_REDUCTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE,
+        -math.max(ADS_Config.COMPONENTS.HARVEST.THRESHING.MAX_YIELD_LOSS,
+            ADS_Config.COMPONENTS.HARVEST.ROOT_CROP.MAX_YIELD_LOSS, ADS_Config.COMPONENTS.HARVEST.VEGETABLE.MAX_YIELD_LOSS,
+            ADS_Config.COMPONENTS.HARVEST.SUGARCANE.MAX_YIELD_LOSS, ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING.MAX_YIELD_LOSS, ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING.MAX_YIELD_LOSS), 0),
+    HARVEST_WORK_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    HARVEST_PROCESSING_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    FORAGE_DISCHARGE_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    HARVEST_CONVEYOR_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    HARVEST_TIPPER_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    HARVEST_TIPPER_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    COTTON_MODULE_UNLOADING_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    COTTON_MODULE_FORMING_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    COTTON_MODULE_UNLOADING_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    -- Generic effective-ratio tuning. The signed value raises or lowers wheel
+    -- torque through the drivetrain ratio without touching engine torque, PTO
+    -- transfer or the stored gear tables.
+    TRANSMISSION_RATIO_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.NUMBER, -1, 1),
+    -- Per-component wear rate: 1.0 keeps the factory rate, 0.5 halves it and
+    -- 2.0 doubles it. Contributions carry a componentId in their source, so a
+    -- single effect ID can drive several components independently.
+    COMPONENT_WEAR_RATE_MODIFIER = defineEffect(
+        "multiply",
+        valueDelivery,
+        valueModes.NUMBER,
+        ADS_Config.COMPONENTS.COMPONENT_WEAR_RATE_FACTOR_MIN,
+        ADS_Config.COMPONENTS.COMPONENT_WEAR_RATE_FACTOR_MAX
+    )
+}
+
+-- Stable append-only order. Entries must never be reordered or removed because
+-- their short IDs are intended for scripts and quick console entry. A renamed
+-- canonical entry keeps its position and exposes its former name through an alias.
+local EFFECT_REGISTRY_NAMES = {
+    "ALTERNATOR_CHARGE_DROPOUT_EFFECT", "ALTERNATOR_OUTPUT_MODIFIER", "BRAKE_FORCE_MODIFIER",
+    "BREAKDOWN_PROBABILITIES_MODIFIER", "COOLANT_LEAK_RATE_MODIFIER", "CVT_MAX_RATIO_MODIFIER",
+    "CVT_PRESSURE_DROP_CHANCE", "CVT_SLIP_EFFECT", false, -- retired ID 109
+    "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", "EMPTY_EFFECT", "ENGINE_FAILURE",
+    "ENGINE_HARD_START_MODIFIER", "ENGINE_MAX_HEAT_MODIFIER", "ENGINE_HESITATION_CHANCE",
+    "ENGINE_KNOCKING_NOISE_EFFECT", "ENGINE_LUBRICATION_LEVEL_MODIFIER", "ENGINE_LIMP_EFFECT",
+    "ENGINE_STALLS_CHANCE", "ENGINE_TORQUE_MODIFIER", "FAN_CLUTCH_MODIFIER",
+    "FAN_CLUTCH_NOISE_EFFECT", "FUEL_CONSUMPTION_MODIFIER", "GEAR_REJECTION_CHANCE",
+    "GEAR_SHIFT_FAILURE_CHANCE", "HYDRAULIC_HOLD_DRIFT_EFFECT", "HYDRAULIC_SPEED_MODIFIER",
+    "IDLE_HUNTING_EFFECT", "LIGHTS_FAILURE", "LIGHTS_FLICKER_CHANCE", "MAX_SPEED_MODIFIER",
+    "MOTOR_OIL_CONSUMPTION_MODIFIER", "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+    "PTO_AUTO_DISENGAGE_CHANCE", "PTO_FAILURE", "PTO_TORQUE_TRANSFER_MODIFIER",
+    "STEERING_SENSITIVITY_MODIFIER", "STEERING_STATIC_BIAS_EFFECT", "STARTER_CURRENT_DRAW_MODIFIER",
+    "STARTER_ENGAGEMENT_FAILURE_EFFECT", "STARTER_FULL_FAILURE_EFFECT",
+    "THERMOSTAT_INTERMITTENT_STICK_EFFECT", "THERMOSTAT_MAX_OPENING_LIMIT",
+    "THERMOSTAT_MIN_OPENING_LIMIT", "THERMOSTAT_RESPONSE_MODIFIER", "THERMOSTAT_STUCK_EFFECT",
+    "TRANSMISSION_MAX_HEAT_MODIFIER", "CLUTCH_SLIP_EFFECT", "TURBO_WHISTLE_NOISE_EFFECT",
+    "UNLOADING_AUGER_FAILURE", "UNLOADING_SPEED_MODIFIER", "VALVE_TRAIN_NOISE_EFFECT",
+    "VIBRATION_NOISE_EFFECT", "WHEEL_HUB_BEARING_NOISE_EFFECT", "WHEEL_SEIZURE_EFFECT",
+    "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "YIELD_REDUCTION_MODIFIER",
+    "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT", "GEAR_STAGE_UNAVAILABLE_EFFECT",
+    "TRANSMISSION_INTERNAL_DRAG_EFFECT", "DRIVE_AXLE_DRAG_EFFECT",
+    "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT", "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT",
+    "HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "ENGINE_DEPOSIT_RATE_MODIFIER",
+    "OIL_CONTAMINATION_RATE_MODIFIER", "ENGINE_HEAT_MODIFIER",
+    "ENGINE_SEIZURE_CHANCE", "TRANSMISSION_HEAT_MODIFIER",
+    "HYDRAULIC_HEAT_MODIFIER", "PAINT_WEAR_RATE_MODIFIER",
+    "TRANSMISSION_RATIO_MODIFIER", "COMPONENT_WEAR_RATE_MODIFIER",
+    "LIGHTS_BROWNOUT_EFFECT", "ELECTRICAL_CONSUMER_LOAD_MODIFIER",
+    "WORK_EQUIPMENT_SPEED_MODIFIER", "HITCH_SPEED_MODIFIER",
+    "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT", "WORK_EQUIPMENT_BACKLASH_EFFECT",
+    "WORK_EQUIPMENT_STICKING_EFFECT", false, -- retired ID 181
+    "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE", "FORAGE_DISCHARGE_FAILURE",
+    "HARVEST_CONVEYOR_FAILURE", "HARVEST_TIPPER_SPEED_MODIFIER", "HARVEST_TIPPER_FAILURE", "COTTON_MODULE_UNLOADING_SPEED_MODIFIER",
+    "COTTON_MODULE_FORMING_FAILURE", "COTTON_MODULE_UNLOADING_FAILURE",
+    false, "EXHAUST_SMOKE_EFFECT", -- retired ID 191; production exhaust remains 192
+    "FUEL_PUMP_TICKING_NOISE_EFFECT", "COOLANT_PUMP_BEARING_NOISE_EFFECT",
+    "ALTERNATOR_BEARING_NOISE_EFFECT", "GEARBOX_WHINE_NOISE_EFFECT", "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+    "TRANSMISSION_OIL_CONSUMPTION_MODIFIER", "HYDRAULIC_OIL_BURST_LOSS",
+    "HYDRAULIC_PUMP_LEAKAGE_EFFECT", "HYDRAULIC_PUMP_DELIVERY_LOSS",
+    "HYDRAULIC_VALVE_LEAKAGE_EFFECT", "HYDRAULIC_RELIEF_PRESSURE_LOSS", "HYDRAULIC_VALVE_BLOCK_FAILED",
+    "HITCH_CYLINDER_LEAKAGE_EFFECT", "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT",
+    "HYDRAULIC_HOSE_LEAKAGE_EFFECT", "HYDRAULIC_VALVE_OPENING_LOSS"
+}
+
+local EFFECT_NAME_BY_REGISTRY_ID = {}
+-- Short IDs 101-200 hold the first 100 entries; runtime states own 201+, so
+-- later entries continue at 301.
+for index, effectName in ipairs(EFFECT_REGISTRY_NAMES) do
+    local definition = M.EffectRegistry[effectName]
+    if definition ~= nil then
+        definition.registryId = index <= 100 and 100 + index or 200 + index
+        EFFECT_NAME_BY_REGISTRY_ID[definition.registryId] = effectName
+    end
+end
+
+local EFFECT_NAME_ALIASES = {
+    POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT = "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+    TRANASMISSION_HEAT_MODIFIER = "TRANSMISSION_MAX_HEAT_MODIFIER",
+    TRANSMISSION_SLIP_EFFECT = "CLUTCH_SLIP_EFFECT",
+    FINAL_DRIVE_DRAG_EFFECT = "DRIVE_AXLE_DRAG_EFFECT",
+    FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT",
+    -- Both ratio presets were merged into the parameterized
+    -- TRANSMISSION_RATIO_MODIFIER; the former names stay resolvable.
+    FIELD_TRANSMISSION_RATIO_MODIFIER = "TRANSMISSION_RATIO_MODIFIER",
+    TRANSPORT_TRANSMISSION_RATIO_MODIFIER = "TRANSMISSION_RATIO_MODIFIER"
+}
+
+local function normalizeEffectName(effectName)
+    effectName = string.upper(tostring(effectName or ""))
+    return EFFECT_NAME_ALIASES[effectName] or effectName
+end
+
+-- Preserve read-only direct registry lookups used by older extensions without
+-- exposing aliases to pairs(), lifecycle iteration, or registry-ID validation.
+setmetatable(M.EffectRegistry, {
+    __index = function(registry, effectName)
+        local canonicalEffectName = EFFECT_NAME_ALIASES[string.upper(tostring(effectName or ""))]
+        return canonicalEffectName ~= nil and rawget(registry, canonicalEffectName) or nil
+    end
+})
+
+function M.getEffectNameByRegistryId(registryId)
+    return EFFECT_NAME_BY_REGISTRY_ID[tonumber(registryId)]
+end
+
+function M.getEffectDefinition(effectNameOrId)
+    local effectName = tonumber(effectNameOrId) ~= nil
+        and M.getEffectNameByRegistryId(effectNameOrId)
+        or normalizeEffectName(effectNameOrId)
+    return effectName, M.EffectRegistry[effectName]
+end
+
+local function getHottestPowertrainTemperature(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then return 20 end
+    local rawEngineTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, 20, -80, 160)
+    local rawTransmissionTemp = nil
+    if AdvancedDamageSystem.hasCVTTransmission(vehicle)
+            and not AdvancedDamageSystem.hasCVTAddon(vehicle) then
+        rawTransmissionTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, 20, -80, 180)
+    end
+    return math.max(rawEngineTemp, rawTransmissionTemp or -80)
+end
+
+M.getHottestPowertrainTemperature = getHottestPowertrainTemperature
+
+-- Level lamps must not inherit oil quality or lubrication modifiers from
+-- the runtime state; those still drive the mechanical effects below.
+local function createOilLevelIndicators(indicatorId, consumableKey, thresholdKey)
+    local function isLevelLow(vehicle, minimumProgress)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local oil = spec ~= nil and spec.consumables ~= nil and spec.consumables[consumableKey] or nil
+        local level = math.clamp(tonumber(oil ~= nil and oil.level or nil) or 1.0, 0.0, 1.0)
+        local threshold = math.clamp(tonumber(ADS_Config.CONSUMABLES[thresholdKey]) or 0.8, 0.0001, 1.0)
+        return (threshold - level) / threshold >= minimumProgress
+    end
+
+    return {
+        { id = indicatorId, color = color.WARNING, switchOn = true, switchOff = false,
+            isApplicable = function(vehicle) return isLevelLow(vehicle, 0.075) end },
+        { id = indicatorId, color = color.CRITICAL, switchOn = true, switchOff = false,
+            isApplicable = function(vehicle) return isLevelLow(vehicle, 0.50) end }
+    }
+end
+
+local function getEngineLubricationDeficitProgress(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 0.0
+    end
+
+    local threshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.LOW_ENGINE_LUBRICATION.LUBRICATION_THRESHOLD) or 0.5,
+        0.0001,
+        1.0
+    )
+    local lubricationLevel = math.clamp(tonumber(spec.engineLubricationLevel) or 1.0, 0.0, 1.0)
+    if lubricationLevel < threshold then
+        return math.clamp((threshold - lubricationLevel) / threshold, 0.0, 1.0)
+    end
+
+    return 0.0
+end
+
+-- Module fields, not locals: this file's main chunk is at Lua's limit of 200
+-- local variables.
+-- Without a separate hydraulic oil the UTTO also lubricates the hydraulics.
+function M.isSharedHydraulicOil(vehicle)
+    return ADS_Consumables == nil or ADS_Consumables.hasSeparateHydraulicOil == nil
+        or not ADS_Consumables.hasSeparateHydraulicOil(vehicle)
+end
+
+-- The hydraulic simulation already turns low and aged oil into lost flow
+-- (air in the pump, internal leakage); the flat slowdown is only for the
+-- legacy model without it.
+function M.isLegacyHydraulicSpeedModel()
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    return simulation == nil or simulation.ENABLED ~= true
+end
+
+function M.isSharedHydraulicOilLegacySpeed(vehicle)
+    return M.isSharedHydraulicOil(vehicle) and M.isLegacyHydraulicSpeedModel()
+end
+
+function M.getSeparateHydraulicLubricationDeficitProgress(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 0.0
+    end
+    local threshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.LOW_SEPARATE_HYDRAULIC_LUBRICATION.LUBRICATION_THRESHOLD) or 0.5,
+        0.0001,
+        1.0
+    )
+    local lubricationLevel = math.clamp(tonumber(spec.hydraulicLubricationLevel) or 1.0, 0.0, 1.0)
+    if lubricationLevel < threshold then
+        return math.clamp((threshold - lubricationLevel) / threshold, 0.0, 1.0)
+    end
+    return 0.0
+end
+
+local function getHydraulicLubricationDeficitProgress(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 0.0
+    end
+
+    local threshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.LOW_HYDRAULIC_LUBRICATION.LUBRICATION_THRESHOLD) or 0.5,
+        0.0001,
+        1.0
+    )
+    local lubricationLevel = math.clamp(
+        tonumber(spec.transmissionHydraulicLubricationLevel) or 1.0,
+        0.0,
+        1.0
+    )
+    if lubricationLevel < threshold then
+        return math.clamp((threshold - lubricationLevel) / threshold, 0.0, 1.0)
+    end
+
+    return 0.0
+end
+
+-- Combustion engine components from the ADS_Components engine system
+-- (engineCore, engineAirAndLubrication, fuelInjection) that follow a firmware
+-- change. Cooling, electrical, transmission, hydraulic and body components are
+-- intentionally not affected. validateRegistries checks these IDs against the
+-- real component registry, so a rename cannot silently drop a target.
+local ENGINE_FIRMWARE_WEAR_COMPONENTS = {
+    "cylinderPistonCranktrain",
+    "cylinderHeadValveTrain",
+    "turbocharger",
+    "engineOilPump",
+    "highPressureFuelPump",
+    "injectorSet"
+}
+
+-- Workshop states name why they do not fit a vehicle: isApplicable returns
+-- false and a reason code (ads_ws_error_<code>) the workshop card shows.
+local function getMotorWorkUnavailableReason(vehicle)
+    if vehicle == nil or vehicle.getMotor == nil or vehicle:getMotor() == nil then
+        return "additionalWorkNoEngine"
+    end
+    return nil
+end
+
+local function getEngineWorkUnavailableReason(vehicle)
+    local reason = getMotorWorkUnavailableReason(vehicle)
+    if reason == nil and AdvancedDamageSystem.getVehicleCapability(vehicle, "isElectricVehicle") then
+        reason = "additionalWorkElectricDrive"
+    end
+    return reason
+end
+
+local function isMotorWorkApplicable(vehicle)
+    local reason = getMotorWorkUnavailableReason(vehicle)
+    return reason == nil, reason
+end
+
+local function isEngineWorkApplicable(vehicle)
+    local reason = getEngineWorkUnavailableReason(vehicle)
+    return reason == nil, reason
+end
+
+local function createEngineFirmwareEffects(firmware)
+    local effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = firmware.TORQUE_MODIFIER,
+                    max = firmware.TORQUE_MODIFIER
+                },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = firmware.FUEL_CONSUMPTION_MODIFIER,
+                    max = firmware.FUEL_CONSUMPTION_MODIFIER
+                },
+            },
+        },
+    }
+    if firmware.MAX_HEAT_MODIFIER ~= nil then
+        table.insert(effects, {
+            id = "ENGINE_MAX_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = firmware.MAX_HEAT_MODIFIER,
+                    max = firmware.MAX_HEAT_MODIFIER
+                },
+            },
+        })
+    end
+    -- One contribution per engine component keeps every part on its own
+    -- independent multiplier through the existing component wear resolver.
+    for _, componentId in ipairs(ENGINE_FIRMWARE_WEAR_COMPONENTS) do
+        table.insert(effects, {
+            id = "COMPONENT_WEAR_RATE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            targetComponent = componentId,
+            parameters = {
+                value = {
+                    min = firmware.WEAR_RATE_MODIFIER,
+                    max = firmware.WEAR_RATE_MODIFIER
+                },
+            },
+        })
+    end
+    return effects
+end
+
+-- ==========================================================
+--               CONSUMER UNDERVOLTAGE STATES
+-- ==========================================================
+
+-- Limits of one consumer from ELECTRICAL.CONSUMERS. Read on every call, so
+-- ads_setConfigVar changes of the voltages apply at once.
+local function getConsumerUndervoltageConfig(consumerId)
+    local electrical = ADS_Config.ELECTRICAL or {}
+    local consumers = electrical.CONSUMERS or {}
+    return consumers[consumerId]
+end
+
+local function getConsumerVoltageV(vehicle, consumerId)
+    if ADS_Electrical == nil or ADS_Electrical.getConsumerVoltage == nil then
+        return nil
+    end
+    return ADS_Electrical.getConsumerVoltage(vehicle, consumerId)
+end
+
+-- 0 at degradeV and above, 1 at failV and below.
+local function getConsumerUndervoltageProgress(vehicle, consumerId)
+    local consumerConfig = getConsumerUndervoltageConfig(consumerId)
+    local voltageV = getConsumerVoltageV(vehicle, consumerId)
+    if consumerConfig == nil or voltageV == nil then
+        return 0.0
+    end
+    local degradeV = tonumber(consumerConfig.degradeV) or 0
+    local failV = tonumber(consumerConfig.failV) or 0
+    if voltageV >= degradeV then
+        return 0.0
+    end
+    return math.clamp((degradeV - voltageV) / math.max(degradeV - failV, 0.01), 0.0, 1.0)
+end
+
+-- Builds the runtime state of one electrical consumer that receives too little
+-- voltage. The state follows the voltage at the consumer terminals
+-- (ADS_Electrical.getConsumerVoltage) and only clears once the voltage is back
+-- at recoverV, which gives every consumer its own hysteresis.
+-- definition.isRelevant(vehicle) optionally limits when the consumer works at
+-- all (e.g. the engine ECU only while the engine runs); outside of it the
+-- state reports no progress and may clear.
+-- definition.holdWhile(vehicle) keeps an active state from clearing, e.g. the
+-- starter state during a crank, whose effects drive the crank itself.
+-- Every state except those with startGate = false stays quiet during the
+-- crank and ELECTRICAL.START_GATE_MS after the engine started
+-- (ADS_Electrical.isInStartGate).
+local function isEngineRunning(vehicle)
+    return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+end
+
+local function isEngineStopped(vehicle)
+    return not isEngineRunning(vehicle)
+end
+
+local function hasElectronicEngineControl(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    return spec ~= nil and (spec.year or 2020) >= 2000
+end
+
+local function isCvtTransmission(vehicle)
+    return getTransmissionType(vehicle) == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
+end
+
+local function hasTransmissionControlUnit(vehicle)
+    return isHydraulicSteppedTransmission(vehicle) or isCvtTransmission(vehicle)
+end
+
+local function defineConsumerUndervoltageState(consumerId, definition)
+    local consumerConfig = getConsumerUndervoltageConfig(consumerId) or {}
+    local isRelevant = definition.isRelevant or function() return true end
+    local holdWhile = definition.holdWhile or function() return false end
+    local usesStartGate = definition.startGate ~= false
+    local function isGated(vehicle)
+        return usesStartGate
+            and ADS_Electrical ~= nil
+            and ADS_Electrical.isInStartGate ~= nil
+            and ADS_Electrical.isInStartGate(vehicle)
+    end
+    return {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        electricalConsumerId = consumerId,
+        effects = definition.effects or {},
+        indicators = definition.indicators or {},
+        inspection = {},
+        state = {
+            isApplicable = definition.isApplicable,
+            activationDelay = tonumber(consumerConfig.activationDelayMs) or 1500,
+            smoothingRate = {
+                attack = tonumber(consumerConfig.attackRate) or 2.0,
+                release = tonumber(consumerConfig.releaseRate) or 0.5
+            },
+            calculateProgress = function(vehicle)
+                if not isRelevant(vehicle) or isGated(vehicle) then
+                    return 0.0
+                end
+                return getConsumerUndervoltageProgress(vehicle, consumerId)
+            end,
+            checkDeactivate = function(vehicle)
+                if holdWhile(vehicle) then
+                    return false
+                end
+                if not isRelevant(vehicle) or isGated(vehicle) then
+                    return true
+                end
+                local currentConfig = getConsumerUndervoltageConfig(consumerId)
+                local voltageV = getConsumerVoltageV(vehicle, consumerId)
+                return currentConfig == nil
+                    or voltageV == nil
+                    or voltageV >= (tonumber(currentConfig.recoverV) or 0)
+            end
+        }
+    }
+end
+
+local workEquipmentCylinderFailure = ADS_Config.COMPONENTS.WORK_EQUIPMENT.HYDRAULIC_CYLINDERS.FAILURE_EFFECTS
+local workEquipmentPinsFailure = ADS_Config.COMPONENTS.WORK_EQUIPMENT.PINS_BUSHINGS.FAILURE_EFFECTS
+local trackTensionerFailure = ADS_Config.COMPONENTS.TRACK_TENSIONER.FAILURE_EFFECTS
+
+local function isHarvestProcessing(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and spec.harvestState ~= nil and spec.harvestState.isProcessing == true
+end
+
+local function harvestStoppageWarning()
+    return {id = db.WARNING, color = color.WARNING,
+        startProgress = ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING.STOPPAGE_WARNING_PROGRESS,
+        switchOn = true, switchOff = false,
+        isApplicable = function(vehicle)
+            local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+            local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+            local profile = caps ~= nil and caps.harvestProfile or nil
+            return profile ~= nil and profile.hasStoppageMonitor == true
+        end}
+end
+
+local function harvestFailure(config, effectId, terminalId, message, applicability, options)
+    local harvest = ADS_Config.COMPONENTS.HARVEST
+    options = options or {}
+    local definition = {
+        applicability = applicability,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = effectId, startProgress = 0, curve = "quadratic",
+                applicability = options.effectApplicability,
+                parameters = {value = {min = (options.failureEffect or config.FAILURE_EFFECT).MIN_VALUE,
+                    max = (options.failureEffect or config.FAILURE_EFFECT).MAX_VALUE}}
+            },
+            {
+                id = terminalId, startProgress = harvest.TERMINAL_PROGRESS,
+                applicability = options.terminalApplicability,
+                activationProgress = harvest.TERMINAL_PROGRESS, metadataProgress = harvest.TERMINAL_PROGRESS,
+                curve = "quadratic", parameters = {value = {min = 1, max = 1}},
+                metadata = {message = message, disableAi = options.disableAi ~= false}
+            }
+        },
+        -- Only explicitly modeled fault symptoms are exposed during inspection.
+        -- Component resource and the resolved yield penalty never create clues.
+        indicators = {},
+        inspection = {}
+    }
+    if config.WARNING_PROGRESS ~= nil then
+        definition.indicators = {
+            {id = db.WARNING, color = color.WARNING, startProgress = config.WARNING_PROGRESS,
+                switchOn = true, switchOff = false, isApplicable = isHarvestProcessing},
+            {id = db.WARNING, color = color.CRITICAL, startProgress = config.CRITICAL_PROGRESS,
+                switchOn = true, switchOff = false, isApplicable = isHarvestProcessing}
+        }
+    end
+    for _, indicator in ipairs(options.extraIndicators or {}) do
+        definition.indicators[#definition.indicators + 1] = indicator
+    end
+    if options.inspectionFinding ~= nil then
+        definition.inspection = {{
+            startProgress = config.INSPECTION_PROGRESS,
+            additional = options.inspectionFinding,
+            isApplicable = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+                local profile = caps ~= nil and caps.harvestProfile or nil
+                return profile ~= nil and profile.inspectionAccess ~= nil
+                    and profile.inspectionAccess[options.inspectionComponentId] == true
+            end
+        }}
+    end
+    if options.extraTerminalId ~= nil then
+        definition.effects[#definition.effects + 1] = {
+            id = options.extraTerminalId, startProgress = harvest.TERMINAL_PROGRESS,
+            activationProgress = harvest.TERMINAL_PROGRESS,
+            curve = "quadratic", parameters = {value = {min = 1, max = 1}}
+        }
+    end
+    for _, effect in ipairs(options.extraEffects or {}) do
+        definition.effects[#definition.effects + 1] = effect
+    end
+    return definition
+end
+
+local function harvestYieldFailureEffect(config)
+    return {id = "YIELD_REDUCTION_MODIFIER", startProgress = 0, curve = "quadratic",
+        applicability = "finiteHarvestHopper",
+        parameters = {value = {min = config.YIELD_FAILURE_EFFECT.MIN_VALUE, max = config.YIELD_FAILURE_EFFECT.MAX_VALUE}}}
+end
+
+M.ConditionRegistry = {
+
+
+-- ----------------------------------------------------------
+--                      RUNTIME STATES
+-- ----------------------------------------------------------
+
+    COLD_ENGINE ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0, max = 0 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.COLD_ENGINE,
+            calculateProgress = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                if spec == nil then return 0.0 end
+                local coldEngineConfig = ADS_Config.RUNTIME_STATES.COLD_ENGINE
+                local engTemp = AdvancedDamageSystem.sanitizeNumber(
+                    spec.rawEngineTemperature or spec.engineTemperature,
+                    -99,
+                    -99,
+                    160
+                )
+                -- -99 marks "not measured yet" and must not read as an
+                -- extremely cold engine (for example right after purchase).
+                if engTemp <= -90 then
+                    return 0.0
+                end
+                if engTemp <= coldEngineConfig.ACTIVATION_TEMPERATURE then
+                    return math.clamp(
+                        1 - (engTemp - coldEngineConfig.MINIMUM_TEMPERATURE) / coldEngineConfig.TEMPERATURE_SPAN,
+                        0.0,
+                        1.0
+                    )
+                end
+                return 0.0
+            end
+        }
+    },
+
+    ENGINE_WARMUP = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {{
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0,
+            curve = "linear",
+            continuous = true,
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST),
+            metadata = {
+                profile = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.PROFILE
+            }
+        }},
+        indicators = {},
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return vehicle.spec_motorized ~= nil
+                    and AdvancedDamageSystem.getVehicleCapability(vehicle, "isElectricVehicle") ~= true
+            end,
+            calculateProgress = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                if spec == nil then return 0 end
+                local temperature = AdvancedDamageSystem.sanitizeNumber(
+                    spec.rawEngineTemperature or spec.engineTemperature, -99, -99, 160)
+                if temperature <= -90 then return 0 end
+                local cfg = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP
+                -- Server-side progress also carries the air temperature to clients.
+                local air = cfg.DEFAULT_AIR_TEMPERATURE
+                if ADS_Thermal ~= nil and ADS_Thermal.getEnvironmentTemperature ~= nil then
+                    air = ADS_Thermal.getEnvironmentTemperature()
+                end
+                local frost = math.clamp((cfg.AIR_WARM_TEMPERATURE - air)
+                    / math.max(cfg.AIR_WARM_TEMPERATURE - cfg.AIR_COLD_TEMPERATURE, 0.001), 0, 1)
+                local endTemperature = cfg.END_TEMPERATURE + (cfg.FROST_END_TEMPERATURE - cfg.END_TEMPERATURE) * frost
+                local coldness = math.clamp((endTemperature - temperature)
+                    / math.max(endTemperature - cfg.FULL_EFFECT_TEMPERATURE, 0.001), 0, 1)
+                return coldness * (cfg.WARM_AIR_SHARE + (1 - cfg.WARM_AIR_SHARE) * frost)
+            end
+        }
+    },
+
+    DEAD_BATTERY ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 0.00,
+            activationProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_dead_battery_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        {
+            id = "LIGHTS_FAILURE",
+            startProgress = 0.00,
+            activationProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+        inspection = {},
+        state = {
+            calculateProgress = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                if spec == nil then return 0.0 end
+                local batteryInstalled = true
+                if ADS_Consumables ~= nil and ADS_Consumables.isConsumableInstalled ~= nil then
+                    batteryInstalled = ADS_Consumables.isConsumableInstalled(vehicle, "battery")
+                elseif spec.consumables ~= nil and spec.consumables.battery ~= nil then
+                    batteryInstalled = spec.consumables.battery.installed ~= false
+                end
+                if (not batteryInstalled or (spec.batterySoc or 1.0) < 0.001) and spec.externalPowerConnection == nil then
+                    local altScale = 1.0
+                    if ADS_Electrical ~= nil and ADS_Electrical.getAlternatorOutputScale ~= nil then
+                        altScale = ADS_Electrical.getAlternatorOutputScale(vehicle)
+                    else
+                        local effect = M.resolveEffect(vehicle, "ALTERNATOR_OUTPUT_MODIFIER")
+                        altScale = math.clamp(1.0 + (tonumber(effect ~= nil and effect.value) or 0.0), 0.0, 1.0)
+                    end
+                    local isMotorStarted = vehicle.getIsMotorStarted ~= nil
+                        and vehicle:getIsMotorStarted() == true
+                    if not isMotorStarted or altScale < 0.01 then
+                        return 1.0
+                    end
+                end
+                return 0.0
+            end,
+            onActivate = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                if spec ~= nil and spec.isCranking then
+                    local engineHardStartRuntime = M.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
+                    local engineFailedRuntime = M.getEffectRuntime(vehicle, "ENGINE_FAILURE")
+                    if engineHardStartRuntime ~= nil and engineHardStartRuntime.status ~= nil then
+                        engineHardStartRuntime.status = "IDLE"
+                    end
+                    if engineFailedRuntime ~= nil and engineFailedRuntime.status ~= nil then
+                        engineFailedRuntime.status = "IDLE"
+                    end
+                end
+            end
+        }
+    },
+
+    -- VOLTAGE_SAG was replaced by the per-consumer undervoltage states below.
+    -- Its name stays in RUNTIME_STATE_REGISTRY_NAMES to keep the short IDs.
+
+    -- The lights flicker more and more often as their voltage falls; at failV
+    -- they are shed (switched off) until the voltage recovers.
+    LIGHTS_UNDERVOLTAGE = defineConsumerUndervoltageState("LIGHTS", {
+        isApplicable = function(vehicle)
+            return vehicle.spec_lights ~= nil
+        end,
+        effects = {
+        {
+            id = "LIGHTS_FLICKER_CHANCE",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                -- Mean time between flickers, minutes.
+                value = { min = 2.0, max = 0.05 },
+                duration = { min = 150, max = 500 },
+            },
+        },
+        {
+            id = "LIGHTS_BROWNOUT_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                value = { min = 0.0, max = 1.0 },
+            },
+        },
+        },
+    }),
+
+    -- Cab fan and winter heater draw less as their voltage falls and are off
+    -- at failV. Less load lifts the bus, so the state settles where the
+    -- alternator can carry the rest.
+    CAB_CLIMATE_UNDERVOLTAGE = defineConsumerUndervoltageState("CAB", {
+        effects = {
+        {
+            id = "ELECTRICAL_CONSUMER_LOAD_MODIFIER",
+            startProgress = 0.00,
+            curve = "linear",
+            targetConsumer = "CAB",
+            parameters = {
+                value = { min = 1.0, max = 0.0 },
+            },
+        },
+        },
+    }),
+
+    -- Engine electronics (year >= 2000): the ECU misfires the injection, the
+    -- idle hunts, it drops into limp mode and finally browns out (stall).
+    ECU_UNDERVOLTAGE = defineConsumerUndervoltageState("ECU", {
+        isApplicable = hasElectronicEngineControl,
+        isRelevant = isEngineRunning,
+        effects = {
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                -- Mean engine-running time between hesitations, minutes.
+                value = { min = 3.0, max = 0.15 },
+                duration = { min = 250, max = 600 },
+                amplitude = { min = 0.30, max = 0.90 },
+                motorLoad = { min = 0.90, max = 0.50 },
+            },
+        },
+        {
+            id = "IDLE_HUNTING_EFFECT",
+            startProgress = 0.30,
+            curve = "linear",
+            parameters = {
+                value = { min = 0.04, max = 0.12 },
+                period = { min = 1900, max = 1400 },
+            },
+        },
+        {
+            id = "ENGINE_LIMP_EFFECT",
+            startProgress = 0.50,
+            curve = "linear",
+            parameters = {
+                value = { min = -0.10, max = -0.50 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.75,
+            curve = "linear",
+            parameters = {
+                -- Mean time to the stall, minutes: 3 min down to 6 s.
+                value = { min = 3.0, max = 0.1 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+    }),
+
+    -- Mechanical injection (year < 2000): only the fuel shut-off solenoid
+    -- needs power. It holds down to a low voltage, then starves the engine.
+    FUEL_SOLENOID_UNDERVOLTAGE = defineConsumerUndervoltageState("FUEL_SOLENOID", {
+        isApplicable = function(vehicle)
+            return not hasElectronicEngineControl(vehicle)
+        end,
+        isRelevant = isEngineRunning,
+        effects = {
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                value = { min = 2.0, max = 0.2 },
+                duration = { min = 300, max = 700 },
+                amplitude = { min = 0.40, max = 1.00 },
+                motorLoad = { min = 0.90, max = 0.50 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.50,
+            curve = "linear",
+            parameters = {
+                value = { min = 2.0, max = 0.05 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+    }),
+
+    -- Transmission control unit of powershift / automatic / CVT gearboxes:
+    -- late and harsh engagements, missed shifts, CVT pressure drops.
+    TCU_UNDERVOLTAGE = defineConsumerUndervoltageState("TCU", {
+        isApplicable = hasTransmissionControlUnit,
+        isRelevant = isEngineRunning,
+        effects = {
+        {
+            id = "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            isApplicable = isHydraulicSteppedTransmission,
+            parameters = {
+                -- value: chance per shift; duration: engagement delay, ms.
+                value = { min = 0.20, max = 0.90 },
+                duration = { min = 300, max = 1500 },
+            },
+        },
+        {
+            id = "GEAR_SHIFT_FAILURE_CHANCE",
+            startProgress = 0.50,
+            curve = "linear",
+            isApplicable = isHydraulicSteppedTransmission,
+            parameters = {
+                value = { min = 0.10, max = 0.80 },
+                duration = { min = 1500, max = 2200 },
+            },
+        },
+        {
+            id = "CVT_PRESSURE_DROP_CHANCE",
+            startProgress = 0.00,
+            curve = "linear",
+            isApplicable = isCvtTransmission,
+            parameters = {
+                value = { min = 3.0, max = 0.15 },
+                duration = { min = 800, max = 3000 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+    }),
+
+    -- Solenoid valves of the PTO clutch and the electro-hydraulics: the PTO
+    -- drops out, the hydraulics slow down, at failV the PTO will not hold.
+    VALVES_UNDERVOLTAGE = defineConsumerUndervoltageState("VALVES", {
+        isRelevant = isEngineRunning,
+        effects = {
+        {
+            id = "PTO_AUTO_DISENGAGE_CHANCE",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                value = { min = 10.0, max = 0.2 },
+            },
+        },
+        {
+            -- Weak solenoids open the spools only partly (the simulation).
+            id = "HYDRAULIC_VALVE_OPENING_LOSS",
+            startProgress = 0.30,
+            curve = "linear",
+            parameters = {
+                value = { min = 0.10, max = 0.70 },
+            },
+        },
+        {
+            id = "PTO_FAILURE",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "linear",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+    }),
+
+    -- Starter, judged on the voltage it would get while cranking (see
+    -- ELECTRICAL.CONSUMERS.STARTER.prospective): slow cranking, and with too
+    -- little voltage the solenoid chatters instead of engaging. This estimate
+    -- must not announce low system voltage before any current is drawn, so
+    -- the battery lamp only joins once the solenoid may fail to engage.
+    STARTER_UNDERVOLTAGE = defineConsumerUndervoltageState("STARTER", {
+        isRelevant = function(vehicle)
+            return isEngineStopped(vehicle) and not ADS_Electrical.areBatteryTerminalsDisconnected(vehicle)
+        end,
+        -- The starter is the one consumer that must act during the crank.
+        startGate = false,
+        -- Removing ENGINE_HARD_START_MODIFIER mid-crank aborts the start.
+        holdWhile = function(vehicle)
+            local spec = vehicle.spec_AdvancedDamageSystem
+            return spec ~= nil and spec.isCranking == true
+        end,
+        effects = {
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                -- Extra cranking time, seconds.
+                value = { min = 0.5, max = 6.0 },
+            },
+        },
+        {
+            id = "STARTER_ENGAGEMENT_FAILURE_EFFECT",
+            startProgress = 0.50,
+            curve = "linear",
+            parameters = {
+                value = { min = 0.05, max = 0.70 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        },
+    }),
+
+    INSUFFICIENT_AIR_SUPPLY ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            continuous = true,
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST),
+            metadata = {
+                profile = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.PROFILE
+            }
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.03, max = -0.10 },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.06, max = 0.18 },
+            },
+        },
+        {
+            id = "ENGINE_MAX_HEAT_MODIFIER",
+            startProgress = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.05 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.INSUFFICIENT_AIR_SUPPLY,
+            calculateProgress = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                if spec == nil then return 0.0 end
+                local threshold = tonumber(ADS_Config.FACTORS.AIR_RESTRICTION.AIR_SUPPLY_THRESHOLD) or 0.5
+                local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
+                if threshold > 0 and engineAirSupplyLevel < threshold then
+                    return math.clamp(1 - engineAirSupplyLevel / threshold, 0.0, 1.0)
+                end
+                return 0.0
+            end
+        }
+    },
+
+    MISSING_AIR_FILTER ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_DEPOSIT_RATE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+        },
+        {
+            id = "OIL_CONTAMINATION_RATE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
+            end,
+            calculateProgress = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                if spec == nil or spec.consumables == nil or spec.consumables.airFilter == nil then
+                    return 0.0
+                end
+                if spec.consumables.airFilter.installed == false then
+                    return 1.0
+                end
+                return 0.0
+            end
+        }
+    },
+
+    INSUFFICIENT_FUEL_SUPPLY ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.06, max = -0.24 },
+            },
+        },
+        {
+            id = "IDLE_HUNTING_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.10 },
+                period = { min = 1800, max = 1500 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 10.0, max = 10.0 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.INSUFFICIENT_FUEL_SUPPLY,
+            calculateProgress = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                if spec == nil or spec.consumables == nil or spec.consumables.fuelFilter == nil then return 0.0 end
+                local threshold = math.clamp(
+                    tonumber(ADS_Config.FACTORS.FUEL_FILTER_RESTRICTION.CLOGGING_THRESHOLD) or 0.5,
+                    0.0,
+                    1.0
+                )
+                local fuelFilterClogging = math.clamp(tonumber(spec.consumables.fuelFilter.clogging) or 0, 0.0, 1.0)
+                if fuelFilterClogging >= threshold then
+                    return math.clamp(
+                        (fuelFilterClogging - threshold) / math.max(1 - threshold, 0.000001),
+                        0.0,
+                        1.0
+                    )
+                end
+                return 0.0
+            end
+        }
+    },
+
+    OVERHEAT_PROTECTION ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_LIMP_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.2, max = -0.8 },
+            },
+            metadata = {
+                reason = "OVERHEAT",
+                message = "ads_breakdowns_overheat_protection_stage3_message",
+                disableAi = true,
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 0.75,
+            activationProgress = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_overheat_protection_stage4_message",
+                reason = "OVERHEAT",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        {
+        id = db.WARNING,
+        color = color.CRITICAL,
+        switchOn = true,
+        switchOff = false, startProgress = 0.00 }
+        },
+        inspection = {},
+        state = {
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.OVERHEAT_PROTECTION,
+            isApplicable = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                return spec ~= nil and (spec.year or 2020) >= 2000
+            end,
+            checkActivate = function(vehicle)
+                if vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then return false end
+                local hottestTemperature = getHottestPowertrainTemperature(vehicle)
+                return hottestTemperature > ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.ACTIVATION_TEMPERATURE
+            end,
+            checkDeactivate = function(vehicle)
+                local hottestTemperature = getHottestPowertrainTemperature(vehicle)
+                return hottestTemperature < ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.DEACTIVATION_TEMPERATURE
+            end,
+            calculateProgress = function(vehicle)
+                local overheatConfig = ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION
+                local hottestTemperature = getHottestPowertrainTemperature(vehicle)
+                if hottestTemperature > overheatConfig.ACTIVATION_TEMPERATURE then
+                    return math.clamp(
+                        (hottestTemperature - overheatConfig.ACTIVATION_TEMPERATURE) / overheatConfig.TEMPERATURE_SPAN,
+                        0.0,
+                        1.0
+                    )
+                elseif hottestTemperature >= overheatConfig.DEACTIVATION_TEMPERATURE then
+                    -- Hysteresis zone: keep minimum active limp progress if already active
+                    return overheatConfig.HOLD_PROGRESS
+                end
+                return 0.0
+            end,
+            onActivate = function(vehicle)
+                if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
+                    if ADS_Audio ~= nil then
+                        ADS_Audio.play(vehicle, "vehicle.alarm")
+                    end
+                end
+            end,
+            onUpdate = function(vehicle, dt)
+                if vehicle.getCruiseControlState == nil or vehicle.setCruiseControlState == nil then
+                    return
+                end
+                if vehicle:getCruiseControlState() ~= 0 then
+                    vehicle:setCruiseControlState(0, true)
+                end
+            end
+        }
+    },
+
+    LOW_ENGINE_LUBRICATION ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = 1.0 },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.02, max = -0.10 },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.04, max = 0.16 },
+            },
+        },
+        {
+            id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.50 },
+            },
+        },
+        {
+            id = "ENGINE_SEIZURE_CHANCE",
+            startProgress = 0.60,
+            curve = "quadratic",
+            parameters = {
+                -- Mean engine-running time between seizures, in minutes.
+                value = { min = 40.0, max = 1.0 },
+            },
+        },
+        {
+            id = "ENGINE_KNOCKING_NOISE_EFFECT",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.60 },
+            },
+        },
+        },
+        indicators = createOilLevelIndicators(db.OIL, "motorOil", "MOTOR_OIL_LOW_LEVEL_THRESHOLD"),
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_ENGINE_LUBRICATION,
+            checkActivate = function(vehicle)
+                return getEngineLubricationDeficitProgress(vehicle) > 0.0
+            end,
+            calculateProgress = getEngineLubricationDeficitProgress
+        }
+    },
+
+    -- Motor oil above the MAX mark (manual overfill). The crankshaft whips the
+    -- excess into foam: worse lubrication, drag (less power, more fuel), and
+    -- crankcase pressure pushes oil mist through the breather into the intake,
+    -- where it burns - blue smoke and a high oil consumption that brings the
+    -- level back down by itself. Everything grows quadratically from START_LEVEL
+    -- to the overfill ceiling (ADS_Consumables.getFluidLevelCeiling).
+    MOTOR_OIL_OVERFILL ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            continuous = true,
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.EXHAUST),
+            metadata = {
+                profile = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.EXHAUST.PROFILE
+            }
+        },
+        {
+            id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.OIL_CONSUMPTION },
+            },
+        },
+        {
+            id = "ENGINE_LUBRICATION_LEVEL_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.LUBRICATION_LOSS },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.TORQUE },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.FUEL_CONSUMPTION },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.MOTOR_OIL_OVERFILL,
+            calculateProgress = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local motorOil = spec ~= nil and spec.consumables ~= nil and spec.consumables.motorOil or nil
+                if motorOil == nil or ADS_Consumables == nil or ADS_Consumables.getFluidLevelCeiling == nil then
+                    return 0.0
+                end
+                local startLevel = tonumber(ADS_Config.RUNTIME_STATES.MOTOR_OIL_OVERFILL.START_LEVEL) or 1.05
+                local span = ADS_Consumables.getFluidLevelCeiling("motorOil") - startLevel
+                if span <= 0 then return 0.0 end
+                return math.clamp(((tonumber(motorOil.level) or 0) - startLevel) / span, 0.0, 1.0)
+            end
+        }
+    },
+
+    -- Transmission (UTTO) oil above the MAX mark beside separate hydraulics. The
+    -- gears whip the excess into foam: the gearbox runs hotter and drags (less
+    -- power, more fuel). The lubrication loss and the expulsion of the excess
+    -- through the breather are in ADS_Consumables. Quadratic from START_LEVEL to
+    -- the overfill ceiling.
+    TRANSMISSION_OIL_OVERFILL ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = M.getTransmissionOverfillEffects(),
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return (ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil"))
+                    and not M.isSharedHydraulicCircuit(vehicle)
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.TRANSMISSION_OIL_OVERFILL,
+            calculateProgress = function(vehicle)
+                return M.getUttoOverfillProgress(vehicle, ADS_Config.RUNTIME_STATES.TRANSMISSION_OIL_OVERFILL.START_LEVEL)
+            end
+        }
+    },
+
+    -- UTTO above the MAX mark on a shared circuit (the UTTO also feeds the work
+    -- hydraulics): the transmission effects above plus the hydraulic ones -
+    -- aerated oil slows the hydraulics and heats in ADS_Hydraulic, the cylinders'
+    -- return flow throws out more of the excess, the lubrication loses the larger
+    -- share (ADS_Consumables). Quadratic from START_LEVEL to the overfill ceiling.
+    SHARED_OIL_OVERFILL ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = M.getTransmissionOverfillEffects(),
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return (ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil"))
+                    and M.isSharedHydraulicCircuit(vehicle)
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.SHARED_OIL_OVERFILL,
+            calculateProgress = function(vehicle)
+                return M.getUttoOverfillProgress(vehicle, ADS_Config.RUNTIME_STATES.SHARED_OIL_OVERFILL.START_LEVEL)
+            end
+        }
+    },
+
+    LOW_HYDRAULIC_LUBRICATION ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            -- Base coefficient also covers vehicles with an unknown transmission type.
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.MANUAL_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.AUTOMATIC
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.CVT_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            -- Separate hydraulics take these from LOW_SEPARATE_HYDRAULIC_LUBRICATION.
+            -- With the simulation the oil itself slows the hydraulics.
+            id = "HYDRAULIC_SPEED_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = M.isSharedHydraulicOilLegacySpeed,
+            parameters = {
+                value = { min = -0.05, max = -1.0 },
+            },
+        },
+        {
+            id = "HYDRAULIC_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = M.isSharedHydraulicOil,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.HYDRAULIC.BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        },
+        indicators = createOilLevelIndicators(db.TRANSMISSION, "transmissionHydraulicOil", "HYDRAULIC_OIL_LOW_LEVEL_THRESHOLD"),
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil")
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_HYDRAULIC_LUBRICATION,
+            checkActivate = function(vehicle)
+                return getHydraulicLubricationDeficitProgress(vehicle) > 0.0
+            end,
+            calculateProgress = getHydraulicLubricationDeficitProgress
+        }
+    },
+
+    -- Separate work hydraulics with aged or low hydraulic oil: the pump loses
+    -- flow and the oil heats, as the hydraulic part of LOW_HYDRAULIC_LUBRICATION.
+    LOW_SEPARATE_HYDRAULIC_LUBRICATION ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            -- With the simulation the oil itself slows the hydraulics.
+            id = "HYDRAULIC_SPEED_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = M.isLegacyHydraulicSpeedModel,
+            parameters = {
+                value = { min = -0.05, max = -1.0 },
+            },
+        },
+        {
+            id = "HYDRAULIC_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.HYDRAULIC.BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        },
+        indicators = createOilLevelIndicators(db.WARNING, "hydraulicOil", "HVLP_OIL_LOW_LEVEL_THRESHOLD"),
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return ADS_Consumables ~= nil
+                    and ADS_Consumables.isConsumableApplicable ~= nil
+                    and ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil")
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_SEPARATE_HYDRAULIC_LUBRICATION,
+            checkActivate = function(vehicle)
+                return M.getSeparateHydraulicLubricationDeficitProgress(vehicle) > 0.0
+            end,
+            calculateProgress = M.getSeparateHydraulicLubricationDeficitProgress
+        }
+    },
+
+-- ----------------------------------------------------------
+--                    TUNING WORKS
+-- ----------------------------------------------------------
+
+    BODY_PROTECTIVE_TREATMENT ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "PAINT_WEAR_RATE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = 1.0 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                if vehicle.spec_wearable == nil then
+                    return false, "additionalWorkNoPaint"
+                end
+                return true
+            end,
+            -- The workshop owns this state: the stored progress is the
+            -- treatment level, it is never derived from telemetry, and only
+            -- an explicit addBreakdown installs the work.
+            checkActivate = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.BODY_PROTECTIVE_TREATMENT
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true, math.clamp(tonumber(breakdown.breakdownProgress) or 1.0, 0.0, 1.0)
+            end
+        }
+    },
+
+    -- Transmission tuning profiles are installed by the workshop. The stored
+    -- breakdown entry is the installation mark and the tuning is binary, so
+    -- progress stays at the full profile value. The speed curve lives inside
+    -- the TRANSMISSION_RATIO_MODIFIER parameters.
+    FIELD_TRANSMISSION_TUNING = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "TRANSMISSION_RATIO_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- +12% effective ratio below 20 km/h, fading out over 5 km/h.
+                value = { min = 0.12, max = 0.12 },
+                speed = { min = 20.0, max = 20.0 },
+                above = { min = 0.0, max = 0.0 },
+                span = { min = 5.0, max = 5.0 },
+                maxSpeed = { min = 0.0, max = 0.0 },
+                maxSpeedLimit = { min = 5.0, max = 5.0 },
+            },
+        },
+        {
+            -- A field setup trades 4% of the electronic top speed for the
+            -- low-speed traction, so the working limit drops with the profile.
+            id = "MAX_SPEED_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.04, max = 0.04 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = isMotorWorkApplicable,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.FIELD_TRANSMISSION_TUNING
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true
+            end
+        }
+    },
+
+    TRANSPORT_TRANSMISSION_TUNING = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "TRANSMISSION_RATIO_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- -8% effective ratio above 20 km/h, reaching full at 30 km/h,
+                -- with the electronic forward limit lifted by 8% (max +5 km/h).
+                value = { min = -0.08, max = -0.08 },
+                speed = { min = 20.0, max = 20.0 },
+                above = { min = 1.0, max = 1.0 },
+                span = { min = 10.0, max = 10.0 },
+                maxSpeed = { min = 0.08, max = 0.08 },
+                maxSpeedLimit = { min = 5.0, max = 5.0 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = isMotorWorkApplicable,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.TRANSPORT_TRANSMISSION_TUNING
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true
+            end
+        }
+    },
+
+    -- Installed engine firmware presets. The stored breakdown entry is the
+    -- installation mark, the firmware is binary and the values never stack on
+    -- themselves. The two presets are mutually exclusive in normal gameplay;
+    -- if both are debug-activated they simply combine through the regular
+    -- effect aggregation while the motor scale stays inside its bounds.
+    ENGINE_POWER_FIRMWARE = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = createEngineFirmwareEffects(ADS_Config.VEHICLE_PERFORMANCE.ENGINE_FIRMWARE.POWER),
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            -- Firmware calibrates a combustion engine; the control unit
+            -- requirement is checked by the work (requiredApplicability).
+            isApplicable = isEngineWorkApplicable,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.ENGINE_POWER_FIRMWARE
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true
+            end
+        }
+    },
+
+    ENGINE_ECONOMY_FIRMWARE = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = createEngineFirmwareEffects(ADS_Config.VEHICLE_PERFORMANCE.ENGINE_FIRMWARE.ECONOMY),
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            -- Firmware calibrates a combustion engine; the control unit
+            -- requirement is checked by the work (requiredApplicability).
+            isApplicable = isEngineWorkApplicable,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.ENGINE_ECONOMY_FIRMWARE
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true
+            end
+        }
+    },
+
+    -- Reversible cooling fan installed by the workshop upgrade. The stored
+    -- entry is the installation mark and enables the driver-started radiator
+    -- blow-out (ADS_Consumables, reversible fan); it has no passive effects.
+    -- A vehicle that loses its engine cooling capability drops the upgrade.
+    REVERSIBLE_COOLING_FAN = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {},
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                local reason = getEngineWorkUnavailableReason(vehicle)
+                if reason ~= nil then
+                    return false, reason
+                end
+                -- Trucks and cars do not collect field dust in the radiator.
+                if not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") then
+                    return false, "additionalWorkNoRadiatorDust"
+                end
+                return ADS_Components ~= nil
+                    and ADS_Components.getComponentState(vehicle, "coolingFanDrive") ~= nil
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.REVERSIBLE_COOLING_FAN
+                    or nil
+                return breakdown ~= nil
+            end
+        }
+    },
+
+    -- Contractor steals drivable vehicles. Only installation depends on that
+    -- mod being loaded; the purchased system survives disabling it in a save.
+    ANTI_THEFT_SYSTEM = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {},
+        indicators = {},
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                if vehicle == nil or vehicle.spec_drivable == nil then
+                    return false, "additionalWorkNotDrivable"
+                end
+                return true
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                return spec ~= nil and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.ANTI_THEFT_SYSTEM ~= nil
+            end
+        }
+    },
+
+    -- Compressed-air outlet fitted by the workshop upgrade: an installation mark that lets
+    -- the shop blow gun connect (ADS_VehicleProfile.hasServiceAir); no passive effects.
+    -- A machine with onboard air from the factory gets the reason instead of the work.
+    SERVICE_AIR_KIT = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {},
+        indicators = {},
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                local reason = getMotorWorkUnavailableReason(vehicle)
+                if reason ~= nil then
+                    return false, reason
+                end
+                if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getHasAirCompressor(vehicle) == true then
+                    return false, "additionalWorkAirFactoryFitted"
+                end
+                return true
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                return spec ~= nil and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.SERVICE_AIR_KIT ~= nil
+            end
+        }
+    },
+
+-- ----------------------------------------------------------
+--                 SELECTABLE: ELECTRICAL
+-- ----------------------------------------------------------
+
+    ENGINE_CONTROL_UNIT_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_LIMP_EFFECT",
+            startProgress = ADS_Config.COMPONENTS.ECU_FAILURE_LIMP_PROGRESS,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_LIMP_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_LIMP_MAX
+                },
+            },
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- Mean engine-running time between incidents, in minutes.
+                value = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_MEAN_MINUTES_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_MEAN_MINUTES_MAX
+                },
+                duration = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_DURATION_MS_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_DURATION_MS_MAX
+                },
+                amplitude = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_AMPLITUDE_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_AMPLITUDE_MAX
+                },
+                motorLoad = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_MOTOR_LOAD_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_MOTOR_LOAD_MAX
+                },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = ADS_Config.COMPONENTS.ECU_FAILURE_STALL_PROGRESS,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_STALL_MEAN_MINUTES_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_STALL_MEAN_MINUTES_MAX
+                },
+            },
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = ADS_Config.COMPONENTS.ECU_FAILURE_HARD_START_PROGRESS,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HARD_START_SECONDS_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HARD_START_SECONDS_MAX
+                },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_ecu_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.00 },
+        {
+            id = db.ENGINE,
+            color = color.CRITICAL,
+            switchOn = true,
+            switchOff = false,
+            startProgress = ADS_Config.COMPONENTS.ECU_FAILURE_CRITICAL_INDICATOR_PROGRESS
+        }
+        },
+        inspection = {}
+    },
+
+    ENGINE_WIRING_HARNESS_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "LIGHTS_FLICKER_CHANCE",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 0.33 },
+                duration = { min = 200, max = 300 },
+            },
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 3, max = 8 },
+            },
+        },
+        {
+            id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 0.1 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 30.0, max = 20.0 },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.10, max = -0.10 },
+            },
+        },
+        {
+            id = "LIGHTS_FAILURE",
+            startProgress = 0.50,
+            activationProgress = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 0.75,
+            activationProgress = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_corroded_wiring_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_engine_wiring_harness" }
+        }
+    },
+
+    ALTERNATOR_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ALTERNATOR_OUTPUT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.35, max = -0.85 },
+            },
+        },
+        {
+            id = "ALTERNATOR_CHARGE_DROPOUT_EFFECT",
+            startProgress = 0.20,
+            curve = "quadratic",
+            parameters = {
+                -- Mean time between complete charging dropouts, in minutes.
+                value = { min = 12.0, max = 2.0 },
+                duration = { min = 1500, max = 6000 },
+            },
+        },
+        {
+            -- The regular loss remains below complete failure. This terminal
+            -- contribution alone removes all output, strictly at progress 1.0.
+            id = "ALTERNATOR_OUTPUT_MODIFIER",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -1.0, max = -1.0 },
+            },
+        },
+        {
+            -- Dry alternator bearing: rough growl from the engine front, follows rpm.
+            id = "ALTERNATOR_BEARING_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.40, max = 1.00 },
+            },
+        },
+        },
+        indicators = {
+        {
+            id = db.BATTERY,
+            color = color.WARNING,
+            switchOn = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local systemVoltageV = tonumber(spec ~= nil and spec.systemVoltageV) or 0
+                return vehicle:getIsMotorStarted() and systemVoltageV < 13.2
+            end,
+            switchOff = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local systemVoltageV = tonumber(spec ~= nil and spec.systemVoltageV) or 0
+                return not vehicle:getIsMotorStarted() or systemVoltageV >= 13.5
+            end,
+            startProgress = 0.00
+        }
+        },
+        inspection = {}
+    },
+
+-- ----------------------------------------------------------
+--                         ENGINE
+-- ----------------------------------------------------------
+
+    COOLANT_PUMP_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "COOLANT_LEAK_RATE_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.30, max = 0.70 }
+                }
+            },
+            {
+                -- Worn pump shaft bearing: rough growl from the engine front, follows rpm.
+                id = "COOLANT_PUMP_BEARING_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
+        },
+        indicators = {
+            { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
+            { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_coolant_pump" }
+        }
+    },
+
+    STARTER_MOTOR_FAILURE = {
+        kind = M.CONDITION_KINDS.COMPONENT,
+        componentId = "starterMotor",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = ADS_Config.COMPONENTS.STARTER_FAILURE_HARD_START_SECONDS_MIN,
+                    max = ADS_Config.COMPONENTS.STARTER_FAILURE_HARD_START_SECONDS_MAX
+                }
+            }
+        },
+        {
+            id = "STARTER_CURRENT_DRAW_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = ADS_Config.COMPONENTS.STARTER_FAILURE_CURRENT_DRAW_MIN,
+                    max = ADS_Config.COMPONENTS.STARTER_FAILURE_CURRENT_DRAW_MAX
+                }
+            }
+        },
+        {
+            id = "STARTER_ENGAGEMENT_FAILURE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = ADS_Config.COMPONENTS.STARTER_FAILURE_ENGAGEMENT_CHANCE_MIN,
+                    max = ADS_Config.COMPONENTS.STARTER_FAILURE_ENGAGEMENT_CHANCE_MAX
+                }
+            }
+        },
+        {
+            id = "STARTER_FULL_FAILURE_EFFECT",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            parameters = {
+                value = { min = 1, max = 1 }
+            }
+        }
+        },
+        indicators = {},
+        inspection = {}
+    },
+
+    TURBOCHARGER_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.07, max = -0.32 },
+            },
+        },
+        {
+            id = "TURBO_WHISTLE_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.30, max = 0.85 },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.40 },
+            },
+        },
+        {
+            id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.20, max = 1.00 },
+            },
+        },
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            continuous = true,
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST),
+            metadata = {
+                profile = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.PROFILE
+            }
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.65,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 15.0, max = 5.0 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_turbocharger_wear_stage4_description",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_turbocharger" }
+        }
+    },
+
+    ENGINE_OIL_PUMP_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_LUBRICATION_LEVEL_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.20, max = -0.75 },
+            },
+        },
+        {
+            id = "ENGINE_KNOCKING_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.25, max = 1.00 },
+            },
+        },
+        {
+            id = "ENGINE_MAX_HEAT_MODIFIER",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.03, max = 0.25 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_oil_pump_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.00 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {}
+    },
+
+    CYLINDER_PISTON_CRANKTRAIN_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            continuous = true,
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST),
+            metadata = {
+                profile = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.PROFILE
+            }
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.04, max = -0.30 },
+            },
+        },
+        {
+            id = "ENGINE_KNOCKING_NOISE_EFFECT",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.85 },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.03, max = 0.15 },
+            },
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.5, max = 4.0 },
+            },
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 0.15 },
+                duration = { min = 300, max = 500 },
+                amplitude = { min = 0.6, max = 1.0 },
+                motorLoad = { min = 0.8, max = 0.5 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_engine_jam_stage1_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        {
+        id = db.ENGINE,
+        color = color.WARNING,
+        switchOn = true,
+        switchOff = false, startProgress = 0.25 },
+        {
+        id = db.ENGINE,
+        color = color.CRITICAL,
+        switchOn = true,
+        switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {}
+    },
+
+    ENGINE_SEIZURE ={
+        description = "ads_log_repair_desc_generic",
+        sound = "vehicle.engineSeizure",
+        trigger = M.FAILURE_TRIGGERS.CONDITION,
+        effects = {
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 0.00,
+            activationProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_engine_jam_stage1_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+        inspection = {}
+    },
+
+    CYLINDER_HEAD_VALVE_TRAIN_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            continuous = true,
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST),
+            metadata = {
+                profile = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.PROFILE
+            }
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.02, max = -0.15 },
+            },
+        },
+        {
+            id = "VALVE_TRAIN_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.45, max = 1.0 },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.20 },
+            },
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 2.0, max = 0.25 },
+                duration = { min = 250, max = 600 },
+                amplitude = { min = 0.35, max = 1.0 },
+                motorLoad = { min = 0.85, max = 0.50 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.65,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 15.0, max = 5.0 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_valve_train_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {}
+    },
+
+-- ----------------------------------------------------------
+--                      TRANSMISSION
+-- ----------------------------------------------------------
+
+    DRY_CLUTCH_PACK_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "CLUTCH_SLIP_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.20, max = 1.0 },
+            },
+            metadata = {
+                message = "ads_breakdowns_transmission_slip_stage4_message",
+                disableAi = true,
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.20, max = 0.50 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {}
+    },
+
+    MANUAL_GEAR_SET_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "GEAR_SHIFT_FAILURE_CHANCE",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 1.00 },
+                duration = { min = 1500, max = 2200 },
+            },
+            metadata = {
+                message = "ads_breakdowns_transmission_synchronizer_malfunction_stage4_message",
+                disableAi = true,
+            },
+        },
+        {
+            id = "GEAR_REJECTION_CHANCE",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 20.0, max = 3.0 },
+                duration = { min = 2000, max = 2000 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {}
+    },
+
+    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- value: chance per shift; duration: engagement delay, ms.
+                value = { min = 0.20, max = 0.95 },
+                duration = { min = 300, max = 2500 },
+            },
+            metadata = {
+                disableAi = true,
+            },
+        },
+        {
+            id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.50, max = 8.00 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
+
+    CVT_VARIATOR_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "CVT_SLIP_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.1, max = 1.0 },
+            },
+            metadata = {
+                message = "ads_breakdowns_cvt_chain_wear_stage4_message",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {}
+    },
+
+    TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "CVT_PRESSURE_DROP_CHANCE",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 3.0, max = 0.15 },
+                duration = { min = 800, max = 3000 },
+            },
+        },
+        {
+            id = "CVT_MAX_RATIO_MODIFIER",
+            startProgress = 0.20,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.65 },
+            }
+        },
+        {
+            id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.50, max = 8.00 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
+
+    POWERSHIFT_CLUTCH_PACK_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "CLUTCH_SLIP_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.15, max = 1.0 },
+                },
+                metadata = {
+                    message = "ads_breakdowns_transmission_slip_stage4_message",
+                    disableAi = true,
+                },
+            },
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
+
+    TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.0 }
+                }
+            }
+        },
+        indicators = {},
+        inspection = {}
+    },
+
+    POWERSHIFT_GEAR_SET_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "TRANSMISSION_INTERNAL_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.0 }
+                }
+            },
+            {
+                -- Keep a last usable ratio until the explicit terminal stage.
+                -- Severity quantization can otherwise round a near-terminal
+                -- progressive value up to 1.0 prematurely.
+                id = "GEAR_STAGE_UNAVAILABLE_EFFECT",
+                startProgress = 0.35,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.02, max = 0.95 }
+                }
+            },
+            {
+                id = "GEAR_STAGE_UNAVAILABLE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "GEARBOX_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
+        },
+        indicators = {},
+        inspection = {}
+    },
+
+    AUTOMATIC_GEAR_SET_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "TRANSMISSION_INTERNAL_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.0 }
+                }
+            },
+            {
+                -- Keep a last usable ratio until the explicit terminal stage.
+                -- Severity quantization can otherwise round a near-terminal
+                -- progressive value up to 1.0 prematurely.
+                id = "GEAR_STAGE_UNAVAILABLE_EFFECT",
+                startProgress = 0.35,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.02, max = 0.95 }
+                }
+            },
+            {
+                id = "GEAR_STAGE_UNAVAILABLE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "GEARBOX_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
+
+    DIFFERENTIAL_FINAL_DRIVE_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "DRIVE_AXLE_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.0 }
+                }
+            },
+            {
+                id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.25,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.00, max = 5.00 }
+                }
+            },
+            {
+                id = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT",
+                startProgress = 0.15,
+                curve = "quadratic",
+                parameters = {
+                    -- Mean moving-under-load time between interruptions, in minutes.
+                    value = { min = 6.0, max = 0.50 },
+                    duration = { min = 250, max = 800 },
+                    amplitude = { min = 0.30, max = 0.80 }
+                }
+            },
+            {
+                -- Retain partial drive before the terminal mechanical separation.
+                id = "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT",
+                startProgress = 0.25,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.20, max = 0.95 }
+                }
+            },
+            {
+                -- An exact terminal value avoids severity quantization leaving drive.
+                id = "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_differential_final_drive" }
+        }
+    },
+
+    FINAL_REDUCTION_SET_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "DRIVE_AXLE_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.35, max = 0.85 }
+                }
+            },
+            {
+                id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.25,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.00, max = 5.00 }
+                }
+            },
+            {
+                id = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT",
+                startProgress = 0.15,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 5.0, max = 0.40 },
+                    duration = { min = 200, max = 700 },
+                    amplitude = { min = 0.30, max = 0.75 }
+                }
+            },
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = 0.75,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.50, max = 1.0 }
+                },
+                metadata = {
+                    disableAi = true
+                }
+            },
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    disableAi = true
+                }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_final_reduction_set" }
+        }
+    },
+
+PTO_DRIVE_SHAFT_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "PTO_AUTO_DISENGAGE_CHANCE",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 20.0, max = 2.0 }
+                }
+            },
+            {
+                -- Strict terminal failure of PTO drive at 1.0
+                id = "PTO_FAILURE",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_pto_clutch_slip_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_pto_drive_shaft" }
+        }
+    },
+
+    CVT_ADDON_MALFUNCTION ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "CVT_SLIP_EFFECT",
+            startProgress = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                message = "ads_breakdowns_cvt_addon_malfunction_stage4_message",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {}
+    },
+
+-- ----------------------------------------------------------
+--                       HYDRAULICS
+-- ----------------------------------------------------------
+
+MAIN_HYDRAULIC_PUMP_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        -- The simulation turns the failing pump into lost delivery: leakage that
+        -- grows with pressure (heavy work stalls first, the oil heats up) and a
+        -- loss at any pressure; at 1.0 the pump no longer delivers.
+        effects = {
+            {
+                id = "HYDRAULIC_PUMP_LEAKAGE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.PUMP.FAILURE_LEAKAGE.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.PUMP.FAILURE_LEAKAGE.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_PUMP_DELIVERY_LOSS",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.PUMP.FAILURE_DELIVERY_LOSS.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.PUMP.FAILURE_DELIVERY_LOSS.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.20,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 3.00, max = 20.00 }
+                }
+            },
+            {
+                -- Strict terminal failure of hydraulic pump at 1.0
+                id = "HYDRAULIC_PUMP_DELIVERY_LOSS",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_pump_malfunction_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
+
+    -- Hose: weeping, then a growing leak with pressure loss, finally a burst
+    -- that sprays the oil out while the pump runs (ADS_Config.HYDRAULICS.HOSES).
+    HYDRAULIC_HOSE_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.HOSES.FAILURE_LEAK.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.HOSES.FAILURE_LEAK.MAX_VALUE }
+                }
+            },
+            {
+                -- A cracked hose loses flow under pressure (the simulation).
+                id = "HYDRAULIC_HOSE_LEAKAGE_EFFECT",
+                startProgress = ADS_Config.HYDRAULICS.HOSES.FAILURE_FLOW_LOSS.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.HOSES.FAILURE_FLOW_LOSS.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.HOSES.FAILURE_FLOW_LOSS.MAX_VALUE }
+                }
+            },
+            {
+                -- Burst: the work hydraulics stop and the oil sprays out while the
+                -- pump runs; the steering lasts until the tank runs low.
+                id = "HYDRAULIC_HOSE_LEAKAGE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_hose_burst_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_BURST_LOSS",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.HOSES.BURST_LOSS_PER_SECOND,
+                        max = ADS_Config.HYDRAULICS.HOSES.BURST_LOSS_PER_SECOND }
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.40 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 1.00 }
+        },
+        inspection = {
+            { startProgress = 0.00, additional = "ads_inspection_finding_hydraulic_hoses_weeping" },
+            { startProgress = 0.35, additional = "ads_inspection_finding_hydraulic_hoses_damaged" }
+        }
+    },
+
+HITCH_LIFT_CYLINDERS_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        -- Only the hitch suffers: oil passes the worn pistons (slower lifting of
+        -- heavy implements, raised loads sink); at 1.0 the hitch cannot lift.
+        effects = {
+            {
+                id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.10, max = 0.85 }
+                }
+            },
+            {
+                id = "HITCH_CYLINDER_LEAKAGE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.HITCH_CYLINDERS.FAILURE_LEAKAGE.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.HITCH_CYLINDERS.FAILURE_LEAKAGE.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.20,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 5.00, max = 30.00 }
+                }
+            },
+            {
+                -- Strict terminal failure of lift cylinders at 1.0
+                id = "HITCH_CYLINDER_LEAKAGE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_hitch_lift_cylinders" }
+        }
+    },
+
+    WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE = {
+        applicability = "workEquipment",
+        description = "ads_log_repair_desc_generic",
+        -- Only the boom suffers: oil passes the worn pistons (a full bucket
+        -- rises slower, the raised boom sinks); at 1.0 the boom cannot lift.
+        effects = {
+            {
+                id = "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT",
+                startProgress = workEquipmentCylinderFailure.LEAKAGE.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentCylinderFailure.LEAKAGE.MIN_VALUE,
+                        max = workEquipmentCylinderFailure.LEAKAGE.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = workEquipmentCylinderFailure.OIL_CONSUMPTION.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentCylinderFailure.OIL_CONSUMPTION.MIN_VALUE,
+                        max = workEquipmentCylinderFailure.OIL_CONSUMPTION.MAX_VALUE }
+                }
+            },
+            {
+                id = "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT",
+                startProgress = workEquipmentCylinderFailure.HOLD_DRIFT.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentCylinderFailure.HOLD_DRIFT.MIN_VALUE,
+                        max = workEquipmentCylinderFailure.HOLD_DRIFT.MAX_VALUE }
+                }
+            },
+            {
+                id = "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT",
+                startProgress = workEquipmentCylinderFailure.TERMINAL_PROGRESS,
+                activationProgress = workEquipmentCylinderFailure.TERMINAL_PROGRESS,
+                curve = "quadratic",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    message = "ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        -- Local cylinder wear/leakage has no dedicated sensor in this model.
+        indicators = {},
+        inspection = {
+            { startProgress = workEquipmentCylinderFailure.INSPECTION_PROGRESS,
+                additional = "ads_inspection_finding_work_equipment_hydraulic_cylinders" }
+        }
+    },
+
+    WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE = {
+        applicability = "workEquipment",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "WORK_EQUIPMENT_BACKLASH_EFFECT",
+                startProgress = workEquipmentPinsFailure.BACKLASH.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentPinsFailure.BACKLASH.MIN_VALUE,
+                        max = workEquipmentPinsFailure.BACKLASH.MAX_VALUE }
+                }
+            },
+            {
+                id = "WORK_EQUIPMENT_STICKING_EFFECT",
+                startProgress = workEquipmentPinsFailure.STICKING.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentPinsFailure.STICKING.MIN_VALUE,
+                        max = workEquipmentPinsFailure.STICKING.MAX_VALUE }
+                }
+            },
+            {
+                id = "WORK_EQUIPMENT_SPEED_MODIFIER",
+                startProgress = workEquipmentPinsFailure.TERMINAL_PROGRESS,
+                activationProgress = workEquipmentPinsFailure.TERMINAL_PROGRESS,
+                curve = "quadratic",
+                parameters = { value = { min = -1.0, max = -1.0 } },
+                metadata = {
+                    message = "ads_breakdowns_work_equipment_pins_bushings_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = workEquipmentPinsFailure.INSPECTION_PROGRESS,
+                additional = "ads_inspection_finding_work_equipment_pins_bushings" }
+        }
+    },
+
+-- TODO: Revisit HYDRAULIC_HOLD_DRIFT_EFFECT tuning/behavior alongside wearEffects.
+    HYDRAULIC_VALVE_BLOCK_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        -- The simulation turns the failing block into spool leakage and a weaker
+        -- relief valve (lower lifting capacity); at 1.0 the block fails open.
+        effects = {
+            {
+                id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
+                startProgress = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_HOLD_DRIFT_START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.15, max = 0.85 }
+                }
+            },
+            {
+                id = "HYDRAULIC_VALVE_LEAKAGE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_LEAKAGE.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_LEAKAGE.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_RELIEF_PRESSURE_LOSS",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_RELIEF_LOSS.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_RELIEF_LOSS.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.20,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 2.00, max = 15.00 }
+                }
+            },
+            {
+                -- Strict terminal failure of valve block at 1.0
+                id = "HYDRAULIC_VALVE_BLOCK_FAILED",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_hydraulic_valve_block" }
+        }
+    },
+
+-- TODO: Revisit HYDRAULIC_HOLD_DRIFT_EFFECT tuning/behavior alongside wearEffects.
+    THREE_POINT_HITCH_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.10, max = 0.80 }
+                }
+            },
+            {
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -0.15, max = -0.75 }
+                }
+            },
+            {
+                -- Strict terminal failure of hitch linkage at 1.0
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -1.0, max = -1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_three_point_hitch" }
+        }
+    },
+
+PTO_CLUTCH_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "PTO_AUTO_DISENGAGE_CHANCE",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 15.0, max = 1.5 }
+                }
+            },
+            {
+                -- Strict terminal failure of PTO drive at 1.0
+                id = "PTO_FAILURE",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_pto_clutch_slip_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
+
+-- ----------------------------------------------------------
+--                        CHASSIS
+-- ----------------------------------------------------------
+
+BRAKE_MECHANISMS_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "BRAKE_FORCE_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -0.35, max = -0.85 }
+                }
+            },
+            {
+                -- Strict terminal failure of brakes at 1.0
+                id = "BRAKE_FORCE_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -1.0, max = -1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_brake_malfunction_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_brake_mechanisms" }
+        }
+    },
+
+    BEARING_WEAR ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "WHEEL_HUB_BEARING_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 2.0 },
+            },
+        },
+        {
+            id = "VIBRATION_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 2.0 },
+            },
+        },
+        {
+            id = "MAX_SPEED_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.20 },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.03, max = -0.07 },
+            },
+        },
+        {
+            id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT",
+            startProgress = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 2.5 },
+            },
+        },
+        {
+            id = "WHEEL_SEIZURE_EFFECT",
+            startProgress = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                message = "ads_breakdowns_bearing_wear_stage4_message",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
+
+    FRONT_DRIVE_AXLE_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "DRIVE_AXLE_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.35, max = 0.85 }
+                }
+            },
+            {
+                id = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT",
+                startProgress = 0.15,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 5.0, max = 0.40 },
+                    duration = { min = 200, max = 700 },
+                    amplitude = { min = 0.30, max = 0.75 }
+                }
+            },
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = 0.75,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.50, max = 1.0 }
+                },
+                metadata = {
+                    disableAi = true
+                }
+            },
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_bearing_wear_stage4_message",
+                    disableAi = true,
+                    reason = "BREAKDOWN"
+                }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_front_drive_axle" }
+        }
+    },
+
+STEERING_MECHANISM_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "STEERING_STATIC_BIAS_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.003, max = 0.030 }
+                }
+            },
+            {
+                id = "STEERING_SENSITIVITY_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.15, max = 0.75 }
+                }
+            },
+            {
+                -- Strict terminal failure of steering at 1.0
+                id = "STEERING_SENSITIVITY_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.95, max = 0.95 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_steering_linkage_wear_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_steering_mechanism" }
+        }
+    },
+
+    TRACK_TENSIONER_MALFUNCTION = {
+        applicability = "crawlers",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "DRIVE_AXLE_DRAG_EFFECT",
+                startProgress = trackTensionerFailure.DRAG.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = trackTensionerFailure.DRAG.MIN_VALUE,
+                        max = trackTensionerFailure.DRAG.MAX_VALUE }
+                }
+            },
+            {
+                id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT",
+                startProgress = trackTensionerFailure.GRIND_NOISE.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = trackTensionerFailure.GRIND_NOISE.MIN_VALUE,
+                        max = trackTensionerFailure.GRIND_NOISE.MAX_VALUE }
+                }
+            },
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = trackTensionerFailure.TERMINAL_PROGRESS,
+                activationProgress = trackTensionerFailure.TERMINAL_PROGRESS,
+                curve = "quadratic",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    message = "ads_breakdowns_track_tensioner_malfunction_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true,
+                    crawlerOnly = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = trackTensionerFailure.INSPECTION_PROGRESS,
+                additional = "ads_inspection_finding_track_tensioner" }
+        }
+    },
+
+-- ----------------------------------------------------------
+--                        COOLING
+-- ----------------------------------------------------------
+
+    THERMOSTAT_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "THERMOSTAT_RESPONSE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.25, max = -0.75 },
+            },
+        },
+        {
+            id = "THERMOSTAT_INTERMITTENT_STICK_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- Mean active-regulation time between incidents, in minutes.
+                value = { min = 15.0, max = 2.5 },
+                duration = { min = 4000, max = 20000 },
+            },
+        },
+        {
+            id = "THERMOSTAT_MAX_OPENING_LIMIT",
+            startProgress = 0.20,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.90, max = 0.60 },
+            },
+        },
+        {
+            id = "THERMOSTAT_MIN_OPENING_LIMIT",
+            startProgress = 0.35,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.30 },
+            },
+        },
+        {
+            id = "THERMOSTAT_STUCK_EFFECT",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -1.0, max = -1.0 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+        { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
+        { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
+
+    RADIATOR_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "COOLANT_LEAK_RATE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- The thermal model keeps full cooling down to 80% coolant and then
+                -- applies a quadratic reduction. These rates approximate the former
+                -- 10%-60% radiator-efficiency loss after one maintenance interval.
+                value = { min = 0.45, max = 0.82 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
+        { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_radiator" }
+        }
+    },
+
+    COOLING_FAN_DRIVE_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "FAN_CLUTCH_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- Caps the fan flow from 95% down to a dead drive; ram air and
+                -- the base radiator factor remain.
+                value = { min = -0.05, max = -1.0 },
+            },
+        },
+        {
+            id = "FAN_CLUTCH_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.20, max = 0.90 },
+            },
+        },
+        },
+        -- Coolant warnings are driven by the measured engine temperature. Failure
+        -- progress alone must not illuminate them while ram air still keeps the
+        -- engine within its safe range.
+        indicators = {},
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_cooling_fan_drive" }
+        }
+    },
+
+-- ----------------------------------------------------------
+--                      FUEL SYSTEM
+-- ----------------------------------------------------------
+
+    HIGH_PRESSURE_FUEL_PUMP_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "IDLE_HUNTING_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.04, max = 0.14 },
+                period = { min = 1900, max = 1350 },
+            },
+        },
+        {
+            -- Worn high-pressure pump: dry metallic ticking from the pump body,
+            -- tempo/pitch follows engine rpm through the shared engine-noise loop.
+            id = "FUEL_PUMP_TICKING_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.35, max = 1.00 },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.04, max = -0.30 },
+            },
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 2, max = 8 },
+            },
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 0.25 },
+                duration = { min = 250, max = 600 },
+                amplitude = { min = 0.35, max = 1.0 },
+                motorLoad = { min = 0.90, max = 0.50 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.65,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 20.0, max = 5.0 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_fuel_pump_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.20 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.70 }
+        },
+        inspection = {}
+    },
+
+    INJECTOR_SET_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "IDLE_HUNTING_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.12 },
+                period = { min = 2200, max = 1600 },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- Together with injector wear (-12%), cap the terminal loss at 40%.
+                value = { min = -0.05, max = -0.28 },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.08, max = 0.35 },
+            },
+        },
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            continuous = true,
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST),
+            metadata = {
+                profile = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.PROFILE
+            }
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 0.20 },
+                duration = { min = 250, max = 550 },
+                amplitude = { min = 0.35, max = 1.0 },
+                motorLoad = { min = 0.90, max = 0.65 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.65,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 15.0, max = 5.0 },
+            },
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.40,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 2, max = 8 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_fuel_injector_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.20 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.70 }
+        },
+        inspection = {}
+    },
+
+    FUEL_FILTER_CLOGGING ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.4, max = 0.2 },
+                duration = { min = 300, max = 500 },
+                amplitude = { min = 0.6, max = 0.7 },
+                motorLoad = { min = 0.9, max = 0.9 },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.03, max = -0.1 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 30.0, max = 20.0 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 0.75,
+            activationProgress = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_fuel_filter_clogging_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {}
+    },
+
+    FUEL_LINE_AIR_LEAK ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1, max = 3 },
+            },
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 0.2 },
+                duration = { min = 300, max = 500 },
+                amplitude = { min = 0.6, max = 0.7 },
+                motorLoad = { min = 0.5, max = 0.5 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 20.0, max = 10.0 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 0.75,
+            activationProgress = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_fuel_line_air_leak_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {}
+    },
+
+-- ----------------------------------------------------------
+--                      WORK PROCESS
+-- ----------------------------------------------------------
+
+    HARVEST_DRIVE_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.DRIVE,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_harvest_drive_stage4_message", "harvestMachine",
+        {extraIndicators = {harvestStoppageWarning()}}),
+    -- Existing public names and short wire IDs remain readable in old saves.
+    HARVEST_PROCESSING_SYSTEM_WEAR = harvestFailure(ADS_Config.COMPONENTS.HARVEST.THRESHING,
+        "YIELD_REDUCTION_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_harvest_processing_stopped", "threshingHarvester"),
+    UNLOADING_AUGER_MALFUNCTION = harvestFailure(ADS_Config.COMPONENTS.HARVEST.UNLOADING,
+        "UNLOADING_SPEED_MODIFIER", "UNLOADING_AUGER_FAILURE",
+        "ads_breakdowns_unloading_auger_malfunction_stage4_message", "harvestAuger",
+        {inspectionComponentId = "unloadingAuger", inspectionFinding = "ads_inspection_finding_unloading_auger"}),
+    FORAGE_CHOPPING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.FORAGE_CHOPPING,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_forage_chopping_stopped", "forageHarvester",
+        {inspectionComponentId = "forageChoppingUnit", inspectionFinding = "ads_inspection_finding_forage_chopping_unit"}),
+    FORAGE_DISCHARGE_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.FORAGE_DISCHARGE,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_forage_discharge_stopped", "forageDischarge",
+        {extraTerminalId = "FORAGE_DISCHARGE_FAILURE", inspectionComponentId = "forageDischargeUnit",
+            inspectionFinding = "ads_inspection_finding_forage_discharge_unit"}),
+    ROOT_CROP_CLEANING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.ROOT_CROP,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_root_crop_cleaning_stopped", "rootCropHarvester",
+        {inspectionComponentId = "rootCropCleaningUnit", inspectionFinding = "ads_inspection_finding_root_crop_cleaning_unit",
+            extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.ROOT_CROP)}}),
+    VEGETABLE_HARVESTING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.VEGETABLE,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_vegetable_harvesting_stopped", "vegetableHarvester",
+        {extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.VEGETABLE)}}),
+    UNLOADING_CONVEYOR_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.CONVEYOR,
+        "UNLOADING_SPEED_MODIFIER", "HARVEST_CONVEYOR_FAILURE",
+        "ads_breakdowns_unloading_conveyor_stopped", "harvestConveyor",
+        {effectApplicability = "hopperHarvestConveyor", terminalApplicability = "hopperHarvestConveyor",
+            disableAi = false, inspectionComponentId = "unloadingConveyor",
+            inspectionFinding = "ads_inspection_finding_unloading_conveyor",
+            extraEffects = {
+                {id = "HARVEST_CONVEYOR_FAILURE", applicability = "directHarvestConveyor",
+                    startProgress = ADS_Config.COMPONENTS.HARVEST.TERMINAL_PROGRESS,
+                    activationProgress = ADS_Config.COMPONENTS.HARVEST.TERMINAL_PROGRESS,
+                    parameters = {value = {min = 1, max = 1}}},
+                {id = "HARVEST_WORK_SPEED_MODIFIER", startProgress = 0, curve = "quadratic",
+                    applicability = "directHarvestConveyor",
+                    parameters = {value = {
+                        min = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_FAILURE_EFFECT.MIN_VALUE,
+                        max = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_FAILURE_EFFECT.MAX_VALUE}}},
+                {id = "HARVEST_PROCESSING_FAILURE", applicability = "directHarvestConveyor",
+                    startProgress = ADS_Config.COMPONENTS.HARVEST.TERMINAL_PROGRESS,
+                    activationProgress = ADS_Config.COMPONENTS.HARVEST.TERMINAL_PROGRESS,
+                    parameters = {value = {min = 1, max = 1}},
+                    metadata = {message = "ads_breakdowns_unloading_conveyor_processing_stopped", disableAi = true}}
+            }}),
+    SUGARCANE_CHOPPING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.SUGARCANE,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_sugarcane_chopping_stopped", "sugarcaneHarvester",
+        {inspectionComponentId = "sugarcaneChoppingUnit", inspectionFinding = "ads_inspection_finding_sugarcane_chopping_unit",
+            extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.SUGARCANE)}}),
+    -- This physical fault owns rod/mount damage; the common drive fault is hidden.
+    VINE_SHAKING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_vine_shaking_stopped", "vineHarvester",
+        {inspectionComponentId = "vineShakingUnit", inspectionFinding = "ads_inspection_finding_vine_shaking_unit",
+            extraIndicators = {harvestStoppageWarning()},
+            extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING)}}),
+    COTTON_PICKING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE", "ads_breakdowns_cotton_picking_stopped", "cottonHarvester",
+        {inspectionComponentId = "cottonPickingUnit", inspectionFinding = "ads_inspection_finding_cotton_picking_unit",
+            extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING)}}),
+    COTTON_PICKING_INTERNAL_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE", "ads_breakdowns_cotton_picking_stopped", "cottonHarvester",
+        {extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING)}}),
+    COTTON_MODULE_HANDLING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE,
+        "HARVEST_WORK_SPEED_MODIFIER", "COTTON_MODULE_FORMING_FAILURE", "ads_breakdowns_cotton_forming_stopped", "cottonModule",
+        {extraTerminalId = "HARVEST_PROCESSING_FAILURE", extraIndicators = {{id = db.WARNING, color = color.WARNING,
+            startProgress = ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.FEED_WARNING_PROGRESS,
+            switchOn = true, switchOff = false, isApplicable = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+                local profile = caps ~= nil and caps.harvestProfile or nil
+                return profile ~= nil and profile.hasCottonFeedMonitor == true
+            end}}}),
+    COTTON_MODULE_UNLOADING_MECHANISM_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE,
+        "COTTON_MODULE_UNLOADING_SPEED_MODIFIER", "COTTON_MODULE_UNLOADING_FAILURE",
+        "ads_breakdowns_cotton_unloading_stopped", "cottonModule",
+        {disableAi = false, failureEffect = ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.UNLOADING_FAILURE_EFFECT}),
+    HOPPER_UNLOADING_MECHANISM_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.HOPPER_TIPPER,
+        "HARVEST_TIPPER_SPEED_MODIFIER", "HARVEST_TIPPER_FAILURE",
+        "ads_breakdowns_hopper_unloading_mechanism_stopped", "harvestTipper", {disableAi = false}),
+
+
+}
+
+-- Legacy condition names remain readable without becoming duplicate registry
+-- entries during pairs() iteration or validation.
+setmetatable(M.ConditionRegistry, {
+    __index = function(registry, conditionName)
+        local canonicalName = CONDITION_NAME_ALIASES[string.upper(tostring(conditionName or ""))]
+        return canonicalName ~= nil and rawget(registry, canonicalName) or nil
+    end
+})
+
+local COMPONENT_FAILURE_IDS = {
+    CYLINDER_PISTON_CRANKTRAIN_FAILURE = "cylinderPistonCranktrain",
+    ENGINE_SEIZURE = "cylinderPistonCranktrain",
+    CYLINDER_HEAD_VALVE_TRAIN_FAILURE = "cylinderHeadValveTrain",
+    TURBOCHARGER_FAILURE = "turbocharger",
+    ENGINE_OIL_PUMP_FAILURE = "engineOilPump",
+    HIGH_PRESSURE_FUEL_PUMP_FAILURE = "highPressureFuelPump",
+    INJECTOR_SET_FAILURE = "injectorSet",
+    RADIATOR_FAILURE = "radiator",
+    COOLANT_PUMP_FAILURE = "coolantPump",
+    THERMOSTAT_FAILURE = "thermostat",
+    COOLING_FAN_DRIVE_FAILURE = "coolingFanDrive",
+    ALTERNATOR_FAILURE = "alternator",
+    STARTER_MOTOR_FAILURE = "starterMotor",
+    ENGINE_CONTROL_UNIT_FAILURE = "engineControlUnit",
+    ENGINE_WIRING_HARNESS_FAILURE = "engineWiringHarness",
+    DRY_CLUTCH_PACK_FAILURE = "dryClutchPack",
+    POWERSHIFT_CLUTCH_PACK_FAILURE = "powershiftClutchPack",
+    TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE = "torqueConverter",
+    CVT_VARIATOR_FAILURE = "cvtVariator",
+    MANUAL_GEAR_SET_FAILURE = "manualGearSet",
+    POWERSHIFT_GEAR_SET_FAILURE = "powershiftGearSet",
+    AUTOMATIC_GEAR_SET_FAILURE = "automaticGearSet",
+    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = "transmissionHydraulicControl",
+    DIFFERENTIAL_FINAL_DRIVE_FAILURE = "differentialFinalDrive",
+    FINAL_REDUCTION_SET_FAILURE = "finalReductionSet",
+    PTO_CLUTCH_FAILURE = "ptoClutch",
+    PTO_DRIVE_SHAFT_FAILURE = "ptoDriveShaft",
+    MAIN_HYDRAULIC_PUMP_FAILURE = "mainHydraulicPump",
+    HYDRAULIC_VALVE_BLOCK_FAILURE = "hydraulicValveBlock",
+    HYDRAULIC_HOSE_FAILURE = "hydraulicHoses",
+    HITCH_LIFT_CYLINDERS_FAILURE = "hitchLiftCylinders",
+    WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE = "workEquipmentHydraulicCylinders",
+    WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE = "workEquipmentPinsBushings",
+    THREE_POINT_HITCH_FAILURE = "threePointHitch",
+    BRAKE_MECHANISMS_FAILURE = "brakeMechanisms",
+    STEERING_MECHANISM_FAILURE = "steeringMechanism",
+    FRONT_DRIVE_AXLE_FAILURE = "frontDriveAxle",
+    TRACK_TENSIONER_MALFUNCTION = "trackTensioner",
+    HARVEST_DRIVE_FAILURE = "harvestDrive",
+    HARVEST_PROCESSING_SYSTEM_WEAR = "threshingSeparationUnit",
+    UNLOADING_AUGER_MALFUNCTION = "unloadingAuger",
+    FORAGE_CHOPPING_UNIT_FAILURE = "forageChoppingUnit",
+    FORAGE_DISCHARGE_UNIT_FAILURE = "forageDischargeUnit",
+    ROOT_CROP_CLEANING_UNIT_FAILURE = "rootCropCleaningUnit",
+    VEGETABLE_HARVESTING_UNIT_FAILURE = "vegetableHarvestingUnit",
+    UNLOADING_CONVEYOR_FAILURE = "unloadingConveyor",
+    SUGARCANE_CHOPPING_UNIT_FAILURE = "sugarcaneChoppingUnit",
+    VINE_SHAKING_UNIT_FAILURE = "vineShakingUnit",
+    HOPPER_UNLOADING_MECHANISM_FAILURE = "hopperUnloadingMechanism",
+    COTTON_PICKING_UNIT_FAILURE = "cottonPickingUnit",
+    COTTON_PICKING_INTERNAL_FAILURE = "cottonPickingUnit",
+    COTTON_MODULE_HANDLING_UNIT_FAILURE = "cottonModuleHandlingUnit",
+    COTTON_MODULE_UNLOADING_MECHANISM_FAILURE = "cottonModuleHandlingUnit"
+}
+
+local function markEffectsApplicable(effects, applicability)
+    for _, effect in ipairs(effects or {}) do
+        effect.applicability = applicability
+    end
+end
+
+local function appendApplicableEntries(target, source, applicability)
+    target = target or {}
+    for _, entry in ipairs(source or {}) do
+        local copy = ADS_Utils.deepCopy(entry)
+        copy.applicability = applicability
+        table.insert(target, copy)
+    end
+    return target
+end
+
+local function mergeTransmissionHydraulicFailure()
+    local registry = M.ConditionRegistry
+    local definition = registry.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE
+    local cvtDefinition = registry.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT
+    if definition == nil or cvtDefinition == nil then
+        return
+    end
+
+    local steppedApplicability = ADS_Components ~= nil and ADS_Components.APPLICABILITY ~= nil
+        and ADS_Components.APPLICABILITY.HYDRAULIC_STEPPED_TRANSMISSION
+        or "hydraulicSteppedTransmission"
+    local cvtApplicability = ADS_Components ~= nil and ADS_Components.APPLICABILITY ~= nil
+        and ADS_Components.APPLICABILITY.CVT_TRANSMISSION
+        or "cvtTransmission"
+    markEffectsApplicable(definition.effects, steppedApplicability)
+    for _, finding in ipairs(definition.inspection or {}) do
+        finding.applicability = steppedApplicability
+    end
+
+    definition.effects = appendApplicableEntries(
+        definition.effects,
+        cvtDefinition.effects,
+        cvtApplicability
+    )
+    definition.inspection = appendApplicableEntries(
+        definition.inspection,
+        cvtDefinition.inspection,
+        cvtApplicability
+    )
+
+    registry.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = nil
+end
+
+local function initializeConditionDefinitions()
+    mergeTransmissionHydraulicFailure()
+
+    for _, definition in pairs(M.ConditionRegistry) do
+        definition.kind = definition.kind or M.CONDITION_KINDS.COMPONENT
+        if definition.kind == M.CONDITION_KINDS.COMPONENT then
+            definition.trigger = definition.trigger or M.FAILURE_TRIGGERS.STRESS
+        end
+        definition.description = definition.description or "ads_log_repair_desc_generic"
+        definition.effects = definition.effects or {}
+        definition.indicators = definition.indicators or {}
+        definition.inspection = definition.inspection or {}
+        for _, effect in ipairs(definition.effects) do
+            if M.EffectRegistry[effect.id] == nil then
+                print(string.format(
+                    "[ADS_VEHICLE_PERFORMANCE] Missing effect definition '%s'",
+                    tostring(effect.id)
+                ))
+            end
+            local message = effect.metadata ~= nil and effect.metadata.message or nil
+            local messageStage = tonumber(message ~= nil and string.match(message, "_stage(%d+)_") or nil)
+            if message ~= nil then
+                effect.metadataProgress = tonumber(effect.metadataProgress)
+                    or (messageStage ~= nil and math.clamp((messageStage - 1) / 4, 0, 1))
+                    or effect.startProgress
+            end
+        end
+    end
+
+    for failureId, componentId in pairs(COMPONENT_FAILURE_IDS) do
+        local definition = M.ConditionRegistry[failureId]
+        if definition == nil then
+            print(string.format(
+                "[ADS_VEHICLE_PERFORMANCE] Missing component failure '%s' for component '%s'",
+                failureId,
+                componentId
+            ))
+        else
+            definition.kind = M.CONDITION_KINDS.COMPONENT
+            definition.componentId = componentId
+            definition.progressMultiplier = 1.0
+        end
+    end
+end
+
+initializeConditionDefinitions()
+
+-- Separate append-only ID spaces keep component failures fastest to type while
+-- retaining globally unique IDs for effects and dynamic runtime conditions.
+local BREAKDOWN_REGISTRY_NAMES = {
+    "ENGINE_CONTROL_UNIT_FAILURE", "ENGINE_WIRING_HARNESS_FAILURE", "ALTERNATOR_FAILURE",
+    "COOLANT_PUMP_FAILURE", "STARTER_MOTOR_FAILURE", "TURBOCHARGER_FAILURE",
+    "ENGINE_OIL_PUMP_FAILURE", "CYLINDER_PISTON_CRANKTRAIN_FAILURE",
+    "CYLINDER_HEAD_VALVE_TRAIN_FAILURE", "DRY_CLUTCH_PACK_FAILURE", "MANUAL_GEAR_SET_FAILURE",
+    "TRANSMISSION_HYDRAULIC_CONTROL_FAILURE", "CVT_VARIATOR_FAILURE",
+    "POWERSHIFT_CLUTCH_PACK_FAILURE", "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE", "POWERSHIFT_GEAR_SET_FAILURE",
+    "AUTOMATIC_GEAR_SET_FAILURE", "DIFFERENTIAL_FINAL_DRIVE_FAILURE", "FINAL_REDUCTION_SET_FAILURE",
+    "PTO_DRIVE_SHAFT_FAILURE", "CVT_ADDON_MALFUNCTION", "MAIN_HYDRAULIC_PUMP_FAILURE",
+    "HYDRAULIC_VALVE_BLOCK_FAILURE", "THREE_POINT_HITCH_FAILURE", "BRAKE_MECHANISMS_FAILURE",
+    "BEARING_WEAR", "FRONT_DRIVE_AXLE_FAILURE", "STEERING_MECHANISM_FAILURE",
+    "TRACK_TENSIONER_MALFUNCTION", "THERMOSTAT_FAILURE", "RADIATOR_FAILURE",
+    "COOLING_FAN_DRIVE_FAILURE", "HIGH_PRESSURE_FUEL_PUMP_FAILURE", "INJECTOR_SET_FAILURE",
+    "FUEL_FILTER_CLOGGING", "FUEL_LINE_AIR_LEAK", "UNLOADING_AUGER_MALFUNCTION",
+    "HITCH_LIFT_CYLINDERS_FAILURE", "PTO_CLUTCH_FAILURE", "HARVEST_PROCESSING_SYSTEM_WEAR",
+    "ENGINE_SEIZURE", "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE",
+    "WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE", "HARVEST_DRIVE_FAILURE",
+    "FORAGE_CHOPPING_UNIT_FAILURE", "FORAGE_DISCHARGE_UNIT_FAILURE",
+    "ROOT_CROP_CLEANING_UNIT_FAILURE", "VEGETABLE_HARVESTING_UNIT_FAILURE", "UNLOADING_CONVEYOR_FAILURE",
+    "SUGARCANE_CHOPPING_UNIT_FAILURE", "VINE_SHAKING_UNIT_FAILURE", "HOPPER_UNLOADING_MECHANISM_FAILURE", "COTTON_PICKING_UNIT_FAILURE", "COTTON_PICKING_INTERNAL_FAILURE",
+    "COTTON_MODULE_HANDLING_UNIT_FAILURE", "COTTON_MODULE_UNLOADING_MECHANISM_FAILURE",
+    "HYDRAULIC_HOSE_FAILURE"
+}
+
+local RUNTIME_STATE_REGISTRY_NAMES = {
+    "COLD_ENGINE", "DEAD_BATTERY", "VOLTAGE_SAG", "INSUFFICIENT_AIR_SUPPLY",
+    "INSUFFICIENT_FUEL_SUPPLY", "OVERHEAT_PROTECTION", "MISSING_AIR_FILTER",
+    "LOW_ENGINE_LUBRICATION", "LOW_HYDRAULIC_LUBRICATION",
+    "BODY_PROTECTIVE_TREATMENT", "FIELD_TRANSMISSION_TUNING",
+    "TRANSPORT_TRANSMISSION_TUNING", "ENGINE_POWER_FIRMWARE",
+    "ENGINE_ECONOMY_FIRMWARE", "LIGHTS_UNDERVOLTAGE", "CAB_CLIMATE_UNDERVOLTAGE",
+    "ECU_UNDERVOLTAGE", "FUEL_SOLENOID_UNDERVOLTAGE", "TCU_UNDERVOLTAGE",
+    "VALVES_UNDERVOLTAGE", "STARTER_UNDERVOLTAGE",
+    -- Append only: registry ids are part of the network protocol.
+    "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP", "ANTI_THEFT_SYSTEM",
+    "LOW_SEPARATE_HYDRAULIC_LUBRICATION", "SERVICE_AIR_KIT", "MOTOR_OIL_OVERFILL",
+    "TRANSMISSION_OIL_OVERFILL", "SHARED_OIL_OVERFILL"
+}
+
+local CONDITION_NAME_BY_REGISTRY_ID = {}
+local function assignConditionRegistryIds(names, firstId)
+    for index, conditionName in ipairs(names) do
+        local definition = M.ConditionRegistry[conditionName]
+        if definition ~= nil then
+            definition.registryId = firstId + index - 1
+            CONDITION_NAME_BY_REGISTRY_ID[definition.registryId] = conditionName
+        end
+    end
+end
+
+assignConditionRegistryIds(BREAKDOWN_REGISTRY_NAMES, 1)
+assignConditionRegistryIds(RUNTIME_STATE_REGISTRY_NAMES, 201)
+
+M.RUNTIME_STATE_DEFINITIONS = {}
+for _, conditionName in ipairs(RUNTIME_STATE_REGISTRY_NAMES) do
+    local definition = M.ConditionRegistry[conditionName]
+    if definition ~= nil and definition.kind == M.CONDITION_KINDS.STATE and definition.state ~= nil then
+        table.insert(M.RUNTIME_STATE_DEFINITIONS, {
+            id = conditionName,
+            definition = definition,
+            state = definition.state
+        })
+    end
+end
+for conditionName, definition in pairs(M.ConditionRegistry) do
+    if definition.kind == M.CONDITION_KINDS.STATE and definition.state ~= nil then
+        local found = false
+        for _, entry in ipairs(M.RUNTIME_STATE_DEFINITIONS) do
+            if entry.id == conditionName then
+                found = true
+                break
+            end
+        end
+        if not found then
+            table.insert(M.RUNTIME_STATE_DEFINITIONS, {
+                id = conditionName,
+                definition = definition,
+                state = definition.state
+            })
+        end
+    end
+end
+
+function M.getConditionNameByRegistryId(registryId)
+    return CONDITION_NAME_BY_REGISTRY_ID[tonumber(registryId)]
+end
+
+function M.getConditionDefinitionByNameOrId(conditionNameOrId)
+    local conditionName = tonumber(conditionNameOrId) ~= nil
+        and M.getConditionNameByRegistryId(conditionNameOrId)
+        or normalizeConditionName(conditionNameOrId)
+    return conditionName, M.ConditionRegistry[conditionName]
+end
+
+local EFFECT_POSITIONAL_PARAMETERS = {
+    -- value=amount of smoke 0..1, color=0 stock..1 full profile color,
+    -- lifespan=seconds, load=extra color share from throttle and pedal rise.
+    EXHAUST_SMOKE_EFFECT = { "value", "color", "lifespan", "profile", "load" },
+    ENGINE_HESITATION_CHANCE = { "value", "duration", "amplitude", "motorLoad" },
+    DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
+    FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
+    -- value=ratio change, speed=km/h threshold, above=1 above / 0 below,
+    -- span=km/h transition, maxSpeed=optional fraction, maxSpeedLimit=km/h cap.
+    TRANSMISSION_RATIO_MODIFIER = { "value", "speed", "above", "span", "maxSpeed", "maxSpeedLimit" },
+    -- value=chance per shift (>=1 refuses the shift), duration=delay in ms.
+    TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = { "value", "duration" }
+}
+
+local EFFECT_OPTIONAL_PARAMETERS = {
+    EXHAUST_SMOKE_EFFECT = { color = true, lifespan = true, profile = true, load = true }
+}
+
+function M.getEffectParameterSchema(effectName)
+    effectName = normalizeEffectName(effectName)
+    if M.EffectRegistry[effectName] == nil then
+        return nil
+    end
+
+    local parameterNames = { value = true }
+    local function collect(effectDefinitions)
+        for _, effectDefinition in ipairs(effectDefinitions or {}) do
+            if effectDefinition.id == effectName then
+                for parameterName, _ in pairs(effectDefinition.parameters or {}) do
+                    parameterNames[parameterName] = true
+                end
+            end
+        end
+    end
+
+    for _, conditionDefinition in pairs(M.ConditionRegistry) do
+        collect(conditionDefinition.effects)
+    end
+    local componentsById = ADS_Components ~= nil and ADS_Components.COMPONENTS_BY_ID or {}
+    for _, componentDefinition in pairs(componentsById) do
+        collect(componentDefinition.wearEffects)
+    end
+
+    local positional = {}
+    local positionalNames = {}
+    for _, parameterName in ipairs(EFFECT_POSITIONAL_PARAMETERS[effectName] or { "value" }) do
+        table.insert(positional, parameterName)
+        positionalNames[parameterName] = true
+        parameterNames[parameterName] = true
+    end
+    local remainingNames = {}
+    for parameterName, _ in pairs(parameterNames) do
+        if not positionalNames[parameterName] then
+            table.insert(remainingNames, parameterName)
+        end
+    end
+    table.sort(remainingNames)
+    for _, parameterName in ipairs(remainingNames) do
+        table.insert(positional, parameterName)
+    end
+
+    local canonicalByLowerName = {}
+    for parameterName, _ in pairs(parameterNames) do
+        canonicalByLowerName[string.lower(parameterName)] = parameterName
+    end
+    return {
+        parameterNames = parameterNames,
+        canonicalByLowerName = canonicalByLowerName,
+        positional = positional,
+        optional = EFFECT_OPTIONAL_PARAMETERS[effectName] or {}
+    }
+end
+
+-- ==========================================================
+--               STATE BREAKDOWN SYNCHRONIZATION
+-- ==========================================================
+
+function M.checkLegacyThermalDamage(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isServer then return end
+
+    if (spec.year or 2020) < 2000 then
+        local rawEngineTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, 20, -80, 160)
+        local engineFailedEffect = M.resolveEffect(vehicle, "ENGINE_FAILURE")
+        if rawEngineTemp > 125 and not engineFailedEffect then
+            if math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, 3) then
+                vehicle:addBreakdown('CYLINDER_PISTON_CRANKTRAIN_FAILURE')
+            end
+        end
+    end
+end
+
+-- Debug telemetry for runtime states: observed progress rate per hour and the
+-- current target. Read by the debug panel; never serialized or synced.
+local function recordStateProgressDebug(spec, stateId, previousProgress, appliedProgress, targetProgress, dtSeconds)
+    local debugTable = spec.stateProgressDebug
+    if debugTable == nil then
+        debugTable = {}
+        spec.stateProgressDebug = debugTable
+    end
+    debugTable[stateId] = {
+        ratePerHour = (appliedProgress - previousProgress) / math.max(tonumber(dtSeconds) or 0, 0.001) * 3600,
+        targetProgress = targetProgress
+    }
+end
+
+local function clearStateProgressDebug(spec, stateId)
+    if spec.stateProgressDebug ~= nil then
+        spec.stateProgressDebug[stateId] = nil
+    end
+end
+
+function M.syncRuntimeStates(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isServer then return end
+
+    -- A non-zero depth here can only be a batch aborted by an error in an
+    -- earlier update; without recovery its flags would never be flushed again.
+    if (tonumber(spec.effectUpdateBatchDepth) or 0) > 0 then
+        log_dbg("Recovering aborted effect update batch; depth:", spec.effectUpdateBatchDepth)
+        spec.effectUpdateBatchDepth = 0
+        spec.effectUpdateBatchResolvedChanged = false
+        spec.effectUpdateBatchLifecycleChanged = false
+    end
+
+    local activeBreakdowns = vehicle:getActiveBreakdowns()
+    local dtSeconds = math.max(
+        (tonumber(dt) or tonumber(ADS_Config.SPECIALIZATION.UPDATE_DELAY) or 100) / 1000,
+        0.001
+    )
+    local isADSExcluded = vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()
+    local activationThreshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.ACTIVATION_THRESHOLD) or 0.01,
+        0.000001,
+        1.0
+    )
+    local deactivationThreshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.DEACTIVATION_THRESHOLD) or 0.001,
+        0.0,
+        activationThreshold
+    )
+
+    M.beginEffectUpdateBatch(vehicle)
+
+    for _, stateEntry in ipairs(M.RUNTIME_STATE_DEFINITIONS or {}) do
+        local stateId = stateEntry.id
+        local stateCfg = stateEntry.state
+
+        if stateCfg ~= nil then
+            local isApplicable = not isADSExcluded and (stateCfg.isApplicable == nil or stateCfg.isApplicable(vehicle))
+            local currentBreakdown = activeBreakdowns[stateId]
+            local isActive = currentBreakdown ~= nil
+            local currentProgress = isActive and math.clamp(tonumber(currentBreakdown.breakdownProgress) or 0.0, 0.0, 1.0) or 0.0
+
+            if not isApplicable then
+                if isActive then
+                    vehicle:removeBreakdown(stateId)
+                    if spec.runtimeStateTimers ~= nil then
+                        spec.runtimeStateTimers[stateId] = nil
+                    end
+                    if stateCfg.onDeactivate ~= nil then
+                        stateCfg.onDeactivate(vehicle)
+                    end
+                end
+                clearStateProgressDebug(spec, stateId)
+            else
+                local targetProgress = 0.0
+                local hasExplicitProgress = false
+                if stateCfg.calculateProgress ~= nil then
+                    targetProgress = stateCfg.calculateProgress(vehicle, dt) or 0.0
+                    hasExplicitProgress = true
+                elseif stateCfg.getProgress ~= nil then
+                    targetProgress = stateCfg.getProgress(vehicle, dt) or 0.0
+                    hasExplicitProgress = true
+                elseif stateCfg.checkActivate ~= nil then
+                    local shouldAct, prog = stateCfg.checkActivate(vehicle, dt)
+                    if shouldAct then
+                        targetProgress = prog or 1.0
+                        hasExplicitProgress = prog ~= nil
+                    else
+                        targetProgress = 0.0
+                    end
+                end
+                targetProgress = math.clamp(tonumber(targetProgress) or 0.0, 0.0, 1.0)
+
+                local nextProgress = targetProgress
+                if stateCfg.smoothingRate ~= nil and isActive then
+                    local rate = 0.0
+                    if type(stateCfg.smoothingRate) == "table" then
+                        if targetProgress > currentProgress then
+                            rate = tonumber(stateCfg.smoothingRate.attack) or tonumber(stateCfg.smoothingRate.worsen) or 0.0
+                        else
+                            rate = tonumber(stateCfg.smoothingRate.release) or tonumber(stateCfg.smoothingRate.recover) or 0.0
+                        end
+                    elseif type(stateCfg.smoothingRate) == "number" then
+                        rate = stateCfg.smoothingRate
+                    end
+
+                    if rate > 0 then
+                        local maxDelta = rate * dtSeconds
+                        if targetProgress > currentProgress then
+                            nextProgress = math.min(targetProgress, currentProgress + maxDelta)
+                        elseif targetProgress < currentProgress then
+                            nextProgress = math.max(targetProgress, currentProgress - maxDelta)
+                        end
+                    end
+                end
+                nextProgress = math.clamp(nextProgress, 0.0, 1.0)
+
+                if isActive then
+                    local canDeactivate = true
+                    if stateCfg.checkDeactivate ~= nil then
+                        canDeactivate = stateCfg.checkDeactivate(vehicle, dt) == true
+                    end
+
+                    if nextProgress <= deactivationThreshold and canDeactivate then
+                        vehicle:removeBreakdown(stateId)
+                        if spec.runtimeStateTimers ~= nil then
+                            spec.runtimeStateTimers[stateId] = nil
+                        end
+                        if stateCfg.onDeactivate ~= nil then
+                            stateCfg.onDeactivate(vehicle)
+                        end
+                        clearStateProgressDebug(spec, stateId)
+                    else
+                        if nextProgress <= deactivationThreshold and not canDeactivate then
+                            nextProgress = activationThreshold
+                        end
+                        recordStateProgressDebug(spec, stateId, currentProgress, nextProgress, targetProgress, dtSeconds)
+                        vehicle:setBreakdownProgress(stateId, nextProgress)
+                        if stateCfg.onUpdate ~= nil then
+                            stateCfg.onUpdate(vehicle, dt, nextProgress)
+                        end
+                    end
+                else
+                    local wantsActivate = nextProgress >= activationThreshold
+                    if stateCfg.checkActivate ~= nil then
+                        local shouldAct, prog = stateCfg.checkActivate(vehicle, dt)
+                        wantsActivate = shouldAct == true
+                        if wantsActivate and not hasExplicitProgress and prog ~= nil then
+                            nextProgress = prog
+                        end
+                    end
+
+                    if wantsActivate then
+                        local delay = tonumber(stateCfg.activationDelay) or 0
+                        local ready = true
+
+                        if delay > 0 then
+                            spec.runtimeStateTimers = spec.runtimeStateTimers or {}
+                            local currentTimer = spec.runtimeStateTimers[stateId] or delay
+                            currentTimer = math.max(currentTimer - (dt or 0), 0)
+                            spec.runtimeStateTimers[stateId] = currentTimer
+                            ready = currentTimer <= 0
+                        end
+
+                        if ready then
+                            -- Explicit checkActivate states may start below the
+                            -- activation threshold (e.g. overheat just above its limit).
+                            local initProgress = nextProgress > 0.0 and nextProgress or 1.0
+                            vehicle:addBreakdown(stateId, { breakdownProgress = initProgress })
+                            recordStateProgressDebug(spec, stateId, initProgress, initProgress, targetProgress, dtSeconds)
+                            if spec.runtimeStateTimers ~= nil then
+                                spec.runtimeStateTimers[stateId] = nil
+                            end
+                            if stateCfg.onActivate ~= nil then
+                                stateCfg.onActivate(vehicle, initProgress)
+                            end
+                        end
+                    else
+                        local shouldResetTimer = stateCfg.shouldResetActivationTimer == nil
+                            or stateCfg.shouldResetActivationTimer(vehicle, dt) == true
+                        if shouldResetTimer
+                            and spec.runtimeStateTimers ~= nil
+                            and spec.runtimeStateTimers[stateId] ~= nil then
+                            spec.runtimeStateTimers[stateId] = nil
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    M.endEffectUpdateBatch(vehicle, false, false)
+    M.checkLegacyThermalDamage(vehicle, dt)
+end
+
+function M.syncColdEngineEffect(vehicle)
+    -- Deprecated: Handled centrally by M.syncRuntimeStates
+end
+
+function M.syncOverheatProtection(vehicle, dt)
+    -- Deprecated: Handled centrally by M.syncRuntimeStates
+end
+
+function M.syncInsufficientAirSupplyEffect(vehicle)
+    -- Deprecated: Handled centrally by M.syncRuntimeStates
+end
+
+function M.syncInsufficientFuelSupplyEffect(vehicle)
+    -- Deprecated: Handled centrally by M.syncRuntimeStates
+end
+
+function M.syncCVTaddonBreakdown(vehicle)
+    if not AdvancedDamageSystem.hasCVTAddon(vehicle) then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isServer then return end
+
+    local breakdownId = 'CVT_ADDON_MALFUNCTION'
+    local spec_CVTaddon = vehicle.spec_CVTaddon
+    if spec_CVTaddon ~= nil then
+        local shouldHaveBreakdown = spec_CVTaddon.CVTdamage > 60.0
+        local breakdownProgress = math.clamp((spec_CVTaddon.CVTdamage - 60) / 40, 0, 1)
+
+        if shouldHaveBreakdown and not vehicle:hasBreakdown(breakdownId) then
+            vehicle:addBreakdown(breakdownId, { breakdownProgress = breakdownProgress })
+        elseif not shouldHaveBreakdown and vehicle:hasBreakdown(breakdownId) then
+            vehicle:removeBreakdown(breakdownId)
+        elseif shouldHaveBreakdown and vehicle:hasBreakdown(breakdownId) then
+            vehicle:setBreakdownProgress(breakdownId, breakdownProgress)
+        end
+    else
+        if vehicle:hasBreakdown(breakdownId) then
+            vehicle:removeBreakdown(breakdownId)
+        end
+    end
+end
+
+-- ==========================================================
+--                    BREAKDOWN LIFECYCLE
+-- ==========================================================
+
+local function getConditionDefinition(conditionId)
+    return M.ConditionRegistry[normalizeConditionName(conditionId)]
+end
+
+M.getConditionDefinition = getConditionDefinition
+
+function M.isFailureRandomlyTriggerable(conditionReference)
+    if conditionReference == nil then
+        return false
+    end
+    local definition = type(conditionReference) == "table"
+        and conditionReference
+        or getConditionDefinition(conditionReference)
+    return definition ~= nil
+        and definition.kind == M.CONDITION_KINDS.COMPONENT
+        and definition.trigger ~= M.FAILURE_TRIGGERS.CONDITION
+end
+
+function M.isComponentBreakdown(breakdownId)
+    local definition = getConditionDefinition(breakdownId)
+    return definition ~= nil and definition.kind == M.CONDITION_KINDS.COMPONENT
+end
+
+-- How a failed starter engagement sounds, as shares of failed attempts:
+-- bare solenoid click (burnt contacts), free spin (slipping overrunning
+-- clutch), the rest a pinion grinding on the flywheel ring gear.
+M.STARTER_ENGAGEMENT_FAILURE_CLICK_SHARE = 0.60
+M.STARTER_ENGAGEMENT_FAILURE_FREE_SPIN_SHARE = 0.25
+
+-- Number of drivelineClunk sample variants (vehicle.drivelineClunk1..N).
+M.DRIVELINE_CLUNK_VARIANTS = 3
+-- A delayed engagement shorter than this (seconds) still bites softly: no clunk.
+M.DRIVELINE_CLUNK_MIN_ENGAGEMENT_LAG = 0.15 -- seconds of engagement delay
+
+-- A one-shot breakdown reaction (for example the engine seizure) must not ride
+-- the state stream, because then it would replay when a savegame is loaded or
+-- a client joins. The server plays it locally and broadcasts it as a transient
+-- event instead.
+local function playBreakdownSound(vehicle, soundId)
+    if vehicle == nil or soundId == nil then
+        return
+    end
+    if vehicle.isClient and ADS_Audio ~= nil then
+        ADS_Audio.play(vehicle, soundId)
+    end
+    if vehicle.isServer and ADS_EffectSyncEvent ~= nil and ADS_EffectSyncEvent.send ~= nil then
+        ADS_EffectSyncEvent.send(vehicle, "BREAKDOWN_SOUND", soundId)
+    end
+end
+
+local function isBreakdownApplicable(vehicle, definition)
+    if definition.componentId ~= nil
+        and (ADS_Components == nil
+            or not ADS_Components.hasComponent(vehicle, definition.componentId)) then
+        return false
+    end
+    return M.isEntryApplicable(vehicle, definition)
+        and (definition.kind ~= M.CONDITION_KINDS.STATE
+            or M.isEntryApplicable(vehicle, definition.state))
+end
+
+local function getRandomBreakdownId(vehicle, activeBreakdowns, componentId)
+    local candidates = {}
+    for id, definition in pairs(M.ConditionRegistry) do
+        -- Standalone legacy failures and telemetry-driven states have no
+        -- installed component whose simulation can progress and repair them.
+        if M.isFailureRandomlyTriggerable(definition)
+            and definition.componentId ~= nil
+            and (componentId == nil or definition.componentId == componentId)
+            and activeBreakdowns[id] == nil
+            and isBreakdownApplicable(vehicle, definition) then
+            table.insert(candidates, id)
+        end
+    end
+    if #candidates == 0 then
+        return nil
+    end
+    table.sort(candidates)
+    return candidates[math.random(1, #candidates)]
+end
+
+-- Server-side integration API: no ID selects an eligible random component
+-- failure; an explicit name (including legacy aliases) or short registry ID
+-- selects that condition. options.breakdownProgress is 0..1 (default 0);
+-- isVisible and isSelectedForRepair retain their existing defaults. An optional
+-- componentId limits random selection or must match an explicit failure owner.
+-- Returns true, canonicalId on addition; false when nothing can be added.
+-- Runtime states and condition-triggered failures require an explicit ID.
+function M.addBreakdown(self, breakdownId, options)
+    local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
+    if spec == nil or not self.isServer
+        or (self.getIsADSExcluded ~= nil and self:getIsADSExcluded()) then
+        return false
+    end
+
+    options = type(options) == "table" and options or {}
+
+    local activeBreakdowns = self:getActiveBreakdowns()
+    if breakdownId == nil then
+        breakdownId = getRandomBreakdownId(self, activeBreakdowns, options.componentId)
+        if breakdownId == nil then
+            return false
+        end
+    end
+    local registryEntry
+    breakdownId, registryEntry = M.getConditionDefinitionByNameOrId(breakdownId)
+    if registryEntry == nil then
+        log_dbg("addBreakdown skipped: unknown breakdown id:", tostring(breakdownId))
+        return false
+    end
+    if not isBreakdownApplicable(self, registryEntry)
+        or (options.componentId ~= nil and registryEntry.componentId ~= nil
+            and options.componentId ~= registryEntry.componentId) then
+        return false
+    end
+
+    local activeBreakdownsCount = 0
+    for activeId, breakdownData in pairs(activeBreakdowns) do
+        if type(breakdownData) == "table" and M.isComponentBreakdown(activeId) then
+            activeBreakdownsCount = activeBreakdownsCount + 1
+        end
+    end
+
+    local isComponentBreakdown = registryEntry.kind == M.CONDITION_KINDS.COMPONENT
+    if activeBreakdownsCount >= ADS_Config.BREAKDOWNS.CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE
+        and isComponentBreakdown then
+        return false
+    end
+
+    if self:hasBreakdown(breakdownId) then
+        return false
+    end
+
+    if isComponentBreakdown and ADS_Components ~= nil
+        and ADS_Components.recordMaintenanceFailure ~= nil then
+        ADS_Components.recordMaintenanceFailure(self, options.componentId or registryEntry.componentId)
+    end
+    spec.activeBreakdowns[breakdownId] = {
+        breakdownProgress = math.clamp(
+            tonumber(options.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+            0.0,
+            1.0
+        ),
+        isVisible = ADS_Utils.normalizeBoolValue(options.isVisible, false),
+        isSelectedForRepair = ADS_Utils.normalizeBoolValue(options.isSelectedForRepair, true),
+        componentId = options.componentId or registryEntry.componentId
+    }
+
+    commitResolvedEffectChanges(self, true, true)
+
+    M.raiseDirty(self)
+    if registryEntry.sound ~= nil then
+        playBreakdownSound(self, registryEntry.sound)
+    end
+    return true, breakdownId
+end
+
+--- Transfer faults that already occurred. The random failure limit, failure
+--- history and one-shot sound apply only when a breakdown first occurs.
+function M.restoreComponentBreakdowns(vehicle, componentId, breakdowns)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then
+        return
+    end
+    local restored = false
+    local activeBreakdowns = spec.activeBreakdowns
+    for id, breakdown in pairs(breakdowns) do
+        local canonicalId, definition = M.getConditionDefinitionByNameOrId(id)
+        if breakdown.componentId == componentId and definition ~= nil
+            and definition.kind == M.CONDITION_KINDS.COMPONENT and definition.componentId == componentId then
+            activeBreakdowns[canonicalId] = breakdown
+            restored = true
+        end
+    end
+    if restored then
+        commitResolvedEffectChanges(vehicle, true, true)
+        M.raiseDirty(vehicle)
+    end
+end
+
+function M.removeBreakdown(self, ...)
+    local spec = self.spec_AdvancedDamageSystem
+    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
+        return
+    end
+
+    local idsToRemove = {...}
+
+    if #idsToRemove == 0 then
+        spec.activeBreakdowns = {}
+        commitResolvedEffectChanges(self, true, true)
+        M.raiseDirty(self)
+        return
+    end
+
+    local removedCount = 0
+    for _, id in ipairs(idsToRemove) do
+        id = normalizeConditionName(id)
+        if spec.activeBreakdowns[id] then
+            spec.activeBreakdowns[id] = nil
+            removedCount = removedCount + 1
+        end
+    end
+
+    if removedCount > 0 then
+        commitResolvedEffectChanges(self, true, true)
+        M.raiseDirty(self)
+    else
+    end
+end
+
+function M.hasBreakdown(self, breakdownId)
+    local spec = self.spec_AdvancedDamageSystem
+    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
+        return false
+    end
+
+    if breakdownId == nil then
+        for activeBreakdownId, _ in pairs(spec.activeBreakdowns) do
+            if M.isComponentBreakdown(activeBreakdownId) then
+                return true
+            end
+        end
+
+        return false
+    end
+
+    return spec.activeBreakdowns[normalizeConditionName(breakdownId)] ~= nil
+end
+
+function M.hasEffect(self, effectId)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil then
+        return false
+    end
+
+    if effectId == nil then
+        for registeredEffectId, _ in pairs(M.EffectRegistry) do
+            if M.resolveEffect(self, registeredEffectId) ~= nil then
+                return true
+            end
+        end
+        return false
+    end
+
+    return M.resolveEffect(self, effectId) ~= nil
+end
+
+function M.setBreakdownProgress(self, breakdownId, breakdownProgress, immediate)
+    breakdownId = normalizeConditionName(breakdownId)
+    local breakdown = self:getActiveBreakdowns()[breakdownId]
+    if breakdown == nil or not self.isServer then
+        return false
+    end
+
+    local newProgress = math.clamp(
+        tonumber(breakdownProgress) or breakdown.breakdownProgress or M.DEFAULTS.BREAKDOWN_PROGRESS,
+        0.0,
+        1.0
+    )
+    local oldProgress = math.clamp(
+        tonumber(breakdown.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+        0.0,
+        1.0
+    )
+    if math.abs(newProgress - oldProgress) < 0.000001 then
+        return false
+    end
+
+    breakdown.breakdownProgress = newProgress
+    local definition = getConditionDefinition(breakdownId)
+    local crossedThreshold = M.didCrossEffectThreshold(definition, oldProgress, newProgress)
+    local resolvedChanged = M.didResolvedEffectBucketChange(
+        self,
+        definition,
+        oldProgress,
+        newProgress
+    )
+    commitResolvedEffectChanges(
+        self,
+        immediate == true or crossedThreshold or resolvedChanged,
+        immediate == true or crossedThreshold
+    )
+    M.markDirty(self)
+    return true
+end
+
+local function applyCurve(progress, curve)
+    progress = math.clamp(tonumber(progress) or 0, 0, 1)
+    if curve == "quadratic" then
+        return progress * progress
+    end
+    return progress
+end
+
+local function getEffectStrength(breakdownProgress, startProgress, curve)
+    startProgress = math.clamp(tonumber(startProgress) or 0.0, 0.0, 1.0)
+    breakdownProgress = math.clamp(tonumber(breakdownProgress) or 0.0, 0.0, 1.0)
+    if breakdownProgress < startProgress then
+        return nil
+    end
+    if startProgress >= 1.0 then
+        return applyCurve(breakdownProgress >= 1.0 and 1.0 or 0.0, curve)
+    end
+    return applyCurve((breakdownProgress - startProgress) / (1.0 - startProgress), curve)
+end
+
+local function quantizeSeverity(severity)
+    severity = math.clamp(tonumber(severity) or 0.0, 0.0, 1.0)
+    local step = math.clamp(
+        tonumber(ADS_Config.BREAKDOWNS.EFFECT_SEVERITY_STEP) or 0.05,
+        0.000001,
+        1.0
+    )
+    if severity <= 0.0 or severity >= 1.0 then
+        return severity
+    end
+    -- Effect strength is intentionally stable inside a bucket. Raw progress is
+    -- still used below for activation and metadata thresholds.
+    return math.clamp(math.floor(severity / step + 0.5) * step, 0.0, 1.0)
+end
+
+local function interpolateParameter(parameter, progress)
+    if type(parameter) ~= "table" then
+        return parameter
+    end
+    local minimum = tonumber(parameter.min)
+    local maximum = tonumber(parameter.max)
+    if minimum == nil or maximum == nil then
+        return parameter.min
+    end
+    return minimum + (maximum - minimum) * progress
+end
+
+local function getEffectSeverity(effectDefinition, progress)
+    local severity = getEffectStrength(progress, effectDefinition.startProgress, effectDefinition.curve)
+    -- Temperature-driven presentation must not jump in the normal 5% effect
+    -- buckets. Use the same policy for resolution and cache invalidation.
+    if severity == nil or effectDefinition.continuous == true then return severity end
+    return quantizeSeverity(severity)
+end
+
+local function createCalculatedEffect(vehicle, effectDefinition, progress, source)
+    if not M.isEntryApplicable(vehicle, effectDefinition) then
+        return nil
+    end
+
+    local effectRule = M.EffectRegistry[effectDefinition.id]
+    if effectRule == nil then
+        return nil
+    end
+
+    local activationProgress = effectDefinition.activationProgress
+    if activationProgress ~= nil and progress < activationProgress then
+        return nil
+    end
+
+    local effectStrength = getEffectSeverity(effectDefinition, progress)
+    if effectStrength == nil then
+        return nil
+    end
+
+    -- Contributions keep the raw candidates so debugging does not lose inputs
+    -- when a min/max policy selects only one of them.
+    local effect = {
+        id = effectDefinition.id,
+        channel = effectDefinition.id,
+        aggregation = effectRule.aggregation,
+        kind = effectRule.kind,
+        metadata = {},
+        severity = effectStrength
+    }
+    local metadataProgress = tonumber(effectDefinition.metadataProgress)
+    if metadataProgress == nil or progress >= metadataProgress then
+        effect.metadata = ADS_Utils.deepCopy(effectDefinition.metadata or {})
+    end
+    for key, parameter in pairs(effectDefinition.parameters or {}) do
+        local value = interpolateParameter(parameter, effectStrength)
+        if key == "value" then
+            effect.value = value
+        else
+            effect.metadata[key] = value
+        end
+    end
+    effect.value = effect.value or 0
+    effect.contributions = {
+        {
+            source = ADS_Utils.deepCopy(source or {}),
+            value = effect.value,
+            severity = effectStrength,
+            metadata = ADS_Utils.deepCopy(effect.metadata)
+        }
+    }
+    effect.sources = source ~= nil and { ADS_Utils.deepCopy(source) } or {}
+    effect.winnerContributionIndex = 1
+    return effect
+end
+
+local function mergeEffectContributions(target, candidate)
+    for _, contribution in ipairs(candidate.contributions or {}) do
+        table.insert(target.contributions, ADS_Utils.deepCopy(contribution))
+    end
+    for _, source in ipairs(candidate.sources or {}) do
+        table.insert(target.sources, ADS_Utils.deepCopy(source))
+    end
+end
+
+local function aggregateEffect(aggregatedEffects, candidate)
+    local effectId = candidate.id
+    local effectRule = M.EffectRegistry[effectId]
+    if effectRule == nil then
+        return
+    end
+
+    local existing = aggregatedEffects[effectId]
+    if existing == nil then
+        aggregatedEffects[effectId] = candidate
+        return
+    end
+
+    local strategy = effectRule.aggregation
+    local candidateContributionIndex = #(existing.contributions or {}) + 1
+    mergeEffectContributions(existing, candidate)
+    local function adoptMetadata()
+        existing.metadata = candidate.metadata
+        existing.severity = candidate.severity
+        existing.winnerContributionIndex = candidateContributionIndex
+    end
+    if strategy == M.EFFECT_AGGREGATIONS.SUM then
+        if math.abs(candidate.value) > math.abs(existing.value) then
+            adoptMetadata()
+        end
+        existing.value = existing.value + candidate.value
+    elseif strategy == M.EFFECT_AGGREGATIONS.MULTIPLY then
+        if math.abs(candidate.value - 1) > math.abs(existing.value - 1) then
+            adoptMetadata()
+        end
+        existing.value = existing.value * candidate.value
+    elseif strategy == M.EFFECT_AGGREGATIONS.MINIMUM then
+        if candidate.value < existing.value then
+            existing.value = candidate.value
+            adoptMetadata()
+        end
+    elseif strategy == M.EFFECT_AGGREGATIONS.MAXIMUM then
+        if candidate.value > existing.value then
+            existing.value = candidate.value
+            adoptMetadata()
+        end
+    elseif strategy == M.EFFECT_AGGREGATIONS.BOOLEAN_OR then
+        local existingActive = existing.value ~= false and existing.value ~= 0
+        local candidateActive = candidate.value ~= false and candidate.value ~= 0
+        existing.value = existingActive or candidateActive
+        if candidateActive and not existingActive then
+            adoptMetadata()
+        elseif candidateActive and effectId == "ENGINE_FAILURE" then
+            local existingStarter = existing.metadata ~= nil and existing.metadata.starter == true
+            local candidateStarter = candidate.metadata ~= nil and candidate.metadata.starter == true
+            if existingStarter and not candidateStarter then
+                adoptMetadata()
+            elseif existing.metadata ~= nil and candidate.metadata ~= nil then
+                existing.metadata.starter = existingStarter or candidateStarter
+                existing.metadata.disableAi = existing.metadata.disableAi == true
+                    or candidate.metadata.disableAi == true
+            end
+        end
+    end
+end
+
+local function normalizeResolvedEffectValue(effectRule, value)
+    if effectRule.valueMode == M.EFFECT_VALUE_MODES.BOOLEAN then
+        return value ~= false and value ~= nil and value ~= 0
+    end
+
+    local numericValue = tonumber(value) or 0.0
+    local bounds = effectRule.valueBounds or {}
+    local minimumValue = tonumber(bounds.min)
+    local maximumValue = tonumber(bounds.max)
+    if minimumValue ~= nil and maximumValue ~= nil then
+        return math.clamp(numericValue, minimumValue, maximumValue)
+    elseif minimumValue ~= nil then
+        return math.max(numericValue, minimumValue)
+    elseif maximumValue ~= nil then
+        return math.min(numericValue, maximumValue)
+    end
+    return numericValue
+end
+
+local function getHarvestYieldLossLimit(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local profile = spec ~= nil and spec.adsVehicleCapabilities ~= nil
+        and spec.adsVehicleCapabilities.harvestProfile or nil
+    local config = ADS_Config.COMPONENTS.HARVEST
+    if profile ~= nil and profile.id == "rootCrop" then return config.ROOT_CROP.MAX_YIELD_LOSS end
+    if profile ~= nil and profile.id == "vegetable" then return config.VEGETABLE.MAX_YIELD_LOSS end
+    if profile ~= nil and profile.id == "sugarcane" then return config.SUGARCANE.MAX_YIELD_LOSS end
+    if profile ~= nil and profile.id == "vine" then return config.VINE_SHAKING.MAX_YIELD_LOSS end
+    if profile ~= nil and profile.id == "cotton" then return config.COTTON_PICKING.MAX_YIELD_LOSS end
+    return config.THRESHING.MAX_YIELD_LOSS
+end
+
+local function calculateResolvedEffect(vehicle, effectId)
+    local aggregatedEffects = {}
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or effectId == nil then
+        return nil
+    end
+
+    for breakdownId, breakdown in pairs(spec.activeBreakdowns or {}) do
+        if type(breakdown) == "table" then
+            local definition = getConditionDefinition(breakdownId)
+            if definition ~= nil then
+                local breakdownProgress = math.clamp(
+                    tonumber(breakdown.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+                    0.0,
+                    1.0
+                )
+                for _, effectDefinition in ipairs(definition.effects or {}) do
+                    if effectDefinition.id == effectId then
+                        local candidate = createCalculatedEffect(
+                            vehicle,
+                            effectDefinition,
+                            breakdownProgress,
+                            {
+                                kind = "breakdown",
+                                breakdownId = breakdownId,
+                                -- targetComponent redirects a vehicle-level
+                                -- contribution to a named component.
+                                componentId = effectDefinition.targetComponent
+                                    or breakdown.componentId,
+                                -- targetConsumer scopes the contribution to one
+                                -- electrical consumer (ELECTRICAL.CONSUMERS).
+                                consumerId = effectDefinition.targetConsumer
+                            }
+                        )
+                        if candidate ~= nil then
+                            aggregateEffect(aggregatedEffects, candidate)
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    for componentId, state in pairs(spec.components or {}) do
+        local componentDefinition = ADS_Components ~= nil
+            and ADS_Components.getComponentDefinition ~= nil
+            and ADS_Components.getComponentDefinition(componentId)
+            or nil
+        if componentDefinition ~= nil then
+            local wearProgress = 1.0 - math.clamp(
+                tonumber(state.resource) or 1.0,
+                0.0,
+                1.0
+            )
+            for _, effectDefinition in ipairs(componentDefinition.wearEffects or {}) do
+                if effectDefinition.id == effectId then
+                    local candidate = createCalculatedEffect(
+                        vehicle,
+                        effectDefinition,
+                        wearProgress,
+                        {
+                            kind = "wear",
+                            -- targetComponent redirects a wear contribution to
+                            -- another component, for example a failing part that
+                            -- accelerates the wear of its assembly.
+                            componentId = effectDefinition.targetComponent or componentId
+                        }
+                    )
+                    if candidate ~= nil then
+                        aggregateEffect(aggregatedEffects, candidate)
+                    end
+                end
+            end
+        end
+    end
+
+    local debugParameters = spec.debugEffects ~= nil and spec.debugEffects[effectId] or nil
+    local effectRule = M.EffectRegistry[effectId]
+    if type(debugParameters) == "table" and effectRule ~= nil then
+        local debugValue = debugParameters.value
+        if effectRule.valueMode == M.EFFECT_VALUE_MODES.BOOLEAN then
+            debugValue = debugValue ~= 0
+        end
+        local metadata = ADS_Utils.deepCopy(debugParameters)
+        metadata.value = nil
+        aggregateEffect(aggregatedEffects, {
+            id = effectId,
+            channel = effectId,
+            aggregation = effectRule.aggregation,
+            kind = effectRule.kind,
+            value = debugValue,
+            severity = 1.0,
+            metadata = metadata,
+            contributions = {
+                {
+                    source = { kind = "debug" },
+                    value = debugValue,
+                    severity = 1.0,
+                    metadata = ADS_Utils.deepCopy(metadata)
+                }
+            },
+            sources = { { kind = "debug" } },
+            winnerContributionIndex = 1
+        })
+    end
+
+    -- Normal exhaust is a fallback, not a minimum severity: even a weak
+    -- fault/debug source keeps its own complete parameters and color. It uses
+    -- the regular effect lifecycle, so repairs return to ADS rather than native
+    -- exhaust. Fuel eligibility stays in the renderer, including late consumers.
+    if effectId == "EXHAUST_SMOKE_EFFECT" and vehicle.spec_motorized ~= nil
+        and aggregatedEffects[effectId] == nil then
+        local baseline = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.BASELINE
+        local candidate = createCalculatedEffect(vehicle, {
+            id = effectId,
+            parameters = {
+                value = baseline.INTENSITY,
+                color = baseline.COLOR,
+                lifespan = baseline.LIFESPAN,
+                load = baseline.LOAD
+            },
+            metadata = {profile = baseline.PROFILE}
+        }, 1, {kind = "baseline"})
+        if candidate ~= nil then aggregateEffect(aggregatedEffects, candidate) end
+    end
+
+    local effect = aggregatedEffects[effectId]
+    if effect ~= nil and effectRule ~= nil then
+        effect.rawValue = effect.value
+        effect.value = normalizeResolvedEffectValue(effectRule, effect.rawValue)
+        if effectId == "YIELD_REDUCTION_MODIFIER" then
+            effect.value = math.max(effect.value, -getHarvestYieldLossLimit(vehicle))
+        end
+    end
+    return effect
+end
+
+function M.resolveEffect(vehicle, effectId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or effectId == nil
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return nil
+    end
+
+    effectId = normalizeEffectName(effectId)
+
+    spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
+    spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
+        and spec.resolvedEffectCache
+        or {}
+
+    local cached = spec.resolvedEffectCache[effectId]
+    if cached ~= nil and cached.revision == spec.effectRevision then
+        return cached.effect ~= false and cached.effect or nil
+    end
+
+    local effect = calculateResolvedEffect(vehicle, effectId)
+    spec.resolvedEffectCache[effectId] = {
+        revision = spec.effectRevision,
+        effect = effect or false
+    }
+    return effect
+end
+
+-- Resolves an effect for one component. Contributions without a componentId
+-- apply globally, contributions whose componentId matches apply only to that
+-- component. The contribution values are folded with the effect's own
+-- aggregation strategy and clamped to its bounds, so a single effect ID can
+-- drive several components independently through one cached resolution.
+local function resolveEffectForSourceKey(vehicle, effectId, sourceKey, targetId)
+    local effectName, effectRule = M.getEffectDefinition(effectId)
+    if effectRule == nil then
+        return 1.0
+    end
+
+    local effect = M.resolveEffect(vehicle, effectName)
+    if effect == nil then
+        return 1.0
+    end
+
+    local strategy = effectRule.aggregation
+    local value = nil
+    for _, contribution in ipairs(effect.contributions or {}) do
+        local source = type(contribution.source) == "table" and contribution.source or nil
+        local contributionTargetId = source ~= nil and source[sourceKey] or nil
+        if contributionTargetId == nil or contributionTargetId == targetId then
+            local contributionValue = tonumber(contribution.value)
+            if contributionValue ~= nil then
+                if value == nil then
+                    value = contributionValue
+                elseif strategy == M.EFFECT_AGGREGATIONS.MULTIPLY then
+                    value = value * contributionValue
+                elseif strategy == M.EFFECT_AGGREGATIONS.SUM then
+                    value = value + contributionValue
+                elseif strategy == M.EFFECT_AGGREGATIONS.MINIMUM then
+                    value = math.min(value, contributionValue)
+                elseif strategy == M.EFFECT_AGGREGATIONS.MAXIMUM then
+                    value = math.max(value, contributionValue)
+                end
+            end
+        end
+    end
+
+    if value == nil then
+        return strategy == M.EFFECT_AGGREGATIONS.SUM and 0.0 or 1.0
+    end
+
+    local bounds = effectRule.valueBounds or {}
+    local minimumValue = tonumber(bounds.min)
+    local maximumValue = tonumber(bounds.max)
+    if minimumValue ~= nil and maximumValue ~= nil then
+        return math.clamp(value, minimumValue, maximumValue)
+    elseif minimumValue ~= nil then
+        return math.max(value, minimumValue)
+    elseif maximumValue ~= nil then
+        return math.min(value, maximumValue)
+    end
+    return value
+end
+
+function M.resolveEffectForComponent(vehicle, effectId, componentId)
+    return resolveEffectForSourceKey(vehicle, effectId, "componentId", componentId)
+end
+
+-- Same as resolveEffectForComponent for electrical consumers: contributions
+-- without a consumerId apply to every consumer, the others to their own one.
+function M.resolveEffectForConsumer(vehicle, effectId, consumerId)
+    return resolveEffectForSourceKey(vehicle, effectId, "consumerId", consumerId)
+end
+
+function M.getEffectRuntime(vehicle, effectId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or type(spec.effectRuntime) ~= "table" then
+        return nil
+    end
+    effectId = normalizeEffectName(effectId)
+    return spec.effectRuntime[effectId]
+end
+
+function M.isAlternatorChargeDropoutActive(vehicle)
+    if vehicle == nil or not vehicle.isServer then
+        return false
+    end
+
+    local runtime = M.getEffectRuntime(vehicle, "ALTERNATOR_CHARGE_DROPOUT_EFFECT")
+    return runtime ~= nil and runtime.status == "DROPOUT"
+end
+
+function M.createEffectSnapshot(vehicle)
+    local snapshot = {}
+    for effectId, _ in pairs(M.EffectRegistry) do
+        local effect = M.resolveEffect(vehicle, effectId)
+        if effect ~= nil then
+            snapshot[effectId] = {
+                id = effect.id,
+                channel = effect.channel,
+                aggregation = effect.aggregation,
+                kind = effect.kind,
+                value = effect.value,
+                rawValue = effect.rawValue,
+                severity = effect.severity,
+                metadata = ADS_Utils.deepCopy(effect.metadata or {}),
+                -- Maintenance snapshots retain id/value for every effect and the
+                -- maximum-speed tuning metadata needed by historical diagnostics.
+                -- Runtime trace remains available through resolveEffect for debugging.
+                winnerContributionIndex = effect.winnerContributionIndex
+            }
+        end
+    end
+    return snapshot
+end
+
+local function getEffectState(vehicle, effectId)
+    local effect = M.resolveEffect(vehicle, effectId)
+    if effect == nil then
+        return nil
+    end
+
+    local runtime = M.getEffectRuntime(vehicle, effectId) or {}
+    local metadata = effect.metadata or {}
+    -- Safety net: if an effect resolved without a lifecycle reconcile, reads
+    -- still see the declared runtime defaults instead of nil.
+    local effectDefinition = M.EffectRegistry[effect.id]
+    local runtimeDefaults = effectDefinition ~= nil and effectDefinition.runtimeDefaults or {}
+    local extraData = setmetatable({}, {
+        __index = function(_, key)
+            local runtimeValue = runtime[key]
+            if runtimeValue ~= nil then
+                return runtimeValue
+            end
+            local metadataValue = metadata[key]
+            if metadataValue ~= nil then
+                return metadataValue
+            end
+            return runtimeDefaults[key]
+        end,
+        __newindex = function(_, key, value)
+            runtime[key] = value
+        end
+    })
+
+    return {
+        id = effect.id,
+        value = effect.value,
+        severity = effect.severity,
+        metadata = metadata,
+        extraData = extraData
+    }
+end
+
+local function createEffectRuntime(effectId)
+    local effectDefinition = M.EffectRegistry[effectId]
+    if effectDefinition == nil then
+        return nil
+    end
+    return ADS_Utils.deepCopy(effectDefinition.runtimeDefaults or {})
+end
+
+local function getMotorPerformanceScale(vehicle)
+    local performanceConfig = ADS_Config.VEHICLE_PERFORMANCE or {}
+    local effect = M.resolveEffect(vehicle, "ENGINE_TORQUE_MODIFIER")
+    return math.clamp(
+        1.0 + (tonumber(effect ~= nil and effect.value) or 0.0),
+        tonumber(performanceConfig.MOTOR_SCALE_MIN) or 0.2,
+        tonumber(performanceConfig.MOTOR_SCALE_MAX) or 1.25
+    )
+end
+
+function M.refreshMotorPerformance(vehicle, force)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or vehicle.updateMotorProperties == nil then
+        return false
+    end
+
+    -- Motorized is also used by scripted map equipment without motor physics.
+    -- Do not cache a skipped refresh: a node may become available later.
+    local motorized = vehicle.spec_motorized
+    if motorized == nil or motorized.motor == nil
+        or motorized.motorizedNode == nil or motorized.motorizedNode == 0 then
+        return false
+    end
+
+    local scale = getMotorPerformanceScale(vehicle)
+    local performanceConfig = ADS_Config.VEHICLE_PERFORMANCE or {}
+    local step = math.clamp(
+        tonumber(performanceConfig.MOTOR_SCALE_STEP) or 0.01,
+        0.000001,
+        1.0
+    )
+    local previousScale = tonumber(spec.lastAppliedMotorPerformanceScale)
+    if force ~= true and previousScale ~= nil
+        and math.abs(scale - previousScale) < step then
+        return false
+    end
+
+    vehicle:updateMotorProperties()
+    spec.lastAppliedMotorPerformanceScale = scale
+    return true
+end
+
+function M.didCrossEffectThreshold(definition, oldProgress, newProgress)
+    for _, effect in ipairs(definition ~= nil and definition.effects or {}) do
+        for _, threshold in ipairs({
+            effect.startProgress,
+            effect.activationProgress,
+            effect.metadataProgress
+        }) do
+            threshold = tonumber(threshold)
+            if threshold ~= nil
+                and ((oldProgress < threshold and newProgress >= threshold)
+                    or (oldProgress >= threshold and newProgress < threshold)) then
+                return true
+            end
+        end
+    end
+    for _, indicator in ipairs(definition ~= nil and definition.indicators or {}) do
+        local threshold = tonumber(indicator.startProgress)
+        if threshold ~= nil
+            and ((oldProgress < threshold and newProgress >= threshold)
+                or (oldProgress >= threshold and newProgress < threshold)) then
+            return true
+        end
+    end
+    return false
+end
+
+local function getEffectResolutionState(vehicle, effectDefinition, breakdownProgress)
+    if not M.isEntryApplicable(vehicle, effectDefinition) then
+        return false, nil, false
+    end
+
+    breakdownProgress = math.clamp(
+        tonumber(breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+        0.0,
+        1.0
+    )
+    local activationProgress = tonumber(effectDefinition.activationProgress)
+    if activationProgress ~= nil and breakdownProgress < activationProgress then
+        return false, nil, false
+    end
+
+    local severity = getEffectSeverity(effectDefinition, breakdownProgress)
+    if severity == nil then
+        return false, nil, false
+    end
+
+    local metadataProgress = tonumber(effectDefinition.metadataProgress)
+    local hasMetadata = metadataProgress == nil or breakdownProgress >= metadataProgress
+    return true, severity, hasMetadata
+end
+
+function M.didResolvedEffectBucketChange(vehicle, definition, oldProgress, newProgress)
+    for _, effectDefinition in ipairs(definition ~= nil and definition.effects or {}) do
+        local oldActive, oldSeverity, oldHasMetadata = getEffectResolutionState(
+            vehicle,
+            effectDefinition,
+            oldProgress
+        )
+        local newActive, newSeverity, newHasMetadata = getEffectResolutionState(
+            vehicle,
+            effectDefinition,
+            newProgress
+        )
+        if oldActive ~= newActive
+            or oldSeverity ~= newSeverity
+            or oldHasMetadata ~= newHasMetadata then
+            return true
+        end
+    end
+    return false
+end
+
+function M.getEffectChangeFlags(vehicle, previousBreakdowns, currentBreakdowns)
+    previousBreakdowns = type(previousBreakdowns) == "table" and previousBreakdowns or {}
+    currentBreakdowns = type(currentBreakdowns) == "table" and currentBreakdowns or {}
+
+    local resolvedChanged = false
+    local lifecycleChanged = false
+    local visited = {}
+
+    for breakdownId, currentState in pairs(currentBreakdowns) do
+        visited[breakdownId] = true
+        local previousState = previousBreakdowns[breakdownId]
+        if type(currentState) ~= "table" or type(previousState) ~= "table" then
+            resolvedChanged = true
+            lifecycleChanged = true
+        else
+            local definition = getConditionDefinition(breakdownId)
+            local oldProgress = math.clamp(
+                tonumber(previousState.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+                0.0,
+                1.0
+            )
+            local newProgress = math.clamp(
+                tonumber(currentState.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+                0.0,
+                1.0
+            )
+            if currentState.componentId ~= previousState.componentId then
+                resolvedChanged = true
+                lifecycleChanged = true
+            elseif definition ~= nil then
+                resolvedChanged = resolvedChanged
+                    or M.didResolvedEffectBucketChange(vehicle, definition, oldProgress, newProgress)
+                lifecycleChanged = lifecycleChanged
+                    or M.didCrossEffectThreshold(definition, oldProgress, newProgress)
+            elseif oldProgress ~= newProgress then
+                resolvedChanged = true
+                lifecycleChanged = true
+            end
+        end
+    end
+
+    for breakdownId, _ in pairs(previousBreakdowns) do
+        if not visited[breakdownId] then
+            resolvedChanged = true
+            lifecycleChanged = true
+        end
+    end
+
+    return resolvedChanged, lifecycleChanged
+end
+
+local function getEffectHandler(effectDefinition)
+    if effectDefinition == nil
+        or (effectDefinition.kind ~= M.EFFECT_KINDS.BEHAVIOR
+            and effectDefinition.kind ~= M.EFFECT_KINDS.VALUE_AND_BEHAVIOR)
+        or (effectDefinition.delivery ~= M.EFFECT_DELIVERY.HANDLER
+            and effectDefinition.delivery ~= M.EFFECT_DELIVERY.VALUE_AND_HANDLER) then
+        return nil
+    end
+    return effectDefinition.handler
+end
+
+function M.resetEffectRuntime(vehicle, effectId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    effectId = normalizeEffectName(effectId)
+    local effectDefinition = M.EffectRegistry[effectId]
+    if spec == nil or effectDefinition == nil then
+        return false
+    end
+
+    local handler = getEffectHandler(effectDefinition)
+    if spec.effectRuntime ~= nil and spec.effectRuntime[effectId] ~= nil then
+        if handler ~= nil and handler.remove ~= nil then
+            handler.remove(vehicle, handler)
+        end
+        spec.effectRuntime[effectId] = nil
+        return true
+    end
+    return false
+end
+
+function M.setDebugEffect(vehicle, effectName, parameters)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    effectName = normalizeEffectName(effectName)
+    local effectRule = M.EffectRegistry[effectName]
+    if spec == nil or not vehicle.isServer then
+        return false, "server only"
+    end
+    if effectRule == nil or type(parameters) ~= "table" then
+        return false, "unknown effect"
+    end
+
+    local value = tonumber(parameters.value)
+    if value == nil then
+        return false, "value is required"
+    end
+    local bounds = effectRule.valueBounds or {}
+    if (tonumber(bounds.min) ~= nil and value < bounds.min)
+        or (tonumber(bounds.max) ~= nil and value > bounds.max) then
+        return false, string.format(
+            "value %.6g is outside [%.6g, %.6g]",
+            value,
+            tonumber(bounds.min) or -math.huge,
+            tonumber(bounds.max) or math.huge
+        )
+    end
+
+    local normalized = {}
+    for parameterName, parameterValue in pairs(parameters) do
+        local numericValue = tonumber(parameterValue)
+        if numericValue == nil then
+            return false, string.format("parameter '%s' must be numeric", tostring(parameterName))
+        end
+        normalized[parameterName] = numericValue
+    end
+
+    spec.debugEffects = type(spec.debugEffects) == "table" and spec.debugEffects or {}
+    if serializeDebugEffects({ [effectName] = spec.debugEffects[effectName] })
+        == serializeDebugEffects({ [effectName] = normalized }) then
+        return false, "unchanged"
+    end
+
+    -- A debug contribution can change the aggregate while a real contribution
+    -- remains active, so force the handler through remove/apply as well.
+    M.resetEffectRuntime(vehicle, effectName)
+    spec.debugEffects[effectName] = normalized
+    M.invalidateResolvedEffects(vehicle)
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.clearDebugEffects(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or type(spec.debugEffects) ~= "table"
+        or next(spec.debugEffects) == nil then
+        return false
+    end
+
+    for effectName, _ in pairs(spec.debugEffects) do
+        M.resetEffectRuntime(vehicle, effectName)
+    end
+    spec.debugEffects = {}
+    M.invalidateResolvedEffects(vehicle)
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.removeDebugEffect(vehicle, effectName)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    effectName = normalizeEffectName(effectName)
+    if spec == nil or not vehicle.isServer or type(spec.debugEffects) ~= "table"
+        or spec.debugEffects[effectName] == nil then
+        return false
+    end
+
+    M.resetEffectRuntime(vehicle, effectName)
+    spec.debugEffects[effectName] = nil
+    M.invalidateResolvedEffects(vehicle)
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.reconcileEffectLifecycle(self)
+    local spec = self.spec_AdvancedDamageSystem
+    if not spec then return end
+
+    if self:getIsADSExcluded() then
+        local previousRuntime = spec.effectRuntime or {}
+
+        for effectId, effectDefinition in pairs(M.EffectRegistry) do
+            local handler = getEffectHandler(effectDefinition)
+            if previousRuntime[effectId] ~= nil and handler ~= nil and handler.remove then
+                handler.remove(self, handler)
+            end
+        end
+        spec.effectRuntime = {}
+
+        M.refreshMotorPerformance(self, false)
+        self:recalculateAndApplyIndicators()
+        M.applyElectronicMaxSpeedLimit(self)
+        return
+    end
+
+    local previousRuntime = spec.effectRuntime or {}
+    local unknownBreakdownIds = {}
+
+    for id, breakdown in pairs(self:getActiveBreakdowns()) do
+        local registryEntry = getConditionDefinition(id)
+
+        if registryEntry == nil then
+            table.insert(unknownBreakdownIds, id)
+        end
+    end
+
+    if #unknownBreakdownIds > 0 then
+        for _, unknownId in ipairs(unknownBreakdownIds) do
+            spec.activeBreakdowns[unknownId] = nil
+        end
+        M.invalidateResolvedEffects(self)
+        M.raiseDirty(self)
+    end
+
+    for effectId, effectDefinition in pairs(M.EffectRegistry) do
+        local handler = getEffectHandler(effectDefinition)
+        local currentEffect = M.resolveEffect(self, effectId)
+        local isCurrentlyActive = currentEffect ~= nil
+        local wasPreviouslyActive = previousRuntime[effectId] ~= nil
+
+        if isCurrentlyActive then
+            if not wasPreviouslyActive then
+                spec.effectRuntime[effectId] = createEffectRuntime(effectId)
+                if handler ~= nil and handler.apply ~= nil then
+                    handler.apply(self, getEffectState(self, effectId), handler)
+                end
+            end
+
+            local runtime = spec.effectRuntime[effectId]
+            local currentMessage = currentEffect.metadata ~= nil
+                and currentEffect.metadata.message
+                or nil
+            local previousMessage = runtime ~= nil and runtime.lastNotificationMessage or nil
+            if self.isClient and currentMessage ~= nil and currentMessage ~= previousMessage then
+                local rootVehicle = self.rootVehicle or self
+                local hasEnteredPlayer = hasEnteredPlayerInVehicleChain(rootVehicle)
+
+                if not hasEnteredPlayer then
+                    spec.pendingSideNotifications = spec.pendingSideNotifications or {}
+                    table.insert(spec.pendingSideNotifications, g_i18n:getText(currentMessage))
+                end
+            end
+            if runtime ~= nil then
+                runtime.lastNotificationMessage = currentMessage
+            end
+        elseif wasPreviouslyActive then
+            if handler ~= nil and handler.remove then
+                handler.remove(self, handler)
+            end
+            spec.effectRuntime[effectId] = nil
+        end
+    end
+
+    M.refreshMotorPerformance(self, false)
+    self:recalculateAndApplyIndicators()
+    M.applyElectronicMaxSpeedLimit(self)
+end
+
+function M.recalculateAndApplyIndicators(self)
+    local spec = self.spec_AdvancedDamageSystem
+    if not spec then return end
+
+    spec.activeIndicators = {}
+    if self:getIsADSExcluded() then return end
+    local aggregatedIndicatorData = {}
+
+    for id, breakdown in pairs(self:getActiveBreakdowns()) do
+        local registryEntry = getConditionDefinition(id)
+        if registryEntry then
+            local breakdownProgress = math.clamp(
+                tonumber(breakdown.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+                0.0,
+                1.0
+            )
+
+            if registryEntry.indicators then
+                for _, indicatorDef in ipairs(registryEntry.indicators) do
+                    local isThresholdActive = breakdownProgress
+                        >= (tonumber(indicatorDef.startProgress) or 0.0)
+                    if isThresholdActive and M.isEntryApplicable(self, indicatorDef) then
+                    local id = indicatorDef.id
+
+                    if aggregatedIndicatorData[id] == nil then
+                        aggregatedIndicatorData[id] = {
+                            color = indicatorDef.color,
+                            switchOnConditions = {},
+                            switchOffConditions = {}
+                        }
+                    end
+
+                    local currentData = aggregatedIndicatorData[id]
+
+                    local newPriority = ADS_VehiclePerformance.COLOR_PRIORITY[indicatorDef.color] or 0
+                    local existingPriority = ADS_VehiclePerformance.COLOR_PRIORITY[currentData.color] or 0
+
+                    if newPriority > existingPriority then
+                        currentData.color = indicatorDef.color
+                    end
+
+                    if id == db.BATTERY and registryEntry.kind == M.CONDITION_KINDS.COMPONENT then
+                        currentData.breakdownSoundSeverity = math.max(currentData.breakdownSoundSeverity or 0, newPriority)
+                    end
+
+                    if indicatorDef.switchOn then
+                        table.insert(currentData.switchOnConditions, indicatorDef.switchOn)
+                    end
+                    if indicatorDef.switchOff then
+                        table.insert(currentData.switchOffConditions, indicatorDef.switchOff)
+                    end
+                    end
+                end
+            end
+        end
+    end
+
+    for id, data in pairs(aggregatedIndicatorData) do
+        local finalIndicator = {
+            color = data.color,
+            isActive = false,
+            breakdownSoundSeverity = data.breakdownSoundSeverity,
+        }
+
+        finalIndicator.switchOn = function(vehicle)
+            for _, condition in ipairs(data.switchOnConditions) do
+                local result = false
+                if type(condition) == 'function' then
+                    result = condition(vehicle)
+                elseif type(condition) == 'boolean' then
+                    result = condition
+                end
+
+                if result then
+                    return true
+                end
+            end
+            return false
+        end
+
+        finalIndicator.switchOff = function(vehicle)
+            for _, condition in ipairs(data.switchOffConditions) do
+                local result = false
+                if type(condition) == 'function' then
+                    result = condition(vehicle)
+                elseif type(condition) == 'boolean' then
+                    result = condition
+                end
+
+                if result then
+                    return true
+                end
+            end
+            return false
+        end
+
+        spec.activeIndicators[id] = finalIndicator
+    end
+end
+
+function M.updateBreakdownSystems(self, dt)
+    self:updateConditionLevel()
+    M.refreshMotorPerformance(self, false)
+    -- Fluid level may change while quality keeps the lubrication state unchanged.
+    self:recalculateAndApplyIndicators()
+end
+
+-- ==========================================================
+--              EFFECT RESPONSES AND NOTIFICATIONS
+-- ==========================================================
+
+function M.syncDisableAiWorkers(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isServer then
+        return
+    end
+
+    for effectId, _ in pairs(M.EffectRegistry) do
+        local effectData = M.resolveEffect(vehicle, effectId)
+        if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.disableAi then
+                local autoDriveActive = vehicle.ad ~= nil
+                    and vehicle.ad.stateModule ~= nil
+                    and vehicle.ad.stateModule.isActive ~= nil
+                    and vehicle.ad.stateModule:isActive()
+
+                if autoDriveActive and vehicle.stopAutoDrive ~= nil then
+                    vehicle.ad.isStoppingWithError = true
+
+                    if vehicle.ad.stateModule.setLoopsDone ~= nil then
+                        vehicle.ad.stateModule:setLoopsDone(0)
+                    end
+
+                    vehicle:stopAutoDrive()
+                end
+
+                if vehicle:getIsAIActive() and vehicle.stopCurrentAIJob ~= nil then
+                    vehicle:stopCurrentAIJob(AIMessageErrorVehicleBroken.new())
+                end
+
+            return
+        end
+    end
+end
+
+function M.syncSideNotifications(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isClient then
+        return
+    end
+
+    if not AdvancedDamageSystem.getWarningMessagesEnabled() then
+        return
+    end
+
+    if spec.pendingSideNotifications == nil or next(spec.pendingSideNotifications) == nil then
+        return
+    end
+
+    if vehicle:getOwnerFarmId() ~= g_currentMission:getFarmId()
+            or g_currentMission.hud == nil
+            or g_currentMission.hud.addSideNotification == nil then
+        return
+    end
+
+    for _, notificationText in ipairs(spec.pendingSideNotifications) do
+        g_currentMission.hud:addSideNotification(ADS_VehiclePerformance.COLORS.WARNING, vehicle:getFullName() .. ": " .. notificationText)
+    end
+
+    spec.pendingSideNotifications = {}
+end
+
+-- ==========================================================
+--                       EFFECT HANDLERS
+-- ==========================================================
+
+local function addFuncToActive(v, effectName, func)
+    if v.spec_AdvancedDamageSystem.activeFunctions[effectName] == nil then
+        v.spec_AdvancedDamageSystem.activeFunctions[effectName] = func
+    end
+end
+
+local function removeFuncFromActive(v, effectName)
+    if v.spec_AdvancedDamageSystem.activeFunctions[effectName] ~= nil then
+        v.spec_AdvancedDamageSystem.activeFunctions[effectName] = nil
+    end
+end
+
+local function getStarterCrankingPitchOffset(preCrankVoltageV)
+    local resolvedVoltage = preCrankVoltageV or 12.2
+    local t = math.clamp((12.2 - resolvedVoltage) / 0.5, 0, 1)
+    return -0.25 * (t * t)
+end
+
+local function getActiveStarterCrankingEffect(vehicle)
+    if vehicle == nil then
+        return nil
+    end
+
+    local starterFullFailure = M.resolveEffect(vehicle, "STARTER_FULL_FAILURE_EFFECT")
+    if starterFullFailure ~= nil and starterFullFailure.value == true then
+        return nil
+    end
+
+    local engineFailureRuntime = M.getEffectRuntime(vehicle, "ENGINE_FAILURE")
+    if engineFailureRuntime ~= nil and engineFailureRuntime.status == "CRANKING" then
+        return engineFailureRuntime
+    end
+
+    local engineHardStartRuntime = M.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
+    if engineHardStartRuntime ~= nil and engineHardStartRuntime.status == "CRANKING" then
+        return engineHardStartRuntime
+    end
+
+    return nil
+end
+
+local function syncStarterCrankingSample(vehicle)
+    if vehicle == nil or not vehicle.isClient then
+        return
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local starterCrankingSample = spec ~= nil and spec.samples ~= nil and spec.samples.starterCranking or nil
+    if starterCrankingSample == nil then
+        return
+    end
+
+    local activeEffect = getActiveStarterCrankingEffect(vehicle)
+    local shouldPlay = activeEffect ~= nil and spec.startButtonHeld == true and not vehicle:getIsMotorStarted()
+
+    if shouldPlay then
+        local pitchOffset = getStarterCrankingPitchOffset(activeEffect.preCrankVoltageV)
+        if ADS_Audio ~= nil then
+            ADS_Audio.updateLoop(vehicle, "vehicle.starterCranking", {pitch = pitchOffset, active = true})
+        end
+    else
+        if ADS_Audio ~= nil then
+            ADS_Audio.updateLoop(vehicle, "vehicle.starterCranking", {active = false})
+        end
+    end
+end
+
+local function playStarterCrankingEndSample(vehicle, pitchOffset)
+    if vehicle == nil or not vehicle.isClient then
+        return
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local starterCrankingEndSample = spec ~= nil and spec.samples ~= nil and spec.samples.starterCrankingEnd or nil
+    if starterCrankingEndSample == nil then
+        return
+    end
+
+    if ADS_Audio ~= nil and not ADS_Audio.isPlaying(vehicle, "vehicle.starterCrankingEnd") then
+        ADS_Audio.play(vehicle, "vehicle.starterCrankingEnd", {volume = 0, pitch = pitchOffset or 0})
+    end
+end
+
+-- ==========================================================
+--                DISCRETE FAILURE BEHAVIOR
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                     ENGINE_FAILURE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ENGINE_FAILURE.handler = {
+    getEffectName = function()
+        return "ENGINE_FAILURE"
+    end,
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ENGINE_FAILURE effect.")
+        local effectName = handler.getEffectName()
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local activeFunc = function(v, dt)
+            local currentEffect = getEffectState(v, effectName)
+            if currentEffect == nil then
+                return
+            end
+
+            if currentEffect.extraData.status ~= nil and currentEffect.extraData.status == 'CRANKING' then
+                if currentEffect.extraData.preCrankVoltageV == nil then
+                    currentEffect.extraData.preCrankVoltageV = spec.batteryTerminalVoltageV or spec.batteryOpenCircuitVoltageV or 12.2
+                end
+            end
+
+            if v:getIsMotorStarted() then
+                v:stopMotor()
+            end
+            if currentEffect.extraData.status ~= nil and currentEffect.extraData.status == 'CRANKING' then
+                if not spec.startButtonHeld then
+                    currentEffect.extraData.status = 'IDLE'
+                    currentEffect.extraData.preCrankVoltageV = nil
+                    ADS_EffectSyncEvent.send(v, effectName, "IDLE", 0, 0, 0)
+                end
+            end
+
+            syncStarterCrankingSample(v)
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing ENGINE_FAILURE effect.")
+        syncStarterCrankingSample(vehicle)
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end,
+}
+
+-- ----------------------------------------------------------
+--                     LIGHTS_FAILURE
+-- ----------------------------------------------------------
+
+local function canControlLights(vehicle)
+    return vehicle ~= nil and vehicle.spec_lights ~= nil
+        and type(vehicle.getLightsTypesMask) == "function"
+        and type(vehicle.setLightsTypesMask) == "function"
+end
+
+M.EffectRegistry.LIGHTS_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying LIGHTS_FAILURE effect")
+        if not canControlLights(vehicle) then
+            return
+        end
+        local currentLightMask = vehicle:getLightsTypesMask()
+        if currentLightMask ~= 0 then
+            vehicle:setLightsTypesMask(0, true, true)
+        end
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing LIGHTS_FAILURE effect")
+    end
+}
+
+-- ----------------------------------------------------------
+--                  LIGHTS_BROWNOUT_EFFECT
+-- ----------------------------------------------------------
+
+-- Sets the light mask past the brownout latch (the ADS own switch-off and
+-- restore). Attached implements follow inside the same call.
+local function setLightsMaskBypassingBrownout(vehicle, mask)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.lightsMaskBypass = true
+    local ok, err = pcall(vehicle.setLightsTypesMask, vehicle, mask, true, true)
+    spec.lightsMaskBypass = false
+    if not ok then
+        log_dbg("LIGHTS_BROWNOUT_EFFECT: failed to set lights mask:", tostring(err))
+    end
+end
+
+M.EffectRegistry.LIGHTS_BROWNOUT_EFFECT.handler = {
+    getEffectName = function()
+        return "LIGHTS_BROWNOUT_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying LIGHTS_BROWNOUT_EFFECT effect")
+        local effectName = handler.getEffectName()
+
+        -- Latch: once the value reaches 1.0 the lights go off and stay off
+        -- until the effect is removed. Switching them back on as soon as the
+        -- voltage recovers would only strobe them at the update rate.
+        local activeFunc = function(v, dt)
+            local spec = v.spec_AdvancedDamageSystem
+            if spec == nil or not canControlLights(v) or spec.lightsBrownoutShed == true then
+                return
+            end
+            local effect = M.resolveEffect(v, effectName)
+            if effect ~= nil and (tonumber(effect.value) or 0) >= 0.999 then
+                spec.lightsBrownoutMaskBackup = v:getLightsTypesMask()
+                spec.lightsBrownoutShed = true
+                if spec.lightsBrownoutMaskBackup ~= 0 then
+                    setLightsMaskBypassingBrownout(v, 0)
+                end
+            end
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing LIGHTS_BROWNOUT_EFFECT effect")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if spec == nil or spec.lightsBrownoutShed ~= true then
+            return
+        end
+        local mask = tonumber(spec.lightsBrownoutMaskBackup) or 0
+        spec.lightsBrownoutShed = false
+        spec.lightsBrownoutMaskBackup = nil
+        if mask ~= 0 and canControlLights(vehicle)
+            and M.resolveEffect(vehicle, "LIGHTS_FAILURE") == nil then
+            setLightsMaskBypassingBrownout(vehicle, mask)
+        end
+    end
+}
+
+function ADS_VehiclePerformance.setLightsTypesMask(self, superFunc, lightsTypesMask, force, noEventSend)
+    if not canControlLights(self) then
+        if superFunc ~= nil then
+            return superFunc(self, lightsTypesMask, force, noEventSend)
+        end
+        return
+    end
+    local rootVehicle = self:getRootVehicle()
+    if self:getLightsTypesMask() ~= lightsTypesMask and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(rootVehicle)
+    end
+    local lightsFailure = M.resolveEffect(rootVehicle, "LIGHTS_FAILURE")
+    local rootSpec = rootVehicle ~= nil and rootVehicle.spec_AdvancedDamageSystem or nil
+    if lightsFailure == nil
+        and rootSpec ~= nil
+        and rootSpec.lightsBrownoutShed == true
+        and rootSpec.lightsMaskBypass ~= true then
+        -- Shed by undervoltage: keep the request for the restore, stay dark.
+        if self == rootVehicle then
+            rootSpec.lightsBrownoutMaskBackup = lightsTypesMask
+        end
+        if self:getLightsTypesMask() ~= 0 then
+            superFunc(self, 0, force, noEventSend)
+        end
+        return
+    end
+
+    if lightsFailure == nil then
+        superFunc(self, lightsTypesMask, force, noEventSend)
+    else
+        local currentLightMask = self:getLightsTypesMask()
+        if currentLightMask ~= 0 then
+            superFunc(self, 0, force, noEventSend)
+        end
+        return
+    end
+end
+
+-- ----------------------------------------------------------
+--                UNLOADING_AUGER_FAILURE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.UNLOADING_AUGER_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying UNLOADING_AUGER_FAILURE:", effectData.value)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing UNLOADING_AUGER_FAILURE effect.")
+    end
+}
+
+function ADS_VehiclePerformance.getIsDischargeNodeActiveOverwrite(vehicle, superFunc, dischargeNode, ...)
+    local effect = M.resolveEffect(vehicle, "UNLOADING_AUGER_FAILURE")
+    local forageEffect = M.resolveEffect(vehicle, "FORAGE_DISCHARGE_FAILURE")
+    local conveyorEffect = M.resolveEffect(vehicle, "HARVEST_CONVEYOR_FAILURE")
+    if (effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0))
+        or (forageEffect ~= nil and (forageEffect.value == true or (tonumber(forageEffect.value) or 0) > 0))
+        or (conveyorEffect ~= nil and (conveyorEffect.value == true or (tonumber(conveyorEffect.value) or 0) > 0)) then
+        return false
+    end
+    return superFunc(vehicle, dischargeNode, ...)
+end
+
+-- ----------------------------------------------------------
+--                  HARVEST DRIVE / PROCESSING
+-- ----------------------------------------------------------
+
+local function getHarvestEffectVehicle(vehicle)
+    if vehicle.spec_combine ~= nil and vehicle.spec_motorized ~= nil then
+        return vehicle
+    end
+    -- A cutter uses its native combine association, not unrelated hitch branches.
+    if vehicle.spec_cutter ~= nil then
+        local parameters = vehicle.spec_cutter.workAreaParameters
+        if parameters ~= nil and parameters.combineVehicle ~= nil then
+            return parameters.combineVehicle
+        end
+        if vehicle.getCombine ~= nil then return vehicle:getCombine() end
+    end
+    return nil
+end
+
+local function isHarvestProcessingBlocked(vehicle)
+    local harvester = getHarvestEffectVehicle(vehicle)
+    local effect = harvester ~= nil and M.resolveEffect(harvester, "HARVEST_PROCESSING_FAILURE") or nil
+    return effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0)
+end
+
+-- Headers carry no ADS specialization. Guard their native harvesting entry
+-- before it removes crop, including the frame before the periodic stop runs.
+-- This hook is installed while modules load, before vehicle types register it.
+function M.processHarvestCutterArea(vehicle, superFunc, ...)
+    if isHarvestProcessingBlocked(vehicle) then return 0, 0 end
+    return superFunc(vehicle, ...)
+end
+
+-- A vineyard cutter uses plant callbacks instead of Cutter work areas.
+function M.getCanStartHarvestVineDetection(vehicle, superFunc, ...)
+    if isHarvestProcessingBlocked(vehicle) then return false end
+    return superFunc(vehicle, ...)
+end
+
+function M.handleHarvestVinePlaceable(vehicle, superFunc, ...)
+    if isHarvestProcessingBlocked(vehicle) then return end
+    return superFunc(vehicle, ...)
+end
+
+function M.harvestVineOverwrite(placeable, superFunc, node, startX, startY, startZ, currentX, currentY, currentZ, callback, target)
+    -- Also guard an asynchronous detection callback already queued before the fault.
+    if target ~= nil and target.spec_vineCutter ~= nil and isHarvestProcessingBlocked(target) then return end
+    return superFunc(placeable, node, startX, startY, startZ, currentX, currentY, currentZ, callback, target)
+end
+
+local function getCottonModuleProfile(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+    local profile = caps ~= nil and caps.harvestProfile or nil
+    return profile ~= nil and profile.id == "cotton" and profile.unloading == "module" and profile.cottonModule or nil
+end
+
+local function isCottonModuleBlocked(vehicle, effectId)
+    local effect = M.resolveEffect(vehicle, effectId)
+    return effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0)
+end
+
+function M.captureCottonModuleState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or spec.cottonModuleRestorePending then return end
+    local module = getCottonModuleProfile(vehicle)
+    if module == nil then spec.cottonModuleState = nil; return end
+    local baler = vehicle.spec_baler
+    local state = {unloadingState = tonumber(baler.unloadingState) or (Baler ~= nil and Baler.UNLOADING_CLOSED or 0),
+        platformReady = baler.platformReadyToDrop == true, platformDrop = baler.platformDropInProgress == true,
+        bufferStarted = baler.buffer ~= nil and baler.buffer.unloadingStarted == true,
+        finishPending = baler.createBaleNextFrame == true, moduleReady = #(baler.bales or {}) > 0,
+        lastBaleFillLevel = tonumber(baler.lastBaleFillLevel) or -1,
+        overflow = math.max(tonumber(baler.fillUnitOverflowFillLevel) or 0, 0), animations = {}}
+    local function capture(names)
+        for name in pairs(names) do
+            if vehicle.getAnimationTime ~= nil then
+                state.animations[name] = {time = math.clamp(tonumber(vehicle:getAnimationTime(name)) or 0, 0, 1),
+                    speed = math.clamp(tonumber(vehicle.getAnimationSpeed ~= nil and vehicle:getAnimationSpeed(name) or 1) or 1, -100, 100),
+                    playing = vehicle.getIsAnimationPlaying ~= nil and vehicle:getIsAnimationPlaying(name) == true}
+            end
+        end
+    end
+    capture(module.unloadingAnimations); capture(module.formingAnimations)
+    spec.cottonModuleState = state
+end
+
+function M.restoreCottonModuleState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not spec.cottonModuleRestorePending then return end
+    local module = getCottonModuleProfile(vehicle)
+    local state = spec.cottonModuleState
+    if module == nil or state == nil then
+        spec.cottonModuleState, spec.cottonModuleRestorePending = nil, false
+        return
+    end
+    local baler = vehicle.spec_baler
+    baler.unloadingState = state.unloadingState
+    baler.platformReadyToDrop, baler.platformDropInProgress = state.platformReady, state.platformDrop
+    if baler.buffer ~= nil then baler.buffer.unloadingStarted = state.bufferStarted end
+    baler.lastBaleFillLevel = state.lastBaleFillLevel >= 0 and state.lastBaleFillLevel or nil
+    baler.fillUnitOverflowFillLevel = state.overflow
+    if vehicle.isServer then baler.createBaleNextFrame = state.finishPending and true or nil end
+    for name, animation in pairs(state.animations) do
+        if module.unloadingAnimations[name] or module.formingAnimations[name] then
+            if vehicle.setAnimationTime ~= nil then vehicle:setAnimationTime(name, animation.time, true, false) end
+            if animation.playing and vehicle.playAnimation ~= nil then
+                vehicle:playAnimation(name, animation.speed, animation.time, true)
+            elseif vehicle.stopAnimation ~= nil then
+                vehicle:stopAnimation(name, true)
+            end
+        end
+    end
+    spec.cottonModuleRestorePending = false
+end
+
+function M.setCottonIsUnloadingBale(vehicle, superFunc, opening, ...)
+    if getCottonModuleProfile(vehicle) ~= nil and not vehicle.spec_AdvancedDamageSystem.adsHarvestRestoringAnimation then
+        if isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE") then return end
+        -- Native unfinished unloading inflates the chamber before forming a bale.
+        -- A failed builder must not enter that transaction, but can unload a ready module.
+        if opening and isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")
+            and #(vehicle.spec_baler.bales or {}) == 0 then return end
+    end
+    return superFunc(vehicle, opening, ...)
+end
+
+function M.dropCottonBaleFromPlatform(vehicle, superFunc, ...)
+    if getCottonModuleProfile(vehicle) ~= nil and not vehicle.spec_AdvancedDamageSystem.adsHarvestRestoringAnimation
+        and isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE") then return end
+    return superFunc(vehicle, ...)
+end
+
+function M.finishCottonBale(vehicle, superFunc, ...)
+    if getCottonModuleProfile(vehicle) ~= nil and not vehicle.spec_AdvancedDamageSystem.adsHarvestRestoringAnimation
+        and isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE") then
+        vehicle.spec_baler.createBaleNextFrame = true
+        return
+    end
+    return superFunc(vehicle, ...)
+end
+
+function M.updateCottonBaler(vehicle, superFunc, ...)
+    if getCottonModuleProfile(vehicle) == nil or not vehicle.spec_baler.createBaleNextFrame
+        or not isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE") then return superFunc(vehicle, ...) end
+    -- Preserve the native queued request until repair, including a full chamber loaded from disk.
+    local baler = vehicle.spec_baler
+    baler.createBaleNextFrame = nil
+    local results = {pcall(superFunc, vehicle, ...)}
+    baler.createBaleNextFrame = true
+    if not results[1] then error(results[2], 0) end
+    return unpack(results, 2)
+end
+
+-- Native Baler transfers and releases cotton every tick. Guard these irreversible
+-- transactions at their entry points; all fault values are already cached.
+function M.updateCottonBalerTick(vehicle, superFunc, ...)
+    if getCottonModuleProfile(vehicle) == nil then return superFunc(vehicle, ...) end
+    local forming = isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")
+    local unloading = isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE")
+    if not forming and not unloading then return superFunc(vehicle, ...) end
+    local baler = vehicle.spec_baler
+    local buffer = baler.buffer
+    local delay = buffer ~= nil and buffer.overloadingDelay or nil
+    if forming and buffer ~= nil then buffer.overloadingDelay = math.huge end
+    local bales = baler.bales or {}
+    -- Native tick clears chamber fill immediately after dropBale, even if a wrapper
+    -- rejected that drop. Hide held bales during the blocked release transaction instead.
+    if unloading then baler.bales = {} end
+    local results = {pcall(superFunc, vehicle, ...)}
+    if forming and buffer ~= nil then buffer.overloadingDelay = delay end
+    if unloading then
+        for _, bale in ipairs(baler.bales or {}) do bales[#bales + 1] = bale end
+        baler.bales = bales
+    end
+    if not results[1] then error(results[2], 0) end
+    return unpack(results, 2)
+end
+
+-- Tipping must advance with native physical animations every frame. Only their
+-- time step consumes the cached effects; no fleet/tool scans or new timer run here.
+-- Keep the native speed/direction and active animation so Trailer saves and joins
+-- restore the actual pose and a repaired mechanism resumes without teleporting.
+function M.updateHarvestTipperAnimationTime(vehicle, superFunc, animation, dt, stopTime)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+    local profile = caps ~= nil and caps.harvestProfile or nil
+    if profile ~= nil and profile.unloading == "tipper"
+        and (profile.tipperAnimations or {})[animation.name] == true and not spec.adsHarvestRestoringAnimation then
+        local failure = M.resolveEffect(vehicle, "HARVEST_TIPPER_FAILURE")
+        if failure ~= nil and (failure.value == true or (tonumber(failure.value) or 0) > 0) then
+            animation.previousTime = animation.currentTime
+            return 0, false
+        end
+        local speed = M.resolveEffect(vehicle, "HARVEST_TIPPER_SPEED_MODIFIER")
+        dt = dt * math.clamp(1 + (speed ~= nil and tonumber(speed.value) or 0), 0, 1)
+    elseif profile ~= nil and profile.cottonModule ~= nil and not spec.adsHarvestRestoringAnimation then
+        local module = profile.cottonModule
+        local unloading = module.unloadingAnimations[animation.name] == true
+        local forming = module.formingAnimations[animation.name] == true
+        if (unloading and isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE"))
+            or (forming and isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")) then
+            animation.previousTime = animation.currentTime
+            return 0, false
+        end
+        if unloading then
+            local speed = M.resolveEffect(vehicle, "COTTON_MODULE_UNLOADING_SPEED_MODIFIER")
+            dt = dt * math.clamp(1 + (speed ~= nil and tonumber(speed.value) or 0), 0, 1)
+        end
+    end
+    -- Hydraulic animations (tipping body, covers, markers...) run at the speed the
+    -- pump flow allows. Per frame, but only a cached name lookup for other animations.
+    if ADS_Hydraulic ~= nil and M.getHydraulicAnimationSpeed ~= nil then
+        dt = dt * M.getHydraulicAnimationSpeed(vehicle, animation.name)
+    end
+    return superFunc(vehicle, animation, dt, stopTime)
+end
+
+local function restoreHarvestAnimation(vehicle, superFunc, ...)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+    local profile = caps ~= nil and caps.harvestProfile or nil
+    if profile == nil or (profile.unloading ~= "tipper" and profile.unloading ~= "module") then return superFunc(vehicle, ...) end
+    local previous = spec.adsHarvestRestoringAnimation
+    spec.adsHarvestRestoringAnimation = true
+    local results = {pcall(superFunc, vehicle, ...)}
+    spec.adsHarvestRestoringAnimation = previous
+    if not results[1] then error(results[2], 0) end
+    return unpack(results, 2)
+end
+
+function M.setRealHarvestAnimationTime(vehicle, superFunc, ...)
+    -- Savegame/network pose restoration is not a command to move the damaged ram.
+    return restoreHarvestAnimation(vehicle, superFunc, ...)
+end
+
+function M.updateHarvestAnimationByName(vehicle, superFunc, name, dt, fixedTimeUpdate)
+    if fixedTimeUpdate then return restoreHarvestAnimation(vehicle, superFunc, name, dt, fixedTimeUpdate) end
+    return superFunc(vehicle, name, dt, fixedTimeUpdate)
+end
+
+function M.updateHarvestAnimations(vehicle, superFunc, dt, fixedTimeUpdate)
+    if fixedTimeUpdate then return restoreHarvestAnimation(vehicle, superFunc, dt, fixedTimeUpdate) end
+    return superFunc(vehicle, dt, fixedTimeUpdate)
+end
+
+function M.readCottonBalerStream(vehicle, superFunc, ...)
+    return restoreHarvestAnimation(vehicle, superFunc, ...)
+end
+
+function M.loadCottonBalerFinished(vehicle, superFunc, ...)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec ~= nil and spec.cottonModuleState or nil
+    local results
+    if state ~= nil and state.moduleReady then
+        -- Native save stores full modules as chamber fill; rebuild that existing module.
+        results = {restoreHarvestAnimation(vehicle, superFunc, ...)}
+    else
+        results = {superFunc(vehicle, ...)}
+    end
+    if getCottonModuleProfile(vehicle) ~= nil then
+        M.restoreCottonModuleState(vehicle)
+        if isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")
+            and #(vehicle.spec_baler.bales or {}) == 0 and vehicle.getFillUnitFreeCapacity ~= nil
+            and vehicle:getFillUnitFreeCapacity(vehicle.spec_baler.fillUnitIndex) == 0 then
+            vehicle.spec_baler.createBaleNextFrame = true
+        end
+    end
+    return unpack(results)
+end
+
+if Utils ~= nil then
+    if Baler ~= nil then
+        for name, wrapper in pairs({setIsUnloadingBale = M.setCottonIsUnloadingBale,
+                dropBaleFromPlatform = M.dropCottonBaleFromPlatform, finishBale = M.finishCottonBale,
+                onUpdate = M.updateCottonBaler, onUpdateTick = M.updateCottonBalerTick,
+                onReadStream = M.readCottonBalerStream, onLoadFinished = M.loadCottonBalerFinished}) do
+            if Baler[name] ~= nil then Baler[name] = Utils.overwrittenFunction(Baler[name], wrapper) end
+        end
+    end
+    if VineCutter ~= nil then
+        for name, wrapper in pairs({getCanStartVineDetection = M.getCanStartHarvestVineDetection,
+                handleVinePlaceable = M.handleHarvestVinePlaceable}) do
+            if VineCutter[name] ~= nil then VineCutter[name] = Utils.overwrittenFunction(VineCutter[name], wrapper) end
+        end
+    end
+    if PlaceableVine ~= nil and PlaceableVine.harvestVine ~= nil then
+        PlaceableVine.harvestVine = Utils.overwrittenFunction(PlaceableVine.harvestVine, M.harvestVineOverwrite)
+    end
+    if AnimatedVehicle ~= nil then
+        for name, wrapper in pairs({updateAnimationCurrentTime = M.updateHarvestTipperAnimationTime,
+                setRealAnimationTime = M.setRealHarvestAnimationTime,
+                updateAnimationByName = M.updateHarvestAnimationByName, updateAnimations = M.updateHarvestAnimations}) do
+            if AnimatedVehicle[name] ~= nil then AnimatedVehicle[name] = Utils.overwrittenFunction(AnimatedVehicle[name], wrapper) end
+        end
+    end
+    -- Both standing-crop cutters and pickups remove material before Combine.
+    -- These frame-level guards consume cached faults, without scanning machinery.
+    if Cutter ~= nil then
+        if Cutter.processCutterArea ~= nil then
+            Cutter.processCutterArea = Utils.overwrittenFunction(Cutter.processCutterArea, M.processHarvestCutterArea)
+        end
+        if Cutter.processPickupCutterArea ~= nil then
+            Cutter.processPickupCutterArea = Utils.overwrittenFunction(Cutter.processPickupCutterArea, M.processHarvestCutterArea)
+        end
+    end
+    -- Integrated cane/potato preparers also mutate the field before processing.
+    -- Stop them in the same frame, rather than waiting for the periodic switch-off.
+    if FruitPreparer ~= nil and FruitPreparer.processFruitPreparerArea ~= nil then
+        FruitPreparer.processFruitPreparerArea = Utils.overwrittenFunction(
+            FruitPreparer.processFruitPreparerArea, M.processHarvestCutterArea)
+    end
+end
+
+M.EffectRegistry.HARVEST_PROCESSING_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler)
+        addFuncToActive(vehicle, "HARVEST_PROCESSING_FAILURE", function(v, dt)
+            if not v.isServer or not isHarvestProcessingBlocked(v) then return end
+            local function stopMechanism(object)
+                if object ~= nil and object.getIsTurnedOn ~= nil and object:getIsTurnedOn()
+                    and object.setIsTurnedOn ~= nil then
+                    object:setIsTurnedOn(false)
+                end
+            end
+            stopMechanism(v)
+            for cutter in pairs(v.spec_combine ~= nil and v.spec_combine.attachedCutters or {}) do
+                stopMechanism(cutter)
+            end
+        end)
+    end,
+    remove = function(vehicle, handler)
+        removeFuncFromActive(vehicle, "HARVEST_PROCESSING_FAILURE")
+    end
+}
+
+M.EffectRegistry.HARVEST_WORK_SPEED_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+M.EffectRegistry.FORAGE_DISCHARGE_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+for _, effectId in ipairs({"COTTON_MODULE_UNLOADING_SPEED_MODIFIER", "COTTON_MODULE_FORMING_FAILURE", "COTTON_MODULE_UNLOADING_FAILURE"}) do
+    M.EffectRegistry[effectId].handler = {
+        apply = function(vehicle, effectData, handler) end,
+        remove = function(vehicle, handler) end
+    }
+end
+
+M.EffectRegistry.HARVEST_TIPPER_SPEED_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+M.EffectRegistry.HARVEST_TIPPER_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+M.EffectRegistry.HARVEST_CONVEYOR_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+function M.getCanBeTurnedOnOverwrite(vehicle, superFunc, ...)
+    if isHarvestProcessingBlocked(vehicle) then return false end
+    return superFunc(vehicle, ...)
+end
+
+function M.getHarvestWorkSpeedLimit(vehicle, speedLimit)
+    -- Apply once on the self-propelled combine, after native attachment limits
+    -- have been collected. Transport and header speed properties stay intact.
+    if vehicle.spec_combine == nil or vehicle.spec_motorized == nil
+        or vehicle.getIsTurnedOn == nil or not vehicle:getIsTurnedOn() then
+        return speedLimit
+    end
+    local effect = M.resolveEffect(vehicle, "HARVEST_WORK_SPEED_MODIFIER")
+    if effect ~= nil then
+        return speedLimit * math.clamp(1 + (tonumber(effect.value) or 0), 0, 1)
+    end
+    return speedLimit
+end
+
+function M.getSpeedLimitOverwrite(vehicle, superFunc, ...)
+    local speedLimit, doCheckSpeedLimit = superFunc(vehicle, ...)
+    speedLimit = M.getHarvestWorkSpeedLimit(vehicle, speedLimit)
+    if ADS_Hydraulic ~= nil and vehicle.isServer == true then
+        speedLimit = ADS_Hydraulic.limitWorkingSpeed(vehicle, speedLimit)
+    end
+    return speedLimit, doCheckSpeedLimit
+end
+
+-- ----------------------------------------------------------
+--                      PTO_FAILURE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.PTO_FAILURE.handler = {
+    getEffectName = function() return "PTO_FAILURE" end,
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying PTO_FAILURE effect.")
+        local effectName = handler.getEffectName()
+
+        local activeFunc = function(v, dt)
+            local effect = getEffectState(v, effectName)
+            if effect == nil or (tonumber(effect.value) or 0) <= 0 then
+                return
+            end
+            ADS_VehicleState.disengagePtoConsumers(v)
+        end
+
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing PTO_FAILURE effect.")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--                     WHEEL EFFECTS
+-- ----------------------------------------------------------
+
+local function getWheelSeizureTargetWheel(vehicle, crawlerOnly)
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    local spec_wheels = vehicle.spec_wheels
+    if spec_ads == nil or spec_wheels == nil or spec_wheels.wheels == nil then
+        return nil
+    end
+
+    local wheels = spec_wheels.wheels
+
+    local function resolveWheelRuntime(wheel)
+        local runtimeWheel = (wheel ~= nil and wheel.physics ~= nil) and wheel.physics or wheel
+        if runtimeWheel == nil then
+            return nil
+        end
+
+        local data = {
+            wheel = wheel,
+            runtime = runtimeWheel
+        }
+
+        data.node = runtimeWheel.node or (wheel and wheel.node) or nil
+        data.wheelShape = runtimeWheel.wheelShape or (wheel and wheel.wheelShape) or nil
+        data.wheelShapeCreated = (runtimeWheel.wheelShapeCreated == true) or (wheel and wheel.wheelShapeCreated == true) or false
+        data.isLeft = runtimeWheel.isLeft
+        if data.isLeft == nil and wheel ~= nil then
+            data.isLeft = wheel.isLeft
+        end
+        data.brakeFactor = tonumber(runtimeWheel.brakeFactor) or tonumber(wheel and wheel.brakeFactor) or 0
+        data.driveNode = runtimeWheel.driveNode or (wheel and wheel.driveNode) or data.node
+        data.positionX = tonumber(runtimeWheel.positionX) or tonumber(wheel and wheel.positionX) or 0
+        data.positionZ = tonumber(runtimeWheel.positionZ) or tonumber(wheel and wheel.positionZ) or 0
+        data.steeringAngle = tonumber(runtimeWheel.steeringAngle) or tonumber(wheel and wheel.steeringAngle) or 0
+        data.rotationDamping = tonumber(runtimeWheel.rotationDamping) or tonumber(wheel and wheel.rotationDamping) or 0
+        data.torqueTarget = runtimeWheel
+
+        return data
+    end
+
+    local function isValidWheelData(wd)
+        return wd ~= nil
+            and wd.node ~= nil and wd.node ~= 0
+            and wd.wheelShape ~= nil and wd.wheelShape ~= 0
+    end
+    local cachedIndex = spec_ads.wheelSeizureTargetIndex
+    if cachedIndex ~= nil and spec_ads.wheelSeizureTargetCrawlerOnly == (crawlerOnly == true)
+        and wheels[cachedIndex] == spec_ads.wheelSeizureTargetWheel then
+        local cachedWheel = wheels[cachedIndex]
+        local cachedData = resolveWheelRuntime(cachedWheel)
+        if isValidWheelData(cachedData) then
+            return cachedData
+        end
+    end
+
+    -- Cache the target after selection. A tensioner failure on a mixed running
+    -- gear must seize a track wheel rather than an ordinary steering tire.
+    local crawlerWheels = {}
+    if crawlerOnly then
+        for _, crawler in pairs((vehicle.spec_crawlers or {}).crawlers or {}) do
+            for _, wheelData in ipairs(crawler.wheels or {}) do
+                if wheelData.wheel ~= nil then crawlerWheels[wheelData.wheel] = true end
+            end
+        end
+    end
+
+    local rootNode = vehicle.components and vehicle.components[1] and vehicle.components[1].node
+    local function getWheelLocalPos(wheelData)
+        if rootNode ~= nil and wheelData ~= nil then
+            local sampleNode = wheelData.driveNode or wheelData.node
+            if sampleNode ~= nil then
+                local x, _, z = localToLocal(sampleNode, rootNode, 0, 0, 0)
+                return x or 0, z or 0
+            end
+        end
+        return wheelData and wheelData.positionX or 0, wheelData and wheelData.positionZ or 0
+    end
+
+    local function pickBest(predicate)
+        local bestIndex = nil
+        local bestZ = -math.huge
+        for i, wheel in ipairs(wheels) do
+            local wheelData = resolveWheelRuntime(wheel)
+            if isValidWheelData(wheelData) and (not crawlerOnly or crawlerWheels[wheel])
+                and predicate(wheelData) then
+                local _, z = getWheelLocalPos(wheelData)
+                if bestIndex == nil or z > bestZ then
+                    bestIndex = i
+                    bestZ = z
+                end
+            end
+        end
+        return bestIndex
+    end
+
+    local bestIndex = pickBest(function(wheelData)
+        local x = getWheelLocalPos(wheelData)
+        return (wheelData.isLeft == false or x > 0) and wheelData.brakeFactor > 0
+    end)
+
+    if bestIndex == nil then
+        bestIndex = pickBest(function(wheelData)
+            local x = getWheelLocalPos(wheelData)
+            return (wheelData.isLeft == false or x > 0)
+        end)
+    end
+
+    if bestIndex == nil then
+        bestIndex = pickBest(function(wheelData)
+            return wheelData.brakeFactor > 0
+        end)
+    end
+
+    if bestIndex == nil then
+        bestIndex = pickBest(function(_)
+            return true
+        end)
+    end
+
+    spec_ads.wheelSeizureTargetWheel = bestIndex ~= nil and wheels[bestIndex] or nil
+    spec_ads.wheelSeizureTargetIndex = bestIndex
+    spec_ads.wheelSeizureTargetCrawlerOnly = crawlerOnly == true
+    if bestIndex ~= nil then
+        return resolveWheelRuntime(wheels[bestIndex])
+    end
+    return nil
+end
+
+-- ==========================================================
+--                   DRIVING PERFORMANCE
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                   ENGINE_LIMP_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ENGINE_LIMP_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ENGINE_LIMP_EFFECT:", effectData.value)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing ENGINE_LIMP_EFFECT effect.")
+    end
+}
+
+-- ----------------------------------------------------------
+--                  BRAKE_FORCE_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.BRAKE_FORCE_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying BRAKE_FORCE_MODIFIER:", effectData.value)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing BRAKE_FORCE_MODIFIER effect.")
+    end
+}
+
+-- ----------------------------------------------------------
+--              STEERING_STATIC_BIAS_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.STEERING_STATIC_BIAS_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+    end,
+    remove = function(vehicle, handler)
+    end
+}
+
+-- ----------------------------------------------------------
+--             STEERING_SENSITIVITY_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.STEERING_SENSITIVITY_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+    end,
+    remove = function(vehicle, handler)
+    end
+}
+
+-- ----------------------------------------------------------
+--                  WHEEL_SEIZURE_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.WHEEL_SEIZURE_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+    end,
+    remove = function(vehicle, handler)
+        if vehicle.spec_AdvancedDamageSystem ~= nil then
+            vehicle.spec_AdvancedDamageSystem.wheelSeizureTargetIndex = nil
+            vehicle.spec_AdvancedDamageSystem.wheelSeizureTargetWheel = nil
+            vehicle.spec_AdvancedDamageSystem.wheelSeizureTargetCrawlerOnly = nil
+        end
+    end
+}
+
+-- ----------------------------------------------------------
+--                ENGINE_HESITATION_CHANCE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ENGINE_HESITATION_CHANCE.handler = {
+    getEffectName = function() return "ENGINE_HESITATION_CHANCE" end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ENGINE_HESITATION_CHANCE effect")
+
+        local effectName = handler.getEffectName()
+        local activeFunc = function(v, dt)
+            local state = getEffectState(v, effectName)
+            if state == nil then
+                return
+            end
+            local extra = state.extraData
+
+            if extra.status == "CHOKING" then
+                extra.timer = extra.timer + dt
+                if extra.timer > extra.duration then
+                    if extra.cruiseState ~= 0 then
+                        vehicle:setCruiseControlState(extra.cruiseState, true)
+                    end
+                    extra.status = "IDLE"
+                    extra.timer = 0
+                end
+            elseif vehicle:getMotorLoadPercentage() > extra.motorLoad then
+                    if vehicle.isServer and state.value > 0 and math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, state.value) and extra.status == "IDLE" then
+
+                    local cruiseState = vehicle:getCruiseControlState()
+                    if cruiseState ~= 0 then
+                        extra.cruiseState = cruiseState
+                        vehicle:setCruiseControlState(0, true)
+                    end
+                    extra.status = "CHOKING"
+                    ADS_EffectSyncEvent.send(vehicle, "ENGINE_HESITATION_CHANCE", "CHOKING", 0)
+
+                end
+            end
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing ENGINE_HESITATION_CHANCE")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--                     THROTTLE CONTROL
+-- ----------------------------------------------------------
+
+-- MR uses the incoming pedal for shift requests, clutch engagement and target
+-- RPM. Its user throttle cap belongs at controlVehicle, after those decisions;
+-- engine protection still limits the incoming pedal as before.
+local function getThrottlePedalLimit(vehicle, allowFullThrottleOverride)
+    local spec_ads = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec_ads == nil then
+        return 1.0
+    end
+
+    local useFullThrottle = allowFullThrottleOverride == true and spec_ads.fullThrottleOverridePressed == true
+    return useFullThrottle
+        and 1.0
+        or math.clamp(tonumber(spec_ads.acceleratorPedalLimit) or 1.0, 0.0, 1.0)
+end
+
+local function getEngineLimpAccelerationLimit(vehicle)
+    local limpEffect = M.resolveEffect(vehicle, "ENGINE_LIMP_EFFECT")
+    if limpEffect ~= nil and limpEffect.value ~= nil then
+        return math.clamp(1 + limpEffect.value, 0.2, 1.0)
+    end
+    return 1.0
+end
+
+function ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, allowFullThrottleOverride)
+    return math.min(getThrottlePedalLimit(vehicle, allowFullThrottleOverride),
+        getEngineLimpAccelerationLimit(vehicle))
+end
+
+function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisForward, axisSide, doHandbrake, dt)
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    if spec_ads == nil then
+        return superFunc(vehicle, axisForward, axisSide, doHandbrake, dt)
+    end
+
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local deferThrottleLimit = g_modIsLoaded ~= nil and g_modIsLoaded.MoreRealistic == true
+        and motor ~= nil and motor.mrMinRot ~= nil
+    local engineLimpLimit = deferThrottleLimit and getEngineLimpAccelerationLimit(vehicle) or 1.0
+    local drivableSpec = vehicle.spec_drivable
+    local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
+    local cruiseControlState = cruiseControl ~= nil and cruiseControl.state or nil
+    local isCruiseControlActive = cruiseControlState ~= nil
+        and cruiseControlState ~= Drivable.CRUISECONTROL_STATE_OFF
+    local isCruiseAcceleration = isCruiseControlActive and axisForward == 0
+    local useLimitedCruiseAcceleration = isCruiseAcceleration
+        and (not deferThrottleLimit or engineLimpLimit < 1.0)
+
+    if useLimitedCruiseAcceleration then
+        axisForward = deferThrottleLimit and engineLimpLimit
+            or ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, false)
+    end
+
+    local brakeEffect = getEffectState(vehicle, "BRAKE_FORCE_MODIFIER")
+    local hesitationEffect = getEffectState(vehicle, "ENGINE_HESITATION_CHANCE")
+    local steeringStaticBiasEffect = M.resolveEffect(vehicle, "STEERING_STATIC_BIAS_EFFECT")
+    local steeringSensitivityEffect = M.resolveEffect(vehicle, "STEERING_SENSITIVITY_MODIFIER")
+    local wheelSeizureEffect = M.resolveEffect(vehicle, "WHEEL_SEIZURE_EFFECT")
+    local isBraking = false
+    local drivingMode = vehicle:getDirectionChangeMode()
+
+    if hesitationEffect and hesitationEffect.extraData and hesitationEffect.extraData.status == "CHOKING" then
+        axisForward = axisForward * math.max(1 - hesitationEffect.extraData.amplitude, 0)
+    end
+
+    if steeringSensitivityEffect ~= nil and steeringSensitivityEffect.value ~= nil then
+        local value = math.max(tonumber(steeringSensitivityEffect.value) or 0, 0)
+        local sensitivity = math.clamp(1 - value, 0.05, 1.0)
+        axisSide = axisSide * sensitivity
+    end
+
+    if steeringStaticBiasEffect ~= nil and steeringStaticBiasEffect.value ~= nil then
+        local value = math.abs(tonumber(steeringStaticBiasEffect.value) or 0)
+        local leftBias = -math.clamp(value, 0, 1.0)
+        local x = math.clamp(axisSide, -1.0, 1.0)
+
+        if x < 0 then
+            axisSide = (1 + leftBias) * x + leftBias
+        else
+            axisSide = (1 - leftBias) * x + leftBias
+        end
+        axisSide = math.clamp(axisSide, -1.0, 1.0)
+    end
+
+    -- Hydrostatic steering: the wheels follow only as fast as the steering oil allows.
+    if vehicle.isServer and ADS_Hydraulic ~= nil then
+        axisSide = ADS_Hydraulic.filterSteeringInput(vehicle, axisSide, dt)
+    end
+
+    local maxAllowedAcceleration = deferThrottleLimit and engineLimpLimit
+        or ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, true)
+
+    if math.abs(axisForward) > maxAllowedAcceleration then
+        if drivingMode == 2 then
+            if axisForward > maxAllowedAcceleration then
+                axisForward = maxAllowedAcceleration
+            end
+        else
+            if math.sign(vehicle.movingDirection) == math.sign(axisForward) then
+                if axisForward > 0 then
+                    axisForward = maxAllowedAcceleration
+                else
+                    axisForward = -1 * maxAllowedAcceleration
+                end
+            end
+        end
+    end
+
+    if brakeEffect and brakeEffect.value ~= 0 then
+        if drivingMode == 2 then
+            isBraking = axisForward < -0.01
+        else
+            isBraking = vehicle.movingDirection ~= 0 and axisForward ~= 0 and math.sign(vehicle.movingDirection) ~= math.sign(axisForward)
+        end
+
+        if isBraking then
+            local modifier = math.max(0.01, 1 + brakeEffect.value)
+            local origAxisForward = axisForward
+            axisForward = axisForward * modifier
+            if brakeEffect.extraData ~= nil and vehicle:getLastSpeed() < 15 then
+                if not brakeEffect.extraData.soundPlayed and math.abs(origAxisForward) > 0.999 then
+                    if math.random() < brakeEffect.value then
+                        if ADS_Audio ~= nil then
+                            ADS_Audio.playRandom(vehicle, "vehicle.brakes")
+                        end
+                    end
+                    brakeEffect.extraData.soundPlayed = true
+                    brakeEffect.extraData.timer = 1500
+                end
+            end
+        end
+
+        if brakeEffect.extraData ~= nil and (tonumber(brakeEffect.extraData.timer) or 0) > 0 then
+            brakeEffect.extraData.timer = brakeEffect.extraData.timer - dt
+        elseif brakeEffect.extraData ~= nil and brakeEffect.extraData.soundPlayed == true then
+            brakeEffect.extraData.soundPlayed = false
+            brakeEffect.extraData.timer = 0
+        end
+    end
+
+    if useLimitedCruiseAcceleration then
+        cruiseControl.state = Drivable.CRUISECONTROL_STATE_OFF
+    end
+
+    -- This transient cap exists only during the physics update, not in saved or
+    -- networked state. Native cruise may generate the pedal downstream; its
+    -- automatic input must not use the manual boost.
+    local previousPhysicsThrottleLimit = spec_ads.physicsThrottlePedalLimit
+    if deferThrottleLimit then
+        spec_ads.physicsThrottlePedalLimit = getThrottlePedalLimit(vehicle, not isCruiseAcceleration)
+    end
+    local result = superFunc(vehicle, axisForward, axisSide, doHandbrake, dt)
+    spec_ads.physicsThrottlePedalLimit = previousPhysicsThrottleLimit
+
+    if useLimitedCruiseAcceleration then
+        cruiseControl.state = cruiseControlState
+    end
+
+    if wheelSeizureEffect ~= nil and (tonumber(wheelSeizureEffect.value) or 0) > 0 and vehicle.isAddedToPhysics then
+        local wheelData = getWheelSeizureTargetWheel(vehicle,
+            wheelSeizureEffect.metadata ~= nil and wheelSeizureEffect.metadata.crawlerOnly == true)
+        if wheelData ~= nil and wheelData.node ~= nil and wheelData.node ~= 0 and wheelData.wheelShape ~= nil and wheelData.wheelShape ~= 0 then
+            local intensity = math.clamp(tonumber(wheelSeizureEffect.value) or 1.0, 0, 1.0)
+            local baseBrakeForce = 0
+            if vehicle.getBrakeForce ~= nil then
+                baseBrakeForce = tonumber(vehicle:getBrakeForce()) or 0
+            end
+            if baseBrakeForce <= 0 and vehicle.spec_motorized ~= nil and vehicle.spec_motorized.motor ~= nil and vehicle.spec_motorized.motor.getBrakeForce ~= nil then
+                baseBrakeForce = tonumber(vehicle.spec_motorized.motor:getBrakeForce()) or 0
+            end
+            baseBrakeForce = math.max(baseBrakeForce, 100)
+
+            local lockBrakeForce = math.max(baseBrakeForce * intensity, 100)
+            local lockDamping = math.max((tonumber(wheelData.rotationDamping) or 0) * (3 + 4 * intensity), 5)
+
+            if wheelData.torqueTarget ~= nil then
+                wheelData.torqueTarget.torque = 0
+            end
+            if wheelData.wheel ~= nil and wheelData.wheel ~= wheelData.torqueTarget then
+                wheelData.wheel.torque = 0
+            end
+            setWheelShapeProps(
+                wheelData.node,
+                wheelData.wheelShape,
+                0,
+                lockBrakeForce,
+                wheelData.steeringAngle or 0,
+                lockDamping
+            )
+        end
+    end
+
+    return result
+end
+
+-- ==========================================================
+--                  POWERTRAIN PERFORMANCE
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                 ENGINE_TORQUE_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ENGINE_TORQUE_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ENGINE_TORQUE_MODIFIER:", effectData.value)
+        M.refreshMotorPerformance(vehicle, true)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing ENGINE_TORQUE_MODIFIER effect.")
+        M.refreshMotorPerformance(vehicle, true)
+    end
+}
+
+local function getAdsEngineTorque(motor, nextTorque, rpm)
+    local baseTorque = nextTorque(motor, rpm)
+    local vehicle = motor.vehicle
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return baseTorque
+    end
+    return baseTorque * getMotorPerformanceScale(vehicle)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getTorqueCurveValue ~= nil then
+    VehicleMotor.getTorqueCurveValue = Utils.overwrittenFunction(VehicleMotor.getTorqueCurveValue, getAdsEngineTorque)
+end
+
+-- ----------------------------------------------------------
+--              PTO_TORQUE_TRANSFER_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.PTO_TORQUE_TRANSFER_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying PTO_TORQUE_TRANSFER_MODIFIER:", effectData.value)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing PTO_TORQUE_TRANSFER_MODIFIER effect.")
+    end
+}
+
+local ptoAggregationActive = false
+
+local function evaluatePtoDemand(consumer, nextDemand, excludeVehicle, expected, ignoreTurnOnPeak, applyTransfer)
+    local succeeded, demand, virtualMultiplier = pcall(nextDemand, consumer, excludeVehicle, expected, ignoreTurnOnPeak)
+    if not succeeded then
+        log_dbg("ERROR in PowerConsumer.getTotalConsumedPtoTorque hook:", tostring(demand))
+        return 0, 1
+    end
+    if not applyTransfer then
+        return demand, virtualMultiplier
+    end
+
+    local root = consumer
+    if root ~= nil and root.getRootVehicle ~= nil then
+        root = root:getRootVehicle()
+    end
+    local effect = M.resolveEffect(root, "PTO_TORQUE_TRANSFER_MODIFIER")
+    if effect == nil then
+        return demand, virtualMultiplier
+    end
+    return demand * math.max(0, 1 + (tonumber(effect.value) or 0)), virtualMultiplier
+end
+
+local function getAdsPtoDemand(consumer, nextDemand, excludeVehicle, expected, ignoreTurnOnPeak)
+    local enclosingCalculation = ptoAggregationActive
+    ptoAggregationActive = true
+    -- Keep the whole aggregation protected, including root and effect resolution.
+    local succeeded, demand, virtualMultiplier = pcall(
+        evaluatePtoDemand, consumer, nextDemand, excludeVehicle, expected, ignoreTurnOnPeak, not enclosingCalculation
+    )
+    ptoAggregationActive = enclosingCalculation
+    if not succeeded then
+        error(demand, 0)
+    end
+    return demand, virtualMultiplier
+end
+
+if PowerConsumer ~= nil and PowerConsumer.getTotalConsumedPtoTorque ~= nil then
+    PowerConsumer.getTotalConsumedPtoTorque = Utils.overwrittenFunction(PowerConsumer.getTotalConsumedPtoTorque, getAdsPtoDemand)
+end
+
+-- ----------------------------------------------------------
+--               FUEL_CONSUMPTION_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.FUEL_CONSUMPTION_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying FUEL_CONSUMPTION_MODIFIER:", effectData.value)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing FUEL_CONSUMPTION_MODIFIER effect.")
+    end
+}
+
+function ADS_VehiclePerformance.updateConsumers(vehicle, dt, accInput)
+	local spec = vehicle.spec_motorized
+	local idleFactor = 0.5
+	local rpmPercentage = (spec.motor.lastMotorRpm - spec.motor.minRpm) / (spec.motor.maxRpm - spec.motor.minRpm)
+	local rpmFactor = idleFactor + rpmPercentage * (1 - idleFactor)
+	local loadFactor = math.max(spec.smoothedLoadPercentage * rpmPercentage, 0)
+	local motorFactor = 0.5 * (0.2 * rpmFactor + 1.8 * loadFactor)
+    local timeScale = 1
+
+    if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
+        local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
+        timeScale = (missionInfo and missionInfo.timeScale) or 1
+        if timeScale <= 0 then
+            timeScale = 1
+        end
+    end
+
+    local fuelUsageFactors = {
+        [1] = 1.0,
+        [2] = 1.5,
+        [3] = 2.5
+    }
+
+    local fuelSetting = g_currentMission.missionInfo.fuelUsage
+
+    local usageFactor = fuelUsageFactors[fuelSetting] or 1.5
+
+	local damage = vehicle:getVehicleDamage()
+
+	if damage > 0 then
+		usageFactor = usageFactor * (1 + damage * Motorized.DAMAGED_USAGE_INCREASE)
+	end
+
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        local fuelEffect = M.resolveEffect(vehicle, "FUEL_CONSUMPTION_MODIFIER")
+        local adsFuelModifier = (fuelEffect and fuelEffect.value) or 0
+        usageFactor = usageFactor * (1 + adsFuelModifier)
+    end
+
+	for _, consumer in pairs(spec.consumers) do
+		if consumer.permanentConsumption and consumer.usage > 0 then
+			local used = usageFactor * motorFactor * consumer.usage * dt * timeScale
+
+			if used ~= 0 then
+				consumer.fillLevelToChange = consumer.fillLevelToChange + used
+
+				if math.abs(consumer.fillLevelToChange) > 1 then
+					used = consumer.fillLevelToChange
+					consumer.fillLevelToChange = 0
+					local fillType = vehicle:getFillUnitLastValidFillType(consumer.fillUnitIndex)
+					local stats = g_currentMission:farmStats(vehicle:getOwnerFarmId())
+
+					stats:updateStats("fuelUsage", used)
+
+					if vehicle:getIsAIActive() and (fillType == FillType.DIESEL or fillType == FillType.DEF) and g_currentMission.missionInfo.helperBuyFuel then
+						if fillType == FillType.DIESEL then
+							local price = used * g_currentMission.economyManager:getCostPerLiter(fillType) * 1.5
+
+							stats:updateStats("expenses", price)
+							g_currentMission:addMoney(-price, vehicle:getOwnerFarmId(), MoneyType.PURCHASE_FUEL, true)
+						end
+
+						used = 0
+					end
+
+					if fillType == consumer.fillType then
+						vehicle:addFillUnitFillLevel(vehicle:getOwnerFarmId(), consumer.fillUnitIndex, -used, fillType, ToolType.UNDEFINED)
+					end
+				end
+
+				local usage = used / dt * 1000 * 60 * 60
+                if timeScale ~= 0 then
+                    usage = usage / timeScale
+                end
+
+				if consumer.fillType == FillType.DIESEL or consumer.fillType == FillType.ELECTRICCHARGE or consumer.fillType == FillType.METHANE then
+					spec.lastFuelUsage = usage
+				elseif consumer.fillType == FillType.DEF then
+					spec.lastDefUsage = usage
+				end
+			end
+		end
+	end
+
+	if spec.consumersByFillTypeName.AIR ~= nil then
+		local consumer = spec.consumersByFillTypeName.AIR
+		local fillType = vehicle:getFillUnitLastValidFillType(consumer.fillUnitIndex)
+
+		if fillType == consumer.fillType then
+			local usage = 0
+			local direction = vehicle.movingDirection * vehicle:getReverserDirection()
+			local forwardBrake = direction > 0 and accInput < 0
+			local backwardBrake = direction < 0 and accInput > 0
+			local brakeIsPressed = vehicle:getLastSpeed() > 1 and (forwardBrake or backwardBrake)
+
+			if brakeIsPressed then
+				local delta = math.abs(accInput) * dt * vehicle:getAirConsumerUsage() / 1000
+
+				vehicle:addFillUnitFillLevel(vehicle:getOwnerFarmId(), consumer.fillUnitIndex, -delta, consumer.fillType, ToolType.UNDEFINED)
+
+				usage = delta / dt * 1000
+			end
+
+			local fillLevelPercentage = vehicle:getFillUnitFillLevelPercentage(consumer.fillUnitIndex)
+
+			if fillLevelPercentage < consumer.refillCapacityPercentage then
+				consumer.doRefill = true
+			elseif fillLevelPercentage == 1 then
+				consumer.doRefill = false
+			end
+
+			if consumer.doRefill then
+				local delta = consumer.refillLitersPerSecond / 1000 * dt
+
+				vehicle:addFillUnitFillLevel(vehicle:getOwnerFarmId(), consumer.fillUnitIndex, delta, consumer.fillType, ToolType.UNDEFINED)
+
+				usage = -delta / dt * 1000
+			end
+
+			spec.lastAirUsage = usage
+		end
+	end
+end
+
+function ADS_VehiclePerformance.updateConsumersOverwrite(vehicle, superFunc, dt, accInput)
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    if spec_ads ~= nil then
+        local effect = M.resolveEffect(vehicle, "FUEL_CONSUMPTION_MODIFIER")
+        if effect ~= nil and effect.value ~= nil then
+            return ADS_VehiclePerformance.updateConsumers(vehicle, dt, accInput)
+        end
+    end
+    return superFunc(vehicle, dt, accInput)
+end
+
+-- ==========================================================
+--                 TRANSMISSION PERFORMANCE
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--          TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT
+-- ----------------------------------------------------------
+
+local TORQUE_CONVERTER_LOCKUP = {
+    MAX_TORQUE_LOSS = 0.60,
+    LOCKUP_START_SPEED_RATIO = 0.15,
+    LOCKUP_FULL_SPEED_RATIO = 0.30,
+    LOAD_START = 0.35,
+    LOAD_FULL = 0.85,
+    ENGAGE_TAU_MS = 900,
+    RELEASE_TAU_MS = 300,
+    MAX_EXTRA_HEAT = 0.85
+}
+
+local function getTorqueConverterLockupTarget(vehicle, motor, effectValue)
+    if ADS_Components == nil
+        or ADS_Components.hasComponent == nil
+        or not ADS_Components.hasComponent(vehicle, "torqueConverter")
+        or getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.AUTOMATIC
+        or vehicle.getIsMotorStarted == nil
+        or not vehicle:getIsMotorStarted() then
+        return 0, 0, 0, false
+    end
+
+    local lastSpeed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    local maximumSpeed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+        and tonumber(motor:getMaximumBackwardSpeed())
+        or tonumber(motor:getMaximumForwardSpeed())
+    maximumSpeed = math.max((maximumSpeed or 0) * 3.6, 0.001)
+    local speedRatio = math.clamp(lastSpeed / maximumSpeed, 0, 1)
+
+    local stableGear = tonumber(motor.gear) ~= 0
+        and math.abs(tonumber(motor.gearRatio) or 0) > 0.000001
+        and (tonumber(motor.gearChangeTimer) or 0) <= 0
+        and (tonumber(motor.groupChangeTimer) or 0) <= 0
+        and (tonumber(motor.directionChangeTimer) or 0) <= 0
+        and (tonumber(motor.clutchSlippingTimer) or 0) <= 0
+        and (motor.getManualClutchPedal == nil or (tonumber(motor:getManualClutchPedal()) or 0) < 0.1)
+    if not stableGear or speedRatio <= TORQUE_CONVERTER_LOCKUP.LOCKUP_START_SPEED_RATIO then
+        return 0, speedRatio, 0, false
+    end
+
+    local accelerator = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if vehicle.getAccelerationAxis ~= nil then
+        accelerator = math.max(accelerator, math.abs(tonumber(vehicle:getAccelerationAxis()) or 0))
+    end
+    local motorLoad = vehicle.getMotorLoadPercentage ~= nil
+        and math.clamp(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0, 1)
+        or 0
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local smoothedLoad = spec ~= nil and math.clamp(tonumber(spec.dynamicMotorLoad) or 0, 0, 1) or 0
+    local demand = math.max(accelerator, motorLoad, smoothedLoad)
+    local loadFactor = math.clamp(
+        (demand - TORQUE_CONVERTER_LOCKUP.LOAD_START)
+            / (TORQUE_CONVERTER_LOCKUP.LOAD_FULL - TORQUE_CONVERTER_LOCKUP.LOAD_START),
+        0,
+        1
+    )
+    local lockupFactor = math.clamp(
+        (speedRatio - TORQUE_CONVERTER_LOCKUP.LOCKUP_START_SPEED_RATIO)
+            / (TORQUE_CONVERTER_LOCKUP.LOCKUP_FULL_SPEED_RATIO
+                - TORQUE_CONVERTER_LOCKUP.LOCKUP_START_SPEED_RATIO),
+        0,
+        1
+    )
+    local targetLoss = math.clamp(tonumber(effectValue) or 0, 0, 1)
+        * TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS
+        * lockupFactor
+        * loadFactor
+    return targetLoss, speedRatio, loadFactor, targetLoss > 0.0001
+end
+
+local function updateTorqueConverterLockupRuntime(vehicle, dt)
+    local effectName = "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT"
+    local effect = getEffectState(vehicle, effectName)
+    local runtime = M.getEffectRuntime(vehicle, effectName)
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if effect == nil or runtime == nil or motor == nil then
+        return
+    end
+
+    local targetLoss, speedRatio, loadFactor, isInLockupZone = getTorqueConverterLockupTarget(
+        vehicle,
+        motor,
+        effect.value
+    )
+    local appliedLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS)
+    local tau = targetLoss > appliedLoss
+        and TORQUE_CONVERTER_LOCKUP.ENGAGE_TAU_MS
+        or TORQUE_CONVERTER_LOCKUP.RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / math.max(tau, 1))
+    appliedLoss = appliedLoss + (targetLoss - appliedLoss) * alpha
+    if targetLoss == 0 and appliedLoss < 0.0001 then
+        appliedLoss = 0
+    end
+
+    local motorRpm = math.abs(motor.getNonClampedMotorRpm ~= nil
+        and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+        or (tonumber(motor.lastMotorRpm) or 0))
+    local clutchRpm = math.abs(motor.getClutchRpm ~= nil and (tonumber(motor:getClutchRpm()) or 0) or 0)
+    local rpmReference = math.max(motorRpm, tonumber(motor.minRpm) or 0, 1)
+    local slipRatio = math.clamp(math.abs(motorRpm - clutchRpm) / rpmReference, 0, 1)
+
+    runtime.targetTorqueLoss = targetLoss
+    runtime.appliedTorqueLoss = appliedLoss
+    runtime.speedRatio = speedRatio
+    runtime.loadFactor = loadFactor
+    runtime.slipRatio = slipRatio
+    runtime.active = isInLockupZone and appliedLoss > 0.0001
+    if appliedLoss == 0 then
+        runtime.lossTorque = 0
+        runtime.lostPowerHp = 0
+    end
+end
+
+M.EffectRegistry.TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT:", effectData.value)
+        addFuncToActive(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT", updateTorqueConverterLockupRuntime)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT effect.")
+        local runtime = M.getEffectRuntime(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT")
+        if runtime ~= nil then
+            runtime.targetTorqueLoss = 0
+            runtime.appliedTorqueLoss = 0
+            runtime.speedRatio = 0
+            runtime.loadFactor = 0
+            runtime.slipRatio = 0
+            runtime.lossTorque = 0
+            runtime.lostPowerHp = 0
+            runtime.active = false
+        end
+        removeFuncFromActive(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT")
+    end
+}
+
+-- ----------------------------------------------------------
+--             TRANSMISSION_INTERNAL_DRAG_EFFECT
+-- ----------------------------------------------------------
+
+-- Internal bearing and gear drag rises mostly with rotational speed.  A small
+-- load floor is retained so the effect does not disappear entirely at light
+-- throttle, but speed remains the dominant input.
+local TRANSMISSION_INTERNAL_DRAG = {
+    MAX_TORQUE_LOSS = 0.60,
+    START_SPEED_RATIO = 0.05,
+    FULL_SPEED_RATIO = 0.70,
+    MIN_LOAD_FACTOR = 0.35,
+    ENGAGE_TAU_MS = 700,
+    RELEASE_TAU_MS = 250,
+    MAX_EXTRA_HEAT = 0.18,
+    IDLE_HEAT_FACTOR = 0.25
+}
+
+local function getTransmissionInternalDragTarget(vehicle, motor, effectValue)
+    if vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
+        return 0, 0, 0, 0, false
+    end
+
+    local maximumSpeed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+        and tonumber(motor:getMaximumBackwardSpeed())
+        or tonumber(motor:getMaximumForwardSpeed())
+    maximumSpeed = math.max((maximumSpeed or 0) * 3.6, 0.001)
+    local lastSpeed = vehicle.getLastSpeed ~= nil
+        and math.abs(tonumber(vehicle:getLastSpeed()) or 0)
+        or 0
+    local speedRatio = math.clamp(lastSpeed / maximumSpeed, 0, 1)
+    local speedFactor = math.clamp(
+        (speedRatio - TRANSMISSION_INTERNAL_DRAG.START_SPEED_RATIO)
+            / (TRANSMISSION_INTERNAL_DRAG.FULL_SPEED_RATIO - TRANSMISSION_INTERNAL_DRAG.START_SPEED_RATIO),
+        0,
+        1
+    )
+    local stableDrive = tonumber(motor.gear) ~= 0
+        and math.abs(tonumber(motor.gearRatio) or 0) > 0.000001
+        and (tonumber(motor.gearChangeTimer) or 0) <= 0
+        and (tonumber(motor.groupChangeTimer) or 0) <= 0
+        and (tonumber(motor.directionChangeTimer) or 0) <= 0
+        and (tonumber(motor.clutchSlippingTimer) or 0) <= 0
+    if not stableDrive or speedFactor <= 0 then
+        return 0, speedRatio, speedFactor, 0, false
+    end
+
+    local accelerator = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if vehicle.getAccelerationAxis ~= nil then
+        accelerator = math.max(accelerator, math.abs(tonumber(vehicle:getAccelerationAxis()) or 0))
+    end
+    local motorLoad = vehicle.getMotorLoadPercentage ~= nil
+        and math.clamp(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0, 1)
+        or 0
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local smoothedLoad = spec ~= nil and math.clamp(tonumber(spec.dynamicMotorLoad) or 0, 0, 1) or 0
+    local loadFactor = math.max(
+        TRANSMISSION_INTERNAL_DRAG.MIN_LOAD_FACTOR,
+        math.max(accelerator, motorLoad, smoothedLoad)
+    )
+    local targetLoss = math.clamp(tonumber(effectValue) or 0, 0, 1)
+        * TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS
+        * speedFactor
+        * loadFactor
+    return targetLoss, speedRatio, speedFactor, loadFactor, targetLoss > 0.0001
+end
+
+local function updateTransmissionInternalDragRuntime(vehicle, dt)
+    local effectName = "TRANSMISSION_INTERNAL_DRAG_EFFECT"
+    local effect = getEffectState(vehicle, effectName)
+    local runtime = M.getEffectRuntime(vehicle, effectName)
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if effect == nil or runtime == nil or motor == nil then
+        return
+    end
+
+    local targetLoss, speedRatio, speedFactor, loadFactor, active = getTransmissionInternalDragTarget(
+        vehicle,
+        motor,
+        effect.value
+    )
+    local appliedLoss = math.clamp(
+        tonumber(runtime.appliedTorqueLoss) or 0,
+        0,
+        TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS
+    )
+    local tau = targetLoss > appliedLoss
+        and TRANSMISSION_INTERNAL_DRAG.ENGAGE_TAU_MS
+        or TRANSMISSION_INTERNAL_DRAG.RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / math.max(tau, 1))
+    appliedLoss = appliedLoss + (targetLoss - appliedLoss) * alpha
+    if targetLoss == 0 and appliedLoss < 0.0001 then
+        appliedLoss = 0
+    end
+
+    runtime.targetTorqueLoss = targetLoss
+    runtime.appliedTorqueLoss = appliedLoss
+    runtime.speedRatio = speedRatio
+    runtime.speedFactor = speedFactor
+    runtime.loadFactor = loadFactor
+    runtime.effectIntensity = math.clamp(tonumber(effect.value) or 0, 0, 1)
+    runtime.active = active and appliedLoss > 0.0001
+    if appliedLoss == 0 then
+        runtime.lossTorque = 0
+        runtime.lostPowerHp = 0
+        runtime.extraHeat = 0
+    end
+end
+
+M.EffectRegistry.TRANSMISSION_INTERNAL_DRAG_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying TRANSMISSION_INTERNAL_DRAG_EFFECT:", effectData.value)
+        addFuncToActive(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT", updateTransmissionInternalDragRuntime)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing TRANSMISSION_INTERNAL_DRAG_EFFECT effect.")
+        local runtime = M.getEffectRuntime(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT")
+        if runtime ~= nil then
+            runtime.targetTorqueLoss = 0
+            runtime.appliedTorqueLoss = 0
+            runtime.speedRatio = 0
+            runtime.speedFactor = 0
+            runtime.loadFactor = 0
+            runtime.effectIntensity = 0
+            runtime.lossTorque = 0
+            runtime.lostPowerHp = 0
+            runtime.extraHeat = 0
+            runtime.active = false
+        end
+        removeFuncFromActive(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT")
+    end
+}
+
+-- ----------------------------------------------------------
+--                  FINAL DRIVE EFFECTS
+-- ----------------------------------------------------------
+
+local FINAL_DRIVE = {
+    MAX_DRAG_TORQUE_LOSS = 0.60,
+    DRAG_START_SPEED_RATIO = 0.02,
+    DRAG_FULL_SPEED_RATIO = 0.75,
+    DRAG_ENGAGE_TAU_MS = 650,
+    DRAG_RELEASE_TAU_MS = 250,
+    MAX_DRAG_HEAT = 0.10
+}
+
+-- Historical diagnostics cannot reproduce the live speed and load factors, so
+-- this reports the maximum loss implied by each recorded effect intensity.
+local TRANSMISSION_LOSS_DIAGNOSTIC_EFFECTS = {
+    {id = "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT", maximumLoss = TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS},
+    {id = "TRANSMISSION_INTERNAL_DRAG_EFFECT", maximumLoss = TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS},
+    {id = "DRIVE_AXLE_DRAG_EFFECT", maximumLoss = FINAL_DRIVE.MAX_DRAG_TORQUE_LOSS},
+    {id = "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT", maximumLoss = 1}
+}
+
+function M.estimateMaximumTransmissionLoss(activeEffects)
+    local estimatedLoss = 0
+    for _, definition in ipairs(TRANSMISSION_LOSS_DIAGNOSTIC_EFFECTS) do
+        local effect = type(activeEffects) == "table" and activeEffects[definition.id] or nil
+        local intensity = type(effect) == "table" and tonumber(effect.value) or nil
+        if intensity ~= nil then
+            estimatedLoss = estimatedLoss
+                + math.clamp(intensity, 0, 1) * definition.maximumLoss
+        end
+    end
+    return math.clamp(estimatedLoss, 0, 1)
+end
+
+local function getFinalDriveSpeedRatio(vehicle, motor)
+    local maximumSpeed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+        and tonumber(motor:getMaximumBackwardSpeed())
+        or tonumber(motor:getMaximumForwardSpeed())
+    maximumSpeed = math.max((maximumSpeed or 0) * 3.6, 0.001)
+
+    -- Stock VehicleMotor documents differentialRotSpeed as rad/s; its virtual
+    -- one-metre wheel means rad/s maps to m/s. More Realistic has used a
+    -- millisecond-scaled variant, so pick the conversion that agrees with the
+    -- available vehicle-speed signal rather than assuming either convention.
+    local differentialRot = math.abs(tonumber(motor.differentialRotSpeed) or 0)
+    local vehicleSpeed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    local stockDifferentialSpeed = differentialRot * 3.6
+    local moreRealisticDifferentialSpeed = differentialRot * 3600
+    local differentialSpeed = stockDifferentialSpeed
+    if vehicleSpeed > 0.1
+        and math.abs(moreRealisticDifferentialSpeed - vehicleSpeed)
+            < math.abs(stockDifferentialSpeed - vehicleSpeed) then
+        differentialSpeed = moreRealisticDifferentialSpeed
+    end
+    local speedKph = differentialSpeed > 0.01 and differentialSpeed or vehicleSpeed
+    return math.clamp(speedKph / maximumSpeed, 0, 1), speedKph
+end
+
+local function getFinalDriveDragTarget(vehicle, motor, effectValue)
+    if vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
+        return 0, 0, false
+    end
+    local speedRatio = getFinalDriveSpeedRatio(vehicle, motor)
+    local speedFactor = math.clamp(
+        (speedRatio - FINAL_DRIVE.DRAG_START_SPEED_RATIO)
+            / (FINAL_DRIVE.DRAG_FULL_SPEED_RATIO - FINAL_DRIVE.DRAG_START_SPEED_RATIO),
+        0,
+        1
+    )
+    local stableDrive = tonumber(motor.gear) ~= 0 and math.abs(tonumber(motor.gearRatio) or 0) > 0.000001
+    if not stableDrive or speedFactor <= 0 then
+        return 0, speedRatio, false
+    end
+    local targetLoss = math.clamp(tonumber(effectValue) or 0, 0, 1)
+        * FINAL_DRIVE.MAX_DRAG_TORQUE_LOSS * speedFactor
+    return targetLoss, speedRatio, targetLoss > 0.0001
+end
+
+local function updateDriveAxleDragRuntime(vehicle, dt)
+    local effect = getEffectState(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    local runtime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if effect == nil or runtime == nil or motor == nil then return end
+    local targetLoss, speedRatio, active = getFinalDriveDragTarget(vehicle, motor, effect.value)
+    local appliedLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, FINAL_DRIVE.MAX_DRAG_TORQUE_LOSS)
+    local tau = targetLoss > appliedLoss and FINAL_DRIVE.DRAG_ENGAGE_TAU_MS or FINAL_DRIVE.DRAG_RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / math.max(tau, 1))
+    appliedLoss = appliedLoss + (targetLoss - appliedLoss) * alpha
+    if targetLoss == 0 and appliedLoss < 0.0001 then appliedLoss = 0 end
+    runtime.targetTorqueLoss = targetLoss
+    runtime.appliedTorqueLoss = appliedLoss
+    runtime.speedRatio = speedRatio
+    runtime.active = active and appliedLoss > 0.0001
+    if appliedLoss == 0 then runtime.lossTorque, runtime.lostPowerHp, runtime.extraHeat = 0, 0, 0 end
+end
+
+M.EffectRegistry.DRIVE_AXLE_DRAG_EFFECT.handler = {
+    apply = function(vehicle)
+        addFuncToActive(vehicle, "DRIVE_AXLE_DRAG_EFFECT", updateDriveAxleDragRuntime)
+    end,
+    remove = function(vehicle)
+        local runtime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+        if runtime ~= nil then
+            runtime.targetTorqueLoss, runtime.appliedTorqueLoss, runtime.speedRatio = 0, 0, 0
+            runtime.lossTorque, runtime.lostPowerHp, runtime.extraHeat, runtime.active = 0, 0, 0, false
+        end
+        removeFuncFromActive(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    end
+}
+
+local function isFinalDriveUnderLoad(vehicle, motor)
+    local speedRatio, speedKph = getFinalDriveSpeedRatio(vehicle, motor)
+    local accelerator = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if vehicle.getAccelerationAxis ~= nil then accelerator = math.max(accelerator, math.abs(tonumber(vehicle:getAccelerationAxis()) or 0)) end
+    local load = vehicle.getMotorLoadPercentage ~= nil and math.max(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0) or 0
+    return speedKph > 1 and speedRatio > 0 and math.max(accelerator, load) > 0.1
+end
+
+M.EffectRegistry.DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT.handler = {
+    getEffectName = function() return "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT" end,
+    apply = function(vehicle, effectData, handler)
+        local effectName = handler.getEffectName()
+        addFuncToActive(vehicle, effectName, function(v, dt)
+            local effect = getEffectState(v, effectName)
+            local motor = v.getMotor ~= nil and v:getMotor() or nil
+            if effect == nil or motor == nil then return end
+            local runtime = effect.extraData
+            runtime.status = tostring(runtime.status or "IDLE")
+            runtime.timer = math.max(tonumber(runtime.timer) or 0, 0)
+            runtime.amplitude = math.clamp(tonumber(effect.metadata.amplitude) or 0, 0, 1)
+            if runtime.status == "INTERRUPTING" then
+                runtime.timer = runtime.timer - math.max(tonumber(dt) or 0, 0)
+                if runtime.timer <= 0 then runtime.timer, runtime.status = 0, "IDLE" end
+            elseif v.isServer and v.getIsMotorStarted ~= nil and v:getIsMotorStarted()
+                and isFinalDriveUnderLoad(v, motor)
+                and math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+                runtime.status = "INTERRUPTING"
+                runtime.timer = math.max(tonumber(effect.metadata.duration) or 0, 1)
+                -- Backlash taken up under load: a heavy driveline clunk.
+                playBreakdownSound(v, "vehicle.drivelineClunk" .. math.random(1, M.DRIVELINE_CLUNK_VARIANTS))
+                if ADS_EffectSyncEvent ~= nil and ADS_EffectSyncEvent.send ~= nil then
+                    ADS_EffectSyncEvent.send(v, effectName, runtime.status, runtime.timer, 0, runtime.amplitude)
+                end
+            end
+            runtime.active = runtime.status == "INTERRUPTING" and runtime.timer > 0
+        end)
+    end,
+    remove = function(vehicle, handler)
+        local runtime = M.getEffectRuntime(vehicle, handler.getEffectName())
+        if runtime ~= nil then
+            runtime.status, runtime.timer, runtime.amplitude, runtime.active = "IDLE", 0, 0, false
+            runtime.lossTorque, runtime.lostPowerHp = 0, 0
+        end
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+M.EffectRegistry.FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT.handler = {
+    apply = function(vehicle)
+        addFuncToActive(vehicle, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT", function(v)
+            local effect = getEffectState(v, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+            local runtime = M.getEffectRuntime(v, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+            if effect ~= nil and runtime ~= nil then
+                runtime.appliedTorqueLoss = math.clamp(tonumber(effect.value) or 0, 0, 1)
+                runtime.active = runtime.appliedTorqueLoss > 0
+            end
+        end)
+    end,
+    remove = function(vehicle)
+        local runtime = M.getEffectRuntime(vehicle, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+        if runtime ~= nil then
+            runtime.appliedTorqueLoss, runtime.lossTorque, runtime.lostPowerHp, runtime.active = 0, 0, 0, false
+        end
+        removeFuncFromActive(vehicle, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+    end
+}
+
+-- ----------------------------------------------------------
+--                    CVT_SLIP_EFFECT
+-- ----------------------------------------------------------
+
+-- The existing ratio behavior below represents belt/chain slip while pulling
+-- away. Once the vehicle is moving, a failed variator instead dissipates the
+-- requested drive torque as heat, so traction falls without forcing a ratio.
+local CVT_UPPER_SLIP = {
+    MAX_TORQUE_LOSS = 1.00,
+    START_SPEED_RATIO = 0.35,
+    FULL_SPEED_RATIO = 0.65,
+    LOAD_START = 0.25,
+    LOAD_FULL = 0.80,
+    ENGAGE_TAU_MS = 750,
+    RELEASE_TAU_MS = 250,
+    MAX_EXTRA_HEAT = 1.00
+}
+
+local function getCvtUpperSlipTarget(vehicle, motor, effectValue)
+    if ADS_Components == nil
+        or ADS_Components.hasComponent == nil
+        or not ADS_Components.hasComponent(vehicle, "cvtVariator")
+        or not isVariableTransmission(vehicle)
+        or vehicle.getIsMotorStarted == nil
+        or not vehicle:getIsMotorStarted() then
+        return 0, 0, 0, false
+    end
+
+    local maximumSpeed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+        and tonumber(motor:getMaximumBackwardSpeed())
+        or tonumber(motor:getMaximumForwardSpeed())
+    maximumSpeed = math.max((maximumSpeed or 0) * 3.6, 0.001)
+    local speedRatio = math.clamp(math.abs(tonumber(vehicle:getLastSpeed()) or 0) / maximumSpeed, 0, 1)
+    -- A VARIABLE transmission can keep the discrete gear index at zero while
+    -- it continuously carries torque through its active ratio range.
+    local hasActiveRatio = math.abs(tonumber(motor.gearRatio) or 0) > 0.000001
+        and (math.abs(tonumber(motor.minForwardGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(motor.maxForwardGearRatio) or 0) > 0.000001)
+    local stableDrive = hasActiveRatio
+        and (tonumber(motor.gearChangeTimer) or 0) <= 0
+        and (tonumber(motor.groupChangeTimer) or 0) <= 0
+        and (tonumber(motor.directionChangeTimer) or 0) <= 0
+        and (tonumber(motor.clutchSlippingTimer) or 0) <= 0
+    if not stableDrive or speedRatio <= CVT_UPPER_SLIP.START_SPEED_RATIO then
+        return 0, speedRatio, 0, false
+    end
+
+    local accelerator = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if vehicle.getAccelerationAxis ~= nil then
+        accelerator = math.max(accelerator, math.abs(tonumber(vehicle:getAccelerationAxis()) or 0))
+    end
+    local motorLoad = vehicle.getMotorLoadPercentage ~= nil
+        and math.clamp(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0, 1)
+        or 0
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local smoothedLoad = spec ~= nil and math.clamp(tonumber(spec.dynamicMotorLoad) or 0, 0, 1) or 0
+    local loadFactor = math.clamp(
+        (math.max(accelerator, motorLoad, smoothedLoad) - CVT_UPPER_SLIP.LOAD_START)
+            / (CVT_UPPER_SLIP.LOAD_FULL - CVT_UPPER_SLIP.LOAD_START),
+        0,
+        1
+    )
+    local speedFactor = math.clamp(
+        (speedRatio - CVT_UPPER_SLIP.START_SPEED_RATIO)
+            / (CVT_UPPER_SLIP.FULL_SPEED_RATIO - CVT_UPPER_SLIP.START_SPEED_RATIO),
+        0,
+        1
+    )
+    local targetLoss = math.clamp(tonumber(effectValue) or 0, 0, 1)
+        * CVT_UPPER_SLIP.MAX_TORQUE_LOSS * speedFactor * loadFactor
+    return targetLoss, speedRatio, loadFactor, targetLoss > 0.0001
+end
+
+local function updateCvtUpperSlipRuntime(vehicle, dt)
+    local effectName = "CVT_SLIP_EFFECT"
+    local effect = getEffectState(vehicle, effectName)
+    local runtime = M.getEffectRuntime(vehicle, effectName)
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if effect == nil or runtime == nil or motor == nil then
+        return
+    end
+
+    local targetLoss, speedRatio, loadFactor, active = getCvtUpperSlipTarget(vehicle, motor, effect.value)
+    local appliedLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, CVT_UPPER_SLIP.MAX_TORQUE_LOSS)
+    local tau = targetLoss > appliedLoss and CVT_UPPER_SLIP.ENGAGE_TAU_MS or CVT_UPPER_SLIP.RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / math.max(tau, 1))
+    appliedLoss = appliedLoss + (targetLoss - appliedLoss) * alpha
+    if targetLoss == 0 and appliedLoss < 0.0001 then
+        appliedLoss = 0
+    end
+
+    runtime.targetTorqueLoss = targetLoss
+    runtime.appliedTorqueLoss = appliedLoss
+    runtime.speedRatio = speedRatio
+    runtime.loadFactor = loadFactor
+    runtime.upperSlipActive = active and appliedLoss > 0.0001
+    if runtime.upperSlipActive ~= true then
+        runtime.extraHeat = 0
+    end
+    if appliedLoss == 0 then
+        runtime.lossTorque = 0
+        runtime.lostPowerHp = 0
+        runtime.extraHeat = 0
+    end
+end
+
+M.EffectRegistry.CVT_SLIP_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying CVT_SLIP_EFFECT:", effectData.value)
+        addFuncToActive(vehicle, "CVT_SLIP_EFFECT", updateCvtUpperSlipRuntime)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing CVT_SLIP_EFFECT effect.")
+        local runtime = M.getEffectRuntime(vehicle, "CVT_SLIP_EFFECT")
+        if runtime ~= nil then
+            runtime.targetTorqueLoss = 0
+            runtime.appliedTorqueLoss = 0
+            runtime.speedRatio = 0
+            runtime.loadFactor = 0
+            runtime.lossTorque = 0
+            runtime.lostPowerHp = 0
+            runtime.extraHeat = 0
+            runtime.upperSlipActive = false
+        end
+        local motor = vehicle:getMotor()
+        if motor ~= nil then
+            motor:setExternalTorqueVirtualMultiplicator(1)
+        end
+        removeFuncFromActive(vehicle, "CVT_SLIP_EFFECT")
+    end
+}
+
+function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpeed, maxAcceleration,
+        minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
+        maxClutchTorque, neededPtoTorque)
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    local throttleLimit = spec_ads ~= nil and spec_ads.physicsThrottlePedalLimit or nil
+    if throttleLimit ~= nil and (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001) then
+        -- Keep MR's RPM, ratio and clutch decisions intact. Apply the cap before
+        -- parasitic-loss calculations so they use the physical pedal as well.
+        acceleratorPedal = math.clamp(acceleratorPedal, -throttleLimit, throttleLimit)
+    end
+    local runtime = M.getEffectRuntime(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT")
+    if runtime ~= nil then
+        runtime.lossTorque = 0
+        runtime.lostPowerHp = 0
+    end
+    local cvtRuntime = M.getEffectRuntime(vehicle, "CVT_SLIP_EFFECT")
+    if cvtRuntime ~= nil then
+        cvtRuntime.lossTorque = 0
+        cvtRuntime.lostPowerHp = 0
+    end
+    local internalDragRuntime = M.getEffectRuntime(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT")
+    if internalDragRuntime ~= nil then
+        internalDragRuntime.lossTorque = 0
+        internalDragRuntime.lostPowerHp = 0
+    end
+    local finalDriveDragRuntime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    local finalDriveInterruptionRuntime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT")
+    local finalDriveTransferRuntime = M.getEffectRuntime(vehicle, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+    for _, finalDriveRuntime in pairs({
+        drag = finalDriveDragRuntime,
+        interruption = finalDriveInterruptionRuntime,
+        transfer = finalDriveTransferRuntime
+    }) do
+        if finalDriveRuntime ~= nil then
+            finalDriveRuntime.lossTorque = 0
+            finalDriveRuntime.lostPowerHp = 0
+        end
+    end
+
+    local isDriveCall = runtime ~= nil
+        and runtime.active == true
+        and (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001)
+    if isDriveCall then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local accelerator = math.clamp(math.abs(tonumber(acceleratorPedal) or 0), 0, 1)
+        local appliedLoss = math.clamp(
+            tonumber(runtime.appliedTorqueLoss) or 0,
+            0,
+            TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS
+        )
+        if motor ~= nil and accelerator > 0 and appliedLoss > 0 then
+            local rpm = math.clamp(
+                math.abs(motor.getNonClampedMotorRpm ~= nil
+                    and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+                    or (tonumber(motor.lastMotorRpm) or 0)),
+                tonumber(motor.minRpm) or 0,
+                tonumber(motor.maxRpm) or math.huge
+            )
+            local curveTorque = motor.getTorqueCurveValue ~= nil
+                and math.max(tonumber(motor:getTorqueCurveValue(rpm)) or 0, 0)
+                or math.max(tonumber(motor.peakMotorTorque) or 0, 0)
+            local lossTorque = curveTorque * accelerator * appliedLoss
+            local motorRotSpeed = math.max(tonumber(motor.motorRotSpeed) or rpm * math.pi / 30, 0)
+            runtime.lossTorque = lossTorque
+            runtime.lostPowerHp = lossTorque * motorRotSpeed * 1.36
+            neededPtoTorque = (tonumber(neededPtoTorque) or 0) + lossTorque
+        end
+    end
+
+    local isCvtDriveCall = cvtRuntime ~= nil
+        and cvtRuntime.upperSlipActive == true
+        and (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001)
+    if isCvtDriveCall then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local accelerator = math.clamp(math.abs(tonumber(acceleratorPedal) or 0), 0, 1)
+        local appliedLoss = math.clamp(tonumber(cvtRuntime.appliedTorqueLoss) or 0, 0, CVT_UPPER_SLIP.MAX_TORQUE_LOSS)
+        if motor ~= nil and accelerator > 0 and appliedLoss > 0 then
+            local rpm = math.clamp(
+                math.abs(motor.getNonClampedMotorRpm ~= nil
+                    and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+                    or (tonumber(motor.lastMotorRpm) or 0)),
+                tonumber(motor.minRpm) or 0,
+                tonumber(motor.maxRpm) or math.huge
+            )
+            local curveTorque = motor.getTorqueCurveValue ~= nil
+                and math.max(tonumber(motor:getTorqueCurveValue(rpm)) or 0, 0)
+                or math.max(tonumber(motor.peakMotorTorque) or 0, 0)
+            local lossTorque = curveTorque * accelerator * appliedLoss
+            local motorRotSpeed = math.max(tonumber(motor.motorRotSpeed) or rpm * math.pi / 30, 0)
+            cvtRuntime.lossTorque = lossTorque
+            cvtRuntime.lostPowerHp = lossTorque * motorRotSpeed * 1.36
+            neededPtoTorque = (tonumber(neededPtoTorque) or 0) + lossTorque
+        end
+    end
+
+    local isInternalDragDriveCall = internalDragRuntime ~= nil
+        and internalDragRuntime.active == true
+        and (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001)
+    if isInternalDragDriveCall then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local accelerator = math.clamp(math.abs(tonumber(acceleratorPedal) or 0), 0, 1)
+        local appliedLoss = math.clamp(
+            tonumber(internalDragRuntime.appliedTorqueLoss) or 0,
+            0,
+            TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS
+        )
+        if motor ~= nil and accelerator > 0 and appliedLoss > 0 then
+            local rpm = math.clamp(
+                math.abs(motor.getNonClampedMotorRpm ~= nil
+                    and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+                    or (tonumber(motor.lastMotorRpm) or 0)),
+                tonumber(motor.minRpm) or 0,
+                tonumber(motor.maxRpm) or math.huge
+            )
+            local curveTorque = motor.getTorqueCurveValue ~= nil
+                and math.max(tonumber(motor:getTorqueCurveValue(rpm)) or 0, 0)
+                or math.max(tonumber(motor.peakMotorTorque) or 0, 0)
+            local lossTorque = curveTorque * accelerator * appliedLoss
+            local motorRotSpeed = math.max(tonumber(motor.motorRotSpeed) or rpm * math.pi / 30, 0)
+            internalDragRuntime.lossTorque = lossTorque
+            internalDragRuntime.lostPowerHp = lossTorque * motorRotSpeed * 1.36
+            neededPtoTorque = (tonumber(neededPtoTorque) or 0) + lossTorque
+        end
+    end
+
+    local isFinalDriveCall = (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001)
+    if isFinalDriveCall then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local accelerator = math.clamp(math.abs(tonumber(acceleratorPedal) or 0), 0, 1)
+        local dragLoss = finalDriveDragRuntime ~= nil and finalDriveDragRuntime.active == true
+            and math.clamp(tonumber(finalDriveDragRuntime.appliedTorqueLoss) or 0, 0, FINAL_DRIVE.MAX_DRAG_TORQUE_LOSS)
+            or 0
+        local interruptionLoss = finalDriveInterruptionRuntime ~= nil and finalDriveInterruptionRuntime.active == true
+            and math.clamp(tonumber(finalDriveInterruptionRuntime.amplitude) or 0, 0, 1)
+            or 0
+        local transferLoss = finalDriveTransferRuntime ~= nil and finalDriveTransferRuntime.active == true
+            and math.clamp(tonumber(finalDriveTransferRuntime.appliedTorqueLoss) or 0, 0, 1)
+            or 0
+        local combinedLoss = 1 - (1 - dragLoss) * (1 - interruptionLoss) * (1 - transferLoss)
+        if motor ~= nil and accelerator > 0 and combinedLoss > 0 then
+            local rpm = math.clamp(
+                math.abs(motor.getNonClampedMotorRpm ~= nil
+                    and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+                    or (tonumber(motor.lastMotorRpm) or 0)),
+                tonumber(motor.minRpm) or 0,
+                tonumber(motor.maxRpm) or math.huge
+            )
+            local curveTorque = motor.getTorqueCurveValue ~= nil
+                and math.max(tonumber(motor:getTorqueCurveValue(rpm)) or 0, 0)
+                or math.max(tonumber(motor.peakMotorTorque) or 0, 0)
+            local lossTorque = curveTorque * accelerator * combinedLoss
+            local motorRotSpeed = math.max(tonumber(motor.motorRotSpeed) or rpm * math.pi / 30, 0)
+            neededPtoTorque = (tonumber(neededPtoTorque) or 0) + lossTorque
+            local function recordFinalDriveLoss(runtime, lossFraction)
+                if runtime ~= nil and lossFraction > 0 then
+                    local partTorque = curveTorque * accelerator * lossFraction
+                    runtime.lossTorque = partTorque
+                    runtime.lostPowerHp = partTorque * motorRotSpeed * 1.36
+                end
+            end
+            recordFinalDriveLoss(finalDriveDragRuntime, dragLoss)
+            recordFinalDriveLoss(finalDriveInterruptionRuntime, interruptionLoss)
+            recordFinalDriveLoss(finalDriveTransferRuntime, transferLoss)
+        end
+    end
+
+    -- Transmission tuning is applied at the physics funnel so the effective
+    -- ratio reaches exactly the same place as the clutch, CVT and final-drive
+    -- failure ratios. Only positive (forward) ratios are scaled, neutral and
+    -- reverse calls stay untouched.
+    -- Under MoreRealistic the tuning is applied in getAdsGearRatioLimits:
+    -- MR smooths each engagement from the ratio it last passed here, so a
+    -- factor applied at this point would feed back into itself every frame.
+    local ratioFactor = M.getTransmissionRatioFactor(vehicle)
+    if ratioFactor ~= 1.0 and M._mrGearRatioLimitsHookInstalled ~= true then
+        if minGearRatio ~= nil and minGearRatio > 0 then
+            minGearRatio = minGearRatio * ratioFactor
+        end
+        if maxGearRatio ~= nil and maxGearRatio > 0 then
+            maxGearRatio = maxGearRatio * ratioFactor
+        end
+    end
+
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if motor ~= nil then
+        -- Transient feedback provenance, not saved/networked vehicle state.
+        -- Neutral/reverse calls reset the factor for their physics feedback.
+        motor.adsTransmissionRatioPhysicsFactor = (tonumber(maxGearRatio) or 0) > 0
+            and ratioFactor or 1.0
+    end
+
+    return superFunc(vehicle, acceleratorPedal, maxSpeed, maxAcceleration,
+        minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
+        maxClutchTorque, neededPtoTorque)
+end
+
+function M.getTorqueConverterLockupSlipHeat(vehicle, motor, motorLoad, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT")
+    if runtime == nil or runtime.active ~= true then
+        return 0, 0, 0, 0, 0, 0
+    end
+
+    local torqueLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS)
+    local slipRatio = math.clamp(tonumber(runtime.slipRatio) or 0, 0, 1)
+    local loadFactor = math.clamp(math.max(
+        tonumber(runtime.loadFactor) or 0,
+        tonumber(motorLoad) or 0
+    ), 0, 1)
+    local lossTorque = math.max(tonumber(runtime.lossTorque) or 0, 0)
+    local lostPowerHp = math.max(tonumber(runtime.lostPowerHp) or 0, 0)
+    local peakPowerHp = math.max((tonumber(motor.peakMotorPower) or 0) * 1.36, 0.001)
+    local normalizedLostPower = math.clamp(
+        lostPowerHp / peakPowerHp / TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS,
+        0,
+        1
+    )
+    local extraHeat = math.max(tonumber(heatRange) or 0, 0)
+        * TORQUE_CONVERTER_LOCKUP.MAX_EXTRA_HEAT
+        * normalizedLostPower
+    return extraHeat, torqueLoss, slipRatio, loadFactor, lossTorque, lostPowerHp
+end
+
+function M.getTransmissionInternalDragHeat(vehicle, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT")
+    if runtime == nil or runtime.active ~= true then
+        return 0, 0, 0, 0, 0
+    end
+
+    local speedRatio = math.clamp(tonumber(runtime.speedRatio) or 0, 0, 1)
+    local speedFactor = math.clamp(tonumber(runtime.speedFactor) or 0, 0, 1)
+    local effectIntensity = math.clamp(tonumber(runtime.effectIntensity) or 0, 0, 1)
+    -- Bearing and gear losses produce heat whenever the transmission rotates;
+    -- unlike clutch slip, this baseline does not require applied drive torque.
+    local extraHeat = math.max(tonumber(heatRange) or 0, 0)
+        * TRANSMISSION_INTERNAL_DRAG.MAX_EXTRA_HEAT
+        * effectIntensity
+        * (TRANSMISSION_INTERNAL_DRAG.IDLE_HEAT_FACTOR
+            + (1 - TRANSMISSION_INTERNAL_DRAG.IDLE_HEAT_FACTOR) * speedFactor)
+    runtime.extraHeat = extraHeat
+    return extraHeat,
+        math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS),
+        speedRatio,
+        speedFactor,
+        math.max(tonumber(runtime.lostPowerHp) or 0, 0)
+end
+
+function M.getDriveAxleDragHeat(vehicle, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    if runtime == nil or runtime.active ~= true then return 0 end
+    local effect = M.resolveEffect(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    if effect == nil then return 0 end
+    -- Drive-axle / final-drive drag is dissipated into the shared transmission-oil thermal mass.
+    local extraHeat = math.max(tonumber(heatRange) or 0, 0)
+        * FINAL_DRIVE.MAX_DRAG_HEAT
+        * math.clamp(tonumber(effect.value) or 0, 0, 1)
+        * math.clamp(tonumber(runtime.speedRatio) or 0, 0, 1)
+    runtime.extraHeat = extraHeat
+    return extraHeat
+end
+M.getFinalDriveDragHeat = M.getDriveAxleDragHeat
+
+function M.getCvtUpperSlipHeat(vehicle, motor, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "CVT_SLIP_EFFECT")
+    if runtime == nil or runtime.upperSlipActive ~= true then
+        return 0, 0, 0, 0, 0, 0, 0
+    end
+
+    local torqueLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, CVT_UPPER_SLIP.MAX_TORQUE_LOSS)
+    local speedRatio = math.clamp(tonumber(runtime.speedRatio) or 0, 0, 1)
+    local loadFactor = math.clamp(tonumber(runtime.loadFactor) or 0, 0, 1)
+    local lossTorque = math.max(tonumber(runtime.lossTorque) or 0, 0)
+    local lostPowerHp = math.max(tonumber(runtime.lostPowerHp) or 0, 0)
+    local peakPowerHp = math.max((tonumber(motor.peakMotorPower) or 0) * 1.36, 0.001)
+    local extraHeat = math.max(tonumber(heatRange) or 0, 0)
+        * CVT_UPPER_SLIP.MAX_EXTRA_HEAT
+        * math.clamp(lostPowerHp / peakPowerHp, 0, 1)
+    runtime.extraHeat = extraHeat
+    local commandedLoss = math.clamp(tonumber(runtime.targetTorqueLoss) or 0, 0, CVT_UPPER_SLIP.MAX_TORQUE_LOSS)
+    return extraHeat, torqueLoss, commandedLoss, speedRatio, loadFactor, lossTorque, lostPowerHp
+end
+
+-- ----------------------------------------------------------
+--                    CLUTCH_SLIP_EFFECT
+-- ----------------------------------------------------------
+
+-- Worn clutch pack: it holds (1 - value) of the engine torque. Above that the
+-- pack slips; the slip is expressed as a higher effective ratio, so the engine
+-- flares while the wheels lag behind. The target is sampled in the 100 ms
+-- effect timer; getMinMaxGearRatio only applies the cached factor.
+local CLUTCH_PACK_SLIP = {
+    MIN_CAPACITY = 0.05,
+    MAX_RATIO_GAIN = 1.00,   -- full overload: up to twice the engine speed
+    MAX_RPM_SHARE = 0.95,    -- stay below the pedal target (MR cuts throttle above)
+    MIN_PEDAL = 0.05,
+    ENGAGE_TAU_MS = 400,
+    RELEASE_TAU_MS = 300
+}
+
+local function getClutchPackSlipTarget(vehicle, motor, value)
+    if vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted()
+        or vehicle.getMotorLoadPercentage == nil then
+        return 0
+    end
+    local ratio = tonumber(motor.minGearRatio) or 0
+    if ratio == 0 or (tonumber(motor.gear) or 0) == 0
+        or (tonumber(motor.gearChangeTimer) or 0) > 0
+        or (tonumber(motor.groupChangeTimer) or 0) > 0 then
+        return 0
+    end
+    local pedal = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if pedal < CLUTCH_PACK_SLIP.MIN_PEDAL then
+        return 0
+    end
+
+    local capacity = math.max(1 - value, CLUTCH_PACK_SLIP.MIN_CAPACITY)
+    local load = math.clamp(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0, 1.5)
+    if load <= capacity then
+        return 0
+    end
+    local overload = math.clamp((load - capacity) / math.max(1 - capacity, CLUTCH_PACK_SLIP.MIN_CAPACITY), 0, 1)
+    local gain = overload * CLUTCH_PACK_SLIP.MAX_RATIO_GAIN
+
+    -- Keep the slipping engine below the speed the pedal asks for.
+    local maxRot
+    if motor.mrMinRot ~= nil and motor.mrMaxRot ~= nil then
+        maxRot = motor.mrMinRot + math.min(pedal, 1) * (motor.mrMaxRot - motor.mrMinRot)
+    else
+        maxRot = (tonumber(motor.maxRpm) or 0) * math.pi / 30
+    end
+    maxRot = maxRot * CLUTCH_PACK_SLIP.MAX_RPM_SHARE
+    local clutchRot = math.abs((tonumber(motor.differentialRotSpeed) or 0) * ratio)
+    if clutchRot > 0.1 and maxRot > 0 then
+        gain = math.min(gain, math.max(maxRot / clutchRot - 1, 0))
+    end
+    return gain
+end
+
+local function updateClutchPackSlip(vehicle, motor, effect, dt)
+    local value = math.clamp(tonumber(effect.value) or 0, 0, 1)
+    local target = value < 1 and getClutchPackSlipTarget(vehicle, motor, value) or 0
+    local current = tonumber(effect.extraData.slipFactor) or 0
+    local tau = target > current and CLUTCH_PACK_SLIP.ENGAGE_TAU_MS or CLUTCH_PACK_SLIP.RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / tau)
+    local slipFactor = current + (target - current) * alpha
+    if slipFactor < 0.001 then
+        slipFactor = 0
+    end
+    effect.extraData.slipFactor = slipFactor
+end
+
+M.EffectRegistry.CLUTCH_SLIP_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying CLUTCH_SLIP_EFFECT:", effectData.value)
+        local motor = vehicle:getMotor()
+        if motor == nil then return end
+
+        local spec_ads = vehicle.spec_AdvancedDamageSystem
+        if spec_ads._origClutchSlippingTime == nil then
+            spec_ads._origClutchSlippingTime = motor.clutchSlippingTime
+        end
+        -- MoreRealistic times the starting-clutch slip with its own field
+        -- (mrClutchSlippingTime, 4 s by default) and ignores clutchSlippingTime.
+        if motor.mrClutchSlippingTime ~= nil and spec_ads._origMrClutchSlippingTime == nil then
+            spec_ads._origMrClutchSlippingTime = motor.mrClutchSlippingTime
+        end
+        local effectName = "CLUTCH_SLIP_EFFECT"
+        addFuncToActive(vehicle, effectName, function(v, dt)
+            local effect = getEffectState(v, effectName)
+            local currentMotor = v:getMotor()
+            local currentSpec = v.spec_AdvancedDamageSystem
+            if effect ~= nil and currentMotor ~= nil then
+                updateClutchPackSlip(v, currentMotor, effect, dt)
+            end
+            if effect ~= nil and currentMotor ~= nil and currentSpec._origClutchSlippingTime ~= nil then
+                currentMotor.clutchSlippingTime = currentSpec._origClutchSlippingTime * (1 + effect.value) ^ 3
+            end
+            -- Softer curve under MR: its base slip is already ~4x the vanilla one.
+            if effect ~= nil and currentMotor ~= nil and currentSpec._origMrClutchSlippingTime ~= nil then
+                local value = math.max(tonumber(effect.value) or 0, 0)
+                currentMotor.mrClutchSlippingTime = currentSpec._origMrClutchSlippingTime * (1 + value) ^ 2
+                -- Mirror for ads_printSpecVar: the motor is outside the spec path.
+                currentSpec._mrClutchSlippingTimeActive = currentMotor.mrClutchSlippingTime
+            end
+        end)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing CLUTCH_SLIP_EFFECT effect.")
+        local motor = vehicle:getMotor()
+        if motor == nil then return end
+
+        local spec_ads = vehicle.spec_AdvancedDamageSystem
+        if spec_ads._origClutchSlippingTime ~= nil then
+            motor.clutchSlippingTime = spec_ads._origClutchSlippingTime
+            spec_ads._origClutchSlippingTime = nil
+        end
+        if spec_ads._origMrClutchSlippingTime ~= nil then
+            motor.mrClutchSlippingTime = spec_ads._origMrClutchSlippingTime
+            spec_ads._origMrClutchSlippingTime = nil
+            spec_ads._mrClutchSlippingTimeActive = nil
+        end
+        local runtime = M.getEffectRuntime(vehicle, "CLUTCH_SLIP_EFFECT")
+        if runtime ~= nil then
+            runtime.slipFactor = 0
+        end
+        removeFuncFromActive(vehicle, "CLUTCH_SLIP_EFFECT")
+    end
+}
+
+-- ----------------------------------------------------------
+--                 CVT_MAX_RATIO_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.CVT_MAX_RATIO_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying CVT_MAX_RATIO_MODIFIER:", effectData.value)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing CVT_MAX_RATIO_MODIFIER effect.")
+    end
+}
+
+local function getAdsGearRatioLimits(self, superFunc)
+    -- With MoreRealistic this wrapper is installed twice (see
+    -- installMrTransmissionRatioHooks). The inner copy passes through so the
+    -- effects are never applied twice if MR ever starts calling superFunc.
+    if self.adsGearRatioLimitsActive == true then
+        return superFunc(self)
+    end
+    self.adsGearRatioLimitsActive = true
+    local minRatio, maxRatio = superFunc(self)
+    self.adsGearRatioLimitsActive = nil
+    local vehicle = self.vehicle
+    if vehicle == nil then return minRatio, maxRatio end
+
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    if spec_ads == nil then return minRatio, maxRatio end
+
+    local slipEffect = getEffectState(vehicle, "CLUTCH_SLIP_EFFECT")
+    if slipEffect ~= nil and slipEffect.value ~= nil then
+        local modifier = tonumber(slipEffect.value) or 0
+
+        if modifier >= 1 then
+            return minRatio * 100, maxRatio * 100
+        end
+
+        -- Cached by the 100 ms effect timer (updateClutchPackSlip).
+        local slipFactor = tonumber(slipEffect.extraData.slipFactor) or 0
+        if slipFactor > 0 and minRatio ~= 0 then
+            minRatio = minRatio * (1 + slipFactor)
+            maxRatio = maxRatio * (1 + slipFactor)
+        end
+    end
+
+    local cvtSlipEffect = getEffectState(vehicle, "CVT_SLIP_EFFECT")
+    local isSliping = false
+    if cvtSlipEffect ~= nil and cvtSlipEffect.value ~= nil and self.minForwardGearRatio ~= nil then
+        local modifier = tonumber(cvtSlipEffect.value) or 0
+
+        if modifier >= 1 then
+            return minRatio * 100, maxRatio * 100
+        end
+
+        local nowMs = (g_currentMission and g_currentMission.time) or 0
+        local lastUpdateMs = tonumber(cvtSlipEffect.extraData.lastUpdateMs) or nowMs
+        local dtSec = math.max((nowMs - lastUpdateMs) / 1000, 0)
+        if dtSec > 1 then dtSec = 1 end
+        cvtSlipEffect.extraData.lastUpdateMs = nowMs
+
+        local lastAccelerationFactor = tonumber(cvtSlipEffect.extraData.lastAccelerationFactor) or 0
+        local speedFactor = math.min(self.vehicle:getLastSpeed() / (self:getMaximumForwardSpeed() * 3.6 / 2), 1.0)
+        local loadFactor = vehicle:getMotorLoadPercentage() + 0.2
+        local massFactor = vehicle:getTotalMass() / vehicle:getTotalMass(true)
+
+        if modifier > 0 and minRatio ~= 0 and maxRatio ~= 0 and speedFactor < 0.5 then
+            local decatPerSecond = 0.01 / modifier * math.max(speedFactor, 0.1) * 1 / loadFactor * 1 / massFactor
+            local motorAccel = self.motorRotAccelerationSmoothed
+            local accelLimit = math.max(tonumber(self.motorRotationAccelerationLimit) or 0, 0.000001)
+            local accelerationFactor = math.clamp(motorAccel / accelLimit, 0, 1)
+            if accelerationFactor < lastAccelerationFactor then
+                accelerationFactor = math.clamp(lastAccelerationFactor - decatPerSecond * dtSec, 0, 1)
+            end
+            cvtSlipEffect.extraData.lastAccelerationFactor = accelerationFactor
+            isSliping = accelerationFactor >= 0.98 and speedFactor < 0.8
+
+            local clampMin = math.min(minRatio, minRatio * 10)
+            local clampMax = math.max(minRatio, minRatio * 10)
+            minRatio = math.clamp(self.gearRatio * accelerationFactor, clampMin, clampMax)
+        end
+    end
+
+    local cvtMaxEffect = M.resolveEffect(vehicle, "CVT_MAX_RATIO_MODIFIER")
+    local speedFactor = math.min(self.vehicle:getLastSpeed() / (self:getMaximumForwardSpeed() * 3.6 / 2), 1.0)
+    if cvtMaxEffect ~= nil and cvtMaxEffect.value ~= nil and self.minForwardGearRatio ~= nil and not isSliping and speedFactor > 0.5 then
+        local value = tonumber(cvtMaxEffect.value) or 0
+        minRatio = minRatio + minRatio * value * speedFactor
+    end
+
+    local pressureDropEffect = getEffectState(vehicle, "CVT_PRESSURE_DROP_CHANCE")
+    if pressureDropEffect ~= nil and pressureDropEffect.extraData ~= nil
+        and pressureDropEffect.extraData.status == "PROGRESS"
+        and (pressureDropEffect.extraData.timer or 0) > 0 then
+        minRatio = minRatio * 1.5
+    end
+
+    -- MoreRealistic: transmission tuning goes in before MR's ratio smoothing
+    -- (controlVehicleOverwrite skips it then). Forward ratios only.
+    if M._mrGearRatioLimitsHookInstalled == true then
+        local ratioFactor = M.getTransmissionRatioFactor(vehicle)
+        if ratioFactor ~= 1.0 then
+            if minRatio > 0 then
+                minRatio = minRatio * ratioFactor
+            end
+            if maxRatio > 0 then
+                maxRatio = maxRatio * ratioFactor
+            end
+        end
+    end
+
+    return minRatio, maxRatio
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getMinMaxGearRatio ~= nil then
+    VehicleMotor.getMinMaxGearRatio = Utils.overwrittenFunction(VehicleMotor.getMinMaxGearRatio, getAdsGearRatioLimits)
+end
+
+-- ----------------------------------------------------------
+--              GEAR_STAGE_UNAVAILABLE_EFFECT
+-- ----------------------------------------------------------
+
+local GEAR_STAGE_EFFECT_NAME = "GEAR_STAGE_UNAVAILABLE_EFFECT"
+
+local function getGearStageFailureOrder(stageCount)
+    local order = {}
+    stageCount = math.max(math.floor(tonumber(stageCount) or 0), 0)
+    if stageCount == 0 then
+        return order
+    end
+
+    -- Large gear lists usually represent several working ranges. Split them into
+    -- balanced groups of about six stages, then remove an equal number from every
+    -- group. Within a group the interior stages disappear before its boundaries,
+    -- preserving usable low, middle, and high ratios as severity rises.
+    local rangeCount = math.max(math.ceil(stageCount / 6), 1)
+    local baseRangeSize = math.floor(stageCount / rangeCount)
+    local largerRangeCount = stageCount % rangeCount
+    local rangeOrders = {}
+    local maximumRangeOrderLength = 0
+    local rangeStart = 1
+
+    for rangeIndex = 1, rangeCount do
+        local rangeSize = baseRangeSize + (rangeIndex <= largerRangeCount and 1 or 0)
+        local rangeEnd = rangeStart + rangeSize - 1
+        local rangeOrder = {}
+        local lowerInterior = rangeStart + 1
+        local upperInterior = rangeEnd - 1
+
+        while lowerInterior <= upperInterior do
+            table.insert(rangeOrder, lowerInterior)
+            if upperInterior ~= lowerInterior then
+                table.insert(rangeOrder, upperInterior)
+            end
+            lowerInterior = lowerInterior + 1
+            upperInterior = upperInterior - 1
+        end
+        if rangeEnd > rangeStart then
+            table.insert(rangeOrder, rangeEnd)
+        end
+        table.insert(rangeOrder, rangeStart)
+
+        rangeOrders[rangeIndex] = rangeOrder
+        maximumRangeOrderLength = math.max(maximumRangeOrderLength, #rangeOrder)
+        rangeStart = rangeEnd + 1
+    end
+
+    for orderIndex = 1, maximumRangeOrderLength do
+        for rangeIndex = 1, rangeCount do
+            local stage = rangeOrders[rangeIndex][orderIndex]
+            if stage ~= nil and stage ~= 1 then
+                table.insert(order, stage)
+            end
+        end
+    end
+
+    -- First gear is the final surviving ratio until the explicit 1.0 failure.
+    table.insert(order, 1)
+
+    return order
+end
+
+function M.getUnavailableGearStages(stageCount, value)
+    stageCount = math.max(math.floor(tonumber(stageCount) or 0), 0)
+    value = math.clamp(tonumber(value) or 0, 0, 1)
+    if stageCount == 0 or value <= 0 then
+        return {}
+    end
+
+    local blockedCount
+    if value >= 1 then
+        blockedCount = stageCount
+    else
+        -- Scale over the removable stages, keeping at least one ratio available
+        -- for every partial severity. This matters especially for short reverse lists.
+        blockedCount = math.ceil(value * math.max(stageCount - 1, 0))
+    end
+
+    local blocked = {}
+    local order = getGearStageFailureOrder(stageCount)
+    for index = 1, blockedCount do
+        blocked[index] = order[index]
+    end
+    table.sort(blocked)
+    return blocked
+end
+
+local function makeBlockedStageSet(stageCount, value)
+    local blockedList = M.getUnavailableGearStages(stageCount, value)
+    local blockedSet = {}
+    for _, stage in ipairs(blockedList) do
+        blockedSet[stage] = true
+    end
+    return blockedList, blockedSet
+end
+
+function M.selectAvailableGearStage(stageCount, value, requestedStage, referenceStage)
+    stageCount = math.max(math.floor(tonumber(stageCount) or 0), 0)
+    requestedStage = math.floor(tonumber(requestedStage) or 0)
+    referenceStage = math.floor(tonumber(referenceStage) or requestedStage)
+    value = math.clamp(tonumber(value) or 0, 0, 1)
+    if value <= 0 then
+        return requestedStage
+    end
+    if requestedStage <= 0 or stageCount == 0 then
+        return 0
+    end
+
+    requestedStage = math.clamp(requestedStage, 1, stageCount)
+    local _, blocked = makeBlockedStageSet(stageCount, value)
+    if blocked[requestedStage] ~= true then
+        return requestedStage
+    end
+
+    local function scan(first, last, step)
+        for stage = first, last, step do
+            if blocked[stage] ~= true then
+                return stage
+            end
+        end
+        return nil
+    end
+
+    local selected
+    if requestedStage > referenceStage then
+        selected = scan(requestedStage + 1, stageCount, 1)
+            or scan(requestedStage - 1, 1, -1)
+    elseif requestedStage < referenceStage then
+        selected = scan(requestedStage - 1, 1, -1)
+            or scan(requestedStage + 1, stageCount, 1)
+    else
+        selected = scan(requestedStage - 1, 1, -1)
+            or scan(requestedStage + 1, stageCount, 1)
+    end
+    return selected or 0
+end
+
+function M.getGearStageEffectSupport(vehicle, motor)
+    local transmissionTypes = AdvancedDamageSystem ~= nil
+        and AdvancedDamageSystem.TRANSMISSION_TYPES
+        or nil
+    if transmissionTypes == nil then
+        return false, "UNSUPPORTED"
+    end
+
+    local transmissionType = getTransmissionType(vehicle)
+    local isSupportedType = transmissionType == transmissionTypes.MANUAL_POWERSHIFT
+        or transmissionType == transmissionTypes.POWERSHIFT
+        or transmissionType == transmissionTypes.AUTOMATIC
+    local hasStages = motor ~= nil
+        and ((motor.forwardGears ~= nil and #motor.forwardGears > 0)
+            or (motor.backwardGears ~= nil and #motor.backwardGears > 0))
+    local isGroupOnly = motor ~= nil
+        and VehicleMotor ~= nil
+        and VehicleMotor.TRANSMISSION_TYPE ~= nil
+        and motor.groupType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
+        and motor.gearType ~= VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
+        and math.max(
+            motor.forwardGears ~= nil and #motor.forwardGears or 0,
+            motor.backwardGears ~= nil and #motor.backwardGears or 0
+        ) <= 1
+        and motor.gearGroups ~= nil
+        and #motor.gearGroups > 1
+    if isGroupOnly then
+        return false, "GROUP_ONLY_UNSUPPORTED"
+    elseif not hasStages then
+        return false, "NO_STAGES"
+    elseif not isSupportedType then
+        return false, "UNSUPPORTED"
+    end
+    return true, nil
+end
+
+local function refreshGearStageRuntime(vehicle, motor, value)
+    local runtime = M.getEffectRuntime(vehicle, GEAR_STAGE_EFFECT_NAME)
+    if runtime == nil then
+        return nil
+    end
+
+    local totalForward = motor ~= nil and motor.forwardGears ~= nil and #motor.forwardGears or 0
+    local totalReverse = motor ~= nil and motor.backwardGears ~= nil and #motor.backwardGears or 0
+    if totalReverse == 0 and motor ~= nil and motor.forwardGears ~= nil then
+        totalReverse = #motor.forwardGears
+    end
+    runtime.totalForward = totalForward
+    runtime.totalReverse = totalReverse
+    local supported, unsupportedStatus = M.getGearStageEffectSupport(vehicle, motor)
+    runtime.supported = supported
+    runtime.blockedForward = supported and M.getUnavailableGearStages(totalForward, value) or {}
+    runtime.blockedReverse = supported and M.getUnavailableGearStages(totalReverse, value) or {}
+    runtime.blockedGroups = {}
+    runtime.blockedForwardCount = #runtime.blockedForward
+    runtime.blockedReverseCount = #runtime.blockedReverse
+
+    if runtime.supported ~= true then
+        runtime.status = unsupportedStatus
+    elseif (tonumber(value) or 0) <= 0 then
+        runtime.status = "INACTIVE"
+    elseif value >= 1 then
+        runtime.status = "FULL_FAILURE"
+    else
+        runtime.status = "ACTIVE"
+    end
+    return runtime
+end
+
+local function getCurrentGearStageAxis(motor, gears)
+    if motor == nil then
+        return nil, 0, nil
+    end
+    gears = gears or motor.currentGears
+    if motor.backwardGears ~= nil and gears == motor.backwardGears then
+        return "REVERSE", #motor.backwardGears, motor.backwardGears
+    end
+    if motor.forwardGears ~= nil and gears == motor.forwardGears then
+        return motor.currentDirection ~= nil and motor.currentDirection < 0 and "REVERSE" or "FORWARD",
+            #motor.forwardGears,
+            motor.forwardGears
+    end
+    return nil, 0, gears
+end
+
+local function resolveGearStageRequest(motor, requestedStage, referenceStage, gears)
+    local vehicle = motor ~= nil and motor.vehicle or nil
+    local effect = vehicle ~= nil and getEffectState(vehicle, GEAR_STAGE_EFFECT_NAME) or nil
+    if effect == nil then
+        return requestedStage
+    end
+
+    local runtime = refreshGearStageRuntime(vehicle, motor, effect.value)
+    local direction, stageCount = getCurrentGearStageAxis(motor, gears)
+    if runtime == nil or runtime.supported ~= true or stageCount == 0 then
+        return requestedStage
+    end
+
+    local selectedStage = M.selectAvailableGearStage(
+        stageCount,
+        effect.value,
+        requestedStage,
+        referenceStage
+    )
+    if selectedStage ~= requestedStage or runtime.lastRequestedStage == nil then
+        runtime.lastRequestedStage = requestedStage
+        runtime.lastSelectedStage = selectedStage
+        runtime.lastDirection = direction
+    end
+    return selectedStage
+end
+
+local function forceMotorToNeutral(motor)
+    if motor == nil then
+        return
+    end
+    local previousGear = motor.gear or 0
+    motor.targetGear = 0
+    motor.minGearRatio = 0
+    motor.maxGearRatio = 0
+    if motor.applyTargetGear ~= nil then
+        motor:applyTargetGear()
+    end
+    if motor.gear ~= 0 or motor.minGearRatio ~= 0 or motor.maxGearRatio ~= 0 then
+        motor.gear = 0
+        motor.minGearRatio = 0
+        motor.maxGearRatio = 0
+        if motor.vehicle ~= nil and SpecializationUtil ~= nil
+            and SpecializationUtil.raiseEvent ~= nil then
+            SpecializationUtil.raiseEvent(motor.vehicle, "onGearChanged", 0, 0, 0, previousGear)
+        end
+    end
+end
+
+function M.getGearStageDiagnostics(vehicle)
+    local runtime = M.getEffectRuntime(vehicle, GEAR_STAGE_EFFECT_NAME)
+    if runtime == nil then
+        return nil
+    end
+    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local effect = M.resolveEffect(vehicle, GEAR_STAGE_EFFECT_NAME)
+    return refreshGearStageRuntime(vehicle, motor, effect ~= nil and effect.value or 0)
+end
+
+M.EffectRegistry.GEAR_STAGE_UNAVAILABLE_EFFECT.handler = {
+    apply = function(vehicle, effectData)
+        log_dbg("Applying GEAR_STAGE_UNAVAILABLE_EFFECT:", effectData.value)
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local runtime = refreshGearStageRuntime(vehicle, motor, effectData.value)
+        if not vehicle.isServer or runtime == nil or runtime.supported ~= true then
+            return
+        end
+
+        local requestedStage = motor.gear ~= nil and motor.gear > 0
+            and motor.gear
+            or motor.targetGear
+        local selectedStage = resolveGearStageRequest(motor, requestedStage, motor.gear)
+        if selectedStage ~= requestedStage then
+            if selectedStage == 0 then
+                forceMotorToNeutral(motor)
+            elseif motor.setGear ~= nil then
+                motor:setGear(selectedStage)
+            end
+        end
+    end,
+
+    remove = function(vehicle)
+        log_dbg("Removing GEAR_STAGE_UNAVAILABLE_EFFECT effect.")
+    end
+}
+
+if VehicleMotor ~= nil and VehicleMotor.setGear ~= nil then
+    VehicleMotor.setGear = Utils.overwrittenFunction(VehicleMotor.setGear, function(self, superFunc, gearIndex, isLocked)
+        if self.vehicle ~= nil and self.vehicle.isServer then
+            gearIndex = resolveGearStageRequest(self, gearIndex, self.targetGear or self.gear)
+        end
+        return superFunc(self, gearIndex, isLocked)
+    end)
+end
+
+local function resolveAdsGearStageOnApply(self, superFunc)
+    if self.vehicle ~= nil and self.vehicle.isServer then
+        self.targetGear = resolveGearStageRequest(self, self.targetGear, self.previousGear or self.gear)
+    end
+    return superFunc(self)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.applyTargetGear ~= nil then
+    VehicleMotor.applyTargetGear = Utils.overwrittenFunction(VehicleMotor.applyTargetGear, resolveAdsGearStageOnApply)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getBestStartGear ~= nil then
+    VehicleMotor.getBestStartGear = Utils.overwrittenFunction(VehicleMotor.getBestStartGear, function(self, superFunc, gears)
+        local selectedStage, selectedGroup = superFunc(self, gears)
+        if self.vehicle ~= nil and self.vehicle.isServer then
+            selectedStage = resolveGearStageRequest(self, selectedStage, self.gear, gears)
+        end
+        return selectedStage, selectedGroup
+    end)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.findGearChangeTargetGearPrediction ~= nil then
+    VehicleMotor.findGearChangeTargetGearPrediction = Utils.overwrittenFunction(
+        VehicleMotor.findGearChangeTargetGearPrediction,
+        function(self, superFunc, curGear, gears, gearSign, gearChangeTimer, acceleratorPedal, dt)
+            local selectedStage = superFunc(
+                self,
+                curGear,
+                gears,
+                gearSign,
+                gearChangeTimer,
+                acceleratorPedal,
+                dt
+            )
+            if self.vehicle ~= nil and self.vehicle.isServer then
+                selectedStage = resolveGearStageRequest(self, selectedStage, curGear, gears)
+            end
+            return selectedStage
+        end
+    )
+end
+
+-- Returns true when every stage is lost: the motor is held in neutral and
+-- the gear update has to be skipped. Shared by vanilla updateGear and MR.
+local function applyAdsGearStageBeforeUpdate(self)
+    local vehicle = self.vehicle
+    if vehicle == nil or not vehicle.isServer then
+        return false
+    end
+    local effect = getEffectState(vehicle, GEAR_STAGE_EFFECT_NAME)
+    local runtime = effect ~= nil and refreshGearStageRuntime(vehicle, self, effect.value) or nil
+    if runtime == nil or runtime.supported ~= true then
+        return false
+    end
+    local requestedStage = self.gear ~= nil and self.gear > 0
+        and self.gear
+        or self.targetGear
+    local selectedStage = resolveGearStageRequest(
+        self,
+        requestedStage,
+        self.previousGear or requestedStage
+    )
+    if selectedStage ~= requestedStage then
+        if selectedStage == 0 then
+            forceMotorToNeutral(self)
+        else
+            self:setGear(selectedStage)
+        end
+    end
+    if runtime.status == "FULL_FAILURE" then
+        if self.gear ~= 0 or self.targetGear ~= 0
+            or self.minGearRatio ~= 0 or self.maxGearRatio ~= 0 then
+            forceMotorToNeutral(self)
+        end
+        return true
+    end
+    return false
+end
+
+if VehicleMotor ~= nil and VehicleMotor.updateGear ~= nil then
+    VehicleMotor.updateGear = Utils.overwrittenFunction(VehicleMotor.updateGear, function(self, superFunc, acceleratorPedal, brakePedal, dt)
+        if applyAdsGearStageBeforeUpdate(self) then
+            return 0, brakePedal
+        end
+        return superFunc(self, acceleratorPedal, brakePedal, dt)
+    end)
+end
+
+-- ----------------------------------------------------------
+--              TRANSMISSION_RATIO_MODIFIER
+-- ----------------------------------------------------------
+
+-- A single, signed effective-ratio tuning effect. value is the ratio change at
+-- full effect (0.12 = +12 %, -0.08 = -8 %), speed is the km/h threshold where
+-- the effect starts to act, above selects whether it acts above (1) or below
+-- (0) that threshold and span is the km/h transition to the full value. The
+-- optional maxSpeed/maxSpeedLimit pair lifts the electronic forward speed
+-- limit along the same curve. The factor is recalculated from the resolved
+-- parameters and the current speed on every call, so repeated updates cannot
+-- accumulate and removing the effect always restores the factory ratio.
+
+local TRANSMISSION_RATIO_EFFECT_NAME = "TRANSMISSION_RATIO_MODIFIER"
+local TRANSMISSION_RATIO_SELECTION_FIELD = "adsTransmissionRatioSelectionFactor"
+local TRANSMISSION_RATIO_START_FIELD = "adsTransmissionRatioStartFactor"
+
+local function getTransmissionRatioConfiguration()
+    return ADS_Config.VEHICLE_PERFORMANCE or {}
+end
+
+local function getTransmissionEffectFade(speedKph, thresholdSpeed, span, actsAbove)
+    if actsAbove then
+        return math.clamp((speedKph - thresholdSpeed) / span, 0.0, 1.0)
+    end
+    return math.clamp((thresholdSpeed - speedKph) / span, 0.0, 1.0)
+end
+
+local function getTransmissionRatioParameters(effect)
+    local configuration = getTransmissionRatioConfiguration()
+    local metadata = type(effect) == "table" and type(effect.metadata) == "table"
+        and effect.metadata
+        or {}
+    local thresholdSpeed = tonumber(metadata.speed)
+        or tonumber(configuration.TRANSMISSION_RATIO_DEFAULT_SPEED)
+        or 20.0
+    local span = math.max(
+        tonumber(metadata.span)
+            or tonumber(configuration.TRANSMISSION_RATIO_DEFAULT_SPAN)
+            or 10.0,
+        0.001
+    )
+    local aboveValue = tonumber(metadata.above)
+    local actsAbove = aboveValue == nil or aboveValue >= 0.5
+    return thresholdSpeed, span, actsAbove
+end
+
+local function getTransmissionRatioFade(vehicle, effect)
+    if effect == nil then
+        return 0.0
+    end
+    local speedKph = math.max(tonumber(vehicle ~= nil and vehicle:getLastSpeed()) or 0.0, 0.0)
+    local thresholdSpeed, span, actsAbove = getTransmissionRatioParameters(effect)
+    return getTransmissionEffectFade(speedKph, thresholdSpeed, span, actsAbove)
+end
+
+function M.getTransmissionRatioFactor(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return 1.0
+    end
+
+    local runtime = spec.effectRuntime
+    if type(runtime) ~= "table" or runtime[TRANSMISSION_RATIO_EFFECT_NAME] == nil then
+        return 1.0
+    end
+
+    local effect = M.resolveEffect(vehicle, TRANSMISSION_RATIO_EFFECT_NAME)
+    if effect == nil then
+        return 1.0
+    end
+
+    local value = math.clamp(tonumber(effect.value) or 0.0, -1.0, 1.0)
+    local fade = getTransmissionRatioFade(vehicle, effect)
+    if value == 0.0 or fade <= 0.0 then
+        return 1.0
+    end
+
+    local configuration = getTransmissionRatioConfiguration()
+    return math.clamp(
+        1.0 + value * fade,
+        tonumber(configuration.TRANSMISSION_RATIO_FACTOR_MIN) or 0.50,
+        tonumber(configuration.TRANSMISSION_RATIO_FACTOR_MAX) or 2.00
+    )
+end
+
+-- VehicleMotor caches the physical ratio while the starting clutch slips.
+-- Keep the factor from that capture: the profile can fade or be removed while
+-- the cached ratio is still being blended into the factory gear ratios.
+if VehicleMotor ~= nil and VehicleMotor.update ~= nil then
+    VehicleMotor.update = Utils.overwrittenFunction(VehicleMotor.update, function(self, superFunc, dt)
+        superFunc(self, dt)
+        if self.gearShiftMode ~= VehicleMotor.SHIFT_MODE_MANUAL_CLUTCH
+            and (self.backwardGears ~= nil or self.forwardGears ~= nil)
+            and self.gearRatio ~= 0 and self.maxGearRatio ~= 0
+            and self.lastAcceleratorPedal ~= 0
+            and self.clutchSlippingTimer == self.clutchSlippingTime then
+            self.adsTransmissionClutchRatioFactor = self.adsTransmissionRatioPhysicsFactor or 1.0
+        end
+    end)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getMinMaxGearRatio ~= nil then
+    VehicleMotor.getMinMaxGearRatio = Utils.overwrittenFunction(
+        VehicleMotor.getMinMaxGearRatio,
+        function(self, superFunc)
+            local factor = self.adsTransmissionClutchRatioFactor or 1.0
+            local physicalRatio = self.clutchSlippingGearRatio
+            if factor == 1.0 or physicalRatio == nil or physicalRatio <= 0
+                or (self.clutchSlippingTimer or 0) <= 0 then
+                return superFunc(self)
+            end
+
+            self.clutchSlippingGearRatio = physicalRatio / factor
+            local minRatio, maxRatio = superFunc(self)
+            self.clutchSlippingGearRatio = physicalRatio
+            return minRatio, maxRatio
+        end
+    )
+end
+
+local function getTransmissionRatioSelectionFactor(motor, vehicle)
+    if motor == nil or vehicle == nil
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return 1.0
+    end
+    return M.getTransmissionRatioFactor(vehicle)
+end
+
+local function getTunedBestStartGear(self, superFunc, gears)
+    local previous = self[TRANSMISSION_RATIO_START_FIELD]
+    self[TRANSMISSION_RATIO_START_FIELD] = getTransmissionRatioSelectionFactor(self, self.vehicle)
+    local selectedGear, selectedGroup = superFunc(self, gears)
+    self[TRANSMISSION_RATIO_START_FIELD] = previous
+    return selectedGear, selectedGroup
+end
+
+-- Grouped gearboxes read group.ratio directly, bypassing the multiplier getter.
+-- Tune the completed candidate ratio here for both grouped and plain starts;
+-- prediction already supplies effective ratios and is outside this scope.
+local function getTunedStartInGearFactor(self, superFunc, ratio)
+    local factor = self[TRANSMISSION_RATIO_START_FIELD]
+    if factor ~= nil and ratio > 0 then
+        ratio = ratio * factor
+    end
+    return superFunc(self, ratio)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getStartInGearFactor ~= nil then
+    VehicleMotor.getStartInGearFactor = Utils.overwrittenFunction(
+        VehicleMotor.getStartInGearFactor,
+        getTunedStartInGearFactor
+    )
+end
+
+local function pushTransmissionRatioSelectionFactor(motor, vehicle)
+    local previous = motor[TRANSMISSION_RATIO_SELECTION_FIELD]
+    motor[TRANSMISSION_RATIO_SELECTION_FIELD] = getTransmissionRatioSelectionFactor(motor, vehicle)
+    return previous
+end
+
+local function popTransmissionRatioSelectionFactor(motor, previous)
+    motor[TRANSMISSION_RATIO_SELECTION_FIELD] = previous
+end
+
+-- Gear selection has to predict engine speed with the same effective ratio the
+-- physics receives. The factor is scoped to the selection calls, so it never
+-- reaches applyTargetGear and the stored ratios stay factory-based.
+if VehicleMotor ~= nil and VehicleMotor.getGearRatioMultiplier ~= nil then
+    VehicleMotor.getGearRatioMultiplier = Utils.overwrittenFunction(
+        VehicleMotor.getGearRatioMultiplier,
+        function(self, superFunc)
+            local multiplier = superFunc(self)
+            local factor = self[TRANSMISSION_RATIO_SELECTION_FIELD]
+            -- Negative multipliers drive the reverse gears and stay untouched.
+            if factor ~= nil and factor ~= 1.0 and multiplier > 0 then
+                return multiplier * factor
+            end
+            return multiplier
+        end
+    )
+end
+
+if VehicleMotor ~= nil and VehicleMotor.findGearChangeTargetGearPrediction ~= nil then
+    VehicleMotor.findGearChangeTargetGearPrediction = Utils.overwrittenFunction(
+        VehicleMotor.findGearChangeTargetGearPrediction,
+        function(self, superFunc, curGear, gears, gearSign, gearChangeTimer, acceleratorPedal, dt)
+            local previous = pushTransmissionRatioSelectionFactor(self, self.vehicle)
+            local selectedGear = superFunc(self, curGear, gears, gearSign, gearChangeTimer, acceleratorPedal, dt)
+            popTransmissionRatioSelectionFactor(self, previous)
+            return selectedGear
+        end
+    )
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getBestStartGear ~= nil then
+    VehicleMotor.getBestStartGear = Utils.overwrittenFunction(
+        VehicleMotor.getBestStartGear,
+        getTunedBestStartGear
+    )
+end
+
+-- Defined with TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT below.
+local applyAdsDelayedTargetGear
+-- Defined with GEAR_SHIFT_FAILURE_CHANCE below.
+local shiftAdsGear
+local rollAdsGearShiftFailure
+
+-- MoreRealistic bypasses VehicleMotor:updateGear through mrUpdateGear and uses
+-- its own prediction functions. These hooks are installed after all mods were
+-- loaded (see registerFunctions), so MR is wrapped regardless of load order.
+local function installMrTransmissionRatioHooks()
+    if VehicleMotor == nil then
+        return false
+    end
+
+    if M._mrGearPredictionRatioHookInstalled ~= true
+        and type(VehicleMotor.mrFindGearChangeTargetGearPrediction) == "function" then
+        local originalPrediction = VehicleMotor.mrFindGearChangeTargetGearPrediction
+        VehicleMotor.mrFindGearChangeTargetGearPrediction = function(self, curGear, gears, curGroupRatio, acceleratorPedal, dt)
+            local vehicle = self.vehicle
+            -- MR passes the absolute group ratio, so the direction has to be
+            -- checked separately to keep reverse selection factory-based.
+            if vehicle ~= nil and curGroupRatio ~= nil and curGroupRatio > 0
+                and self.currentDirection > 0 then
+                local factor = M.getTransmissionRatioFactor(vehicle)
+                if factor ~= 1.0 then
+                    curGroupRatio = curGroupRatio * factor
+                end
+            end
+            return originalPrediction(self, curGear, gears, curGroupRatio, acceleratorPedal, dt)
+        end
+        M._mrGearPredictionRatioHookInstalled = true
+    end
+
+    -- MR replaces getMinMaxGearRatio without calling superFunc, so the
+    -- wrapper installed at load time never runs. MR physics reads the ratio
+    -- through this getter (WheelsUtil.mrUpdateWheelsPhysics), so wrapping it
+    -- again from outside brings the ratio effects back into MR physics.
+    if M._mrGearRatioLimitsHookInstalled ~= true
+        and type(VehicleMotor.mrGetMinMaxGearRatio) == "function" then
+        VehicleMotor.getMinMaxGearRatio = Utils.overwrittenFunction(
+            VehicleMotor.getMinMaxGearRatio,
+            getAdsGearRatioLimits
+        )
+        M._mrGearRatioLimitsHookInstalled = true
+    end
+
+    -- MR replaces applyTargetGear without calling superFunc. Wrap it again
+    -- from outside in the vanilla order: gear stage inside, engagement lag
+    -- outside. Inner copies stay unreachable; a second pass would be harmless
+    -- (the lag only intercepts IDLE, the stage resolution is idempotent).
+    if M._mrApplyTargetGearHooksInstalled ~= true
+        and type(VehicleMotor.mrApplyTargetGear) == "function" then
+        VehicleMotor.applyTargetGear = Utils.overwrittenFunction(
+            VehicleMotor.applyTargetGear,
+            resolveAdsGearStageOnApply
+        )
+        VehicleMotor.applyTargetGear = Utils.overwrittenFunction(
+            VehicleMotor.applyTargetGear,
+            function(self, superFunc)
+                return applyAdsDelayedTargetGear(self, superFunc)
+            end
+        )
+        M._mrApplyTargetGearHooksInstalled = true
+    end
+
+    -- MR never calls updateGear: WheelsUtil.mrUpdateWheelsPhysics calls
+    -- VehicleMotor.mrUpdateGear directly (looked up at call time). Wrap it
+    -- for the gear stage availability and the automatic shift failures.
+    if M._mrUpdateGearHookInstalled ~= true
+        and type(VehicleMotor.mrUpdateGear) == "function" then
+        local originalMrUpdateGear = VehicleMotor.mrUpdateGear
+        VehicleMotor.mrUpdateGear = function(self, acceleratorPedal, brakePedal, dt)
+            if applyAdsGearStageBeforeUpdate(self) then
+                return
+            end
+            -- MR starts a shift with gear = 0 and a pending targetGear; a
+            -- powershift has gearChangeTimer 0, so the timer is no signal.
+            local wasShifting = self.gear == 0 and (self.targetGear or 0) ~= 0
+            local result = originalMrUpdateGear(self, acceleratorPedal, brakePedal, dt)
+            if not wasShifting and self.gear == 0 and (self.targetGear or 0) ~= 0 then
+                rollAdsGearShiftFailure(self)
+            end
+            return result
+        end
+        M._mrUpdateGearHookInstalled = true
+    end
+
+    -- MR replaces shiftGear without calling superFunc; manual up/down shift
+    -- failures need the wrapper outside MR.
+    if M._mrShiftGearHookInstalled ~= true
+        and type(VehicleMotor.mrShiftGear) == "function" then
+        VehicleMotor.shiftGear = Utils.overwrittenFunction(
+            VehicleMotor.shiftGear,
+            function(self, superFunc, up)
+                return shiftAdsGear(self, superFunc, up)
+            end
+        )
+        M._mrShiftGearHookInstalled = true
+    end
+
+    -- MR replaces getStartInGearFactor without calling superFunc, so the tuned
+    -- start ratio has to be wrapped from outside as well.
+    if M._mrStartInGearFactorHookInstalled ~= true
+        and type(VehicleMotor.mrGetStartInGearFactor) == "function" then
+        VehicleMotor.getStartInGearFactor = Utils.overwrittenFunction(
+            VehicleMotor.getStartInGearFactor,
+            getTunedStartInGearFactor
+        )
+        M._mrStartInGearFactorHookInstalled = true
+    end
+
+    if M._mrStartGearRatioHookInstalled ~= true
+        and type(VehicleMotor.mrGetBestStartGear) == "function" then
+        local originalStartGear = VehicleMotor.mrGetBestStartGear
+        VehicleMotor.mrGetBestStartGear = function(self, gears)
+            return getTunedBestStartGear(self, originalStartGear, gears)
+        end
+        M._mrStartGearRatioHookInstalled = true
+    end
+
+    local mrPredictionHooked = M._mrGearPredictionRatioHookInstalled == true
+        or type(VehicleMotor.mrFindGearChangeTargetGearPrediction) ~= "function"
+    local mrStartGearHooked = M._mrStartGearRatioHookInstalled == true
+        or type(VehicleMotor.mrGetBestStartGear) ~= "function"
+    local mrGearRatioLimitsHooked = M._mrGearRatioLimitsHookInstalled == true
+        or type(VehicleMotor.mrGetMinMaxGearRatio) ~= "function"
+    local mrApplyTargetGearHooked = M._mrApplyTargetGearHooksInstalled == true
+        or type(VehicleMotor.mrApplyTargetGear) ~= "function"
+    local mrUpdateGearHooked = M._mrUpdateGearHookInstalled == true
+        or type(VehicleMotor.mrUpdateGear) ~= "function"
+    local mrShiftGearHooked = M._mrShiftGearHookInstalled == true
+        or type(VehicleMotor.mrShiftGear) ~= "function"
+    local mrStartInGearFactorHooked = M._mrStartInGearFactorHookInstalled == true
+        or type(VehicleMotor.mrGetStartInGearFactor) ~= "function"
+    return mrPredictionHooked and mrStartGearHooked and mrGearRatioLimitsHooked
+        and mrApplyTargetGearHooked and mrUpdateGearHooked and mrShiftGearHooked
+        and mrStartInGearFactorHooked
+end
+
+function M.installTransmissionRatioCompatibilityHooks()
+    local complete = installMrTransmissionRatioHooks()
+    if complete and M._transmissionRatioCompatibilityHooksComplete ~= true then
+        M._transmissionRatioCompatibilityHooksComplete = true
+        log_dbg("Transmission ratio compatibility hooks installed")
+    end
+    return complete
+end
+
+-- The electronic speed limits are always derived from the saved factory values
+-- in one place: the transmission tuning may lift the forward limit and
+-- MAX_SPEED_MODIFIER (failures and the field profile) may cut both limits.
+-- getSpeedLimit() is never touched, so working-tool and AI limits keep their
+-- own authority. Cruise control exposes the full tuning lift separately.
+local function getMaxSpeedReduction(vehicle)
+    local effect = M.resolveEffect(vehicle, "MAX_SPEED_MODIFIER")
+    if effect == nil then
+        return 0.0
+    end
+    return math.clamp(tonumber(effect.value) or 0.0, 0.0, 0.99)
+end
+
+local function getTransmissionMaximumSpeedLift(factorySpeedMps, effect)
+    local factorySpeed = math.max(tonumber(factorySpeedMps) or 0.0, 0.0)
+    if factorySpeed <= 0.0 or type(effect) ~= "table" then
+        return 0.0
+    end
+    local metadata = type(effect.metadata) == "table" and effect.metadata or {}
+    local increaseRatio = math.max(tonumber(metadata.maxSpeed) or 0.0, 0.0)
+    if increaseRatio <= 0.0 then
+        return 0.0
+    end
+    local configuration = getTransmissionRatioConfiguration()
+    local increaseLimitKph = math.max(
+        tonumber(metadata.maxSpeedLimit)
+            or tonumber(configuration.TRANSMISSION_RATIO_MAX_SPEED_INCREASE_LIMIT)
+            or 5.0,
+        0.0
+    )
+    return math.min(factorySpeed * increaseRatio, increaseLimitKph / 3.6)
+end
+
+function M.estimateMaximumSpeed(factorySpeedMps, activeEffects)
+    local factorySpeed = math.max(tonumber(factorySpeedMps) or 0.0, 0.0)
+    local effects = type(activeEffects) == "table" and activeEffects or {}
+    local liftMps = getTransmissionMaximumSpeedLift(
+        factorySpeed,
+        effects[TRANSMISSION_RATIO_EFFECT_NAME]
+    )
+    local reductionEffect = effects.MAX_SPEED_MODIFIER
+    local reduction = type(reductionEffect) == "table"
+        and tonumber(reductionEffect.value) or 0.0
+    return (factorySpeed + liftMps) * (1.0 - math.clamp(reduction or 0.0, 0.0, 0.99))
+end
+
+local function getTransmissionSpeedLift(vehicle, forwardOrigin)
+    local effect = M.resolveEffect(vehicle, TRANSMISSION_RATIO_EFFECT_NAME)
+    local liftMps = getTransmissionMaximumSpeedLift(forwardOrigin, effect)
+    if liftMps <= 0.0 then
+        return 0.0, 0.0
+    end
+    return liftMps * getTransmissionRatioFade(vehicle, effect), liftMps
+end
+
+local function applyCruiseControlSpeedLift(vehicle, liftMps)
+    local drivableSpec = vehicle.spec_drivable
+    local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
+    if cruiseControl == nil then
+        return
+    end
+
+    -- Drivable swaps both ceilings when reversing the driving orientation.
+    -- Remove only our previous bonus to preserve XML/custom cruise ceilings.
+    local isReversed = (tonumber(cruiseControl.transmissionDirection) or 1) < 0
+    local maximumField = isReversed and "maxSpeedReverse" or "maxSpeed"
+    local speedField = isReversed and "speedReverse" or "speed"
+    local maximumSpeed = tonumber(cruiseControl[maximumField])
+    if maximumSpeed == nil then
+        return
+    end
+
+    local previousLift = tonumber(cruiseControl.adsMaxSpeedLiftKph) or 0
+    -- Use the full lift, not its current-speed fade: slowing down must not
+    -- erase a higher preset or prevent selecting it before accelerating.
+    -- Native cruise events use integer km/h. Round up so a fractional bonus
+    -- remains reachable; the electronic motor limit caps the actual speed.
+    local liftKph = math.ceil(liftMps * 3.6)
+    if previousLift == liftKph then
+        return
+    end
+    local maximumTarget = maximumSpeed - previousLift + liftKph
+    cruiseControl[maximumField] = maximumTarget
+    cruiseControl.adsMaxSpeedLiftKph = liftKph
+
+    -- Only the server clamps a preset after removal; the native event carries
+    -- that change. The ceiling itself is derived from synchronized effects.
+    if vehicle.isServer and (tonumber(cruiseControl[speedField]) or 0) > maximumTarget
+        and vehicle.setCruiseControlMaxSpeed ~= nil then
+        if isReversed then
+            vehicle:setCruiseControlMaxSpeed(nil, maximumTarget)
+        else
+            vehicle:setCruiseControlMaxSpeed(maximumTarget)
+        end
+        if g_server ~= nil then
+            g_server:broadcastEvent(SetCruiseControlSpeedEvent.new(
+                vehicle, cruiseControl.speed, cruiseControl.speedReverse
+            ), nil, nil, vehicle)
+            cruiseControl.speedSent = cruiseControl.speed
+            cruiseControl.speedReverseSent = cruiseControl.speedReverse
+        end
+    end
+end
+
+function M.applyElectronicMaxSpeedLimit(vehicle)
+    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if motor == nil then
+        return
+    end
+
+    local forwardOrigin = tonumber(motor.maxForwardSpeedOrigin)
+    local backwardOrigin = tonumber(motor.maxBackwardSpeedOrigin)
+    if forwardOrigin == nil or backwardOrigin == nil then
+        return
+    end
+
+    -- Reversed orientations swap the fields, so the machine-forward limit is
+    -- loaded from the factory backward value there.
+    local isReversed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+    local machineForwardOrigin = isReversed and backwardOrigin or forwardOrigin
+    local machineBackwardOrigin = isReversed and forwardOrigin or backwardOrigin
+
+    local reduction = getMaxSpeedReduction(vehicle)
+    local liftMps, maximumLiftMps = getTransmissionSpeedLift(vehicle, forwardOrigin)
+    if isReversed then
+        liftMps, maximumLiftMps = 0.0, 0.0
+    end
+
+    -- Everything derives from the factory values, so repeated updates cannot
+    -- accumulate and removing one source restores the remaining profile.
+    local forwardTarget = (machineForwardOrigin + liftMps) * (1.0 - reduction)
+    local backwardTarget = machineBackwardOrigin * (1.0 - reduction)
+    if tonumber(motor.maxForwardSpeed) ~= forwardTarget then
+        motor.maxForwardSpeed = forwardTarget
+    end
+    if tonumber(motor.maxBackwardSpeed) ~= backwardTarget then
+        motor.maxBackwardSpeed = backwardTarget
+    end
+    applyCruiseControlSpeedLift(vehicle, maximumLiftMps)
+end
+
+-- The main chunk is at Lua's local-variable limit; keep these helpers scoped.
+do
+    -- Native Drivable applies saved and streamed presets before ADS effects exist,
+    -- so a tuned preset is clamped to the factory ceiling. Re-apply the original
+    -- preset once the effects have extended the ceiling.
+    local function getLiftedCruiseControl(vehicle)
+        local drivableSpec = vehicle ~= nil and vehicle.spec_drivable or nil
+        local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
+        if cruiseControl == nil or vehicle.setCruiseControlMaxSpeed == nil
+            or (tonumber(cruiseControl.adsMaxSpeedLiftKph) or 0) <= 0 then
+            return nil
+        end
+        return cruiseControl
+    end
+
+    local function reapplyCruiseControlPresets(vehicle, cruiseControl, speed, speedReverse)
+        -- The native setter still validates the range against the lifted ceiling.
+        vehicle:setCruiseControlMaxSpeed(speed, speedReverse)
+        cruiseControl.speedSent = cruiseControl.speed
+        cruiseControl.speedReverseSent = cruiseControl.speedReverse
+    end
+
+    function M.restoreSavedCruiseControlSpeed(vehicle, savegame)
+        if vehicle == nil or not vehicle.isServer or savegame == nil then
+            return
+        end
+        local cruiseControl = getLiftedCruiseControl(vehicle)
+        if cruiseControl == nil then
+            return
+        end
+
+        local key = savegame.key .. ".drivable"
+        reapplyCruiseControlPresets(vehicle, cruiseControl,
+            savegame.xmlFile:getValue(key .. "#cruiseControl"),
+            savegame.xmlFile:getValue(key .. "#cruiseControlReverse"))
+    end
+
+    -- Joining clients receive the presets in Drivable's stream, which is read
+    -- before ADS rebuilds the effects. ADS sends its own copy after its state so
+    -- the client can restore a tuned preset instead of keeping the factory clamp.
+    function M.writeCruiseControlStream(vehicle, streamId)
+        local drivableSpec = vehicle ~= nil and vehicle.spec_drivable or nil
+        local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
+        local hasPresets = cruiseControl ~= nil
+            and tonumber(cruiseControl.speed) ~= nil and tonumber(cruiseControl.speedReverse) ~= nil
+        streamWriteBool(streamId, hasPresets)
+        if hasPresets then
+            streamWriteUInt8(streamId, math.clamp(math.floor(cruiseControl.speed + 0.5), 0, 255))
+            streamWriteUInt8(streamId, math.clamp(math.floor(cruiseControl.speedReverse + 0.5), 0, 255))
+        end
+    end
+
+    function M.readCruiseControlStream(vehicle, streamId)
+        if not streamReadBool(streamId) then
+            return nil, nil
+        end
+        return streamReadUInt8(streamId), streamReadUInt8(streamId)
+    end
+
+    function M.restoreStreamedCruiseControlSpeed(vehicle, speed, speedReverse)
+        if vehicle == nil or vehicle.isServer or speed == nil then
+            return
+        end
+        local cruiseControl = getLiftedCruiseControl(vehicle)
+        if cruiseControl == nil then
+            return
+        end
+        reapplyCruiseControlPresets(vehicle, cruiseControl, speed, speedReverse)
+    end
+end
+
+M.EffectRegistry.TRANSMISSION_RATIO_MODIFIER.handler = {
+    getEffectName = function()
+        return TRANSMISSION_RATIO_EFFECT_NAME
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying TRANSMISSION_RATIO_MODIFIER:", effectData.value)
+        M.applyElectronicMaxSpeedLimit(vehicle)
+        addFuncToActive(vehicle, handler.getEffectName(), function(v)
+            M.applyElectronicMaxSpeedLimit(v)
+        end)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing TRANSMISSION_RATIO_MODIFIER effect.")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+        -- The lifecycle recomputes the combined limit once the removal has
+        -- settled, so the remaining sources are preserved.
+        M.applyElectronicMaxSpeedLimit(vehicle)
+    end
+}
+
+if VehicleMotor ~= nil and VehicleMotor.setTransmissionDirection ~= nil then
+    VehicleMotor.setTransmissionDirection = Utils.overwrittenFunction(
+        VehicleMotor.setTransmissionDirection,
+        function(self, superFunc, direction)
+            superFunc(self, direction)
+            local vehicle = self.vehicle
+            -- Only re-apply while one of the limit sources is active, so other
+            -- scripts keep whatever limits they configured themselves.
+            if vehicle ~= nil
+                and (M.getEffectRuntime(vehicle, TRANSMISSION_RATIO_EFFECT_NAME) ~= nil
+                    or M.getEffectRuntime(vehicle, "MAX_SPEED_MODIFIER") ~= nil) then
+                M.applyElectronicMaxSpeedLimit(vehicle)
+            end
+        end
+    )
+end
+
+-- ----------------------------------------------------------
+--       TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT
+-- ----------------------------------------------------------
+
+-- value: chance per shift (>= 1 refuses the shift), duration: delay in ms.
+M.ENGAGEMENT_LAG_DEFAULT_DELAY_MS = 800
+
+function M.getEngagementLagDelayMs(effect)
+    local duration = effect ~= nil and effect.extraData ~= nil and tonumber(effect.extraData.duration) or nil
+    if duration == nil or duration <= 0 then
+        return M.ENGAGEMENT_LAG_DEFAULT_DELAY_MS
+    end
+    return duration
+end
+
+M.EffectRegistry.TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
+    getEffectName = function()
+        return "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT:", effectData.value)
+
+        local effectName = handler.getEffectName()
+
+        if vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] == nil then
+            vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] = function(v, dt)
+
+                if v:getIsMotorStarted() then
+                    local effect = getEffectState(v, "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
+                    if effect and effect.value > 0 and effect.extraData.status ~= "IDLE" then
+                        local motor = v:getMotor()
+                        effect.extraData.timer = effect.extraData.timer + dt
+
+                        if effect.extraData.timer > M.getEngagementLagDelayMs(effect) and effect.extraData.status == "DELAYED" then
+                            effect.extraData.timer = 0
+                            -- PASSED lets our own applyTargetGear through the hook.
+                            effect.extraData.status = "PASSED"
+                            -- The delayed gear bites at once: a harsh driveline clunk.
+                            if v.isServer and M.getEngagementLagDelayMs(effect) >= M.DRIVELINE_CLUNK_MIN_ENGAGEMENT_LAG * 1000 then
+                                playBreakdownSound(v, "vehicle.drivelineClunk" .. math.random(1, M.DRIVELINE_CLUNK_VARIANTS))
+                            end
+                            motor:applyTargetGear()
+                            -- MR eases every engagement in (20 % of the ratio
+                            -- step per frame from mrLastMinGearRatioSet, which
+                            -- starts at the engine-matched ratio). Moving that
+                            -- start towards the target by the severity skips
+                            -- part of the smoothing: the gear bites harder.
+                            local motorized = v.spec_motorized
+                            local target = motor.minGearRatio
+                            if motorized ~= nil and motorized.mrLastMinGearRatioSet ~= nil
+                                and target ~= nil and target ~= 0 then
+                                local harshness = math.clamp(tonumber(effect.value) or 0, 0, 1)
+                                local diffRot = tonumber(motor.differentialRotSpeed) or 0
+                                local engineRot = tonumber(motor.mrLastMotorObjectRotSpeed) or 0
+                                local matched = math.abs(diffRot) > 0.5 and engineRot / diffRot or 0
+                                if matched ~= 0 and (matched > 0) == (target > 0) then
+                                    motorized.mrLastMinGearRatioSet = matched + (target - matched) * harshness
+                                else
+                                    motorized.mrLastMinGearRatioSet = target
+                                end
+                            end
+                            -- Every following shift is delayed again. A window
+                            -- without delay (old "duration") swallowed most
+                            -- shifts, because MR shifts every ~0.7 s.
+                            effect.extraData.status = "IDLE"
+                        end
+                    end
+                end
+            end
+        end
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT effect.")
+
+        local effectName = handler.getEffectName()
+        if vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] ~= nil then
+            vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] = nil
+        end
+
+        -- A pending engagement holds the driveline open; finish it so the
+        -- vehicle is not left in neutral when the effect goes away.
+        local runtime = M.getEffectRuntime(vehicle, effectName)
+        local wasDelayed = runtime ~= nil and runtime.status == "DELAYED"
+        if runtime ~= nil then
+            runtime.status = "IDLE"
+            runtime.timer = 0
+        end
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        if wasDelayed and motor ~= nil and motor.gear == 0
+            and motor.targetGear ~= nil and motor.targetGear ~= 0 then
+            motor:applyTargetGear()
+        end
+    end
+}
+
+applyAdsDelayedTargetGear = function(self, superFunc)
+    local vehicle = self.vehicle
+    if vehicle ~= nil then
+        local spec_ads = vehicle.spec_AdvancedDamageSystem
+        if spec_ads ~= nil then
+            local effect = getEffectState(vehicle, "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
+            if effect ~= nil and effect.value ~= nil and effect.extraData.status == "IDLE" then
+                if effect.value >= 1.0 then
+                    -- Refuse the shift. A powershift group change keeps the
+                    -- current gear engaged (previousGear is stale then).
+                    self.targetGear = (self.gear ~= nil and self.gear ~= 0) and self.gear or self.previousGear
+                    return superFunc(self)
+                end
+                -- value is the chance that this shift is delayed.
+                if math.random() >= effect.value then
+                    return superFunc(self)
+                end
+                -- Hold the driveline open until the delayed engagement.
+                -- Powershift steps and group changes keep the old ratio
+                -- while waiting, so without this the lag was not felt.
+                self.gear = 0
+                self.minGearRatio = 0
+                self.maxGearRatio = 0
+                effect.extraData.status = "DELAYED"
+                effect.extraData.timer = 0
+                return
+            end
+        end
+    end
+    return superFunc(self)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.applyTargetGear ~= nil then
+    VehicleMotor.applyTargetGear = Utils.overwrittenFunction(VehicleMotor.applyTargetGear, applyAdsDelayedTargetGear)
+end
+
+
+-- ==========================================================
+--                  HYDRAULIC PERFORMANCE
+-- ==========================================================
+
+local function isHydraulicHoldDriftBlockedByFold(implement)
+    if implement == nil then
+        return false
+    end
+
+    if implement.getIsUnfolded ~= nil then
+        local isUnfolded = implement:getIsUnfolded()
+        if isUnfolded ~= nil then
+            return not isUnfolded
+        end
+    end
+
+    if implement.getFoldAnimTime ~= nil then
+        local foldAnimTime = implement:getFoldAnimTime()
+        if foldAnimTime ~= nil then
+            return foldAnimTime < 0.99
+        end
+    end
+
+    return false
+end
+
+local function setHydraulicHoldDriftSpeedLimitBypass(implement, enabled)
+    if implement == nil or implement.doCheckSpeedLimit == nil then
+        return
+    end
+
+    if implement.ads_holdDriftOrigDoCheckSpeedLimit == nil then
+        implement.ads_holdDriftOrigDoCheckSpeedLimit = implement.doCheckSpeedLimit
+        implement.doCheckSpeedLimit = function(obj, ...)
+            if obj.ads_holdDriftBypassSpeedLimit == true then
+                local attacherVehicle = obj.getAttacherVehicle ~= nil and obj:getAttacherVehicle() or nil
+                if attacherVehicle ~= nil then
+                    return false
+                end
+                obj.ads_holdDriftBypassSpeedLimit = false
+            end
+
+            local origFunc = obj.ads_holdDriftOrigDoCheckSpeedLimit
+            if origFunc ~= nil then
+                return origFunc(obj, ...)
+            end
+
+            return false
+        end
+    end
+
+    implement.ads_holdDriftBypassSpeedLimit = enabled == true
+end
+
+local function restoreHydraulicHoldDriftSpeedLimitBypass(implement)
+    if implement == nil then
+        return
+    end
+
+    if implement.ads_holdDriftOrigDoCheckSpeedLimit ~= nil then
+        implement.doCheckSpeedLimit = implement.ads_holdDriftOrigDoCheckSpeedLimit
+        implement.ads_holdDriftOrigDoCheckSpeedLimit = nil
+    end
+
+    implement.ads_holdDriftBypassSpeedLimit = nil
+end
+
+-- flowRatio is the pump-flow speed ratio of the function (ADS_Hydraulic.getFlowRatio).
+local function getHydraulicPerformance(hydraulicModifier, flowRatio)
+    -- A load above the relief pressure does not move at all.
+    if (tonumber(flowRatio) or 1) <= 0 then return 0 end
+    local minimumPerformance = math.clamp(
+        tonumber(ADS_Config.HYDRAULICS.MIN_SPEED_PERFORMANCE) or 0.01,
+        0.0001,
+        1.0
+    )
+    return math.max(minimumPerformance, (1.0 + (tonumber(hydraulicModifier) or 0)) * (tonumber(flowRatio) or 1))
+end
+
+local function getFlowRatio(vehicle, functionId)
+    return ADS_Hydraulic ~= nil and ADS_Hydraulic.getFlowRatio(vehicle, functionId) or 1
+end
+
+-- Speed modifier of the hydraulics from wear and failures. The pump and the
+-- valve block act through the simulation (lost delivery, spool leakage, relief
+-- pressure); without the simulation their effects slow the hydraulics here.
+function M.getHydraulicSpeedModifier(rootVehicle)
+    local effect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
+    local modifier = effect ~= nil and tonumber(effect.value) or 0
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    if simulation == nil or simulation.ENABLED ~= true then
+        local leakage = M.resolveEffect(rootVehicle, "HYDRAULIC_PUMP_LEAKAGE_EFFECT")
+        local loss = M.resolveEffect(rootVehicle, "HYDRAULIC_PUMP_DELIVERY_LOSS")
+        local opening = M.resolveEffect(rootVehicle, "HYDRAULIC_VALVE_OPENING_LOSS")
+        modifier = modifier - (opening ~= nil and tonumber(opening.value) or 0)
+        local hoseLeakage = M.resolveEffect(rootVehicle, "HYDRAULIC_HOSE_LEAKAGE_EFFECT")
+        local hoseLoss = hoseLeakage ~= nil and tonumber(hoseLeakage.value) or 0
+        local valveLeakage = M.resolveEffect(rootVehicle, "HYDRAULIC_VALVE_LEAKAGE_EFFECT")
+        local reliefLoss = M.resolveEffect(rootVehicle, "HYDRAULIC_RELIEF_PRESSURE_LOSS")
+        local failed = M.resolveEffect(rootVehicle, "HYDRAULIC_VALVE_BLOCK_FAILED")
+        local scale = ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
+        local pumpLoss = ((leakage ~= nil and tonumber(leakage.value) or 0)
+            + (valveLeakage ~= nil and tonumber(valveLeakage.value) or 0)
+            + (reliefLoss ~= nil and tonumber(reliefLoss.value) or 0)) * scale
+            + (loss ~= nil and tonumber(loss.value) or 0)
+            + (failed ~= nil and tonumber(failed.value) or 0)
+            + (hoseLoss >= 1 and 1 or hoseLoss * scale)
+        modifier = math.max(modifier - pumpLoss, -1)
+    end
+    return modifier
+end
+
+-- Speed factor of an implement animation driven by the machine's hydraulics:
+-- 1 for animations that are not hydraulic, 0 for a stalled function.
+function M.getHydraulicAnimationSpeed(vehicle, animationName)
+    local functionId = ADS_Hydraulic.getAnimationFunction(vehicle, animationName)
+    if functionId == nil then return 1 end
+    local rootVehicle = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle
+    local modifier = M.getHydraulicSpeedModifier(rootVehicle)
+    local flowRatio = getFlowRatio(rootVehicle, functionId)
+    if modifier == 0 and flowRatio >= 1 then return 1 end
+    return getHydraulicPerformance(modifier, flowRatio)
+end
+
+-- ----------------------------------------------------------
+--                HYDRAULIC_SPEED_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.HYDRAULIC_SPEED_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying HYDRAULIC_SPEED_MODIFIER effect")
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing HYDRAULIC_SPEED_MODIFIER effect.")
+    end
+}
+
+-- ----------------------------------------------------------
+--              HYDRAULIC_HOLD_DRIFT_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.HYDRAULIC_HOLD_DRIFT_EFFECT.handler = {
+    getEffectName = function()
+        return "HYDRAULIC_HOLD_DRIFT_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying HYDRAULIC_HOLD_DRIFT_EFFECT:", effectData.value)
+        local activeFunc = function(v, dt)
+            if v.isServer == false then return end
+            local joints = v.spec_attacherJoints
+            if joints == nil then return end
+            for _, entry in pairs(joints.attachedImplements or {}) do
+                local joint = joints.attacherJoints[entry.jointDescIndex]
+                if entry.object ~= nil and M.isRearThreePointHitchJoint(joint) and joint.allowsLowering
+                    and joint.moveDown == false and not joint.isMoving
+                    and (joint.moveAlpha or 0) <= (joint.upperAlpha or 0) + 0.0001 then
+                    local samples = v.spec_AdvancedDamageSystem.hydraulicHoldDriftCache
+                    local state = samples ~= nil and samples.hitches[entry.jointDescIndex] or nil
+                    if state ~= nil and state.speedRatio > 0 then
+                        joint.ads_holdDriftForced = true
+                        -- Leakage changes pose, not the player's lower command.
+                    end
+                end
+            end
+        end
+        addFuncToActive(vehicle, handler.getEffectName(), activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing HYDRAULIC_HOLD_DRIFT_EFFECT effect.")
+        if vehicle.spec_attacherJoints ~= nil and vehicle.spec_attacherJoints.attachedImplements ~= nil then
+            for _, implementData in pairs(vehicle.spec_attacherJoints.attachedImplements) do
+                if implementData.object ~= nil then
+                    restoreHydraulicHoldDriftSpeedLimitBypass(implementData.object)
+                end
+
+                -- Severity changes also invoke remove/apply. Preserve the pose
+                -- until the authoritative tick sees whether the effect still exists.
+            end
+        end
+
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ==========================================================
+--                 SCOPED HYDRAULIC SPEED
+-- ==========================================================
+
+local function getHydraulicEffectValue(vehicle, effectName)
+    local effect = M.resolveEffect(vehicle, effectName)
+    return effect ~= nil and (tonumber(effect.value) or 0) or 0
+end
+
+local function packHydraulicResults(...)
+    return { n = select("#", ...), ... }
+end
+
+local function getWorkEquipmentWheelSupport(vehicle)
+    local known, missing = 0, 0
+    for _, wheel in ipairs((vehicle.spec_wheels or {}).wheels or {}) do
+        local physics = wheel.physics
+        local contact = nil
+        if physics ~= nil then
+            if physics.wheelShapeCreated ~= false then contact = physics.hasGroundContact end
+        else
+            contact = wheel.hasGroundContact
+        end
+        if contact ~= nil then
+            known = known + 1
+            if contact == false then missing = missing + 1 end
+        end
+    end
+    return missing, known
+end
+
+local function hasHydraulicWheelSupportLost(vehicle, state)
+    if state == nil then return false end
+    local missing = getWorkEquipmentWheelSupport(vehicle)
+    local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+    return missing > 0 and ((state.supportWheelCount or 0) > 0
+        or (state.groundClearance ~= nil and state.groundClearance <= groundConfig.GROUND_RAYCAST_OFFSET))
+end
+
+local function hitchHoldStateMatches(state, object, isServer)
+    if state == nil then return false end
+    if state.implement ~= nil then return state.implement == object end
+    if not isServer and state.networkId > 0 then return state.networkId == getHitchNetworkId(object) end
+    return state.implementId == getHitchImplementIdentity(object)
+end
+
+local function restoreHitchHoldPose(vehicle, joint, alpha, implement)
+    joint.moveAlpha = math.clamp(alpha, 0, 1)
+    local upper, lower = joint.upperAlpha or 0, joint.lowerAlpha or 1
+    joint.moveLimitAlpha = lower ~= upper and math.clamp((joint.moveAlpha - upper) / (lower - upper), 0, 1) or 1
+    vehicle:updateAttacherJointRotationNodes(joint, joint.moveAlpha)
+    vehicle:updateAttacherJointRotation(joint, implement)
+    joint.jointFrameInvalid = true
+end
+
+function M.setHydraulicHitchMoveDown(self, superFunc, index, moveDown, noEventSend)
+    local joint = (self.spec_attacherJoints.attacherJoints or {})[index]
+    if joint ~= nil and joint.ads_holdDriftLogicalMoveDown ~= nil then
+        joint.moveDown = joint.ads_holdDriftLogicalMoveDown
+        joint.ads_holdDriftLogicalMoveDown = nil
+    end
+    local wasDrifting = joint ~= nil and joint.ads_holdDriftForced == true
+    if wasDrifting then
+        joint.ads_holdDriftForced, joint.ads_holdDriftPreviousAlpha = false, nil
+        local ads = self.spec_AdvancedDamageSystem
+        if ads ~= nil then
+            if ads.hydraulicHoldDriftCache ~= nil then ads.hydraulicHoldDriftCache.hitches[index] = nil end
+            local state = ads.hitchHoldDriftStates[index]
+            if state ~= nil then state.forced, state.moveDown = false, moveDown == true end
+            ads.hitchHoldRestorePending[index] = nil
+        end
+        if self.isServer == false then joint.ads_holdDriftCommandPending = moveDown == true end
+    end
+    local unchangedRaise = wasDrifting and moveDown == false and joint.moveDown == false
+    local result = superFunc(self, index, moveDown, noEventSend)
+    if unchangedRaise then
+        -- Explicit controller/AI raise commands can arrive while leakage still
+        -- has the raised status. Restart lifting and replicate their cancellation.
+        joint.isMoving = true
+        VehicleLowerImplementEvent.sendEvent(self, index, false, noEventSend)
+    end
+    if wasDrifting and self.isServer ~= false then M.markDirty(self) end
+    return result
+end
+
+function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, dt, ...)
+    local spec = self.spec_attacherJoints
+    if spec == nil then
+        return superFunc(self, dt, ...)
+    end
+    local rootVehicle = self:getRootVehicle()
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+    local holdModifier = self == rootVehicle and getHydraulicEffectValue(rootVehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT") or 0
+    local hitchModifier = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "HITCH_SPEED_MODIFIER") or 0
+    -- Leaking hitch cylinders act through the simulation; without it they
+    -- slow the hitch here (a failed cylinder stops it).
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    if self == rootVehicle and (simulation == nil or simulation.ENABLED ~= true) then
+        local leakage = getHydraulicEffectValue(rootVehicle, "HITCH_CYLINDER_LEAKAGE_EFFECT")
+        local loss = leakage >= 1 and 1 or leakage * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
+        hitchModifier = math.max(hitchModifier - loss, -1)
+    end
+    local ads = self.spec_AdvancedDamageSystem
+    if holdModifier <= 0 then
+        for _, joint in pairs(spec.attacherJoints or {}) do
+            joint.ads_holdDriftForced, joint.ads_holdDriftPreviousAlpha, joint.ads_holdDriftCommandPending = nil, nil, nil
+        end
+        for _, entry in pairs(spec.attachedImplements or {}) do
+            if entry.object ~= nil then restoreHydraulicHoldDriftSpeedLimitBypass(entry.object) end
+        end
+        if ads ~= nil then
+            if next(ads.hitchHoldDriftStates) ~= nil then
+                ads.hitchHoldDriftStates, ads.hitchHoldRestorePending = {}, {}
+                M.markDirty(self)
+            end
+            if ads.hydraulicHoldDriftCache ~= nil then ads.hydraulicHoldDriftCache.hitches = {} end
+        end
+    end
+    local flowRatio = getFlowRatio(rootVehicle, "lift")
+    if hydraulicModifier == 0 and holdModifier == 0 and hitchModifier == 0 and flowRatio >= 1 then
+        return superFunc(self, dt, ...)
+    end
+
+    local globalPerformance = getHydraulicPerformance(hydraulicModifier, flowRatio)
+    local hitchPerformance = math.clamp(1 + hitchModifier, 0, 1)
+    local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
+    local originals, drifts, seen = {}, {}, {}
+    local paused = false
+    for _, implement in ipairs(spec.attachedImplements or {}) do
+        local joint = spec.attacherJoints[implement.jointDescIndex]
+        if implement.object ~= nil and joint ~= nil and originals[joint] == nil then
+            local index = implement.jointDescIndex
+            local rear = M.isRearThreePointHitchJoint(joint)
+            local cached = ads ~= nil and ads.hitchHoldDriftStates[index] or nil
+            if not hitchHoldStateMatches(cached, implement.object, self.isServer ~= false) then
+                if cached ~= nil then
+                    joint.ads_holdDriftForced, joint.ads_holdDriftPreviousAlpha, joint.ads_holdDriftCommandPending = nil, nil, nil
+                end
+                cached = nil
+                if ads ~= nil then ads.hitchHoldDriftStates[index], ads.hitchHoldRestorePending[index] = nil, nil end
+            elseif rear and holdModifier > 0 and ads.hitchHoldRestorePending[index] then
+                if joint.ads_holdDriftCommandPending ~= nil and not cached.forced
+                    and cached.moveDown == joint.ads_holdDriftCommandPending then
+                    joint.ads_holdDriftCommandPending = nil
+                end
+                if cached.legacyMoveDown and self.isServer ~= false and joint.moveDown then
+                    self:setJointMoveDown(index, false, false)
+                    cached.legacyMoveDown = nil
+                end
+                if cached.moveDown == joint.moveDown and joint.ads_holdDriftCommandPending == nil then
+                    restoreHitchHoldPose(self, joint, cached.alpha, implement.object)
+                    joint.ads_holdDriftForced = cached.forced
+                end
+                ads.hitchHoldRestorePending[index] = nil
+            end
+            local samples = ads ~= nil and ads.hydraulicHoldDriftCache or nil
+            local sample = samples ~= nil and samples.hitches[index] or nil
+            if sample ~= nil and (sample.implement ~= implement.object or sample.strength ~= holdModifier
+                or math.abs((joint.moveAlpha or 0) - sample.sampleAlpha) > 0.000001) then
+                samples.hitches[index], sample = nil, nil
+            end
+            local forcedDrift = rear and holdModifier > 0
+                and joint.ads_holdDriftCommandPending == nil
+                and (self.isServer ~= false and joint.ads_holdDriftForced == true
+                    or self.isServer == false and cached ~= nil and cached.moveDown == joint.moveDown and cached.forced)
+            local performance = 1
+            if forcedDrift then
+                if self.isServer == false then
+                    performance = cached.speedRatio
+                else
+                    local state = sample
+                    performance = not joint.moveDown and state ~= nil and state.speedRatio or 0
+                    local wheelSupportLost = hasHydraulicWheelSupportLost(self, state)
+                    if wheelSupportLost then performance = 0 end
+                    if state ~= nil and wheelSupportLost
+                        and joint.ads_holdDriftPreviousAlpha ~= nil then
+                        restoreHitchHoldPose(self, joint, joint.ads_holdDriftPreviousAlpha, implement.object)
+                        joint.ads_holdDriftPreviousAlpha = nil
+                        state.sampleAlpha = joint.moveAlpha
+                        state.speedRatio = 0
+                    end
+                    if state ~= nil and state.groundClearance ~= nil and dt > 0 then
+                        local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+                        local allowed = math.max(state.groundClearance - groundConfig.GROUND_STOP_CLEARANCE, 0)
+                            / state.heightPerAlpha
+                        performance = math.min(performance, allowed * math.max(joint.moveDefaultTime or 0, 0) / dt)
+                    end
+                end
+                if performance <= 0 then joint.ads_holdDriftPreviousAlpha = nil end
+                drifts[joint] = {alpha = joint.moveAlpha, performance = performance}
+                joint.isMoving = performance > 0
+            elseif joint.moveDown == false then
+                performance = globalPerformance
+            elseif self.isServer == false and rear and holdModifier > 0 and joint.moveDown == true
+                and joint.ads_holdDriftCommandPending == nil
+                and (cached == nil or not cached.moveDown) then
+                -- A native lower event can arrive before its ADS pose packet.
+                -- Wait for server authority rather than dropping at full speed.
+                performance = 0
+            end
+            -- A local lift-speed fault restricts commanded movement, not gravity
+            -- drift. Trailer and loader coupling joints are not three-point hitches.
+            if not forcedDrift and implementType ~= nil and joint.jointType == implementType then
+                performance = performance * hitchPerformance
+            end
+            if self.isServer ~= false and rear and holdModifier > 0 then seen[index] = implement end
+            if forcedDrift and performance > 0 then setHydraulicHoldDriftSpeedLimitBypass(implement.object, true)
+            else restoreHydraulicHoldDriftSpeedLimitBypass(implement.object) end
+            if not forcedDrift then joint.ads_holdDriftPreviousAlpha = nil end
+            if not forcedDrift and samples ~= nil then samples.hitches[index] = nil end
+            if performance ~= 1 and joint.allowsLowering == true then
+                originals[joint] = {
+                    moveDefaultTime = joint.moveDefaultTime, moveTime = joint.moveTime,
+                    allowsLowering = joint.allowsLowering, performance = performance
+                }
+                if forcedDrift then
+                    -- Native physics needs a downward direction for this step.
+                    -- Keep it transient so input, saves and work state stay raised.
+                    joint.ads_holdDriftLogicalMoveDown = joint.moveDown
+                    joint.moveDown = true
+                    paused = true
+                end
+                if performance == 0 then
+                    paused = true
+                    -- Skip only this joint's motion, avoiding infinite times and
+                    -- 0 * infinity when the ground-dependent travel range is zero.
+                    joint.allowsLowering = false
+                else
+                    joint.moveDefaultTime = joint.moveDefaultTime / performance
+                    if joint.moveTime ~= nil then
+                        joint.moveTime = joint.moveTime / performance
+                    end
+                end
+            end
+        end
+    end
+
+    local results = packHydraulicResults(pcall(superFunc, self, dt, ...))
+    for joint, original in pairs(originals) do
+        joint.moveDefaultTime = original.moveDefaultTime
+        joint.allowsLowering = original.allowsLowering
+        if joint.ads_holdDriftLogicalMoveDown ~= nil then
+            joint.moveDown = joint.ads_holdDriftLogicalMoveDown
+            joint.ads_holdDriftLogicalMoveDown = nil
+        end
+        -- Vanilla recomputes moveTime while lowering as ground clearance changes.
+        -- Keep that updated range, but remove our temporary speed multiplier.
+        if original.performance > 0 and joint.moveTime ~= nil then
+            joint.moveTime = joint.moveTime * original.performance
+        else
+            joint.moveTime = original.moveTime
+        end
+    end
+    if not results[1] then
+        if paused then AttacherJoints.updateActionEvents(self) end
+        print("ERROR in original AttacherJoints.onUpdateTick: " .. tostring(results[2]))
+        return nil
+    end
+    if self.isServer ~= false and ads ~= nil then
+        local completed = false
+        for index in pairs(ads.hitchHoldDriftStates) do
+            if seen[index] == nil and not ads.hitchHoldRestorePending[index] then ads.hitchHoldDriftStates[index] = nil end
+        end
+        for index, entry in pairs(seen) do
+            local joint = spec.attacherJoints[index]
+            local drift = joint.ads_holdDriftForced == true and drifts[joint] or nil
+            if drift == nil and not joint.moveDown and math.abs(joint.moveAlpha - (joint.upperAlpha or 0)) <= 0.0001 then
+                -- Vanilla tests its previous alpha before assigning the final
+                -- pose. A large tick can otherwise leave a completed raise moving.
+                joint.isMoving = false
+            end
+            if drift ~= nil and joint.moveAlpha ~= drift.alpha then joint.ads_holdDriftPreviousAlpha = drift.alpha end
+            local samples = ads.hydraulicHoldDriftCache
+            local sample = samples ~= nil and samples.hitches[index] or nil
+            if sample ~= nil then
+                if drift ~= nil and sample.groundClearance ~= nil then
+                    sample.groundClearance = sample.groundClearance
+                        - math.abs(joint.moveAlpha - drift.alpha) * sample.heightPerAlpha
+                end
+                sample.sampleAlpha = joint.moveAlpha
+            end
+            local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+            -- A spent clearance budget predicts contact. Commit only after a
+            -- periodic sample confirms it, allowing next-frame wheel rollback.
+            local reachedGround = sample ~= nil and sample.isGroundSupported and sample.groundClearance ~= nil
+                and sample.groundClearance <= groundConfig.GROUND_STOP_CLEARANCE + 0.000001
+                and not hasHydraulicWheelSupportLost(self, sample)
+            if drift ~= nil and not joint.moveDown
+                and ((joint.moveAlpha or 0) >= (joint.lowerAlpha or 1) - 0.000001 or reachedGround) then
+                -- Commit the lowered work state once the passive stroke actually
+                -- finishes. Pin it there until a real raise/lower command arrives.
+                self:setJointMoveDown(index, true, false)
+                restoreHitchHoldPose(self, joint, joint.moveAlpha, entry.object)
+                joint.ads_holdDriftForced = true
+                joint.isMoving = false
+                drift.performance = 0
+                completed = true
+            end
+            ads.hitchHoldDriftStates[index] = {implement = entry.object,
+                implementId = getHitchImplementIdentity(entry.object), networkId = getHitchNetworkId(entry.object),
+                alpha = joint.moveAlpha, speedRatio = drift ~= nil and drift.performance or 1,
+                forced = drift ~= nil, moveDown = joint.moveDown == true}
+        end
+        -- Continuous poses use the regular ADS cadence. Completion is a
+        -- command-state change, so publish its final pose without waiting.
+        if completed then M.markDirty(self) end
+    end
+    if paused then
+        -- Refresh input with the real command and capabilities after the native
+        -- physics step, keeping the lower button available during passive drift.
+        AttacherJoints.updateActionEvents(self)
+    end
+    return unpack(results, 2, results.n)
+end
+
+local HYDRAULIC_SPEED_CHANNELS = { "rot", "trans", "anim" }
+
+-- ----------------------------------------------------------
+--              WORK_EQUIPMENT_HOLD_DRIFT_EFFECT
+-- ----------------------------------------------------------
+
+-- Keep physical underside queries separate from static-world support queries.
+local function isWorkEquipmentNodeUnder(node, roots)
+    while node ~= nil and node ~= 0 do
+        if roots[node] then return true end
+        if getParent == nil then break end
+        node = getParent(node)
+    end
+    return false
+end
+
+function M.workEquipmentGroundRaycastCallback(context, node, x, y, z, distance, nx, ny, nz, subShapeIndex, shapeId)
+    if node == nil or node == 0 or (getHasTrigger ~= nil and getHasTrigger(node)) then return true end
+    if shapeId ~= nil and shapeId ~= 0 and getHasTrigger ~= nil and getHasTrigger(shapeId) then return true end
+    if isWorkEquipmentNodeUnder(node, context.ignoredNodes)
+        or isWorkEquipmentNodeUnder(shapeId, context.ignoredNodes) then return true end
+    if ny == nil or ny > 0 then context.height = math.max(context.height or -math.huge, y) end
+    return true
+end
+
+-- The AABB is a broad-phase envelope, not a contact surface. Near the ground,
+-- upward rays locate the actual underside of this body, excluding triggers,
+-- other bodies and empty space at the corners of a rotated envelope.
+function M.workEquipmentBodyRaycastCallback(context, node, x, y, z, distance, nx, ny, nz, subShapeIndex, shapeId)
+    if (getHasTrigger ~= nil and node ~= nil and node ~= 0 and getHasTrigger(node))
+        or (getHasTrigger ~= nil and shapeId ~= nil and shapeId ~= 0 and getHasTrigger(shapeId)) then return true end
+    if not isWorkEquipmentNodeUnder(shapeId, context.bodyNodes)
+        and not isWorkEquipmentNodeUnder(node, context.bodyNodes) then return true end
+    if context.height == nil or y < context.height then context.height = y end
+    -- Native raycastAll uses true to keep reporting, including after rejected
+    -- hits. Keep the lowest body hit regardless of callback order.
+    return true
+end
+
+function M.workEquipmentBodyOverlapCallback(context, node)
+    if node ~= nil and node ~= 0 and not (getHasTrigger ~= nil and getHasTrigger(node))
+        and isWorkEquipmentNodeUnder(node, context.bodyNodes) then context.hasBody = true end
+    return true
+end
+
+-- Find the bottom of the actual body, including narrow tines and tilted pallet
+-- feet between ray samples. Queries are read-only and limited to nearby bodies.
+local function getWorkEquipmentBodyBottom(target, bounds, upperHeight, offset, config)
+    if overlapBox == nil then return nil end
+    local minX, maxX, minY, maxY, minZ, maxZ = unpack(bounds)
+    local baseY = minY - offset
+    local tolerance = math.max(tonumber(config.GROUND_QUERY_TOLERANCE) or 0.002, 0.0001)
+    local iterations = math.clamp(tonumber(config.GROUND_QUERY_MAX_ITERATIONS) or 12, 1, 20)
+    local context = {bodyNodes = {[target.node] = true},
+        workEquipmentBodyOverlapCallback = M.workEquipmentBodyOverlapCallback}
+    local function containsBody(x1, x2, y2, z1, z2)
+        context.hasBody = false
+        overlapBox((x1 + x2) * 0.5, (baseY + y2) * 0.5, (z1 + z2) * 0.5, 0, 0, 0,
+            math.max((x2 - x1) * 0.5, 0.0001), math.max((y2 - baseY) * 0.5, 0.0001),
+            math.max((z2 - z1) * 0.5, 0.0001), "workEquipmentBodyOverlapCallback", context,
+            nil, true, true, false, true)
+        return context.hasBody
+    end
+    local low, high = baseY, math.min(upperHeight or maxY, maxY) + tolerance
+    if not containsBody(minX, maxX, high, minZ, maxZ) then return nil end
+    for _ = 1, iterations do
+        if high - low <= tolerance then break end
+        local middle = (low + high) * 0.5
+        if containsBody(minX, maxX, middle, minZ, maxZ) then high = middle else low = middle end
+    end
+    -- Localize the supporting corner too: terrain/platform height must be
+    -- checked beneath this point, rather than beneath the envelope's center.
+    for _ = 1, iterations do
+        if maxX - minX <= tolerance then break end
+        local middle = (minX + maxX) * 0.5
+        if containsBody(minX, middle, high, minZ, maxZ) then maxX = middle else minX = middle end
+    end
+    for _ = 1, iterations do
+        if maxZ - minZ <= tolerance then break end
+        local middle = (minZ + maxZ) * 0.5
+        if containsBody(minX, maxX, high, minZ, middle) then maxZ = middle else minZ = middle end
+    end
+    -- The lower bound cannot overestimate available clearance.
+    return (minX + maxX) * 0.5, low, (minZ + maxZ) * 0.5
+end
+
+-- Tool/load collision surfaces, with bounds or authored references as a
+-- fallback when physics cannot provide underside hits.
+function M.getWorkEquipmentGroundClearance(vehicle, targets)
+    for _, target in ipairs(targets) do
+        if target.hasGroundContact == true then return 0, {} end
+    end
+    if getWorldTranslation == nil then return nil end
+    local config = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+    local offset = math.max(tonumber(config.GROUND_RAYCAST_OFFSET) or 0.5, 0.01)
+    local stopClearance = math.max(tonumber(config.GROUND_STOP_CLEARANCE) or 0.02, 0)
+    local terrain = g_terrainNode or (g_currentMission ~= nil and g_currentMission.terrainRootNode)
+    if not (terrain ~= nil and terrain ~= 0 and getTerrainHeightAtWorldPos ~= nil)
+        and not ((raycastAll ~= nil or raycastClosest ~= nil) and CollisionFlag ~= nil) then return nil end
+    local ignored = {}
+    for _, component in ipairs(vehicle.components or {}) do
+        if component.node ~= nil then ignored[component.node] = true end
+    end
+    if vehicle.rootNode ~= nil then ignored[vehicle.rootNode] = true end
+    for _, target in ipairs(targets) do ignored[target.node] = true end
+    local context = { ignoredNodes = ignored }
+    context.workEquipmentGroundRaycastCallback = M.workEquipmentGroundRaycastCallback
+    local clearance, points, probe = nil, {}, nil
+    local function sample(result, target, reference, x, y, z)
+        local ground = nil
+        if terrain ~= nil and terrain ~= 0 and getTerrainHeightAtWorldPos ~= nil then
+            ground = getTerrainHeightAtWorldPos(terrain, x, y, z)
+        end
+        local cast = raycastAll or raycastClosest
+        if cast ~= nil and CollisionFlag ~= nil then
+            context.height = nil
+            -- Search below the underside. Starting half a meter above it can
+            -- mistake a nearby higher surface for support beneath the load.
+            cast(x, y + stopClearance, z, 0, -1, 0, offset + stopClearance,
+                "workEquipmentGroundRaycastCallback", context,
+                CollisionFlag.TERRAIN + CollisionFlag.STATIC_OBJECT + CollisionFlag.ROAD)
+            if context.height ~= nil then ground = math.max(ground or -math.huge, context.height) end
+        end
+        if ground ~= nil then
+            local gap = y - ground
+            if result.clearance == nil or gap < result.clearance then
+                result.clearance = gap
+                result.probe = {node = target.node, reference = reference,
+                    x = x, y = y, z = z, groundHeight = ground}
+            end
+            table.insert(result.points, {x = x, y = y, z = z})
+        end
+    end
+    for _, target in ipairs(targets) do
+        local result = {points = {}}
+        local minX, maxX, minY, maxY, minZ, maxZ
+        if target.useBodyBounds ~= false and getRigidBodyAABB ~= nil then
+            minX, maxX, minY, maxY, minZ, maxZ = getRigidBodyAABB(target.node)
+        end
+        if minX ~= nil and maxX ~= nil and minY ~= nil and maxY ~= nil and minZ ~= nil and maxZ ~= nil then
+            sample(result, target, "body bounds", (minX + maxX) * 0.5, minY, (minZ + maxZ) * 0.5)
+            sample(result, target, "body bounds", minX, minY, minZ)
+            sample(result, target, "body bounds", minX, minY, maxZ)
+            sample(result, target, "body bounds", maxX, minY, minZ)
+            sample(result, target, "body bounds", maxX, minY, maxZ)
+            if (raycastAll ~= nil or overlapBox ~= nil) and result.clearance ~= nil
+                and result.clearance <= offset + stopClearance then
+                local exact = {points = {}}
+                local body = {bodyNodes = {[target.node] = true},
+                    workEquipmentBodyRaycastCallback = M.workEquipmentBodyRaycastCallback}
+                local function sampleUnderside(x, z)
+                    if raycastAll == nil then return end
+                    body.height = nil
+                    -- No mask restriction: forks, pallets, bales and split
+                    -- shapes use different groups. The callback keeps this body only.
+                    raycastAll(x, minY - offset, z, 0, 1, 0, maxY - minY + offset * 2,
+                        "workEquipmentBodyRaycastCallback", body)
+                    if body.height ~= nil then sample(exact, target, "collision", x, body.height, z) end
+                end
+                for _, fx in ipairs({0.001, 0.5, 0.999}) do
+                    for _, fz in ipairs({0.001, 0.5, 0.999}) do
+                        sampleUnderside(minX + (maxX - minX) * fx, minZ + (maxZ - minZ) * fz)
+                    end
+                end
+                -- Thin fork tines can fall between the envelope's grid points.
+                local mount = target.object ~= nil and target.object.spec_dynamicMountAttacher or nil
+                for _, fork in ipairs(mount ~= nil and mount.forks or {}) do
+                    if fork.node ~= nil then
+                        local x, _, z = getWorldTranslation(fork.node)
+                        sampleUnderside(x, z)
+                    end
+                end
+                local upperHeight = nil
+                for _, point in ipairs(exact.points) do upperHeight = math.min(upperHeight or maxY, point.y) end
+                local x, y, z = getWorkEquipmentBodyBottom(target,
+                    {minX, maxX, minY, maxY, minZ, maxZ}, upperHeight, offset, config)
+                if x ~= nil then sample(exact, target, "collision corner", x, y, z) end
+                if exact.clearance ~= nil then result = exact end
+            end
+        else
+            local x, y, z = getWorldTranslation(target.node)
+            sample(result, target, "pivot", x, y, z)
+            -- Pickup-edge references cover shovel models without a live AABB.
+            local shovel = target.object ~= nil and target.object.spec_shovel or nil
+            for _, entry in ipairs(shovel ~= nil and shovel.shovelNodes or {}) do
+                if localToWorld ~= nil then
+                    for _, side in ipairs({-0.5, 0, 0.5}) do
+                        sample(result, target, "shovel edge", localToWorld(entry.node,
+                            side * (entry.width or 0), entry.yOffset or 0, entry.zOffset or 0))
+                    end
+                end
+            end
+        end
+        if result.clearance ~= nil and (clearance == nil or result.clearance < clearance) then
+            clearance, probe = result.clearance, result.probe
+        end
+        for _, point in ipairs(result.points) do table.insert(points, point) end
+    end
+    return clearance, points, probe
+end
+
+
+-- Both hydraulic circuits share the weight-only holding model. Geometry is
+-- used for ground safety, never for load amplification or balance tuning.
+local function getHydraulicHoldBalance(vehicle, strength, payloadMass, config, selfWeightRatio)
+    local ownMass = math.max(ADS_VehicleProfile.getOwnMassTons(vehicle), 0.001)
+    local loadRatio = math.max(tonumber(selfWeightRatio) or 0, 0) + payloadMass / ownMass
+    local healthyHoldRatio = math.max(tonumber(config.HEALTHY_HOLD_LOAD_RATIO) or 0, 0.001)
+    local holdRatio = healthyHoldRatio * (1 - strength)
+    local speedRatio = math.clamp(tonumber(config.MAX_SPEED_RATIO) or 0, 0, 1) * strength
+        * math.clamp(math.max(loadRatio - holdRatio, 0) / healthyHoldRatio, 0, 1)
+    return {strength = strength, ownMassTons = ownMass, payloadMassTons = payloadMass,
+        loadMassTons = loadRatio * ownMass, holdingMassTons = holdRatio * ownMass, speedRatio = speedRatio}
+end
+
+function M.isRearThreePointHitchJoint(joint)
+    local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
+    return joint ~= nil and implementType ~= nil and joint.jointType == implementType
+        and (joint.attacherJointDirection == nil or joint.attacherJointDirection < 0)
+end
+
+local function getHitchDescentPerAlpha(joint, implement, points)
+    local descent = math.abs((joint.upperDistanceToGround or 1) - (joint.lowerDistanceToGround or 0))
+    if getWorldTranslation ~= nil then
+        for _, descriptor in ipairs({
+            {joint.rotationNode, joint.upperRotation, joint.lowerRotation},
+            {joint.rotationNode2, joint.upperRotation2, joint.lowerRotation2},
+            {joint.jointTransform, joint.upperRotationOffset, joint.lowerRotationOffset},
+            {joint.jointTransform, (implement.spec_attachable or {}).attacherJoint
+                and implement.spec_attachable.attacherJoint.upperRotationOffset,
+                (implement.spec_attachable or {}).attacherJoint and implement.spec_attachable.attacherJoint.lowerRotationOffset}
+        }) do
+            local node, upper, lower = descriptor[1], descriptor[2], descriptor[3]
+            if node ~= nil and upper ~= nil and lower ~= nil then
+                local angle = 0
+                if type(upper) == "table" and type(lower) == "table" then
+                    for i = 1, 3 do angle = angle + math.abs((upper[i] or 0) - (lower[i] or 0)) end
+                elseif tonumber(upper) ~= nil and tonumber(lower) ~= nil then
+                    -- Joint/implement pitch offsets are native scalar angles.
+                    angle = math.abs(tonumber(upper) - tonumber(lower))
+                end
+                local x, y, z = getWorldTranslation(node)
+                local reach = 0
+                for _, point in ipairs(points or {}) do
+                    reach = math.max(reach, math.sqrt((point.x - x)^2 + (point.y - y)^2 + (point.z - z)^2))
+                end
+                descent = descent + reach * angle
+            end
+        end
+    end
+    return math.max(descent, 0.001)
+end
+
+function M.getHitchHoldDriftState(vehicle, jointIndex, strength)
+    local joints = vehicle ~= nil and vehicle.spec_attacherJoints or nil
+    local joint = joints ~= nil and joints.attacherJoints[jointIndex] or nil
+    if not M.isRearThreePointHitchJoint(joint) then return nil end
+    local implement = nil
+    for _, entry in pairs(joints.attachedImplements or {}) do
+        if entry.jointDescIndex == jointIndex then implement = entry.object break end
+    end
+    if implement == nil then return nil end
+    strength = math.clamp(tonumber(strength) or getHydraulicEffectValue(vehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT"), 0, 1)
+    local config = ADS_Config.HYDRAULICS.HITCH_HOLD_DRIFT
+    local payload, targets, supportWheels = ADS_VehicleState.getHitchLoadMass(implement)
+    local loadScale = supportWheels > 0 and config.SUPPORTED_LOAD_RATIO or 1
+    local state = getHydraulicHoldBalance(vehicle, strength, payload * loadScale, config, config.SELF_WEIGHT_RATIO * loadScale)
+    state.payloadMassTons, state.supportedLoadRatio = payload, loadScale
+    local clearance, points, probe = M.getWorkEquipmentGroundClearance(vehicle, targets)
+    local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+    -- Gauge wheels reduce the effective load; only body contact stops descent.
+    local supported = clearance ~= nil and clearance <= groundConfig.GROUND_STOP_CLEARANCE + 0.000001
+    local missingWheels, knownWheels = getWorkEquipmentWheelSupport(vehicle)
+    state.isWheelSupportLost = missingWheels > 0 and (supportWheels > 0
+        or (clearance ~= nil and clearance <= groundConfig.GROUND_RAYCAST_OFFSET))
+    state.supportWheelCount = supportWheels
+    state.missingSupportWheels, state.knownSupportWheels = missingWheels, knownWheels
+    state.isGroundSupported, state.groundClearance, state.groundProbe = supported, clearance, probe
+    state.isPassiveStrokeCompleted = joint.moveDown == true and joint.ads_holdDriftForced == true
+    state.isFoldBlocked = isHydraulicHoldDriftBlockedByFold(implement)
+    state.heightPerAlpha = getHitchDescentPerAlpha(joint, implement, points)
+    state.jointIndex, state.implement = jointIndex, implement
+    if supported or state.isWheelSupportLost or state.isFoldBlocked or state.isPassiveStrokeCompleted then state.speedRatio = 0 end
+    return state
+end
+
+-- Weight-only test model: increasing severity lowers the holding threshold
+-- and increases creep above it. Shared with diagnostics and focused tests.
+function M.getWorkEquipmentHoldDriftState(vehicle, strength)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
+    if capabilities == nil or capabilities.hasWorkEquipment ~= true then
+        return nil
+    end
+    local config = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+    strength = strength ~= nil and strength
+        or getHydraulicEffectValue(vehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT")
+    strength = math.clamp(tonumber(strength) or 0, 0, 1)
+    local payloadMass, supportTargets = ADS_VehicleState.getWorkEquipmentLoadMass(vehicle)
+    local state = getHydraulicHoldBalance(vehicle, strength, payloadMass, config, config.BOOM_SELF_WEIGHT_RATIO)
+    local clearance, groundPoints, groundProbe = M.getWorkEquipmentGroundClearance(vehicle, supportTargets)
+    local supported = clearance ~= nil
+        and clearance <= math.max(tonumber(config.GROUND_STOP_CLEARANCE) or 0.02, 0) + 0.000001
+    local missingWheels, knownWheels = getWorkEquipmentWheelSupport(vehicle)
+    local wheelSupportLost = missingWheels > 0 and clearance ~= nil
+        and clearance <= math.max(tonumber(config.GROUND_RAYCAST_OFFSET) or 0.5, 0.01)
+    if supported or wheelSupportLost then state.speedRatio = 0 end
+    state.groundClearance, state.groundPoints, state.groundProbe = clearance, groundPoints, groundProbe
+    state.isGroundSupported, state.isWheelSupportLost = supported, wheelSupportLost
+    state.missingSupportWheels, state.knownSupportWheels = missingWheels, knownWheels
+    return state
+end
+
+local function hasWorkEquipmentCommand(vehicle, scopes)
+    for _, tool in ipairs(vehicle.spec_cylindered.movingTools or {}) do
+        if scopes[tool] == "workEquipment" and ((tonumber(tool.move) or 0) ~= 0
+            or (tonumber(tool.externalMove) or 0) ~= 0 or tool.curTargetPosition ~= nil) then
+            return true
+        end
+    end
+    return false
+end
+
+-- ==========================================================
+--                  HYDRAULIC HOLD SAMPLING
+-- ==========================================================
+
+function M.updateHydraulicHoldDriftStates(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or vehicle.isServer == false then return end
+    local workStrength = getHydraulicEffectValue(vehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT")
+    local hitchStrength = getHydraulicEffectValue(vehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT")
+    if workStrength <= 0 and hitchStrength <= 0 then
+        spec.hydraulicHoldDriftCache = nil
+        return
+    end
+    local samples = {hitches = {}}
+    spec.hydraulicHoldDriftCache = samples
+    if workStrength > 0 and vehicle.spec_cylindered ~= nil then
+        local scopes = ADS_VehicleProfile.getHydraulicToolScopes(vehicle)
+        if not hasWorkEquipmentCommand(vehicle, scopes) then
+            samples.workEquipment = M.getWorkEquipmentHoldDriftState(vehicle, workStrength)
+        end
+    end
+    if hitchStrength > 0 then
+        local joints = vehicle.spec_attacherJoints
+        for _, entry in pairs(joints ~= nil and joints.attachedImplements or {}) do
+            local joint = joints.attacherJoints[entry.jointDescIndex]
+            if M.isRearThreePointHitchJoint(joint) and (joint.ads_holdDriftForced or joint.moveDown or not joint.isMoving) then
+                local state = M.getHitchHoldDriftState(vehicle, entry.jointDescIndex, hitchStrength)
+                if state ~= nil then
+                    state.sampleAlpha = joint.moveAlpha or 0
+                    samples.hitches[entry.jointDescIndex] = state
+                end
+            end
+        end
+        M.markDirty(vehicle)
+    end
+end
+
+local function getWorkEquipmentDriftDirection(vehicle, tool, groundPoints)
+    if localDirectionToWorld == nil or getWorldTranslation == nil or localToWorld == nil then
+        return 0
+    end
+    local endpoint = nil
+    for _, joint in ipairs(tool.attacherJoints or {}) do
+        if joint.jointTransform ~= nil then endpoint = joint.jointTransform break end
+    end
+    local easy = vehicle.spec_cylindered.easyArmControl
+    local harvester = vehicle.spec_woodHarvester
+    endpoint = endpoint or (easy ~= nil and easy.targetRefNode)
+        or (harvester ~= nil and harvester.cutNode)
+    local x, _, z = getWorldTranslation(tool.node)
+    local endX, endZ
+    if endpoint ~= nil then
+        endX, _, endZ = getWorldTranslation(endpoint)
+    else
+        -- Without an authored end point, the arm's local forward direction is
+        -- a conservative orientation fallback. Geometry chooses the sign and
+        -- safe ground step; it does not change the weight/speed formula.
+        endX, _, endZ = localToWorld(tool.node, 0, 0, 1)
+    end
+    local axis = tool.rotationAxis or 1
+    local axisX, _, axisZ = localDirectionToWorld(tool.node,
+        axis == 1 and 1 or 0, axis == 2 and 1 or 0, axis == 3 and 1 or 0)
+    local heightDerivative = axisZ * (endX - x) - axisX * (endZ - z)
+    if math.abs(heightDerivative) < 0.000001 then return 0 end
+    local direction = heightDerivative < 0 and 1 or -1
+    local heightPerRadian = math.abs(heightDerivative)
+    for _, point in ipairs(groundPoints or {}) do
+        local descent = (axisX * (point.z - z) - axisZ * (point.x - x)) * direction
+        heightPerRadian = math.max(heightPerRadian, descent)
+    end
+    return direction, heightPerRadian
+end
+
+local function canWorkEquipmentDrift(vehicle, tool)
+    if tool.curTargetPosition ~= nil or (tonumber(tool.lastRotSpeed) or 0) ~= 0 then
+        return false
+    end
+    if vehicle.getIsMovingToolActive ~= nil and not vehicle:getIsMovingToolActive(tool) then
+        return false
+    end
+    local fold = vehicle.spec_foldable
+    if fold ~= nil then
+        if (tonumber(fold.foldMoveDirection) or 0) ~= 0 then return false end
+        if vehicle.getFoldAnimTime ~= nil then
+            local time = vehicle:getFoldAnimTime()
+            local minimum = tool.foldMinLimit or 0
+            local maximum = tool.foldMaxLimit or 1
+            if time < minimum or time > maximum then return false end
+        end
+    end
+    return true
+end
+
+local function markWorkEquipmentDriftToolDirty(vehicle, tool)
+    for _, dependent in pairs(tool.dependentMovingTools or {}) do
+        Cylindered.updateRotationBasedLimits(vehicle, tool, dependent)
+        vehicle:updateDependentToolLimits(tool, dependent)
+    end
+    Cylindered.setDirty(vehicle, tool)
+    tool.networkPositionIsDirty = true
+    tool.networkDirtyNextFrame = true
+    vehicle:raiseDirtyFlags(tool.dirtyFlag)
+    vehicle:raiseDirtyFlags(vehicle.spec_cylindered.cylinderedDirtyFlag)
+    if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
+end
+
+local function applyWorkEquipmentHoldDrift(vehicle, dt, strength, hasCommand)
+    local cylindered = vehicle.spec_cylindered
+    local samples = vehicle.spec_AdvancedDamageSystem.hydraulicHoldDriftCache
+    if hasCommand then
+        if samples ~= nil then samples.workEquipment = nil end
+        cylindered.adsHoldDriftRemainders = nil
+        cylindered.adsHoldDriftPreviousRotations = nil
+        return
+    end
+    if dt <= 0 then return end
+    local state = samples ~= nil and samples.workEquipment or nil
+    if state ~= nil and state.strength ~= strength then state = nil end
+    local wheelSupportLost = hasHydraulicWheelSupportLost(vehicle, state)
+    if state == nil or state.speedRatio <= 0 or wheelSupportLost then
+        -- Physics can report wheel unloading one frame after contact. Undo
+        -- only our last passive step; never undo a player's control movement.
+        if wheelSupportLost and cylindered.adsHoldDriftPreviousRotations ~= nil then
+            local scopes = ADS_VehicleProfile.getHydraulicToolScopes(vehicle)
+            for tool, previous in pairs(cylindered.adsHoldDriftPreviousRotations) do
+                if scopes[tool] == "workEquipment" then
+                    local lastSpeed = tool.lastRotSpeed
+                    local changed = Cylindered.setToolRotation(vehicle, tool, nil, 0,
+                        previous - tool.curRot[tool.rotationAxis or 1])
+                    tool.lastRotSpeed = lastSpeed
+                    if changed then markWorkEquipmentDriftToolDirty(vehicle, tool) end
+                end
+            end
+        end
+        if wheelSupportLost and state ~= nil then state.speedRatio = 0 end
+        cylindered.adsHoldDriftRemainders = nil
+        cylindered.adsHoldDriftPreviousRotations = nil
+        return
+    end
+    -- Transient integration residue only: native poses remain the saved and
+    -- replicated state. Discard residue on commands, held loads or effect removal.
+    local remainders = cylindered.adsHoldDriftRemainders or {}
+    cylindered.adsHoldDriftRemainders = remainders
+    local previousRotations = {}
+    cylindered.adsHoldDriftPreviousRotations = previousRotations
+    local clearance = state.groundClearance
+    local stopClearance = math.max(tonumber(ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT.GROUND_STOP_CLEARANCE) or 0.02, 0)
+    for _, tool in ipairs(ADS_VehicleProfile.getWorkEquipmentLiftTools(vehicle)) do
+        if canWorkEquipmentDrift(vehicle, tool) then
+            local direction, heightPerRadian = getWorkEquipmentDriftDirection(vehicle, tool, state.groundPoints)
+            local speed = math.abs(tool.rotSpeed or 0) * state.speedRatio * direction
+            local delta = remainders[tool] or 0
+            if delta * speed < 0 then delta = 0 end
+            delta = direction ~= 0 and (delta + speed * dt) or 0
+            -- Spend the remaining clearance across all lifting joints in this
+            -- frame. Otherwise two individually safe steps can cross the floor.
+            if clearance ~= nil and heightPerRadian ~= nil and heightPerRadian > 0 then
+                local allowed = math.max(clearance - stopClearance, 0) / heightPerRadian
+                delta = math.clamp(delta, -allowed, allowed)
+            end
+            local lastSpeed = tool.lastRotSpeed
+            local previousPosition = tool.curRot[tool.rotationAxis or 1]
+            -- Native setters discard steps below 0.0001 radians. Integrate the
+            -- unapplied fraction, otherwise weak faults stop working at high FPS.
+            local changed = Cylindered.setToolRotation(vehicle, tool, delta / dt, dt)
+            -- Leakage is passive motion, not control-axis momentum. Feeding its
+            -- speed back into vanilla deceleration would add a second creep.
+            tool.lastRotSpeed = lastSpeed
+            if changed and clearance ~= nil and heightPerRadian ~= nil then
+                clearance = clearance - math.abs(tool.curRot[tool.rotationAxis or 1] - previousPosition) * heightPerRadian
+            end
+            local position = tool.curRot[tool.rotationAxis or 1]
+            local atLimit = (delta > 0 and tool.rotMax ~= nil and position >= tool.rotMax)
+                or (delta < 0 and tool.rotMin ~= nil and position <= tool.rotMin)
+            remainders[tool] = not changed and not atLimit and delta or nil
+            if changed then
+                previousRotations[tool] = previousPosition
+                markWorkEquipmentDriftToolDirty(vehicle, tool)
+            end
+        else
+            remainders[tool] = nil
+        end
+    end
+    -- Spend cached clearance across frames until the next 100 ms sample.
+    state.groundClearance = clearance
+end
+
+-- ----------------------------------------------------------
+--            WORK_EQUIPMENT INPUT INTERRUPTIONS
+-- ----------------------------------------------------------
+
+function M.updateWorkEquipmentStickingStates(vehicle)
+    if vehicle.isServer == false or vehicle.spec_cylindered == nil then return end
+    local runtime = vehicle.spec_cylindered.adsWorkEquipmentInput
+    if runtime == nil or runtime.stickingTools == nil then return end
+    local strength = getHydraulicEffectValue(vehicle, "WORK_EQUIPMENT_STICKING_EFFECT")
+    if strength <= 0 then
+        runtime.stickingTools = nil
+        return
+    end
+    local config = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_STICKING
+    local now = math.max(runtime.clock, tonumber(g_time) or 0)
+    for tool, state in pairs(runtime.stickingTools) do
+        local activeMs = state.activeMs
+        state.activeMs = 0
+        if activeMs > 0 and now >= (state.recoveryUntil or 0)
+            and tool.curTargetPosition == nil then
+            -- Use accumulated effective input time, including mouse impulses;
+            -- sampling raw input at this 100 ms tick would miss short commands.
+            local chance = 1 - math.exp(-activeMs * strength / config.MEAN_INTERVAL_MS)
+            if math.random() < chance then
+                local duration = config.MIN_DURATION_MS
+                    + math.random() * (config.MAX_DURATION_MS - config.MIN_DURATION_MS)
+                state.blockedUntil = now + duration
+                state.recoveryUntil = state.blockedUntil + config.RECOVERY_MS
+                -- Transient audio uses the existing event, not saved state;
+                -- the sample randomizes its tone and level on each playback.
+                playBreakdownSound(vehicle, "vehicle.boomPivot")
+            end
+        end
+    end
+end
+
+local function stopWorkEquipmentInputMomentum(vehicle, tool)
+    for _, channel in ipairs(HYDRAULIC_SPEED_CHANNELS) do
+        local key = "last" .. string.upper(string.sub(channel, 1, 1)) .. string.sub(channel, 2) .. "Speed"
+        if tool[key] ~= nil then tool[key] = 0 end
+    end
+    local easy = vehicle.spec_cylindered.easyArmControl
+    if easy ~= nil then
+        if easy.targetNodeY == tool.node then easy.lastSpeedY = 0 end
+        if easy.targetNodeZ == tool.node then easy.lastSpeedZ = 0 end
+    end
+end
+
+-- Keep the existing public hook name; both interruptions share one effective
+-- input and one restoration path for native coupled tools and easy arm control.
+function M.filterWorkEquipmentBacklashInput(self, superFunc, tool)
+    local runtime = self.spec_cylindered.adsWorkEquipmentInput
+    local frame = runtime ~= nil and runtime.frame or nil
+    if frame ~= nil and frame.originalMoves[tool] ~= nil then tool.move = frame.originalMoves[tool] end
+    local move = superFunc(self, tool)
+    if frame == nil or frame.scopes[tool] ~= "workEquipment" then return move end
+    if runtime.dependentInputs[tool] and tool.move == 0 then
+        -- Coupled telescope stages already receive the filtered parent input.
+        -- Applying another reversal delay here would stagger the same actuator.
+        runtime.tools[tool] = nil
+        if runtime.stickingTools ~= nil then runtime.stickingTools[tool] = nil end
+        return move
+    end
+    if tool.curTargetPosition ~= nil then
+        -- Folding/configuration and other absolute positioning scripts own their
+        -- targets. Discard lever history instead of delaying their positioning.
+        runtime.tools[tool] = nil
+        if runtime.stickingTools ~= nil then runtime.stickingTools[tool] = nil end
+        return move
+    end
+    local state = runtime.tools[tool]
+    if state == nil then
+        state = {engagedDirection = 0}
+        runtime.tools[tool] = state
+    end
+    local direction = move > 0 and 1 or (move < 0 and -1 or 0)
+    local scale
+    if state.frameSerial == runtime.serial and state.frameDirection == direction then
+        -- Easy arm control and the individual tool loop can read this input in
+        -- the same frame. Both must consume exactly the same time slice.
+        scale = state.frameScale
+    else
+        scale = 1
+        local commandTime = direction == 0 and frame.endTime or frame.startTime
+        if state.lastCommandTime ~= nil and commandTime - state.lastCommandTime >= frame.idleResetMs then
+            state.engagedDirection = 0
+            state.pendingDirection, state.pendingSince = nil, nil
+            state.lastCommandTime = nil
+        end
+        if direction ~= 0 then state.lastCommandTime = frame.endTime end
+        if frame.delayMs <= 0 then
+            state.engagedDirection = 0
+            state.pendingDirection, state.pendingSince = nil, nil
+        elseif direction == 0 then
+            -- Mouse deltas can be separated by neutral frames. Keep the same
+            -- deadline across short gaps, but never move without a command.
+        elseif direction == state.engagedDirection then
+            state.pendingDirection, state.pendingSince = nil, nil
+        elseif state.engagedDirection == 0 then
+            state.engagedDirection = direction
+        else
+            if state.pendingDirection ~= direction then
+                state.pendingDirection, state.pendingSince = direction, frame.startTime
+            end
+            local releaseTime = state.pendingSince + frame.delayMs
+            local activeTime = math.max(frame.endTime - math.max(frame.startTime, releaseTime), 0)
+            scale = frame.dt > 0 and math.clamp(activeTime / frame.dt, 0, 1) or 0
+            if scale > 0 then
+                state.engagedDirection = direction
+                state.pendingDirection, state.pendingSince = nil, nil
+            end
+        end
+        state.frameSerial, state.frameDirection, state.frameScale = runtime.serial, direction, scale
+    end
+    if frame.stickingStrength > 0 then
+        local sticking = runtime.stickingTools[tool]
+        if sticking == nil then
+            sticking = {activeMs = 0}
+            runtime.stickingTools[tool] = sticking
+        end
+        local blockedUntil = sticking.blockedUntil or 0
+        if blockedUntil > frame.startTime then
+            local activeTime = math.max(frame.endTime - blockedUntil, 0)
+            local stickingScale = frame.dt > 0 and math.clamp(activeTime / frame.dt, 0, 1) or 0
+            -- Both pauses occupy the start of this frame. Their durations
+            -- overlap; multiplying their scales would slow the release twice.
+            scale = math.min(scale, stickingScale)
+        end
+        if direction ~= 0 and sticking.frameSerial ~= runtime.serial then
+            sticking.activeMs = sticking.activeMs + frame.dt * scale
+            sticking.frameSerial = runtime.serial
+        end
+    end
+    if scale < 1 then
+        stopWorkEquipmentInputMomentum(self, tool)
+        -- Native dependent tools consume tool.move too. Propagate only the
+        -- effective command, then restore the player's request after the tick.
+        if frame.originalMoves[tool] == nil then frame.originalMoves[tool] = tool.move end
+        tool.move = tool.move * scale
+    end
+    return move * scale
+end
+
+local function beginWorkEquipmentInputFrame(vehicle, dt, delayMs, stickingStrength, scopes)
+    local spec = vehicle.spec_cylindered
+    if delayMs <= 0 and stickingStrength <= 0 then
+        spec.adsWorkEquipmentInput = nil
+        return nil
+    end
+    local runtime = spec.adsWorkEquipmentInput
+    if runtime == nil then
+        runtime = {clock = 0, serial = 0, tools = {}}
+        spec.adsWorkEquipmentInput = runtime
+    end
+    if runtime.scopes ~= scopes then
+        runtime.tools, runtime.scopes, runtime.dependentInputs = {}, scopes, {}
+        runtime.stickingTools = nil
+        for _, tool in ipairs(spec.movingTools or {}) do
+            for _, dependent in pairs(tool.dependentMovingTools or {}) do
+                if dependent.speedScale ~= nil and dependent.movingTool ~= nil then
+                    runtime.dependentInputs[dependent.movingTool] = true
+                end
+            end
+        end
+    end
+    if stickingStrength > 0 then
+        runtime.stickingTools = runtime.stickingTools or {}
+    else
+        runtime.stickingTools = nil
+    end
+    dt = math.max(tonumber(dt) or 0, 0)
+    -- Vehicles can stop receiving native updates while idle. Use mission time
+    -- as well so their first command after resting still expires the history.
+    local endTime = math.max(runtime.clock + dt, tonumber(g_time) or 0)
+    runtime.serial = runtime.serial + 1
+    runtime.frame = {startTime = endTime - dt, endTime = endTime,
+        dt = dt, delayMs = delayMs,
+        stickingStrength = stickingStrength,
+        idleResetMs = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_BACKLASH.IDLE_RESET_MS,
+        scopes = scopes, originalMoves = {}}
+    runtime.clock = endTime
+    return runtime
+end
+
+function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc, dt, ...)
+    local spec = self.spec_cylindered
+    if spec == nil or self.isServer == false then
+        return superFunc(self, dt, ...)
+    end
+    local rootVehicle = self:getRootVehicle()
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+    local workModifier = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_SPEED_MODIFIER") or 0
+    -- Leaking boom cylinders act through the simulation; without it they slow
+    -- the boom here (a failed cylinder stops it).
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    if self == rootVehicle and (simulation == nil or simulation.ENABLED ~= true) then
+        local leakage = getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT")
+        local loss = leakage >= 1 and 1 or leakage * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
+        workModifier = math.max(workModifier - loss, -1)
+    end
+    local driftStrength = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT") or 0
+    local backlashDelayMs = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_BACKLASH_EFFECT") or 0
+    local stickingStrength = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_STICKING_EFFECT") or 0
+    if backlashDelayMs <= 0 and stickingStrength <= 0 then spec.adsWorkEquipmentInput = nil end
+    if driftStrength <= 0 then
+        spec.adsHoldDriftRemainders = nil
+        spec.adsHoldDriftPreviousRotations = nil
+    end
+    local flowRatio = getFlowRatio(rootVehicle, "cylinders")
+    if hydraulicModifier == 0 and workModifier == 0 and driftStrength == 0
+        and backlashDelayMs == 0 and stickingStrength == 0 and flowRatio >= 1 then
+        return superFunc(self, dt, ...)
+    end
+
+    local globalPerformance = getHydraulicPerformance(hydraulicModifier, flowRatio)
+    local workPerformance = math.clamp(1 + workModifier, 0, 1)
+    local scopes = (workModifier ~= 0 or driftStrength > 0 or backlashDelayMs > 0 or stickingStrength > 0)
+        and ADS_VehicleProfile.getHydraulicToolScopes(self) or {}
+    local hasCommand = driftStrength > 0 and hasWorkEquipmentCommand(self, scopes)
+    local originals = {}
+    for _, tool in ipairs(spec.movingTools or {}) do
+        local isLocal = scopes[tool] == "workEquipment"
+        local performance = globalPerformance * (isLocal and workPerformance or 1)
+        if performance ~= 1 then
+            local original = {}
+            originals[tool] = original
+            for _, channel in ipairs(HYDRAULIC_SPEED_CHANNELS) do
+                local speedKey, accelerationKey = channel .. "Speed", channel .. "Acceleration"
+                local lastSpeedKey = "last" .. string.upper(string.sub(channel, 1, 1))
+                    .. string.sub(channel, 2) .. "Speed"
+                if tool[speedKey] ~= nil then
+                    original[speedKey] = tool[speedKey]
+                    tool[speedKey] = tool[speedKey] * performance
+                    if isLocal or performance <= 0 then
+                        if tool[accelerationKey] ~= nil then
+                            original[accelerationKey] = tool[accelerationKey]
+                            tool[accelerationKey] = tool[accelerationKey] * performance
+                        end
+                        -- Clamp actual velocity as well: setting the requested speed
+                        -- to zero alone leaves an accelerating actuator moving.
+                        if tool[lastSpeedKey] ~= nil then
+                            local limit = math.abs(tool[speedKey])
+                            tool[lastSpeedKey] = math.clamp(tool[lastSpeedKey], -limit, limit)
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    -- Easy arm control moves the end point with its own speed and then sets
+    -- absolute joint positions, bypassing the individual tools' speed fields.
+    local easy = spec.easyArmControl
+    local easyOriginal = nil
+    if easy ~= nil then
+        local nodes = spec.nodesToMovingTools or {}
+        local isLocal = scopes[nodes[easy.targetNodeY]] == "workEquipment"
+            or scopes[nodes[easy.targetNodeZ]] == "workEquipment"
+        local performance = globalPerformance * (isLocal and workPerformance or 1)
+        if performance ~= 1 then
+            easyOriginal = { moveSpeed = easy.moveSpeed, moveAcceleration = easy.moveAcceleration, state = easy.state }
+            easy.moveSpeed = easy.moveSpeed * performance
+            if easy.moveAcceleration ~= nil then
+                easy.moveAcceleration = easy.moveAcceleration * performance
+            end
+            for _, field in ipairs({ "lastSpeedY", "lastSpeedZ" }) do
+                if easy[field] ~= nil then
+                    local limit = math.abs(easy.moveSpeed)
+                    easy[field] = math.clamp(easy[field], -limit, limit)
+                end
+            end
+            if performance == 0 then
+                easy.state = false
+            end
+        end
+    end
+
+    -- Short pauses need native frame timing and partial release frames. Random
+    -- jams are sampled only by ADS's 100 ms cycle; this hook consumes deadlines
+    -- and accumulates effective input time without load/geometry scans.
+    local input = beginWorkEquipmentInputFrame(self, dt, backlashDelayMs, stickingStrength, scopes)
+    local results = packHydraulicResults(pcall(superFunc, self, dt, ...))
+    if input ~= nil then
+        for tool, move in pairs(input.frame.originalMoves) do tool.move = move end
+        input.frame = nil
+    end
+    -- Restore the current values, rather than a lifetime cache, so configuration
+    -- changes and other mods retain ownership of the normal speed parameters.
+    for tool, original in pairs(originals) do
+        for field, value in pairs(original) do
+            tool[field] = value
+        end
+    end
+    if easyOriginal ~= nil then
+        easy.moveSpeed = easyOriginal.moveSpeed
+        easy.moveAcceleration = easyOriginal.moveAcceleration
+        easy.state = easyOriginal.state
+    end
+    if not results[1] then
+        log_dbg("ERROR in original Cylindered.onUpdate: " .. tostring(results[2]))
+        return nil
+    end
+    if driftStrength > 0 then
+        -- Native setters emit actuator events, but leakage and its corrective
+        -- steps are passive. Restore the marker even if a geometry hook fails.
+        local previousPassiveMotion = spec.adsPassiveToolMotion
+        spec.adsPassiveToolMotion = true
+        local ok, err = pcall(applyWorkEquipmentHoldDrift, self, dt, driftStrength, hasCommand)
+        spec.adsPassiveToolMotion = previousPassiveMotion
+        if not ok then error(err) end
+    end
+    return unpack(results, 2, results.n)
+end
+
+
+function ADS_VehiclePerformance.applyHydraulicDamageToFoldable(self, superFunc, direction, moveToMiddle, noEventSend)
+    local rootVehicle = self:getRootVehicle()
+    local spec = self.spec_foldable
+
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+    local flowRatio = getFlowRatio(rootVehicle, "fold")
+    if hydraulicModifier == 0 and flowRatio >= 1 then
+        return superFunc(self, direction, moveToMiddle, noEventSend)
+    end
+
+    local performance = getHydraulicPerformance(hydraulicModifier, flowRatio)
+
+    for _, foldingPart in ipairs(spec.foldingParts) do
+        if foldingPart.ads_originalSpeedScale == nil then
+            foldingPart.ads_originalSpeedScale = foldingPart.speedScale
+        end
+
+        foldingPart.speedScale = foldingPart.ads_originalSpeedScale * performance
+    end
+
+
+    local success, result = pcall(superFunc, self, direction, moveToMiddle, noEventSend)
+
+    for _, foldingPart in ipairs(spec.foldingParts) do
+        if foldingPart.ads_originalSpeedScale ~= nil then
+            foldingPart.speedScale = foldingPart.ads_originalSpeedScale
+        end
+    end
+
+    if not success then
+        log_dbg("ERROR in original Foldable.setFoldState: " .. tostring(result))
+    end
+
+    return result
+end
+
+
+function ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(self, superFunc, rotationMax, noEventSend, turnAnimationTime)
+    local rootVehicle = self:getRootVehicle()
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+
+    local result = superFunc(self, rotationMax, noEventSend, turnAnimationTime)
+
+    local flowRatio = getFlowRatio(rootVehicle, "plowRotation")
+    if (hydraulicModifier ~= 0 or flowRatio < 1) and turnAnimationTime == nil then
+        local performance = getHydraulicPerformance(hydraulicModifier, flowRatio)
+        local spec = self.spec_plow
+        local turnAnimation = spec.rotationPart.turnAnimation
+
+        if turnAnimation ~= nil then
+            local direction = rotationMax and 1 or -1
+            self:setAnimationSpeed(turnAnimation, direction * performance)
+        end
+    end
+
+    return result
+end
+
+
+function ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(self, superFunc, noEventSend)
+    local rootVehicle = self:getRootVehicle()
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+
+    local result = superFunc(self, noEventSend)
+
+    local flowRatio = getFlowRatio(rootVehicle, "plowRotation")
+    if hydraulicModifier ~= 0 or flowRatio < 1 then
+        local performance = getHydraulicPerformance(hydraulicModifier, flowRatio)
+        local spec = self.spec_plow
+        local turnAnimation = spec.rotationPart.turnAnimation
+
+        if turnAnimation ~= nil then
+            local centerPosition = spec.ai.centerPosition
+            local animTime = self:getAnimationTime(turnAnimation)
+
+            if animTime ~= centerPosition then
+                if animTime < centerPosition then
+                    self:setAnimationSpeed(turnAnimation, performance)
+                else
+                    self:setAnimationSpeed(turnAnimation, -performance)
+                end
+            end
+        end
+    end
+
+    return result
+end
+
+do
+    if not ADS_VehiclePerformance._hydraulicSpeedHooksInstalled then
+        local hydraulicSpeedHookDefs = {
+            { objectName = "Plow", field = "setRotationMax", wrapperName = "applyHydraulicDamageToPlowRotation" },
+            { objectName = "Plow", field = "setRotationCenter", wrapperName = "applyHydraulicDamageToPlowCenterRotation" },
+            { objectName = "AttacherJoints", field = "onUpdateTick", wrapperName = "applyHydraulicDamageToAttacher" },
+            { objectName = "AttacherJoints", field = "setJointMoveDown", wrapperName = "setHydraulicHitchMoveDown" },
+            { objectName = "Cylindered", field = "onUpdate", wrapperName = "applyHydraulicDamageToCylindered" },
+            { objectName = "Cylindered", field = "getMovingToolMoveValue", wrapperName = "filterWorkEquipmentBacklashInput" },
+            { objectName = "Foldable", field = "setFoldState", wrapperName = "applyHydraulicDamageToFoldable" }
+        }
+
+        for _, def in ipairs(hydraulicSpeedHookDefs) do
+            local targetObject = _G[def.objectName]
+            local wrapperFunc = ADS_VehiclePerformance[def.wrapperName]
+            if targetObject ~= nil and targetObject[def.field] ~= nil and wrapperFunc ~= nil then
+                targetObject[def.field] = Utils.overwrittenFunction(targetObject[def.field], wrapperFunc)
+                log_dbg("HYDRAULIC hook installed:", string.format("%s.%s", def.objectName, def.field))
+            else
+                log_dbg("HYDRAULIC hook skipped:", string.format("%s.%s", def.objectName, def.field))
+            end
+        end
+
+        ADS_VehiclePerformance._hydraulicSpeedHooksInstalled = true
+    end
+end
+
+-- ==========================================================
+--               VEHICLE AND WORK PERFORMANCE
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                PAINT_WEAR_RATE_MODIFIER
+-- ----------------------------------------------------------
+
+-- Vanilla keeps paint wear in Wearable:updateWearAmount, which is called
+-- directly through the wearable node's stored updateFunc (not through the
+-- vehicle method table), so the whole class function must be wrapped.
+function ADS_VehiclePerformance.updateWearAmountOverwrite(vehicle, superFunc, nodeData, dt)
+    local wearAmount = superFunc(vehicle, nodeData, dt)
+    local effect = M.resolveEffect(vehicle, "PAINT_WEAR_RATE_MODIFIER")
+    if effect == nil or effect.value == nil or effect.value <= 0.0 then
+        return wearAmount
+    end
+
+    local configuration = ADS_Config.VEHICLE_PERFORMANCE or {}
+    local reduction = math.clamp(
+        tonumber(configuration.PAINT_WEAR_REDUCTION) or 0.0,
+        0.0,
+        1.0
+    )
+    local wearScale = math.clamp(
+        1.0 - (tonumber(effect.value) or 0.0) * reduction,
+        0.0,
+        1.0
+    )
+    return wearAmount * wearScale
+end
+
+if Wearable ~= nil and Wearable.updateWearAmount ~= nil then
+    Wearable.updateWearAmount = Utils.overwrittenFunction(
+        Wearable.updateWearAmount,
+        ADS_VehiclePerformance.updateWearAmountOverwrite
+    )
+end
+
+-- ----------------------------------------------------------
+--                   MAX_SPEED_MODIFIER
+-- ----------------------------------------------------------
+
+-- The modifier cuts the electronic maximum speed (forward and reverse) from
+-- the saved factory values. It never touches Vehicle:getSpeedLimit(), so
+-- working-tool, cruise-control and AI limits are not reduced by a failure.
+M.EffectRegistry.MAX_SPEED_MODIFIER.handler = {
+    getEffectName = function()
+        return "MAX_SPEED_MODIFIER"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying MAX_SPEED_MODIFIER effect")
+        M.applyElectronicMaxSpeedLimit(vehicle)
+        addFuncToActive(vehicle, handler.getEffectName(), function(v)
+            M.applyElectronicMaxSpeedLimit(v)
+        end)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing MAX_SPEED_MODIFIER effect.")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+        -- The lifecycle recomputes the combined limit once the removal has
+        -- settled, so remaining sources (for example the transport tuning)
+        -- are preserved.
+        M.applyElectronicMaxSpeedLimit(vehicle)
+    end
+}
+
+-- ----------------------------------------------------------
+--                YIELD_REDUCTION_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.YIELD_REDUCTION_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying YIELD_REDUCTION_MODIFIER effect")
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing YIELD_REDUCTION_MODIFIER effect.")
+    end
+}
+
+function ADS_VehiclePerformance.addCutterAreaOverwrite(vehicle, superFunc, area, liters, ...)
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    local workprocessDbg = spec_ads ~= nil and spec_ads.debugData ~= nil and spec_ads.debugData.workprocess or nil
+    if workprocessDbg ~= nil then
+        workprocessDbg.currentHarvestRatio = 1.0
+        workprocessDbg.currentHarvestPercent = 100.0
+    end
+
+    if spec_ads ~= nil then
+        local effect = M.resolveEffect(vehicle, "YIELD_REDUCTION_MODIFIER")
+        if effect ~= nil and effect.value ~= nil then
+            local spec_combine = vehicle.spec_combine
+            if spec_combine ~= nil then
+                local originalScale = spec_combine.threshingScale
+                local currentHarvestRatio = math.max(1 + effect.value, 0)
+                if workprocessDbg ~= nil then
+                    workprocessDbg.currentHarvestRatio = currentHarvestRatio
+                    workprocessDbg.currentHarvestPercent = currentHarvestRatio * 100
+                end
+                spec_combine.threshingScale = math.max(originalScale * currentHarvestRatio, 0)
+                local result = superFunc(vehicle, area, liters, ...)
+                spec_combine.threshingScale = originalScale
+                return result
+            end
+        end
+    end
+    return superFunc(vehicle, area, liters, ...)
+end
+
+-- ----------------------------------------------------------
+--                UNLOADING_SPEED_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.UNLOADING_SPEED_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying UNLOADING_SPEED_MODIFIER effect")
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing UNLOADING_SPEED_MODIFIER effect.")
+    end
+}
+
+function ADS_VehiclePerformance.getDischargeNodeEmptyFactorOverwrite(vehicle, superFunc, dischargeNode, ...)
+    local originalFactor = superFunc(vehicle, dischargeNode, ...)
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    local workprocessDbg = spec_ads ~= nil and spec_ads.debugData ~= nil and spec_ads.debugData.workprocess or nil
+    local currentFactor = originalFactor
+
+    if spec_ads ~= nil then
+        local effect = M.resolveEffect(vehicle, "UNLOADING_SPEED_MODIFIER")
+        if effect ~= nil and effect.value ~= nil then
+            currentFactor = originalFactor * (1 + effect.value)
+        end
+    end
+
+    if workprocessDbg ~= nil then
+        workprocessDbg.lastUnloadOriginalFactor = originalFactor
+        workprocessDbg.lastUnloadFactor = currentFactor
+        workprocessDbg.lastUnloadPercent = originalFactor > 0 and (currentFactor / originalFactor) * 100 or 100
+    end
+
+    return currentFactor
+end
+
+-- ==========================================================
+--                  SYSTEM HEALTH MODIFIERS
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--            BREAKDOWN_PROBABILITIES_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.BREAKDOWN_PROBABILITIES_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying BREAKDOWN_PROBABILITIES_MODIFIER:", effectData.value)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing BREAKDOWN_PROBABILITIES_MODIFIER effect.")
+    end
+}
+
+-- ==========================================================
+--              STATEFUL VISUAL AND AUDIO EFFECTS
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--         THERMOSTAT_INTERMITTENT_STICK_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.THERMOSTAT_INTERMITTENT_STICK_EFFECT.handler = {
+    getEffectName = function()
+        return "THERMOSTAT_INTERMITTENT_STICK_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying THERMOSTAT_INTERMITTENT_STICK_EFFECT")
+        local effectName = handler.getEffectName()
+
+        local activeFunc = function(v, dt)
+            if not v.isServer then
+                return
+            end
+
+            local effect = getEffectState(v, effectName)
+            local spec = v.spec_AdvancedDamageSystem
+            if effect == nil or spec == nil then
+                return
+            end
+
+            local runtime = effect.extraData
+            local currentPosition = math.clamp(tonumber(spec.thermostatState) or 0.0, 0.0, 1.0)
+            runtime.status = tostring(runtime.status or "IDLE")
+            runtime.timer = math.max(tonumber(runtime.timer) or 0.0, 0.0)
+
+            -- A stopped engine releases a transient bind. A terminal failure is
+            -- handled independently and always takes priority in the thermal model.
+            if not v:getIsMotorStarted() or spec.thermostatStuckedPosition ~= nil then
+                runtime.status = "IDLE"
+                runtime.timer = 0.0
+                runtime.stuckPosition = nil
+                runtime.lastPosition = currentPosition
+                return
+            end
+
+            if runtime.status == "STUCK" then
+                runtime.timer = math.max(runtime.timer - math.max(tonumber(dt) or 0.0, 0.0), 0.0)
+                if runtime.timer <= 0.0 then
+                    runtime.status = "IDLE"
+                    runtime.stuckPosition = nil
+                    runtime.lastPosition = currentPosition
+                end
+                return
+            end
+
+            local previousPosition = tonumber(runtime.lastPosition)
+            runtime.lastPosition = currentPosition
+            local isRegulating = previousPosition ~= nil
+                and math.abs(currentPosition - previousPosition) > 0.001
+            local meanTimeMinutes = math.max(tonumber(effect.value) or 0.0, 0.0)
+            local elapsedMs = math.max(tonumber(dt) or 0.0, 0.0)
+            local incidentChance = meanTimeMinutes > 0.0
+                and (1.0 - math.exp(-elapsedMs / (meanTimeMinutes * 60 * 1000)))
+                or 0.0
+
+            if isRegulating and math.random() < incidentChance then
+                runtime.status = "STUCK"
+                runtime.timer = math.max(tonumber(effect.metadata.duration) or 0.0, 0.0)
+                runtime.stuckPosition = currentPosition
+            end
+        end
+
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing THERMOSTAT_INTERMITTENT_STICK_EFFECT")
+        local runtime = M.getEffectRuntime(vehicle, handler.getEffectName())
+        if runtime ~= nil then
+            runtime.status = "IDLE"
+            runtime.timer = 0.0
+            runtime.stuckPosition = nil
+            runtime.lastPosition = nil
+        end
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--                THERMOSTAT_STUCK_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.THERMOSTAT_STUCK_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying THERMOSTAT_STUCK_EFFECT")
+        -- The effect sign selects a binary failure direction: closed for negative, open for positive.
+        local stuckPosition = (tonumber(effectData.value) or 0) > 0 and 1.0 or 0.0
+        ADS_Thermal.setThermostatStuckPosition(vehicle, stuckPosition)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing THERMOSTAT_STUCK_EFFECT")
+        ADS_Thermal.setThermostatStuckPosition(vehicle, nil)
+    end
+}
+
+-- ----------------------------------------------------------
+--                  IDLE_HUNTING_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.IDLE_HUNTING_EFFECT.handler = {
+    getEffectName = function()
+        return "IDLE_HUNTING_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying IDLE_HUNTING_EFFECT effect")
+
+        local effectName = handler.getEffectName()
+        local motor = vehicle:getMotor()
+        local runtime = M.getEffectRuntime(vehicle, effectName)
+        if runtime ~= nil then
+            runtime.rpmBackup = motor.minRpm
+        end
+
+        local activeFunc = function(v, dt)
+            if v:getIsMotorStarted() and v:getLastSpeed() < 0.01 then
+                local state = getEffectState(v, effectName)
+                if state == nil then
+                    return
+                end
+                local extra = state.extraData
+                if extra.rpmBackup == 0 then
+                    extra.rpmBackup = motor.minRpm
+                end
+                extra.timer = extra.timer + dt
+                motor.minRpm = extra.rpmBackup * (1 + state.value * math.sin(2 * math.pi * extra.timer / (state.metadata.period or 1)))
+            else
+                local state = getEffectState(v, effectName)
+                local extra = state ~= nil and state.extraData or nil
+                if extra ~= nil and extra.rpmBackup ~= 0 and extra.rpmBackup ~= motor.minRpm then
+                    motor.minRpm = extra.rpmBackup
+                    extra.timer = 0
+                end
+            end
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing IDLE_HUNTING_EFFECT effect")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--                 EXHAUST MOTOR STATE HOOK
+-- ----------------------------------------------------------
+
+local function setMotorStateWithExhaust(vehicle, superFunc, ...)
+    local motorState = select(1, ...)
+    local previousState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil
+        and (motorState == nil or vehicle.getMotorState == nil or previousState ~= motorState) then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
+    local result = superFunc(vehicle, ...)
+    local traceStarter = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.traceStarter or nil
+    if traceStarter ~= nil and vehicle.getMotorState ~= nil and previousState ~= vehicle:getMotorState() then
+        traceStarter(vehicle, vehicle:getMotorState() == MotorState.OFF,
+            "motor state %s -> %s", tostring(previousState), tostring(vehicle:getMotorState()))
+    end
+    if ADS_ExhaustPuffs ~= nil then
+        local currentState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or motorState
+        ADS_ExhaustPuffs.onMotorStateChanged(vehicle, previousState, currentState)
+    end
+    return result
+end
+
+-- ----------------------------------------------------------
+--          ELECTRICAL_CONTACT_RESISTANCE_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ELECTRICAL_CONTACT_RESISTANCE_EFFECT.handler = {
+    getEffectName = function()
+        return "ELECTRICAL_CONTACT_RESISTANCE_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ELECTRICAL_CONTACT_RESISTANCE_EFFECT effect")
+
+        local effectName = handler.getEffectName()
+
+        local activeFunc = function(v, dt)
+                local effect = getEffectState(v, "ELECTRICAL_CONTACT_RESISTANCE_EFFECT")
+                if v.isServer and v:getIsMotorStarted() then
+                    if effect and effect.value > 0 then
+                        if effect.extraData.status == "IDLE" then
+                            local chance = ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value)
+                            if math.random() < chance then
+                                effect.extraData.status = "SHORTC"
+                                effect.extraData.timer = 1000
+                                ADS_Electrical.setExtraCurrentPeak(v, 1000)
+                            end
+                        elseif effect.extraData.status == "SHORTC" then
+                            effect.extraData.timer = math.max(effect.extraData.timer - dt, 0)
+                            if effect.extraData.timer <= 0 then
+                                effect.extraData.status = "IDLE"
+                                effect.extraData.timer = 0
+                                ADS_Electrical.setExtraCurrentPeak(v, 0)
+                            end
+                        end
+                    end
+                else
+                    ADS_Electrical.setExtraCurrentPeak(v, 0)
+                end
+            end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing ELECTRICAL_CONTACT_RESISTANCE_EFFECT effect")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--              ALTERNATOR_CHARGE_DROPOUT_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ALTERNATOR_CHARGE_DROPOUT_EFFECT.handler = {
+    getEffectName = function()
+        return "ALTERNATOR_CHARGE_DROPOUT_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ALTERNATOR_CHARGE_DROPOUT_EFFECT")
+
+        local effectName = handler.getEffectName()
+        local activeFunc = function(v, dt)
+            if not v.isServer then
+                return
+            end
+
+            local runtime = M.getEffectRuntime(v, effectName)
+            if runtime == nil then
+                return
+            end
+
+            runtime.status = tostring(runtime.status or "IDLE")
+            runtime.timer = math.max(tonumber(runtime.timer) or 0, 0)
+
+            -- The fault is a transient charging interruption, not a latched
+            -- alternator state. Stopping the engine always clears it.
+            if not v:getIsMotorStarted() then
+                runtime.status = "IDLE"
+                runtime.timer = 0
+                return
+            end
+
+            local effect = getEffectState(v, effectName)
+            if effect == nil then
+                runtime.status = "IDLE"
+                runtime.timer = 0
+                return
+            end
+
+            if runtime.status == "DROPOUT" then
+                runtime.timer = math.max(runtime.timer - math.max(tonumber(dt) or 0, 0), 0)
+                if runtime.timer <= 0 then
+                    runtime.status = "IDLE"
+                    runtime.timer = 0
+                end
+                return
+            end
+
+            local meanIntervalMinutes = math.max(tonumber(effect.value) or 0, 0)
+            local elapsedMs = math.max(tonumber(dt) or 0, 0)
+            local dropoutChance = meanIntervalMinutes > 0
+                and (1 - math.exp(-elapsedMs / (meanIntervalMinutes * 60 * 1000)))
+                or 0
+
+            if math.random() < dropoutChance then
+                runtime.status = "DROPOUT"
+                runtime.timer = math.max(tonumber(effect.metadata.duration) or 0, 0)
+            end
+        end
+
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing ALTERNATOR_CHARGE_DROPOUT_EFFECT")
+        local runtime = M.getEffectRuntime(vehicle, handler.getEffectName())
+        if runtime ~= nil then
+            runtime.status = "IDLE"
+            runtime.timer = 0
+        end
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--                     SOUND EFFECTS
+-- ----------------------------------------------------------
+
+local function adsStopAndResetNoiseSample(vehicle, sampleName)
+    if ADS_Audio ~= nil and vehicle ~= nil and sampleName ~= nil then
+        ADS_Audio.resetLoop(vehicle, "vehicle." .. sampleName)
+    end
+end
+
+local function adsUpdateNoiseGate(spec, effectName, targetGate, dt)
+    spec.__adsNoiseGates = spec.__adsNoiseGates or {}
+    local previousGate = math.clamp(tonumber(spec.__adsNoiseGates[effectName]) or 0, 0, 1)
+    local attackMs = 220
+    local releaseMs = 520
+    local responseMs = targetGate > previousGate and attackMs or releaseMs
+    local alpha = math.min((tonumber(dt) or 0) / math.max(responseMs, 1), 1)
+    local gate = previousGate + (targetGate - previousGate) * alpha
+    gate = math.clamp(gate, 0, 1)
+    spec.__adsNoiseGates[effectName] = gate
+    return gate
+end
+
+local function createEngineNoiseEffectApplicator(effectName, sampleName, gateMode)
+    return {
+        getEffectName = function()
+            return effectName
+        end,
+
+        apply = function(vehicle, effectData, handler)
+            log_dbg(string.format("Applying %s effect", effectName))
+            local activeFunc = function(v, dt)
+                local spec_ads = v.spec_AdvancedDamageSystem
+                if spec_ads == nil or spec_ads.samples == nil then return end
+                local motor = v:getMotor()
+                if motor == nil then return end
+
+                local sample = spec_ads.samples[sampleName]
+                if sample == nil then return end
+
+                local currentEffect = M.resolveEffect(v, effectName)
+                local baseVolumeScale = math.clamp(tonumber(currentEffect and currentEffect.value) or tonumber(effectData.value) or 1, 0, 2)
+
+                if not v:getIsMotorStarted() then
+                    adsStopAndResetNoiseSample(v, sampleName)
+                    if spec_ads.__adsNoiseGates ~= nil then
+                        spec_ads.__adsNoiseGates[effectName] = nil
+                    end
+                    return
+                end
+
+                local minRpm = tonumber(motor.minRpm) or 800
+                local maxRpm = math.max(tonumber(motor.maxRpm) or (minRpm + 1), minRpm + 1)
+                local lastRpm = (motor.getLastModulatedMotorRpm ~= nil and tonumber(motor:getLastModulatedMotorRpm())) or tonumber(motor.lastMotorRpm) or minRpm
+                local rpmN = math.clamp((lastRpm - minRpm) / (maxRpm - minRpm), 0, 1)
+                local loadN = math.clamp(tonumber(v:getMotorLoadPercentage()) or 0, 0, 1)
+                local accelN = math.clamp(math.abs(tonumber(motor.lastAcceleratorPedal) or 0), 0, 1)
+                local hotN = math.clamp(((tonumber(spec_ads.engineTemperature) or 0) - 70) / 40, 0, 1)
+                local speedMps = tonumber(v:getLastSpeed()) or 0
+
+                local dynamicIntensity =
+                    (0.30 + 0.70 * rpmN)
+                    * (0.65 + 0.35 * loadN)
+                    * (0.70 + 0.30 * hotN)
+                dynamicIntensity = math.clamp(dynamicIntensity, 0, 1.6)
+
+                local gate = 1
+                if gateMode == "accel" then
+                    local accelThreshold = 0.02
+                    local targetGate = math.clamp((accelN - accelThreshold) / (1 - accelThreshold), 0, 1)
+                    gate = adsUpdateNoiseGate(spec_ads, effectName, targetGate, dt)
+                    baseVolumeScale = baseVolumeScale * gate
+                elseif gateMode == "speed" then
+                    local speedThresholdMps = 0.20
+                    local fullSpeedMps = 2.00
+                    local targetGate = math.clamp((speedMps - speedThresholdMps) / (fullSpeedMps - speedThresholdMps), 0, 1)
+                    gate = adsUpdateNoiseGate(spec_ads, effectName, targetGate, dt)
+                    baseVolumeScale = baseVolumeScale * gate
+                end
+
+                if baseVolumeScale <= 0.02 then
+                    if (gateMode == "accel" or gateMode == "speed") and gate > 0.001 then
+                        baseVolumeScale = 0.02
+                    else
+                        adsStopAndResetNoiseSample(v, sampleName)
+                        if spec_ads.__adsNoiseGates ~= nil then
+                            spec_ads.__adsNoiseGates[effectName] = nil
+                        end
+                        return
+                    end
+                end
+
+                local pitchOffset
+                if sampleName == "turboWhistle" then
+                    local accelThreshold = 0.02
+                    local accelGate = math.clamp((accelN - accelThreshold) / (1 - accelThreshold), 0, 1)
+                    pitchOffset = (0.20 * accelGate + 0.16 * (rpmN ^ 1.20) * accelGate + 0.03 * loadN * accelGate) * gate
+                elseif sampleName == "fanNoice" then
+                    pitchOffset = 0
+                elseif sampleName == "wheelHubBearingNoise" then
+                    local speedN = math.clamp(speedMps / 15.0, 0, 1)
+                    pitchOffset = (0.12 * (speedN ^ 1.10) + 0.03 * loadN * speedN) * gate
+                elseif sampleName == "wheelSeizureGrind" then
+                    local speedN = math.clamp(speedMps / 12.0, 0, 1)
+                    pitchOffset = (0.06 * (speedN ^ 1.05) + 0.05 * loadN * speedN) * gate
+                elseif sampleName == "gearWhine" or sampleName == "finalDriveWhine" then
+                    -- getLastSpeed() is km/h: gear-mesh frequency rises with road speed.
+                    local speedN = math.clamp(speedMps / 35.0, 0, 1)
+                    local span = sampleName == "gearWhine" and 0.60 or 0.40
+                    pitchOffset = (span * speedN + 0.04 * loadN * speedN) * gate
+                elseif sampleName == "vibrationNoice" then
+                    local speedN = math.clamp(speedMps / 15.0, 0, 1)
+                    pitchOffset = (0.08 * (speedN ^ 1.05) + 0.02 * loadN * speedN) * gate
+                else
+                    pitchOffset = 0.24 * (rpmN ^ 1.35) + 0.04 * dynamicIntensity * rpmN
+                end
+                if ADS_Audio ~= nil then
+                    ADS_Audio.updateLoop(v, "vehicle." .. sampleName, {
+                        active = true,
+                        volumeScale = baseVolumeScale * (sampleName == "turboWhistle"
+                            and ADS_Config.VEHICLE_PERFORMANCE.TURBO_WHISTLE_VOLUME_SCALE or 1),
+                        loops = 0,
+                        pitch = pitchOffset
+                    })
+                end
+            end
+
+            addFuncToActive(vehicle, effectName, activeFunc)
+        end,
+
+        remove = function(vehicle, handler)
+            log_dbg(string.format("Removing %s effect", effectName))
+            local spec_ads = vehicle.spec_AdvancedDamageSystem
+            if spec_ads ~= nil and spec_ads.samples ~= nil then
+                adsStopAndResetNoiseSample(vehicle, sampleName)
+                if spec_ads.__adsNoiseGates ~= nil then
+                    spec_ads.__adsNoiseGates[effectName] = nil
+                end
+            end
+            removeFuncFromActive(vehicle, handler.getEffectName())
+        end
+    }
+end
+
+M.EffectRegistry.ENGINE_KNOCKING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("ENGINE_KNOCKING_NOISE_EFFECT", "engineKnocking", nil)
+M.EffectRegistry.VALVE_TRAIN_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("VALVE_TRAIN_NOISE_EFFECT", "valveTrainNoise", nil)
+M.EffectRegistry.FUEL_PUMP_TICKING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("FUEL_PUMP_TICKING_NOISE_EFFECT", "fuelPumpTicking", nil)
+-- Shared belt-driven accessory bearing loop; the alternator uses its own XML entry
+-- (higher pitch) so both can play at once without fighting over one sample.
+M.EffectRegistry.COOLANT_PUMP_BEARING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("COOLANT_PUMP_BEARING_NOISE_EFFECT", "beltBearingNoise", nil)
+M.EffectRegistry.ALTERNATOR_BEARING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("ALTERNATOR_BEARING_NOISE_EFFECT", "alternatorBearingNoise", nil)
+-- Gear-mesh whine: one synthesized loop, two XML pitches (gearbox / final drive),
+-- audible only while moving; pitch follows road speed, not engine rpm.
+M.EffectRegistry.GEARBOX_WHINE_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("GEARBOX_WHINE_NOISE_EFFECT", "gearWhine", "speed")
+M.EffectRegistry.FINAL_DRIVE_WHINE_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("FINAL_DRIVE_WHINE_NOISE_EFFECT", "finalDriveWhine", "speed")
+M.EffectRegistry.TURBO_WHISTLE_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("TURBO_WHISTLE_NOISE_EFFECT", "turboWhistle", "accel")
+M.EffectRegistry.FAN_CLUTCH_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("FAN_CLUTCH_NOISE_EFFECT", "fanNoice", nil)
+M.EffectRegistry.VIBRATION_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("VIBRATION_NOISE_EFFECT", "vibrationNoice", "speed")
+M.EffectRegistry.WHEEL_HUB_BEARING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("WHEEL_HUB_BEARING_NOISE_EFFECT", "wheelHubBearingNoise", "speed")
+M.EffectRegistry.WHEEL_SEIZURE_GRIND_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "wheelSeizureGrind", "speed")
+
+
+-- ==========================================================
+--                  INTERMITTENT FAILURES
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                CVT_PRESSURE_DROP_CHANCE
+-- ----------------------------------------------------------
+
+local CVT_PRESSURE_DROP_HEAT = {
+    -- A pressure-loss incident sheds energy in the variator, but it must not
+    -- create a standing thermal penalty between incidents.
+    MAX_EXTRA_HEAT = 0.12
+}
+
+function M.getCvtPressureDropHeat(vehicle, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "CVT_PRESSURE_DROP_CHANCE")
+    if runtime == nil or runtime.status ~= "PROGRESS" or (tonumber(runtime.timer) or 0) <= 0 then
+        return 0
+    end
+
+    local effect = M.resolveEffect(vehicle, "CVT_PRESSURE_DROP_CHANCE")
+    if effect == nil then
+        return 0
+    end
+    local duration = math.max(tonumber(effect.metadata ~= nil and effect.metadata.duration) or 0, 1)
+    local remainingFraction = math.clamp((tonumber(runtime.timer) or 0) / duration, 0, 1)
+    return math.max(tonumber(heatRange) or 0, 0)
+        * CVT_PRESSURE_DROP_HEAT.MAX_EXTRA_HEAT
+        * math.clamp(tonumber(effect.severity) or 0, 0, 1)
+        * (0.5 + 0.5 * remainingFraction)
+end
+
+M.EffectRegistry.CVT_PRESSURE_DROP_CHANCE.handler = {
+    getEffectName = function()
+        return "CVT_PRESSURE_DROP_CHANCE"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying CVT_PRESSURE_DROP_CHANCE:", effectData.value)
+        local motor = vehicle:getMotor()
+        if motor == nil then return end
+        if motor.minForwardGearRatio == nil then return end
+        local effectName = handler.getEffectName()
+
+        local activeFunc = function(v, dt)
+
+            if v:getIsMotorStarted() and v:getLastSpeed() > 1 then
+                local effect = getEffectState(v, "CVT_PRESSURE_DROP_CHANCE")
+                if effect == nil then
+                    return
+                end
+                effect.extraData.status = tostring(effect.extraData.status or "IDLE")
+                effect.extraData.timer = tonumber(effect.extraData.timer) or 0
+                local duration = tonumber(effect.metadata.duration) or 200
+
+                if v.isServer and effect.extraData.status == 'IDLE' and math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+                    effect.extraData.status = 'DROP'
+                    effect.extraData.timer = duration
+
+                    ADS_EffectSyncEvent.send(v, handler.getEffectName(), "DROP", effect.extraData.timer, 0, 0)
+                end
+                if effect.extraData.status == 'DROP' and effect.extraData.timer > 0 then
+                    effect.extraData.status = 'PROGRESS'
+                end
+                if effect.extraData.status == 'PROGRESS' then
+                    effect.extraData.timer = effect.extraData.timer - dt
+                end
+                if effect.extraData.timer <= 0 then
+                    effect.extraData.timer = 0
+                    effect.extraData.status = 'IDLE'
+                end
+            end
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--                  ENGINE_STALLS_CHANCE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ENGINE_STALLS_CHANCE.handler = {
+    getEffectName = function() return "ENGINE_STALLS_CHANCE" end,
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ENGINE_STALLS_CHANCE effect.")
+        local effectName = handler.getEffectName()
+        local activeFunc = function(v, dt)
+
+            if not v.isServer then return end
+
+            if v:getIsMotorStarted() and not v:getIsAIActive() then
+                local effect = M.resolveEffect(v, "ENGINE_STALLS_CHANCE")
+                if effect and effect.value > 0 then
+                    if math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+                        if v.stopMotor then
+                            v:stopMotor()
+
+                            ADS_EffectSyncEvent.send(v, "ENGINE_STALLS_CHANCE", "STALLED")
+
+                            if AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
+                                g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_engine_stalled_message"), 5000)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing ENGINE_STALLS_CHANCE effect.")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end,
+}
+
+-- ----------------------------------------------------------
+--                 ENGINE_SEIZURE_CHANCE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ENGINE_SEIZURE_CHANCE.handler = {
+    getEffectName = function() return "ENGINE_SEIZURE_CHANCE" end,
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ENGINE_SEIZURE_CHANCE effect.")
+        local effectName = handler.getEffectName()
+        local activeFunc = function(v, dt)
+            if not v.isServer then return end
+            if not v:getIsMotorStarted() then return end
+            if v:hasBreakdown("ENGINE_SEIZURE") then return end
+
+            local effect = M.resolveEffect(v, "ENGINE_SEIZURE_CHANCE")
+            if effect == nil or effect.value <= 0 then return end
+
+            if math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+                v:addBreakdown("ENGINE_SEIZURE", {
+                    breakdownProgress = 0.0,
+                    isVisible = true
+                })
+            end
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing ENGINE_SEIZURE_CHANCE effect.")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end,
+}
+
+-- ----------------------------------------------------------
+--               PTO_AUTO_DISENGAGE_CHANCE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.PTO_AUTO_DISENGAGE_CHANCE.handler = {
+    getEffectName = function() return "PTO_AUTO_DISENGAGE_CHANCE" end,
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying PTO_AUTO_DISENGAGE_CHANCE effect.")
+        local effectName = handler.getEffectName()
+
+        local activeFunc = function(v, dt)
+
+            local effect = getEffectState(v, effectName)
+            if effect == nil or (tonumber(effect.value) or 0) <= 0 then
+                return
+            end
+
+            if effect.extraData.status == nil then
+                effect.extraData.status = "IDLE"
+            end
+
+            if effect.extraData.status == "DISENGAGED" then
+                if ADS_VehicleState.disengagePtoConsumers(v) then
+                    if AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
+                        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_pto_auto_disengage_message"), 4000)
+                    end
+                end
+                effect.extraData.status = "IDLE"
+                return
+            end
+
+            if not v.isServer then
+                return
+            end
+
+            if not ADS_VehicleState.getIsPtoActive(v) then
+                return
+            end
+
+            if effect.extraData.status == "IDLE" and math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+                effect.extraData.status = "DISENGAGED"
+                ADS_EffectSyncEvent.send(v, effectName, "DISENGAGED", 0, 0, 0)
+            end
+        end
+
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing PTO_AUTO_DISENGAGE_CHANCE effect.")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--                    STARTER EFFECTS
+-- ----------------------------------------------------------
+
+local function tryStartMotor(dt, value, engTemp, batV)
+    local tempFactor = 0
+    local batFactor = 1
+    local modValue = value
+    if engTemp <= -10 then
+        tempFactor = math.max((-10 - engTemp) / 2, 0)
+        modValue = modValue + tempFactor
+    elseif engTemp >= 30 then
+        local hotT = math.clamp((engTemp - 30) / 60, 0, 1)
+        local hotFactor = 1.0 - 0.3 * hotT
+        modValue = modValue * hotFactor
+    end
+
+    if batV ~= nil then
+        local t = math.clamp((12.2 - batV) / 0.5, 0, 1)
+        batFactor = 1 + (t * t)
+        modValue = modValue * batFactor
+    end
+    local mtbfInMinutes = modValue / 60
+    local chance = ADS_Utils.getChancePerFrameFromMeanTime(dt, mtbfInMinutes)
+    local random = math.random()
+    if random < chance then return true end
+    return false
+end
+
+-- ----------------------------------------------------------
+--               ENGINE_HARD_START_MODIFIER
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
+    getEffectName = function() return "ENGINE_HARD_START_MODIFIER" end,
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ENGINE_HARD_START_MODIFIER effect")
+        local effectName = handler.getEffectName()
+
+        local activeFunc = function(v, dt)
+            local spec = v.spec_AdvancedDamageSystem
+            if spec == nil then return end
+            local effect = getEffectState(v, effectName)
+            if effect == nil or effect.extraData == nil then
+                return
+            end
+
+            local motorStartDelay = 1500
+            local startFadeMs = 0
+            local endFadeMs = -1500
+            local crankingPitchOffset = 0
+
+            if effect.extraData.status == 'CRANKING' then
+                if effect.extraData.preCrankVoltageV == nil then
+                    effect.extraData.preCrankVoltageV = spec.batteryTerminalVoltageV or spec.batteryOpenCircuitVoltageV or 12.2
+                end
+
+                crankingPitchOffset = getStarterCrankingPitchOffset(effect.extraData.preCrankVoltageV)
+            elseif effect.extraData.preCrankVoltageV ~= nil then
+                crankingPitchOffset = getStarterCrankingPitchOffset(effect.extraData.preCrankVoltageV)
+            end
+
+            effect.extraData.timer = math.max((effect.extraData.timer or 0) - dt, endFadeMs)
+
+            if v.isClient and effect.extraData.status == 'PASSED' then
+                playStarterCrankingEndSample(v, crankingPitchOffset)
+            end
+
+            if effect.extraData.timer <= startFadeMs and effect.extraData.timer >= endFadeMs then
+                local starterCrankingEndSample = spec.samples ~= nil and spec.samples.starterCrankingEnd or nil
+                if starterCrankingEndSample ~= nil then
+                    local currentVolume = starterCrankingEndSample.current ~= nil
+                        and starterCrankingEndSample.current.volume
+                        or nil
+                    local baseVolume = tonumber(currentVolume) or 2.0
+                    local t = math.clamp(math.abs(effect.extraData.timer / endFadeMs), 0, 1)
+                    local easedT = t * t
+                    local offset = math.max(-(baseVolume * easedT), -0.65)
+
+                    if ADS_Audio ~= nil and ADS_Audio.isPlaying(v, "vehicle.starterCrankingEnd") then
+                        ADS_Audio.setVolume(v, "vehicle.starterCrankingEnd", offset)
+                    end
+                end
+            end
+
+            if effect.extraData.timer <= 0 and effect.extraData.status == 'PASSED' then
+                v:startMotor(false, true)
+                effect.extraData.status = 'IDLE'
+                effect.extraData.preCrankVoltageV = nil
+            end
+
+            if not v:getIsMotorStarted() and spec.startButtonHeld and effect.extraData.status == 'CRANKING' then
+                local rawEngineTemp = spec.rawEngineTemperature or spec.engineTemperature or -99
+                if v.isServer and tryStartMotor(dt, effect.value, rawEngineTemp, effect.extraData.preCrankVoltageV) then
+                    effect.extraData.timer = motorStartDelay
+                    effect.extraData.status = 'PASSED'
+                    if v.isClient then
+                        playStarterCrankingEndSample(v, crankingPitchOffset)
+                    end
+                    ADS_EffectSyncEvent.send(v, handler.getEffectName(), "PASSED", motorStartDelay, 0, 0)
+                end
+
+            elseif not spec.startButtonHeld and effect.extraData.status == 'CRANKING' then
+                if effect.extraData.status == 'CRANKING' then
+                    effect.extraData.status = 'IDLE'
+                    effect.extraData.preCrankVoltageV = nil
+                end
+            end
+
+            syncStarterCrankingSample(v)
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing ENGINE_HARD_START_MODIFIER effect.")
+        local runtime = M.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
+        if runtime ~= nil then
+            if ADS_Audio ~= nil and runtime.soundPlaying == true then
+                ADS_Audio.stop(vehicle, "vehicle.starter")
+            end
+            runtime.soundPlaying = false
+            runtime.status = "IDLE"
+            runtime.timer = 0
+            runtime.preCrankVoltageV = nil
+        end
+        if ADS_Audio ~= nil then
+            ADS_Audio.stop(vehicle, "vehicle.starterCrankingEnd")
+        end
+        syncStarterCrankingSample(vehicle)
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+local function getStarterAttemptTimeMs()
+    if g_currentMission ~= nil and tonumber(g_currentMission.time) ~= nil then
+        return math.max(tonumber(g_currentMission.time) or 0, 0)
+    end
+    return math.max(tonumber(g_time) or 0, 0)
+end
+
+function M.resetStarterAttempt(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+    spec.starterAttemptInProgress = false
+end
+
+function M.beginStarterAttempt(vehicle, isManual)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    local nowMs = getStarterAttemptTimeMs()
+    if isManual == true then
+        if spec.starterAttemptInProgress == true then
+            return false
+        end
+        spec.starterAttemptInProgress = true
+    elseif nowMs < math.max(tonumber(spec.starterAttemptNextAllowedTimeMs) or 0, 0) then
+        return false
+    end
+
+    local retryIntervalMs = math.max(
+        tonumber(ADS_Config.COMPONENTS.STARTER_AUTOMATIC_RETRY_INTERVAL_MS) or 1000,
+        0
+    )
+    spec.starterAttemptNextAllowedTimeMs = nowMs + retryIntervalMs
+    return true
+end
+
+function ADS_VehiclePerformance.onStartButtonAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
+    local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local value = tonumber(inputValue) or 0
+    local isPressed = binding ~= nil and binding.isPressed == true
+    local currentlyHeld = isPressed or value > 0.5
+    local wasHeld = spec.startButtonHeld == true
+
+    local _prevStartButtonDown = spec.startButtonDown
+    local _prevStartButtonUp = spec.startButtonUp
+    local _prevStartButtonHeld = spec.startButtonHeld
+
+    spec.startButtonDown = currentlyHeld and not wasHeld
+    spec.startButtonUp = not currentlyHeld and wasHeld
+    spec.startButtonHeld = currentlyHeld
+    if not currentlyHeld then
+        M.resetStarterAttempt(self)
+    end
+
+    if _prevStartButtonDown ~= spec.startButtonDown or _prevStartButtonUp ~= spec.startButtonUp or _prevStartButtonHeld ~= spec.startButtonHeld then
+        ADS_StartButtonEvent.send(self, spec.startButtonDown, spec.startButtonHeld, spec.startButtonUp)
+    end
+
+    if spec.startButtonDown then
+        local automaticMotorStartEnabled = g_currentMission ~= nil
+            and g_currentMission.missionInfo ~= nil
+            and g_currentMission.missionInfo.automaticMotorStartEnabled == true
+
+        if not automaticMotorStartEnabled then
+            if actionName == InputAction.TOGGLE_MOTOR_STATE then
+                Motorized.actionEventToggleMotorState(self, actionName, inputValue, callbackState, isAnalog)
+            elseif actionName == InputAction.MOTOR_STATE_ON then
+                Motorized.actionEventSetMotorStateOn(self, actionName, inputValue, callbackState, isAnalog)
+            end
+        end
+    end
+end
+
+-- Diagnostic trace (ads_starterTrace): AdvancedDamageSystem.starterTrace is
+-- nil (off), true (every vehicle) or one vehicle. Server side only.
+function M.isStarterTraced(vehicle)
+    local target = AdvancedDamageSystem ~= nil and AdvancedDamageSystem.starterTrace or nil
+    return vehicle ~= nil and target ~= nil and (target == true or target == vehicle)
+end
+
+function M.traceStarter(vehicle, withStack, text, ...)
+    if not M.isStarterTraced(vehicle) then
+        return
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local starter = spec ~= nil and spec.components ~= nil and spec.components.starterMotor or nil
+    local nowMs = g_currentMission ~= nil and tonumber(g_currentMission.time) or 0
+    local name = vehicle.getFullName ~= nil and vehicle:getFullName() or tostring(vehicle)
+    print(string.format("ADS starter [%.0f ms] %s | starter %.5f | %s", nowMs, tostring(name),
+        starter ~= nil and (tonumber(starter.resource) or 0) or -1, string.format(text, ...)))
+    if withStack and debug ~= nil and debug.traceback ~= nil then
+        print(debug.traceback("ADS starter caller", 3))
+    end
+end
+
+function M.getDismantledComponentWarning(vehicle)
+    if vehicle == nil or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return nil
+    end
+    local missingComponent = ADS_Components ~= nil and ADS_Components.getFirstDismantledComponent ~= nil
+        and ADS_Components.getFirstDismantledComponent(vehicle) or nil
+    if missingComponent == nil then
+        return nil
+    end
+    local definition = ADS_Components.getComponentDefinition(missingComponent)
+    local componentName = definition ~= nil and g_i18n ~= nil and g_i18n:getText(definition.name) or missingComponent
+    if g_i18n ~= nil then
+        return string.format(g_i18n:getText("ads_engine_start_missing_component"), componentName)
+    end
+    return componentName
+end
+
+function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed, settled)
+    local spec = self.spec_AdvancedDamageSystem
+
+    -- Native startMotor ignores requests while the motor is STARTING or ON.
+    -- AutoDrive repeats its request during STARTING, and Motorized:onAIJobStarted
+    -- calls it on a running motor: neither engages the starter.
+    if spec ~= nil and not passed and self.getMotorState ~= nil and MotorState ~= nil then
+        local motorState = self:getMotorState()
+        if motorState == MotorState.STARTING or motorState == MotorState.ON then
+            superFunc(self, noEventSend)
+            return
+        end
+    end
+    if M.traceStarter ~= nil then
+        M.traceStarter(self, false, "startMotor: state=%s passed=%s settled=%s held=%s down=%s",
+            tostring(self.getMotorState ~= nil and self:getMotorState() or nil), tostring(passed), tostring(settled),
+            tostring(spec ~= nil and spec.startButtonHeld), tostring(spec ~= nil and spec.startButtonDown))
+    end
+
+    local engineFailure = getEffectState(self, "ENGINE_FAILURE")
+    local engineHardStart = getEffectState(self, "ENGINE_HARD_START_MODIFIER")
+    local automaticMotorStartEnabled = g_currentMission ~= nil
+        and g_currentMission.missionInfo ~= nil
+        and g_currentMission.missionInfo.automaticMotorStartEnabled == true
+    local hasManualStartInput = spec ~= nil and (spec.startButtonHeld == true or spec.startButtonDown == true)
+    local isAutomaticStartAttempt = automaticMotorStartEnabled and not hasManualStartInput
+
+    if spec == nil then
+        superFunc(self, noEventSend)
+        return
+    end
+
+    if spec.batteryTerminalsDisconnected == true and not self:getIsADSExcluded() then
+        return
+    end
+
+    local missingFilter = ADS_Consumables ~= nil and ADS_Consumables.getMissingFieldFilter ~= nil
+        and ADS_Consumables.getMissingFieldFilter(self)
+    if missingFilter then
+        if g_client ~= nil and g_currentMission ~= nil and g_currentMission.controlledVehicle == self
+            and g_i18n ~= nil and (spec.nextMissingFilterWarning == nil or g_time >= spec.nextMissingFilterWarning) then
+            local duration = ADS_Config.SERVICE_POINTS.FIELD_FILTER.START_WARNING_MS
+            spec.nextMissingFilterWarning = g_time + duration
+            local filterName = g_i18n:getText(ADS_Consumables.getFieldFilterNameKey(missingFilter, self))
+            g_currentMission:showBlinkingWarning(
+                string.format(g_i18n:getText("ads_engine_start_missing_filter"), filterName), duration)
+        end
+        return
+    end
+
+    local missingComponentWarning = M.getDismantledComponentWarning(self)
+    if missingComponentWarning ~= nil then
+        if g_client ~= nil and g_currentMission ~= nil and g_currentMission.controlledVehicle == self
+            and g_i18n ~= nil and (spec.nextMissingComponentWarning == nil or g_time >= spec.nextMissingComponentWarning) then
+            local duration = ADS_Config.SERVICE_POINTS ~= nil and ADS_Config.SERVICE_POINTS.FIELD_FILTER ~= nil
+                and ADS_Config.SERVICE_POINTS.FIELD_FILTER.START_WARNING_MS or 3500
+            spec.nextMissingComponentWarning = g_time + duration
+            g_currentMission:showBlinkingWarning(missingComponentWarning, duration)
+        end
+        return
+    end
+
+    -- Hired worker, Courseplay or AutoDrive. AutoDrive has no AIJob, so
+    -- getIsAIActive() alone misses it, yet it calls startMotor() every frame
+    -- until the motor state is ON (DrivePathModule, SpecialDrivingModule).
+    local adStateModule = self.ad ~= nil and self.ad.stateModule or nil
+    local isAutomationStart = not hasManualStartInput and (
+        (self.getIsAIActive ~= nil and self:getIsAIActive() == true)
+        or (self.getIsCpActive ~= nil and self:getIsCpActive() == true)
+        or (adStateModule ~= nil and adStateModule.isActive ~= nil and adStateModule:isActive() == true))
+    -- Starter faults (no engagement, dead starter, hard start) never stop an
+    -- automation start: one attempt, then the native start. The player keeps them.
+    local starterFullFailure = M.resolveEffect(self, "STARTER_FULL_FAILURE_EFFECT")
+    if starterFullFailure ~= nil and starterFullFailure.value == true and not isAutomationStart then
+        local hardStartRuntime = M.getEffectRuntime(self, "ENGINE_HARD_START_MODIFIER")
+        if hardStartRuntime ~= nil and hardStartRuntime.status ~= "IDLE" then
+            hardStartRuntime.status = "IDLE"
+            hardStartRuntime.timer = 0
+            hardStartRuntime.preCrankVoltageV = nil
+            if self.isServer then
+                ADS_EffectSyncEvent.send(self, "ENGINE_HARD_START_MODIFIER", "IDLE", 0, 0, 0)
+            end
+        end
+        spec.isCranking = false
+        -- A dead starter still clicks its solenoid: once per key press, and no more
+        -- often than the automatic retry interval while auto-start keeps asking.
+        -- A client's refused request never reaches the server, so it plays locally.
+        if M.beginStarterAttempt(self, hasManualStartInput) then
+            if self.isServer then
+                playBreakdownSound(self, "vehicle.starterSolenoidClick")
+            elseif ADS_Audio ~= nil then
+                ADS_Audio.play(self, "vehicle.starterSolenoidClick")
+            end
+        end
+        syncStarterCrankingSample(self)
+        return
+    end
+
+    if passed then
+        if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystem.flushInactiveSimulation(self)
+        end
+        superFunc(self, noEventSend)
+        return
+    end
+
+    -- Automatic start repeats the request every frame while the engine is off.
+    -- Attempts refused by the blocking effects below never engage the starter,
+    -- so they must not be recorded as starter attempts and accumulate wear.
+    -- Automation never holds the key: it bypasses the hard start below, and a
+    -- failed engine stops it through disableAi, so its requests are refused
+    -- here in both automatic-start modes instead of cranking every second.
+    local isBlockedAutomaticAttempt
+    if isAutomationStart then
+        isBlockedAutomaticAttempt = engineFailure ~= nil
+    else
+        isBlockedAutomaticAttempt = isAutomaticStartAttempt
+            and (engineFailure ~= nil or engineHardStart ~= nil)
+    end
+
+    if isBlockedAutomaticAttempt then
+        return
+    end
+
+    local schedule = spec.adsUpdateSchedule
+    if not settled and self.isServer and schedule ~= nil and schedule.slow and not schedule.updating
+        and not self:getIsADSExcluded() and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        -- Tab can repeat an automatic request which ADS refuses before the
+        -- starter engages. Keep the mode until the recheck accepts an attempt:
+        -- passive wear can create a blocking effect during settlement.
+        AdvancedDamageSystem.flushInactiveSimulation(self, true)
+        return M.startMotor(self, superFunc, noEventSend, passed, true)
+    end
+
+    local engagementFailure = not isAutomationStart
+        and M.resolveEffect(self, "STARTER_ENGAGEMENT_FAILURE_EFFECT") or nil
+    if engagementFailure ~= nil then
+        if not self.isServer then
+            if M.beginStarterAttempt(self, hasManualStartInput) then
+                ADS_EffectSyncEvent.send(self, "STARTER_ENGAGEMENT_FAILURE_EFFECT", "ATTEMPT", 0, 0, 0)
+            end
+            return
+        end
+
+        if not M.beginStarterAttempt(self, hasManualStartInput) then
+            return
+        end
+        if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystem.flushInactiveSimulation(self)
+        end
+        ADS_Factors.recordEvent(self, "starterAttempt", 1)
+        if M.traceStarter ~= nil then
+            M.traceStarter(self, true, "ATTEMPT RECORDED: automation=%s autoStart=%s manual=%s",
+                tostring(isAutomationStart), tostring(isAutomaticStartAttempt), tostring(hasManualStartInput))
+        end
+        if math.random() < math.clamp(tonumber(engagementFailure.value) or 0, 0, 1) then
+            -- Failed engagement: click, free spin or grind (shares defined above).
+            local roll = math.random()
+            local soundId = "vehicle.starterGrind"
+            if roll < M.STARTER_ENGAGEMENT_FAILURE_CLICK_SHARE then
+                soundId = "vehicle.starterSolenoidClick"
+            elseif roll < M.STARTER_ENGAGEMENT_FAILURE_CLICK_SHARE + M.STARTER_ENGAGEMENT_FAILURE_FREE_SPIN_SHARE then
+                soundId = "vehicle.starterFreeSpin"
+            end
+            playBreakdownSound(self, soundId)
+            if M.traceStarter ~= nil then
+                M.traceStarter(self, false, "engagement FAILED (%s), chance %.2f: motor not started",
+                    soundId, math.clamp(tonumber(engagementFailure.value) or 0, 0, 1))
+            end
+            return
+        end
+        if M.traceStarter ~= nil then
+            M.traceStarter(self, false, "engagement ok, chance of failure %.2f",
+                math.clamp(tonumber(engagementFailure.value) or 0, 0, 1))
+        end
+    elseif self.isServer and M.beginStarterAttempt(self, hasManualStartInput) then
+        if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystem.flushInactiveSimulation(self)
+        end
+        ADS_Factors.recordEvent(self, "starterAttempt", 1)
+        if M.traceStarter ~= nil then
+            M.traceStarter(self, true, "ATTEMPT RECORDED: automation=%s autoStart=%s manual=%s",
+                tostring(isAutomationStart), tostring(isAutomaticStartAttempt), tostring(hasManualStartInput))
+        end
+    end
+
+    if engineFailure == nil and engineHardStart == nil then
+        superFunc(self, noEventSend)
+        return
+    end
+
+    if isAutomationStart and not engineFailure then
+        superFunc(self, noEventSend)
+        return
+    end
+
+    if engineFailure then
+        if engineFailure.extraData.starter then
+            if isAutomaticStartAttempt then
+                return
+            end
+            engineFailure.extraData.status = 'CRANKING'
+            ADS_EffectSyncEvent.send(self, 'ENGINE_FAILURE', "CRANKING", 0, 0, 0)
+        end
+        return
+    end
+
+    if engineHardStart and engineHardStart.extraData.status == 'IDLE' then
+        if isAutomaticStartAttempt then
+            return
+        end
+        engineHardStart.extraData.status = 'CRANKING'
+        ADS_EffectSyncEvent.send(self, 'ENGINE_HARD_START_MODIFIER', "CRANKING", 0, 0, 0)
+        return
+    end
+end
+
+-- ----------------------------------------------------------
+--               GEAR_SHIFT_FAILURE_CHANCE
+-- ----------------------------------------------------------
+
+M.GEAR_SHIFT_FAILURE_DEFAULT_DURATION_MS = 1500
+
+M.EffectRegistry.GEAR_SHIFT_FAILURE_CHANCE.handler = {
+    getEffectName = function()
+        return "GEAR_SHIFT_FAILURE_CHANCE"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying GEAR_SHIFT_FAILURE_CHANCE:", effectData.value)
+
+        local effectName = handler.getEffectName()
+
+        if vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] == nil then
+            vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] = function(v, dt)
+
+                if v:getIsMotorStarted() then
+                    local effect = getEffectState(v, "GEAR_SHIFT_FAILURE_CHANCE")
+                    if effect and effect.value > 0 and effect.extraData.status == "FAILED" then
+                        effect.extraData.timer = effect.extraData.timer + dt
+                        local duration = tonumber(effect.extraData.duration) or M.GEAR_SHIFT_FAILURE_DEFAULT_DURATION_MS
+                        if effect.extraData.timer > duration then
+                            effect.extraData.timer = 0
+                            effect.extraData.status = "IDLE"
+                        end
+                    end
+                end
+            end
+        end
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing GEAR_SHIFT_FAILURE_CHANCE effect.")
+
+        local effectName = handler.getEffectName()
+        if vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] ~= nil then
+            vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] = nil
+        end
+    end
+}
+
+shiftAdsGear = function(self, superFunc, up)
+    local vehicle = self.vehicle
+    if vehicle ~= nil then
+        local spec_ads = vehicle.spec_AdvancedDamageSystem
+        if spec_ads ~= nil then
+            local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
+            if effect ~= nil and effect.value ~= nil then
+                if effect.extraData.status == "FAILED" then return end
+                if vehicle.isServer and math.random() < effect.value then
+                    effect.extraData.status = "FAILED"
+                    ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, 0)
+                    if spec_ads and ADS_Audio ~= nil then
+                        ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
+                    end
+                    return
+                end
+            end
+        end
+    end
+    return superFunc(self, up)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.shiftGear ~= nil then
+    VehicleMotor.shiftGear = Utils.overwrittenFunction(VehicleMotor.shiftGear, shiftAdsGear)
+end
+
+local function selectAdsGear(self, superFunc, gearIndex, activation)
+    local vehicle = self.vehicle
+    if vehicle ~= nil then
+        local spec_ads = vehicle.spec_AdvancedDamageSystem
+        if spec_ads ~= nil then
+            local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
+            if effect ~= nil and effect.value ~= nil then
+                if effect.extraData.status == "FAILED" then return end
+                if activation then
+                    if vehicle.isServer and math.random() < effect.value then
+                        effect.extraData.status = "FAILED"
+                        ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, 0)
+                        if spec_ads and ADS_Audio ~= nil then
+                            ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
+                        end
+                        return
+                    end
+                end
+            end
+        end
+    end
+    return superFunc(self, gearIndex, activation)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.selectGear ~= nil then
+    VehicleMotor.selectGear = Utils.overwrittenFunction(VehicleMotor.selectGear, selectAdsGear)
+end
+
+-- Called once when an automatic shift has just started (gear = 0, target
+-- pending). A failed shift keeps the gear out for `duration` ms.
+rollAdsGearShiftFailure = function(self)
+    local vehicle = self.vehicle
+    if vehicle == nil then
+        return
+    end
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    if spec_ads == nil then
+        return
+    end
+    local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
+    if effect == nil or effect.value == nil then
+        return
+    end
+    if vehicle.isServer and math.random() < effect.value then
+        local duration = tonumber(effect.extraData.duration) or M.GEAR_SHIFT_FAILURE_DEFAULT_DURATION_MS
+        effect.extraData.status = "FAILED"
+        effect.extraData.timer = 0
+
+        self.gearChangeTimer = duration
+        self.autoGearChangeTimer = duration
+
+        ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, duration)
+
+        if ADS_Audio ~= nil then
+            ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
+        end
+    end
+    if effect.value >= 1.0 then
+        self.targetGear = self.previousGear
+    end
+end
+
+local function updateAdsGearFailure(self, superFunc, acceleratorPedal, brakePedal, dt)
+    local wasShifting = (self.gear == 0 and self.gearChangeTimer > 0)
+    local adjAcceleratorPedal, adjBrakePedal = superFunc(self, acceleratorPedal, brakePedal, dt)
+    local isShifting = (self.gear == 0 and self.gearChangeTimer > 0)
+
+    if isShifting and not wasShifting then
+        rollAdsGearShiftFailure(self)
+    end
+
+    return adjAcceleratorPedal, adjBrakePedal
+end
+
+if VehicleMotor ~= nil and VehicleMotor.updateGear ~= nil then
+    VehicleMotor.updateGear = Utils.overwrittenFunction(VehicleMotor.updateGear, updateAdsGearFailure)
+end
+
+-- ----------------------------------------------------------
+--                 GEAR_REJECTION_CHANCE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.GEAR_REJECTION_CHANCE.handler = {
+    getEffectName = function() return "GEAR_REJECTION_CHANCE" end,
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying GEAR_REJECTION_CHANCE effect")
+        local effectName = handler.getEffectName()
+        local activeFunc = function(v, dt)
+            if v:getIsMotorStarted() then
+                local effect = getEffectState(v, "GEAR_REJECTION_CHANCE")
+                if effect and effect.value > 0 then
+                    local motor = v:getMotor()
+                    if effect.extraData.status == 'REJECTED' then
+                        motor.targetGear = 0
+                        effect.extraData.timer = effect.extraData.timer + dt
+                        if effect.extraData.timer >= effect.extraData.duration then
+                            effect.extraData.status = 'IDLE'
+                            if ADS_Audio ~= nil then
+                                ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
+                            end
+                        end
+
+                    elseif v.isServer and v:getMotorLoadPercentage() > 0.8 and effect.extraData.status == 'IDLE' then
+                        if math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+                            effect.extraData.status = 'REJECTED'
+                            effect.extraData.timer = 0
+                            if motor and motor.setGear then
+                                motor:setGear(0, false)
+
+                                ADS_EffectSyncEvent.send(v, "GEAR_REJECTION_CHANCE", "REJECTED", 0)
+
+                                if ADS_Audio ~= nil then
+                                    ADS_Audio.play(v, "vehicle.gearDisengage1")
+                                end
+                                if AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
+                                    g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_gear_disengage_message"), 3000)
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing GEAR_REJECTION_CHANCE effect")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--                 LIGHTS_FLICKER_CHANCE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.LIGHTS_FLICKER_CHANCE.handler = {
+    getEffectName = function()
+        return "LIGHTS_FLICKER_CHANCE"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying LIGHTS_FLICKER_CHANCE effect")
+
+        local effectName = handler.getEffectName()
+
+        local activeFunc = function(v, dt)
+                if not canControlLights(v) then return end
+                if v:getIsMotorStarted() then
+                    local effect = getEffectState(v, "LIGHTS_FLICKER_CHANCE")
+                    if effect and effect.value > 0 then
+                        if effect.extraData.status == 'FLICKING' and effect.extraData.timer < effect.extraData.duration then
+                            effect.extraData.timer = effect.extraData.timer + dt
+                            local maxMask = v.spec_lights.maxLightStateMask
+                            local randomMask = math.random(0, maxMask)
+                            v:setLightsTypesMask(randomMask, true, true)
+
+                        elseif effect.extraData.status == 'FLICKING' and effect.extraData.timer > effect.extraData.duration then
+                            effect.extraData.status = 'IDLE'
+                            effect.extraData.timer = 0
+                            v:setLightsTypesMask(effect.extraData.maskBackup, true, true)
+
+                        elseif v.isServer and effect.extraData.status == 'IDLE' then
+                            if math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+                                effect.extraData.maskBackup = v:getLightsTypesMask()
+                                if effect.extraData.maskBackup == 0 then return end
+                                effect.extraData.status = 'FLICKING'
+
+                                ADS_EffectSyncEvent.send(v, "LIGHTS_FLICKER_CHANCE", "FLICKING", 0, effect.extraData.maskBackup)
+
+                            end
+                        end
+                    end
+                end
+            end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing LIGHTS_FLICKER_CHANCE effect")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
+--                      EMPTY_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.EMPTY_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying EMPTY_EFFECT effect")
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing EMPTY_EFFECT effect.")
+    end
+}
+
+-- ----------------------------------------------------------
+--                   MOTOR AVAILABILITY
+-- ----------------------------------------------------------
+
+function ADS_VehiclePerformance.getCanMotorRun(self, superFunc)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil or self:getIsADSExcluded() then
+        return superFunc(self)
+    end
+
+    local engineFailure = M.resolveEffect(self, "ENGINE_FAILURE")
+    if engineFailure ~= nil then
+        if engineFailure.metadata ~= nil and engineFailure.metadata.starter then
+            return superFunc(self)
+        else
+            return false
+        end
+    elseif ADS_Components ~= nil and ADS_Components.hasDismantledComponent ~= nil
+        and ADS_Components.hasDismantledComponent(self) then
+        return false
+    elseif self:isUnderService() then
+        if AdvancedDamageSystem.getWarningMessagesEnabled() and self:getIsActiveForInput(true) then
+            g_currentMission:showBlinkingWarning(g_i18n:getText(self:getCurrentStatus()) .. " " .. g_i18n:getText("ads_breakdown_at_progress_message", 100))
+        end
+        return false
+    end
+    return superFunc(self)
+end
+
+function ADS_VehiclePerformance.getMotorNotAllowedWarning(self, superFunc)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec ~= nil and not self:getIsADSExcluded() then
+        local warning = M.getDismantledComponentWarning(self)
+        if warning ~= nil then
+            return warning
+        end
+    end
+    return superFunc(self)
+end
+
+-- ==========================================================
+--                         REGISTRATION
+-- ==========================================================
+
+local VALID_AGGREGATIONS = {
+    [M.EFFECT_AGGREGATIONS.SUM] = true,
+    [M.EFFECT_AGGREGATIONS.MULTIPLY] = true,
+    [M.EFFECT_AGGREGATIONS.MINIMUM] = true,
+    [M.EFFECT_AGGREGATIONS.MAXIMUM] = true,
+    [M.EFFECT_AGGREGATIONS.BOOLEAN_OR] = true
+}
+
+local VALID_EFFECT_KINDS = {
+    [M.EFFECT_KINDS.VALUE] = true,
+    [M.EFFECT_KINDS.BEHAVIOR] = true,
+    [M.EFFECT_KINDS.VALUE_AND_BEHAVIOR] = true
+}
+
+local VALID_DELIVERIES = {
+    [M.EFFECT_DELIVERY.VALUE] = true,
+    [M.EFFECT_DELIVERY.HANDLER] = true,
+    [M.EFFECT_DELIVERY.VALUE_AND_HANDLER] = true
+}
+
+local VALID_VALUE_MODES = {
+    [M.EFFECT_VALUE_MODES.ADDITIVE_SCALE] = true,
+    [M.EFFECT_VALUE_MODES.DIRECT_SCALE] = true,
+    [M.EFFECT_VALUE_MODES.BOOLEAN] = true,
+    [M.EFFECT_VALUE_MODES.NUMBER] = true
+}
+
+local function logRegistryValidation(level, message, ...)
+    print(string.format(
+        "[ADS_VEHICLE_PERFORMANCE] Registry %s: %s",
+        level,
+        string.format(message, ...)
+    ))
+end
+
+local function validateProgressField(conditionId, ownerName, fieldName, value)
+    if value == nil then
+        return true
+    end
+    local numericValue = tonumber(value)
+    if numericValue == nil or numericValue < 0 or numericValue > 1 then
+        logRegistryValidation(
+            "error",
+            "%s '%s' has invalid %s '%s'",
+            ownerName,
+            conditionId,
+            fieldName,
+            tostring(value)
+        )
+        return false
+    end
+    return true
+end
+
+function M.validateRegistries()
+    if M._registryValidationCompleted == true then
+        return M._registriesValid == true
+    end
+
+    local errorCount = 0
+    local warningCount = 0
+    local function errorMessage(message, ...)
+        errorCount = errorCount + 1
+        logRegistryValidation("error", message, ...)
+    end
+    local function warningMessage(message, ...)
+        warningCount = warningCount + 1
+        logRegistryValidation("warning", message, ...)
+    end
+
+    local usedRegistryIds = {}
+    local function validateRegistryId(registryName, entryName, definition)
+        local registryId = definition.registryId
+        if type(registryId) ~= "number" or registryId ~= math.floor(registryId) or registryId <= 0 then
+            errorMessage("%s '%s' has invalid short ID '%s'", registryName, entryName, tostring(registryId))
+            return
+        end
+
+        local previousOwner = usedRegistryIds[registryId]
+        if previousOwner ~= nil then
+            errorMessage(
+                "%s '%s' reuses short ID %d already assigned to %s",
+                registryName,
+                entryName,
+                registryId,
+                previousOwner
+            )
+            return
+        end
+        usedRegistryIds[registryId] = string.format("%s '%s'", registryName, entryName)
+    end
+
+    for effectId, effectRule in pairs(M.EffectRegistry) do
+        validateRegistryId("effect", effectId, effectRule)
+        if not VALID_AGGREGATIONS[effectRule.aggregation] then
+            errorMessage("effect '%s' has unknown aggregation '%s'", effectId, tostring(effectRule.aggregation))
+        end
+        if not VALID_DELIVERIES[effectRule.delivery] then
+            errorMessage("effect '%s' has unknown delivery '%s'", effectId, tostring(effectRule.delivery))
+        end
+        if not VALID_EFFECT_KINDS[effectRule.kind] then
+            errorMessage("effect '%s' has unknown kind '%s'", effectId, tostring(effectRule.kind))
+        end
+        if not VALID_VALUE_MODES[effectRule.valueMode] then
+            errorMessage("effect '%s' has unknown valueMode '%s'", effectId, tostring(effectRule.valueMode))
+        end
+
+        local bounds = effectRule.valueBounds
+        local minimumValue = type(bounds) == "table" and tonumber(bounds.min) or nil
+        local maximumValue = type(bounds) == "table" and tonumber(bounds.max) or nil
+        if minimumValue == nil or maximumValue == nil or minimumValue > maximumValue then
+            errorMessage("effect '%s' has invalid valueBounds", effectId)
+        end
+        if type(effectRule.runtimeDefaults) ~= "table" then
+            errorMessage("effect '%s' has invalid runtimeDefaults", effectId)
+        end
+
+        local requiresHandler = effectRule.delivery == M.EFFECT_DELIVERY.HANDLER
+            or effectRule.delivery == M.EFFECT_DELIVERY.VALUE_AND_HANDLER
+        local isBehaviorEffect = effectRule.kind == M.EFFECT_KINDS.BEHAVIOR
+            or effectRule.kind == M.EFFECT_KINDS.VALUE_AND_BEHAVIOR
+        if requiresHandler ~= isBehaviorEffect then
+            errorMessage("effect '%s' has incompatible kind and delivery", effectId)
+        end
+        if requiresHandler and (type(effectRule.handler) ~= "table"
+                or type(effectRule.handler.apply) ~= "function"
+                or type(effectRule.handler.remove) ~= "function") then
+            errorMessage("effect '%s' requires apply/remove handler functions", effectId)
+        end
+    end
+
+    local electricalConsumers = ADS_Config.ELECTRICAL ~= nil and ADS_Config.ELECTRICAL.CONSUMERS or {}
+    for consumerId, consumer in pairs(electricalConsumers) do
+        if type(consumer) ~= "table" then
+            errorMessage("electrical consumer '%s' must define a table", tostring(consumerId))
+        else
+            local validVoltages = true
+            for _, fieldName in ipairs({ "failV", "degradeV", "recoverV", "circuitOhm" }) do
+                local value = tonumber(consumer[fieldName])
+                if value == nil or value ~= value or value < 0 or value == math.huge then
+                    errorMessage("electrical consumer '%s' has invalid %s", tostring(consumerId), fieldName)
+                    validVoltages = false
+                end
+            end
+            if validVoltages and (tonumber(consumer.failV) >= tonumber(consumer.degradeV)
+                    or tonumber(consumer.degradeV) > tonumber(consumer.recoverV)) then
+                errorMessage("electrical consumer '%s' needs failV < degradeV <= recoverV", tostring(consumerId))
+            end
+        end
+    end
+
+    local componentsById = ADS_Components ~= nil and ADS_Components.COMPONENTS_BY_ID or {}
+    for conditionId, definition in pairs(M.ConditionRegistry) do
+        validateRegistryId("condition", conditionId, definition)
+        if definition.kind ~= M.CONDITION_KINDS.STATE
+            and definition.kind ~= M.CONDITION_KINDS.COMPONENT then
+            errorMessage("condition '%s' has unknown kind '%s'", conditionId, tostring(definition.kind))
+        end
+        -- Standalone breakdowns (e.g. CVT_ADDON_MALFUNCTION, legacy fuel/bearing
+        -- faults) are intentionally not bound to a component; only reject IDs
+        -- that are set but do not resolve.
+        if definition.kind == M.CONDITION_KINDS.COMPONENT
+            and definition.componentId ~= nil
+            and componentsById[definition.componentId] == nil then
+            errorMessage(
+                "component condition '%s' points to unknown component '%s'",
+                conditionId,
+                tostring(definition.componentId)
+            )
+        end
+        if definition.kind == M.CONDITION_KINDS.STATE then
+            if definition.electricalConsumerId ~= nil
+                and electricalConsumers[tostring(definition.electricalConsumerId)] == nil then
+                errorMessage(
+                    "state condition '%s' targets unknown electrical consumer '%s'",
+                    conditionId,
+                    tostring(definition.electricalConsumerId)
+                )
+            end
+            if type(definition.state) ~= "table" then
+                errorMessage("state condition '%s' must define a state table", conditionId)
+            elseif type(definition.state.checkActivate) ~= "function"
+                and type(definition.state.calculateProgress) ~= "function"
+                and type(definition.state.getProgress) ~= "function" then
+                errorMessage(
+                    "state condition '%s' needs state.calculateProgress, getProgress or checkActivate",
+                    conditionId
+                )
+            end
+        end
+
+        for effectIndex, effectDefinition in ipairs(definition.effects or {}) do
+            local effectRule = M.EffectRegistry[effectDefinition.id]
+            local ownerName = string.format("effect %d of condition", effectIndex)
+            if effectRule == nil then
+                errorMessage("condition '%s' points to unknown effect '%s'", conditionId, tostring(effectDefinition.id))
+            end
+            if effectDefinition.targetComponent ~= nil
+                and componentsById[tostring(effectDefinition.targetComponent)] == nil then
+                errorMessage(
+                    "condition '%s' effect '%s' targets unknown component '%s'",
+                    conditionId,
+                    tostring(effectDefinition.id),
+                    tostring(effectDefinition.targetComponent)
+                )
+            end
+            if effectDefinition.targetConsumer ~= nil
+                and electricalConsumers[tostring(effectDefinition.targetConsumer)] == nil then
+                errorMessage(
+                    "condition '%s' effect '%s' targets unknown electrical consumer '%s'",
+                    conditionId,
+                    tostring(effectDefinition.id),
+                    tostring(effectDefinition.targetConsumer)
+                )
+            end
+            for _, fieldName in ipairs({ "startProgress", "activationProgress", "metadataProgress" }) do
+                if not validateProgressField(conditionId, ownerName, fieldName, effectDefinition[fieldName]) then
+                    errorCount = errorCount + 1
+                end
+            end
+
+            for parameterName, parameter in pairs(effectDefinition.parameters or {}) do
+                if type(parameter) == "table" then
+                    local minimumParameter = tonumber(parameter.min)
+                    local maximumParameter = tonumber(parameter.max)
+                    if minimumParameter == nil or maximumParameter == nil then
+                        errorMessage(
+                            "condition '%s' effect '%s' parameter '%s' must define numeric min/max",
+                            conditionId,
+                            tostring(effectDefinition.id),
+                            parameterName
+                        )
+                    elseif parameterName == "value" and effectRule ~= nil then
+                        local bounds = effectRule.valueBounds
+                        if minimumParameter < bounds.min or minimumParameter > bounds.max
+                            or maximumParameter < bounds.min or maximumParameter > bounds.max then
+                            warningMessage(
+                                "condition '%s' effect '%s' value range [%.3f, %.3f] exceeds bounds [%.3f, %.3f] and will be clamped",
+                                conditionId,
+                                effectDefinition.id,
+                                minimumParameter,
+                                maximumParameter,
+                                bounds.min,
+                                bounds.max
+                            )
+                        end
+                    end
+                end
+            end
+        end
+
+        for indicatorIndex, indicator in ipairs(definition.indicators or {}) do
+            if not validateProgressField(
+                    conditionId,
+                    string.format("indicator %d of condition", indicatorIndex),
+                    "startProgress",
+                    indicator.startProgress
+                ) then
+                errorCount = errorCount + 1
+            end
+        end
+    end
+
+    for componentId, componentDefinition in pairs(componentsById) do
+        for _, failureId in ipairs(componentDefinition.failureModes or {}) do
+            local failureDefinition = M.ConditionRegistry[failureId]
+            if failureDefinition == nil then
+                errorMessage("component '%s' points to unknown failure '%s'", componentId, tostring(failureId))
+            elseif failureDefinition.componentId ~= componentId then
+                errorMessage(
+                    "failure '%s' belongs to '%s', but component '%s' references it",
+                    failureId,
+                    tostring(failureDefinition.componentId),
+                    componentId
+                )
+            end
+        end
+
+        for effectIndex, effectDefinition in ipairs(componentDefinition.wearEffects or {}) do
+            local effectRule = M.EffectRegistry[effectDefinition.id]
+            local ownerName = string.format("wear effect %d of component", effectIndex)
+            if effectRule == nil then
+                errorMessage(
+                    "component '%s' points to unknown wear effect '%s'",
+                    componentId,
+                    tostring(effectDefinition.id)
+                )
+            end
+            if effectDefinition.targetComponent ~= nil
+                and componentsById[tostring(effectDefinition.targetComponent)] == nil then
+                errorMessage(
+                    "component '%s' wear effect '%s' targets unknown component '%s'",
+                    componentId,
+                    tostring(effectDefinition.id),
+                    tostring(effectDefinition.targetComponent)
+                )
+            end
+            for _, fieldName in ipairs({ "startProgress", "activationProgress", "metadataProgress" }) do
+                if not validateProgressField(componentId, ownerName, fieldName, effectDefinition[fieldName]) then
+                    errorCount = errorCount + 1
+                end
+            end
+
+            for parameterName, parameter in pairs(effectDefinition.parameters or {}) do
+                if type(parameter) == "table" then
+                    local minimumParameter = tonumber(parameter.min)
+                    local maximumParameter = tonumber(parameter.max)
+                    if minimumParameter == nil or maximumParameter == nil then
+                        errorMessage(
+                            "component '%s' wear effect '%s' parameter '%s' must define numeric min/max",
+                            componentId,
+                            tostring(effectDefinition.id),
+                            parameterName
+                        )
+                    elseif parameterName == "value" and effectRule ~= nil then
+                        local bounds = effectRule.valueBounds
+                        if minimumParameter < bounds.min or minimumParameter > bounds.max
+                            or maximumParameter < bounds.min or maximumParameter > bounds.max then
+                            warningMessage(
+                                "component '%s' wear effect '%s' value range [%.3f, %.3f] exceeds bounds [%.3f, %.3f] and will be clamped",
+                                componentId,
+                                effectDefinition.id,
+                                minimumParameter,
+                                maximumParameter,
+                                bounds.min,
+                                bounds.max
+                            )
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    M._registryValidationCompleted = true
+    M._registriesValid = errorCount == 0
+    logRegistryValidation(
+        errorCount == 0 and "ok" or "failed",
+        "%d errors, %d warnings",
+        errorCount,
+        warningCount
+    )
+    return M._registriesValid
+end
+
+-- ----------------------------------------------------------
+--                 PUBLIC VEHICLE FUNCTIONS
+-- ----------------------------------------------------------
+
+function M.registerFunctions(vehicleType)
+    M.validateRegistries()
+    M.installTransmissionRatioCompatibilityHooks()
+    SpecializationUtil.registerFunction(vehicleType, "updateBreakdownSystems", M.updateBreakdownSystems)
+    SpecializationUtil.registerFunction(vehicleType, "reconcileEffectLifecycle", M.reconcileEffectLifecycle)
+    SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyIndicators", M.recalculateAndApplyIndicators)
+    SpecializationUtil.registerFunction(vehicleType, "addBreakdown", M.addBreakdown)
+    SpecializationUtil.registerFunction(vehicleType, "removeBreakdown", M.removeBreakdown)
+    SpecializationUtil.registerFunction(vehicleType, "hasBreakdown", M.hasBreakdown)
+    SpecializationUtil.registerFunction(vehicleType, "setBreakdownProgress", M.setBreakdownProgress)
+    SpecializationUtil.registerFunction(vehicleType, "getActiveBreakdowns", M.getActiveBreakdowns)
+    SpecializationUtil.registerFunction(vehicleType, "hasEffect", M.hasEffect)
+    SpecializationUtil.registerFunction(vehicleType, "setBreakdownVisible", M.setBreakdownVisible)
+    SpecializationUtil.registerFunction(vehicleType, "setBreakdownSelectedForRepair", M.setBreakdownSelectedForRepair)
+end
+
+-- ----------------------------------------------------------
+--                VANILLA FUNCTION OVERRIDES
+-- ----------------------------------------------------------
+
+function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "setMotorState", setMotorStateWithExhaust)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanMotorRun", M.getCanMotorRun)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMotorNotAllowedWarning", M.getMotorNotAllowedWarning)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "startMotor", M.startMotor)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "setLightsTypesMask", M.setLightsTypesMask)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateVehiclePhysics", M.updateVehiclePhysics)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsDischargeNodeActive", M.getIsDischargeNodeActiveOverwrite)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateConsumers", M.updateConsumersOverwrite)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "controlVehicle", M.controlVehicleOverwrite)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeTurnedOn", M.getCanBeTurnedOnOverwrite)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSpeedLimit", M.getSpeedLimitOverwrite)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "addCutterArea", M.addCutterAreaOverwrite)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getDischargeNodeEmptyFactor", M.getDischargeNodeEmptyFactorOverwrite)
+end

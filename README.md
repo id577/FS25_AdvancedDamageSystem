@@ -1,30 +1,18 @@
-> [!WARNING]
-> **This README is significantly out of date.** The information below will be updated soon.
+# Advanced Damage System (FS25)
 
-> [!IMPORTANT]
-> ### Support the Project
->
-> Advanced Damage System is a passion project, and I’m doing my best to make it more realistic, stable, and enjoyable for the FS25 community.
->
-> If you like the mod and want to support its development, your donation would mean a lot. Continued development depends heavily on the time I can afford to dedicate to the project, and your support helps me choose development over extra paid work.
->
-> Every donation helps me keep working on new features, fixes, and improvements.
->
-> Thank you for helping keep ADS alive and growing.
->
-> [Donate via DonationAlerts](https://dalink.to/id577) · [Donate via Coindrop](https://coindrop.to/id577) · [Donate via Ko-fi](https://ko-fi.com/themodworkshop) - please include 'ADS' in the donation message.
+**Advanced Damage System (ADS)** completely reworks the standard vehicle damage and maintenance system in **Farming Simulator 25**, turning fleet ownership into a meaningful part of gameplay. Instead of a single generic damage bar and instant one-click fixes, every machine is simulated across individual systems and components — engine, transmission, hydraulics, cooling, fuel, electrical, chassis, and working units.
 
+A machine's reliability depends directly on how you operate and care for it. Load, operating temperatures, dust and debris buildup, driving habits, weather exposure, and timely servicing all have real consequences. Problems reveal themselves through gauges, sounds, visual cues, and diagnostics — rewarding attentive operators who catch wear early and plan maintenance before a breakdown disrupts the season.
 
+ADS is built around **depth without mandatory tedium**: you choose how hands-on you want to be. Perform daily pre-shift inspections, grease moving parts, blow out radiators, change fluids and filters, jump-start batteries, or diagnose and repair components yourself with physical tools — or leave the work to a dealer, mobile, or farm workshop, planning around real service times, parts quality, and budget.
 
-# FS25_AdvancedDamageSystem
+## Open Source & Community-Driven Development
 
-[![Advanced Damage System Feature Showcase](https://img.youtube.com/vi/HV9-DvFaPSM/maxresdefault.jpg)](https://www.youtube.com/watch?v=HV9-DvFaPSM)
+Advanced Damage System is an open-source project released under the **GNU GPLv3** license.
 
-▶️ [Watch ADS Feature Showcase on YouTube](https://www.youtube.com/watch?v=HV9-DvFaPSM)
+With how rapidly modern development tools and AI-assisted workflows are evolving, building complex mods is no longer limited to a single developer. ADS is becoming a project **created by me, but developed and grown by the community**: you don't have to stop at suggesting an idea — anyone can propose a feature, fix a bug, or implement a new mechanic right away and open a Pull Request.
 
-Advanced Damage System is a mod that completely reworks the standard vehicle damage and maintenance system in Farming Simulator 25. A machine's reliability now depends directly on how carefully and efficiently you use it: the harder you push your equipment and the worse you maintain it, the more often it will break down.
-
-Forget about one-click repairs. Maintenance now takes time, resources, and proper planning. You will need to manage wear, schedule repairs in advance, and organize your fleet so that breakdowns do not ruin the season.
+The `dev` branch includes architectural and design guidelines ([`AGENTS.md`](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/AGENTS.md)) along with automated tests so that both developers and AI-assisted contributors can follow the mod's philosophy and codebase conventions. Whether you contribute code, translations, balance feedback, or bug reports, you can help shape the future of ADS.
 
 <table>
 <tr>
@@ -33,669 +21,328 @@ Forget about one-click repairs. Maintenance now takes time, resources, and prope
 > [!WARNING]
 > **IMPORTANT WARNING**
 >
-> *   This mod is a work in progress (WIP). Features are subject to change, and bugs are to be expected.
-> *   Use at your own risk. The author is not responsible for any potential issues with your savegame or game. It is strongly recommended to back up your saves.
+> * This mod is under active development. Features are subject to change, and bugs may occur.
+> * Use at your own risk. The author is not responsible for any potential issues with your savegame or game. It is strongly recommended to back up your saves before updating.
 
 </td>
 <td width="35%" align="center" valign="top">
 <img width="256" height="256" alt="icon_ads" src="https://github.com/user-attachments/assets/ac09c1b1-daa3-4026-b312-b09156d9a03e" />
-
 </td>
 </tr>
 </table>
 
-# Acknowledgements 
+# Acknowledgements
 
-A huge thank you to **Frvetz** (https://github.com/Frvetz), creator of the Realistic Damage System mod for FS22, for the permission to use ideas from his mod and for the support during the early stages of development.
+A huge thank you to **[Frvetz](https://github.com/Frvetz)**, creator of the *Realistic Damage System* mod for FS22, for permission to build on ideas from his mod and for his support during the early stages of development.
 
-Special thanks to [Saibotsu](https://github.com/Saibotsu) ([The Mod Workshop](https://www.youtube.com/@TheModWorkshop)) for extensive balance testing, helpful feedback, and ongoing support throughout development.
+Special thanks to **[Saibotsu](https://github.com/Saibotsu)** ([The Mod Workshop](https://www.youtube.com/@TheModWorkshop)) for extensive balance testing, helpful feedback, and ongoing support throughout development.
 
-A huge special thanks to **Squallqt** (https://github.com/Squallqt) for his direct contributions to the project. He implemented multiplayer support and provided invaluable help with testing and technical advice.
+A big thank you to **Derwen Modding** for testing the early builds.
 
-Also, a big thank you to **Derwen Modding** for testing the early builds.
+And thank you to all community contributors, translators, and testers who help improve ADS through Pull Requests, localizations, bug reports, and ideas.
 
 # Quick Start
 
-If you do not want to read the full guide at the bottom of this page but still want to play with ADS without constant breakdowns and unnecessary frustration, just follow these three rules:
+If you do not want to read the full guide below right away, but still want to play with ADS comfortably without constant breakdowns and unnecessary frustration, follow these four simple rules:
 
-1. **Always follow the service interval.**  
-   By default, the recommended interval is about `5 operating hours` on average. You can check it:
-   - in the workshop,
-   - in the vehicle info panel when looking at the machine,
-   - in the ADS fleet management menu opened with the `P` key.  
-   
-   Once the interval is reached, perform the `Maintenance` procedure in the workshop.
+1. **Configure the mod to match your playstyle.**  
+   Open the ADS settings (the ADS tab in the shop menu opened with `P`) and dial in a pace that suits your save:
+   - **Estimated Component Lifespan:** Sets the base service life of vehicle components in operating hours under normal operation without additional wear factors (default: `100 h`). Increase it for slower wear, or lower it for a harsher pace.
+   - **Consumables Wear Multiplier:** Scales how fast fluids and filters wear out (`200%` wears twice as fast; `50%` wears half as fast). The default service interval on new vehicles scales proportionally (around `5 operating hours` at `100%`).
+   - **Recalculating existing vehicles after changing settings:** When ADS is first added to an existing save, vehicles are initialized using the default settings (`100 h` lifespan). For example, if a tractor already has `50` operating hours, raising the lifespan to `1000` or `10000` hours later will still leave it roughly half worn until recalculated. After changing lifespan or consumables wear settings, click **Reinitialize ADS Vehicles → Recalculate Condition** and **Scale Service Intervals → Scale intervals** in ADS settings to bring your existing fleet in line with your new settings.
+   - **Important note on the Service Interval:** The service interval counter is **only a scheduled maintenance reminder**. Changing or resetting it has no physical effect whatsoever — it does not alter wear rates, consumable condition, or breakdown risk.
+   - **Depth of participation:** In ADS settings you can also enable simplified fluid draining and filter/battery removal, adjust evacuation speed, and tweak other gameplay options. If you prefer not to service machines manually, you can always leave the work to a workshop. Built-in tutorial hints will guide you through the mechanics as you play.
 
-2. **Inspect and prepare your machines every day.**  
-   Perform a daily inspection (hold `R` key) and basic pre-shift maintenance. Clean the vehicle with the `Air Blower` and lubricate machines that require it with the `Grease Gun`. These simple routine actions greatly reduce the risk of avoidable failures.
+2. **Replace all consumables and filters on time.**  
+   Keep up with every fluid (engine oil, transmission/hydraulic oil, coolant) and make sure to replace **all filters** on time (oil, fuel, hydraulic, and air filters). Their wear rate depends not only on operating hours, but also on **consumable quality** and **operating conditions** (overheating, heavy loads, dust, etc.). You can check typical replacement intervals and scopes in the **workshop maintenance packages** (Basic, Seasonal, and Full service) as well as in inspection tooltips. Service can be done at a dealer, mobile, or farm workshop — or manually using tools.
 
-3. **Do not abuse your equipment.**  
-   Avoid overloading, overheating, using implements that are too heavy or too demanding for the machine, excessive wheel slip in mud, hard work on a cold engine, and high-speed driving over rough terrain.  
-   As a general rule: if something would be harmful to the machine in real life, it is harmful in ADS too.
+3. **Inspect and prepare your machines before work.**  
+   Before heading into the field, run a quick pre-shift inspection (hold `R` near the vehicle, or left-click the bare-hand inspection marker; `Shift+R` hides or shows markers). Check fluid levels, radiator and air intake clogging, filters, and lubrication state. Regularly blow out the radiator and air intake (using an `Air Compressor`, an onboard blow gun, or a reversible fan) and lubricate points that require grease with a `Grease Gun`.
+
+4. **Operate your equipment responsibly.**  
+   Let the engine and transmission warm up before heavy work, keep an eye on temperatures and dashboard gauges, and avoid overloading, excessive wheel slip, lugging, high-speed driving over rough terrain, or running low on oil. As a general rule: if something would harm a machine in real life, it harms it in ADS too.
 
 # Key Features
-- **Complete Replacement of the Vanilla Damage System:** Every vehicle in the game is now divided into multiple individual systems: engine, transmission, hydraulics, cooling system, fuel system, working systems, electrical system, and chassis. Each system tracks how the machine is actually being used. For example, chassis wear increases faster if you drive quickly over rough terrain. The harsher the operating conditions, the faster wear builds up and the more often breakdowns occur.
-- **Regular Maintenance Becomes Essential:** Scheduled service is now required to prevent accelerated wear and avoid costly failures.
-- **Dynamic Breakdowns:** Dozens of different failures tied to specific systems, each with its own gameplay effects and consequences.
-- **Fully Reworked Workshop Menu and Logic:** The workshop now supports inspection, repair, maintenance, and overhaul. Each procedure has configurable options and takes time to complete, so there is no one-click repair.
-- **Realistic Thermal Simulation:** Engines need proper warm-up, and they can overheat under heavy load in hot conditions. Ignoring temperature can lead to serious consequences.
-- **Realistic Battery and Alternator Simulation:** The battery can now discharge, and the alternator can fail, leading to difficult engine starts. However, you can always jump-start a vehicle from another machine.
-- **Vehicle-Specific Characteristics:** Vehicles differ by brand and production year in Reliability (affecting wear rate, breakdown probability, and service intervals) and Maintainability (affecting service cost and service time). Premium brands are generally more reliable than budget alternatives, while older machines are often mechanically simpler and therefore more maintainable.
-- **Pre-Operation Inspection:** Before heading to the field, vehicles need to be inspected and serviced at the start of each shift: greasing components, blowing out the radiator and air intakes, and carrying out other essential routine procedures.
+- **Component-Level Wear & Real Vehicle History:** The generic damage bar is completely replaced by a simulation of vehicle systems and dozens of individual components — from cylinder-piston groups, turbochargers, injectors, and oil pumps to clutches, CVTs, hydraulic pumps, brakes, bearings, and working units. Every component tracks its own remaining life, accumulated stress from real operating conditions, and individual repair and replacement history, directly affecting the machine's market appraisal (including integration with *Used Equipment Yards*).
+- **Simulation of Technical Fluids, Filters, Clogging, and Lubrication:** Simulates the degradation and contamination of technical fluids (engine oil, transmission and hydraulic oils, coolant) and filters based on operating hours, consumable quality, load, temperatures, and system condition. Also simulates radiator, air intake, and air filter clogging driven by environmental conditions, as well as grease consumption on moving joints.
+- **Dynamic Multi-Stage Breakdowns:** Dozens of failures with their own trigger conditions, progression, and consequences — from early audible and visual cues (smoke, unusual noises, fluid leaks, dashboard warning lamps) to power loss, overheating, system failures, or complete immobilization.
+- **Advanced Thermal, Hydraulic, and Electrical Simulation:**
+  - *Thermal dynamics:* engine warm-up and overheating (accounting for design differences and protection systems), along with transmission and hydraulic thermal models.
+  - *Hydraulics:* pump delivery, pressure, the impact of oil temperature and condition on hitch, loader, and hydraulic motor performance, and load limits.
+  - *Electrical system:* battery modeling (capacity, temperature, wear, and cranking capability), alternator output, voltage sag, jump-starting, and charging.
+- **Complete Workshop Ecosystem:**
+  - *Dealer workshop* with factory and component warranties, seasonal queues, and express service.
+  - *Own farm workshop* with staff hiring and training, equipment upgrades, service bays, and consumable and spare-parts storage.
+  - *Mobile workshop*, paid vehicle evacuation, selectable part quality (`Used`, `Aftermarket`, `OEM`, `Premium`), and inspection depth (up to full defectoscopy).
+- **Interactive Manual Maintenance & Field Repairs:** Maintain, diagnose, and repair machines yourself using physical tools and equipment — pre-shift inspection, impact wrench, ratchet, filter pliers, grease gun, air compressor, drain pans and carts, jacks, a portable field service station, toolboxes, and an inventory menu with a minimap.
+- **Vehicle-Specific Profiles:** Characteristics vary by brand, design, and production year — *Reliability*, *Maintainability*, system layout, component roster, and dashboard instrumentation.
+- **Multiplayer & Flexible Configuration:** Full multiplayer support (including dedicated servers and farm-to-farm service partners), built-in tutorial hints, and extensive settings for balance, simplified servicing, and performance.
 
-  ... More information below in the guide
-
-# Console Commands
-For testing and debugging, ADS includes console commands. Most commands require you to be inside a vehicle that supports this mod.
-
-| Command | Description | Usage Example |
-| --- | --- | --- |
-| **ads_debug** | Toggles ADS debug mode on/off. | `ads_debug` |
-| **ads_listBreakdowns** | Lists all available breakdown IDs from the registry. | `ads_listBreakdowns` |
-| **ads_addBreakdown** | Adds a breakdown to the current vehicle. Optional arguments: breakdown ID and stage. | `ads_addBreakdown ECU_MALFUNCTION 2` |
-| **ads_removeBreakdown** | Removes a specific breakdown from the current vehicle. If no ID is provided, all active breakdowns are removed. | `ads_removeBreakdown ECU_MALFUNCTION` |
-| **ads_advanceBreakdown** | Advances a specific active breakdown to the next stage. If no ID is provided, all active breakdowns are advanced where possible. | `ads_advanceBreakdown ECU_MALFUNCTION` |
-| **ads_setCondition** | Sets the Condition value for all enabled systems on the current vehicle (`0.0`-`1.0`). | `ads_setCondition 0.5` |
-| **ads_setSystemCondition** | Sets Condition for one specific system on the current vehicle (`0.0`-`1.0`). | `ads_setSystemCondition engine 0.75` |
-| **ads_setSystemStress** | Sets Stress for one specific system on the current vehicle (`>= 0.0`). | `ads_setSystemStress electrical 0.25` |
-| **ads_setSystemStressMultiplier** | Sets the stress accumulation multiplier for one system, or for all systems if no system is specified. | `ads_setSystemStressMultiplier 12 electrical` |
-| **ads_setService** | Sets the current vehicle's Service level (`0.0`-`1.0`). | `ads_setService 0.2` |
-| **ads_resetVehicle** | Fully resets the current vehicle state: condition, service, and active breakdowns. | `ads_resetVehicle` |
-| **ads_startService** | Starts service on the current vehicle. Types: `inspection`, `maintenance`, `repair`, `overhaul`. With `repair`, optional `[count]` selects how many visible breakdowns to repair. | `ads_startService repair 2` |
-| **ads_finishService** | Instantly finishes the currently active service on the current vehicle. | `ads_finishService` |
-| **ads_getServiceState** | Prints the current workshop and service state variables for the current vehicle. | `ads_getServiceState` |
-| **ads_showServiceLog** | Prints the vehicle's service log. Optional `[index]` shows one entry in detailed form. | `ads_showServiceLog 1` |
-| **ads_getDebugVehicleInfo** | Prints detailed debug information about the current vehicle. Optional argument also lists attached specializations. | `ads_getDebugVehicleInfo 1` |
-| **ads_setDirtAmount** | Sets the current vehicle's dirt level (`0.0`-`1.0`). | `ads_setDirtAmount 0.8` |
-| **ads_setFuelLevel** | Sets the current vehicle's fuel level using either a `0.0`-`1.0` value or `0`-`100` percent. | `ads_setFuelLevel 25` |
-| **ads_resetFactorStats** | Resets the accumulated factor statistics for the current vehicle. | `ads_resetFactorStats` |
-| **ads_toggleHudDebugView** | Switches the ADS HUD debug view between normal and factor stats modes. | `ads_toggleHudDebugView stats` |
-| **ads_setConfigVar** | Changes a value inside `ADS_Config` at runtime. Intended for testing and debugging. | `ads_setConfigVar CORE.BASE_SYSTEMS_WEAR 0.02` |
-| **ads_setSpecVar** | Changes a value inside `spec_AdvancedDamageSystem` on the current vehicle. Intended for testing and debugging. | `ads_setSpecVar systems.engine.condition 0.85` |
-
-# Screenshots
-<img width="2560" height="1440" alt="444" src="https://github.com/user-attachments/assets/4286276b-d204-4166-886f-4eebe964fba9" />
-<img width="1280" height="719" alt="Снимок экрана 2026-04-24 170740" src="https://github.com/user-attachments/assets/d98b3fa3-8a50-4322-9a0d-8678519b10b5" />
-<img width="1907" height="1308" alt="666" src="https://github.com/user-attachments/assets/aaa4f359-e4cb-4c77-857a-6e3af5a00304" />
-<img width="1314" height="839" alt="111" src="https://github.com/user-attachments/assets/66e7e049-59e6-4f26-937a-a74f1e19a247" />
-<img width="1280" height="719" alt="Снимок экрана 2026-04-24 174821" src="https://github.com/user-attachments/assets/771f6fce-5b96-462c-aae5-b45887b01366" />
-<img width="1253" height="763" alt="image" src="https://github.com/user-attachments/assets/18fe2f51-44f8-46fe-a1ac-8b892d25852c" />
-<img width="1233" height="832" alt="222" src="https://github.com/user-attachments/assets/64748b85-6e3c-43d6-b19a-d7027e66df49" />
-<img width="1334" height="788" alt="Снимок экрана 2026-03-29 224955" src="https://github.com/user-attachments/assets/77ca8ae3-a531-4934-96d0-b53c941e5095" />
-
+*…More details on every mechanic can be found in the guide below.*
 
 # Mod Guide
 
 > [!IMPORTANT]
-> The mod is actively being developed: some mechanics are constantly being expanded, changed, and reworked, so the guide may contain some inaccuracies.
+> The mod is under active development: mechanics and balance are continually expanded and refined, so some details in this guide may be updated over time.
 
-The Advanced Damage System (ADS) mod completely replaces the standard damage system, offering a deep and detailed simulation of wear, breakdowns, and technical service.
-This guide will help you understand all aspects of the mod.
+This guide explains how the core systems of ADS work — from individual component wear and the causes of breakdowns to diagnostics, workshops, and hands-on maintenance.
 
-## 1. Core Mechanics: Condition, Stress and Service
+## 1. Core Mechanics: Components, Resource, Stress, and Diagnostics
 
-Each vehicle can contain all or only some of the following systems: engine, transmission, hydraulics, cooling system, fuel system, working systems, electrical system, and chassis. Every system has two key parameters: `Condition` and `Stress`.
+### Systems and Components
 
-### ⚙️ Condition
+Instead of a single generic damage bar, every vehicle in ADS is modeled as a set of interconnected systems (engine, transmission, hydraulics, cooling, fuel, electrical, chassis, and working units) containing dozens of **individual components**.
 
-This is the main indicator of a system's health and remaining service life.
+The exact component roster varies by machine and follows its real design and category. For example, tracked vehicles use track tensioners instead of front-axle steering linkages, CVT machines have variator assemblies instead of a dry clutch and synchronizers, and harvesters include dedicated harvesting and unloading mechanisms. Each component wears, accumulates load, fails, and is repaired or replaced independently while keeping its own operating history.
 
-- **What does Condition affect?**
-Condition determines how resistant a system is to breakdowns. As Stress builds up through poor or demanding operation, the Condition value defines the threshold at which breakdown risk becomes critical. In simple terms: the lower the Condition, the less abuse the system can take before it starts to fail.
+### Resource
 
-- **How does it decrease?**
-Condition decreases as the vehicle is used. With the default settings, this is roughly `1%` per hour under normal operation. However, harsh or improper use increases wear significantly, and each system has its own factors that accelerate deterioration. Condition also decreases very slowly over time if the vehicle is stored outdoors instead of under cover.
+Shows the remaining service life of a specific component.
 
-- **How to restore Condition?**
-Condition can be partially restored through the `Overhaul` procedure in the workshop. You can restore individual systems or rebuild several systems at once.
+- **How it decreases:** Resource gradually declines as a component operates — and for certain components, even while parked if the vehicle is stored outdoors. Harsh operating conditions and poor or overdue consumables noticeably accelerate wear.
+- **What it affects:** Resource defines a component's durability margin. The lower it drops, the less accumulated load the part can withstand before failing, and the faster any active breakdown progresses.
+- **Repair vs. replacement:** Repair fixes a breakdown and relieves part of the accumulated load (and skilled work may slightly restore remaining life), but it never makes an old part new. Once wear becomes severe, the component crosses the repairability threshold and must be replaced.
 
-### ⚠️ Stress
+### Accumulated Load / Stress
 
-This is the accumulated result of misuse, overload, and operating mistakes that a system suffers during vehicle use.
+Reflects the cumulative toll of overloads, overheating, neglected maintenance, and operating mistakes.
 
-- **What does Stress affect?**
-Stress directly affects the probability of failures appearing in a specific system. The higher the Stress, the higher the breakdown risk. The upper limit of Stress, where the probability becomes critical, is the current `Condition` value of that system.
+- **How it builds up:** Under careful operation within normal limits and with properly maintained consumables, stress does not accumulate. Overloads, overheating, poor consumables, and other operating mistakes cause it to build up over time, and it does not go away on its own.
+- **What it affects:** Failure risk depends on the relationship between accumulated load and the component's remaining resource. Once stress reaches the available durability margin, a breakdown occurs. Accumulated load can be reduced through timely repair, and replacing the component with a new part resets it completely.
 
-- **How does it increase?**
-Stress does not build up during normal operation. It increases only through improper use: overload, overheating, running a cold machine under load, wheel slip, harsh working conditions, and other mistakes specific to each system.
+### Efficiency and Hidden Defects
 
-- **How to reduce Stress?**
-Stress can be reduced through preventive maintenance in the workshop. In addition, Stress is automatically lowered after a breakdown occurs. Repairs also give you options: a standard repair significantly reduces Stress, while a full repair with replacement of adjacent components removes all Stress from the system.
+- **Efficiency** reflects a component's current working output. It gradually declines as resource wears down and drops noticeably during active faults, directly affecting machine behavior — reduced power, slower hydraulics, weaker cooling, and other operational symptoms.
+- **Hidden defects:** An installed part (especially used or budget aftermarket parts) can have a manufacturing defect. A defective component wears out much faster than normal and fails more readily, yet remains invisible to superficial checks — only a full defectoscopy can reveal it.
 
+### Vehicle Profile: Reliability and Maintainability
 
-### 💧 Service
+Every vehicle receives a construction profile derived from its brand, type, configuration, and production year (administrators can also adjust per-model values directly in game if needed).
 
-This parameter reflects the state of consumables: oil, filters, technical fluids, etc.
+- **Reliability** reflects the machine's inherent build quality: all else being equal, a more reliable vehicle consumes resource more slowly and resists harsh operating conditions better. This is a permanent property of the model — it does not drop with wear or rise after repairs, and even high reliability never removes the need for regular maintenance.
+- **Maintainability** reflects mechanical complexity and ease of servicing: simpler machines are typically faster and cheaper to service and repair than complex modern equipment packed with electronics and hydraulics.
 
-- **What does Service affect?**
-This is a critically important parameter. A low Service level significantly accelerates the decline of Condition in every system, but not all systems are affected equally. For example, the engine suffers much more from overdue service than the cooling system. Timely maintenance is the best way to save money on expensive repairs in the future.
+### Confirmed Data and Diagnostics
 
-- **How does it decrease?**
-It decreases with engine operating hours, simulating the natural wear of consumables.
+ADS is built around observation and diagnostics: exact internal component values are not exposed live. Workshop screens and fleet menus display **data from the last confirmed inspection** and completed work rather than live component state.
 
-- **How to restore it?**
-It is restored to 100% through the Maintenance procedure in the workshop (depending on the selected maintenance scope, this value can be lower or higher).
+- As the vehicle continues working after an inspection, those records gradually become outdated and are flagged accordingly — real wear keeps progressing in the meantime, and new faults may go undetected until the next check.
+- The vehicle's overall condition summary reflects remaining component life based on confirmed data, but a high overall score does not rule out a problem in an individual component. Consumables are assessed separately.
+- Precision depends on inspection depth: **Visual Inspection** detects active faults and checks consumables without measuring component wear, **Standard Inspection** adds an approximate assessment of component life and efficiency through statuses and color bars, and **Full Defectoscopy** reveals exact resource, efficiency, and load figures as well as hidden breakdowns and defective parts.
 
+## 2. Operating Conditions and Wear Factors
 
-### A Note on Player Knowledge: Hidden Values
-You can check overall `Condition`, system `Condition`, system `Stress`, and `Service` in the workshop by running an Inspection. In most cases, the result is an approximate status (for example: Service is `OPTIMAL`, `NOT REQUIRED`, `REQUIRED`, or `OVERDUE`).
+In ADS, components do not wear out simply on an hour meter — resource loss and stress buildup are directly driven by **operating factors**. Some act continuously while harsh conditions persist (overload, overheating, running on degraded oil), while others occur as discrete shocks (such as abrupt PTO engagement under load).
 
-Exact percentage values are available only through a full diagnostic (defectoscopy) procedure, which is expensive and time-consuming.
+**General rule:** Disengaged and idle assemblies (such as a raised and inactive hitch, disengaged PTO, or turned-off harvesting unit) do not take active work wear, while storing machinery outdoors causes slow passive wear on certain exposed components. Neglected consumables further accelerate wear across related components.
 
-In practice, this level of precision is usually unnecessary. A responsible farmer follows the manufacturer-recommended service interval for each machine, performs maintenance on schedule, and when the time comes, either carries out an overhaul or replaces the vehicle.
+### Engine and Fuel System
 
-## 2. Wear Factors
+- Sustained operation at peak load, running a cold engine under load before warm-up, and overheating.
+- Restricted airflow from a clogged air intake or air filter.
+- Low or degraded engine oil, as well as deposit buildup from prolonged idling.
+- Operating with a nearly empty fuel tank, heavy load on cold fuel, high fuel demand under load, and a clogged fuel filter.
 
-Each system has its own set of wear factors that accelerate `Condition` loss and increase `Stress`. At the same time, there are several global factors that can affect multiple systems at once:
+### Transmission and PTO
 
-- **Service Factor:** The effect of overdue maintenance. The longer the service interval is overdue, the stronger this factor becomes.
-
-- **Breakdown Presence Factor:** An active breakdown in a system accelerates the wear of its remaining components.
-
-- **Idle Factor:** If a system is not being actively used, its wear rate is significantly reduced. For example, the transmission experiences very little wear while the vehicle is not moving.
-
-- **Downtime Factor:** A small passive wear effect that applies when the vehicle is not running and is stored outdoors.
-
-### Engine
-
-- **Motor Overload Factor:** Triggers when engine load exceeds `90%`. The effect becomes stronger as load gets closer to `100%`.
-
-- **Air Intake Clogging Factor:** Triggers when air intake clogging exceeds `50%`. The effect becomes stronger as clogging increases.
-
-- **Cold Engine Factor:** Triggers when engine temperature is below `50C` and RPM load is above `75%`. This factor does not apply to AI vehicles.
-
-- **Overheated Engine Factor:** Triggers when engine temperature is above `95C` and engine load is above `30%`. The effect becomes stronger as temperature and load increase.
-
-### Transmission
-
-- **Pull Overload Factor:** Triggers when engine load is above `82%` and the vehicle is moving faster than `0.5 km/h`. The effect builds up over time and reaches its maximum after `30` seconds of continuous overload.
-
-- **Lugging Factor:** Triggers when engine load is above `80%`, RPM load is below `80%`, and the vehicle is moving faster than `0.5 km/h`. The effect becomes stronger as the gap between load and RPM increases.
-
-- **Wheel Slip Factor:** Triggers when wheel slip exceeds `30%`. The effect becomes stronger as slip increases.
-
-- **Cold Transmission Factor:** Applies only to CVT transmissions. Triggers when transmission temperature is below `50C` and RPM load is above `75%`. This factor does not apply to AI vehicles.
-
-- **Overheated Transmission Factor:** Applies only to CVT transmissions. Triggers when transmission temperature is above `95C` and engine load is above `30%`. The effect becomes stronger as temperature increases.
-
-- **Heavy Trailer Factor:** Activates when the mass of the towed trailer exceeds the tractor's own mass by more than `1.2x`.
+- Pulling overload, towing trailers with insufficient power reserve, lugging (high load at low RPM), and heavy wheel slip.
+- Driving on a cold transmission, transmission oil overheating (especially on CVTs), and low or degraded transmission oil.
+- For the PTO — sustained heavy PTO load, abrupt engagement shocks, and operating at an excessively sharp driveline angle.
 
 ### Hydraulics
 
-- **Operating Factor:** Triggers during active hydraulic work. The effect becomes stronger as the working mass ratio increases.
+- High working pressure when lifting heavy loads, hydraulic shocks, and operating with thick cold oil or overheated hydraulic fluid.
+- Low or degraded hydraulic oil (shared UTTO or separate HVLP), pump cavitation, and running the pump dry at critically low fluid levels.
+- Insufficient lubrication on hitch and loader boom joints during active work.
 
-- **Heavy Lift Factor:** Triggers when lifted mass exceeds `30%` of the vehicle's mass. The effect becomes stronger as lifted mass increases.
+### Cooling System
 
-- **Cold Oil Factor:** Triggers during active hydraulic work when engine temperature is below `30C`. The effect becomes stronger as temperature gets lower.
+- Sustained operation at maximum cooling demand, engine overheating, thermal shock from pushing a cold engine hard, and low or degraded coolant.
 
-- **PTO Operation Factor:** Triggers when the PTO is active. In the current config, this factor is set to `0`, so it currently has no effect.
+### Electrical System
 
-- **Sharp PTO Angle Factor:** Triggers when the connected PTO angle exceeds `20` degrees. The effect becomes stronger as the angle increases.
-
-### Cooling
-
-- **High Cooling Load Factor:** Triggers when thermostat state exceeds `90%`. The effect becomes stronger as cooling effort increases.
-
-- **Overheat Factor:** Triggers when engine temperature exceeds `95C`. The effect becomes stronger as temperature increases.
-
-- **Cold Shock Factor:** Triggers when engine temperature is below `50C` and RPM load is above `75%`. This factor does not apply to AI vehicles.
-
-### Electrical
-
-- **Lights Usage Factor:** Triggers when the main lights are on.
-
-- **Weather Exposure Factor:** Triggers when the vehicle is outdoors during rain, snow, or hail.
-
-- **Cranking Stress Factor:** Triggers while the starter is engaged.
-
-- **Overheat Factor:** Triggers when engine temperature exceeds `95C`.
+- Heavy alternator load (active consumers and charging a deeply discharged battery), frequent or prolonged starter cranking, engine bay overheating, and exposure to precipitation outdoors.
 
 ### Chassis
 
-- **Vibration Factor:** Triggers when the vibration signal exceeds its threshold. The effect becomes stronger at higher speed and on rougher surfaces.
-
-- **Steering Load Factor:** Triggers at speeds up to `4 km/h` when the steering input is active and changing while the wheels have ground contact. The effect becomes stronger with sharper steering input.
-
-- **Brake Mass Factor:** Triggers during braking above `2 km/h` when total vehicle mass is greater than its own mass. The effect becomes stronger with heavier mass and stronger braking input.
-
-### Fuel
-
-- **Low Fuel Starvation Factor:** Triggers when fuel level drops below `20%`. The effect becomes stronger as fuel level gets lower and engine load increases.
-
-- **Cold Fuel Factor:** Triggers when fuel temperature is below `20C` and engine load is above `50%`. The effect becomes stronger as temperature gets lower.
-
-- **Idle Deposit Factor:** Triggers after `60` seconds of idling. The effect continues to grow up to `600` seconds of idling.
-
-- **High Pressure Factor:** Triggers when engine load exceeds `90%`. The effect becomes stronger as load gets closer to `100%`.
-
-### Work Process
-
-- **Wet Crop Factor:** Triggers when the machine is turned on, harvesting is in progress, and the weather is wet.
-
-- **Lubrication Factor:** Triggers when the machine requires lubrication and lubrication level is below `100%`. The effect becomes stronger as lubrication level drops.
-
-## 3. Breakdowns
-
-In ADS, your vehicles can suffer real breakdowns. Some failures are minor and only reduce performance, while others can make the machine completely inoperable.
-
-> [!NOTE]
-> <details>
-> <summary><strong>📋 Click here for a full list of breakdowns and their effects</strong></summary>
-> 
-> This is a comprehensive list of all selectable (random) breakdowns in the mod. Each breakdown has several stages, with the effects becoming more severe over time. The "Critical Effect" listed is the final stage of the malfunction.
->
-> ---
-> 
-> ### ⚡ Electrical Systems
->
-> #### ECU Malfunction
-> * *Applicable to:* Modern non-electric vehicles (`Year 2000+`).
-> * *Symptoms:* ECU errors cause reduced engine power, increased fuel consumption, dark exhaust smoke, and at advanced stages can lead to stalls and difficult starting.
-> * *Critical Effect:* **Complete ECU failure.** The engine can no longer be controlled and will not start.
->
-> #### Corroded Wiring
-> * *Applicable to:* Modern vehicles (`Year 2000+`) equipped with lights.
-> * *Symptoms:* Flickering or failed lights, unstable voltage supply, hard starting, occasional stalls, and loss of power in critical circuits.
-> * *Critical Effect:* **Starter control circuit failure.** Lighting is inoperative and engine start is impossible.
->
-> #### Battery Sulfation
-> * *Applicable to:* All vehicles.
-> * *Symptoms:* Reduced effective battery capacity, weak electrical reserve under load, unstable cranking, and progressively harder engine starts.
-> * *Critical Effect:* **Battery capacity is almost gone.** Cranking performance becomes too weak for reliable starting.
->
-> #### Alternator Regulator Failure
-> * *Applicable to:* All vehicles.
-> * *Symptoms:* Reduced or unstable charging output, poor battery charging, voltage losses, and a steadily weakening electrical system.
-> * *Critical Effect:* **No battery charging.** The vehicle runs only on the remaining battery reserve.
->
-> ---
->
-> ### ⚙️ Engine Systems
->
-> #### Turbocharger Wear
-> * *Applicable to:* Currently only enabled for the `Fiat 160-90 DT`.
-> * *Symptoms:* Turbo whistle, noticeable power loss at high RPM, rising fuel consumption, and possible engine stalls under heavy load.
-> * *Critical Effect:* **Catastrophic turbo failure.** The engine loses most of its power and is at serious risk of further damage.
->
-> #### Oil Pump Malfunction
-> * *Applicable to:* All non-electric vehicles.
-> * *Symptoms:* Low oil pressure, reduced engine torque, rising engine temperature, mechanical knocking, and possible stalling as the failure worsens.
-> * *Critical Effect:* **Critical oil circulation failure.** Safe engine operation and reliable starting are no longer possible.
->
-> #### Valve Train Malfunction
-> * *Applicable to:* All non-electric vehicles.
-> * *Symptoms:* Reduced engine torque, increased fuel consumption, abnormal valve train noise, hesitation under load, and possible stalls.
-> * *Critical Effect:* **Valve train failure.** The engine can no longer operate correctly and may not start at all.
->
-> ---
->
-> ### ⚙️ Transmission Systems
->
-> #### Manual Transmission Clutch Wear
-> * *Applicable to:* Vehicles with manual transmissions.
-> * *Symptoms:* Transmission slip under load, weak power delivery to the wheels, and increasing fuel consumption as clutch wear progresses.
-> * *Critical Effect:* **Clutch burnout.** The vehicle is unable to move.
->
-> #### Transmission Synchronizer Malfunction
-> * *Applicable to:* Vehicles with manual or synchro-shift transmissions, excluding Powershift.
-> * *Symptoms:* Grinding noises, difficult shifts, failed gear changes, and gear rejection under load.
-> * *Critical Effect:* **Synchronizer failure.** Shifting gears becomes impossible.
->
-> #### Powershift Hydraulic Pump Malfunction
-> * *Applicable to:* Vehicles with Powershift transmissions.
-> * *Symptoms:* Delays, harsh engagement, and violent shocks during gear changes as hydraulic pressure drops.
-> * *Critical Effect:* **Hydraulic pump failure.** The transmission is stuck in neutral.
->
-> #### CVT Chain Wear
-> * *Applicable to:* Vehicles with CVT transmissions.
-> * *Symptoms:* Variator slip, higher fuel consumption, rising transmission temperature, and worsening torque transfer.
-> * *Critical Effect:* **Critical CVT chain wear.** Reliable vehicle movement can no longer be guaranteed.
->
-> #### CVT Hydraulic Control Valve Malfunction
-> * *Applicable to:* Vehicles with CVT transmissions.
-> * *Symptoms:* Hydraulic pressure drops, reduced engine torque, restricted ratio range, rising transmission heat, and unstable CVT operation.
-> * *Critical Effect:* **Control valve failure.** The transmission falls into a severely restricted emergency mode.
->
-> ---
->
-> ### 🛠️ Hydraulic Systems
->
-> #### Hydraulic Pump Malfunction
-> * *Applicable to:* Most non-truck, non-passenger hydraulic vehicles from `1960+`.
-> * *Symptoms:* Hydraulic implements become progressively slower, weaker, and less responsive.
-> * *Critical Effect:* **Hydraulic pump failure.** The hydraulic system becomes inoperable.
->
-> #### Hydraulic Cylinder Internal Leak
-> * *Applicable to:* Most non-truck, non-passenger hydraulic vehicles from `1960+`.
-> * *Symptoms:* Slower hydraulic movement, weak actuation, and attached implements drifting or failing to hold position under load.
-> * *Critical Effect:* **Critical internal leakage.** Hydraulic movement is almost lost and load holding is no longer possible.
->
-> #### PTO Clutch Slip
-> * *Applicable to:* Vehicles with PTO capability.
-> * *Symptoms:* Reduced PTO torque transfer and frequent automatic PTO disengagement under load.
-> * *Critical Effect:* **PTO clutch failure.** PTO operation is no longer possible.
->
-> ---
->
-> ### 🚜 Chassis Systems
->
-> #### Brake Malfunction
-> * *Applicable to:* Wheeled vehicles.
-> * *Symptoms:* Reduced braking force, longer stopping distances, weak braking response, and dangerous loss of braking effectiveness.
-> * *Critical Effect:* **Brake system failure.** Braking becomes impossible.
->
-> #### Bearing Wear
-> * *Applicable to:* Wheeled vehicles.
-> * *Symptoms:* Bearing noise, vibration, increased rolling resistance, lower maximum speed, and rising drivetrain load.
-> * *Critical Effect:* **Wheel bearing seizure.** Wheel rotation is blocked.
->
-> #### Steering Linkage Wear
-> * *Applicable to:* Wheeled vehicles without tracks.
-> * *Symptoms:* Steering pull, reduced steering response, poor directional stability, and increasingly unreliable control.
-> * *Critical Effect:* **Steering linkage failure.** Safe directional control can no longer be ensured.
->
-> #### Track Tensioner Malfunction
-> * *Applicable to:* Tracked vehicles only.
-> * *Symptoms:* Directional pull, vibration, drag noise, extra drivetrain load, reduced speed, and unstable track running.
-> * *Critical Effect:* **Track tensioner failure.** The running gear can seize.
->
-> ---
->
-> ### 🌡️ Cooling Systems
->
-> #### Thermostat Malfunction
-> * *Applicable to:* All non-electric vehicles.
-> * *Symptoms:* Slow warm-up or unstable temperature regulation at first, followed by persistent overheating under load.
-> * *Critical Effect:* **Thermostat failure.** Coolant circulation is disrupted and severe overheating becomes unavoidable.
->
-> #### Coolant Leak
-> * *Applicable to:* All non-electric vehicles.
-> * *Symptoms:* Reduced cooling efficiency, faster temperature rise under load, and an increasing likelihood of overheating.
-> * *Critical Effect:* **Critical coolant loss.** Safe engine temperature can no longer be maintained.
->
-> #### Fan Clutch Failure
-> * *Applicable to:* All non-electric vehicles.
-> * *Symptoms:* Reduced fan efficiency, abnormal fan clutch noise, weak airflow through the cooling pack, and a high overheating risk.
-> * *Critical Effect:* **Fan clutch failure.** Adequate cooling airflow is no longer possible.
->
-> ---
->
-> ### ⛽ Fuel Systems
->
-> #### Fuel Pump Malfunction
-> * *Applicable to:* All non-electric vehicles.
-> * *Symptoms:* Rough idle, reduced power, higher fuel consumption, hesitation, difficult starting, and frequent stalls as fuel pressure drops.
-> * *Critical Effect:* **Fuel pump failure.** Fuel is no longer supplied to the engine.
->
-> #### Fuel Injector Malfunction
-> * *Applicable to:* All non-electric vehicles.
-> * *Symptoms:* Rough running, hesitation under load, reduced power, higher fuel consumption, and increasingly unreliable starting.
-> * *Critical Effect:* **Injector failure.** The engine will not run correctly and may not start at all.
->
-> #### Fuel Filter Clogging
-> * *Applicable to:* All non-electric vehicles.
-> * *Symptoms:* Restricted fuel flow, hesitation under load, lower engine torque, and possible engine stalls.
-> * *Critical Effect:* **Critical filter blockage.** Fuel flow becomes insufficient for engine operation.
->
-> #### Fuel Line Air Leak
-> * *Applicable to:* All non-electric vehicles.
-> * *Symptoms:* Unstable fuel supply, difficult starting, hesitation, and engine stalls caused by air entering the system.
-> * *Critical Effect:* **Critical air leak.** The engine cannot maintain fuel supply and will not run reliably.
->
-> ---
->
-> ### 🌾 Work Process Systems
->
-> #### Harvest Processing System Wear
-> * *Applicable to:* Combines, cotton harvesters, rice harvesters, vine harvesters, and related harvesting machines.
-> * *Symptoms:* Reduced crop processing efficiency and progressively increasing yield loss during harvesting.
-> * *Critical Effect:* **Critical processing wear.** Yield loss becomes extreme during operation.
->
-> #### Unloading Auger Malfunction
-> * *Applicable to:* Combines with unloading auger systems.
-> * *Symptoms:* Progressive unloading slowdown caused by belt, pulley, or gearbox wear in the auger drive.
-> * *Critical Effect:* **Unloading auger failure.** Grain unloading becomes unavailable until repaired.
-> 
-> </details>
-
-#### Chance and Severity of Breakdowns
-The probability of a breakdown depends entirely on the `Stress` level in a specific system. The closer the current `Stress` is to that system's current `Condition`, the higher the chance of a failure occurring.
-
-In addition, the `Condition` level determines the probability of a critical breakdown. A critical breakdown is a failure that appears immediately at `Stage 4`, skipping the earlier stages. The lower a system's `Condition`, the higher the chance that a breakdown will be critical from the start.
-
-The type of breakdown is not entirely random. First, it will always belong to the damaged system. Second, ADS keeps track of which wear factors have been active most often and uses that history to determine which failure is most likely to occur.
-
-#### Stages and Progression
-Most breakdowns go through several stages, gradually getting worse:
+- Vibration from driving fast over rough terrain, heavy braking with loaded trailers, aggressive steering while stationary or at low speed on hard surfaces, and insufficient front-axle and steering lubrication.
 
-- **Minor:** A slight decrease in performance that might go unnoticed.
+### Working Units (Harvesters)
 
-- **Moderate:** Problems become more obvious. Indicators on the dashboard may light up.
+- Harvesting wet crops in damp weather and operating harvesting mechanisms without adequate lubrication.
 
-- **Major:** Significant operational problems that make using the vehicle difficult.
+## 3. Consumables, Fluids, Filters, Clogging, and Lubrication
 
-- **Critical:** Complete failure of a component. The engine stalls, brakes fail, etc.
+In addition to component resource, ADS separately models all major consumables and external system contamination. Keeping up with them is the most effective way to slow down wear and avoid costly breakdowns.
 
-The stage at which a breakdown first appears depends on the system's `Condition`. The lower the `Condition`, the higher the starting stage is likely to be.
+### Technical Fluids
 
-If not addressed, a breakdown will progress over time and can advance to a more severe stage. Progression is context-dependent: each breakdown has its own progression conditions. For example, unloading-system faults on combines progress only while the machine is unloading crop, which is intentionally modeled this way for realism.
+Depending on the machine's design, ADS tracks **engine oil**, **transmission/hydraulic oil (UTTO)**, separate **hydraulic oil (HVLP)** on vehicles with an independent hydraulic circuit, and **coolant**.
 
-#### Cost and Detection
-With each new stage, the cost of repair increases. A critical breakdown can be very costly. For modern vehicles, the mod adds dashboard indicators that usually report a problem starting from the second stage.
+- Each fluid models both **level** and **condition (quality/degradation)**. Quality gradually deteriorates with operating hours, at a pace shaped by the fluid tier, operating loads, temperatures, and the condition of the system itself.
+- A dropping level (from natural consumption or leaks) degrades lubrication and cooling, and a critically low hydraulic oil level causes the hydraulics to stop working and rapidly destroys the pump.
+- **Overfilling is also harmful:** filling oil above the normal level causes oil foaming, which degrades lubrication and reduces engine, transmission, or hydraulic performance; excess coolant vents out as the engine warms up.
 
-#### It Pays to Be Attentive!
-The cheapest repair is a preventive one. Keep an eye on—and an ear out for—your equipment. The initial stages of a breakdown are accompanied by various visual and audio cues that serve as early warning signs. This might manifest as fluctuating engine RPMs, dark exhaust smoke, or other unusual noises like knocking or squeaking during operation. If you catch these symptoms during the first, hidden stage and promptly take your vehicle for an Inspection, you can fix the problem for a minimal price.
+### Filters
 
-#### General Wear and Tear
-In addition to having a higher chance of breakdowns, older vehicles also suffer from gradual degradation of their core performance. As wear accumulates, engine power may drop, the transmission may begin to slip, battery performance may weaken, cooling efficiency may decline, and other important characteristics may deteriorate.
+ADS tracks **engine oil**, **fuel**, **transmission/hydraulic** (plus a separate **hydraulic** filter where applicable), and **air** filters.
 
-The closer a vehicle gets to the end of its service life, the more noticeable these degradation effects become. Even without a specific breakdown, a worn machine will already perform worse, less consistently, and less efficiently.
-Beyond random failures, low condition can trigger a permanent "General Wear and Tear" effect, simulating the sluggishness and aging behavior of worn machinery.
+- Filters gradually clog during operation, restricting flow and weakening system protection: clogged oil and hydraulic filters starve lubrication and pump intake, a clogged fuel filter restricts fuel supply under load, and a clogged air filter chokes engine airflow.
+- An air filter can be partially cleaned by blowing it out, but permanent clogging still accumulates over time, so periodic replacement remains necessary.
 
+### Radiator and Air Intake Clogging
 
-## 4. Workshop Repairs and Service
+External clogging of the radiator and air intake is modeled separately from exterior vehicle dirt and responds to actual working conditions — dust, crop and grass debris, mud, ground surface, weather, active field work, and airflow.
 
-The workshop system has been fully reworked. You now choose between four core procedures: **Inspection**, **Maintenance**, **Repair**, and **Overhaul**.
+- A clogged radiator sharply reduces cooling capacity and leads to overheating, while a clogged air intake restricts airflow and accelerates air filter clogging.
+- This buildup is cleared by **blowing it out** (with an air compressor, an onboard blow gun, or a reversible cooling fan) as well as through workshop service.
 
-You can also configure additional service parameters. For example, you can choose part quality (**Used**, **Aftermarket**, **OEM**, **Premium**) or set the desired maintenance scope.
+### Lubrication of Moving Joints
 
-These options directly affect service **duration**, **cost**, and **quality**. All procedures now take meaningful time, so maintenance planning is an important part of fleet management.
+Depending on the vehicle type, lubrication is tracked across separate zones — front axle and steering, hitch, loader boom, and harvesting work units.
 
-#### Inspection
+- Grease is consumed during active operation of the corresponding assemblies, and also gradually dries out or washes away while parked (faster outdoors and in rain, depending on grease water resistance). Insufficient lubrication accelerates wear and stress buildup whenever those assemblies work.
 
-- **What it does:** Helps you detect faults and understand the current condition of the vehicle. The quality of fault detection and the level of detail in the report depend on the selected inspection type:
+### Battery and Replacement Counters
 
-  - **Visual Inspection:** A quick external check for when time is short. It can detect breakdowns, but because of the limited scope, there is a small chance that something important will be missed.
+- The **battery** is also modeled as a replaceable consumable with its own health state and replacement counter (see Section 5 for the full electrical simulation).
+- Core fluids, filters, and the battery each keep an individual **operating-hours counter since last replacement**, making it easy to track maintenance even when servicing equipment yourself.
+- The **service interval** remains strictly a convenient reminder for scheduled maintenance — it has no physical effect on wear and does not replace checking actual consumable condition.
 
-  - **Standard Inspection:** A standard full inspection procedure. It detects faults and generates a standard condition report for the vehicle.
+## 4. Breakdowns and Early Warning Signs
 
-  - **Complete Defectoscopy:** A complete technical defectoscopy of the vehicle. It can detect even hidden and potential breakdowns, identify defective parts, and generates a comprehensive report with exact condition values for vehicle systems.
+In ADS, breakdowns are not arbitrary penalties — they are the direct result of individual component condition and how the machine has been operated. Some faults initially cause only a slight drop in efficiency, while others can leave a vehicle completely immobilized in the field.
 
-- **When to use:** Use it when you suspect a problem, when warning indicators appear, before expensive repairs, or when you want a clear picture of the vehicle's condition.
+### How Breakdowns Occur
 
-#### Maintenance
+- Every breakdown belongs to a specific component and occurs either when accumulated load (stress) reaches its remaining resource, or when the component's resource is completely exhausted.
+- The failure mode is not purely random: it is shaped by the component itself and the history of operating factors that stressed it most often.
+- Unless a component's resource has been completely depleted, a new breakdown begins at an early stage and may remain subtle at first.
 
-- **What it does:** Replaces all oils, filters, and fluids, restores your vehicle's `Service` level, and also performs a standard inspection. The result depends on the selected maintenance scope:
+### Gradual Progression and Context
 
-  - **Minimal:** Basic service. Significantly cheaper and faster, but does not fully restore the `Service` level. A great choice when time is short and you just need to finish the season.
+- Breakdowns develop **gradually**: as a fault progresses, symptoms intensify and more severe consequences appear — ranging from slight power loss, slip, or increased fuel consumption to overheating, brake loss, failed hydraulics, or complete engine shutdown.
+- Progression is context-dependent and advances while the affected assembly is actually operating (for example, a combine's unloading auger fault progresses during unloading, while drivetrain issues progress under movement and load).
+- How fast a breakdown degrades depends on the component's remaining resource (a heavily worn part deteriorates noticeably faster), current operating overloads, and the vehicle's reliability.
 
-  - **Standard:** Routine maintenance according to manufacturer specifications. Restores `Service` to a normal level.
+### Wear Before Failure and Active Breakdowns
 
-  - **Extended:** Comprehensive service. Takes longer and costs more, but restores `Service` above the standard level. An ideal choice for long campaigns.
+- Even before a distinct breakdown triggers, heavily worn components can gradually show signs of fatigue — such as higher oil consumption, exhaust smoke, or steadily declining system output.
+- Once active, a breakdown degrades system performance and, if left unaddressed, can create secondary problems through real physical consequences (such as overheating from a cooling fault or fluid loss from an external leak).
 
-  - **Preventive:** Preventive maintenance beyond the standard manufacturer service. Restores `Service` to a normal level and reduces `Stress` in the most problematic systems. It is expensive and time-consuming, but it significantly lowers the risk of breakdowns. An ideal choice for players who do not like unpleasant surprises in the middle of the season.
+### Spotting Problems Early
 
-- **When to use:** Regularly. Depending on its quality, each vehicle has its own service interval recommended by the manufacturer, and it should be followed closely. Small delays will not lead to immediate disaster, but if you ignore maintenance for too long, breakdowns will start to appear and the overall condition of the vehicle will decline rapidly. Also keep in mind that the cost of this procedure is **fixed** and does not depend on the actual `Service` level. This means servicing a vehicle at `90%` costs the same as servicing it at `10%`, so finding the right balance is key to managing your budget.
+- **Vehicle behavior and sounds:** loss of power, rough engine running, transmission or PTO slip, hitch or boom drift under load, and unusual noises (knocking, whistling, grinding, or bearing hum).
+- **Visual signs:** changes in exhaust color and density, flickering or failed lights, and — for external leaks — **oil or coolant puddles** forming beneath parked machines (stains remain on the ground and can be washed away with a pressure washer).
+- **Dashboard instruments:** modern machines trigger warning lamps and display abnormal temperature, pressure, hydraulic flow, or voltage readings.
+- **Inspections:** daily pre-shift checks help catch external symptoms and dropping fluid levels early, while a workshop or impact-wrench inspection confirms the fault.
 
+### Why Early Action Pays Off
 
-#### Repair
+The earlier a problem is caught, the cheaper, faster, and safer it is to fix — before it reaches a critical state, interrupts fieldwork, or turns a repairable issue into a costly part replacement.
 
-- **What it does:** As the name suggests, repair removes detected breakdowns or makes them temporarily inactive. In addition, repair can also reduce the `Stress` level in the affected system.
+## 5. Physical Systems Simulation: Thermal, Hydraulics, and Electrical
 
-  Repair is available in three types:
+### Thermal Dynamics
 
-  - **Quick Fix:** A fast and almost free procedure that removes the negative effects of a breakdown on the vehicle, but does not eliminate the fault itself. The fault will return after some time. A service for specific situations when time is extremely limited.
+- **Engine and cooling:** Engine temperature is driven by workload heat generation, ambient temperature, ram-air cooling while moving, cooling fan airflow (direct, bimetallic, or electronic viscous drive), radiator clogging, and thermostat state.
+- **Differences by design and age:** Older machines with mechanical thermostats respond with more inertia, whereas modern vehicles with electronic control adapt more quickly to changing load. Modern machines also feature staged overheat protection (progressive power limiting up to automatic shutdown), while older machines lack soft limiting and risk serious failure under severe overheating.
+- **Warm-up:** Cold engines and cold transmissions do not handle heavy loads well — letting equipment warm up before demanding work, especially in cold weather, helps prevent accelerated wear.
+- **Transmission and hydraulic oil:** Transmissions (including CVT and Powershift) have their own thermal model driven by drivetrain load, slip, and driving dynamics. Vehicles with a separate work hydraulic circuit (HVLP) model an independent hydraulic oil thermal loop with its own cooler, whereas on machines with a shared circuit (UTTO), hydraulic heat warms the transmission oil.
 
-  - **Standard:** Standard repair with replacement of the failed part. Fully removes the fault and significantly reduces `Stress` in the system.
+### Hydraulics
 
-  - **Advanced:** Comprehensive repair with replacement of all related parts around the failed component. Fully removes all consequences of the breakdown and reduces system `Stress` to zero.
+- **Flow and working pressure:** ADS models hydraulic pump delivery, flow, and system pressure based on engine RPM, pump design, and demand from hitches, loader booms, steering, hydraulic motors, and other active hydraulic functions.
+- **Effect of oil temperature and condition:** Thick cold oil restricts pump filling and slows hydraulic movement even at high RPM; overheated or degraded oil increases internal leakage; a clogged filter or low fluid level causes starvation and cavitation. At critically low oil levels, hydraulics stop lifting loads altogether, and running a pump dry rapidly destroys it.
+- **Lift capacity and relief protection:** When a load exceeds the hydraulic system's capacity, pressure hits the relief valve and lifting stalls; holding a stalled load continuously heats the oil and stresses the system.
 
-- **When to use:** Always when something has broken.
+### Electrical System: Battery and Alternator
 
+- **Battery:** ADS models battery charge, temperature (affected by ambient weather, engine bay heat, and self-heating under current), internal resistance, and charge acceptance. A cold or worn battery sags harder under load, charges more slowly, and cranks the starter more weakly. Batteries come in size grades matched to the machine's class.
+- **Alternator and consumers:** Alternator output depends on engine RPM, alternator health, and active electrical loads. When demand exceeds alternator output, system voltage sags and the battery discharges; when charging headroom is available, the battery recharges gradually.
+- **Storage and external power:** For long storage, you can disconnect the battery terminals via the vehicle setup radial menu to prevent parked drain. A weak battery can be jump-started with jumper cables from another vehicle or recharged with a mobile battery charger (including charging a removed battery separately from the vehicle).
 
-#### Overhaul
+## 6. Workshops, Maintenance, and Fleet Economy
 
-- **What it does:** The most expensive and time-consuming type of work, capable of bringing old machinery back to life. Overhaul can:
+In ADS, repairs and maintenance require time, planning, and choosing the right level of service — instant one-click fixes are gone.
 
-  - restore the `Condition` of one system or all systems;
+### Core Procedures
 
-  - reduce `Stress` to zero in one or several systems;
+- **Inspection:** Available in three depths — *Visual* (detects active faults and checks consumables: exact fluid levels plus approximate condition of fluid quality, filters, battery, lubrication, and clogging, without measuring component wear), *Standard* (adds an approximate assessment of component remaining life and efficiency), and *Full Defectoscopy* (reveals exact resource, efficiency, and accumulated load figures along with hidden faults and defective parts). When scheduling an inspection, you can enable **automatic follow-up** to repair detected faults and/or run a maintenance package right after diagnostics finish.
+- **Maintenance:** Replaces fluids, filters, and the battery, greases joints, and cleans the radiator and air intake. You can pick preset packages (*Basic*, *Seasonal*, or *Full* service) or individual items, as well as the consumable quality tier.
+- **Component Repair and Replacement:** Repair fixes a fault and reduces accumulated load (and skilled work can slightly restore remaining life), but is only available while the part remains above the repairability wear threshold and the failure is not terminal — otherwise the component must be replaced.
+- **Parts Quality:** Four tiers are available when replacing components — `Used`, `Aftermarket`, `OEM`, and `Premium`. They differ in price, wear rate, resistance to heavy loads, and the chance of a hidden defect (used parts also arrive with existing wear and carry no warranty).
+- **Time and Operating Hours:** Job duration depends on the vehicle's maintainability, workshop staff, and equipment. Workshops follow operating hours — outside working hours, active work orders pause and resume the next day.
 
-  - repair all breakdowns in one system or in the whole vehicle;
+### Workshop Types
 
-  - perform maintenance as part of the procedure, unless it is a partial overhaul.
+- **Dealer Workshop:** Offers the full range of services and diagnostics, **factory and component warranties** (covering repair or replacement of failed and defective parts unless maintenance was severely neglected), **seasonal queues**, and an **express service** option.
+- **Own Farm Workshop:** Charges no labor markup — the farm pays only for parts and materials. You can develop it by hiring and training staff, buying equipment, expanding service bays, and using its consumables and spare-parts storage.
+- **Mobile Workshop:** On-site field service with a call-out fee and mechanic arrival wait (with a surcharge and longer wait outside regular hours). The mobile workshop also offers a **Quick Fix** option to temporarily roll back an active fault's progress so the machine can finish urgent work or reach the yard.
+- **Self-Service:** An overview panel for working directly on the vehicle yourself with physical tools (see Section 7).
 
-  For an additional fee, you can also renew the vehicle's paintwork at a much lower cost than a normal repaint.
+### Evacuation, Service Log, and Vehicle Appraisal
 
-  Overhaul comes in three variants:
+- **Evacuation:** Immobilized vehicles can be transported to the dealer or your own workshop via the radial menu for a fee (taking in-game time, or instant depending on settings; pending orders can be cancelled for a refund).
+- **Service Log:** Keeps a full history of inspections, repairs, replacements, and expenses for each machine, making it easy to track true ownership costs.
+- **Market Appraisal and Used Equipment:** A vehicle's value reflects the actual remaining life of every component, consumable state, detected faults, and recovery costs. Used machines receive a realistic operating history when purchased, and on marketplaces such as *Used Equipment Yards* you can inspect listed machines before buying.
 
-  - **Partial:** A partial overhaul that works on one selected system. Restores that system's `Condition` to a good level.
+## 7. Hands-On Maintenance, Field Diagnostics, and Tools
 
-  - **Standard:** A standard overhaul for the whole vehicle. Restores all systems to a good level.
+Almost any routine procedure in ADS can be performed yourself — back at the yard or right in the field using physical tools and service equipment. Hands-on work always remains optional: you can leave the same jobs to a workshop whenever you prefer.
 
-  - **Full** or **Factory Restoration:** A very long and expensive procedure, comparable in cost to buying another machine. Brings the vehicle back to an almost like-new state and restores system `Condition` to an excellent level.
+### Pre-Shift Inspection and Basic Care
 
-- **When to use:** For old, heavily worn-out vehicles with low Condition to bring them back to life.
+- Hold `R` near a vehicle or click the inspection marker with empty hands (`Shift+R` hides or shows bare-hand markers).
+- Lets you check fluid levels and condition, radiator and air intake clogging, the air filter, battery, lubrication zones, and external signs of faults.
+- The air filter and battery can be removed and installed manually directly through their service points on the machine.
 
-**Important:** This procedure is expensive and does not restore `Condition` to a fixed `100%`. The final restoration level depends on vehicle maintainability, the number of previous overhauls, and a random restoration factor.
+### Field Diagnostics, Repair, and Replacement with the Impact Wrench
 
+- Holding the impact wrench opens the field service radial menu: choose the inspection depth (*Visual*, *Standard*, or *Full Defectoscopy* — the latter requires a diagnostic bench in your own workshop), repair mode, or the self-service overview.
+- In inspection mode, the impact wrench scans vehicle component zones directly on the machine and checks field filters; results are saved as you go, and completing all zones produces the same readings as a workshop inspection of that depth.
+- In repair mode, you can repair a faulty component on the spot or replace it — removing the old part and fitting a matching new (or used) spare brought from storage or ordered directly through the menu.
 
-#### Parts Quality Options
+### Manual Fluid and Filter Changes
 
-For **Maintenance** and **Repair**, you can choose between four part qualities:
+- Hands-on draining and refilling uses a **ratchet** (drain plugs), **drain pans** and an **oil drain cart** (plus built-in drain hoses on large harvesters), **canisters**, and **barrels** with dispenser guns; collected waste fluids are transferred into waste drums or handed over at the dealer.
+- **Filter pliers** let you manually remove and install engine oil, fuel, and hydraulic filters.
+- If you prefer not to handle drain plugs and pliers manually, you can enable **simplified draining and removal** in ADS settings — fluids, filters, and the battery can then be drained or removed with buttons directly from the pre-shift inspection window.
 
-- **Used** (`Used`)
-- **Budget analogs** (`Aftermarket`)
-- **Original parts** (`OEM`)
-- **Premium parts** (`Premium`)
+### Blowing Out, Lubrication, and Field Equipment
 
-These options differ by cost and defect probability. The cheaper the parts, the higher the chance that they will be defective.
+- An **air compressor** (and a **blow gun** connected to a machine's onboard air outlet) cleans the radiator, air intake, and removed air filters; on vehicles equipped with a **reversible cooling fan**, blow-outs can be triggered from the cab or set to run automatically on an interval.
+- A **grease gun** services the lubrication points on the front axle, hitch, loader boom, and harvesting units.
+- **Jumper cables**, a **mobile battery charger**, and a **battery tester** help check and restore electrical power in the field.
+- The **portable field service station** combines tanks for core fluids, fuel, and waste fluids with integrated hoses, compressed air blow-out, charging/jump-starting, and a tool locker in one transportable unit.
 
-Depending on the procedure, defective parts have different negative effects. During **Maintenance**, defective or low-quality consumables significantly shorten the service interval and increase `Condition` wear across vehicle systems. During **Repair**, low-quality parts may fail again after some time and bring the same fault back.
+### Tool Storage and Inventory Menu
 
-**Complete Defectoscopy** can detect defective parts and poor-quality consumables.
+- Hand tools and consumables can be stored in portable **tool cases** and **onboard vehicle toolboxes**.
+- The **Inventory** tab in the ADS menu (`P`) displays all your owned tools, equipment, consumables, and spare parts on a minimap — with free resets to the shop for lost items and remote selling for gear you no longer need.
 
+## 8. AI Workers, Multiplayer, Settings, and Compatibility
 
-#### ⏱️ Time and Planning
-Beyond money, all workshop procedures require time. The duration of a service or repair depends on the vehicle's Maintainability (simpler machines are fixed faster).
+### AI Workers
 
- **Important:** The workshop has operating hours. All work is paused overnight and resumes only when the workshop opens the next day.
- 
- This adds a new layer of strategy: you now need to plan when to take your vehicles in for service. An urgent repair on a combine during the harvest season might extend into the next day, leading to downtime and financial loss.
+- Supports base-game AI workers as well as *Courseplay* and *AutoDrive*.
+- **Speed adaptation:** Under overload or overheating, AI workers automatically reduce working speed to protect the machine (reaction sensitivity can be configured in ADS settings).
+- **Pre-shift care and refusal to work:** By default (configurable in settings), a hired worker greases points that need lubrication before starting (paid by the farm) and blows out the radiator, air intake, and air filter. If consumables are in critical condition, the worker may refuse to operate the machine until it is serviced.
 
-## 5. Pre-Shift Inspection and Maintenance
+### Multiplayer and Service Partners
 
-ADS encourages you to spend a little time with your machines at the beginning of each working day. A quick pre-shift inspection and a few routine maintenance actions can help you detect problems early and avoid expensive breakdowns later in the field.
+- Full multiplayer and dedicated server support: the server synchronizes component condition, consumables, breakdowns, workshops, tools, and leak stains across all players.
+- **Service partners:** Through the ADS menu, a farm can grant or revoke permission for another farm to manually service its vehicles.
 
-#### Pre-Shift Inspection
+### Mod Settings and Fleet Management
 
-You can start a pre-shift inspection by holding the `R` key near the vehicle you want to inspect.
+- All key parameters can be configured in the ADS tab of the shop menu (`P`): component lifespan, consumables wear rate, factor stress multiplier, service duration and cost, simplified draining and removal, AI worker behavior, evacuation mode, fuel consumption units, and performance settings (simulation update intervals).
+- The same menu lets you reinitialize vehicles and rescale service intervals after changing balance settings, exclude individual vehicles from ADS simulation, and (for administrators) adjust a vehicle model's construction profile.
 
-- **What it does:** This quick routine check allows you to assess the level of technical fluids, the condition of radiator and air intake contamination, and potentially reveal active breakdowns that can realistically be identified through a visual inspection.
+### Compatibility and Integrations
 
-- **Why it matters:** Low fluid levels may indicate an active fault. Dirt buildup in the radiator or air intake can lead to overheating and reduced engine performance. Some breakdowns can be spotted before they become serious if you make inspection part of your daily routine.
+- **Used Equipment Yards:** Appraises used machinery based on actual component and consumable condition, and lets you inspect listed vehicles before purchasing.
+- **The Contractor:** Supports service and repair contracts (field breakdowns, repairs, and maintenance) as well as integration with external staff for your own workshop.
+- **Courseplay / AutoDrive:** Works alongside automated helpers for overload and overheat protection and pre-shift care.
 
-- **When to use:** Ideally before the start of each working day, especially before heavy field work, harvesting, or transport under load. The procedure takes very little time and can be performed anywhere.
-
-#### Blowing Out the Cooling System
-
-You can buy an `Air Blower` in the shop and use it to clean the radiator and air intake.
-
-- **What it does:** Removes accumulated dust and debris from the cooling system and engine air supply.
-
-- **Why it matters:** A clean radiator reduces the risk of overheating, and a clean air intake helps the engine breathe properly under load. Just a few seconds of cleaning at the start of the day can prevent unnecessary wear and performance loss.
-
-- **When to use:** Regularly, especially during dusty field work, harvesting, and hot weather.
-
-#### Lubrication
-
-Complex machines with many moving parts, especially harvesters, require regular lubrication.
-
-You can buy a `Grease Gun` in the shop and use it to lubricate the vehicle before work.
-
-- **What it does:** Restores lubrication for machines that require it as part of their daily preparation.
-
-- **Why it matters:** Poor lubrication increases wear and can eventually lead to lubrication-related failures. This is particularly important for high-complexity harvesting machines that operate under sustained load for long periods.
-
-- **When to use:** Before a working day or before demanding seasonal operations. Properly lubricating a combine before harvest is one of the easiest ways to avoid an inconvenient breakdown in the middle of the field.
-
-## 6. Reliability and Maintainability
-
-Each brand of vehicle in the game now has two parameters based on its real-world reputation:
-
-#### ✅ Reliability
-
-- **What it is**: Shows how well-made the vehicle is. Displayed with a checkmark icon in the shop menu.
-
-- **What it affects:** A vehicle with high reliability loses Condition more slowly, has a lower base probability of random breakdowns and has longer service intervals
-
-Examples: Premium European and American brands are generally more reliable than budget or older Eastern European counterparts.
-
-#### 🔧 Maintainability
-
-- **What it is:** Shows how easily and cheaply the vehicle can be serviced and repaired.
-
-- **What it affects:** A vehicle with high maintainability requires less money and time for all workshop operations and restores its Condition better after an overhaul.
-
-Examples: Simple, older vehicles are often more maintainable than modern machines packed with electronics.
-
-## 7. Thermal Dynamics
-The mod simulates full engine heating/cooling behavior with thermostat operation. Temperature is not just visual data: it directly affects wear and failure risk.
-
-#### Engine Thermal Model
-Engine operating temperature is calculated from multiple factors:
-- engine load (heat generation),
-- ambient temperature,
-- vehicle dirt level (radiator efficiency loss),
-- airflow from speed (extra cooling while moving),
-- thermostat opening state.
-
-#### Thermostat Behavior by Vehicle Age
-Thermostat control differs by production year:
-- **Older machines (mechanical thermostat):** More inert behavior, slower response to changing conditions, and higher stiction.
-- **Modern machines (electronic control):** Faster, PID-based thermostat response, allowing cooling efficiency to adapt much more quickly to load and temperature changes.
-
-This is why older equipment is generally more temperature-sensitive under variable workload.
-
-#### Overheating Protection (Limp Mode)
-Modern vehicles (`year >= 2000`) use staged overheat protection:
-- power is progressively limited as temperatures rise,
-- at critical temperature, engine shutdown can occur.
-
-Older vehicles do not use this staged protection logic; severe overheating can lead to a hard engine failure.
-
-#### Warm-Up Is Required
-Cold operation under load is heavily penalized. Before hard work, especially in cold weather, let the machine warm up first to reduce accelerated wear.
-
-#### CVT Temperature Model
-CVT vehicles use a dedicated transmission thermal model. Unlike the engine model (which is mainly load-driven), CVT temperature is strongly affected by:
-- transmission load factor,
-- slip factor (especially when actual speed is much lower than implement-limited target speed),
-- acceleration dynamics (frequent acceleration/deceleration and aggressive ratio changes),
-- ambient temperature, vehicle dirt, and speed-based cooling.
-
-In practice, low-speed high-stress work and jerky driving can overheat CVT components even when engine temperature is still acceptable.
-
-## 8. Alternator & Battery
-
-ADS simulates the vehicle electrical system as a real working model rather than a simple on/off mechanic. The mod tracks battery charge, alternator output, onboard electrical loads, battery temperature, internal resistance, and voltage behavior under charging and discharge.
-
-Battery behavior depends on several factors at once. Its available capacity drops in cold weather, internal resistance rises as the battery gets colder and more worn, and charge acceptance is reduced not only by low temperature, but also by high state of charge and poor battery health. In practice, this means a weak or cold battery does not just "have less charge" - it also charges worse, sags harder under load, and performs noticeably worse during starting.
-
-The alternator is also modeled dynamically. Its output depends on engine RPM, current electrical load, and alternator health. If the onboard consumers demand more current than the alternator can provide, system voltage starts to sag and the battery begins to discharge. If there is charging headroom, the battery recharges gradually rather than instantly, and the charging process is limited by its real acceptance capability.
-
-Battery temperature is simulated separately. It is influenced by ambient temperature, engine bay heat, and self-heating from current flowing through the battery's internal resistance. Because of that, the same battery can behave very differently in winter, after a cold start, or after long operation under heavy electrical load.
-
-This system also interacts with breakdowns. A failed alternator can leave the machine running only on battery reserve, while battery failure can lead to weak cranking, hard starting, or a complete no-start situation. Depending on the condition of the electrical system, the vehicle may suffer from unstable voltage, poor charging, or total loss of starting ability.
-
-If the battery is too weak to start the engine, you can use jumper cables and get power from another vehicle. ADS models this as an actual external power connection: both batteries are linked into a shared circuit, current flows between them, and the donor vehicle can support the receiver during cranking or temporary charging.
+*This list is not exhaustive and will be expanded over time.*

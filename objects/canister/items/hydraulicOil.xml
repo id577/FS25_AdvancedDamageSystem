@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<vehicle type="adsCanister" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- One canister per fluid; the quality tier is the fillUnit configuration
+         (1 = Lizard, 2 = Original, 3 = Premium, see ADS_Canisters.QUALITY_BY_FILL_UNIT_CONFIG).
+         The shop price is recalculated from the workshop price per litre by
+         ADS_Canisters; the static prices below are the fallback at multiplier 1.0. -->
+    <storeData>
+        <name>$l10n_ads_canister_hydraulic_oil</name>
+        <functions>
+            <function>$l10n_ads_canister_function</function>
+        </functions>
+        <specs>
+            <!-- No <capacity> here: it would replace the per-quality fillUnit
+                 configurations in the shop spec, so only the first one showed it. -->
+            <fillTypes>ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM</fillTypes>
+        </specs>
+        <image>images/pictures/store/hydraulicOil10.dds</image>
+        <price>55</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.7</shopHeight>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_canister_hydraulic_oil</typeDesc>
+        <filename>objects/canister/canister_hydraulic_oil_original.i3d</filename>
+        <size width="0.35" length="0.25" height="0.5"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.1 0" solverIterationCount="2" mass="12"/>
+        </components>
+    </base>
+    <fillUnit>
+        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0" vehicleName="$l10n_ads_canister_hydraulic_oil_lizard">
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_HYDRAULIC_OIL_LIZARD" capacity="10" startFillType="ADS_HYDRAULIC_OIL_LIZARD" startFillLevel="10" updateMass="false" synchronizeFullFillLevel="true">
+                        <fillRootNode node="component1"/>
+                    </fillUnit>
+                </fillUnits>
+                <objectChange node="labelLizard" visibilityActive="true" visibilityInactive="false"/>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="20" vehicleName="$l10n_ads_canister_hydraulic_oil_original" isDefault="true">
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_HYDRAULIC_OIL_ORIGINAL" capacity="10" startFillType="ADS_HYDRAULIC_OIL_ORIGINAL" startFillLevel="10" updateMass="false" synchronizeFullFillLevel="true">
+                        <fillRootNode node="component1"/>
+                    </fillUnit>
+                </fillUnits>
+                <objectChange node="labelOriginal" visibilityActive="true" visibilityInactive="false"/>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="45" vehicleName="$l10n_ads_canister_hydraulic_oil_premium">
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_HYDRAULIC_OIL_PREMIUM" capacity="10" startFillType="ADS_HYDRAULIC_OIL_PREMIUM" startFillLevel="10" updateMass="false" synchronizeFullFillLevel="true">
+                        <fillRootNode node="component1"/>
+                    </fillUnit>
+                </fillUnits>
+                <objectChange node="labelPremium" visibilityActive="true" visibilityInactive="false"/>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <fillTriggerVehicle triggerNode="fillTrigger" fillUnitIndex="1" litersPerSecond="5"/>
+    <dischargeable requiresTipOcclusionArea="false"/>
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.35" jointTransY="0.11"/>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="canisterBeltHull"/>
+        </meshNodes>
+    </tensionBeltObject>
+    <i3dMappings>
+        <i3dMapping id="component1" node="0&gt;" />
+        <i3dMapping id="triggers" node="0&gt;0" />
+        <i3dMapping id="dynamicMountTrigger" node="0&gt;0|0" />
+        <i3dMapping id="fillTrigger" node="0&gt;0|1" />
+        <i3dMapping id="canisterVisual" node="0&gt;1" />
+        <i3dMapping id="labelLizard" node="0&gt;1|0|6" />
+        <i3dMapping id="labelOriginal" node="0&gt;1|0|7" />
+        <i3dMapping id="labelPremium" node="0&gt;1|0|8" />
+        <i3dMapping id="canisterBeltHull" node="0&gt;1|1"/>
+    </i3dMappings>
+</vehicle>

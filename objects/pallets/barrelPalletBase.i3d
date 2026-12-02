@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="barrelPalletBase" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="barrelPalletBase.i3d.shapes">
+  </Shapes>
+
+  <!-- Keep the original stock .shapes data so these meshes retain their cooked physics geometry. -->
+  <!-- Vanilla floor collisions, fork trigger and CPU drum hulls; physical cargo stays in the owning model. -->
+  <Scene>
+    <TransformGroup name="barrelPalletBase" nodeId="13">
+      <Shape name="floorCollision01" translation="-0.405636 0.000057 0" shapeId="9" compoundChild="true" collisionFilterGroup="0x10000" collisionFilterMask="0xfe3dfb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="14" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+      <Shape name="floorCollision02" translation="0.40982 0.000057 0" shapeId="10" compoundChild="true" collisionFilterGroup="0x10000" collisionFilterMask="0xfe3dfb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="15" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+      <Shape name="dynamicMountTrigger" translation="0 0.092256 0" shapeId="8" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="16" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+      <!-- Scale the stock CPU hull to the ADS drum; keep the fork trigger at child index 2. -->
+      <Shape name="beltBarrel1" translation="-0.297 0.5994 0.297" scale="0.932 1.078 0.886" shapeId="4" collision="false" nonRenderable="true" materialIds="1" nodeId="17"/>
+      <Shape name="beltBarrel2" translation="0.297 0.5994 0.297" scale="0.932 1.078 0.886" shapeId="4" collision="false" nonRenderable="true" materialIds="1" nodeId="18"/>
+      <Shape name="beltBarrel3" translation="-0.297 0.5994 -0.297" scale="0.932 1.078 0.886" shapeId="4" collision="false" nonRenderable="true" materialIds="1" nodeId="19"/>
+      <Shape name="beltBarrel4" translation="0.297 0.5994 -0.297" scale="0.932 1.078 0.886" shapeId="4" collision="false" nonRenderable="true" materialIds="1" nodeId="20"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

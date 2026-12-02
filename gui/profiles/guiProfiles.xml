@@ -1,0 +1,1138 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUIProfiles>
+    <!-- Shared presets -->
+    <Presets>
+        <Preset name="colorWhite" value="1 1 1 1"/>
+        <Preset name="colorListHeaderBackground" value="0 0 0 0.35"/>
+        <Preset name="colorBalanceGreen" value="0.659 0.847 0.286 1"/>
+        <Preset name="adsInspectionSurface" value="0.0066 0.0066 0.0066 1"/>
+        <Preset name="adsInspectionPanel" value="0.0220 0.0220 0.0220 1"/>
+        <Preset name="adsInspectionRow" value="0.0152 0.0152 0.0152 1"/>
+        <Preset name="adsInspectionRowAlternate" value="0.0078 0.0078 0.0078 1"/>
+        <Preset name="adsInspectionAccent" value="0.4878 0.7893 0.0564 1"/>
+        <Preset name="adsInspectionText" value="0.8513 0.8513 0.8513 1"/>
+        <Preset name="adsInspectionMutedText" value="0.40 0.40 0.40 1"/>
+    </Presets>
+
+    <!-- Header icon -->
+    <Profile name="ads_menuHeaderIcon" extends="fs25_menuHeaderIcon">
+        <imageSliceId value="ads_MenuIcon.menuIcon"/>
+    </Profile>
+
+    <!-- Shared dialog backgrounds and blockers -->
+    <Profile name="ads_dialogScreenBlocker" extends="baseReference" with="anchorStretchingYStretchingX pivotTopCenter">
+        <size value="100% 100%"/>
+        <color value="$preset_fs25_colorMainDark"/>
+        <cornerSize value="0"/>
+    </Profile>
+    <Profile name="ads_dialogBg" extends="fs25_dialogBg">
+        <width value="1440px"/>
+        <height value="900px"/>
+    </Profile>
+    <Profile name="ads_dialogBgSmall" extends="fs25_dialogBg">
+        <size value="600px 550px"/>
+    </Profile>
+    <Profile name="ads_dialogBgLarge" extends="fs25_dialogBg">
+        <size value="600px 670px"/>
+    </Profile>
+    <Profile name="ads_inspectionDialogBg" extends="fs25_dialogBg">
+        <size value="1000px 900px"/>
+        <position value="0px 35px"/>
+    </Profile>
+    <Profile name="ads_sellDialogBg" extends="fs25_dialogBg">
+        <size value="510px 710px"/>
+    </Profile>
+
+    <!-- Shared text and separators -->
+    <!-- Single divider look for the whole UI: a solid thin line, no texture
+         states, so every panel uses the same divider. -->
+    <Profile name="ads_divider" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="100px 1px"/>
+        <imageSliceId value="gui.colorPreset"/>
+        <imageColor value="0.086 0.086 0.094 1"/>
+    </Profile>
+    <!-- Shared vehicle-summary help in inspection, workshop and maintenance log. -->
+    <Profile name="adsSummaryTooltipBox" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="640px 100px"/><color value="0.02217 0.02315 0.02029 1"/><cornerSize value="0.40"/><handleFocus value="false"/></Profile>
+    <Profile name="adsSummaryTooltipSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="636px 96px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/><handleFocus value="false"/></Profile>
+    <Profile name="adsSummaryTooltipText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="600px 22px"/><textSize value="13px"/><textColor value="1 1 1 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="overflow"/><handleFocus value="false"/></Profile>
+    <Profile name="adsSummaryTooltipTitle" extends="adsSummaryTooltipText"><size value="564px 28px"/><textSize value="16px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textLayoutMode value="resize"/></Profile>
+    <Profile name="adsSummaryTooltipDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="600px 2px"/><handleFocus value="false"/></Profile>
+    <Profile name="adsSummaryTooltipInfo" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="24px 24px"/><imageSliceId value="gui.storeAttribute_info"/><imageColor value="0.65 0.65 0.65 1"/><handleFocus value="false"/></Profile>
+
+    <Profile name="ads_textSeporator" extends="ads_divider" with="anchorBottomCenter">
+        <size value="950px 1dp"/>
+        <absoluteSizeOffset value="0px 0px"/>
+    </Profile>
+    <Profile name="ads_headerBoldText" extends="fs25_textDefault" with="anchorStretchingYLeft">
+        <textSize value="24px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textOffset value="0px 0px"/>
+        <textColor value="$preset_colorWhite_50"/>
+    </Profile>
+    <Profile name="ads_textBold" extends="fs25_textDefault">
+        <textBold value="true"/>
+    </Profile>
+    <Profile name="ads_textHeaderGrey" extends="fs25_textDefault">
+        <textBold value="true"/>
+        <textSize value="20px"/>
+        <textColor value="$preset_colorDisabled"/>
+        <textAlignment value="center"/>
+    </Profile>
+    <Profile name="ads_dialogText" extends="fs25_dialogText" with="anchorTopLeft"/>
+    <Profile name="ads_greenText" extends="ads_dialogText">
+        <textSize value="14px"/>
+        <textColor value="$preset_fs25_colorGreen"/>
+    </Profile>
+    <Profile name="ads_disclaimerText" extends="ads_dialogText">
+        <textSize value="12px"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+    </Profile>
+
+    <!-- Part chip shown after part and consumable names: the size grade of a
+         fixed-size part and the quality tier both use it. The chip color is
+         assigned per chip at runtime; the text stays white in every row state. -->
+    <Profile name="ads_tierBadge" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="40px 12px"/>
+        <color value="0.13 0.13 0.15 1"/>
+        <cornerSize value="0.3"/>
+    </Profile>
+    <Profile name="ads_tierBadgeText" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="40px 12px"/>
+        <textSize value="8px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textLayoutMode value="overflow"/>
+        <textColor value="1 1 1 1"/>
+        <textSelectedColor value="1 1 1 1"/>
+        <textFocusedColor value="1 1 1 1"/>
+        <textHighlightedColor value="1 1 1 1"/>
+        <textDisabledColor value="1 1 1 1"/>
+        <textAlignment value="center"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <Profile name="ads_inspectionAdditionalText" extends="fs25_dialogText">
+        <textSize value="14px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_colorWhite_50"/>
+    </Profile>
+    <Profile name="ads_inspectionEmptyText" extends="fs25_dialogText">
+        <textSize value="14px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_colorWhite_50"/>
+    </Profile>
+
+    <!-- Inspection dialog -->
+    <Profile name="ads_inspectionVehicleInfoContainer" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="9px 672px"/>
+        <size value="977px 208px"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoFrame" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 0px"/>
+        <size value="977px 208px"/>
+        <imageSliceId value="gui.savegame_middle"/>
+        <startImageSize value="20px 0px"/>
+        <startImageSliceId value="gui.savegame_left"/>
+        <endImageSize value="20px 0px"/>
+        <endImageSliceId value="gui.savegame_right"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoImage" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="18px 24px"/>
+        <size value="176px 176px"/>
+        <imageSliceId value="noSlice"/>
+        <imageUVs value="0 0 1 1"/>
+        <imageColor value="1 1 1 1"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoName" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="238px 147px"/>
+        <size value="721px 28px"/>
+        <textSize value="20px"/>
+        <textBold value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+        <textMaxNumLines value="1"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoLeftColumn" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="238px 33px"/>
+        <size value="300px 102px"/>
+        <flowDirection value="vertical"/>
+        <fillDirectionY value="topToBottom"/>
+        <alignmentX value="left"/>
+        <alignmentY value="top"/>
+        <elementSpacing value="0px"/>
+        <imageColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoRightColumn" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="560px 33px"/>
+        <size value="376px 102px"/>
+        <flowDirection value="vertical"/>
+        <fillDirectionY value="topToBottom"/>
+        <alignmentX value="left"/>
+        <alignmentY value="top"/>
+        <elementSpacing value="0px"/>
+        <imageColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoRowLeft" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="300px 34px"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoRowRight" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="376px 34px"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoLabelLeft" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 6px"/>
+        <size value="126px 24px"/>
+        <textSize value="11px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoLabelRight" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 6px"/>
+        <size value="152px 24px"/>
+        <textSize value="11px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoValueLeft" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="126px 6px"/>
+        <size value="174px 24px"/>
+        <textSize value="11px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoValueRight" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="152px 6px"/>
+        <size value="224px 24px"/>
+        <textSize value="11px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionRowBg" extends="baseReference">
+        <color value="0 0 0 0"/>
+        <cornerSize value="0.2"/>
+    </Profile>
+    <Profile name="ads_inspectionSectionLine" extends="baseReference" with="anchorBottomLeft">
+        <height value="1dp"/>
+        <imageColor value="0.36 0.36 0.36 1"/>
+        <startImageSize value="50px 0px"/>
+        <startImageSliceId value="gui.list_divider"/>
+        <startImageColor value="0.36 0.36 0.36 1"/>
+        <endImageSize value="50px 0px"/>
+        <endImageInvertX value="true"/>
+        <endImageSliceId value="gui.list_divider"/>
+        <endImageColor value="0.36 0.36 0.36 1"/>
+    </Profile>
+    <Profile name="ads_inspectionSectionIcon" extends="emptyPanel">
+        <imageColor value="1 1 1 1"/>
+        <imageUVs value="0 0 1 1"/>
+    </Profile>
+    <Profile name="ads_inspectionSectionTitle" extends="baseReference">
+        <textSize value="15px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionColumnHeader" extends="baseReference">
+        <textSize value="12px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionColumnHeaderCenter" extends="ads_inspectionColumnHeader">
+        <textAlignment value="center"/>
+    </Profile>
+    <Profile name="ads_inspectionColumnHeaderRight" extends="ads_inspectionColumnHeader">
+        <textAlignment value="right"/>
+    </Profile>
+    <Profile name="ads_inspectionList" extends="emptyPanel">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <listItemSpacing value="1px"/>
+    </Profile>
+    <Profile name="ads_inspectionListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating">
+        <height value="28px"/>
+        <hideSelection value="true"/>
+        <imageColor value="$preset_fs25_colorGrey"/>
+        <alternateBackgroundColor value="$preset_fs25_colorGreyDark_50"/>
+    </Profile>
+    <Profile name="ads_inspectionListItemGradient" extends="fs25_calendarListItemBg">
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_inspectionStaticRowGradient" extends="ads_inspectionListItemGradient">
+        <imageColor value="$preset_fs25_colorGrey"/>
+        <startImageColor value="$preset_fs25_colorGrey"/>
+        <endImageColor value="$preset_fs25_colorGrey"/>
+    </Profile>
+    <Profile name="ads_inspectionBatteryRowGradient" extends="ads_inspectionListItemGradient">
+        <imageColor value="$preset_fs25_colorGreyDark_50"/>
+        <startImageColor value="$preset_fs25_colorGreyDark_50"/>
+        <endImageColor value="$preset_fs25_colorGreyDark_50"/>
+    </Profile>
+    <Profile name="ads_inspectionCell" extends="baseReference" with="anchorStretchingYLeft">
+        <textSize value="14px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionCellCenter" extends="ads_inspectionCell">
+        <textAlignment value="center"/>
+    </Profile>
+    <Profile name="ads_inspectionCellRight" extends="ads_inspectionCell">
+        <textAlignment value="right"/>
+    </Profile>
+    <Profile name="ads_inspectionInlineLabel" extends="ads_inspectionCell">
+        <textSize value="11px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionStatusValue" extends="ads_inspectionCell">
+        <textColor value="$preset_adsInspectionAccent"/>
+    </Profile>
+    <Profile name="ads_inspectionBarTrack" extends="baseReference">
+        <color value="0.075 0.075 0.075 1"/>
+        <cornerSize value="0.15"/>
+    </Profile>
+    <Profile name="ads_inspectionBarFill" extends="baseReference">
+        <color value="$preset_adsInspectionAccent"/>
+        <cornerSize value="0.15"/>
+    </Profile>
+    <Profile name="ads_inspectionBarMarker" extends="baseReference">
+        <color value="$preset_adsInspectionText"/>
+        <cornerSize value="0"/>
+    </Profile>
+    <Profile name="ads_inspectionBarLimitMarker" extends="baseReference">
+        <color value="$preset_adsInspectionMutedText"/>
+        <cornerSize value="0"/>
+    </Profile>
+    <Profile name="ads_inspectionBarLimit" extends="baseReference">
+        <textSize value="9px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionBarLimitRight" extends="ads_inspectionBarLimit">
+        <textAlignment value="right"/>
+    </Profile>
+    <Profile name="ads_inspectionBarLimitCenter" extends="ads_inspectionBarLimit">
+        <textAlignment value="center"/>
+    </Profile>
+    <Profile name="ads_inspectionPercent" extends="baseReference">
+        <textSize value="12px"/>
+        <textBold value="true"/>
+        <textAlignment value="right"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+
+    <!-- Shared workshop, report and log tables -->
+    <Profile name="ads_tableHeaderLeft" extends="baseReference">
+        <imageColor value="0 0 0 0"/>
+        <textFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <textHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <textSize value="16px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="left"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+    <Profile name="ads_tableList" extends="emptyPanel" with="anchorStretchingYLeft pivotTopLeft"/>
+    <Profile name="ads_tableListItem" extends="baseReference" with="anchorTopStretchingX alternating">
+        <height value="32px"/>
+        <textSelectedColor value="$preset_fs25_colorMainLight"/>
+        <imageColor value="$preset_fs25_colorGrey"/>
+        <alternateBackgroundColor value="$preset_fs25_colorGreyDark_50"/>
+    </Profile>
+    <Profile name="ads_tableListItemAlt" extends="baseReference" with="anchorTopStretchingX alternating">
+        <height value="32px"/>
+        <textSelectedColor value="$preset_fs25_colorMainLight"/>
+        <imageColor value="$preset_fs25_colorGrey"/>
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <alternateBackgroundColor value="$preset_fs25_colorGreyDark_50"/>
+    </Profile>
+    <Profile name="ads_tableListItemSelected" extends="ads_tableListItem">
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_tableRowCellLeft" extends="baseReference" with="anchorStretchingYLeft">
+        <textBold value="false"/>
+        <textSize value="16px"/>
+        <textAlignment value="left"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+    <Profile name="ads_tableRowCellRight" extends="baseReference" with="anchorStretchingYLeft">
+        <textBold value="false"/>
+        <textSize value="16px"/>
+        <textAlignment value="right"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+    <Profile name="ads_tableRowCellLeftAlt" extends="baseReference" with="anchorStretchingYLeft">
+        <textBold value="false"/>
+        <textSize value="16px"/>
+        <textAlignment value="left"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+        <textSelectedColor value="$preset_fs25_colorMainDark"/>
+    </Profile>
+    <Profile name="ads_tableRowCellRightAlt" extends="baseReference" with="anchorStretchingYLeft">
+        <textBold value="false"/>
+        <textSize value="16px"/>
+        <textAlignment value="right"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+        <textSelectedColor value="$preset_fs25_colorMainDark"/>
+    </Profile>
+    <Profile name="ads_tableRowCellLeftUpper" extends="baseReference" with="anchorStretchingYLeft">
+        <textBold value="false"/>
+        <textSize value="16px"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="left"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+    <Profile name="ads_tableRowCellButton" extends="emptyPanel" with="anchorStretchingYLeft">
+        <size value="90px 32px"/>
+        <focusOnHighlight value="true"/>
+        <textResizeWidth value="200px"/>
+        <textSize value="16px"/>
+        <iconColor value="$preset_fs25_colorMainDark"/>
+        <iconFocusedColor value="$preset_colorTransparent"/>
+        <iconTextOffset value="30px 0px"/>
+        <iconHighlightedColor value="$preset_colorTransparent"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="center"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textFocusedColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+    <Profile name="ads_containerFrame" extends="baseReference" with="anchorTopStretchingX">
+        <size value="100% 100%"/>
+        <imageSliceId value="gui.savegame_middle"/>
+        <imageSelectedSliceId value="gui.savegame_selected_middle"/>
+        <imageHighlightedSliceId value="gui.savegame_hover_middle"/>
+        <startImageSize value="20px 0"/>
+        <startImageSliceId value="gui.savegame_left"/>
+        <startImageSelectedSliceId value="gui.savegame_selected_left"/>
+        <startImageHighlightedSliceId value="gui.savegame_hover_left"/>
+        <endImageSize value="20px 0"/>
+        <endImageSliceId value="gui.savegame_right"/>
+        <endImageSelectedSliceId value="gui.savegame_selected_right"/>
+        <endImageHighlightedSliceId value="gui.savegame_hover_right"/>
+    </Profile>
+    <Profile name="ads_infoButton" extends="emptyPanel" with="anchorMiddleRight">
+        <size value="80px 32px"/>
+        <position value="-10px 0px"/>
+        <focusOnHighlight value="true"/>
+        <textResizeWidth value="200px"/>
+        <textSize value="16px"/>
+        <iconColor value="$preset_colorTransparent"/>
+        <iconFocusedColor value="$preset_colorTransparent"/>
+        <iconTextOffset value="0px -1px"/>
+        <iconHighlightedColor value="$preset_colorTransparent"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="center"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+
+    <!-- Shared compact info tables -->
+    <Profile name="ads_dialogSeparator" extends="ads_divider" with="anchorTopCenter">
+        <size value="500px 1dp"/>
+        <absoluteSizeOffset value="0px 0px"/>
+    </Profile>
+
+    <!-- Value chips of the vehicle info block. The tint and the text color are
+         assigned at runtime from the green-to-red value palette. -->
+    <Profile name="adsWsInfoBadge" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="40px 14px"/>
+        <color value="0.10 0.45 0.16 1"/>
+        <cornerSize value="0.30"/>
+    </Profile>
+    <Profile name="adsWsInfoBadgeText" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="40px 14px"/>
+        <textSize value="10px"/>
+        <textBold value="true"/>
+        <textColor value="1 1 1 1"/>
+        <textAlignment value="center"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+
+    <!-- Same chip style beside vehicle names in all summary headers. -->
+    <Profile name="adsVehicleWarrantyBadge" extends="adsWsInfoBadge">
+        <size value="100px 16px"/>
+    </Profile>
+    <Profile name="adsVehicleWarrantyBadgeText" extends="adsWsInfoBadgeText">
+        <size value="100px 16px"/>
+    </Profile>
+
+    <!-- Plain black chips for money totals in the maintenance log. -->
+    <Profile name="adsWsLogValueBadge" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="40px 14px"/>
+        <color value="0.03 0.03 0.03 1"/>
+        <cornerSize value="0.30"/>
+    </Profile>
+    <Profile name="adsWsLogValueBadgeText" extends="adsWsInfoBadgeText"/>
+
+    <!-- Stale data note shown after the condition badge. -->
+    <Profile name="adsWsStaleNoteText" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="140px 14px"/>
+        <textSize value="10px"/>
+        <textColor value="0.65 0.65 0.65 1"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <Profile name="ads_dialogInfoTable" extends="emptyPanel" with="anchorTopCenter"/>
+    <Profile name="ads_dialogInfoRow" extends="baseReference" with="anchorTopStretchingX alternating">
+        <height value="26px"/>
+        <imageColor value="$preset_fs25_colorGrey"/>
+        <alternateBackgroundColor value="$preset_fs25_colorGreyDark_50"/>
+    </Profile>
+    <Profile name="ads_dialogInfoTitle" extends="baseReference" with="anchorStretchingYLeft">
+        <textBold value="false"/>
+        <textSize value="14px"/>
+        <textUpperCase value="true"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+    <Profile name="ads_dialogInfoValue" extends="baseReference" with="anchorStretchingYLeft">
+        <textBold value="false"/>
+        <textSize value="14px"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="right"/>
+        <textVerticalAlignment value="middle"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+
+    <!-- Workshop specific -->
+    <Profile name="ads_vehicleInfoContainer" extends="emptyPanel" with="anchorTopCenter">
+        <size value="1410px 350px"/>
+        <position value="0px 0px"/>
+    </Profile>
+    <Profile name="ads_breakdownTableContainer" extends="emptyPanel" with="anchorTopStretchingX">
+        <size value="1410px 470px"/>
+        <position value="0px -300px"/>
+    </Profile>
+    <Profile name="ads_statusBarContainer" extends="emptyPanel" with="anchorTopStretchingX">
+        <size value="1410px 80px"/>
+        <position value="0px -730px"/>
+    </Profile>
+    <Profile name="ads_vehicleImage" extends="baseReference" with="anchorMiddleLeft">
+        <position value="40px 60px"/>
+        <size value="300px 300px"/>
+        <imageSliceId value="noSlice"/>
+    </Profile>
+    <Profile name="adsVehicleSummaryIcon" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 7px"/>
+        <size value="20px 20px"/>
+        <imageSize value="512 512"/>
+        <imageSliceId value="noSlice"/>
+        <imageUVs value="0 0 1 1"/>
+        <imageColor value="1 1 1 1"/>
+    </Profile>
+    <!-- Third column shared by the workshop, inspection and maintenance log. -->
+    <Profile name="adsVehicleSummarySpecs" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="1055px 40px"/><size value="325px 136px"/>
+    </Profile>
+    <Profile name="adsVehicleSummarySpecRow" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <size value="325px 34px"/>
+    </Profile>
+    <Profile name="adsVehicleSummarySpecLabel" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="28px 6px"/><size value="103px 24px"/>
+        <textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/>
+        <textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/><textLayoutMode value="resize"/>
+    </Profile>
+    <Profile name="adsVehicleSummarySpecValue" extends="adsVehicleSummarySpecLabel">
+        <position value="135px 6px"/><size value="190px 24px"/>
+        <textBold value="false"/><textUpperCase value="false"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="shopListAttributeIconReliability" extends="shopListAttributeIconLifeTime">
+        <imageSliceId value="ads_WorkshopVehicleAttributes.reliability"/>
+    </Profile>
+    <Profile name="shopConfigAttributeIconReliability" extends="shopConfigAttributeIconCapacity">
+        <imageSliceId value="ads_WorkshopVehicleAttributes.reliability"/>
+    </Profile>
+    <Profile name="shopListAttributeIconMaintainability" extends="shopListAttributeIconLifeTime">
+        <imageSliceId value="ads_WorkshopVehicleAttributes.maintainability"/>
+    </Profile>
+    <Profile name="shopConfigAttributeIconMaintainability" extends="shopConfigAttributeIconCapacity">
+        <imageSliceId value="ads_WorkshopVehicleAttributes.maintainability"/>
+    </Profile>
+    <Profile name="ads_multiTextOption" extends="fs25_multiTextOption" with="anchorTopCenter"/>
+
+    <!-- Maintenance log specific -->
+    <Profile name="ads_logInfoContainer" extends="emptyPanel" with="anchorTopCenter">
+        <size value="1410px 200px"/>
+        <position value="0px -10px"/>
+    </Profile>
+    <Profile name="ads_logTableContainer" extends="emptyPanel" with="anchorTopStretchingX">
+        <size value="1410px 700px"/>
+        <position value="0px -160px"/>
+    </Profile>
+
+    <!-- Sell dialog specific -->
+    <Profile name="ads_sellVehicleImage" extends="baseReference" with="anchorTopCenter">
+        <position value="0px 30px"/>
+        <size value="330px 330px"/>
+        <imageSliceId value="noSlice"/>
+    </Profile>
+    <Profile name="ads_sellVehicleName" extends="baseReference" with="anchorTopCenter">
+        <position value="0px -310px"/>
+        <size value="420px 34px"/>
+        <textSize value="18px"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="center"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <Profile name="ads_sellCostsContainer" extends="emptyPanel" with="anchorTopCenter">
+        <size value="420px 208px"/>
+        <position value="0px -360px"/>
+    </Profile>
+    <Profile name="ads_sellTotalText" extends="baseReference" with="anchorTopCenter">
+        <position value="0px -570px"/>
+        <size value="420px 34px"/>
+        <textBold value="false"/>
+        <textSize value="22px"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="center"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+
+    <!-- In-game fleet menu specific -->
+    <Profile name="ads_menuTableContainer" extends="emptyPanel" with="anchorTopStretchingX">
+        <size value="1550px 510px"/>
+        <position value="-10px 16px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsContainer" extends="emptyPanel" with="anchorTopStretchingX">
+        <size value="1650px 775px"/>
+        <position value="30px 0px"/>
+    </Profile>
+    <!-- Child controls are created by BinaryOption/MultiTextOption during GUI setup. -->
+    <Profile name="ads_menuDockedSliderBg" extends="fs25_sliderDockedBg" with="anchorTopRight">
+        <position value="130px 30px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsDockedSliderBg" extends="fs25_sliderDockedBg" with="anchorTopRight">
+        <position value="-10px 30px"/>
+    </Profile>
+    <Profile name="ads_menuDockedSliderBox" extends="fs25_sliderDockedBox"/>
+    <Profile name="ads_menuDockedSlider" extends="fs25_helpLineSlider">
+        <sliderImageColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <!-- Action rows carry the same box as the option controls: 26px tall and
+         right aligned with them, so no row stands out of the column. -->
+    <Profile name="ads_settingsButton" extends="emptyPanel" with="anchorMiddleRight">
+        <size value="207px 26px"/>
+        <position value="-9px 0px"/>
+        <focusOnHighlight value="true"/>
+        <textResizeWidth value="200px"/>
+        <textSize value="12px"/>
+        <textOffset value="0px 0px"/>
+        <iconColor value="$preset_colorTransparent"/>
+        <iconFocusedColor value="$preset_colorTransparent"/>
+        <iconTextOffset value="0px -1px"/>
+        <iconHighlightedColor value="$preset_colorTransparent"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="center"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textFocusedColor value="$preset_fs25_colorMainDark"/>
+        <textHighlightedColor value="$preset_fs25_colorMainDark"/>
+        <textSelectedColor value="$preset_fs25_colorMainDark"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+    <Profile name="ads_settingsButtonBg" extends="fs25_settingsButtonBg">
+        <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <imagePressedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImagePressedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImagePressedColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_settingsMultiTextOptionBg" extends="fs25_multiTextOptionBg">
+        <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <imagePressedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImagePressedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImagePressedColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_menuHeaderButtonLeft" extends="baseReference">
+        <imageColor value="0 0 0 0"/>
+        <textFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <textHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <textSize value="15px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textColor value="$preset_colorWhite_50"/>
+        <textAlignment value="center"/>
+        <textVerticalAlignment value="middle"/>
+        <textMaxNumLines value="2"/>
+        <textLineHeightScale value="0.95"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+    <Profile name="ads_menuHeaderButtonFirst" extends="ads_menuHeaderButtonLeft">
+        <textAutoWidth value="false"/>
+        <textAlignment value="left"/>
+        <textOffset value="10px 0px"/>
+    </Profile>
+    <Profile name="ads_menuHeaderButtonCenter" extends="ads_menuHeaderButtonLeft">
+        <textAutoWidth value="false"/>
+        <textAlignment value="center"/>
+    </Profile>
+    <Profile name="ads_menuHeaderButtonRight" extends="ads_menuHeaderButtonLeft">
+        <textAutoWidth value="false"/>
+        <textAlignment value="right"/>
+    </Profile>
+    <Profile name="ads_menuHeaderBright" extends="ads_menuHeaderButtonLeft">
+        <textColor value="$preset_colorWhite"/>
+    </Profile>
+    <Profile name="ads_menuHeaderRightBright" extends="ads_menuHeaderButtonRight">
+        <textColor value="$preset_colorWhite"/>
+    </Profile>
+    <Profile name="ads_menuVehicleList" extends="emptyPanel" with="anchorStretchingYLeft pivotTopLeft">
+        <!-- The rows start 4px below the header separator, the same gap the rows
+             keep between each other: 40px header band + 3px separator offset +
+             4px gap. -->
+        <position value="0px -47px"/>
+        <absoluteSizeOffset value="0px 20px"/>
+        <listItemSpacing value="4px"/>
+    </Profile>
+    <!-- Column header band of the fleet tables. The height is pinned to the 40px
+         the sort buttons fill, so the separator below and the first row stay at
+         fixed offsets from the table top. -->
+    <Profile name="ads_menuTableHeaderBox" extends="fs25_statisticsHeaderBox">
+        <height value="40px"/>
+    </Profile>
+    <Profile name="ads_menuTableHeaderSeparator" extends="fs25_lineSeparatorBottom">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px -3px"/>
+    </Profile>
+    <!-- Condition chip of the fleet rows: the shape and label style of the
+         workshop summary chip. The fill is picked per level at runtime
+         (ADS_Utils.getValueBadgeColor) and the width follows the label
+         (ADS_Utils.applyValueBadgeCentered). -->
+    <Profile name="ads_menuTableRowChip" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="44px 14px"/>
+        <color value="0.10 0.45 0.16 1"/>
+        <cornerSize value="0.30"/>
+    </Profile>
+    <Profile name="ads_menuTableRowChipText" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="44px 14px"/>
+        <textSize value="10px"/>
+        <textBold value="true"/>
+        <textColor value="1 1 1 1"/>
+        <textSelectedColor value="1 1 1 1"/>
+        <textFocusedColor value="1 1 1 1"/>
+        <textHighlightedColor value="1 1 1 1"/>
+        <textDisabledColor value="1 1 1 1"/>
+        <textAlignment value="center"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <!-- Fleet table rows repeat the workshop row: a 37px card holding a 31px
+         vehicle icon, 13px cells and a hairline divider on its bottom edge. The
+         workshop tints a row by its section and marks ordered work with the
+         selection green; the fleet table instead marks the row under the
+         keyboard cursor, so the card keeps the workshop surface with the state
+         colors of the other card rows (maintenance log history). -->
+    <Profile name="ads_menuTableListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating">
+        <height value="37px"/>
+        <hideSelection value="false"/>
+        <imageColor value="0 0 0 0"/>
+        <imageSelectedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/>
+        <alternateBackgroundColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_menuTableRowSurface" extends="baseReference" with="anchorStretchingYStretchingX">
+        <color value="0.025 0.025 0.025 0.98"/>
+        <colorFocused value="0.060 0.066 0.048 1"/>
+        <colorHighlighted value="0.060 0.066 0.048 1"/>
+        <colorSelected value="0.105 0.125 0.045 1"/>
+        <cornerSize value="0.20"/>
+    </Profile>
+    <Profile name="ads_menuTableRowIcon" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="8px 3px"/>
+        <size value="31px 31px"/>
+        <imageSliceId value="noSlice"/>
+        <imageUVs value="0 0 1 1"/>
+        <imageColor value="1 1 1 1"/>
+    </Profile>
+    <Profile name="ads_menuTableRowDivider" extends="ads_divider">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="3.5px 0px"/>
+        <size value="1543px 0.5px"/>
+    </Profile>
+    <Profile name="ads_menuTableRowCellLeft" extends="baseReference" with="anchorStretchingYLeft">
+        <textBold value="false"/>
+        <textSize value="13px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+    </Profile>
+    <Profile name="ads_menuTableRowCellCenter" extends="ads_menuTableRowCellLeft">
+        <textAlignment value="center"/>
+    </Profile>
+    <Profile name="ads_menuServiceIntervalEditButton" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="795px 4.5px"/><size value="28px 28px"/>
+        <focusOnHighlight value="true"/><updateChildrenState value="true"/>
+        <imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/>
+        <imageDisabledColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_menuServiceIntervalEditIcon" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="6px 6px"/><size value="16px 16px"/>
+        <imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/>
+        <imageColor value="0.6 0.6 0.58 1"/>
+        <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageDisabledColor value="0.25 0.25 0.24 0.55"/>
+    </Profile>
+    <!-- Square action buttons at the end of a fleet row (maintenance log, exclude/include).
+         The button itself stays transparent: its own image is drawn over the children,
+         so the rounded background is a RoundCorner child below the icon. -->
+    <Profile name="ads_menuRowActionButton" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <size value="30px 30px"/>
+        <focusOnHighlight value="true"/><updateChildrenState value="true"/>
+        <imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/>
+        <imagePressedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_menuRowActionButtonBg" extends="baseReference" with="anchorStretchingYStretchingX">
+        <color value="0.050 0.050 0.050 1"/>
+        <colorSelected value="0.060 0.072 0.026 1"/>
+        <colorFocused value="0.150 0.180 0.065 1"/>
+        <colorHighlighted value="0.150 0.180 0.065 1"/>
+        <colorPressed value="0.150 0.180 0.065 1"/>
+        <colorDisabled value="0.035 0.035 0.035 1"/>
+        <cornerSize value="0.25"/>
+    </Profile>
+    <!-- Exclude from ADS: the same button with a reddish background. -->
+    <Profile name="ads_menuRowActionButtonBgDanger" extends="ads_menuRowActionButtonBg">
+        <color value="0.110 0.022 0.018 1"/>
+        <colorSelected value="0.130 0.030 0.020 1"/>
+        <colorFocused value="0.300 0.045 0.035 1"/>
+        <colorHighlighted value="0.300 0.045 0.035 1"/>
+        <colorPressed value="0.300 0.045 0.035 1"/>
+        <colorDisabled value="0.050 0.025 0.023 1"/>
+    </Profile>
+    <Profile name="ads_menuRowActionIcon" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="6px 6px"/><size value="18px 18px"/>
+        <imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/>
+        <imageColor value="0.78 0.78 0.75 1"/><imageSelectedColor value="0.78 0.78 0.75 1"/>
+        <imageFocusedColor value="1 1 1 1"/>
+        <imageHighlightedColor value="1 1 1 1"/>
+        <imagePressedColor value="1 1 1 1"/>
+        <imageDisabledColor value="0.30 0.30 0.29 0.6"/>
+    </Profile>
+    <Profile name="ads_menuFooterBox" extends="baseReference" with="anchorBottomStretchingX">
+        <size value="100% 30px"/>
+        <!-- Keep the lower separator fixed when the table is raised by 16px. -->
+        <position value="0px -16px"/>
+    </Profile>
+    <!-- Inventory page: workshop-style sidebar buttons on the left and one full-height table on the right. -->
+    <Profile name="ads_menuInvNavContainer" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <!-- Align top edge with first table row (40px header + 3px separator + 4px gap = -47px). -->
+        <position value="0px -47px"/>
+        <size value="200px 463px"/>
+    </Profile>
+    <Profile name="ads_menuInvNavButton" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <size value="200px 78px"/>
+        <focusOnHighlight value="true"/>
+        <updateChildrenState value="false"/>
+        <ignorePressedOverlayState value="true"/>
+    </Profile>
+    <Profile name="ads_menuInvNavButtonBorder" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 0px"/>
+        <size value="200px 78px"/>
+        <color value="0.02217 0.02315 0.02029 1"/>
+        <cornerSize value="0.32"/>
+    </Profile>
+    <Profile name="ads_menuInvNavButtonSurface" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="2px 2px"/>
+        <size value="196px 74px"/>
+        <color value="0.006 0.006 0.0055 1"/>
+        <cornerSize value="0.24"/>
+    </Profile>
+    <Profile name="ads_menuInvNavButtonSelected" extends="ads_menuInvNavButtonSurface">
+        <color value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_menuInvNavIcon" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="14px 19px"/>
+        <size value="40px 40px"/>
+        <imageSize value="512 512"/>
+        <imageSliceId value="noSlice"/>
+        <imageUVs value="0 0 1 1"/>
+        <imageColor value="$preset_fs25_colorMainLight"/>
+        <imageFocusedColor value="$preset_fs25_colorMainLight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainLight"/>
+        <imageSelectedColor value="$preset_fs25_colorMainLight"/>
+        <imageDisabledColor value="0.25 0.25 0.24 0.55"/>
+    </Profile>
+    <Profile name="ads_menuInvNavText" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="62px 0px"/>
+        <size value="126px 78px"/>
+        <textSize value="13px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textMaxNumLines value="2"/>
+        <textLineHeightScale value="0.95"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <Profile name="ads_menuInvTableArea" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <position value="216px 0px"/>
+        <size value="1334px 510px"/>
+    </Profile>
+    <Profile name="ads_menuInvSectionBox" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <position value="0px 0px"/>
+        <size value="1334px 510px"/>
+    </Profile>
+    <Profile name="ads_menuInvTableHeaderBox" extends="fs25_statisticsHeaderBox" with="anchorTopLeft pivotTopLeft">
+        <position value="0px 0px"/>
+        <size value="1316px 40px"/>
+        <height value="40px"/>
+    </Profile>
+    <Profile name="ads_menuInvHeaderSeparator" extends="fs25_lineSeparatorBottom">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px -3px"/>
+        <size value="1316px 3px"/>
+    </Profile>
+    <Profile name="ads_menuInvHeaderFirst" extends="ads_menuHeaderButtonFirst">
+        <textSize value="14px"/>
+        <textMaxNumLines value="2"/>
+    </Profile>
+    <Profile name="ads_menuInvHeaderCenter" extends="ads_menuHeaderButtonCenter">
+        <textSize value="14px"/>
+        <textMaxNumLines value="2"/>
+    </Profile>
+    <Profile name="ads_menuInvList" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <!-- 40px header + 3px separator + 4px gap = -47px. -->
+        <position value="0px -47px"/>
+        <size value="1316px 456px"/>
+        <listItemSpacing value="4px"/>
+    </Profile>
+    <Profile name="ads_menuInvListItem" extends="ads_menuTableListItem">
+        <height value="37px"/>
+    </Profile>
+    <Profile name="ads_menuInvRowDivider" extends="ads_menuTableRowDivider">
+        <size value="1309px 0.5px"/>
+    </Profile>
+    <Profile name="ads_menuInvSliderBg" extends="fs25_sliderDockedBg" with="anchorTopLeft pivotTopLeft">
+        <position value="1320px -49px"/>
+        <size value="12px 452px"/>
+    </Profile>
+    <Profile name="ads_menuInvSubRowSurface" extends="ads_menuTableRowSurface">
+        <color value="0.015 0.015 0.014 0.98"/>
+    </Profile>
+    <Profile name="ads_menuInvSubRowIcon" extends="ads_menuTableRowIcon">
+        <position value="24px 3px"/>
+    </Profile>
+    <Profile name="ads_menuInvGroupName" extends="ads_menuTableRowCellLeft">
+        <textBold value="true"/>
+    </Profile>
+    <Profile name="ads_menuInvGroupQty" extends="ads_menuTableRowCellCenter">
+        <textBold value="true"/>
+    </Profile>
+    <!-- Settings page of the fleet menu. The rows repeat the fleet table card
+         (same surface, 37px, 13px label), the sections repeat the workshop list
+         header: a green uppercase title with a divider under it. -->
+    <Profile name="ads_menuSettingsLayout" extends="fs25_settingsLayout">
+        <elementSpacing value="4px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsRow" extends="fs25_multiTextOptionContainer">
+        <height value="37px"/>
+        <imageColor value="0 0 0 0"/>
+        <imageFocusedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/>
+        <imageSelectedColor value="0 0 0 0"/>
+        <imageDisabledColor value="0 0 0 0"/>
+    </Profile>
+    <!-- Label box of a settings row, the vanilla label pattern: it stretches
+         with the row and stops 456px before the row width, which leaves the
+         control and the lock their place on the right. -->
+    <Profile name="ads_menuSettingsRowTitle" extends="baseReference" with="anchorStretchingYLeft">
+        <position value="14px 0px"/>
+        <width value="456px"/>
+        <textSize value="13px"/>
+        <textLayoutMode value="scrolling"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <!-- Settings controls. The vanilla boxes (280x36 spinner, 276x32 toggle) are
+         as tall as the 37px row, so the page brings its own 26px boxes with the
+         arrows, halves and labels scaled to match: the engine builds those from
+         the defaultProfile* entries below. -->
+    <Profile name="ads_menuSettingsOptionText" extends="fs25_multiTextOptionText">
+        <absoluteSizeOffset value="38px 0px"/>
+        <textSize value="12px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsOptionArrowLeft" extends="fs25_multiTextOptionLeft">
+        <size value="30px 100%"/>
+        <iconSize value="5px 6px"/>
+        <iconTextOffset value="-5px 0px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsOptionArrowRight" extends="fs25_multiTextOptionRight">
+        <size value="30px 100%"/>
+        <iconSize value="5px 6px"/>
+        <iconTextOffset value="5px 0px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsOptionHalfLeft" extends="fs25_binaryOptionLeft">
+        <absoluteSizeOffset value="15px 0px"/>
+        <position value="7px 0px"/>
+        <textSize value="12px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsOptionHalfRight" extends="fs25_binaryOptionRight">
+        <absoluteSizeOffset value="15px 0px"/>
+        <position value="-7px 0px"/>
+        <textSize value="12px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsMultiTextOption" extends="fs25_settingsMultiTextOption">
+        <size value="210px 26px"/>
+        <position value="-7px 0px"/>
+        <defaultProfileText value="ads_menuSettingsOptionText"/>
+        <defaultProfileButtonLeft value="ads_menuSettingsOptionArrowLeft"/>
+        <defaultProfileButtonRight value="ads_menuSettingsOptionArrowRight"/>
+    </Profile>
+    <Profile name="ads_menuSettingsBinaryOption" extends="fs25_settingsBinaryOption">
+        <size value="207px 26px"/>
+        <position value="-9px 0px"/>
+        <defaultProfileButtonLeft value="ads_menuSettingsOptionHalfLeft"/>
+        <defaultProfileButtonRight value="ads_menuSettingsOptionHalfRight"/>
+    </Profile>
+    <!-- Section header. It takes its width from the row container profile, so
+         the divider ends where the setting rows end. -->
+    <!-- Section header. 34px so the green title keeps a 12px gap to the row
+         above: the layout spacing of 4px plus the 8px headroom inside the row. -->
+    <Profile name="ads_menuSettingsSection" extends="fs25_multiTextOptionContainer">
+        <height value="34px"/>
+        <imageColor value="0 0 0 0"/>
+        <imageFocusedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/>
+        <imageSelectedColor value="0 0 0 0"/>
+        <imageDisabledColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_menuSettingsSectionTitle" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="14px 6px"/>
+        <size value="745px 20px"/>
+        <textSize value="18px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textColor value="$preset_fs25_colorMainHighlight"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <Profile name="ads_menuSettingsSectionDivider" extends="ads_divider" with="anchorBottomStretchingX">
+        <position value="0px 1px"/>
+        <size value="100% 1px"/>
+    </Profile>
+    <Profile name="ads_menuDetailBox" extends="fs25_shopItemsDetailsContainer" with="anchorTopStretchingX">
+        <size value="1550px 180px"/>
+        <position value="-10px -635px"/>
+    </Profile>
+</GUIProfiles>

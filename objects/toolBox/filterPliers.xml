@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<handTool type="adsFilterPliers" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <storeData>
+        <name>$l10n_ads_tool_case_filter_pliers</name>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base canCrouch="true" mustBeHeld="true" canBeDropped="false" canBeSaved="false">
+        <typeDesc>$l10n_ads_tool_case_filter_pliers</typeDesc>
+        <filename>objects/toolBox/filterPliers.i3d</filename>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <i3dMappings>
+        <i3dMapping id="graphics" node="0&gt;0"/>
+        <i3dMapping id="handNode" node="0&gt;1"/>
+        <i3dMapping id="firstPersonNode" node="0&gt;2"/>
+        <i3dMapping id="holderNode" node="0&gt;3"/>
+        <i3dMapping id="filterPivot" node="0&gt;0|0"/>
+        <i3dMapping id="accentLower" node="0&gt;0|0|0|1"/>
+        <i3dMapping id="accentUpper" node="0&gt;0|0|0|8"/>
+    </i3dMappings>
+</handTool>

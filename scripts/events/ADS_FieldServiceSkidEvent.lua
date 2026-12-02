@@ -1,0 +1,96 @@
+-- Field service station: the driver asks the server to fill a tank from a nearby drum pallet.
+ADS_FieldServiceSkidFillEvent = {}
+local FillEvent = ADS_FieldServiceSkidFillEvent
+local fillEventMt = Class(FillEvent, Event)
+InitEventClass(FillEvent, "ADS_FieldServiceSkidFillEvent")
+
+-- The engine builds every received event through emptyNew() before readStream.
+function FillEvent.emptyNew()
+    return Event.new(fillEventMt)
+end
+
+function FillEvent:writeStream(streamId)
+    NetworkUtil.writeNodeObject(streamId, self.station)
+    streamWriteUIntN(streamId, self.index - 1, 3)
+    NetworkUtil.writeNodeObject(streamId, self.pallet)
+end
+
+function FillEvent:readStream(streamId, connection)
+    local station = NetworkUtil.readNodeObject(streamId)
+    local index = streamReadUIntN(streamId, 3) + 1
+    local pallet = NetworkUtil.readNodeObject(streamId)
+    if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
+        and station:getIsSynchronized() and pallet ~= nil and pallet.getIsSynchronized ~= nil
+        and pallet:getIsSynchronized() then
+        ADS_FieldServiceSkid.fillFromBarrel(station, g_currentMission.connectionsToPlayer[connection], index, pallet)
+    end
+end
+
+function FillEvent.sendRequest(station, index, pallet)
+    local event = FillEvent.emptyNew()
+    event.station = station
+    event.index = index
+    event.pallet = pallet
+    g_client:getServerConnection():sendEvent(event)
+end
+
+-- The server owns the native holder transfer. The client only requests it.
+ADS_FieldServiceSkidHolderEvent = {}
+local HolderEvent = ADS_FieldServiceSkidHolderEvent
+local holderEventMt = Class(HolderEvent, Event)
+InitEventClass(HolderEvent, "ADS_FieldServiceSkidHolderEvent")
+
+function HolderEvent.emptyNew()
+    return Event.new(holderEventMt)
+end
+
+function HolderEvent:writeStream(streamId)
+    NetworkUtil.writeNodeObject(streamId, self.station)
+    streamWriteUIntN(streamId, self.index - 1, 4)
+    streamWriteBool(streamId, self.take)
+end
+
+function HolderEvent:readStream(streamId, connection)
+    local station = NetworkUtil.readNodeObject(streamId)
+    local index = streamReadUIntN(streamId, 4) + 1
+    local take = streamReadBool(streamId)
+    if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
+        and station:getIsSynchronized() then
+        ADS_FieldServiceSkid.transferHolderTool(station, g_currentMission.connectionsToPlayer[connection], index, take)
+    end
+end
+
+function HolderEvent.sendRequest(station, index, take)
+    local event = HolderEvent.emptyNew()
+    event.station, event.index, event.take = station, index, take
+    g_client:getServerConnection():sendEvent(event)
+end
+
+ADS_FieldServiceSkidLightsEvent = {}
+local LightsEvent = ADS_FieldServiceSkidLightsEvent
+local lightsEventMt = Class(LightsEvent, Event)
+InitEventClass(LightsEvent, "ADS_FieldServiceSkidLightsEvent")
+
+function LightsEvent.emptyNew()
+    return Event.new(lightsEventMt)
+end
+
+function LightsEvent:writeStream(streamId)
+    NetworkUtil.writeNodeObject(streamId, self.station)
+    streamWriteBool(streamId, self.on)
+end
+
+function LightsEvent:readStream(streamId, connection)
+    local station = NetworkUtil.readNodeObject(streamId)
+    local on = streamReadBool(streamId)
+    if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
+        and station:getIsSynchronized() then
+        ADS_FieldServiceSkid.setWorkLightsServer(station, g_currentMission.connectionsToPlayer[connection], on)
+    end
+end
+
+function LightsEvent.sendRequest(station, on)
+    local event = LightsEvent.emptyNew()
+    event.station, event.on = station, on
+    g_client:getServerConnection():sendEvent(event)
+end

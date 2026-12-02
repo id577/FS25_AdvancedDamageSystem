@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="oilDrainCartHandleBeltHulls" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_beltHull" materialId="1" diffuseColor="1 1 1 1">
+    </Material>
+  </Materials>
+
+
+  <!-- Box CPU outlines for tension belts, no physics. -->
+  <Shapes externalShapesFile="oilDrainCartHandleBeltHulls.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="oilDrainCartHandleBeltHulls" nodeId="1">
+      <TransformGroup name="beltHulls" nodeId="2">
+        <Shape name="beltHandlePostLeft" translation="0.2825 0.3945 -0.1035" rotation="-14.943 0 2.38275" shapeId="1" collision="false" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltHandlePostRight" translation="-0.2825 0.3945 -0.1035" rotation="-14.943 0 -2.38275" shapeId="2" collision="false" nodeId="4" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltHandleShoulderLeft" translation="0.243 0.8015 -0.2135" rotation="-14.0277 0 34.8245" shapeId="3" collision="false" nodeId="5" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltHandleShoulderRight" translation="-0.243 0.8015 -0.2135" rotation="-14.0277 0 -34.8245" shapeId="4" collision="false" nodeId="6" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltHandleGrip" translation="0 0.837 -0.224" rotation="0 0 -90" shapeId="5" collision="false" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltHandleHose" translation="-0.2375 0.366 -0.066" rotation="-11.6 0 0" shapeId="6" collision="false" nodeId="8" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

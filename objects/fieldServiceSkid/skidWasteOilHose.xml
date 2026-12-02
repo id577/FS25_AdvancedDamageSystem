@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<handTool type="adsSkidWasteOilHose" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <storeData>
+        <name>$l10n_ads_skid_waste_oil_hose</name>
+        <image>images/icons/service/radial/oilDrainHose.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <brand>NONE</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+    <base canCrouch="true" runMultiplier="0" mustBeHeld="true" canBeSaved="false">
+        <typeDesc>$l10n_ads_skid_waste_oil_hose</typeDesc>
+        <filename>objects/fieldServiceSkid/skidWasteOilHose.i3d</filename>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+    <storable>
+        <holderType type="ADSSKIDWASTE_OIL" node="holderNode"/>
+    </storable>
+    <tethered warningText="$l10n_ads_oil_gun_range_warning" actionRange="10" range="12"/>
+    <i3dMappings>
+        <i3dMapping id="firstPersonNode" node="0&gt;0"/>
+        <i3dMapping id="graphics" node="0&gt;1"/>
+        <i3dMapping id="handNode" node="0&gt;2"/>
+        <i3dMapping id="holderNode" node="0&gt;3"/>
+        <i3dMapping id="pourPivot" node="0&gt;1|0"/>
+        <i3dMapping id="wasteWand" node="0&gt;1|0|0|0"/>
+        <i3dMapping id="hoseEnd" node="0&gt;1|0|0|1"/>
+        <i3dMapping id="pourSpout" node="0&gt;1|0|0|2"/>
+    </i3dMappings>
+</handTool>

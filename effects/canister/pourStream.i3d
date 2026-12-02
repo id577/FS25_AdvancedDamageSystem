@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="canisterPourStream" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <!-- Liquid stream of a held canister or oil gun (ADS_CanisterHandTool, POUR STREAM).
+       Each fluid group holds equal segments: an open cylinder along local +Z
+       (0..1, radius 1). The script places and scales them along the outflow
+       arc; the last segment is the vertical fall. Colours come from the opaque
+       4x4 textures (overlapping segments would show through a translucent
+       material); capHidden only carries the fully transparent
+       material that hides the cap slot of the 10 l canister mesh. -->
+  <Asset>
+    <Export program="ADS pour stream generator" version="2.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="pour_motorOil.dds"/>
+    <File fileId="2" filename="pour_utto.dds"/>
+    <File fileId="3" filename="pour_hydraulic.dds"/>
+    <File fileId="4" filename="pour_coolant.dds"/>
+    <File fileId="5" filename="pour_hidden.dds"/>
+  </Files>
+
+  <Materials>
+    <Material name="ads_pour_motorOil" materialId="1" specularColor="0.5 1 0">
+      <Texture fileId="1"/>
+    </Material>
+    <Material name="ads_pour_utto" materialId="2" specularColor="0.5 1 0">
+      <Texture fileId="2"/>
+    </Material>
+    <Material name="ads_pour_hydraulic" materialId="3" specularColor="0.5 1 0">
+      <Texture fileId="3"/>
+    </Material>
+    <Material name="ads_pour_coolant" materialId="4" specularColor="0.5 1 0">
+      <Texture fileId="4"/>
+    </Material>
+    <Material name="ads_pour_diesel" materialId="6" diffuseColor="0.85 0.73 0.43 1" specularColor="0.5 1 0"/>
+    <Material name="ads_cap_hidden" materialId="5" alphaBlending="true" diffuseColor="0 0 0 0" specularColor="0 1 0">
+      <Texture fileId="5"/>
+    </Material>
+  </Materials>
+
+  <Shapes externalShapesFile="pourStream.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="canisterPourStream" nodeId="1">
+      <TransformGroup name="streamMotorOil" visibility="false" nodeId="10">
+        <Shape name="segment0" shapeId="1" clipDistance="40" nodeId="11" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="segment1" shapeId="1" clipDistance="40" nodeId="12" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="segment2" shapeId="1" clipDistance="40" nodeId="13" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="segment3" shapeId="1" clipDistance="40" nodeId="14" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="segment4" shapeId="1" clipDistance="40" nodeId="15" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="segment5" shapeId="1" clipDistance="40" nodeId="16" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="segment6" shapeId="1" clipDistance="40" nodeId="17" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="segment7" shapeId="1" clipDistance="40" nodeId="18" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="segment8" shapeId="1" clipDistance="40" nodeId="19" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="segment9" shapeId="1" clipDistance="40" nodeId="20" castsShadows="false" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="streamUtto" visibility="false" nodeId="21">
+        <Shape name="segment0" shapeId="1" clipDistance="40" nodeId="22" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="segment1" shapeId="1" clipDistance="40" nodeId="23" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="segment2" shapeId="1" clipDistance="40" nodeId="24" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="segment3" shapeId="1" clipDistance="40" nodeId="25" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="segment4" shapeId="1" clipDistance="40" nodeId="26" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="segment5" shapeId="1" clipDistance="40" nodeId="27" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="segment6" shapeId="1" clipDistance="40" nodeId="28" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="segment7" shapeId="1" clipDistance="40" nodeId="29" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="segment8" shapeId="1" clipDistance="40" nodeId="30" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="segment9" shapeId="1" clipDistance="40" nodeId="31" castsShadows="false" receiveShadows="true" materialIds="2"/>
+      </TransformGroup>
+      <TransformGroup name="streamHydraulic" visibility="false" nodeId="32">
+        <Shape name="segment0" shapeId="1" clipDistance="40" nodeId="33" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="segment1" shapeId="1" clipDistance="40" nodeId="34" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="segment2" shapeId="1" clipDistance="40" nodeId="35" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="segment3" shapeId="1" clipDistance="40" nodeId="36" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="segment4" shapeId="1" clipDistance="40" nodeId="37" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="segment5" shapeId="1" clipDistance="40" nodeId="38" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="segment6" shapeId="1" clipDistance="40" nodeId="39" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="segment7" shapeId="1" clipDistance="40" nodeId="40" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="segment8" shapeId="1" clipDistance="40" nodeId="41" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="segment9" shapeId="1" clipDistance="40" nodeId="42" castsShadows="false" receiveShadows="true" materialIds="3"/>
+      </TransformGroup>
+      <TransformGroup name="streamCoolant" visibility="false" nodeId="43">
+        <Shape name="segment0" shapeId="1" clipDistance="40" nodeId="44" castsShadows="false" receiveShadows="true" materialIds="4"/>
+        <Shape name="segment1" shapeId="1" clipDistance="40" nodeId="45" castsShadows="false" receiveShadows="true" materialIds="4"/>
+        <Shape name="segment2" shapeId="1" clipDistance="40" nodeId="46" castsShadows="false" receiveShadows="true" materialIds="4"/>
+        <Shape name="segment3" shapeId="1" clipDistance="40" nodeId="47" castsShadows="false" receiveShadows="true" materialIds="4"/>
+        <Shape name="segment4" shapeId="1" clipDistance="40" nodeId="48" castsShadows="false" receiveShadows="true" materialIds="4"/>
+        <Shape name="segment5" shapeId="1" clipDistance="40" nodeId="49" castsShadows="false" receiveShadows="true" materialIds="4"/>
+        <Shape name="segment6" shapeId="1" clipDistance="40" nodeId="50" castsShadows="false" receiveShadows="true" materialIds="4"/>
+        <Shape name="segment7" shapeId="1" clipDistance="40" nodeId="51" castsShadows="false" receiveShadows="true" materialIds="4"/>
+        <Shape name="segment8" shapeId="1" clipDistance="40" nodeId="52" castsShadows="false" receiveShadows="true" materialIds="4"/>
+        <Shape name="segment9" shapeId="1" clipDistance="40" nodeId="53" castsShadows="false" receiveShadows="true" materialIds="4"/>
+      </TransformGroup>
+      <TransformGroup name="streamDiesel" visibility="false" nodeId="54">
+        <Shape name="segment0" shapeId="1" clipDistance="40" nodeId="55" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment1" shapeId="1" clipDistance="40" nodeId="56" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment2" shapeId="1" clipDistance="40" nodeId="57" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment3" shapeId="1" clipDistance="40" nodeId="58" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment4" shapeId="1" clipDistance="40" nodeId="59" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment5" shapeId="1" clipDistance="40" nodeId="60" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment6" shapeId="1" clipDistance="40" nodeId="61" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment7" shapeId="1" clipDistance="40" nodeId="62" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment8" shapeId="1" clipDistance="40" nodeId="63" castsShadows="false" receiveShadows="true" materialIds="6"/>
+        <Shape name="segment9" shapeId="1" clipDistance="40" nodeId="64" castsShadows="false" receiveShadows="true" materialIds="6"/>
+      </TransformGroup>
+      <Shape name="capHidden" shapeId="1" visibility="false" nonRenderable="true" nodeId="2" castsShadows="false" receiveShadows="false" materialIds="5"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

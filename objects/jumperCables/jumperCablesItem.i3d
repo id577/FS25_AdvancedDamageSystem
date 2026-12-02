@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="jumperCablesItem.i3d" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0" />
+  </Asset>
+  <Files>
+    <File fileId="1" filename="jumperCablesItemBeltHulls.i3d"/>
+  </Files>
+  <Materials>
+    <Material name="ADS | Red grip and strain relief" materialId="1" diffuseColor="0.31 0.006 0.004 1" specularColor="0.48 1 0" />
+    <Material name="Contacts | Formed copper alloy" materialId="2" diffuseColor="0.56 0.242 0.104 1" specularColor="0.71 1 0.76" />
+    <Material name="ADS | Positive red insulation" materialId="3" diffuseColor="0.47 0.009 0.006 1" specularColor="0.58 1 0" />
+    <Material name="Hardware | Dark spring steel" materialId="4" diffuseColor="0.075 0.086 0.105 1" specularColor="0.66 1 0.69" />
+    <Material name="Hardware | Satin zinc plated steel" materialId="5" diffuseColor="0.4 0.43 0.47 1" specularColor="0.67 1 0.77" />
+    <Material name="ADS | Polarity and branding" materialId="6" diffuseColor="0.79 0.82 0.84 1" specularColor="0.52 1 0" />
+    <Material name="ADS | Graphite grip and strain relief" materialId="7" diffuseColor="0.007 0.01 0.015 1" specularColor="0.45 1 0" />
+    <Material name="ADS | Negative graphite insulation" materialId="8" diffuseColor="0.014 0.018 0.024 1" specularColor="0.54 1 0" />
+    <Material name="collision" materialId="900" diffuseColor="0.8 0.8 0.8 1" />
+  </Materials>
+  <Shapes externalShapesFile="jumperCablesItem.i3d.shapes" />
+  <Scene>
+    <Shape name="jumperCablesItem" shapeId="5" nodeId="10" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
+      <TransformGroup name="graphics" translation="0 0.042 0.058" nodeId="11">
+        <TransformGroup name="leftPair" nodeId="12">
+          <TransformGroup name="aRedLeft" translation="-0.16 0.016 0" rotation="-70 -15 -5" nodeId="21">
+            <Shape name="clampBody" translation="0.048 0 0" rotation="0 0 0" shapeId="1" nodeId="22" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6">
+              <Shape name="clampJaw" translation="0 0.07400001 0" shapeId="2" nodeId="23" castsShadows="true" receiveShadows="true" materialIds="1,2,3" />
+              <TransformGroup name="cableEnd" translation="-0.03773773 -0.01450106 0" nodeId="24" />
+            </Shape>
+          </TransformGroup>
+          <TransformGroup name="aBlackLeft" translation="-0.12 0.05 0.021" rotation="-70 -17 -6" nodeId="25">
+            <Shape name="clampBody" translation="-0.048 0 0" rotation="0 180 0" shapeId="3" nodeId="26" castsShadows="true" receiveShadows="true" materialIds="7,2,8,4,5,6">
+              <Shape name="clampJaw" translation="0 0.074 0" shapeId="4" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="7,2,8" />
+              <TransformGroup name="cableEnd" translation="-0.03773773 -0.01450106 0" nodeId="28" />
+            </Shape>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="rightPair" nodeId="13">
+          <TransformGroup name="aRedRight" translation="0.12 0.05 0.0211809" rotation="-70 17 6" nodeId="29">
+            <Shape name="clampBody" translation="0.048 0 0" rotation="0 0 0" shapeId="1" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6">
+              <Shape name="clampJaw" translation="0 0.07400001 0" shapeId="2" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="1,2,3" />
+              <TransformGroup name="cableEnd" translation="-0.03773773 -0.01450106 0" nodeId="32" />
+            </Shape>
+          </TransformGroup>
+          <TransformGroup name="aBlackRight" translation="0.16 0.0162098 0" rotation="-70 15 5" nodeId="33">
+            <Shape name="clampBody" translation="-0.048 0 0" rotation="0 180 0" shapeId="3" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="7,2,8,4,5,6">
+              <Shape name="clampJaw" translation="0 0.074 0" shapeId="4" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="7,2,8" />
+              <TransformGroup name="cableEnd" translation="-0.03773773 -0.01450106 0" nodeId="36" />
+            </Shape>
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="positiveCoil" translation="0 0.033 -0.025" shapeId="6" nodeId="37" materialIds="3" castsShadows="true" receiveShadows="true" />
+      <Shape name="negativeCoil" translation="0 0.014 -0.025" rotation="0 35 0" shapeId="6" nodeId="38" materialIds="8" castsShadows="true" receiveShadows="true" />
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="jumperCablesItemBeltHulls" referenceId="1" referenceRuntimeLoaded="true" nodeId="500"/>
+    </Shape>
+  </Scene>
+</i3D>

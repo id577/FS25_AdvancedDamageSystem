@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="drainPan" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="drainPanBeltHulls.i3d"/>
+    <File fileId="2" filename="../../images/textures/drainPan/drainPan_label.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ADS | Graphite plastic" materialId="1" diffuseColor="0.0431373 0.0470588 0.0509804 1" specularColor="0.541176 1 0">
+    </Material>
+    <Material name="ADS | Waste oil surface" materialId="4" diffuseColor="0.0745098 0.0313726 0.0117647 1" specularColor="0.6 1 0">
+    </Material>
+    <!-- Linear RGB equivalent of the coolant stream texture. -->
+    <Material name="ADS | Waste coolant surface" materialId="7" diffuseColor="0.05448028 0.14126329 0.05448028 1" specularColor="0.5 1 0"/>
+    <Material name="ADS | DP-18 label" materialId="5" specularColor="0.35 0.2 0">
+      <Texture fileId="2"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="drainPan.i3d.shapes">
+  </Shapes>
+
+  <!-- v2 (18 L): body with D-loop handles and the halved spout, DD-65 style label on the +X wall.
+       Source: 1_other_data/drainPan/v2/dp_build_v2.py -->
+  <Scene>
+    <Shape name="drainPan" shapeId="2" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="15" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <Shape name="drainPan_body" shapeId="1" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1">
+        <Shape name="drainPan_label" shapeId="3" nodeId="17" castsShadows="false" receiveShadows="false" materialIds="5"/>
+        <TransformGroup name="drainPan_streamOutlet" translation="-0.296006 0.119225 0" rotation="96.8428 -90 0" nodeId="18"/>
+      </Shape>
+      <Shape name="fluidSurface" translation="0 0.010 0" scale="0.203 1 0.203" shapeId="4" visibility="false" clipDistance="25" nodeId="19" castsShadows="false" receiveShadows="true" materialIds="4">
+        <Shape name="wasteCoolantMaterial" shapeId="4" nodeId="22" visibility="false" castsShadows="false" receiveShadows="false" materialIds="7"/>
+      </Shape>
+      <TransformGroup name="oilCatchArea" translation="0 0.122 0" scale="0.242 1 0.242" nodeId="20"/>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="drainPanBeltHulls" referenceId="1" referenceRuntimeLoaded="true" nodeId="21"/>
+    </Shape>
+  </Scene>
+
+</i3D>

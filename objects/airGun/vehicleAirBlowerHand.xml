@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<handTool type="adsVehicleAirBlowerHand" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- Visual proxy of the shop blow gun (airGunItem.xml) held in a firm grip. adsCanisterHandTool
+         keeps the parked item (put down, store); adsHandTools blows like the compressor's gun once
+         the gun is connected at a machine's air outlet and that machine's engine runs. The hose
+         runs from under the machine's body to hoseEnd. Spawned by ADS_Canisters; never sold or saved.
+         Same model and nodes as compressorAirBlower.xml. -->
+    <storeData>
+        <name>$l10n_ads_air_gun_name</name>
+        <image>images/pictures/store/airGunItem.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base canBeDropped="false" canBeSaved="false" canCrouch="true">
+        <filename>objects/airCompressor/compressorAirBlower.i3d</filename>
+        <typeDesc>$l10n_ads_air_gun_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <i3dMappings>
+        <i3dMapping id="graphics" node="0&gt;0"/>
+        <i3dMapping id="gunVisual" node="0&gt;0|0"/>
+        <i3dMapping id="handNode" node="0&gt;1"/>
+        <i3dMapping id="firstPersonNode" node="0&gt;2"/>
+        <i3dMapping id="raycastNode" node="0&gt;1|0"/>
+        <i3dMapping id="dustEmitterNode" node="0&gt;1|0|0|0"/>
+        <i3dMapping id="hoseEnd" node="0&gt;0|1"/>
+    </i3dMappings>
+</handTool>

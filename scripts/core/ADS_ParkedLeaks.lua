@@ -1,0 +1,171 @@
+-- ==========================================================
+--                       PARKED LEAKS
+-- ==========================================================
+-- Active external failures can seep while a machine stands with its engine
+-- off. The server uses the game clock, debits the affected fluid and adds it
+-- to the stain on the ground. Parking time, pending drops and the residual
+-- oil from pressure-fed parts live with the vehicle. Only fluid levels and
+-- the resulting stains need to be sent to clients.
+
+ADS_ParkedLeaks = ADS_ParkedLeaks or {}
+local M = ADS_ParkedLeaks
+local SAVE_NODE = ".parkedLeaks"
+
+local function getConfig()
+    return ADS_Config.SERVICE_POINTS.PARKED_LEAKS
+end
+
+local function getPlacement(vehicle, definition, fluid)
+    local offset = ADS_ServicePoints.getPointOffset(vehicle, definition.point)
+        or ADS_ServicePoints.getDrainOutletOffset(vehicle, fluid)
+    local x, y, z
+    if offset ~= nil then x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, offset) end
+    if x == nil then
+        x, y, z = getWorldTranslation(vehicle.rootNode)
+        y = y + getConfig().FALLBACK_HEIGHT_METERS
+    end
+    local stainX, floorY, stainZ, nx, ny, nz, object = ADS_FieldDrain.getStainPlacement(x, y, z)
+    if stainX == nil then return nil end
+    return {x = stainX, y = floorY, z = stainZ, nx = nx, ny = ny, nz = nz, object = object}
+end
+
+local function updateLeak(vehicle, leak, definition, progress, hours, config)
+    leak.parkedHours = leak.parkedHours + hours
+    local fluid = definition.fluid or ADS_Consumables.getHydraulicOilKey(vehicle)
+    local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, fluid)
+    local available = capacity * level
+    if definition.residualLiters ~= nil then
+        available = math.min(available, definition.residualLiters - leak.releasedLiters)
+    end
+    if available <= 0 then
+        leak.pendingLiters = 0
+        return
+    end
+
+    local severity = (progress - definition.startProgress) / (1 - definition.startProgress)
+    local rate = definition.minRate + (definition.maxRate - definition.minRate) * severity
+    leak.pendingLiters = math.min(available, leak.pendingLiters + hours * rate * math.max(config.RATE_MULTIPLIER, 0))
+    if leak.parkedHours < config.DELAY_MINUTES / 60 or leak.pendingLiters <= 0
+        or leak.pendingLiters < math.min(config.MIN_GROWTH_LITERS, available) then return end
+
+    local placement = leak.placement or getPlacement(vehicle, definition, fluid)
+    if placement == nil then return end
+    leak.placement = placement
+    if leak.pendingLiters < ADS_Config.SERVICE_POINTS.FIELD_DRAIN.PUDDLE_MIN_LITERS
+        and ADS_Puddles.findServerStain(fluid, placement.x, placement.y, placement.z) == nil then return end
+
+    -- Passive loss leaves the fluid's quality, service history and manual
+    -- drain state alone. A capped source retains its used volume if towed.
+    local liters = leak.pendingLiters
+    if ADS_Consumables.setFluidLevel(vehicle, fluid, math.max(level - liters / capacity, 0)) then
+        ADS_Puddles.addLeakServer(fluid, placement, liters)
+        leak.pendingLiters = 0
+        if definition.residualLiters ~= nil then leak.releasedLiters = leak.releasedLiters + liters end
+    end
+end
+
+local function resetParking(state, x, y, z, now)
+    state.x, state.y, state.z, state.lastHours = x, y, z, now
+    for _, leak in pairs(state.sources) do
+        leak.parkedHours, leak.pendingLiters, leak.placement = 0, 0, nil
+    end
+end
+
+function M.updateServer(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if not vehicle.isServer or vehicle.rootNode == nil or vehicle.rootNode == 0 then return end
+    if (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted())
+        or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)) then
+        spec.parkedLeaks = nil
+        return
+    end
+
+    local failures = ADS_VehiclePerformance.getActiveBreakdowns(vehicle)
+    local state = spec.parkedLeaks
+    if next(failures) == nil then
+        spec.parkedLeaks = nil
+        return
+    end
+    local config = getConfig()
+    local now = ADS_Workshop.getAbsoluteHours()
+    local moving = vehicle.getLastSpeed ~= nil and math.abs(vehicle:getLastSpeed()) > ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD
+    if moving or vehicle:isUnderService() then
+        if state ~= nil and state.x ~= nil then resetParking(state) end
+        return
+    end
+
+    local x, y, z = getWorldTranslation(vehicle.rootNode)
+    if state == nil then
+        state = {x = x, y = y, z = z, sources = {}}
+    elseif state.x == nil or (x - state.x) ^ 2 + (y - state.y) ^ 2 + (z - state.z) ^ 2 > config.MAX_MOVEMENT_METERS ^ 2 then
+        resetParking(state, x, y, z, now)
+    end
+    local hours = math.max(now - (state.lastHours or now), 0)
+    state.lastHours = now
+
+    for _, definition in ipairs(config.SOURCES) do
+        local failure = failures[definition.failure]
+        local progress = failure ~= nil and (tonumber(failure.breakdownProgress) or 0) or -1
+        local leak = state.sources[definition.failure]
+        if progress < definition.startProgress then
+            state.sources[definition.failure] = nil
+        elseif leak == nil then
+            -- A new fault starts at discovery, including when added to an already parked machine.
+            state.sources[definition.failure] = {parkedHours = 0, pendingLiters = 0, releasedLiters = 0}
+        elseif hours > 0 then
+            updateLeak(vehicle, leak, definition, math.min(progress, 1), hours, config)
+        end
+    end
+    spec.parkedLeaks = next(state.sources) ~= nil and state or nil
+end
+
+-- ----------------------------------------------------------
+--                          SAVEGAME
+-- ----------------------------------------------------------
+
+function M.registerSavegameSchema(schema, baseKey)
+    local key = baseKey .. SAVE_NODE
+    schema:register(XMLValueType.VECTOR_3, key .. "#position", "Position where the vehicle started parking")
+    schema:register(XMLValueType.STRING, key .. ".leak(?)#failure", "External leak failure ID")
+    schema:register(XMLValueType.FLOAT, key .. ".leak(?)#parkedHours", "Game hours parked with this failure", 0)
+    schema:register(XMLValueType.FLOAT, key .. ".leak(?)#pendingLiters", "Leak volume waiting to reach the ground", 0)
+    schema:register(XMLValueType.FLOAT, key .. ".leak(?)#releasedLiters", "Residual oil lost since last pressurization", 0)
+end
+
+function M.saveState(vehicle, xmlFile, baseKey)
+    local state = vehicle.spec_AdvancedDamageSystem.parkedLeaks
+    if state == nil then return end
+    local key = baseKey .. SAVE_NODE
+    if state.x ~= nil then xmlFile:setValue(key .. "#position", state.x, state.y, state.z) end
+    local index = 0
+    for _, definition in ipairs(getConfig().SOURCES) do
+        local leak = state.sources[definition.failure]
+        if leak ~= nil then
+            local path = string.format("%s.leak(%d)", key, index)
+            xmlFile:setValue(path .. "#failure", definition.failure)
+            xmlFile:setValue(path .. "#parkedHours", leak.parkedHours)
+            xmlFile:setValue(path .. "#pendingLiters", leak.pendingLiters)
+            xmlFile:setValue(path .. "#releasedLiters", leak.releasedLiters)
+            index = index + 1
+        end
+    end
+end
+
+function M.loadState(vehicle, xmlFile, baseKey)
+    local key = baseKey .. SAVE_NODE
+    local x, y, z = xmlFile:getValue(key .. "#position")
+    local sources = {}
+    for index = 0, #getConfig().SOURCES - 1 do
+        local path = string.format("%s.leak(%d)", key, index)
+        local failure = xmlFile:getValue(path .. "#failure")
+        if failure == nil then break end
+        sources[failure] = {
+            parkedHours = math.max(xmlFile:getValue(path .. "#parkedHours", 0), 0),
+            pendingLiters = math.max(xmlFile:getValue(path .. "#pendingLiters", 0), 0),
+            releasedLiters = math.max(xmlFile:getValue(path .. "#releasedLiters", 0), 0)
+        }
+    end
+    if next(sources) ~= nil then
+        vehicle.spec_AdvancedDamageSystem.parkedLeaks = {x = x, y = y, z = z, sources = sources}
+    end
+end

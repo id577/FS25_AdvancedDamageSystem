@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="filterPliersItem" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="101" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="102" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="103" filename="$data/shared/default_normal.dds"/>
+    <File fileId="104" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="6" filename="../../images/textures/toolBox/filterPliers_grain_normal.dds"/>
+    <File fileId="105" filename="filterPliersItemBeltHulls.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="Filter pliers | ADS ink" materialId="1" diffuseColor="0.831373 0.85098 0.858824 1" specularColor="0.34902 1 0">
+    </Material>
+    <Material name="Filter pliers | satin gunmetal" materialId="4" diffuseColor="0.115 0.128 0.145 1" specularColor="0.59 1 0.58">
+      <Normalmap fileId="6"/>
+    </Material>
+    <Material name="adsToolAccentPaint" materialId="2" customShaderId="101">
+      <Custommap name="detailSpecular" fileId="102"/>
+      <Custommap name="detailNormal" fileId="103"/>
+      <Custommap name="detailDiffuse" fileId="104"/>
+      <CustomParameter name="colorScale" value="0.0725 0.0886 0.1128"/>
+      <CustomParameter name="smoothnessScale" value="0.6"/>
+      <CustomParameter name="metalnessScale" value="0.32"/>
+    </Material>
+    <Material name="Filter pliers | graphite rubber" materialId="3" diffuseColor="0.035 0.041 0.05 1" specularColor="0.22 1 0">
+      <Normalmap fileId="6"/>
+    </Material>
+    <Material name="Filter pliers | turned steel" materialId="5" diffuseColor="0.509804 0.521569 0.529412 1" specularColor="0.721569 1 0.858824">
+    </Material>
+    <Material name="collision" materialId="900" diffuseColor="0.8 0.8 0.8 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="filterPliersItem.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="filterPliersItem" shapeId="11" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
+      <TransformGroup name="visual" translation="-0.019 0.0095 0.0005" nodeId="2">
+        <TransformGroup name="filterPivot" translation="-0.102 0 0" nodeId="1000">
+          <TransformGroup name="pliersBody" translation="0.102 0 0" nodeId="1001">
+            <Shape name="ADS screen print" translation="-0.00756 -0.00048 -0.01404" rotation="0 28 0" shapeId="1" nodeId="1002" castsShadows="false" receiveShadows="true" materialIds="1" />
+            <Shape name="Lower blue collar" shapeId="2" nodeId="1003" castsShadows="true" receiveShadows="true" materialIds="2,3" />
+            <Shape name="Lower jaw and upper shank" shapeId="3" nodeId="1004" castsShadows="true" receiveShadows="true" materialIds="4" />
+            <Shape name="Lower rubber sleeve" shapeId="4" nodeId="1005" castsShadows="true" receiveShadows="true" materialIds="3" />
+            <Shape name="Pivot axle" translation="-0.02538 -0.001 0" shapeId="5" nodeId="1006" castsShadows="true" receiveShadows="true" materialIds="5" />
+            <Shape name="Radiused pivot head" translation="-0.02538 0.0052 0" shapeId="6" nodeId="1007" castsShadows="true" receiveShadows="true" materialIds="5" />
+            <Shape name="Rear pivot washer" translation="-0.02538 -0.0057 0" shapeId="7" nodeId="1008" castsShadows="true" receiveShadows="true" materialIds="5" />
+            <Shape name="Slotted upper jaw and lower shank" shapeId="8" nodeId="1009" castsShadows="true" receiveShadows="true" materialIds="4" />
+            <Shape name="Upper blue collar" shapeId="9" nodeId="1010" castsShadows="true" receiveShadows="true" materialIds="2,3" />
+            <Shape name="Upper rubber sleeve" shapeId="10" nodeId="1011" castsShadows="true" receiveShadows="true" materialIds="3" />
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="filterPliersItemBeltHulls" referenceId="105" referenceRuntimeLoaded="true" nodeId="1012"/>
+    </Shape>
+  </Scene>
+
+</i3D>

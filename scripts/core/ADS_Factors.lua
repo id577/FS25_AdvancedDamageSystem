@@ -1,0 +1,1700 @@
+-- PTO load compares nominal consumer demand with fixed engine power;
+-- intensity rises quadratically from 75% to 100% and is capped at one.
+-- Cooling demand is exclusive to the fan drive and follows actual fan speed,
+-- including clutch engagement, drive condition and engine rpm, not the thermostat.
+-- Engagement shock is a transient weighted event, consumed once per component;
+-- its resource loss and stress are separate from hourly wear factors.
+-- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
+-- work window as loaderLubrication; no new equipment-load factor is added.
+-- Parked frames have no active factors and leave newly queued events untouched.
+-- Overload and cranking durations recover with the full passive time step.
+-- Operating exposure timers are vehicle diagnostics, independent of personal
+-- tutorial history. Engagement sequences are transient observations; readers
+-- never clear the authoritative event or another reader's observation.
+-- Native AI, Courseplay and AutoDrive skip player-controlled PTO angle,
+-- engagement shock, stationary steering and repeated-cranking penalties.
+-- They also skip lugging and cold engine, transmission, coolant and hydraulic-oil factors.
+-- Ordinary starter-cycle wear and the other load factors remain active.
+ADS_Factors = ADS_Factors or {}
+
+local M = ADS_Factors
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+M.FRAME_VERSION = 13
+M.MAX_INTENSITY = ADS_Config.FACTORS.MAX_INTENSITY
+
+M.DEFINITIONS = {
+    { id = "engineLubricationDeficit",              abbreviation = "eLub",    group = "engine",      debugName = "Engine lubrication" },
+    { id = "engineLoad",                            abbreviation = "eLoad",   group = "engine",      debugName = "Engine load" },
+    { id = "lugging",                               abbreviation = "lug",     group = "drivetrain",  debugName = "Lugging" },
+    { id = "airRestriction",                        abbreviation = "air",     group = "engine",      debugName = "Air restriction" },
+    { id = "coldEngine",                            abbreviation = "eCold",   group = "engine",      debugName = "Cold engine" },
+    { id = "engineOverheat",                        abbreviation = "eHot",    group = "thermal",     debugName = "Engine overheat" },
+    { id = "transmissionLubricationStress",          abbreviation = "tLub",    group = "drivetrain",  debugName = "Transmission oil" },
+    { id = "finalDriveLubricationStress",            abbreviation = "fdLub",   group = "drivetrain",  debugName = "Final drive oil" },
+    { id = "pullOverload",                          abbreviation = "pull",    group = "drivetrain",  debugName = "Pull overload" },
+    { id = "heavyTrailer",                          abbreviation = "trail",   group = "drivetrain",  debugName = "Heavy trailer" },
+    { id = "wheelSlip",                             abbreviation = "slip",    group = "drivetrain",  debugName = "Wheel slip" },
+    { id = "coldTransmission",                      abbreviation = "tCold",   group = "drivetrain",  debugName = "Cold transmission" },
+    { id = "transmissionOverheat",                  abbreviation = "tHot",    group = "drivetrain",  debugName = "Transmission heat" },
+    { id = "hydraulicLubricationDeficit",            abbreviation = "hLub",    group = "hydraulics",  debugName = "Hydraulic oil" },
+    { id = "coldHydraulicOil",                      abbreviation = "hCold",   group = "hydraulics",  debugName = "Cold hydraulic oil" },
+    { id = "heavyLift",                             abbreviation = "lift",    group = "hydraulics",  debugName = "Hydraulic pressure" },
+    { id = "hydraulicShock",                        abbreviation = "hShk",    group = "hydraulics",  debugName = "Hydraulic shock" },
+    { id = "hydraulicCavitation",                   abbreviation = "hCav",    group = "hydraulics",  debugName = "Pump cavitation" },
+    { id = "hydraulicDryRun",                       abbreviation = "hDry",    group = "hydraulics",  debugName = "Pump running dry" },
+    { id = "hydraulicOverheat",                     abbreviation = "hHot",    group = "hydraulics",  debugName = "Hydraulic oil heat" },
+    { id = "vibration",                             abbreviation = "vib",     group = "chassis",     debugName = "Vibration" },
+    { id = "ptoSharpAngle",                         abbreviation = "ptoAng",  group = "drivetrain",  debugName = "PTO angle" },
+    { id = "ptoLoad",                               abbreviation = "ptoLoad", group = "drivetrain",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_load") or "PTO load" },
+    { id = "ptoEngagementShock",                    abbreviation = "ptoShock", group = "drivetrain", debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_engagement_shock") or "PTO engagement" },
+    { id = "hitchGreaseDeficit",                    abbreviation = "hGrs",    group = "hydraulics",  debugName = "Hitch grease" },
+    { id = "coolingDemand",                         abbreviation = "cool",    group = "cooling",     debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_cooling_fan_speed") or "Cooling fan speed" },
+    { id = "coolantQualityDeficit",                 abbreviation = "coolQ",   group = "cooling",     debugName = "Coolant quality" },
+    { id = "coolantLevelDeficit",                   abbreviation = "coolL",   group = "cooling",     debugName = "Coolant level" },
+    { id = "coldCoolantLoad",                       abbreviation = "cCold",   group = "thermal",     debugName = "Cold coolant load" },
+    { id = "alternatorLoad",                       abbreviation = "alt",     group = "electrical",  debugName = "Alternator load" },
+    { id = "weatherExposure",                       abbreviation = "weath",   group = "environment", debugName = "Weather exposure" },
+    { id = "cranking",                              abbreviation = "crank",   group = "electrical",  debugName = "Cranking" },
+    { id = "brakeLoad",                             abbreviation = "brake",   group = "chassis",     debugName = "Brake load" },
+    { id = "steeringLoad",                          abbreviation = "steer",   group = "chassis",     debugName = "Steering load" },
+    { id = "steeringAxleGreaseDeficit",             abbreviation = "saGrs",   group = "chassis",     debugName = "Steering grease" },
+    { id = "lowFuelStarvation",                     abbreviation = "fuelLo",  group = "fuel",        debugName = "Low fuel" },
+    { id = "coldFuel",                              abbreviation = "fCold",   group = "fuel",        debugName = "Cold fuel" },
+    { id = "engineDeposits",                        abbreviation = "depos",   group = "engine",      debugName = "Engine deposits" },
+    { id = "highFuelDemand",                        abbreviation = "fuelHi",  group = "fuel",        debugName = "Fuel demand" },
+    { id = "fuelFilterRestriction",                 abbreviation = "fFilt",   group = "fuel",        debugName = "Fuel filter" },
+    { id = "wetCrop",                               abbreviation = "wet",     group = "workprocess", debugName = "Wet crop" },
+    { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess", debugName = "Work-unit grease" },
+    { id = "loaderLubricationDeficit",              abbreviation = "lGrs",    group = "hydraulics",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_loader_lubrication_deficit") or "Loader grease deficit" }
+}
+
+M.DIAGNOSTIC_FORMULAS = {
+    engineLubricationDeficit = "I = linearBelow(engine lubrication) x dynamic motor load",
+    engineLoad = "I = quadraticAbove(dynamic motor load)",
+    lugging = "I = quadraticAbove(dynamic load - RPM ratio), zero under automation",
+    airRestriction = "I = linearBelow(engine air supply) x dynamic motor load",
+    coldEngine = "I = quadraticBelow(engine temperature) x quadraticAbove(RPM ratio)",
+    engineOverheat = "I = overheat severity x (minimum load influence + dynamic-load severity)",
+    transmissionLubricationStress = "I = transmission-oil deficit x combined load/RPM/slip influence",
+    finalDriveLubricationStress = "I = final-drive oil deficit x combined load/RPM/speed/slip influence",
+    pullOverload = "I = overload timer / full-effect time x dynamic motor load",
+    heavyTrailer = "I = quadraticBelow(hp per tonne) x quadraticAbove(dynamic motor load)",
+    wheelSlip = "I = slip severity x ground friction^exponent x dynamic motor load",
+    coldTransmission = "I = quadraticBelow(transmission temperature) x quadraticAbove(RPM ratio)",
+    transmissionOverheat = "I = heat severity x combined dynamic-load/RPM/slip influence",
+    hydraulicLubricationDeficit = "I = linearBelow(transmission-hydraulic oil level)",
+    coldHydraulicOil = "I = min(quadraticAbove(oil viscosity ratio), 1) x work pressure / relief; without the simulation cold-oil severity x operating-mass influence",
+    heavyLift = "I = quadraticAbove(work pressure / relief pressure); without the simulation quadraticAbove(lifted mass / vehicle mass)",
+    hydraulicOverheat = "I = min(quadraticAbove(hydraulic oil temperature, circuit thresholds), 1) x max(work pressure / relief, minimum)",
+    hydraulicCavitation = "I = linearAbove(pump suction loss from air and filter) x pump displacement share",
+    hydraulicDryRun = "I = (oil level below the empty level, 0..1 to the dry level)^2 x max(RPM ratio, minimum)",
+    hydraulicShock = "I = quadraticAbove(smoothed vibration) x linearAbove(held load / lifting capacity), zero under automation",
+    vibration = "I = quadraticAbove(smoothed vibration) x field multiplier",
+    ptoSharpAngle = "I = PTO-angle severity x combined load/RPM influence",
+    ptoLoad = "I = min(quadraticAbove(PTO demand / fixed engine power), 1), without virtual scaling",
+    ptoEngagementShock = "Event I = clamp(((pre-engagement RPM ratio - 0.60) / 0.40)^2, 0, 1), zero below threshold",
+    hitchGreaseDeficit = "I = linearBelow(hitch grease level)",
+    coolingDemand = "I = quadraticAbove(normalized cooling fan speed)",
+    coolantQualityDeficit = "I = linearBelow(coolant quality)",
+    coolantLevelDeficit = "I = linearBelow(coolant level)",
+    coldCoolantLoad = "I = cold-coolant severity x RPM influence, zero under automation",
+    alternatorLoad = "I = quadraticAbove(alternator output ratio vs RPM threshold)",
+    weatherExposure = "I = configured intensity for current rain/snow/hail exposure",
+    cranking = "I = max((cranking timer - safe duration) / full-effect excess duration, 0)^2",
+    brakeLoad = "I = mass severity x speed severity x brake-pedal severity",
+    steeringLoad = "I = low-speed severity x steering rate x ground-friction severity",
+    steeringAxleGreaseDeficit = "I = linearBelow(steering-axle grease level)",
+    lowFuelStarvation = "I = low-fuel severity x dynamic-load influence",
+    coldFuel = "I = cold-fuel severity x dynamic-load influence",
+    engineDeposits = "I = engine deposit level",
+    highFuelDemand = "I = quadraticAbove(smoothed fuel-usage ratio)",
+    fuelFilterRestriction = "I = filter-clogging severity x fuel-usage influence",
+    wetCrop = "I = harvesting state x configured weather intensity",
+    workUnitLubricationDeficit = "I = linearBelow(work-unit grease level)",
+    loaderLubricationDeficit = "I = loader work window x linearBelow(loader grease level)"
+}
+
+M.FACTOR_ALIASES = {
+    transmissionHydraulicLubricationDeficit = "transmissionLubricationStress",
+    -- Compatibility alias for external callers that used the former, misleading name.
+    idleDeposit = "engineDeposits"
+}
+
+M.DEFINITIONS_BY_ID = {}
+for index, definition in ipairs(M.DEFINITIONS) do
+    definition.order = index
+    M.DEFINITIONS_BY_ID[definition.id] = definition
+end
+for aliasId, factorId in pairs(M.FACTOR_ALIASES) do
+    M.DEFINITIONS_BY_ID[aliasId] = M.DEFINITIONS_BY_ID[factorId]
+end
+
+-- ==========================================================
+--                           HELPERS
+-- ==========================================================
+
+local function sanitizeNumber(value, defaultValue, minimum, maximum)
+    if AdvancedDamageSystem ~= nil and AdvancedDamageSystem.sanitizeNumber ~= nil then
+        return AdvancedDamageSystem.sanitizeNumber(value, defaultValue, minimum, maximum)
+    end
+
+    local result = tonumber(value)
+    if result == nil or result ~= result or result == math.huge or result == -math.huge then
+        result = tonumber(defaultValue) or 0
+    end
+    if minimum ~= nil then
+        result = math.max(result, minimum)
+    end
+    if maximum ~= nil then
+        result = math.min(result, maximum)
+    end
+    return result
+end
+
+local function getNestedNumber(root, firstKey, secondKey, fieldKey, defaultValue)
+    local first = type(root) == "table" and root[firstKey] or nil
+    local second = type(first) == "table" and first[secondKey] or nil
+    local value = type(second) == "table" and second[fieldKey] or nil
+    return sanitizeNumber(value, defaultValue)
+end
+
+local function quadraticAbove(value, threshold, referenceValue)
+    value = sanitizeNumber(value, 0)
+    threshold = sanitizeNumber(threshold, 0)
+    referenceValue = sanitizeNumber(referenceValue, threshold + 1)
+    if value <= threshold then
+        return 0
+    end
+
+    local span = math.max(referenceValue - threshold, 0.0001)
+    local ratio = (value - threshold) / span
+    return ratio * ratio
+end
+
+local function quadraticBelow(value, threshold, referenceValue)
+    value = sanitizeNumber(value, threshold)
+    threshold = sanitizeNumber(threshold, 0)
+    referenceValue = sanitizeNumber(referenceValue, threshold - 1)
+    if value >= threshold then
+        return 0
+    end
+
+    local span = math.max(threshold - referenceValue, 0.0001)
+    local ratio = (threshold - value) / span
+    return ratio * ratio
+end
+
+local function linearAbove(value, threshold, referenceValue)
+    value = sanitizeNumber(value, 0)
+    threshold = sanitizeNumber(threshold, 0)
+    referenceValue = sanitizeNumber(referenceValue, threshold + 1)
+    if value <= threshold then
+        return 0
+    end
+
+    local span = math.max(referenceValue - threshold, 0.0001)
+    return math.min((value - threshold) / span, 1.0)
+end
+
+local function linearBelow(value, threshold, referenceValue)
+    value = sanitizeNumber(value, threshold)
+    threshold = sanitizeNumber(threshold, 0)
+    referenceValue = sanitizeNumber(referenceValue, threshold - 1)
+    if value >= threshold then
+        return 0
+    end
+
+    local span = math.max(threshold - referenceValue, 0.0001)
+    return math.min((threshold - value) / span, 1.0)
+end
+
+local function smoothstep(x)
+    x = math.clamp(x, 0, 1)
+    return x * x * (3 - 2 * x)
+end
+
+local function approach(currentValue, targetValue, delta)
+    currentValue = sanitizeNumber(currentValue, 0, 0)
+    targetValue = sanitizeNumber(targetValue, 0, 0)
+    delta = sanitizeNumber(delta, 0, 0)
+
+    if currentValue < targetValue then
+        return math.min(currentValue + delta, targetValue)
+    end
+    return math.max(currentValue - delta, targetValue)
+end
+
+local function setFactor(frame, factorId, value)
+    frame.values[factorId] = math.clamp(
+        sanitizeNumber(value, 0, 0),
+        0,
+        M.MAX_INTENSITY
+    )
+end
+
+local function getWeatherIntensity(spec)
+    if spec.isUnderRoof == true or ADS_Main == nil then
+        return 0
+    end
+
+    local weatherExposureC = ADS_Config.FACTORS.WEATHER_EXPOSURE
+    local weatherType = ADS_Main.currentWeather
+    if WeatherType ~= nil and weatherType == WeatherType.RAIN then
+        return sanitizeNumber(weatherExposureC.RAIN_INTENSITY, 1.0, 0)
+    elseif WeatherType ~= nil and weatherType == WeatherType.SNOW then
+        return sanitizeNumber(weatherExposureC.SNOW_INTENSITY, 0.75, 0)
+    elseif WeatherType ~= nil and (
+            (WeatherType.HAIL ~= nil and weatherType == WeatherType.HAIL)
+            or (WeatherType.HALL ~= nil and weatherType == WeatherType.HALL)
+        ) then
+        return sanitizeNumber(weatherExposureC.HAIL_INTENSITY, 1.0, 0)
+    end
+
+    return 0
+end
+
+local function getAlternatorLoad(vehicle, rpmRatio)
+    if vehicle == nil or vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
+        return 0
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then
+        return 0
+    end
+
+    local alternatorLoadC = ADS_Config.FACTORS.ALTERNATOR_LOAD
+    local currentMaxOutput = sanitizeNumber(spec.iAltRaw, 0, 0)
+    if currentMaxOutput <= 0.001 then
+        currentMaxOutput = math.max(
+            ADS_Electrical ~= nil and ADS_Electrical.getNominalAlternatorCurrent ~= nil
+                and ADS_Electrical.getNominalAlternatorCurrent(vehicle)
+                or sanitizeNumber(ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT, 100, 0),
+            0.001
+        )
+    end
+    local outputRatio = math.clamp(sanitizeNumber(spec.iAltAvail, 0, 0) / currentMaxOutput, 0, 1)
+
+    if rpmRatio == nil then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local lastRpm = motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
+            and sanitizeNumber(motor:getLastModulatedMotorRpm(), 0, 0)
+            or 0
+        local maxRpm = motor ~= nil and sanitizeNumber(motor.maxRpm, 0, 0) or 0
+        rpmRatio = maxRpm > 0 and (lastRpm / maxRpm) or 0
+    end
+
+    local idleThreshold = sanitizeNumber(alternatorLoadC.IDLE_OUTPUT_RATIO_THRESHOLD, 0.75)
+    local ratedThreshold = sanitizeNumber(alternatorLoadC.RATED_OUTPUT_RATIO_THRESHOLD, 0.90)
+    local idleRpm = sanitizeNumber(alternatorLoadC.IDLE_RPM_RATIO, 0.30)
+    local ratedRpm = sanitizeNumber(alternatorLoadC.RATED_RPM_RATIO, 0.70)
+    local ratedScale = sanitizeNumber(alternatorLoadC.RATED_LOAD_SCALE, 0.50)
+
+    rpmRatio = math.clamp(sanitizeNumber(rpmRatio, 0, 0, 1), 0, 1)
+    local rpmT = math.clamp((rpmRatio - idleRpm) / math.max(ratedRpm - idleRpm, 0.001), 0, 1)
+    local smoothedRpmT = smoothstep(rpmT)
+    local threshold = idleThreshold + (ratedThreshold - idleThreshold) * smoothedRpmT
+    local coolingScale = 1.0 + (ratedScale - 1.0) * smoothedRpmT
+
+    local baseLoad = quadraticAbove(
+        outputRatio,
+        threshold,
+        sanitizeNumber(alternatorLoadC.FULL_EFFECT_OUTPUT_RATIO, 1.0)
+    )
+
+    return math.min(baseLoad * coolingScale, 1.0)
+end
+
+local function createEmptyValues()
+    local values = {}
+    for _, definition in ipairs(M.DEFINITIONS) do
+        values[definition.id] = 0
+    end
+    for aliasId in pairs(M.FACTOR_ALIASES) do
+        values[aliasId] = 0
+    end
+    return values
+end
+
+local function createRuntimeState()
+    return {
+        pullOverloadTimer = 0,
+        crankingTimer = 0,
+        pendingEvents = {},
+        pendingEventImpacts = {},
+        ptoEngagementTrackingReady = false
+    }
+end
+
+local function ensureRuntimeState(spec)
+    if type(spec.factorRuntime) ~= "table" then
+        spec.factorRuntime = createRuntimeState()
+    end
+
+    spec.factorRuntime.pullOverloadTimer = sanitizeNumber(spec.factorRuntime.pullOverloadTimer, 0, 0, 3600)
+    spec.factorRuntime.crankingTimer = sanitizeNumber(spec.factorRuntime.crankingTimer, 0, 0, 60)
+    spec.factorRuntime.pendingEvents = type(spec.factorRuntime.pendingEvents) == "table"
+        and spec.factorRuntime.pendingEvents
+        or {}
+    spec.factorRuntime.pendingEventImpacts = type(spec.factorRuntime.pendingEventImpacts) == "table"
+        and spec.factorRuntime.pendingEventImpacts or {}
+    return spec.factorRuntime
+end
+
+local function isAutomationActive(vehicle)
+    if vehicle == nil then return false end
+    if vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true then return true end
+    if vehicle.getIsCpActive ~= nil and vehicle:getIsCpActive() == true then return true end
+    local stateModule = vehicle.ad ~= nil and vehicle.ad.stateModule or nil
+    return stateModule ~= nil and stateModule.isActive ~= nil and stateModule:isActive() == true
+end
+
+local function buildContext(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local dynamicMotorLoad = sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 2)
+    local cavitationLoss, cavitationShare = nil, 0
+    local dryness, dryRpmRatio = nil, 0
+    local hydraulicState = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(vehicle) or nil
+    if ADS_Hydraulic ~= nil then cavitationLoss, cavitationShare = ADS_Hydraulic.getCavitation(vehicle) end
+    if ADS_Hydraulic ~= nil and ADS_Hydraulic.getDryRun ~= nil then
+        dryness, dryRpmRatio = ADS_Hydraulic.getDryRun(vehicle)
+    end
+    local lastRpm = motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
+        and sanitizeNumber(motor:getLastModulatedMotorRpm(), 0, 0)
+        or 0
+    local maxRpm = motor ~= nil and sanitizeNumber(motor.maxRpm, 0, 0) or 0
+    local rpmRatio = maxRpm > 0 and lastRpm / maxRpm or 0
+    local brakeState = spec.chassisBrakeState or {}
+    local fuelState = spec.fuelState or {}
+    local vibState = spec.chassisVibState or {}
+    local steerState = spec.chassisSteerState or {}
+    local capabilities = spec.adsVehicleCapabilities or {}
+    local isTruck = AdvancedDamageSystem.getVehicleCapability ~= nil
+        and AdvancedDamageSystem.getVehicleCapability(vehicle, "usesTruckMassModel") == true
+    local trailerMass = sanitizeNumber(brakeState.trailerMass, 0, 0)
+    local hpTrailerMassRatio = sanitizeNumber(brakeState.hpTrailerMassRatio or brakeState.hpMassRatio, 100, 0)
+    local hpGrossMassRatio = sanitizeNumber(brakeState.hpGrossMassRatio, 100, 0)
+    local ptoLoadData = ADS_VehicleState ~= nil and ADS_VehicleState.getPtoLoadData ~= nil
+        and ADS_VehicleState.getPtoLoadData(vehicle) or {}
+
+    return {
+        dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
+        isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true,
+        isElectric = capabilities.isElectricVehicle == true,
+        isAIActive = vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true,
+        isAutomationActive = isAutomationActive(vehicle),
+        isTruck = isTruck,
+        dynamicMotorLoad = dynamicMotorLoad,
+        rpmRatio = rpmRatio,
+        speed = vehicle.getLastSpeed ~= nil and sanitizeNumber(vehicle:getLastSpeed(), 0, 0) or 0,
+        totalMass = vehicle.getTotalMass ~= nil and sanitizeNumber(vehicle:getTotalMass(true), 0, 0) or 0,
+        trailerMass = trailerMass,
+        hpMassRatio = isTruck and hpGrossMassRatio or hpTrailerMassRatio,
+        engineTemperature = sanitizeNumber(spec.engineTemperature, 20, -100, 250),
+        transmissionTemperature = sanitizeNumber(spec.transmissionTemperature, 20, -100, 250),
+        -- Oil of the work hydraulics without the simulation: the separate node or the transmission.
+        workHydraulicOilTemperature = sanitizeNumber(spec.hydraulicOilTemperature or spec.transmissionTemperature,
+            20, -100, 250),
+        coolingFanSpeed = sanitizeNumber(ADS_Thermal.getCoolingFanSpeed(vehicle), 0, 0, 1),
+        engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, 1, 0, 1),
+        transmissionHydraulicLubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1, 0, 1),
+        -- Oil film of the work hydraulics: the separate hydraulic oil or the shared UTTO.
+        hydraulicLubricationLevel = sanitizeNumber(
+            ADS_Consumables ~= nil and ADS_Consumables.getHydraulicOilKey ~= nil
+                and ADS_Consumables.getHydraulicOilKey(vehicle) == "hydraulicOil"
+                and spec.hydraulicLubricationLevel
+                or spec.transmissionHydraulicLubricationLevel,
+            1, 0, 1),
+        engineAirSupplyLevel = sanitizeNumber(spec.engineAirSupplyLevel, 1, 0, 1),
+        coolantQuality = getNestedNumber(spec, "consumables", "coolant", "quality", 1),
+        coolantLevel = getNestedNumber(spec, "consumables", "coolant", "level", 1),
+        fuelFilterClogging = getNestedNumber(spec, "consumables", "fuelFilter", "clogging", 0),
+        hitchLubricationLevel = getNestedNumber(spec, "consumables", "hitchLubrication", "level", 1),
+        chassisLubricationLevel = getNestedNumber(spec, "consumables", "chassisLubrication", "level", 1),
+        workUnitLubricationLevel = getNestedNumber(spec, "consumables", "workUnitLubrication", "level", 1),
+        loaderLubricationLevel = getNestedNumber(spec, "consumables", "loaderLubrication", "level", 1),
+        isLoaderEquipmentActive = capabilities.hasWorkEquipment == true
+            and ADS_Consumables.isLoaderEquipmentActive(vehicle),
+        wheelSlipIntensity = sanitizeNumber(spec.wheelSlipIntensity, 0, 0),
+        groundFrictionCoefficient = sanitizeNumber(spec.avgTireGroundFrictionCoeff, 0, 0),
+        isImplementOperating = spec.isImplementOperating == true,
+        isImplementLifted = spec.isImplementLifted == true,
+        liftedMass = sanitizeNumber(spec.liftedMass, 0, 0),
+        hydraulicPressureRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getWorkPressureRatio(vehicle) or nil,
+        hydraulicHeldLoadRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getHeldLoadRatio(vehicle) or 0,
+        hydraulicSuctionLoss = cavitationLoss or 0,
+        hydraulicViscosityRatio = hydraulicState ~= nil and hydraulicState.viscosityRatio or nil,
+        hydraulicOilTemperature = hydraulicState ~= nil and hydraulicState.oilTemperature or nil,
+        hasOwnHydraulicOil = hydraulicState ~= nil and hydraulicState.hasOwnOilTemperature == true,
+        hydraulicDisplacedShare = cavitationShare or 0,
+        hydraulicDryness = dryness or 0,
+        hydraulicPumpRpmRatio = dryRpmRatio or 0,
+        operatingMass = sanitizeNumber(spec.operatingMass, 0, 0),
+        isPtoActive = spec.isPtoActive == true,
+        ptoLoad = sanitizeNumber(ptoLoadData.load, 0, 0),
+        ptoDemandPower = sanitizeNumber(ptoLoadData.demandPower, 0, 0),
+        ptoRatedPower = sanitizeNumber(ptoLoadData.ratedPower, 0, 0),
+        hasConnectedPto = spec.hasConnectedPto == true,
+        ptoAngleDeg = sanitizeNumber(spec.maxConnectedPtoAngleDeg, 0, 0),
+        isCranking = spec.isCranking == true,
+        vibration = sanitizeNumber(vibState.smoothed, 0, 0),
+        vibrationFieldMultiplier = sanitizeNumber(vibState.fieldMultiplier, 1, 0),
+        brakePedal = sanitizeNumber(brakeState.pedal, 0, 0, 1),
+        isBraking = brakeState.isBraking == true,
+        isBrakingByAxis = brakeState.isBrakingByAxis == true,
+        steeringLowSpeedActive = steerState.isLowSpeedActive == true,
+        steeringGroundContact = sanitizeNumber(steerState.groundContact, 0, 0),
+        steeringMoving = steerState.isMoving == true,
+        steeringRateFactor = sanitizeNumber(steerState.rateFactor, 0, 0),
+        fuelLevel = sanitizeNumber(fuelState.level, 0, 0, 1),
+        fuelUsageRatio = sanitizeNumber(fuelState.smoothedUsageRatio, 0, 0, 1),
+        fuelTemperature = sanitizeNumber(fuelState.temperature, 20, -100, 150),
+        engineDepositLevel = getNestedNumber(spec, "consumables", "engineDeposits", "level", 0),
+        isTurnedOn = vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true,
+        isHarvesting = spec.isHarvesting == true,
+        harvestCropLoad = sanitizeNumber(spec.harvestState ~= nil and spec.harvestState.cropLoad, 0, 0, 1),
+        harvestGroundWetness = sanitizeNumber(spec.harvestState ~= nil and spec.harvestState.groundWetness, 0, 0, 1),
+        weatherIntensity = getWeatherIntensity(spec),
+        alternatorLoad = getAlternatorLoad(vehicle, rpmRatio),
+        capabilities = capabilities
+    }
+end
+
+local function buildDiagnostics(context, runtime)
+    local totalMass = math.max(context.totalMass, 0.001)
+    local operatingMassRatio = context.operatingMass / totalMass
+    local liftedMassRatio = context.liftedMass / totalMass
+    local aiValue = context.isAIActive and 1 or 0
+
+    return {
+        engineLubricationDeficit = string.format("lube%.2f x L%.2f", context.engineLubricationLevel, context.dynamicMotorLoad),
+        engineLoad = string.format("L%.2f", context.dynamicMotorLoad),
+        lugging = string.format("L%.2f-R%.2f AI%d", context.dynamicMotorLoad, context.rpmRatio, aiValue),
+        airRestriction = string.format("air%.2f x L%.2f", context.engineAirSupplyLevel, context.dynamicMotorLoad),
+        coldEngine = string.format("T%.0f x R%.2f AI%d", context.engineTemperature, context.rpmRatio, aiValue),
+        engineOverheat = string.format("T%.0f x L%.2f", context.engineTemperature, context.dynamicMotorLoad),
+        transmissionLubricationStress = string.format(
+            "oil%.2f L%.2f R%.2f S%.2f",
+            context.transmissionHydraulicLubricationLevel,
+            context.dynamicMotorLoad,
+            context.rpmRatio,
+            context.wheelSlipIntensity
+        ),
+        finalDriveLubricationStress = string.format(
+            "oil%.2f L%.2f V%.1f S%.2f",
+            context.transmissionHydraulicLubricationLevel,
+            context.dynamicMotorLoad,
+            context.speed,
+            context.wheelSlipIntensity
+        ),
+        pullOverload = string.format("t%.1fs x L%.2f", runtime.pullOverloadTimer, context.dynamicMotorLoad),
+        heavyTrailer = string.format("%.1fhp/t %.1ft x L%.2f", context.hpMassRatio, context.trailerMass / 1000, context.dynamicMotorLoad),
+        wheelSlip = string.format(
+            "S%.2f F%.2f L%.2f V%.1f",
+            context.wheelSlipIntensity,
+            context.groundFrictionCoefficient,
+            context.dynamicMotorLoad,
+            context.speed
+        ),
+        coldTransmission = string.format("T%.0f x R%.2f", context.transmissionTemperature, context.rpmRatio),
+        transmissionOverheat = string.format(
+            "T%.0f L%.2f R%.2f S%.2f",
+            context.transmissionTemperature,
+            context.dynamicMotorLoad,
+            context.rpmRatio,
+            context.wheelSlipIntensity
+        ),
+        hydraulicLubricationDeficit = string.format("oil%.2f", context.hydraulicLubricationLevel),
+        coldHydraulicOil = context.hydraulicViscosityRatio ~= nil and context.hydraulicPressureRatio ~= nil
+            and string.format("V%.1f x P%.2f", context.hydraulicViscosityRatio, context.hydraulicPressureRatio)
+            or string.format("T%.0f x M%.2f", context.workHydraulicOilTemperature, operatingMassRatio),
+        heavyLift = context.hydraulicPressureRatio ~= nil
+            and string.format("P%.2f", context.hydraulicPressureRatio)
+            or string.format("M%.2f", liftedMassRatio),
+        vibration = string.format("sig%.3f x fld%.2f", context.vibration, context.vibrationFieldMultiplier),
+        hydraulicShock = string.format("sig%.3f x H%.2f", context.vibration, context.hydraulicHeldLoadRatio),
+        hydraulicCavitation = string.format("loss%.2f x D%.2f", context.hydraulicSuctionLoss, context.hydraulicDisplacedShare),
+        hydraulicDryRun = string.format("dry%.2f x R%.2f", context.hydraulicDryness, context.hydraulicPumpRpmRatio),
+        hydraulicOverheat = string.format("T%.0f%s x P%.2f", context.hydraulicOilTemperature or 0,
+            context.hasOwnHydraulicOil and "s" or "t", context.hydraulicPressureRatio or 0),
+        ptoSharpAngle = string.format("A%.0f L%.2f R%.2f", context.ptoAngleDeg, context.dynamicMotorLoad, context.rpmRatio),
+        ptoLoad = string.format("%.1f/%.1fkW L%.2f", context.ptoDemandPower, context.ptoRatedPower, context.ptoLoad),
+        hitchGreaseDeficit = string.format("grease%.2f", context.hitchLubricationLevel),
+        coolingDemand = string.format("fan%.2f", context.coolingFanSpeed),
+        coolantQualityDeficit = string.format("quality%.2f", context.coolantQuality),
+        coolantLevelDeficit = string.format("level%.2f", context.coolantLevel),
+        coldCoolantLoad = string.format("T%.0f x R%.2f AI%d", context.engineTemperature, context.rpmRatio, aiValue),
+        alternatorLoad = string.format("out%.2f", context.alternatorLoad),
+        weatherExposure = string.format("weather%.2f", context.weatherIntensity),
+        cranking = string.format("t%.1fs", runtime.crankingTimer),
+        brakeLoad = string.format("%.1fhp/t V%.1f P%.2f", context.hpMassRatio, context.speed, context.brakePedal),
+        steeringLoad = string.format(
+            "V%.1f R%.2f F%.2f",
+            context.speed,
+            context.steeringRateFactor,
+            context.groundFrictionCoefficient
+        ),
+        steeringAxleGreaseDeficit = string.format("grease%.2f", context.chassisLubricationLevel),
+        lowFuelStarvation = string.format("fuel%.2f x L%.2f", context.fuelLevel, context.dynamicMotorLoad),
+        coldFuel = string.format("T%.0f x L%.2f", context.fuelTemperature, context.dynamicMotorLoad),
+        engineDeposits = string.format("dep%.2f", context.engineDepositLevel),
+        highFuelDemand = string.format("usage%.2f", context.fuelUsageRatio),
+        fuelFilterRestriction = string.format("clog%.2f x use%.2f", context.fuelFilterClogging, context.fuelUsageRatio),
+        wetCrop = string.format("harv%d x wet%.2f", context.isHarvesting and 1 or 0, context.weatherIntensity),
+        workUnitLubricationDeficit = string.format("grease%.2f", context.workUnitLubricationLevel),
+        loaderLubricationDeficit = string.format("work%d grease%.2f", context.isLoaderEquipmentActive and 1 or 0, context.loaderLubricationLevel)
+    }
+end
+
+-- ==========================================================
+--                       STATE LIFECYCLE
+-- ==========================================================
+
+function M.initializeState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    spec.factorRuntime = createRuntimeState()
+    spec.factorFrame = {
+        version = M.FRAME_VERSION,
+        generation = 0,
+        dt = 0,
+        values = createEmptyValues(),
+        diagnostics = {},
+        events = {},
+        eventImpacts = {}
+    }
+end
+
+function M.registerSavegameSchema(schema, baseKey)
+    schema:register(XMLValueType.STRING, baseKey .. "#factorRuntime", "Persistent runtime state of operating factors")
+end
+
+function M.saveState(vehicle, xmlFile, key)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    xmlFile:setValue(key .. "#factorRuntime", ADS_Utils.serializeNumericMap(ensureRuntimeState(spec)))
+end
+
+function M.loadState(vehicle, xmlFile, key)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local loaded = ADS_Utils.deserializeNumericMap(xmlFile:getValue(key .. "#factorRuntime", ""))
+    local runtime = ensureRuntimeState(spec)
+    for runtimeKey, value in pairs(loaded) do
+        if runtime[runtimeKey] ~= nil then
+            runtime[runtimeKey] = sanitizeNumber(value, runtime[runtimeKey], 0)
+        end
+    end
+    ensureRuntimeState(spec)
+    -- Loading never replays an engagement or arms tracking before simulation.
+    runtime.pendingEvents = {}
+    runtime.pendingEventImpacts = {}
+    runtime.ptoEngagementTrackingReady = false
+end
+
+-- ==========================================================
+--                      RUNTIME FACTORS
+-- ==========================================================
+
+local function updatePullOverloadRuntime(runtime, context, C)
+    local targetTimer = 0
+    local threshold = sanitizeNumber(C.LOAD_THRESHOLD, 0.85)
+    local speedThreshold = sanitizeNumber(C.SPEED_THRESHOLD, 0.5, 0)
+    if context.isMotorStarted and not context.isElectric
+        and context.speed > speedThreshold and context.dynamicMotorLoad >= threshold then
+        local targetSecondsAtFullEffect = sanitizeNumber(
+            C.TARGET_SECONDS_AT_FULL_EFFECT_LOAD,
+            90,
+            1
+        )
+        local targetSecondsAtThreshold = sanitizeNumber(
+            C.TARGET_SECONDS_AT_THRESHOLD,
+            30,
+            0,
+            targetSecondsAtFullEffect
+        )
+        local targetSecondsAtNominalLoad = sanitizeNumber(
+            C.TARGET_SECONDS_AT_NOMINAL_LOAD,
+            60,
+            targetSecondsAtThreshold,
+            targetSecondsAtFullEffect
+        )
+        local fullEffectLoad = math.max(
+            sanitizeNumber(C.FULL_EFFECT_LOAD, 1.15),
+            threshold + 0.001
+        )
+        local nominalLoad = math.clamp(
+            sanitizeNumber(C.NOMINAL_LOAD, 1.0),
+            threshold,
+            fullEffectLoad
+        )
+
+        if context.dynamicMotorLoad <= nominalLoad then
+            local loadRatio = (context.dynamicMotorLoad - threshold)
+                / math.max(nominalLoad - threshold, 0.001)
+            targetTimer = targetSecondsAtThreshold
+                + (targetSecondsAtNominalLoad - targetSecondsAtThreshold) * math.clamp(loadRatio, 0, 1)
+        else
+            local loadRatio = (context.dynamicMotorLoad - nominalLoad)
+                / math.max(fullEffectLoad - nominalLoad, 0.001)
+            targetTimer = targetSecondsAtNominalLoad
+                + (targetSecondsAtFullEffect - targetSecondsAtNominalLoad) * math.clamp(loadRatio, 0, 1)
+        end
+    end
+
+    local accumulationRate = sanitizeNumber(C.ACCUMULATION_RATE, 1.0, 0)
+    local recoveryRate = sanitizeNumber(C.RECOVERY_RATE, 1.0, 0)
+    local approachRate = runtime.pullOverloadTimer < targetTimer and accumulationRate or recoveryRate
+    runtime.pullOverloadTimer = approach(
+        runtime.pullOverloadTimer,
+        targetTimer,
+        context.dtSeconds * approachRate
+    )
+end
+
+local function updateCrankingRuntime(runtime, context, C)
+    local safeDuration = sanitizeNumber(C.SAFE_DURATION_SECONDS, 5.0, 0)
+    local fullEffectExcessDuration = sanitizeNumber(C.FULL_EFFECT_EXCESS_DURATION_SECONDS, 5.0, 0.001)
+    local timerMaximum = math.max(
+        sanitizeNumber(C.TIMER_MAXIMUM_SECONDS, 15.0, 0),
+        safeDuration + fullEffectExcessDuration
+    )
+    if not context.isElectric and context.isCranking and not context.isAutomationActive then
+        local accumulationRate = sanitizeNumber(C.ACCUMULATION_RATE, 1.0, 0)
+        runtime.crankingTimer = math.min(
+            runtime.crankingTimer + context.dtSeconds * accumulationRate,
+            timerMaximum
+        )
+    else
+        local recoveryRate = sanitizeNumber(C.RECOVERY_RATE, 1.0 / 30.0, 0)
+        runtime.crankingTimer = math.max(
+            runtime.crankingTimer - context.dtSeconds * recoveryRate,
+            0
+        )
+    end
+end
+
+-- ==========================================================
+--                       ENGINE FACTORS
+-- ==========================================================
+
+local function evaluateEngineFactors(frame, context, spec)
+    if not context.isMotorStarted or context.isElectric then
+        spec.luggingTutorialTimer = 0
+        return
+    end
+
+    local F = ADS_Config.FACTORS
+    local lubricationC = F.ENGINE_LUBRICATION_DEFICIT
+    local lubricationDeficit = linearBelow(
+        context.engineLubricationLevel,
+        sanitizeNumber(lubricationC.LUBRICATION_THRESHOLD, 0.5),
+        0
+    )
+    setFactor(frame, "engineLubricationDeficit", lubricationDeficit * context.dynamicMotorLoad)
+
+    local engineLoadC = F.ENGINE_LOAD
+    setFactor(frame, "engineLoad", quadraticAbove(
+        context.dynamicMotorLoad,
+        sanitizeNumber(engineLoadC.LOAD_THRESHOLD, 0.85),
+        sanitizeNumber(engineLoadC.FULL_EFFECT_LOAD, 1.05)
+    ))
+
+    local luggingC = F.LUGGING
+    local isLugging = not context.isAutomationActive and context.speed > 0.5
+        and context.dynamicMotorLoad > sanitizeNumber(luggingC.MOTOR_LOAD_THRESHOLD, 0.8)
+        and context.rpmRatio < sanitizeNumber(luggingC.RPM_THRESHOLD, 0.6)
+    if isLugging then
+        local minDiff = math.clamp(
+            sanitizeNumber(luggingC.MOTOR_LOAD_THRESHOLD, 0.8)
+                - sanitizeNumber(luggingC.RPM_THRESHOLD, 0.6),
+            0,
+            0.6
+        )
+        local currentDiff = math.clamp(context.dynamicMotorLoad - context.rpmRatio, 0, 1)
+        local baseIntensity = math.min(quadraticAbove(currentDiff, minDiff, 0.6), 1.0)
+        setFactor(frame, "lugging", baseIntensity)
+
+        spec.luggingTutorialTimer = sanitizeNumber(spec.luggingTutorialTimer, 0, 0)
+            + context.dtSeconds * 1000
+    else
+        spec.luggingTutorialTimer = 0
+    end
+
+    local airRestrictionC = F.AIR_RESTRICTION
+    local airDeficit = linearBelow(
+        context.engineAirSupplyLevel,
+        sanitizeNumber(airRestrictionC.AIR_SUPPLY_THRESHOLD, 0.5),
+        0
+    )
+    setFactor(frame, "airRestriction", airDeficit * context.dynamicMotorLoad)
+
+    local coldEngineC = F.COLD_ENGINE
+    if not context.isAutomationActive and context.rpmRatio > sanitizeNumber(coldEngineC.RPM_THRESHOLD, 0.5) then
+        local coldSeverity = math.min(
+            quadraticBelow(
+                context.engineTemperature,
+                sanitizeNumber(coldEngineC.TEMPERATURE_THRESHOLD, 50),
+                sanitizeNumber(coldEngineC.FULL_EFFECT_TEMPERATURE, 0)
+            ),
+            1.0
+        )
+        local rpmInfluence = quadraticAbove(
+            context.rpmRatio,
+            sanitizeNumber(coldEngineC.RPM_THRESHOLD, 0.5),
+            1.0
+        )
+        setFactor(frame, "coldEngine", coldSeverity * rpmInfluence)
+    end
+
+    local engineOverheatC = F.ENGINE_OVERHEAT
+    local overheatLoadThreshold = sanitizeNumber(engineOverheatC.LOAD_THRESHOLD, 0.3)
+    local heatSeverity = math.min(
+        quadraticAbove(
+            context.engineTemperature,
+            sanitizeNumber(engineOverheatC.TEMPERATURE_THRESHOLD, 95),
+            sanitizeNumber(engineOverheatC.FULL_EFFECT_TEMPERATURE, 120)
+        ),
+        1.0
+    )
+    local loadSeverity = math.min(
+        quadraticAbove(
+            context.dynamicMotorLoad,
+            overheatLoadThreshold,
+            sanitizeNumber(engineOverheatC.FULL_EFFECT_LOAD, 1.0)
+        ),
+        1.0
+    )
+    local minimumLoadInfluence = sanitizeNumber(engineOverheatC.MINIMUM_LOAD_INFLUENCE, 0.25, 0, 1)
+    local loadInfluence = minimumLoadInfluence + (1.0 - minimumLoadInfluence) * loadSeverity
+    setFactor(frame, "engineOverheat", heatSeverity * loadInfluence)
+end
+
+-- ==========================================================
+--                TRANSMISSION OIL FACTORS
+-- ==========================================================
+
+local function calculateOperatingInfluence(
+    primarySeverity,
+    secondarySeverity,
+    secondaryMaxInfluence,
+    minimumInfluence
+)
+    local operatingSeverity = math.max(
+        math.clamp(primarySeverity, 0, 1),
+        math.clamp(secondarySeverity, 0, 1) * math.clamp(secondaryMaxInfluence, 0, 1)
+    )
+    return minimumInfluence + (1.0 - minimumInfluence) * math.clamp(operatingSeverity, 0, 1)
+end
+
+local function calculateTransmissionOilLubricationDeficit(lubricationLevel, C)
+    return math.min(
+        linearBelow(
+            lubricationLevel,
+            sanitizeNumber(C.LUBRICATION_THRESHOLD, 0.5),
+            0
+        ),
+        1.0
+    )
+end
+
+local function evaluateTransmissionHydraulicLubricationFactors(frame, context)
+    if not context.isMotorStarted or context.isElectric then
+        return
+    end
+
+    local F = ADS_Config.FACTORS
+    local transmissionC = F.TRANSMISSION_LUBRICATION_STRESS
+    local transmissionDeficit = calculateTransmissionOilLubricationDeficit(
+        context.transmissionHydraulicLubricationLevel,
+        transmissionC
+    )
+    local transmissionMinimumInfluence = sanitizeNumber(
+        transmissionC.MINIMUM_OPERATING_INFLUENCE,
+        0.15,
+        0,
+        1
+    )
+    local transmissionLoadSeverity = math.min(
+        quadraticAbove(
+            context.dynamicMotorLoad,
+            sanitizeNumber(transmissionC.LOAD_THRESHOLD, 0.3),
+            sanitizeNumber(transmissionC.FULL_EFFECT_LOAD, 1.0)
+        ),
+        1.0
+    )
+    local transmissionRpmSeverity = math.min(
+        quadraticAbove(
+            context.rpmRatio,
+            sanitizeNumber(transmissionC.RPM_THRESHOLD, 0.4),
+            sanitizeNumber(transmissionC.FULL_EFFECT_RPM, 1.0)
+        ),
+        1.0
+    )
+    local transmissionInfluence = calculateOperatingInfluence(
+        transmissionLoadSeverity,
+        transmissionRpmSeverity,
+        sanitizeNumber(transmissionC.RPM_MAXIMUM_INFLUENCE, 0.6, 0, 1),
+        transmissionMinimumInfluence
+    )
+
+    local finalDriveC = F.FINAL_DRIVE_LUBRICATION_STRESS
+    local finalDriveDeficit = calculateTransmissionOilLubricationDeficit(
+        context.transmissionHydraulicLubricationLevel,
+        finalDriveC
+    )
+    local finalDriveMinimumInfluence = sanitizeNumber(
+        finalDriveC.MINIMUM_OPERATING_INFLUENCE,
+        0.15,
+        0,
+        1
+    )
+    local finalDriveLoadSeverity = math.min(
+        quadraticAbove(
+            context.dynamicMotorLoad,
+            sanitizeNumber(finalDriveC.LOAD_THRESHOLD, 0.3),
+            sanitizeNumber(finalDriveC.FULL_EFFECT_LOAD, 1.0)
+        ),
+        1.0
+    )
+    local finalDriveSpeedSeverity = math.min(
+        quadraticAbove(
+            context.speed,
+            sanitizeNumber(finalDriveC.SPEED_THRESHOLD, 1.0),
+            sanitizeNumber(finalDriveC.FULL_EFFECT_SPEED, 40.0)
+        ),
+        1.0
+    )
+    local finalDriveInfluence = calculateOperatingInfluence(
+        finalDriveLoadSeverity,
+        finalDriveSpeedSeverity,
+        sanitizeNumber(finalDriveC.SPEED_MAXIMUM_INFLUENCE, 0.5, 0, 1),
+        finalDriveMinimumInfluence
+    )
+
+    local hydraulicC = F.HYDRAULIC_LUBRICATION_DEFICIT
+    local hydraulicDeficit = calculateTransmissionOilLubricationDeficit(
+        context.hydraulicLubricationLevel,
+        hydraulicC
+    )
+
+    local transmissionIntensity = transmissionDeficit * transmissionInfluence
+    setFactor(frame, "transmissionLubricationStress", transmissionIntensity)
+    setFactor(frame, "transmissionHydraulicLubricationDeficit", transmissionIntensity)
+    setFactor(frame, "finalDriveLubricationStress", finalDriveDeficit * finalDriveInfluence)
+    setFactor(frame, "hydraulicLubricationDeficit", hydraulicDeficit)
+end
+
+-- ==========================================================
+--                    TRANSMISSION FACTORS
+-- ==========================================================
+
+local function evaluateTransmissionFactors(frame, context, runtime, spec)
+    if not context.isMotorStarted or context.isElectric then
+        spec.wheelSlipTutorialTimer = 0
+        return
+    end
+
+    local F = ADS_Config.FACTORS
+    local pullOverloadC = F.PULL_OVERLOAD
+    local timerMax = sanitizeNumber(pullOverloadC.TARGET_SECONDS_AT_FULL_EFFECT_LOAD, 90, 1)
+    local timerSeverity = runtime.pullOverloadTimer / timerMax
+    setFactor(frame, "pullOverload", timerSeverity * context.dynamicMotorLoad)
+
+    local heavyTrailerC = F.HEAVY_TRAILER
+    local hpPerTonneThreshold = context.isTruck
+        and sanitizeNumber(heavyTrailerC.TRUCK_HP_PER_TONNE_THRESHOLD, 6, 0.001)
+        or sanitizeNumber(heavyTrailerC.TRACTOR_HP_PER_TONNE_THRESHOLD, 10, 0.001)
+    local hpPerTonneFullEffect = context.isTruck and sanitizeNumber(
+        heavyTrailerC.TRUCK_HP_PER_TONNE_FULL_EFFECT,
+        3,
+        0,
+        hpPerTonneThreshold
+    ) or sanitizeNumber(
+        heavyTrailerC.TRACTOR_HP_PER_TONNE_FULL_EFFECT,
+        5,
+        0,
+        hpPerTonneThreshold
+    )
+    local minimumAttachedMass = sanitizeNumber(
+        heavyTrailerC.MINIMUM_ATTACHED_MASS_TONNES,
+        0.1,
+        0
+    )
+    local speedThreshold = sanitizeNumber(heavyTrailerC.SPEED_THRESHOLD, 0.5, 0)
+    local loadThreshold = sanitizeNumber(heavyTrailerC.MOTOR_LOAD_THRESHOLD, 0.7, 0)
+    local loadFullEffect = math.max(
+        sanitizeNumber(heavyTrailerC.MOTOR_LOAD_FULL_EFFECT, 1.0, 0),
+        loadThreshold + 0.001
+    )
+    if context.trailerMass > minimumAttachedMass and context.speed > speedThreshold
+        and context.hpMassRatio < hpPerTonneThreshold and context.dynamicMotorLoad > loadThreshold then
+        local massSeverity = quadraticBelow(
+            context.hpMassRatio,
+            hpPerTonneThreshold,
+            hpPerTonneFullEffect
+        )
+        local loadSeverity = quadraticAbove(context.dynamicMotorLoad, loadThreshold, loadFullEffect)
+        setFactor(frame, "heavyTrailer", massSeverity * loadSeverity)
+    end
+
+    local wheelSlipC = F.WHEEL_SLIP
+    local wheelSlipFactorIntensity = 0
+    if context.speed < sanitizeNumber(wheelSlipC.MAXIMUM_SPEED, 20, 0)
+        and context.dynamicMotorLoad > sanitizeNumber(wheelSlipC.MOTOR_LOAD_THRESHOLD, 0.5, 0) then
+        local slipSeverity = quadraticAbove(
+            context.wheelSlipIntensity,
+            sanitizeNumber(wheelSlipC.SLIP_THRESHOLD, 0.05),
+            sanitizeNumber(wheelSlipC.FULL_EFFECT_SLIP, 1.0)
+        )
+        local groundFrictionExponent = sanitizeNumber(wheelSlipC.GROUND_FRICTION_EXPONENT, 2.0, 0)
+        wheelSlipFactorIntensity = slipSeverity * (context.groundFrictionCoefficient ^ groundFrictionExponent)
+            * context.dynamicMotorLoad
+        setFactor(
+            frame,
+            "wheelSlip",
+            wheelSlipFactorIntensity
+        )
+    end
+
+    if context.wheelSlipIntensity > 0.9 and wheelSlipFactorIntensity > 0 then
+        spec.wheelSlipTutorialTimer = sanitizeNumber(spec.wheelSlipTutorialTimer, 0, 0)
+            + context.dtSeconds * 1000
+    else
+        spec.wheelSlipTutorialTimer = 0
+    end
+
+    local coldTransmissionC = F.COLD_TRANSMISSION
+    local coldTransmissionRpmThreshold = sanitizeNumber(coldTransmissionC.RPM_THRESHOLD, 0.5)
+    if not context.isAutomationActive
+        and context.rpmRatio > coldTransmissionRpmThreshold then
+        local coldSeverity = quadraticBelow(
+            context.transmissionTemperature,
+            sanitizeNumber(coldTransmissionC.TEMPERATURE_THRESHOLD, 45),
+            sanitizeNumber(coldTransmissionC.FULL_EFFECT_TEMPERATURE, 0)
+        )
+        local rpmInfluence = quadraticAbove(
+            context.rpmRatio,
+            coldTransmissionRpmThreshold,
+            sanitizeNumber(coldTransmissionC.FULL_EFFECT_RPM, 1.0)
+        )
+        setFactor(frame, "coldTransmission", coldSeverity * rpmInfluence)
+    end
+
+    local transmissionOverheatC = F.TRANSMISSION_OVERHEAT
+    local heatSeverity = math.min(
+        quadraticAbove(
+            context.transmissionTemperature,
+            sanitizeNumber(transmissionOverheatC.TEMPERATURE_THRESHOLD, 95),
+            sanitizeNumber(transmissionOverheatC.FULL_EFFECT_TEMPERATURE, 120)
+        ),
+        1.0
+    )
+    local loadSeverity = math.min(
+        quadraticAbove(
+            context.dynamicMotorLoad,
+            sanitizeNumber(transmissionOverheatC.LOAD_THRESHOLD, 0.3),
+            sanitizeNumber(transmissionOverheatC.FULL_EFFECT_LOAD, 1.0)
+        ),
+        1.0
+    )
+    local rpmSeverity = math.min(
+        quadraticAbove(
+            context.rpmRatio,
+            sanitizeNumber(transmissionOverheatC.RPM_THRESHOLD, 0.5),
+            sanitizeNumber(transmissionOverheatC.FULL_EFFECT_RPM, 1.0)
+        ),
+        1.0
+    )
+    local operatingSeverity = math.max(
+        loadSeverity,
+        rpmSeverity * sanitizeNumber(transmissionOverheatC.RPM_MAXIMUM_INFLUENCE, 0.5, 0, 1)
+    )
+    local minimumOperatingInfluence = sanitizeNumber(
+        transmissionOverheatC.MINIMUM_OPERATING_INFLUENCE,
+        0.25,
+        0,
+        1
+    )
+    local operatingInfluence = minimumOperatingInfluence
+        + (1.0 - minimumOperatingInfluence) * operatingSeverity
+    setFactor(frame, "transmissionOverheat", heatSeverity * operatingInfluence)
+end
+
+-- ==========================================================
+--                      HYDRAULIC FACTORS
+-- ==========================================================
+
+local function evaluateHydraulicFactors(frame, context, runtime)
+    if not context.isMotorStarted then
+        return
+    end
+
+    local F = ADS_Config.FACTORS
+    local operatingMassRatio = context.totalMass > 0 and context.operatingMass / context.totalMass or 0
+    local liftedMassRatio = context.totalMass > 0 and context.liftedMass / context.totalMass or 0
+
+    -- Cold oil: pressure on thick oil strains seals and hoses and opens the
+    -- filter bypass. Coldness from the oil viscosity, load from the working
+    -- pressure, so warming up at idle costs almost nothing.
+    local coldHydraulicOilC = F.COLD_HYDRAULIC_OIL
+    if not context.isAutomationActive and context.hydraulicViscosityRatio ~= nil
+        and context.hydraulicPressureRatio ~= nil then
+        local coldSeverity = math.min(quadraticAbove(
+            context.hydraulicViscosityRatio,
+            sanitizeNumber(coldHydraulicOilC.VISCOSITY_THRESHOLD, 3.0),
+            sanitizeNumber(coldHydraulicOilC.FULL_EFFECT_VISCOSITY, 12.0)
+        ), 1)
+        setFactor(frame, "coldHydraulicOil", coldSeverity * context.hydraulicPressureRatio)
+    -- Without the simulation: the hydraulic oil temperature and the operating
+    -- mass (the machine's own boom counts through its loader work window).
+    elseif not context.isAutomationActive and (context.isImplementOperating or context.isLoaderEquipmentActive) then
+        local coldSeverity = quadraticBelow(
+            context.workHydraulicOilTemperature,
+            sanitizeNumber(coldHydraulicOilC.TEMPERATURE_THRESHOLD, 30),
+            sanitizeNumber(coldHydraulicOilC.FULL_EFFECT_TEMPERATURE, 0)
+        )
+        local minimumMassInfluence = sanitizeNumber(
+            coldHydraulicOilC.MINIMUM_MASS_INFLUENCE,
+            0.5,
+            0,
+            1
+        )
+        local fullEffectMassRatio = sanitizeNumber(
+            coldHydraulicOilC.FULL_EFFECT_MASS_RATIO,
+            1.0,
+            0.001
+        )
+        local massSeverity = math.clamp(operatingMassRatio / fullEffectMassRatio, 0, 1)
+        local massInfluence = minimumMassInfluence
+            + (1.0 - minimumMassInfluence) * massSeverity
+        setFactor(frame, "coldHydraulicOil", coldSeverity * massInfluence)
+    end
+
+    if context.isLoaderEquipmentActive then
+        local greaseConfig = F.LOADER_LUBRICATION_DEFICIT
+        setFactor(frame, "loaderLubricationDeficit", linearBelow(
+            context.loaderLubricationLevel,
+            sanitizeNumber(greaseConfig.LEVEL_THRESHOLD, 0.5, 0, 1),
+            sanitizeNumber(greaseConfig.FULL_EFFECT_LEVEL, 0.0, 0, 1)
+        ))
+    end
+
+    -- Hydraulic oil heat: thin hot oil breaks the film in the pump and hardens
+    -- the seals, worse under pressure. A separate circuit's own oil has lower
+    -- limits than the transmission oil of a shared one.
+    if context.hydraulicOilTemperature ~= nil then
+        local overheatC = F.HYDRAULIC_OVERHEAT
+        local limits = context.hasOwnHydraulicOil and overheatC.SEPARATE or overheatC.SHARED
+        local heatSeverity = math.min(quadraticAbove(
+            context.hydraulicOilTemperature,
+            sanitizeNumber(limits.TEMPERATURE_THRESHOLD, 95),
+            sanitizeNumber(limits.FULL_EFFECT_TEMPERATURE, 120)
+        ), 1)
+        local loadInfluence = math.max(sanitizeNumber(context.hydraulicPressureRatio, 0, 0, 1),
+            sanitizeNumber(overheatC.MINIMUM_LOAD_INFLUENCE, 0.25, 0, 1))
+        setFactor(frame, "hydraulicOverheat", heatSeverity * loadInfluence)
+    end
+
+    -- Pump cavitation: the oil supply (low level, clogged suction filter) leaves
+    -- the pump short while it displaces; the harder it pumps, the more damage.
+    -- A matter of maintenance, so automation does not exempt it.
+    local cavitationC = F.HYDRAULIC_CAVITATION
+    local lossThreshold = sanitizeNumber(cavitationC.LOSS_THRESHOLD, 0.05, 0, 1)
+    local lossSeverity = math.clamp((context.hydraulicSuctionLoss - lossThreshold)
+        / math.max(sanitizeNumber(cavitationC.FULL_EFFECT_LOSS, 0.4) - lossThreshold, 0.001), 0, 1)
+    setFactor(frame, "hydraulicCavitation", lossSeverity * context.hydraulicDisplacedShare)
+
+    -- Pump running dry: with the pickup out of the oil the pump turns with the
+    -- engine without the lubrication and cooling of the oil it should pump,
+    -- whether or not a function is in use. A matter of maintenance, so
+    -- automation does not exempt it.
+    if context.hydraulicDryness > 0 then
+        local dryRunC = F.HYDRAULIC_DRY_RUN or {}
+        local rpmInfluence = math.max(context.hydraulicPumpRpmRatio,
+            sanitizeNumber(dryRunC.MIN_RPM_INFLUENCE, 0.3, 0, 1))
+        setFactor(frame, "hydraulicDryRun", context.hydraulicDryness * context.hydraulicDryness * rpmInfluence)
+    end
+
+    -- Hydraulic shock: bumps while a raised hitch or a boom holds a heavy load
+    -- drive pressure peaks above the relief into the cylinders. The vibration
+    -- signal already carries the speed; light loads are ignored.
+    if not context.isAutomationActive then
+        local shockC = F.HYDRAULIC_SHOCK
+        local signalThreshold = sanitizeNumber(shockC.SIGNAL_THRESHOLD, 0.08)
+        local loadThreshold = sanitizeNumber(shockC.LOAD_THRESHOLD, 0.3, 0, 1)
+        local loadInfluence = math.clamp((context.hydraulicHeldLoadRatio - loadThreshold)
+            / math.max(sanitizeNumber(shockC.FULL_EFFECT_LOAD, 1.0) - loadThreshold, 0.001), 0, 1)
+        setFactor(frame, "hydraulicShock", quadraticAbove(context.vibration, signalThreshold,
+            math.max(sanitizeNumber(shockC.FULL_EFFECT_SIGNAL, 0.36), signalThreshold + 0.001)) * loadInfluence)
+    end
+
+    -- Hydraulic pressure: the most loaded function against its relief, full at
+    -- the relief (overload, holding against a stop, steering a heavy front at
+    -- standstill). Without the simulation the lifted-mass estimate remains.
+    local heavyLiftC = F.HEAVY_LIFT
+    if context.hydraulicPressureRatio ~= nil then
+        setFactor(frame, "heavyLift", quadraticAbove(
+            context.hydraulicPressureRatio,
+            sanitizeNumber(heavyLiftC.PRESSURE_THRESHOLD, 0.85),
+            sanitizeNumber(heavyLiftC.FULL_EFFECT_PRESSURE, 1.0)
+        ))
+    else
+        setFactor(frame, "heavyLift", quadraticAbove(
+            liftedMassRatio,
+            sanitizeNumber(heavyLiftC.MASS_RATIO_THRESHOLD, 0.6),
+            sanitizeNumber(heavyLiftC.FULL_EFFECT_MASS_RATIO, 1.2)
+        ))
+    end
+
+    local ptoLoadC = F.PTO_LOAD
+    setFactor(frame, "ptoLoad", math.min(quadraticAbove(
+        context.ptoLoad,
+        sanitizeNumber(ptoLoadC.LOAD_THRESHOLD, 0.75),
+        sanitizeNumber(ptoLoadC.FULL_EFFECT_LOAD, 1.00)
+    ), 1.0))
+
+    if not context.isAutomationActive and context.isPtoActive and context.hasConnectedPto
+        and context.capabilities.ptoSharpAngleWearEnabled == true then
+        local ptoSharpAngleC = F.PTO_SHARP_ANGLE
+        local angleThreshold = sanitizeNumber(ptoSharpAngleC.ANGLE_THRESHOLD_DEGREES, 30, 0)
+        local fullEffectAngle = sanitizeNumber(
+            ptoSharpAngleC.FULL_EFFECT_ANGLE_DEGREES,
+            50,
+            angleThreshold + 0.001
+        )
+        local angleSeverity = math.min(
+            quadraticAbove(context.ptoAngleDeg, angleThreshold, fullEffectAngle),
+            1.0
+        )
+        local loadSeverity = math.min(
+            quadraticAbove(
+                context.dynamicMotorLoad,
+                sanitizeNumber(ptoSharpAngleC.LOAD_THRESHOLD, 0.3),
+                sanitizeNumber(ptoSharpAngleC.FULL_EFFECT_LOAD, 1.0)
+            ),
+            1.0
+        )
+        local rpmSeverity = math.min(
+            quadraticAbove(
+                context.rpmRatio,
+                sanitizeNumber(ptoSharpAngleC.RPM_THRESHOLD, 0.5),
+                sanitizeNumber(ptoSharpAngleC.FULL_EFFECT_RPM, 1.0)
+            ),
+            1.0
+        )
+        local operatingInfluence = calculateOperatingInfluence(
+            loadSeverity,
+            rpmSeverity,
+            sanitizeNumber(ptoSharpAngleC.RPM_MAXIMUM_INFLUENCE, 0.5, 0, 1),
+            sanitizeNumber(ptoSharpAngleC.MINIMUM_OPERATING_INFLUENCE, 0.25, 0, 1)
+        )
+        setFactor(frame, "ptoSharpAngle", angleSeverity * operatingInfluence)
+    end
+
+    if context.capabilities.hitchLubricationEnabled == true then
+        local hitchGreaseC = F.HITCH_GREASE_DEFICIT
+        setFactor(frame, "hitchGreaseDeficit", linearBelow(
+            context.hitchLubricationLevel,
+            sanitizeNumber(hitchGreaseC.LUBRICATION_THRESHOLD, 0.5),
+            sanitizeNumber(hitchGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
+        ))
+    end
+end
+
+-- ==========================================================
+--                 COOLING AND ELECTRICAL FACTORS
+-- ==========================================================
+
+local function evaluateCoolingFactors(frame, context)
+    if context.isMotorStarted and not context.isElectric then
+        local F = ADS_Config.FACTORS
+        setFactor(frame, "coolingDemand", quadraticAbove(
+            context.coolingFanSpeed,
+            sanitizeNumber(F.COOLING_DEMAND.FAN_SPEED_THRESHOLD, 0.85),
+            sanitizeNumber(F.COOLING_DEMAND.FULL_EFFECT_FAN_SPEED, 1.0)
+        ))
+
+        setFactor(frame, "coolantQualityDeficit", linearBelow(
+            context.coolantQuality,
+            sanitizeNumber(F.COOLANT_QUALITY_DEFICIT.QUALITY_THRESHOLD, 0.5),
+            sanitizeNumber(F.COOLANT_QUALITY_DEFICIT.FULL_EFFECT_QUALITY, 0.0)
+        ))
+
+        setFactor(frame, "coolantLevelDeficit", linearBelow(
+            context.coolantLevel,
+            sanitizeNumber(F.COOLANT_LEVEL_DEFICIT.LEVEL_THRESHOLD, 0.8),
+            sanitizeNumber(F.COOLANT_LEVEL_DEFICIT.FULL_EFFECT_LEVEL, 0.0)
+        ))
+
+        local coldCoolantC = F.COLD_COOLANT_LOAD
+        local rpmThreshold = sanitizeNumber(coldCoolantC.RPM_THRESHOLD, 0.5)
+        if not context.isAutomationActive and context.rpmRatio > rpmThreshold then
+            local coldSeverity = math.min(quadraticBelow(
+                context.engineTemperature,
+                sanitizeNumber(coldCoolantC.TEMPERATURE_THRESHOLD, 50),
+                sanitizeNumber(coldCoolantC.FULL_EFFECT_TEMPERATURE, 0)
+            ), 1.0)
+            local rpmInfluence = math.min(quadraticAbove(
+                context.rpmRatio,
+                rpmThreshold,
+                sanitizeNumber(coldCoolantC.FULL_EFFECT_RPM, 1.0)
+            ), 1.0)
+            setFactor(frame, "coldCoolantLoad", coldSeverity * rpmInfluence)
+        end
+    end
+end
+
+local function evaluateElectricalFactors(frame, context, runtime, spec)
+    setFactor(frame, "alternatorLoad", context.alternatorLoad)
+    setFactor(frame, "weatherExposure", context.weatherIntensity)
+
+    local deepSocThreshold = sanitizeNumber(
+        ADS_Config.ELECTRICAL.CHARGE_ACCEPT_DEEP_SOC,
+        0.20,
+        0,
+        1
+    )
+    if context.isMotorStarted
+        and not context.isElectric
+        and frame.values.alternatorLoad > 0.5
+        and sanitizeNumber(spec.batterySoc, 1.0, 0, 1) <= deepSocThreshold then
+        spec.alternatorLoadTutorialTimer = sanitizeNumber(spec.alternatorLoadTutorialTimer, 0, 0)
+            + context.dtSeconds * 1000
+    else
+        spec.alternatorLoadTutorialTimer = 0
+    end
+
+    if context.isCranking and not context.isAutomationActive then
+        local safeDuration = sanitizeNumber(
+            ADS_Config.FACTORS.CRANKING.SAFE_DURATION_SECONDS,
+            5.0,
+            0
+        )
+        local fullEffectExcessDuration = sanitizeNumber(
+            ADS_Config.FACTORS.CRANKING.FULL_EFFECT_EXCESS_DURATION_SECONDS,
+            5.0,
+            0.001
+        )
+        local excessDuration = math.max(runtime.crankingTimer - safeDuration, 0)
+        local durationRatio = excessDuration / fullEffectExcessDuration
+        setFactor(frame, "cranking", durationRatio * durationRatio)
+    end
+end
+
+-- ==========================================================
+--                       CHASSIS FACTORS
+-- ==========================================================
+
+local function evaluateChassisFactors(frame, context)
+    if not context.isMotorStarted then
+        return
+    end
+
+    local F = ADS_Config.FACTORS
+    local vibrationC = F.VIBRATION
+    local vibrationThreshold = sanitizeNumber(vibrationC.SIGNAL_THRESHOLD, 0.08)
+    local vibrationReference = math.max(
+        sanitizeNumber(vibrationC.FULL_EFFECT_SIGNAL, 0.36),
+        vibrationThreshold + 0.001
+    )
+    setFactor(
+        frame,
+        "vibration",
+        quadraticAbove(context.vibration, vibrationThreshold, vibrationReference) * context.vibrationFieldMultiplier
+    )
+
+    local brakeLoadC = F.BRAKE_LOAD
+    local massThreshold = context.isTruck
+        and sanitizeNumber(brakeLoadC.TRUCK_HP_PER_TONNE_THRESHOLD, 6)
+        or sanitizeNumber(brakeLoadC.TRACTOR_HP_PER_TONNE_THRESHOLD, 10)
+    local massReference = context.isTruck
+        and sanitizeNumber(brakeLoadC.TRUCK_HP_PER_TONNE_FULL_EFFECT, 3)
+        or sanitizeNumber(brakeLoadC.TRACTOR_HP_PER_TONNE_FULL_EFFECT, 5)
+    local minimumTrailerMass = sanitizeNumber(brakeLoadC.MINIMUM_TRAILER_MASS_TONNES, 0.1, 0)
+    local speedThreshold = sanitizeNumber(brakeLoadC.SPEED_THRESHOLD, 2, 0)
+    local speedFullEffect = math.max(
+        sanitizeNumber(brakeLoadC.SPEED_FULL_EFFECT, 40, 0),
+        speedThreshold + 0.001
+    )
+    local pedalThreshold = sanitizeNumber(brakeLoadC.PEDAL_THRESHOLD, 0.15, 0, 0.999)
+    local pedalFullEffect = math.max(
+        sanitizeNumber(brakeLoadC.PEDAL_FULL_EFFECT, 1.0, 0, 1),
+        pedalThreshold + 0.001
+    )
+    local hasRelevantMass = context.isTruck or context.trailerMass > minimumTrailerMass
+    if hasRelevantMass and context.isBraking and context.speed > speedThreshold
+        and context.hpMassRatio < massThreshold then
+        local massSeverity = math.min(quadraticBelow(context.hpMassRatio, massThreshold, massReference), 1)
+        local speedSeverity = math.min(quadraticAbove(context.speed, speedThreshold, speedFullEffect), 1)
+        local effectivePedal = context.isBrakingByAxis and pedalFullEffect or context.brakePedal
+        local pedalSeverity = math.clamp(
+            (effectivePedal - pedalThreshold) / math.max(pedalFullEffect - pedalThreshold, 0.0001),
+            0,
+            1
+        )
+        setFactor(frame, "brakeLoad", massSeverity * speedSeverity * pedalSeverity)
+    end
+
+    local steeringLoadC = F.STEERING_LOAD
+    local steeringSpeedThreshold = sanitizeNumber(steeringLoadC.SPEED_THRESHOLD, 4, 0)
+    -- Crawler-tracked vehicles skid-steer: no steered wheels, so no in-place steering load.
+    if not context.isAutomationActive
+        and steeringSpeedThreshold > 0 and context.capabilities.hasCrawlerTracks ~= true
+        and context.steeringLowSpeedActive
+        and context.steeringGroundContact > 0 and context.steeringMoving then
+        local steeringSpeedFullEffect = sanitizeNumber(
+            steeringLoadC.SPEED_FULL_EFFECT,
+            0,
+            0,
+            math.max(steeringSpeedThreshold - 0.001, 0)
+        )
+        local groundFrictionFullEffect = math.max(
+            sanitizeNumber(steeringLoadC.GROUND_FRICTION_FULL_EFFECT, 1.0, 0),
+            0.001
+        )
+        local lowSpeedSeverity = math.min(
+            quadraticBelow(context.speed, steeringSpeedThreshold, steeringSpeedFullEffect),
+            1
+        )
+        local groundFrictionSeverity = math.min(
+            quadraticAbove(context.groundFrictionCoefficient, 0, groundFrictionFullEffect),
+            1
+        )
+        setFactor(
+            frame,
+            "steeringLoad",
+            lowSpeedSeverity
+                * context.steeringRateFactor
+                * groundFrictionSeverity
+        )
+    end
+
+    if context.capabilities.frontAxleSteeringLubricationEnabled == true then
+        local steeringAxleGreaseC = F.STEERING_AXLE_GREASE_DEFICIT
+        setFactor(frame, "steeringAxleGreaseDeficit", linearBelow(
+            context.chassisLubricationLevel,
+            sanitizeNumber(steeringAxleGreaseC.LUBRICATION_THRESHOLD, 0.5),
+            sanitizeNumber(steeringAxleGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
+        ))
+    end
+end
+
+-- ==========================================================
+--                         FUEL FACTORS
+-- ==========================================================
+
+local function evaluateFuelFactors(frame, context)
+    if not context.isMotorStarted or context.isElectric then
+        return
+    end
+
+    local F = ADS_Config.FACTORS
+    local lowFuelC = F.LOW_FUEL_STARVATION
+    local lowFuelSeverity = math.min(quadraticBelow(
+        context.fuelLevel,
+        sanitizeNumber(lowFuelC.FUEL_LEVEL_THRESHOLD, 0.2),
+        sanitizeNumber(lowFuelC.FULL_EFFECT_FUEL_LEVEL, 0.0)
+    ), 1)
+    local lowFuelLoadSeverity = math.min(quadraticAbove(
+        context.dynamicMotorLoad,
+        sanitizeNumber(lowFuelC.LOAD_THRESHOLD, 0.3),
+        sanitizeNumber(lowFuelC.FULL_EFFECT_LOAD, 1.0)
+    ), 1)
+    local minimumLowFuelLoadInfluence = sanitizeNumber(
+        lowFuelC.MINIMUM_LOAD_INFLUENCE,
+        0.25,
+        0,
+        1
+    )
+    local lowFuelLoadInfluence = minimumLowFuelLoadInfluence
+        + (1 - minimumLowFuelLoadInfluence) * lowFuelLoadSeverity
+    setFactor(frame, "lowFuelStarvation", lowFuelSeverity * lowFuelLoadInfluence)
+
+    local coldFuelC = F.COLD_FUEL
+    local coldFuelSeverity = math.min(quadraticBelow(
+        context.fuelTemperature,
+        sanitizeNumber(coldFuelC.TEMPERATURE_THRESHOLD, 20),
+        sanitizeNumber(coldFuelC.FULL_EFFECT_TEMPERATURE, 0)
+    ), 1)
+    local coldFuelLoadSeverity = math.min(quadraticAbove(
+        context.dynamicMotorLoad,
+        sanitizeNumber(coldFuelC.LOAD_THRESHOLD, 0.3),
+        sanitizeNumber(coldFuelC.FULL_EFFECT_LOAD, 1.0)
+    ), 1)
+    local minimumColdFuelLoadInfluence = sanitizeNumber(
+        coldFuelC.MINIMUM_LOAD_INFLUENCE,
+        0.25,
+        0,
+        1
+    )
+    local coldFuelLoadInfluence = minimumColdFuelLoadInfluence
+        + (1 - minimumColdFuelLoadInfluence) * coldFuelLoadSeverity
+    setFactor(frame, "coldFuel", coldFuelSeverity * coldFuelLoadInfluence)
+
+    setFactor(frame, "engineDeposits", context.engineDepositLevel)
+
+    local highFuelDemandC = F.HIGH_FUEL_DEMAND
+    local highFuelDemandUsageRatio = math.clamp(context.fuelUsageRatio, 0, 1)
+    setFactor(frame, "highFuelDemand", math.min(quadraticAbove(
+        highFuelDemandUsageRatio,
+        sanitizeNumber(highFuelDemandC.USAGE_RATIO_THRESHOLD, 0.8),
+        sanitizeNumber(highFuelDemandC.FULL_EFFECT_USAGE_RATIO, 1.0)
+    ), 1))
+
+    local fuelFilterRestrictionC = F.FUEL_FILTER_RESTRICTION
+    local fuelFilterCloggingSeverity = math.min(linearAbove(
+        context.fuelFilterClogging,
+        sanitizeNumber(fuelFilterRestrictionC.CLOGGING_THRESHOLD, 0.5),
+        sanitizeNumber(fuelFilterRestrictionC.FULL_EFFECT_CLOGGING, 1.0)
+    ), 1)
+    local fuelFilterUsageSeverity = math.min(quadraticAbove(
+        math.clamp(context.fuelUsageRatio, 0, 1),
+        0,
+        sanitizeNumber(fuelFilterRestrictionC.FULL_EFFECT_FUEL_USAGE_RATIO, 1.0)
+    ), 1)
+    local minimumFuelUsageInfluence = sanitizeNumber(
+        fuelFilterRestrictionC.MINIMUM_FUEL_USAGE_INFLUENCE,
+        0.25,
+        0,
+        1
+    )
+    local fuelFilterUsageInfluence = minimumFuelUsageInfluence
+        + (1 - minimumFuelUsageInfluence) * fuelFilterUsageSeverity
+    setFactor(frame, "fuelFilterRestriction", fuelFilterCloggingSeverity * fuelFilterUsageInfluence)
+end
+
+-- ==========================================================
+--                    WORK PROCESS FACTORS
+-- ==========================================================
+
+local function evaluateWorkProcessFactors(frame, context)
+    -- TODO(RH compatibility — harvest overload): Integrate RH's actual server-side
+    -- overload signal after verifying its API. Gate it by crop processing and
+    -- normalize it to 0..1; leave the factor at zero when RH is unavailable.
+    -- Vanilla cutter load describes ordinary work, not overload. Do not infer
+    -- overload from it or duplicate engine/PTO load penalties.
+    if not context.isMotorStarted or context.isElectric then
+        return
+    end
+
+    local harvestProfile = context.capabilities.harvestProfile
+    -- Ground wetness is only the grain/rice wet-crop proxy. It cannot
+    -- describe abnormal loads for fresh forage, root crops or vegetables.
+    if context.isHarvesting and (harvestProfile == nil
+        or harvestProfile.id == "grain" or harvestProfile.id == "rice") then
+        setFactor(frame, "wetCrop", context.harvestGroundWetness * context.harvestCropLoad)
+    end
+
+    -- Unloading can rotate independently of the main harvesting switch.
+    if context.capabilities.workUnitLubricationEnabled == true then
+        local config = ADS_Config.FACTORS.WORK_UNIT_LUBRICATION_DEFICIT
+        setFactor(frame, "workUnitLubricationDeficit", linearBelow(context.workUnitLubricationLevel,
+            config.LEVEL_THRESHOLD, config.FULL_EFFECT_LEVEL))
+    end
+end
+
+-- ==========================================================
+--                           UPDATE
+-- ==========================================================
+
+function M.update(vehicle, dt, inactive)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or vehicle:getIsADSExcluded() then
+        return spec ~= nil and spec.factorFrame or nil
+    end
+
+    local runtime = ensureRuntimeState(spec)
+    if inactive then
+        -- A late wake-up must not apply its current load to past parked time,
+        -- or consume events that have just been queued by the activating action.
+        -- Existing overload/start durations still recover while the machine rests.
+        spec.luggingTutorialTimer = 0
+        spec.wheelSlipTutorialTimer = 0
+        spec.alternatorLoadTutorialTimer = 0
+        local context = {dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
+            isMotorStarted = false, isImplementOperating = false, isCranking = false, isElectric = false}
+        updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
+        updateCrankingRuntime(runtime, context, ADS_Config.FACTORS.CRANKING)
+        spec.factorFrame = {version = M.FRAME_VERSION,
+            generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
+            dt = sanitizeNumber(dt, 0, 0), values = createEmptyValues(), diagnostics = {}, events = {}, eventImpacts = {}}
+        return spec.factorFrame
+    end
+    local context = buildContext(vehicle, dt)
+    local frame = {
+        version = M.FRAME_VERSION,
+        generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
+        dt = sanitizeNumber(dt, 0, 0),
+        values = createEmptyValues(),
+        diagnostics = {},
+        events = runtime.pendingEvents,
+        eventImpacts = runtime.pendingEventImpacts
+    }
+    runtime.pendingEvents = {}
+    runtime.pendingEventImpacts = {}
+    runtime.ptoEngagementTrackingReady = true
+
+    updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
+    updateCrankingRuntime(runtime, context, ADS_Config.FACTORS.CRANKING)
+
+    evaluateEngineFactors(frame, context, spec)
+    evaluateTransmissionHydraulicLubricationFactors(frame, context)
+    evaluateTransmissionFactors(frame, context, runtime, spec)
+    evaluateHydraulicFactors(frame, context, runtime)
+    evaluateCoolingFactors(frame, context)
+    evaluateElectricalFactors(frame, context, runtime, spec)
+    evaluateChassisFactors(frame, context)
+    evaluateFuelFactors(frame, context)
+    evaluateWorkProcessFactors(frame, context)
+    frame.diagnostics = buildDiagnostics(context, runtime)
+    local shock = frame.eventImpacts.ptoEngagementShock
+    setFactor(frame, "ptoEngagementShock", shock ~= nil and math.min(shock.intensity, 1) or 0)
+    local lastShock = runtime.lastPtoEngagement
+    frame.diagnostics.ptoEngagementShock = lastShock ~= nil
+        and string.format("last R%.2f I%.2f; events %d", lastShock.rpmRatio,
+            lastShock.intensity, shock ~= nil and shock.count or 0) or ""
+
+    spec.factorFrame = frame
+    return frame
+end
+
+-- ==========================================================
+--                           GETTERS
+-- ==========================================================
+
+function M.getFrame(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and spec.factorFrame or nil
+end
+
+function M.get(vehicle, factorId)
+    local frame = M.getFrame(vehicle)
+    if factorId == nil then
+        return 0
+    end
+    factorId = M.FACTOR_ALIASES[factorId] or factorId
+    return frame ~= nil and frame.values ~= nil and sanitizeNumber(frame.values[factorId], 0, 0) or 0
+end
+
+function M.recordEvent(vehicle, eventId, count)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or eventId == nil then
+        return false
+    end
+
+    local runtime = ensureRuntimeState(spec)
+    local resolvedCount = math.max(math.floor(sanitizeNumber(count, 1, 0)), 0)
+    if resolvedCount <= 0 then
+        return false
+    end
+    runtime.pendingEvents[eventId] = math.max(
+        math.floor(sanitizeNumber(runtime.pendingEvents[eventId], 0, 0)),
+        0
+    ) + resolvedCount
+    return true
+end
+
+function M.recordPtoEngagement(vehicle, rpmRatio)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local config = ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK
+    if spec == nil or not vehicle.isServer or config.ENABLED ~= true or isAutomationActive(vehicle) then
+        return false
+    end
+    local runtime = ensureRuntimeState(spec)
+    if runtime.ptoEngagementTrackingReady ~= true then
+        return false
+    end
+    rpmRatio = sanitizeNumber(rpmRatio, 0, 0)
+    local intensity = math.min(quadraticAbove(rpmRatio,
+        sanitizeNumber(config.RPM_THRESHOLD, 0.60),
+        sanitizeNumber(config.FULL_EFFECT_RPM, 1.00)), 1)
+    local impact = runtime.pendingEventImpacts.ptoEngagementShock
+    if impact == nil then
+        impact = {intensity = 0, count = 0, consumedBy = {}}
+        runtime.pendingEventImpacts.ptoEngagementShock = impact
+    end
+    impact.intensity = impact.intensity + intensity
+    impact.count = impact.count + 1
+    local sequence = sanitizeNumber(runtime.lastPtoEngagement ~= nil
+        and runtime.lastPtoEngagement.sequence, 0, 0)
+    if intensity > 0 then sequence = sequence + 1 end
+    -- Nested diagnostics stay out of the numeric runtime save map and streams.
+    runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity, sequence = sequence}
+    M.recordEvent(vehicle, "ptoEngagementShock", 1)
+    return true
+end
+
+function M.consumeEventImpact(vehicle, eventId, componentId)
+    if vehicle == nil or not vehicle.isServer or componentId == nil then
+        return 0
+    end
+    local frame = M.getFrame(vehicle)
+    local impact = frame ~= nil and frame.eventImpacts ~= nil and frame.eventImpacts[eventId] or nil
+    if impact == nil or impact.consumedBy[componentId] then
+        return 0
+    end
+    impact.consumedBy[componentId] = true
+    return sanitizeNumber(impact.intensity, 0, 0)
+end
+
+function M.getEventCount(vehicle, eventId)
+    local frame = M.getFrame(vehicle)
+    return frame ~= nil and frame.events ~= nil
+        and math.max(math.floor(sanitizeNumber(frame.events[eventId], 0, 0)), 0)
+        or 0
+end
+
+function M.getDisplayEntries(vehicle)
+    local frame = M.getFrame(vehicle)
+    local entries = {}
+    for _, definition in ipairs(M.DEFINITIONS) do
+        table.insert(entries, {
+            id = definition.id,
+            abbreviation = definition.abbreviation,
+            group = definition.group,
+            debugName = definition.debugName,
+            intensity = frame ~= nil and frame.values ~= nil
+                and sanitizeNumber(frame.values[definition.id], 0, 0)
+                or 0,
+            diagnostic = frame ~= nil and frame.diagnostics ~= nil
+                and tostring(frame.diagnostics[definition.id] or "")
+                or "",
+            formula = tostring(M.DIAGNOSTIC_FORMULAS[definition.id] or "")
+        })
+    end
+    return entries
+end
+
+-- ==========================================================
+--                        REGISTRATION
+-- ==========================================================
+
+function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "updateFactors", M.update)
+    SpecializationUtil.registerFunction(vehicleType, "getFactorIntensity", M.get)
+    SpecializationUtil.registerFunction(vehicleType, "getFactorFrame", M.getFrame)
+end
+
+function M.installCompatibilityAliases()
+    AdvancedDamageSystem.FACTORS = M.DEFINITIONS_BY_ID
+    AdvancedDamageSystem.FACTOR_DEFINITIONS = M.DEFINITIONS
+    AdvancedDamageSystem.FACTOR_ALIASES = M.FACTOR_ALIASES
+    AdvancedDamageSystem.updateFactors = M.update
+    AdvancedDamageSystem.getFactorIntensity = M.get
+    AdvancedDamageSystem.getFactorFrame = M.getFrame
+end

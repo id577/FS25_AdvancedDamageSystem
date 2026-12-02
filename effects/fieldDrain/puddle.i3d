@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<i3D name="adsFieldDrainPuddle" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files>
+    <File fileId="1" filename="puddleOil.dds"/>
+    <File fileId="2" filename="puddleCoolant.dds"/>
+    <File fileId="3" filename="adsPuddleShader.xml"/>
+  </Files>
+  <Materials>
+    <Material name="adsPuddleOil" materialId="1" alphaBlending="true" specularColor="0.35 0.7 0" customShaderId="3">
+      <Texture fileId="1"/>
+      <CustomParameter name="fadeAlpha" value="1 0 0 0"/>
+    </Material>
+    <Material name="adsPuddleCoolant" materialId="2" alphaBlending="true" specularColor="0.35 0.7 0" customShaderId="3">
+      <Texture fileId="2"/>
+      <CustomParameter name="fadeAlpha" value="1 0 0 0"/>
+    </Material>
+  </Materials>
+  <Shapes>
+    <IndexedTriangleSet name="puddlePlane" shapeId="1" meshUsage="0" bvCenter="0 0 0" bvRadius="1.415">
+      <Vertices count="4" normal="true" uv0="true">
+        <v p="-1 0 -1" n="0 1 0" t0="0 0"/>
+        <v p="-1 0 1" n="0 1 0" t0="0 1"/>
+        <v p="1 0 1" n="0 1 0" t0="1 1"/>
+        <v p="1 0 -1" n="0 1 0" t0="1 0"/>
+      </Vertices>
+      <Triangles count="2">
+        <t vi="0 1 2"/>
+        <t vi="0 2 3"/>
+      </Triangles>
+      <Subsets count="1">
+        <Subset firstVertex="0" numVertices="4" firstIndex="0" numIndices="6" uvDensity0="1"/>
+      </Subsets>
+    </IndexedTriangleSet>
+  </Shapes>
+  <Scene>
+    <Shape name="oilPuddle" shapeId="1" nodeId="1" materialIds="1" visibility="false" castsShadows="false" receiveShadows="true" clipDistance="45"/>
+    <Shape name="coolantPuddle" shapeId="1" nodeId="2" materialIds="2" visibility="false" castsShadows="false" receiveShadows="true" clipDistance="45"/>
+  </Scene>
+</i3D>

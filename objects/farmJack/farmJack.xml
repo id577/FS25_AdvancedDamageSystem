@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd" type="adsPushableTractorJack">
+    <annotation>ADS Power Tools FS-30</annotation>
+    <storeData>
+        <name>$l10n_ads_farm_jack_name</name>
+        <functions>
+            <function>$l10n_ads_farm_jack_function</function>
+        </functions>
+        <image>images/pictures/store/farmJack.dds</image>
+        <price>1900</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_typeDesc_tool</typeDesc>
+        <filename>objects/farmJack/farmJack.i3d</filename>
+        <size width="0.70" length="0.96" height="0.99" />
+        <input allowed="false" />
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.13 0" solverIterationCount="10" mass="60" />
+        </components>
+    </base>
+
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="0.0685 0.0886 0.1087" saveId="GRAPHITE" isDefault="true">
+            <material materialSlotName="adsJackLiftArm">
+                <colorScale value="0.1007 0.1249 0.1530"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+        <material materialSlotName="adsJackFrame" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="adsJackLiftArm" materialTemplateUseColorOnly="true"/>
+    </baseColorConfigurations>
+
+    <!-- The saddle and its collision body travel vertically through the 203.2 mm cylinder stroke. -->
+    <animations>
+        <animation name="jackLift">
+            <part node="saddle" startTime="0" endTime="1" startTrans="0 0.59 0.08" endTrans="0 0.7932 0.08" />
+            <part node="casters" startTime="0" endTime="0.125" startTrans="0 0 0" endTrans="0 0.012 0" />
+        </animation>
+        <animation name="jackPump">
+            <part node="pumpPedal" startTime="0" endTime="0.45" startRot="0 0 0" endRot="-8 0 0" />
+            <part node="pumpPedal" startTime="0.45" endTime="1" startRot="-8 0 0" endRot="0 0 0" />
+        </animation>
+    </animations>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBase" />
+            <meshNode node="beltFrame" />
+            <meshNode node="beltRam" />
+            <meshNode node="beltRamTop" />
+            <meshNode node="beltHandleGrip" />
+        </meshNodes>
+    </tensionBeltObject>
+    <i3dMappings>
+        <i3dMapping id="saddle" node="0&gt;0" />
+        <i3dMapping id="pumpPedal" node="0&gt;2" />
+        <i3dMapping id="casters" node="0&gt;3" />
+        <i3dMapping id="beltBase" node="0&gt;5|0|0" />
+        <i3dMapping id="beltFrame" node="0&gt;5|0|1" />
+        <i3dMapping id="beltRam" node="0&gt;5|0|2" />
+        <i3dMapping id="beltRamTop" node="0&gt;5|0|3" />
+        <i3dMapping id="beltHandleGrip" node="0&gt;5|0|4" />
+    </i3dMappings>
+</vehicle>

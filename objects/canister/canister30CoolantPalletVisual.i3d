@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="canister30CoolantPalletVisual" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+    <Asset>
+        <Export program="i3dConverter" version="1.0" />
+    </Asset>
+    <Files>
+        <File fileId="2" filename="../../images/textures/canister/labels/label_coolant_lizard_30l_square.dds" />
+        <File fileId="4" filename="../../images/textures/canister/labels/label_coolant_original_30l_square.dds" />
+        <File fileId="5" filename="../../images/textures/canister/labels/label_coolant_premium_30l_square.dds" />
+        <File fileId="1" filename="canister30CoolantBody.i3d" />
+    </Files>
+    <Materials>
+        <Material name="mat_label_coolant_lizard" materialId="1" specularColor="0.45098 1 0">
+            <Texture fileId="2" />
+        </Material>
+        <Material name="mat_label_coolant_original" materialId="2" specularColor="0.45098 1 0">
+            <Texture fileId="4" />
+        </Material>
+        <Material name="mat_label_coolant_premium" materialId="3" specularColor="0.45098 1 0">
+            <Texture fileId="5" />
+        </Material>
+    </Materials>
+    <Shapes externalShapesFile="canister30Visual.i3d.shapes">
+  </Shapes>
+    <Scene>
+        <TransformGroup name="canister30Coolant" nodeId="6">
+            <ReferenceNode name="canister30CoolantBody" scale="1.7 1.7 1.7" referenceId="1" nodeId="13" />
+            <TransformGroup name="labels" nodeId="100">
+                <Shape name="canister_label_lizard" scale="1.7 1.7 1.7" shapeId="1" visibility="false" nodeId="21" castsShadows="false" receiveShadows="true" materialIds="1" />
+                <Shape name="canister_label_original" scale="1.7 1.7 1.7" shapeId="1" nodeId="22" castsShadows="false" receiveShadows="true" materialIds="2" />
+                <Shape name="canister_label_premium" scale="1.7 1.7 1.7" shapeId="1" visibility="false" nodeId="23" castsShadows="false" receiveShadows="true" materialIds="3" />
+            </TransformGroup>
+        </TransformGroup>
+    </Scene>
+</i3D>

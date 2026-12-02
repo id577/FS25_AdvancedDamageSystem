@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUI onOpen="onOpen" onClose="onClose">
+    <GuiElement profile="newLayer"/>
+    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+    <GuiElement profile="adsServicePartnersDialog" id="dialogElement" with="anchorMiddleCenter">
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+        <GuiElement profile="fs25_dialogContentContainer">
+            <Bitmap profile="adsServicePartnersHeaderIcon" id="headerIcon"/>
+            <Text profile="adsServicePartnersTitle" text="$l10n_ads_service_partners_title"/>
+            <Text profile="adsServicePartnersFarmName" id="farmNameText" text="-" textLayoutMode="scrolling"/>
+
+            <RoundCorner profile="adsServicePartnersSectionBorder" position="15px 294px">
+                <RoundCorner profile="adsServicePartnersSectionSurface"/>
+                <Text profile="adsServicePartnersSectionTitle" text="$l10n_ads_service_partners_farm"/>
+                <Bitmap profile="adsServicePartnersSectionDivider"/>
+                <MultiTextOption profile="adsServicePartnersOption" id="farmOption" onClick="onClickFarm" focusInit="onOpen"/>
+                <Button profile="adsServicePartnersActionButton" id="toggleButton" text="$l10n_ads_service_partners_grant" onClick="onClickToggle">
+                    <ThreePartBitmap profile="adsWsPrimaryButtonBg"/>
+                </Button>
+            </RoundCorner>
+
+            <!-- Access table: one row per farm, rows styled like the parts menu. -->
+            <RoundCorner profile="adsServicePartnersSectionBorder" position="15px 94px" size="600px 186px">
+                <RoundCorner profile="adsServicePartnersSectionSurface" size="596px 182px"/>
+                <Text profile="adsServicePartnersSectionTitle" position="20px 150px" text="$l10n_ads_service_partners_status"/>
+                <Text profile="adsServicePartnersCount" id="partnerCountText" position="380px 150px" text="-"/>
+                <Bitmap profile="adsServicePartnersSectionDivider" position="20px 146px"/>
+                <SmoothList profile="adsServicePartnersList" id="accessList">
+                    <ListItem profile="adsPartsListItem" name="accessRowTemplate">
+                        <RoundCorner profile="adsPartsRowSurface" name="rowSurface"/>
+                        <Text profile="adsServicePartnersRowName" name="farmName" textLayoutMode="scrolling"/>
+                        <Text profile="adsServicePartnersRowStatus" name="accessStatus"/>
+                    </ListItem>
+                </SmoothList>
+            </RoundCorner>
+
+            <GuiElement profile="adsServicePartnersHint">
+                <RoundCorner profile="adsServicePartnersHintSurface"/>
+                <Text profile="adsServicePartnersHintText" id="hintText" text="$l10n_ads_service_partners_hint"/>
+            </GuiElement>
+        </GuiElement>
+
+        <BoxLayout profile="fs25_dialogButtonBox">
+            <Button profile="buttonCancel" text="$l10n_button_back" onClick="onClickBack"/>
+        </BoxLayout>
+    </GuiElement>
+
+    <!-- Same frame, panels and buttons as the service interval dialog. -->
+    <GuiProfiles>
+        <Profile name="adsServicePartnersDialog" extends="fs25_dialogBg"><size value="650px 580px"/></Profile>
+        <Profile name="adsServicePartnersHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 416px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsServicePartnersTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 441px"/><size value="534px 30px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServicePartnersFarmName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 417px"/><size value="534px 22px"/><textSize value="14px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsServicePartnersSectionBorder" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="600px 106px"/><cornerSize value="0.34"/></Profile>
+        <Profile name="adsServicePartnersSectionSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="596px 102px"/><cornerSize value="0.26"/></Profile>
+        <Profile name="adsServicePartnersSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 69px"/><size value="400px 25px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServicePartnersCount" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="380px 69px"/><size value="200px 25px"/><textSize value="12px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServicePartnersSectionDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 65px"/><size value="560px 1px"/></Profile>
+
+        <Profile name="adsServicePartnersOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 11px"/><size value="290px 36px"/><defaultProfileText value="adsServicePartnersOptionText"/></Profile>
+        <Profile name="adsServicePartnersOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="218px 36px"/><textSize value="16px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsServicePartnersActionButton" extends="adsWsStartWorkButton"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="330px 13px"/><size value="250px 36px"/><textOffset value="0px 0px"/><textUpperCase value="true"/></Profile>
+
+        <Profile name="adsServicePartnersList" extends="adsPartsList"><size value="576px 128px"/></Profile>
+        <Profile name="adsServicePartnersRowName" extends="adsWsCell"><position value="16px 0px"/><size value="390px 40px"/><textSize value="13px"/></Profile>
+        <Profile name="adsServicePartnersRowStatus" extends="adsWsCell"><position value="410px 0px"/><size value="150px 40px"/><textSize value="13px"/><textBold value="true"/><textAlignment value="right"/></Profile>
+
+        <!-- A compact plate: the hint has two lines, three for a non-manager. -->
+        <Profile name="adsServicePartnersHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 20px"/><size value="600px 60px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsServicePartnersHintSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="600px 60px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsServicePartnersHintText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 6px"/><size value="560px 48px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="3"/></Profile>
+    </GuiProfiles>
+</GUI>

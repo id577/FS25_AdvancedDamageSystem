@@ -4,14 +4,15 @@
         <functions>
             <function>$l10n_ads_jumper_cables_function</function>
         </functions>
-        <image>objects/jumperCables/store_jumperCables.dds</image>
+        <image>images/pictures/store/jumperCables.dds</image>
         <price>10</price>
         <lifetime>1000</lifetime>
         <dailyUpkeep>0</dailyUpkeep>
         <rotation>0</rotation>
-        <brand>LIZARD</brand>
+        <brand>NONE</brand>
         <species>HANDTOOL</species>
-        <category>handtoolsMisc</category>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
     </storeData>
 
     <base canBeDropped="true" canBeSaved="true">

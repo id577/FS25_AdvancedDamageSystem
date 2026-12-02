@@ -1,0 +1,98 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vehicle type="adsConsumablePack">
+    <storeData>
+        <name>$l10n_ads_canister_coolant</name>
+        <functions>
+            <function>$l10n_ads_canister_function</function>
+        </functions>
+        <image>images/pictures/store/coolant10.dds</image>
+        <price>35</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.7</shopHeight>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_canister_coolant</typeDesc>
+        <filename>objects/canister/pallets/coolant10.i3d</filename>
+        <size width="1.2" length="0.8" height="0.63" />
+        <input allowed="false" />
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.2 0" solverIterationCount="10" mass="116" />
+        </components>
+    </base>
+    <fillUnit>
+        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0" vehicleName="$l10n_ads_canister_coolant_lizard">
+                <fillUnits />
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="20" vehicleName="$l10n_ads_canister_coolant_original" isDefault="true">
+                <fillUnits />
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="45" vehicleName="$l10n_ads_canister_coolant_premium">
+                <fillUnits />
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <multipleItemPurchaseAmountConfigurations>
+        <multipleItemPurchaseAmountConfiguration name="1" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="2" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="3" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="4" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="5" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="6" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="7" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="8" price="0" />
+    </multipleItemPurchaseAmountConfigurations>
+    <pallet linkNode="palletVis" />
+    <adsConsumablePack targetId="coolant" looseItemFilename="objects/canister/items/coolant.xml" litersPerItem="10" infoTitleKey="ads_canister_coolant" palletNode="palletVis" palletCollision="colPallet" palletMountTrigger="palletMountTrigger" stacksNode="stacks">
+        <grade name="S" mass="12" stack="stacks" beltHulls="beltHulls">
+            <slot node="slot1" labels="labels1" collision="colSlot1" />
+            <slot node="slot2" labels="labels2" collision="colSlot2" />
+            <slot node="slot3" labels="labels3" collision="colSlot3" />
+            <slot node="slot4" labels="labels4" collision="colSlot4" />
+            <slot node="slot5" labels="labels5" collision="colSlot5" />
+            <slot node="slot6" labels="labels6" collision="colSlot6" />
+            <slot node="slot7" labels="labels7" collision="colSlot7" />
+            <slot node="slot8" labels="labels8" collision="colSlot8" />
+        </grade>
+    </adsConsumablePack>
+    <dynamicMount triggerNode="palletMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.8" jointTransY="0.106" jointLimitToRotY="true" />
+    <i3dMappings>
+        <i3dMapping id="colPallet" node="0&gt;0" />
+        <i3dMapping id="palletMountTrigger" node="0&gt;0|1|2" />
+        <i3dMapping id="palletVis" node="0&gt;1" />
+        <i3dMapping id="stacks" node="0&gt;2" />
+        <i3dMapping id="beltHulls" node="0&gt;3" />
+        <i3dMapping id="slot1" node="0&gt;2|0" />
+        <i3dMapping id="labels1" node="0&gt;2|0|0|0|0" />
+        <i3dMapping id="colSlot1" node="0&gt;2|0|1" />
+        <i3dMapping id="slot2" node="0&gt;2|1" />
+        <i3dMapping id="labels2" node="0&gt;2|1|0|0|0" />
+        <i3dMapping id="colSlot2" node="0&gt;2|1|1" />
+        <i3dMapping id="slot3" node="0&gt;2|2" />
+        <i3dMapping id="labels3" node="0&gt;2|2|0|0|0" />
+        <i3dMapping id="colSlot3" node="0&gt;2|2|1" />
+        <i3dMapping id="slot4" node="0&gt;2|3" />
+        <i3dMapping id="labels4" node="0&gt;2|3|0|0|0" />
+        <i3dMapping id="colSlot4" node="0&gt;2|3|1" />
+        <i3dMapping id="slot5" node="0&gt;2|4" />
+        <i3dMapping id="labels5" node="0&gt;2|4|0|0|0" />
+        <i3dMapping id="colSlot5" node="0&gt;2|4|1" />
+        <i3dMapping id="slot6" node="0&gt;2|5" />
+        <i3dMapping id="labels6" node="0&gt;2|5|0|0|0" />
+        <i3dMapping id="colSlot6" node="0&gt;2|5|1" />
+        <i3dMapping id="slot7" node="0&gt;2|6" />
+        <i3dMapping id="labels7" node="0&gt;2|6|0|0|0" />
+        <i3dMapping id="colSlot7" node="0&gt;2|6|1" />
+        <i3dMapping id="slot8" node="0&gt;2|7" />
+        <i3dMapping id="labels8" node="0&gt;2|7|0|0|0" />
+        <i3dMapping id="colSlot8" node="0&gt;2|7|1" />
+    </i3dMappings>
+</vehicle>

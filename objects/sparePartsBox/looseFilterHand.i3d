@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<i3D name="looseFilterHand" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+    <Scene>
+        <TransformGroup name="looseFilterHand" nodeId="1">
+            <TransformGroup name="firstPersonNode" translation="0.56 0.36 -0.5" rotation="0 -30 0" nodeId="2" />
+            <TransformGroup name="graphics" nodeId="3">
+                <TransformGroup name="filterGrip" translation="0 0.067 0" rotation="0 132 0" nodeId="4" />
+            </TransformGroup>
+            <TransformGroup name="handNode" translation="0 0.3 0" rotation="0 0 -90" nodeId="5" />
+        </TransformGroup>
+    </Scene>
+</i3D>

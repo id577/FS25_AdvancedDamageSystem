@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsGreasePurchase" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- Shop entry for drums of one service fluid: quality (fillUnit configuration, same order as the item
+         files) and number of drums. ADS_GreasePurchase spawns one item, chosen by the amount:
+         1-2 drums = one euro pallet (uttoOilSmall.xml), 3-4 drums = double pallet (uttoOil.xml).
+         The drum count passes to the item as its own amount configuration. Price = drums x drum price,
+         set by ADS_Canisters; the static price below is only a fallback. -->
+    <storeData>
+        <name>$l10n_ads_barrel_pallet_utto_oil</name>
+        <functions>
+            <function>$l10n_ads_barrel_pallet_function</function>
+        </functions>
+        <image>images/pictures/store/barrelPallet_uttoOil.dds</image>
+        <price>1450</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <specs>
+            <weight ignore="true"/>
+        </specs>
+        <shopLoadingDelay initial="0.2" config="0.2"/>
+        <storeIconRendering>
+            <settings cameraXRot="-25" cameraYRot="35"/>
+        </storeIconRendering>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_barrel_pallet_utto_oil</typeDesc>
+        <filename>$data/objects/multiPurchaseItem/multiPurchaseItem.i3d</filename>
+        <size width="1.7" length="1.3" height="1.1"/>
+        <components>
+            <component centerOfMass="0 0 0" solverIterationCount="10" mass="5"/>
+        </components>
+    </base>
+
+    <fillUnit>
+        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0" vehicleName="$l10n_ads_barrel_pallet_utto_oil_lizard">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800"/>
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="0" vehicleName="$l10n_ads_barrel_pallet_utto_oil_original" isDefault="true">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800"/>
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="0" vehicleName="$l10n_ads_barrel_pallet_utto_oil_premium">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800"/>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
+    <multipleItemPurchase filename="objects/oilBarrel/uttoOil.xml" isVehicle="true">
+        <itemPositions>
+            <itemPosition position="0 0 0" rotation="0 0 0"/>
+        </itemPositions>
+    </multipleItemPurchase>
+    <!-- One item per amount, in the order of the amount configurations. -->
+    <adsGreasePurchase>
+        <item filename="objects/oilBarrel/uttoOilSmall.xml"/>
+        <item filename="objects/oilBarrel/uttoOilSmall.xml"/>
+        <item filename="objects/oilBarrel/uttoOil.xml"/>
+        <item filename="objects/oilBarrel/uttoOil.xml"/>
+    </adsGreasePurchase>
+
+    <multipleItemPurchaseAmountConfigurations>
+        <multipleItemPurchaseAmountConfiguration name="1" price="0"/>
+        <multipleItemPurchaseAmountConfiguration name="2" price="0"/>
+        <multipleItemPurchaseAmountConfiguration name="3" price="0"/>
+        <multipleItemPurchaseAmountConfiguration name="4" price="0" isDefault="true"/>
+    </multipleItemPurchaseAmountConfigurations>
+</vehicle>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<handTool type="adsDrainHose">
+    <storeData>
+        <name>$l10n_ads_drain_hose_name</name>
+        <image>images/icons/service/radial/oilDrainHose.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <brand>NONE</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+    <base canBeDropped="false" canBeSaved="false" canCrouch="true" runMultiplier="0">
+        <filename>objects/drainHose/drainHoseHand.i3d</filename>
+        <typeDesc>$l10n_ads_drain_hose_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+    <i3dMappings>
+        <i3dMapping id="firstPersonNode" node="0&gt;0"/>
+        <i3dMapping id="graphics" node="0&gt;1"/>
+        <i3dMapping id="handNode" node="0&gt;2"/>
+        <i3dMapping id="drainHoseEnd" node="0&gt;1|0"/>
+        <i3dMapping id="capPivot" node="0&gt;1|0|0"/>
+        <i3dMapping id="capTether" node="0&gt;1|0|1"/>
+        <i3dMapping id="drainOutlet" node="0&gt;1|0|3"/>
+        <i3dMapping id="hoseAttach" node="0&gt;1|0|5"/>
+    </i3dMappings>
+</handTool>

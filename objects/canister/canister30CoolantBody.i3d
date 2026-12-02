@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="canister30CoolantBody" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+
+  <Files>
+    <File fileId="4" filename="canister30Cap.i3d"/>
+    <File fileId="2" filename="$data/maps/mapAS/textures/props/canister_normal.png" />
+    <File fileId="3" filename="$data/maps/mapAS/textures/props/canister_specular.png" />
+  </Files>
+
+  <Materials>
+    <!-- Coolant plastic matches the 10 l canister; geometry and red cap are shared. -->
+    <Material name="ads_canister30_coolant" materialId="1" diffuseColor="0.0117647 0.145098 0.392157 1" specularColor="0.35 1 0">
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+    <Material name="standardSurface1" materialId="2" diffuseColor="0.4 0.4 0.4 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="canister30Body.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="canister30CoolantBody" nodeId="1">
+      <TransformGroup name="visual_lod" lodDistance="0 10" lodBlending="false" collision="false" collisionFilterMask="0xfffffbff" clipDistance="60" nodeId="2">
+        <Shape name="LOD0" rotation="-0.000004 0 0" shapeId="1" castsShadows="true" receiveShadows="true" materialIds="1" nodeId="3"/>
+        <Shape name="LOD1" rotation="-0.000004 0 0" shapeId="2" castsShadows="true" receiveShadows="true" materialIds="1" nodeId="4"/>
+      </TransformGroup>
+      <ReferenceNode name="cap" referenceId="4" referenceRuntimeLoaded="true" nodeId="6"/>
+    </TransformGroup>
+  </Scene>
+
+  <UserAttributes>
+  </UserAttributes>
+</i3D>

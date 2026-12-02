@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="canister30Cap" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <!-- Stock cap surface expanded slightly over the black base to avoid
+       coplanar faces and keep its red material independent of body color. -->
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_canister30_cap" materialId="1" diffuseColor="0.65098 0.0117647 0.00784314 1" specularColor="0.34902 1 0">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="canister30Cap.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="cap" shapeId="1" clipDistance="60" nodeId="4" castsShadows="true" receiveShadows="true" materialIds="1"/>
+  </Scene>
+
+</i3D>

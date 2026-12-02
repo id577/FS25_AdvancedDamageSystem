@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<texture>
+   <meta>
+      <filename>ads_lightSymbolIcons.dds</filename>
+      <size width="512" height="128" />
+   </meta>
+   <slices>
+      <slice id="low" uvs="0px 0px 72px 72px" />
+      <slice id="high" uvs="72px 0px 72px 72px" />
+      <slice id="beacon" uvs="144px 0px 72px 72px" />
+      <slice id="work_front" uvs="216px 0px 72px 72px" />
+      <slice id="work_back" uvs="288px 0px 72px 72px" />
+      <slice id="blink_left" uvs="360px 0px 72px 72px" />
+      <slice id="blink_right" uvs="432px 0px 72px 72px" />
+   </slices>
+</texture>

@@ -1,0 +1,137 @@
+-- ADS_LogEntrySyncEvent
+-- Delivers maintenance-log changes from the server to each client.
+
+ADS_LogEntrySyncEvent = {}
+local ADS_LogEntrySyncEvent_mt = Class(ADS_LogEntrySyncEvent, Event)
+
+InitEventClass(ADS_LogEntrySyncEvent, "ADS_LogEntrySyncEvent")
+
+
+local function refreshDialogs(vehicle)
+    local logDialog = ADS_MaintenanceLogDialog ~= nil and ADS_MaintenanceLogDialog.INSTANCE or nil
+    if logDialog ~= nil and logDialog.vehicle == vehicle and logDialog.isDialogOpen then
+        logDialog:updateScreen()
+    end
+    local inspectionDialog = ADS_InspectionDialog ~= nil and ADS_InspectionDialog.INSTANCE or nil
+    if inspectionDialog ~= nil and inspectionDialog.vehicle == vehicle and inspectionDialog.isDialogOpen then
+        inspectionDialog:updateScreen()
+    end
+    local dialog = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
+    if dialog == nil or dialog.vehicle ~= vehicle or not dialog.isDialogOpen then
+        return
+    end
+
+    dialog:updateScreen()
+    dialog:buildServiceData()
+    dialog:setupServiceLists()
+    dialog:updateInspectionState()
+end
+
+
+local function applyEntry(vehicle, serializedEntry, replaceLog, updateEntry)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if replaceLog then
+        spec.maintenanceLog = {}
+        spec.lastLogEntry = nil
+    end
+
+    local entry = ADS_Utils.deserializeMaintenanceLogEntry(serializedEntry)
+    if entry ~= nil then
+        local updated = false
+        local updatedIndex = nil
+        if updateEntry then
+            for index, existing in ipairs(spec.maintenanceLog) do
+                if existing.id == entry.id then
+                    spec.maintenanceLog[index] = entry
+                    updated = true
+                    updatedIndex = index
+                    break
+                end
+            end
+        end
+        if not updated then
+            spec.maintenanceLog[#spec.maintenanceLog + 1] = entry
+            spec.lastLogEntry = entry
+        elseif updatedIndex == #spec.maintenanceLog then
+            spec.lastLogEntry = entry
+        end
+    end
+end
+
+
+local function broadcast(vehicle, entry, replaceLog, updateEntry)
+    if g_server == nil or vehicle == nil or entry == nil then
+        return
+    end
+
+    local payload = ADS_Utils.serializeMaintenanceLogEntry(entry)
+    g_server:broadcastEvent(
+        ADS_LogEntrySyncEvent.new(vehicle, payload, replaceLog, updateEntry),
+        nil,
+        nil,
+        vehicle
+    )
+    refreshDialogs(vehicle)
+end
+
+
+function ADS_LogEntrySyncEvent.emptyNew()
+    return Event.new(ADS_LogEntrySyncEvent_mt)
+end
+
+
+function ADS_LogEntrySyncEvent.new(vehicle, serializedEntry, replaceLog, updateEntry)
+    local self = ADS_LogEntrySyncEvent.emptyNew()
+    self.vehicle = vehicle
+    self.serializedEntry = serializedEntry or ""
+    self.replaceLog = replaceLog == true
+    self.updateEntry = updateEntry == true
+    return self
+end
+
+
+function ADS_LogEntrySyncEvent:writeStream(streamId, connection)
+    NetworkUtil.writeNodeObject(streamId, self.vehicle)
+    streamWriteBool(streamId, self.replaceLog)
+    streamWriteBool(streamId, self.updateEntry)
+    streamWriteString(streamId, self.serializedEntry)
+end
+
+
+function ADS_LogEntrySyncEvent:readStream(streamId, connection)
+    self.vehicle = NetworkUtil.readNodeObject(streamId)
+    self.replaceLog = streamReadBool(streamId)
+    self.updateEntry = streamReadBool(streamId)
+    self.serializedEntry = streamReadString(streamId)
+    self:run(connection)
+end
+
+
+function ADS_LogEntrySyncEvent:run(connection)
+    if connection == nil or not connection:getIsServer() then
+        return
+    end
+
+    local vehicle = self.vehicle
+    if vehicle == nil or not vehicle:getIsSynchronized() or vehicle.spec_AdvancedDamageSystem == nil then
+        return
+    end
+
+    applyEntry(vehicle, self.serializedEntry, self.replaceLog, self.updateEntry)
+    refreshDialogs(vehicle)
+end
+
+
+function ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
+    broadcast(vehicle, entry, false, false)
+end
+
+
+function ADS_LogEntrySyncEvent.replaceOnClients(vehicle, entry)
+    broadcast(vehicle, entry, true, false)
+end
+
+
+function ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
+    broadcast(vehicle, entry, false, true)
+end

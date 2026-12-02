@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUI onOpen="onOpen" onClose="onClose">
+    <GuiElement profile="newLayer"/>
+    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+    <GuiElement profile="adsInspectionSetupDialog" id="dialogElement" with="anchorMiddleCenter">
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+        <GuiElement profile="fs25_dialogContentContainer">
+            <Bitmap profile="adsInspectionSetupHeaderIcon" id="headerIcon"/>
+            <Text profile="adsInspectionSetupTitle" id="titleText" text="$l10n_ads_inspection_setup_title"/>
+            <Text profile="adsInspectionSetupSubtitle" id="subtitleText" text="$l10n_ads_inspection_setup_subtitle"/>
+
+            <!-- Section blocks share the service interval dialog styling: an
+                 outer border with an inset surface, the heading and a divider
+                 right under it. -->
+            <RoundCorner profile="adsInspectionSetupTypeBlock" id="typeSection" position="20px 170px">
+                <RoundCorner profile="adsInspectionSetupTypeBlockSurface"/>
+                <Text profile="adsInspectionSetupSectionTitle" position="20px 218px" text="$l10n_ads_inspection_setup_type_title"/>
+                <Bitmap profile="adsInspectionSetupSectionDivider" position="20px 214px"/>
+
+                <Button profile="adsInspectionSetupCard" id="quickCard" name="quick" position="20px 8px" onClick="onClickInspectionType">
+                    <RoundCorner profile="adsInspectionSetupCardBorder"/>
+                    <RoundCorner profile="adsInspectionSetupCardSurface"/>
+                    <Bitmap profile="adsInspectionSetupCardIcon" id="quickIcon"/>
+                    <Text profile="adsInspectionSetupCardTitle" text="$l10n_ads_inspection_setup_quick_title"/>
+                    <Text profile="adsInspectionSetupCardDescription" id="quickDescription" text="$l10n_ads_inspection_setup_quick_description"/>
+                    <Bitmap profile="adsInspectionSetupCardDivider"/>
+                    <Bitmap profile="adsInspectionSetupCardPriceIcon" id="quickPriceIcon"/>
+                    <Text profile="adsInspectionSetupCardPrice" id="quickPriceText" text="-"/>
+                    <Bitmap profile="adsInspectionSetupCardTimeIcon" id="quickTimeIcon"/>
+                    <Text profile="adsInspectionSetupCardTime" id="quickTimeText" text="-"/>
+                </Button>
+
+                <Button profile="adsInspectionSetupCard" id="standardCard" name="standard" position="275px 8px" onClick="onClickInspectionType">
+                    <RoundCorner profile="adsInspectionSetupCardBorder"/>
+                    <RoundCorner profile="adsInspectionSetupCardSurface"/>
+                    <Bitmap profile="adsInspectionSetupCardIcon" id="standardIcon"/>
+                    <Text profile="adsInspectionSetupCardTitle" text="$l10n_ads_inspection_setup_standard_title"/>
+                    <Text profile="adsInspectionSetupCardDescription" id="standardDescription" text="$l10n_ads_inspection_setup_standard_description"/>
+                    <Bitmap profile="adsInspectionSetupCardDivider"/>
+                    <Bitmap profile="adsInspectionSetupCardPriceIcon" id="standardPriceIcon"/>
+                    <Text profile="adsInspectionSetupCardPrice" id="standardPriceText" text="-"/>
+                    <Bitmap profile="adsInspectionSetupCardTimeIcon" id="standardTimeIcon"/>
+                    <Text profile="adsInspectionSetupCardTime" id="standardTimeText" text="-"/>
+                </Button>
+
+                <Button profile="adsInspectionSetupCard" id="fullCard" name="full" position="530px 8px" onClick="onClickInspectionType">
+                    <RoundCorner profile="adsInspectionSetupCardBorder"/>
+                    <RoundCorner profile="adsInspectionSetupCardSurface"/>
+                    <Bitmap profile="adsInspectionSetupCardIcon" id="fullIcon"/>
+                    <Text profile="adsInspectionSetupCardTitle" text="$l10n_ads_inspection_setup_full_title"/>
+                    <Text profile="adsInspectionSetupCardDescription" id="fullDescription" text="$l10n_ads_inspection_setup_full_description"/>
+                    <Bitmap profile="adsInspectionSetupCardDivider"/>
+                    <Bitmap profile="adsInspectionSetupCardPriceIcon" id="fullPriceIcon"/>
+                    <Text profile="adsInspectionSetupCardPrice" id="fullPriceText" text="-"/>
+                    <Bitmap profile="adsInspectionSetupCardTimeIcon" id="fullTimeIcon"/>
+                    <Text profile="adsInspectionSetupCardTime" id="fullTimeText" text="-"/>
+                </Button>
+            </RoundCorner>
+
+            <RoundCorner profile="adsInspectionSetupFollowup" id="followupSection" position="20px 35px">
+                <RoundCorner profile="adsInspectionSetupFollowupSurface"/>
+                <Text profile="adsInspectionSetupSectionTitle" position="20px 88px" text="$l10n_ads_inspection_setup_followup_title"/>
+                <Bitmap profile="adsInspectionSetupSectionDivider" position="20px 84px"/>
+                <Text profile="adsInspectionSetupFollowupLabel" position="20px 48px" text="$l10n_ads_inspection_setup_auto_repair"/>
+                <MultiTextOption profile="adsInspectionSetupFollowupOption" id="repairOption" position="420px 45px" onClick="onClickRepairOption"/>
+                <Text profile="adsInspectionSetupFollowupLabel" position="20px 12px" text="$l10n_ads_inspection_setup_auto_maintenance"/>
+                <MultiTextOption profile="adsInspectionSetupFollowupOption" id="maintenanceOption" position="420px 9px" onClick="onClickMaintenanceOption"/>
+            </RoundCorner>
+
+            <RoundCorner profile="adsInspectionSetupSelfServiceHint" id="selfServiceHint" visible="false">
+                <Text profile="adsInspectionSetupSelfServiceHintText" text="$l10n_ads_inspection_setup_self_service_hint"/>
+            </RoundCorner>
+
+        </GuiElement>
+
+        <BoxLayout profile="fs25_dialogButtonBox">
+            <Button profile="adsInspectionSetupButtonBack" text="$l10n_button_back" onClick="onClickBack"/>
+            <Button profile="adsInspectionSetupButtonOK" id="startButton" text="$l10n_ads_inspection_setup_start" onClick="onClickStart" focusInit="onOpen"/>
+        </BoxLayout>
+    </GuiElement>
+
+    <GuiProfiles>
+        <Profile name="adsInspectionSetupDialog" extends="fs25_dialogBg"><size value="850px 595px"/></Profile>
+
+        <Profile name="adsInspectionSetupHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 430px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsInspectionSetupTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="88px 456px"/><size value="722px 32px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupSubtitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="88px 430px"/><size value="722px 24px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="750px 25px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupSectionDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="750px 1px"/></Profile>
+
+        <!-- Section blocks mirror the service interval dialog: an outer border
+             with an inset surface, sized for the inspection content. -->
+        <Profile name="adsInspectionSetupTypeBlock" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="790px 255px"/><cornerSize value="0.34"/></Profile>
+        <Profile name="adsInspectionSetupTypeBlockSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="786px 251px"/><cornerSize value="0.26"/></Profile>
+        <Profile name="adsInspectionSetupDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="790px 1px"/></Profile>
+
+        <Profile name="adsInspectionSetupCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="240px 198px"/><focusOnHighlight value="false"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionSetupCardBorder" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="240px 198px"/><color value="0.086 0.086 0.094 1"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsInspectionSetupCardSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="236px 194px"/><color value="0.025 0.025 0.025 0.98"/><colorFocused value="0.050 0.055 0.040 1"/><colorHighlighted value="0.050 0.055 0.040 1"/><colorSelected value="0.045 0.055 0.025 1"/><cornerSize value="0.13"/></Profile>
+        <Profile name="adsInspectionSetupCardIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="90px 124px"/><size value="60px 60px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsInspectionSetupCardTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 94px"/><size value="220px 26px"/><textSize value="15px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textFocusedColor value="$preset_fs25_colorMainHighlight"/><textHighlightedColor value="$preset_fs25_colorMainHighlight"/><textSelectedColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupCardDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 58px"/><size value="220px 36px"/><textSize value="12px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="center"/><textVerticalAlignment value="top"/><textMaxNumLines value="2"/></Profile>
+        <Profile name="adsInspectionSetupCardDivider" extends="adsInspectionSetupDivider"><position value="10px 49px"/><size value="220px 1px"/></Profile>
+        <Profile name="adsInspectionSetupCardPriceIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 15px"/><size value="25px 25px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsInspectionSetupCardPrice" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="43px 13px"/><size value="78px 28px"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <!-- The duration sits against the card edge: the clock is offset so the
+             value ends at the content padding, and the value keeps the same 6px
+             gap to its icon as the price keeps to the wallet icon. -->
+        <Profile name="adsInspectionSetupCardTimeIcon" extends="adsInspectionSetupCardPriceIcon"><position value="167px 15px"/></Profile>
+        <Profile name="adsInspectionSetupCardTime" extends="adsInspectionSetupCardPrice"><position value="198px 13px"/><size value="40px 28px"/></Profile>
+
+
+        <Profile name="adsInspectionSetupFollowup" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="790px 125px"/><cornerSize value="0.34"/></Profile>
+        <Profile name="adsInspectionSetupFollowupSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="786px 121px"/><cornerSize value="0.26"/></Profile>
+        <Profile name="adsInspectionSetupFollowupLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupFollowupOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="350px 30px"/><defaultProfileText value="adsInspectionSetupFollowupOptionText"/></Profile>
+        <Profile name="adsInspectionSetupFollowupOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsInspectionSetupSelfServiceHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 35px"/><size value="790px 64px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsInspectionSetupSelfServiceHintText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 10px"/><size value="750px 44px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="5"/></Profile>
+
+        <Profile name="adsInspectionSetupButtonBack" extends="buttonBack"><focusOnHighlight value="false"/></Profile>
+        <Profile name="adsInspectionSetupButtonOK" extends="buttonOK"><focusOnHighlight value="false"/></Profile>
+    </GuiProfiles>
+</GUI>

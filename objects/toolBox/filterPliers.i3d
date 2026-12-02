@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="ads_pliers_junction_wrapped" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="101" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="102" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="103" filename="$data/shared/default_normal.dds"/>
+    <File fileId="104" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="6" filename="../../images/textures/toolBox/filterPliers_grain_normal.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="Filter pliers | ADS ink" materialId="1" diffuseColor="0.831373 0.85098 0.858824 1" specularColor="0.34902 1 0">
+    </Material>
+    <Material name="Filter pliers | satin gunmetal" materialId="4" diffuseColor="0.115 0.128 0.145 1" specularColor="0.59 1 0.58">
+      <Normalmap fileId="6"/>
+    </Material>
+    <Material name="adsToolAccentPaint" materialId="2" customShaderId="101">
+      <Custommap name="detailSpecular" fileId="102"/>
+      <Custommap name="detailNormal" fileId="103"/>
+      <Custommap name="detailDiffuse" fileId="104"/>
+      <CustomParameter name="colorScale" value="0.11 0.11 0.11"/>
+      <CustomParameter name="smoothnessScale" value="0.6"/>
+      <CustomParameter name="metalnessScale" value="0.32"/>
+    </Material>
+    <Material name="Filter pliers | graphite rubber" materialId="3" diffuseColor="0.035 0.041 0.05 1" specularColor="0.22 1 0">
+      <Normalmap fileId="6"/>
+    </Material>
+    <Material name="Filter pliers | turned steel" materialId="5" diffuseColor="0.509804 0.521569 0.529412 1" specularColor="0.721569 1 0.858824">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="filterPliers.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="filterPliers" nodeId="17">
+      <TransformGroup name="graphics" nodeId="18">
+        <TransformGroup name="filterPivot" translation="-0.102 0 0" nodeId="32">
+          <TransformGroup name="pliersBody" translation="0.102 0 0" nodeId="33">
+            <Shape name="ADS screen print" translation="-0.00756 -0.00048 -0.01404" rotation="0 28 0" shapeId="1" nodeId="19" castsShadows="false" receiveShadows="true" materialIds="1"/>
+            <Shape name="Lower blue collar" shapeId="2" nodeId="20" castsShadows="true" receiveShadows="true" materialIds="2,3"/>
+            <Shape name="Lower jaw and upper shank" shapeId="3" nodeId="21" castsShadows="true" receiveShadows="true" materialIds="4"/>
+            <Shape name="Lower rubber sleeve" shapeId="4" nodeId="22" castsShadows="true" receiveShadows="true" materialIds="3"/>
+            <Shape name="Pivot axle" translation="-0.02538 -0.001 0" shapeId="5" nodeId="23" castsShadows="true" receiveShadows="true" materialIds="5"/>
+            <Shape name="Radiused pivot head" translation="-0.02538 0.0052 0" shapeId="6" nodeId="24" castsShadows="true" receiveShadows="true" materialIds="5"/>
+            <Shape name="Rear pivot washer" translation="-0.02538 -0.0057 0" shapeId="7" nodeId="25" castsShadows="true" receiveShadows="true" materialIds="5"/>
+            <Shape name="Slotted upper jaw and lower shank" shapeId="8" nodeId="26" castsShadows="true" receiveShadows="true" materialIds="4"/>
+            <Shape name="Upper blue collar" shapeId="9" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="2,3"/>
+            <Shape name="Upper rubber sleeve" shapeId="10" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="handNode" translation="0.105 0.0019 0.012" rotation="0 90 0" nodeId="29"/>
+      <TransformGroup name="firstPersonNode" translation="0.357803 0.270098 0.275938" rotation="0 -102 23" nodeId="30"/>
+      <TransformGroup name="holderNode" nodeId="31"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

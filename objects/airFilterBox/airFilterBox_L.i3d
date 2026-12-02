@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="airFilterBox_L" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="3" filename="../../images/textures/airFilterBox/airFilterBox_diffuse.dds"/>
+    <File fileId="6" filename="../../images/textures/airFilterBox/airFilterBox_label_L.dds"/>
+    <File fileId="4" filename="../../images/textures/airFilterBox/airFilterBox_normal.dds"/>
+    <File fileId="50" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="51" filename="../../images/textures/airFilterBox/airFilterBox_vmask.dds"/>
+    <File fileId="52" filename="../../images/textures/airFilterBox/airFilterBox_label_vmask.dds"/>
+    <File fileId="53" filename="$data/shared/white_diffuse.png"/>
+    <File fileId="54" filename="$data/shared/default_normal.png"/>
+    <File fileId="55" filename="$data/shared/detailLibrary/nonMetallic/default_specular.png"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="mat_airFilterBox" materialId="2" customShaderId="50">
+      <Texture fileId="3"/>
+      <Normalmap fileId="4"/>
+      <Glossmap fileId="51"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.25"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.65"/>
+      <Custommap name="detailDiffuse" fileId="53"/>
+      <Custommap name="detailNormal" fileId="54"/>
+      <Custommap name="detailSpecular" fileId="55"/>
+    </Material>
+    <Material name="mat_airFilterBox_label_L" materialId="3" specularColor="0.45098 1 0" customShaderId="50">
+      <Texture fileId="6"/>
+      <Glossmap fileId="52"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.4"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.65"/>
+      <Custommap name="detailDiffuse" fileId="53"/>
+      <Custommap name="detailNormal" fileId="54"/>
+      <Custommap name="detailSpecular" fileId="55"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="airFilterBox_L.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="airFilterBox" shapeId="1" dynamic="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1985" clipDistance="150" nodeId="9" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+      <TransformGroup name="vis" nodeId="10">
+        <Shape name="airFilterBox_vis" shapeId="2" clipDistance="120" nodeId="11" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="labels" nodeId="12">
+          <Shape name="airFilterBox_label_back" shapeId="3" clipDistance="40" nodeId="13" castsShadows="false" receiveShadows="true" materialIds="3"/>
+          <Shape name="airFilterBox_label_front" shapeId="4" clipDistance="40" nodeId="14" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        </TransformGroup>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

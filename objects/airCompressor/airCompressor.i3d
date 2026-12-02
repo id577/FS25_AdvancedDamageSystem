@@ -1,0 +1,110 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="airCompressor" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+    <Asset>
+        <Export program="i3dConverter" version="1.0" />
+    </Asset>
+    <Files>
+        <File fileId="20" filename="$data/shaders/vehicleShader.xml"/>
+        <File fileId="21" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+        <File fileId="22" filename="$data/shared/default_normal.dds"/>
+        <File fileId="23" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+        <File fileId="24" filename="airCompressorBeltHulls.i3d"/>
+    </Files>
+    <Materials>
+        <Material name="acCollision" materialId="5" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
+    </Material>
+        <Material name="ADS | bone-white ink" materialId="11" diffuseColor="0.870588 0.886275 0.886275 1" specularColor="0.529412 1 0">
+    </Material>
+        <Material name="ADS | powder coat" materialId="6" customShaderId="20">
+          <CustomParameter name="colorScale" value="0.077 0.089 0.105"/>
+          <CustomParameter name="smoothnessScale" value="0.631373"/>
+          <CustomParameter name="metalnessScale" value="0.290196"/>
+          <Custommap name="detailDiffuse" fileId="21"/>
+          <Custommap name="detailNormal" fileId="22"/>
+          <Custommap name="detailSpecular" fileId="23"/>
+        </Material>
+        <Material name="ADS | signal red" materialId="8" diffuseColor="0.545098 0.0392157 0.0352941 1" specularColor="0.658824 1 0.101961">
+    </Material>
+        <Material name="ADS | slate ink" materialId="10" diffuseColor="0.419608 0.478431 0.52549 1" specularColor="0.478431 1 0.0196078">
+    </Material>
+        <Material name="Anthracite | satin panel" materialId="9" diffuseColor="0.0235294 0.0313726 0.0431373 1" specularColor="0.588235 1 0.290196">
+    </Material>
+        <Material name="Black enamel | tubular steel" materialId="4" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.709804 1 0.521569">
+    </Material>
+        <Material name="Black | recesses" materialId="16" diffuseColor="0.00392157 0.00784314 0.0117647 1" specularColor="0.490196 1 0.0313726">
+    </Material>
+        <Material name="Brushed stainless" materialId="1" diffuseColor="0.427451 0.490196 0.545098 1" specularColor="0.729412 1 0.8">
+    </Material>
+        <Material name="Carbon black | tire rubber" materialId="2" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.341176 1 0">
+    </Material>
+        <Material name="Carbon black | tread blocks" materialId="18" diffuseColor="0.0196078 0.0196078 0.0235294 1" specularColor="0.360784 1 0">
+    </Material>
+        <Material name="Carbon | molded edges" materialId="3" diffuseColor="0.0352941 0.0470588 0.0627451 1" specularColor="0.65098 1 0.121569">
+    </Material>
+        <Material name="Carbon | textured nylon" materialId="15" diffuseColor="0.0196078 0.027451 0.0352941 1" specularColor="0.568627 1 0.0509804">
+    </Material>
+        <Material name="Cast aluminum" materialId="13" diffuseColor="0.176471 0.211765 0.247059 1" specularColor="0.611765 1 0.709804">
+    </Material>
+        <Material name="Gauge | warm enamel" materialId="17" diffuseColor="0.807843 0.831373 0.807843 1" specularColor="0.658824 1 0.0509804">
+    </Material>
+        <Material name="Machined brass" materialId="7" diffuseColor="0.435294 0.258824 0.0784314 1" specularColor="0.729412 1 0.709804">
+    </Material>
+        <Material name="TPE | grip &amp; hose" materialId="14" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.431373 1 0">
+    </Material>
+        <Material name="Warning | safety ochre" materialId="12" diffuseColor="0.686275 0.364706 0.0705882 1" specularColor="0.568627 1 0.0705882">
+    </Material>
+    </Materials>
+    <Shapes externalShapesFile="airCompressor.i3d.shapes">
+  </Shapes>
+    <Scene>
+        <Shape name="compressorChassis" shapeId="5" nodeId="1" castsShadows="true" receiveShadows="true" materialIds="5" dynamic="true" compound="true" density="0.1" solverIterationCount="10" clipDistance="180" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true">
+            <Shape name="pumpGuardCollision" shapeId="10" nodeId="2" castsShadows="true" receiveShadows="true" materialIds="5" compoundChild="true" density="0.001" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" translation="0 0.987 0.021" />
+            <TransformGroup name="cameras" nodeId="3">
+                <TransformGroup name="cameraRaycastNode1" translation="0 0.88 0.192" nodeId="4" />
+                <TransformGroup name="cameraRaycastNode2" translation="0 1.1 -0.151" nodeId="5" />
+                <Camera name="indoorCamera1" translation="0 1.65 -0.9" rotation="-18 -180 -4.7592e-13" nodeId="6" fov="60" nearClip="0.1" farClip="5000" orthographicHeight="1" />
+                <TransformGroup name="outdoorCameraTarget" translation="0 0.8 -6.03983e-08" rotation="-24 -180 -4.90636e-13" nodeId="7">
+                    <Camera name="outdoorCamera1" translation="3.75754e-15 -2.45662e-08 -4.42803e-09" rotation="0 -1.9956e-13 4.11077e-14" nodeId="8" fov="54" nearClip="0.3" farClip="5000" orthographicHeight="1" />
+                </TransformGroup>
+            </TransformGroup>
+            <TransformGroup name="exitPoint" translation="0 0 -1.21" nodeId="9" />
+            <TransformGroup name="handTargets" translation="0 1.097 -0.151" rotation="16 -0 0" nodeId="10">
+                <TransformGroup name="playerLeftHandTarget" translation="0.106 0 0" rotation="88.954 -79.4005 -90.5069" nodeId="11" />
+                <TransformGroup name="playerRightHandTarget" translation="-0.106 0 0" rotation="-68.69 104.739 -68.572" nodeId="12" />
+            </TransformGroup>
+            <TransformGroup name="handToolHolder" nodeId="13">
+                <TransformGroup name="gunNode" translation="0.283 0.851 0.114" rotation="31.72629 -15.6213 113.5356" nodeId="14" />
+                <Shape name="playerTrigger" shapeId="9" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="5" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" visibility="false" nonRenderable="true" translation="0.34 0.86 0.18" />
+            </TransformGroup>
+            <TransformGroup name="visual" nodeId="16">
+                <Shape name="compressorVisual" shapeId="6" clipDistance="180" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="6,15,3,1,16,4,7,8,9,10,11,12,13,2,14,17" />
+                <Shape name="stowedHose" shapeId="13" clipDistance="180" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="14" />
+                <TransformGroup name="hoseStart" translation="0.141 1.054 0.2569999" rotation="5.008956e-06 0 -180" nodeId="19" />
+            </TransformGroup>
+            <TransformGroup name="player" translation="0 0 -0.64" nodeId="20">
+                <Shape name="playerCollision01" shapeId="7" nodeId="21" castsShadows="true" receiveShadows="true" materialIds="5" compoundChild="true" density="0.001" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" translation="0 0.55 0.64">
+                    <Shape name="playerCollision02" shapeId="8" nodeId="22" castsShadows="true" receiveShadows="true" materialIds="5" compoundChild="true" density="0.001" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" />
+                </Shape>
+                <TransformGroup name="playerNode" nodeId="23">
+                    <TransformGroup name="skeleton" translation="0 -0.01 0" nodeId="24" />
+                </TransformGroup>
+                <TransformGroup name="raycast01" translation="0 0.757 -5.96046e-08" rotation="-10 -0 0" nodeId="25" />
+                <TransformGroup name="raycast02" translation="0 0.757 -5.96046e-08" rotation="10 -0 0" nodeId="26" />
+            </TransformGroup>
+            <TransformGroup name="wheels" nodeId="27">
+                <Shape name="rearWheelR" shapeId="12" clipDistance="180" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="2,3,15,1,18" translation="0.261 0.104 -0.143" />
+                <Shape name="rearWheelL" shapeId="11" clipDistance="180" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="2,3,15,1,18" translation="-0.261 0.104 -0.143" />
+                <TransformGroup name="casterSteerR" translation="0.187 0.152 0.283" nodeId="30">
+                    <Shape name="casterWheelR" shapeId="4" clipDistance="180" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="2,15,3,1" translation="0 -0.086 -0.020" />
+                    <Shape name="casterForkR" shapeId="2" clipDistance="180" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="1,3" />
+                </TransformGroup>
+                <TransformGroup name="casterSteerL" translation="-0.187 0.152 0.283" nodeId="33">
+                    <Shape name="casterWheelL" shapeId="3" clipDistance="180" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="2,15,3,1" translation="0 -0.086 -0.020" />
+                    <Shape name="casterForkL" shapeId="1" clipDistance="180" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="1,3" />
+                </TransformGroup>
+            </TransformGroup>
+            <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+            <ReferenceNode name="airCompressorBeltHulls" referenceId="24" referenceRuntimeLoaded="true" nodeId="36"/>
+        </Shape>
+    </Scene>
+</i3D>

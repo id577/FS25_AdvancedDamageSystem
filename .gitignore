@@ -37,6 +37,8 @@ temp/
 .cache/
 .sass-cache/
 .eslintcache
+__pycache__/
+*.pyc
 coverage/
 
 # Build outputs
@@ -52,8 +54,18 @@ out/
 # Project-specific
 dataS_decompile/
 data_dump/
-AGENTS.md
-packMod.ps1
+/packMod.ps1
 FS25_*
 FS22_*
 1_other_data/
+output/
+tools/
+claude/
+
+# Local AI assistant settings and instructions
+.codex/
+.claude/
+.cursor/
+.github/copilot-instructions.md
+.github/instructions/
+GEMINI.md

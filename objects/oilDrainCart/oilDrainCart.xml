@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsPushableOilDrainCart" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_oil_drain_cart_name</name>
+        <image>images/pictures/store/oilDrainCart.dds</image>
+        <price>750</price>
+        <allowLeasing>false</allowLeasing>
+        <lifetime>600</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_typeDesc_tool</typeDesc>
+        <filename>objects/oilDrainCart/oilDrainCart.i3d</filename>
+        <size width="0.75" length="1.65" height="1.12" />
+        <supportsPickUp>true</supportsPickUp>
+        <components>
+            <component centerOfMass="0 0.14 -0.12" solverIterationCount="10" mass="45" />
+        </components>
+        <mapHotspot type="TOOL" />
+    </base>
+
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="0.0725 0.0886 0.1128" saveId="GRAPHITE" isDefault="true"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+    </baseColorConfigurations>
+
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="65" synchronizeFullFillLevel="true" ignoreFillLimit="true">
+                        <fillRootNode node="oilCatchArea"/>
+                        <fillLevelAnimation name="oilLevel"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
+    <wheels>
+        <wheelConfigurations>
+            <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DEFAULT">
+                <wheels autoRotateBackSpeed="2.1">
+                    <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="0" restLoad="0.0135" radius="0.081" width="0.047" mass="0.01" repr="fixedWheelLeft" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" frictionScale="3" />
+                        <tire tireTrackAtlasIndex="4" />
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="0" restLoad="0.0135" radius="0.081" width="0.047" mass="0.01" repr="fixedWheelRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" frictionScale="3" />
+                        <tire tireTrackAtlasIndex="4" />
+                    </wheel>
+                    <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="-1" restLoad="0.009" radius="0.04" width="0.036" mass="0.01" repr="casterSteerLeft" driveNode="casterWheelLeft" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" frictionScale="3" />
+                        <tire tireTrackAtlasIndex="4" />
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="-1" restLoad="0.009" radius="0.04" width="0.036" mass="0.01" repr="casterSteerRight" driveNode="casterWheelRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" frictionScale="3" />
+                        <tire tireTrackAtlasIndex="4" />
+                    </wheel>
+                </wheels>
+            </wheelConfiguration>
+        </wheelConfigurations>
+        <ackermannSteeringConfigurations>
+            <ackermannSteering rotSpeed="40" rotMax="45" rotCenterWheel1="1" rotCenterWheel2="2" />
+        </ackermannSteeringConfigurations>
+    </wheels>
+    <enterable isTabbable="false">
+        <exitPoint node="exitPoint" />
+        <enterReferenceNode node="handTargets" />
+        <cameras>
+            <camera node="outdoorCamera1" rotatable="true" rotateNode="outdoorCameraTarget" limit="true" useWorldXZRotation="true" rotMinX="-1.4" rotMaxX="1" transMin="3.1" transMax="40" translation="0 0 3.4" rotation="-18 180 0">
+                <raycastNode node="cameraRaycastNode1" />
+                <raycastNode node="cameraRaycastNode2" />
+            </camera>
+            <camera node="indoorCamera1" rotatable="true" limit="true" rotMinX="-1.1" rotMaxX="0.4" transMin="0" transMax="0" isInside="true" useOutdoorSounds="true" />
+        </cameras>
+        <characterNode node="skeleton" cameraMinDistance="1.75" useAnimation="true" />
+    </enterable>
+    <motorized forceSpeedHudDisplay="true">
+        <differentialConfigurations>
+            <differentialConfiguration>
+                <differentials>
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" wheelIndex1="1" wheelIndex2="2" />
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" wheelIndex1="3" wheelIndex2="4" />
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" differentialIndex1="1" differentialIndex2="2" />
+                </differentials>
+            </differentialConfiguration>
+        </differentialConfigurations>
+        <motorConfigurations>
+            <motorConfiguration price="0" hp="1">
+                <motor torqueScale="0.06" minRpm="850" maxRpm="2200" maxForwardSpeed="8" maxBackwardSpeed="5" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="3" dampingRateScale="0.05">
+                    <torque normRpm="0.45" torque="1" />
+                    <torque normRpm="0.5" torque="1" />
+                    <torque normRpm="0.59" torque="1" />
+                    <torque normRpm="0.72" torque="1" />
+                    <torque normRpm="0.86" torque="1" />
+                    <torque normRpm="1" torque="1" />
+                </motor>
+                <transmission minForwardGearRatio="70" maxForwardGearRatio="250" minBackwardGearRatio="70" maxBackwardGearRatio="250" />
+            </motorConfiguration>
+        </motorConfigurations>
+        <motorStartDuration>0</motorStartDuration>
+        <dashboards>
+            <dashboard displayType="ANIMATION" valueType="speedDir" animName="speedAnimation" minValueAnim="-5" maxValueAnim="5" />
+        </dashboards>
+    </motorized>
+    <pushHandTool>
+        <raycast node1="raycast01" node2="raycast02" playerNode="playerNode" positionSmoothnessFactor="0.4" positionSmoothnessFactorReverse="2" positionSmoothnessFactorSteering="0" />
+        <!-- The fixed axle is in front. The swiveling casters sit under the pump near the handle. -->
+        <wheels front="1 2" back="3 4" />
+        <spine rotationForward="-20" rotationBackward="-20" rotationIdle="-5" ratio="0.6 0.2 0.2" speed="40" />
+        <ikChains>
+            <target ikChain="rightArm" targetNode="playerRightHandTarget" poseId="narrowFingers" />
+            <target ikChain="leftArm" targetNode="playerLeftHandTarget" poseId="narrowFingers" />
+        </ikChains>
+        <customChainLimits>
+            <customChainLimit chainId="leftArm" nodeIndex="1" minRx="-50" maxRx="50" minRy="-80" maxRy="80" minRz="-75" maxRz="10" localLimits="true" />
+            <customChainLimit chainId="leftArm" nodeIndex="2" minRx="-25" maxRx="25" minRy="-144" maxRy="-25" minRz="-10" maxRz="10" localLimits="true" />
+            <customChainLimit chainId="rightArm" nodeIndex="1" minRx="-50" maxRx="50" minRy="-80" maxRy="80" minRz="-75" maxRz="10" localLimits="true" />
+            <customChainLimit chainId="rightArm" nodeIndex="2" minRx="-25" maxRx="25" minRy="-144" maxRy="-25" minRz="-10" maxRz="10" localLimits="true" />
+        </customChainLimits>
+        <playerConditionalAnimation>
+            <item id="idle" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
+                <clips>
+                    <clip clipName="idle1Source" />
+                </clips>
+                <conditions>
+                    <conditionGroup>
+                        <condition parameter="absSmoothedForwardVelocity" lower="0.2" />
+                    </conditionGroup>
+                </conditions>
+            </item>
+            <item id="walk" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
+                <clips speedScaleType="distance" speedScaleParameter="2.25">
+                    <clip clipName="walkFwd1Source" />
+                </clips>
+                <conditions>
+                    <conditionGroup>
+                        <condition parameter="smoothedForwardVelocity" between="0.3, 4" />
+                    </conditionGroup>
+                </conditions>
+            </item>
+            <item id="walkBack" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
+                <clips speedScaleType="distance" speedScaleParameter="2.25">
+                    <clip clipName="walkBwdLoopSource" />
+                </clips>
+                <conditions>
+                    <conditionGroup>
+                        <condition parameter="smoothedForwardVelocity" between="-4, -0.3" />
+                    </conditionGroup>
+                </conditions>
+            </item>
+        </playerConditionalAnimation>
+    </pushHandTool>
+    <adsPushCart soundId="tool.pushCart.oilDrainCart" gunHoseStart="hoseStart" gunStowedHose="stowedHose" gunStowedHoseUpper="stowedHoseUpper" />
+    <handToolHolders>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool" />
+            <holder type="ADSOILGUN" node="gunNode" />
+            <trigger node="gunPlayerTrigger" />
+            <spawnedHandToolFilename>objects/oilDispenser/oilGun.xml</spawnedHandToolFilename>
+        </handToolHolder>
+    </handToolHolders>
+    <animations>
+        <animation name="speedAnimation">
+            <part node="player" startTime="0.0" endTime="0.5" startTrans="0 0 -1.404" endTrans="0 0 -1.294" />
+            <part node="player" startTime="0.5" endTime="1.0" startTrans="0 0 -1.294" endTrans="0 0 -1.344" />
+        </animation>
+        <!-- The surface rises from the inside of the tray to just above the grate. -->
+        <animation name="oilLevel">
+            <part node="oilLevel" startTime="0" endTime="0.25" startTrans="0 0.111 0" endTrans="0 0.204 0"/>
+            <part node="oilLevel" startTime="0" endTime="0.001" startVisibility="false" endVisibility="true"/>
+        </animation>
+    </animations>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltTray"/>
+            <meshNode node="beltRearAxle"/>
+            <meshNode node="beltPump"/>
+            <meshNode node="beltCasterLeft"/>
+            <meshNode node="beltCasterRight"/>
+            <meshNode node="beltHandlePostLeft"/>
+            <meshNode node="beltHandlePostRight"/>
+            <meshNode node="beltHandleShoulderLeft"/>
+            <meshNode node="beltHandleShoulderRight"/>
+            <meshNode node="beltHandleGrip"/>
+            <meshNode node="beltHandleHose"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="cartVisual" node="0&gt;1" />
+        <i3dMapping id="cameraRaycastNode1" node="0&gt;0|0" />
+        <i3dMapping id="cameraRaycastNode2" node="0&gt;6|4" />
+        <i3dMapping id="indoorCamera1" node="0&gt;11|2" />
+        <i3dMapping id="outdoorCameraTarget" node="0&gt;0|1" />
+        <i3dMapping id="outdoorCamera1" node="0&gt;0|1|0" />
+        <i3dMapping id="exitPoint" node="0&gt;11|1" />
+        <i3dMapping id="handTargets" node="0&gt;6|2" />
+        <i3dMapping id="playerLeftHandTarget" node="0&gt;6|2|0" />
+        <i3dMapping id="playerRightHandTarget" node="0&gt;6|2|1" />
+        <i3dMapping id="player" node="0&gt;11|0" />
+        <i3dMapping id="playerNode" node="0&gt;11|0|0" />
+        <i3dMapping id="skeleton" node="0&gt;11|0|0|0" />
+        <i3dMapping id="raycast01" node="0&gt;11|0|1" />
+        <i3dMapping id="raycast02" node="0&gt;11|0|2" />
+        <i3dMapping id="fixedWheelLeft" node="0&gt;3|2" />
+        <i3dMapping id="fixedWheelRight" node="0&gt;3|3" />
+        <i3dMapping id="casterSteerLeft" node="0&gt;3|0" />
+        <i3dMapping id="casterWheelLeft" node="0&gt;3|0|1" />
+        <i3dMapping id="casterSteerRight" node="0&gt;3|1" />
+        <i3dMapping id="casterWheelRight" node="0&gt;3|1|1" />
+        <i3dMapping id="gunNode" node="0&gt;6|1" />
+        <i3dMapping id="gunPlayerTrigger" node="0&gt;5|0" />
+        <i3dMapping id="hoseStart" node="0&gt;5|1" />
+        <i3dMapping id="stowedHose" node="0&gt;4" />
+        <i3dMapping id="foldHandle" node="0&gt;6" />
+        <i3dMapping id="foldHose" node="0&gt;7" />
+        <i3dMapping id="uprightCollision" node="0&gt;8" />
+        <i3dMapping id="foldedCollision" node="0&gt;9" />
+        <i3dMapping id="handleClearance" node="0&gt;6|3" />
+        <i3dMapping id="bodyClearance" node="0&gt;10" />
+        <i3dMapping id="stowedHoseUpper" node="0&gt;7|0" />
+        <i3dMapping id="pushStance" node="0&gt;11" />
+        <i3dMapping id="oilCatchArea" node="0&gt;12" />
+        <i3dMapping id="oilLevel" node="0&gt;13" />
+        <i3dMapping id="beltTray" node="0&gt;14|0|0"/>
+        <i3dMapping id="beltRearAxle" node="0&gt;14|0|1"/>
+        <i3dMapping id="beltPump" node="0&gt;14|0|2"/>
+        <i3dMapping id="beltCasterLeft" node="0&gt;14|0|3"/>
+        <i3dMapping id="beltCasterRight" node="0&gt;14|0|4"/>
+        <i3dMapping id="beltHandlePostLeft" node="0&gt;6|5|0|0"/>
+        <i3dMapping id="beltHandlePostRight" node="0&gt;6|5|0|1"/>
+        <i3dMapping id="beltHandleShoulderLeft" node="0&gt;6|5|0|2"/>
+        <i3dMapping id="beltHandleShoulderRight" node="0&gt;6|5|0|3"/>
+        <i3dMapping id="beltHandleGrip" node="0&gt;6|5|0|4"/>
+        <i3dMapping id="beltHandleHose" node="0&gt;6|5|0|5"/>
+    </i3dMappings>
+</vehicle>

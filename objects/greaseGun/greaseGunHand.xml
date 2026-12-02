@@ -1,0 +1,56 @@
+<handTool type="adsGreaseGunHand" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- Visual proxy of the physical grease gun (greaseGunItem.xml) held in a firm grip.
+         adsCanisterHandTool keeps the parked item (put down, destroy); adsHandTools does the
+         lubrication, as the legacy hand tool did. Spawned by ADS_Canisters; never sold or saved.
+         The body material follows the physical item's selected shop color.
+         pumpPivot gives the whole gun a light push on each confirmed stroke, while the lever
+         (leverPivot on linkPivot) closes and drives the plunger (plungerNode) into the head.
+         Reloads withdraw followerNode, unscrew reloadCylinder, insert reloadCartridge, then close it.
+         The hose is a chain of segments (hose)
+         ending in hoseCoupler (nozzleNode = coupler tip); it swings while held and reaches hoseTarget
+         in front of the gun once per held-use session, remaining attached between pump strokes.
+         Same model and nodes as greaseGun.i3d, so handNode / firstPersonNode / raycastNode are shared. -->
+    <storeData>
+        <name>$l10n_ads_grease_gun_name</name>
+        <image>images/pictures/store/greaseGun.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base canBeDropped="false" canBeSaved="false" canCrouch="true">
+        <filename>objects/greaseGun/greaseGun.i3d</filename>
+        <typeDesc>$l10n_ads_grease_gun_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <i3dMappings>
+        <i3dMapping id="graphics" node="0>0"/>
+        <i3dMapping id="pumpPivot" node="0>0|0"/>
+        <i3dMapping id="body" node="0>0|0|0|0"/>
+        <i3dMapping id="linkPivot" node="0>0|0|0|0|1"/>
+        <i3dMapping id="leverPivot" node="0>0|0|0|0|1|1"/>
+        <i3dMapping id="plungerNode" node="0>0|0|0|0|2"/>
+        <i3dMapping id="followerNode" node="0>0|0|0|0|3"/>
+        <i3dMapping id="reloadCylinder" node="0>0|0|0|0|5"/>
+        <i3dMapping id="reloadCartridge" node="0>0|0|0|0|5|2"/>
+        <i3dMapping id="reloadCartridgeLizard" node="0>0|0|0|0|5|2|0"/>
+        <i3dMapping id="reloadCartridgeOriginal" node="0>0|0|0|0|5|2|1"/>
+        <i3dMapping id="reloadCartridgePremium" node="0>0|0|0|0|5|2|2"/>
+        <i3dMapping id="hose" node="0>0|0|0|0|4"/>
+        <i3dMapping id="hoseCoupler" node="0>0|0|0|0|4|12"/>
+        <i3dMapping id="nozzleNode" node="0>0|0|0|0|4|12|1"/>
+        <i3dMapping id="handNode" node="0>1"/>
+        <i3dMapping id="firstPersonNode" node="0>2"/>
+        <i3dMapping id="raycastNode" node="0>1|0"/>
+        <i3dMapping id="hoseTarget" node="0>1|0|0"/>
+    </i3dMappings>
+</handTool>

@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsSparePartsBox" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- Hidden item of one size: a real spare part (sold back for part of its cost unless reserved) or a preview
+         sample (no value). This filename fixes the physical size; label identity remains per instance. -->
+    <storeData>
+        <name>$l10n_ads_spare_parts_box_name</name>
+        <image>images/pictures/store/airFilterBox.dds</image>
+        <price>0</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <showInStore>false</showInStore>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_spare_parts_box_name</typeDesc>
+        <filename>objects/sparePartsBox/sparePartsBox.i3d</filename>
+        <size width="0.45" height="0.35" length="0.3" />
+        <input allowed="false" />
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>false</canBeReset>
+        <components>
+            <!-- Physical mass, not the real weight: PhysX bodies under 10 kg wobble,
+                 slip out of the player's hands and get launched when pushed out of
+                 other geometry. ADS_SparePartsBox never sets less than this value. -->
+            <component centerOfMass="0 0.175 0" solverIterationCount="10" mass="15" />
+        </components>
+    </base>
+    <adsSparePartsBox visualNode="visual" collisionNode="collision" panelTemplate="panelTemplate" logoTemplate="logoTemplate" beltHullNode="beltHull" sourceSize="0.4 0.1344 0.1708" physicalSize="0.45 0.35 0.3" />
+    <i3dMappings>
+        <i3dMapping id="box" node="0>" />
+        <i3dMapping id="collision" node="0>" />
+        <i3dMapping id="visual" node="0>0" />
+        <i3dMapping id="panelTemplate" node="0>1" />
+        <i3dMapping id="logoTemplate" node="0>2" />
+        <i3dMapping id="beltHull" node="0>3" />
+    </i3dMappings>
+</vehicle>

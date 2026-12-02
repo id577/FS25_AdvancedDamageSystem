@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="greaseCartridgeBox5.i3d" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="GIANTS Editor 64bit" version="10.0.11"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/greaseCartridge/greaseCartridge_label_lizard.dds"/>
+    <File fileId="2" filename="../../images/textures/greaseCartridge/greaseCartridge_label_original.dds"/>
+    <File fileId="3" filename="../../images/textures/greaseCartridge/greaseCartridge_label_premium.dds"/>
+    <File fileId="4" filename="../../images/textures/greaseCartridge/greaseCartridgeBox5_diffuse.dds"/>
+    <File fileId="5" filename="greaseCartridgeBox5BeltHull.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="1 1 1 1">
+    </Material>
+    <Material name="ads_trigger" materialId="2" diffuseColor="0.494118 0.494118 0.494118 1">
+    </Material>
+    <Material name="mat_greaseCartridge_label_lizard" materialId="3" specularColor="0.35 1 0">
+      <Texture fileId="1"/>
+    </Material>
+    <Material name="mat_greaseCartridge_label_original" materialId="4" specularColor="0.35 1 0">
+      <Texture fileId="2"/>
+    </Material>
+    <Material name="mat_greaseCartridge_label_premium" materialId="5" specularColor="0.35 1 0">
+      <Texture fileId="3"/>
+    </Material>
+    <Material name="mat_greaseCartridge_cap" materialId="6" diffuseColor="0.62 0.64 0.67 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="mat_greaseCartridgeBox_cardboard" materialId="7" specularColor="0.85 1 0">
+      <Texture fileId="4"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="greaseCartridgeBox5.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="greaseCartridgeBox5" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="60" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+      <TransformGroup name="triggers" nodeId="2">
+        <Shape name="dynamicMountTrigger" shapeId="2" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" clipDistance="100" nodeId="3" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="2"/>
+      </TransformGroup>
+      <TransformGroup name="visual" nodeId="4">
+        <Shape name="tray" shapeId="3" clipDistance="60" nodeId="5" castsShadows="true" receiveShadows="true" materialIds="7"/>
+        <TransformGroup name="tubesLizard" nodeId="6">
+          <Shape name="tubeLizard01" shapeId="4" translation="0.0 0.0315 -0.112" clipDistance="40" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="tubeLizard02" shapeId="4" translation="0.0 0.0315 -0.056" clipDistance="40" nodeId="8" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="tubeLizard03" shapeId="4" translation="0.0 0.0315 0.0" clipDistance="40" nodeId="9" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="tubeLizard04" shapeId="4" translation="0.0 0.0315 0.056" clipDistance="40" nodeId="10" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="tubeLizard05" shapeId="4" translation="0.0 0.0315 0.112" clipDistance="40" nodeId="11" castsShadows="true" receiveShadows="true" materialIds="3"/>
+        </TransformGroup>
+        <TransformGroup name="tubesOriginal" nodeId="12">
+          <Shape name="tubeOriginal01" shapeId="4" translation="0.0 0.0315 -0.112" clipDistance="40" nodeId="13" castsShadows="true" receiveShadows="true" materialIds="4"/>
+          <Shape name="tubeOriginal02" shapeId="4" translation="0.0 0.0315 -0.056" clipDistance="40" nodeId="14" castsShadows="true" receiveShadows="true" materialIds="4"/>
+          <Shape name="tubeOriginal03" shapeId="4" translation="0.0 0.0315 0.0" clipDistance="40" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="4"/>
+          <Shape name="tubeOriginal04" shapeId="4" translation="0.0 0.0315 0.056" clipDistance="40" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="4"/>
+          <Shape name="tubeOriginal05" shapeId="4" translation="0.0 0.0315 0.112" clipDistance="40" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="4"/>
+        </TransformGroup>
+        <TransformGroup name="tubesPremium" nodeId="18">
+          <Shape name="tubePremium01" shapeId="4" translation="0.0 0.0315 -0.112" clipDistance="40" nodeId="19" castsShadows="true" receiveShadows="true" materialIds="5"/>
+          <Shape name="tubePremium02" shapeId="4" translation="0.0 0.0315 -0.056" clipDistance="40" nodeId="20" castsShadows="true" receiveShadows="true" materialIds="5"/>
+          <Shape name="tubePremium03" shapeId="4" translation="0.0 0.0315 0.0" clipDistance="40" nodeId="21" castsShadows="true" receiveShadows="true" materialIds="5"/>
+          <Shape name="tubePremium04" shapeId="4" translation="0.0 0.0315 0.056" clipDistance="40" nodeId="22" castsShadows="true" receiveShadows="true" materialIds="5"/>
+          <Shape name="tubePremium05" shapeId="4" translation="0.0 0.0315 0.112" clipDistance="40" nodeId="23" castsShadows="true" receiveShadows="true" materialIds="5"/>
+        </TransformGroup>
+        <TransformGroup name="caps" nodeId="24">
+          <TransformGroup name="caps01" translation="0.0 0.0315 -0.112" nodeId="25">
+            <Shape name="capFront" shapeId="5" clipDistance="30" nodeId="26" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            <Shape name="capBack" shapeId="5" rotation="0 180 0" clipDistance="30" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          </TransformGroup>
+          <TransformGroup name="caps02" translation="0.0 0.0315 -0.056" nodeId="28">
+            <Shape name="capFront" shapeId="5" clipDistance="30" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            <Shape name="capBack" shapeId="5" rotation="0 180 0" clipDistance="30" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          </TransformGroup>
+          <TransformGroup name="caps03" translation="0.0 0.0315 0.0" nodeId="31">
+            <Shape name="capFront" shapeId="5" clipDistance="30" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            <Shape name="capBack" shapeId="5" rotation="0 180 0" clipDistance="30" nodeId="33" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          </TransformGroup>
+          <TransformGroup name="caps04" translation="0.0 0.0315 0.056" nodeId="34">
+            <Shape name="capFront" shapeId="5" clipDistance="30" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            <Shape name="capBack" shapeId="5" rotation="0 180 0" clipDistance="30" nodeId="36" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          </TransformGroup>
+          <TransformGroup name="caps05" translation="0.0 0.0315 0.112" nodeId="37">
+            <Shape name="capFront" shapeId="5" clipDistance="30" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            <Shape name="capBack" shapeId="5" rotation="0 180 0" clipDistance="30" nodeId="39" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <!-- Box outline of tray and cartridges for tension belts: the tray mesh alone is lower than the cartridges. -->
+      <ReferenceNode name="greaseCartridgeBox5BeltHull" referenceId="5" referenceRuntimeLoaded="true" nodeId="40"/>
+    </Shape>
+  </Scene>
+
+</i3D>

@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="oilBarrelDrum" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="5" filename="../../images/textures/oilDispenser/labels/label_barrel_coolant_lizard.dds"/>
+    <File fileId="7" filename="../../images/textures/oilDispenser/labels/label_barrel_coolant_original.dds"/>
+    <File fileId="8" filename="../../images/textures/oilDispenser/labels/label_barrel_coolant_premium.dds"/>
+    <File fileId="9" filename="../../images/textures/oilDispenser/labels/label_barrel_motor_oil_lizard.dds"/>
+    <File fileId="10" filename="../../images/textures/oilDispenser/labels/label_barrel_motor_oil_original.dds"/>
+    <File fileId="11" filename="../../images/textures/oilDispenser/labels/label_barrel_motor_oil_premium.dds"/>
+    <File fileId="12" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_lizard.dds"/>
+    <File fileId="13" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_original.dds"/>
+    <File fileId="14" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_premium.dds"/>
+    <File fileId="15" filename="../../images/textures/oilDispenser/labels/label_barrel_used_oil.dds"/>
+    <File fileId="16" filename="../../images/textures/oilDispenser/labels/label_barrel_used_coolant.dds"/>
+    <File fileId="17" filename="../../images/textures/oilDispenser/labels/label_barrel_hydraulic_oil_lizard.dds"/>
+    <File fileId="18" filename="../../images/textures/oilDispenser/labels/label_barrel_hydraulic_oil_original.dds"/>
+    <File fileId="19" filename="../../images/textures/oilDispenser/labels/label_barrel_hydraulic_oil_premium.dds"/>
+    <File fileId="20" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="21" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="22" filename="$data/shared/default_normal.dds"/>
+    <File fileId="23" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="mat_barrel_label_coolant_lizard" materialId="4" specularColor="0.34902 1 0">
+      <Texture fileId="5"/>
+    </Material>
+    <Material name="mat_barrel_label_coolant_original" materialId="5" specularColor="0.34902 1 0">
+      <Texture fileId="7"/>
+    </Material>
+    <Material name="mat_barrel_label_coolant_premium" materialId="6" specularColor="0.34902 1 0">
+      <Texture fileId="8"/>
+    </Material>
+    <Material name="mat_barrel_label_motor_oil_lizard" materialId="7" specularColor="0.34902 1 0">
+      <Texture fileId="9"/>
+    </Material>
+    <Material name="mat_barrel_label_motor_oil_original" materialId="8" specularColor="0.34902 1 0">
+      <Texture fileId="10"/>
+    </Material>
+    <Material name="mat_barrel_label_motor_oil_premium" materialId="9" specularColor="0.34902 1 0">
+      <Texture fileId="11"/>
+    </Material>
+    <Material name="mat_barrel_label_transmission_oil_lizard" materialId="10" specularColor="0.34902 1 0">
+      <Texture fileId="12"/>
+    </Material>
+    <Material name="mat_barrel_label_transmission_oil_original" materialId="11" specularColor="0.34902 1 0">
+      <Texture fileId="13"/>
+    </Material>
+    <Material name="mat_barrel_label_transmission_oil_premium" materialId="12" specularColor="0.34902 1 0">
+      <Texture fileId="14"/>
+    </Material>
+    <Material name="mat_drum_coolant" materialId="1" diffuseColor="0.0156863 0.0862745 0.258824 1" specularColor="0.68 1 0.75">
+    </Material>
+    <Material name="mat_drum_motor_oil" materialId="2" diffuseColor="0.0313726 0.0313726 0.0313726 1" specularColor="0.68 1 0.75">
+    </Material>
+    <Material name="mat_drum_transmission_oil" materialId="3" diffuseColor="0.2 0.0313726 0.0235294 1" specularColor="0.68 1 0.75">
+    </Material>
+    <Material name="mat_barrel_label_used_oil" materialId="13" specularColor="0.34902 1 0">
+      <Texture fileId="15"/>
+    </Material>
+    <Material name="mat_drum_used_oil" materialId="14" diffuseColor="0.85 0.62 0.02 1" specularColor="0.68 1 0.75">
+    </Material>
+    <Material name="mat_barrel_label_used_coolant" materialId="15" specularColor="0.34902 1 0">
+      <Texture fileId="16"/>
+    </Material>
+    <Material name="mat_drum_used_coolant" materialId="16" diffuseColor="0.12 0.42 0.05 1" specularColor="0.68 1 0.75">
+    </Material>
+    <Material name="mat_barrel_label_hydraulic_oil_lizard" materialId="17" specularColor="0.34902 1 0">
+      <Texture fileId="17"/>
+    </Material>
+    <Material name="mat_barrel_label_hydraulic_oil_original" materialId="18" specularColor="0.34902 1 0">
+      <Texture fileId="18"/>
+    </Material>
+    <Material name="mat_barrel_label_hydraulic_oil_premium" materialId="19" specularColor="0.34902 1 0">
+      <Texture fileId="19"/>
+    </Material>
+    <Material name="mat_drum_hydraulic_oil" materialId="20" diffuseColor="0.42 0.44 0.47 1" specularColor="0.68 1 0.75">
+    </Material>
+    <Material name="adsWasteDrumPaint" materialId="21" customShaderId="20">
+      <CustomParameter name="colorScale" value="0.0725 0.0886 0.1128"/>
+      <CustomParameter name="smoothnessScale" value="0.62"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <Custommap name="detailDiffuse" fileId="21"/>
+      <Custommap name="detailNormal" fileId="22"/>
+      <Custommap name="detailSpecular" fileId="23"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="oilBarrelDrum.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="labels" nodeId="26">
+      <Shape name="barrel_drum_coolant" visibility="false" shapeId="1" clipDistance="250" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="barrel_drum_motor_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="2"/>
+      <Shape name="barrel_drum_transmission_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="3"/>
+      <Shape name="barrel_label_coolant_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="4"/>
+      <Shape name="barrel_label_coolant_original" visibility="false" shapeId="2" clipDistance="60" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="5"/>
+      <Shape name="barrel_label_coolant_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="6"/>
+      <Shape name="barrel_label_motor_oil_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="33" castsShadows="true" receiveShadows="true" materialIds="7"/>
+      <Shape name="barrel_label_motor_oil_original" visibility="false" shapeId="2" clipDistance="60" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="8"/>
+      <Shape name="barrel_label_motor_oil_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="9"/>
+      <Shape name="barrel_label_transmission_oil_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="36" castsShadows="true" receiveShadows="true" materialIds="10"/>
+      <Shape name="barrel_label_transmission_oil_original" visibility="false" shapeId="2" clipDistance="60" nodeId="37" castsShadows="true" receiveShadows="true" materialIds="11"/>
+      <Shape name="barrel_label_transmission_oil_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="12"/>
+      <!-- Waste drums: ADS_USED_OIL -> label key "used_oil_waste", paint "used_oil";
+           ADS_USED_COOLANT -> "used_coolant_waste", paint "used_coolant" (ADS_OilBarrels.LABEL_PREFIXES). -->
+      <Shape name="barrel_drum_used_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="39" castsShadows="true" receiveShadows="true" materialIds="14"/>
+      <Shape name="barrel_label_used_oil_waste" visibility="false" shapeId="2" clipDistance="60" nodeId="40" castsShadows="true" receiveShadows="true" materialIds="13"/>
+      <Shape name="barrel_drum_used_coolant" visibility="false" shapeId="1" clipDistance="250" nodeId="41" castsShadows="true" receiveShadows="true" materialIds="16"/>
+      <Shape name="barrel_label_used_coolant_waste" visibility="false" shapeId="2" clipDistance="60" nodeId="42" castsShadows="true" receiveShadows="true" materialIds="15"/>
+      <!-- HVLP 46: ADS_HYDRAULIC_OIL_<TIER> -> label key "hydraulic_oil_<tier>", paint "hydraulic_oil". -->
+      <Shape name="barrel_drum_hydraulic_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="43" castsShadows="true" receiveShadows="true" materialIds="20"/>
+      <Shape name="barrel_label_hydraulic_oil_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="44" castsShadows="true" receiveShadows="true" materialIds="17"/>
+      <Shape name="barrel_label_hydraulic_oil_original" visibility="false" shapeId="2" clipDistance="60" nodeId="45" castsShadows="true" receiveShadows="true" materialIds="18"/>
+      <Shape name="barrel_label_hydraulic_oil_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="19"/>
+      <Shape name="barrel_drum_waste_paint" visibility="false" shapeId="1" clipDistance="250" nodeId="47" castsShadows="true" receiveShadows="true" materialIds="21"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

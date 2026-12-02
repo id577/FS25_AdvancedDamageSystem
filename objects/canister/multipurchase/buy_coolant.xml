@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<vehicle type="adsGreasePurchase" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- Amount 1 spawns a loose canister; 2+ spawn one fixed-cargo pallet.
+         The fillUnit configurations mirror items/coolant.xml by index, so the
+         selected quality is passed on to every spawned canister
+         (MultipleItemPurchase copies configurations both store items share).
+         Total price = canister price(quality) x amount, set by ADS_Canisters;
+         the static prices below are only a fallback. -->
+    <storeData>
+        <name>$l10n_ads_canister_coolant</name>
+        <specs>
+            <!-- No <capacity> here: it would replace the per-quality fillUnit
+                 configurations in the shop spec, so only the first one showed it. -->
+            <weight ignore="true"/>
+        </specs>
+        <functions>
+            <function>$l10n_ads_canister_function</function>
+            <function>$l10n_ads_canister_pallet_function</function>
+        </functions>
+        <image>images/pictures/store/coolant10.dds</image>
+        <price>35</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>false</canBeSold>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>true</showInStore>
+        <financeCategory>OTHER</financeCategory>
+        <shopLoadingDelay initial="0.2" config="0.2"/>
+        <storeIconRendering>
+            <settings cameraXRot="-25" cameraYRot="35" />
+        </storeIconRendering>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_canister_coolant</typeDesc>
+        <filename>$data/objects/multiPurchaseItem/multiPurchaseItem.i3d</filename>
+        <size width="1.2" length="0.8" height="0.75"/>
+        <supportsPickUp>true</supportsPickUp>
+        <components>
+            <component centerOfMass="0 0 0" solverIterationCount="10" mass="5"/>
+        </components>
+    </base>
+    <fillUnit>
+        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_COOLANT_LIZARD" capacity="10" />
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="20" isDefault="true">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_COOLANT_ORIGINAL" capacity="10" />
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="45">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_COOLANT_PREMIUM" capacity="10" />
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <multipleItemPurchase filename="objects/canister/items/coolant.xml" isVehicle="true">
+        <itemPositions>
+            <itemPosition position="0 0 0" rotation="0 0 0"/>
+        </itemPositions>
+    </multipleItemPurchase>
+    <adsGreasePurchase>
+        <item filename="objects/canister/items/coolant.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+    </adsGreasePurchase>
+    <multipleItemPurchaseAmountConfigurations>
+        <multipleItemPurchaseAmountConfiguration name="1" price="0"/>
+        <multipleItemPurchaseAmountConfiguration name="2" price="35"/>
+        <multipleItemPurchaseAmountConfiguration name="3" price="70"/>
+        <multipleItemPurchaseAmountConfiguration name="4" price="105"/>
+        <multipleItemPurchaseAmountConfiguration name="5" price="140"/>
+        <multipleItemPurchaseAmountConfiguration name="6" price="175"/>
+        <multipleItemPurchaseAmountConfiguration name="7" price="210"/>
+        <multipleItemPurchaseAmountConfiguration name="8" price="245"/>
+    </multipleItemPurchaseAmountConfigurations>
+</vehicle>

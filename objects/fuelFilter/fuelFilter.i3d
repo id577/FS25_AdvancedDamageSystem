@@ -1,0 +1,140 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd" name="fuelFilter" version="1.6">
+    <Files>
+        <File fileId="50" filename="$data/shaders/vehicleShader.xml" />
+        <File fileId="51" filename="$data/shared/white_diffuse.png" />
+        <File fileId="52" filename="$data/shared/default_normal.png" />
+        <File fileId="53" filename="../../images/textures/filters/filter_vmask.dds" />
+        <File fileId="54" filename="$data/shared/detailLibrary/nonMetallic/default_specular.png" />
+        <File fileId="55" filename="$data/shared/detailLibrary/metallic/metalGalvanized_specular.png" />
+        <File fileId="4" filename="fuelFilterBeltHull.i3d" />
+        <File fileId="5" filename="../sparePartsBox/filterTierBadge.i3d" />
+    </Files>
+    <Materials>
+        <Material name="collision" materialId="1" />
+        <Material name="Deep oxide enamel" materialId="2" customShaderId="50">
+            <Texture fileId="51" />
+            <Normalmap fileId="52" />
+            <Glossmap fileId="53" />
+            <CustomParameter name="colorScale" value="0.2 0.042 0.025" />
+            <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+            <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+            <CustomParameter name="smoothnessScale" value="0.69" />
+            <CustomParameter name="metalnessScale" value="0.33" />
+            <CustomParameter name="porosity" value="0.2" />
+            <Custommap name="detailDiffuse" fileId="51" />
+            <Custommap name="detailNormal" fileId="52" />
+            <Custommap name="detailSpecular" fileId="54" />
+        </Material>
+        <Material name="Graphite drain assembly" materialId="3" customShaderId="50">
+            <Texture fileId="51" />
+            <Normalmap fileId="52" />
+            <Glossmap fileId="53" />
+            <CustomParameter name="colorScale" value="0.028 0.035 0.039" />
+            <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+            <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+            <CustomParameter name="smoothnessScale" value="0.55" />
+            <CustomParameter name="metalnessScale" value="0.05" />
+            <CustomParameter name="porosity" value="0.2" />
+            <Custommap name="detailDiffuse" fileId="51" />
+            <Custommap name="detailNormal" fileId="52" />
+            <Custommap name="detailSpecular" fileId="54" />
+        </Material>
+        <Material name="Amber sediment bowl" materialId="4" customShaderId="50">
+            <Texture fileId="51" />
+            <Normalmap fileId="52" />
+            <Glossmap fileId="53" />
+            <CustomParameter name="colorScale" value="0.37 0.148 0.037" />
+            <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+            <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+            <CustomParameter name="smoothnessScale" value="0.74" />
+            <CustomParameter name="metalnessScale" value="0.03" />
+            <CustomParameter name="porosity" value="0.2" />
+            <Custommap name="detailDiffuse" fileId="51" />
+            <Custommap name="detailNormal" fileId="52" />
+            <Custommap name="detailSpecular" fileId="54" />
+        </Material>
+        <Material name="Rubber seal" materialId="5" customShaderId="50">
+            <Texture fileId="51" />
+            <Normalmap fileId="52" />
+            <Glossmap fileId="53" />
+            <CustomParameter name="colorScale" value="0.026 0.029 0.032" />
+            <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+            <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+            <CustomParameter name="smoothnessScale" value="0.35" />
+            <CustomParameter name="metalnessScale" value="0.0" />
+            <CustomParameter name="porosity" value="0.2" />
+            <Custommap name="detailDiffuse" fileId="51" />
+            <Custommap name="detailNormal" fileId="52" />
+            <Custommap name="detailSpecular" fileId="54" />
+        </Material>
+        <Material name="Zinc plated steel" materialId="6" customShaderId="50">
+            <Texture fileId="51" />
+            <Normalmap fileId="52" />
+            <Glossmap fileId="53" />
+            <CustomParameter name="colorScale" value="0.46 0.49 0.52" />
+            <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+            <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+            <CustomParameter name="smoothnessScale" value="0.71" />
+            <CustomParameter name="metalnessScale" value="0.86" />
+            <CustomParameter name="porosity" value="0.2" />
+            <Custommap name="detailDiffuse" fileId="51" />
+            <Custommap name="detailNormal" fileId="52" />
+            <Custommap name="detailSpecular" fileId="55" />
+        </Material>
+        <Material name="Dark interior" materialId="7" customShaderId="50">
+            <Texture fileId="51" />
+            <Normalmap fileId="52" />
+            <Glossmap fileId="53" />
+            <CustomParameter name="colorScale" value="0.019 0.026 0.033" />
+            <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+            <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+            <CustomParameter name="smoothnessScale" value="0.4" />
+            <CustomParameter name="metalnessScale" value="0.12" />
+            <CustomParameter name="porosity" value="0.2" />
+            <Custommap name="detailDiffuse" fileId="51" />
+            <Custommap name="detailNormal" fileId="52" />
+            <Custommap name="detailSpecular" fileId="54" />
+        </Material>
+        <Material name="Ivory sleeve" materialId="8" customShaderId="50">
+            <Texture fileId="51" />
+            <Normalmap fileId="52" />
+            <Glossmap fileId="53" />
+            <CustomParameter name="colorScale" value="0.84 0.78 0.64" />
+            <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+            <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+            <CustomParameter name="smoothnessScale" value="0.66" />
+            <CustomParameter name="metalnessScale" value="0.0" />
+            <CustomParameter name="porosity" value="0.2" />
+            <Custommap name="detailDiffuse" fileId="51" />
+            <Custommap name="detailNormal" fileId="52" />
+            <Custommap name="detailSpecular" fileId="54" />
+        </Material>
+        <Material name="Terracotta ink" materialId="9" customShaderId="50">
+            <Texture fileId="51" />
+            <Normalmap fileId="52" />
+            <Glossmap fileId="53" />
+            <CustomParameter name="colorScale" value="0.48 0.107 0.048" />
+            <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+            <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+            <CustomParameter name="smoothnessScale" value="0.62" />
+            <CustomParameter name="metalnessScale" value="0.06" />
+            <CustomParameter name="porosity" value="0.2" />
+            <Custommap name="detailDiffuse" fileId="51" />
+            <Custommap name="detailNormal" fileId="52" />
+            <Custommap name="detailSpecular" fileId="54" />
+        </Material>
+    </Materials>
+    <Shapes externalShapesFile="fuelFilter.i3d.shapes" />
+    <Scene>
+        <Shape name="fuelFilter" shapeId="1" nodeId="1" dynamic="true" ccd="true" nonRenderable="true" materialIds="1" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" staticFriction="1" dynamicFriction="1">
+            <Shape name="visual" shapeId="2" nodeId="2" collision="false" castsShadows="true" receiveShadows="true" clipDistance="60" materialIds="2,3,4,5,6,7">
+                <Shape name="labelSurface" shapeId="3" nodeId="3" collision="false" castsShadows="true" receiveShadows="true" clipDistance="60" materialIds="8,9" />
+            </Shape>
+            <ReferenceNode name="fuelFilterBeltHull" nodeId="4" referenceId="4" referenceRuntimeLoaded="true" />
+            <TransformGroup name="badgeTemplates" nodeId="6" visibility="false">
+                <ReferenceNode name="badgeTemplate" nodeId="5" referenceId="5" referenceRuntimeLoaded="true" />
+            </TransformGroup>
+        </Shape>
+    </Scene>
+</i3D>

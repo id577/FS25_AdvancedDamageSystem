@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="ads_ratchet_socket_wrapped" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="101" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="102" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="103" filename="$data/shared/default_normal.dds"/>
+    <File fileId="104" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="12" filename="../../images/textures/toolBox/filterPliers_grain_normal.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="Ratchet | ADS laser marking" materialId="2" diffuseColor="0.0235294 0.0313726 0.0352941 1" specularColor="0.301961 1 0.121569">
+    </Material>
+    <Material name="Ratchet | black oxide drive plate" materialId="4" diffuseColor="0.0352941 0.0431373 0.054902 1" specularColor="0.588235 1 0.741176">
+    </Material>
+    <Material name="adsToolAccentPaint" materialId="3" customShaderId="101">
+      <Custommap name="detailSpecular" fileId="102"/>
+      <Custommap name="detailNormal" fileId="103"/>
+      <Custommap name="detailDiffuse" fileId="104"/>
+      <CustomParameter name="colorScale" value="0.11 0.11 0.11"/>
+      <CustomParameter name="smoothnessScale" value="0.6"/>
+      <CustomParameter name="metalnessScale" value="0.32"/>
+    </Material>
+    <Material name="Ratchet | machined steel" materialId="1" diffuseColor="0.501961 0.529412 0.568627 1" specularColor="0.741176 1 0.890196">
+    </Material>
+    <Material name="Ratchet | reverse selector" materialId="7" diffuseColor="0.0901961 0.101961 0.113725 1" specularColor="0.588235 1 0.65098">
+    </Material>
+    <Material name="Ratchet | satin forged steel" materialId="5" diffuseColor="0.470588 0.501961 0.541176 1" specularColor="0.658824 1 0.858824">
+    </Material>
+    <Material name="Ratchet | textured black rubber" materialId="6" diffuseColor="0.0117647 0.0117647 0.0156863 1" specularColor="0.219608 1 0">
+      <Normalmap fileId="12"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="ratchet.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="ratchet" nodeId="25">
+      <TransformGroup name="graphics" nodeId="26">
+        <TransformGroup name="drainPivot" translation="-0.1085 0.0087 0" nodeId="46">
+          <TransformGroup name="ratchetBody" translation="0.1085 -0.0087 0" nodeId="47">
+            <Shape name="19 mm six-point socket" shapeId="1" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            <Shape name="19 mm socket marking" shapeId="2" nodeId="28" castsShadows="false" receiveShadows="true" materialIds="2"/>
+            <Shape name="ADS laser mark" translation="0.011 0.01461 0" shapeId="3" nodeId="29" castsShadows="false" receiveShadows="true" materialIds="2"/>
+            <Shape name="Blue ferrule with open steel seat" translation="0 0.0087 0" shapeId="4" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="3"/>
+            <Shape name="Detent seat" translation="-0.1085 -0.00905 -0.00542" rotation="-90 8.65142e-06 180" shapeId="5" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="4"/>
+            <Shape name="Drive-side gear boss" translation="0 0.0087 0" shapeId="6" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="4"/>
+            <Shape name="Drive-side retaining ring" translation="0 0.0087 0" shapeId="7" nodeId="33" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            <Shape name="Half-inch square drive" translation="0 0.0087 0" shapeId="8" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            <Shape name="One-piece forged body" translation="0 0.0087 0" shapeId="9" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="5"/>
+            <Shape name="Oval rubber grip with recessed grooves" translation="0 0.0087 0" shapeId="10" nodeId="36" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            <Shape name="Quick-release button" translation="0 0.0087 0" shapeId="11" nodeId="37" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            <Shape name="Quick-release guide" translation="0 0.0087 0" shapeId="12" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="4"/>
+            <Shape name="Recessed ratchet cover" translation="0 0.0087 0" shapeId="13" nodeId="39" castsShadows="true" receiveShadows="true" materialIds="4"/>
+            <Shape name="Spring ball detent" translation="-0.1085 -0.00905 -0.00602" shapeId="14" nodeId="40" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            <Shape name="Thumb reverse lever" translation="0 0.0087 0" shapeId="15" nodeId="41" castsShadows="true" receiveShadows="true" materialIds="7"/>
+            <Shape name="Upper retaining ring" translation="0 0.0087 0" shapeId="16" nodeId="42" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="handNode" translation="0.082 0.0087 0" rotation="0 90 0" nodeId="43"/>
+      <TransformGroup name="firstPersonNode" translation="0.447757 0.238159 0.2" rotation="13 -90 0" nodeId="44"/>
+      <TransformGroup name="holderNode" translation="0 0 0.0064" rotation="-90 0 0" nodeId="45"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

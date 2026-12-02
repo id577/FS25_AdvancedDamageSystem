@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<map xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/fillTypes.xsd">
+    <fillTypes>
+        <fillType name="ADS_MOTOR_OIL_LIZARD" title="ADS Motor Oil Lizard" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="4.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_MOTOR_OIL_ORIGINAL" title="ADS Motor Oil Original" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="6.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_MOTOR_OIL_PREMIUM" title="ADS Motor Oil Premium" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="9" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_UTTO_OIL_LIZARD" title="$l10n_ads_fillType_utto_oil_lizard" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.88" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="5.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_UTTO_OIL_ORIGINAL" title="$l10n_ads_fillType_utto_oil_original" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.88" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="7.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_UTTO_OIL_PREMIUM" title="$l10n_ads_fillType_utto_oil_premium" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.88" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="10" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <!-- HVLP 46 of separate work hydraulics (consumable hydraulicOil); UTTO stays the oil of the
+             transmission and of shared circuits. -->
+        <fillType name="ADS_HYDRAULIC_OIL_LIZARD" title="$l10n_ads_fillType_hydraulic_oil_lizard" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="4.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_HYDRAULIC_OIL_ORIGINAL" title="$l10n_ads_fillType_hydraulic_oil_original" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="6.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_HYDRAULIC_OIL_PREMIUM" title="$l10n_ads_fillType_hydraulic_oil_premium" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="9" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_COOLANT_LIZARD" title="ADS Coolant Lizard" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="1.05" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="3.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_COOLANT_ORIGINAL" title="ADS Coolant Original" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="1.05" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="5.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_COOLANT_PREMIUM" title="ADS Coolant Premium" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="1.05" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="8" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_GREASE_LIZARD" title="$l10n_ads_grease_type_lizard" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_ads_unit_gram_short">
+            <physics massPerLiter="0.001" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.02" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_GREASE_ORIGINAL" title="$l10n_ads_grease_type_original" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_ads_unit_gram_short">
+            <physics massPerLiter="0.001" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.035" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_GREASE_PREMIUM" title="$l10n_ads_grease_type_premium" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_ads_unit_gram_short">
+            <physics massPerLiter="0.001" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.05" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <!-- Drained service fluids in waste drums (ADS_UsedFluids), two separate streams: motor, UTTO and hydraulic oil
+             (yellow drums) and used fluids (green drums). Not consumables: no oil dispenser, canister or
+             ADS_Canisters.FLUIDS entry accepts them. Prices are nominal; disposal charges and buy-back come
+             from ADS_Config.USED_FLUIDS. -->
+        <fillType name="ADS_USED_OIL" title="$l10n_ads_filltype_used_oil" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.89" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.08" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_USED_COOLANT" title="$l10n_ads_filltype_used_coolant" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="1.06" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.01" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+    </fillTypes>
+</map>

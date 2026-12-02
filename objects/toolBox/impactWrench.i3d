@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="impactWrench" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/toolBox/impactWrench_case_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/toolBox/impactWrench_specular.dds"/>
+    <File fileId="3" filename="../../images/textures/toolBox/impactWrench_normal.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="mat_impactWrench" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="2"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="impactWrench.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="impactWrench" nodeId="4">
+      <TransformGroup name="firstPersonNode" translation="0.200184 0.137743 -0.499549" nodeId="5"/>
+      <TransformGroup name="graphics" nodeId="6">
+        <!-- The grip pivot and its inverse offset preserve the stored/rest pose. -->
+        <TransformGroup name="workPivot" translation="0.000184253 -0.0122568 -0.0495487" nodeId="11">
+          <TransformGroup name="workVisuals" translation="-0.000184253 0.0122568 0.0495487" nodeId="12">
+            <Shape name="wrench_vis" shapeId="1" collision="false" clipDistance="60" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="1">
+              <!-- Moving parts (ADS_PlayerWorkshop): the trigger slides into the grip, the socket turns. -->
+              <TransformGroup name="triggerNode" translation="0 -0.01 -0.019" nodeId="13">
+                <Shape name="trigger" shapeId="2" collision="false" clipDistance="30" nodeId="14" castsShadows="true" receiveShadows="true" materialIds="1"/>
+              </TransformGroup>
+              <TransformGroup name="socketNode" translation="0 0.05 0.084" nodeId="15">
+                <Shape name="socket" shapeId="3" collision="false" clipDistance="40" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1"/>
+              </TransformGroup>
+            </Shape>
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="handNode" translation="0.000184253 -0.0122568 -0.0495487" rotation="-157.799 4.76101 94.67" nodeId="8"/>
+      <!-- Stored pose: the root itself lies on the case's wrenchNode. -->
+      <TransformGroup name="holderNode" nodeId="9"/>
+      <TransformGroup name="raycast" translation="0 0.05 0.125" nodeId="10"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

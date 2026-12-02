@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsFieldServiceSkid" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_field_service_skid_name</name>
+        <functions>
+            <function>$l10n_ads_field_service_skid_function</function>
+        </functions>
+        <image>objects/fieldServiceSkid/fieldServiceSkid.dds</image>
+        <price>24900</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_field_service_skid_name</typeDesc>
+        <filename>objects/fieldServiceSkid/fieldServiceSkid.i3d</filename>
+        <size width="1.50" length="2.10" height="1.19"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <!-- Use a gameplay mass that allows a standard player to move the station. -->
+            <component centerOfMass="0 0.34 0" solverIterationCount="10" mass="20"/>
+        </components>
+    </base>
+
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE" isDefault="true">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_GRAPHITE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_NAVY"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_OLIVE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_OXBLOOD"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_SLATE_BLUE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_WARM_SAND"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_BLACK"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_SILVER"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_PETROL"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_MOSS"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_COPPER"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_PLUM"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_OCHRE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY">
+            <material materialSlotName="adsServiceSkidPaint">
+                <colorScale value="ADS_EQUIPMENT_IVORY"/>
+            </material>
+        </baseColorConfiguration>
+    </baseColorConfigurations>
+
+    <!-- Keep the skid portable even when its service tanks are full. -->
+    <handToolHolders>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_MOTOROIL" node="skidHolderMotorOil"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunMotorOil.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_UTTO" node="skidHolderUtto"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunUtto.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_HYDRAULIC" node="skidHolderHydraulic"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunHydraulic.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_COOLANT" node="skidHolderCoolant"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunCoolant.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_DIESEL" node="skidHolderDiesel"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunDiesel.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSAIRGUN" node="skidHolderAirGun"/>
+            <spawnedHandToolFilename>objects/airCompressor/compressorAirBlowerSkid.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSCHARGERCABLES" node="skidHolderCables"/>
+            <spawnedHandToolFilename>objects/mobileCharger/chargerJumperCablesSkid.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDWASTE_OIL" node="skidWasteOilPort"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidWasteOilHose.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDWASTE_COOLANT" node="skidWasteCoolantPort"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidWasteCoolantHose.xml</spawnedHandToolFilename>
+        </handToolHolder>
+    </handToolHolders>
+
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits>
+                    <fillUnit fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM" capacity="60" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillMotorOil"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM" capacity="140" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillUtto"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM" capacity="100" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillHydraulic"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="100" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillCoolant"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="DIESEL" capacity="400" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillDiesel"/>
+                        <!-- Detected by vanilla fuel station load triggers. -->
+                        <exactFillRootNode node="skidDieselFillRoot"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidWasteOilPort"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidWasteCoolantPort"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltCabinet"/>
+            <meshNode node="beltTankBank"/>
+            <meshNode node="beltDeck"/>
+            <meshNode node="beltLocker"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="beltCabinet" node="0&gt;8|0|0"/>
+        <i3dMapping id="beltTankBank" node="0&gt;8|0|1"/>
+        <i3dMapping id="beltDeck" node="0&gt;8|0|2"/>
+        <i3dMapping id="beltLocker" node="0&gt;8|0|3"/>
+        <i3dMapping id="skidLockerInteractionLeft" node="0&gt;12"/>
+        <i3dMapping id="skidLockerInteractionRight" node="0&gt;13"/>
+        <i3dMapping id="skidFillMotorOil" node="0&gt;14"/>
+        <i3dMapping id="skidFillUtto" node="0&gt;15"/>
+        <i3dMapping id="skidFillHydraulic" node="0&gt;16"/>
+        <i3dMapping id="skidFillCoolant" node="0&gt;17"/>
+        <i3dMapping id="skidFillDiesel" node="0&gt;18"/>
+        <i3dMapping id="skidDieselFillRoot" node="0&gt;20"/>
+        <i3dMapping id="skidDisplayMotorOil" node="0&gt;21"/>
+        <i3dMapping id="skidDisplayUtto" node="0&gt;22"/>
+        <i3dMapping id="skidDisplayHydraulic" node="0&gt;23"/>
+        <i3dMapping id="skidDisplayCoolant" node="0&gt;24"/>
+        <i3dMapping id="skidDisplayDiesel" node="0&gt;25"/>
+        <i3dMapping id="skidHolderMotorOil" node="0&gt;26"/>
+        <i3dMapping id="skidHolderUtto" node="0&gt;27"/>
+        <i3dMapping id="skidHolderHydraulic" node="0&gt;28"/>
+        <i3dMapping id="skidHolderCoolant" node="0&gt;29"/>
+        <i3dMapping id="skidHolderDiesel" node="0&gt;30"/>
+        <i3dMapping id="skidHolderAirGun" node="0&gt;31"/>
+        <i3dMapping id="skidHolderCables" node="0&gt;32"/>
+        <i3dMapping id="skidHoseMotorOil" node="0&gt;33"/>
+        <i3dMapping id="skidHoseUtto" node="0&gt;34"/>
+        <i3dMapping id="skidHoseHydraulic" node="0&gt;35"/>
+        <i3dMapping id="skidHoseCoolant" node="0&gt;36"/>
+        <i3dMapping id="skidHoseDiesel" node="0&gt;37"/>
+        <i3dMapping id="skidHoseAirGun" node="0&gt;38"/>
+        <i3dMapping id="skidCablesStart" node="0&gt;39"/>
+        <i3dMapping id="skidCablesStartNegative" node="0&gt;40"/>
+        <i3dMapping id="skidStowedHoseMotorOil" node="0&gt;9|36"/>
+        <i3dMapping id="skidStowedHoseUtto" node="0&gt;9|37"/>
+        <i3dMapping id="skidStowedHoseHydraulic" node="0&gt;9|38"/>
+        <i3dMapping id="skidStowedHoseCoolant" node="0&gt;9|39"/>
+        <i3dMapping id="skidStowedHoseDiesel" node="0&gt;9|40"/>
+        <i3dMapping id="skidLightSwitch" node="0&gt;41"/>
+        <i3dMapping id="skidWorkLights" node="0&gt;42"/>
+        <i3dMapping id="skidRearLightOff" node="0&gt;9|23"/>
+        <i3dMapping id="skidSideLightsOff" node="0&gt;9|24"/>
+        <i3dMapping id="skidWasteOilPort" node="0&gt;48"/>
+        <i3dMapping id="skidWasteCoolantPort" node="0&gt;49"/>
+    </i3dMappings>
+</vehicle>

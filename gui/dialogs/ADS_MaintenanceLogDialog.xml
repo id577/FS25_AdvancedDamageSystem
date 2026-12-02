@@ -1,0 +1,371 @@
+<GUI onOpen="onOpen" onClose="onClose" onCreate="onCreate">
+    <GuiElement profile="newLayer"/>
+    <RoundCorner profile="ads_dialogScreenBlocker" id="dialogScreenBlocker"/>
+    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+    <GuiElement profile="ads_dialogBg" id="dialogElement" with="anchorMiddleCenter"  position="0px -50px">
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+        
+        <GuiElement profile="fs25_dialogContentContainer">
+            <!-- HEADER -->
+            <GuiElement profile="fs25_menuHeaderPanel" absoluteSizeOffset="0px 0px">
+                <Bitmap profile="fs25_menuHeaderIconBg">
+                    <Bitmap profile="fs25_menuHeaderIcon" imageSliceId="gui.icon_vehicleDealer_machines" />
+                </Bitmap>
+                <Text profile="fs25_menuHeaderTitle" id="headerText" text="$l10n_ads_log_header_title"/>
+                <RoundCorner profile="fs25_shopMoneyBoxBg" id="moneyBoxBg"/>
+                <BoxLayout profile="fs25_shopMoneyBox" id="moneyBox">
+                    <Text profile="fs25_shopBalance" id="balanceTitleElement" text="$l10n_ui_balance" />
+                    <Text profile="fs25_shopMoney" id="balanceElement"/>
+                </BoxLayout>
+            </GuiElement>
+            
+            <!-- Vehicle summary, shared visually with the workshop. -->
+            <GuiElement profile="adsWsVehicleInfoContainer">
+                <ThreePartBitmap profile="adsWsInfoProfileFrame" id="infoFrame"/>
+                <Bitmap profile="adsWsVehicleImageBg" id="vehicleImageBg"/>
+                <Bitmap profile="adsWsVehicleImage" id="vehicleImage"/>
+                <Text profile="adsWsVehicleName" id="vehicleNameValue" text="-" textLayoutMode="scrolling"/>
+                <RoundCorner profile="adsVehicleWarrantyBadge" id="vehicleWarrantyBadge" visible="false"/>
+                <Text profile="adsVehicleWarrantyBadgeText" id="vehicleWarrantyBadgeText" text="" visible="false"/>
+                <RoundCorner profile="adsVehicleWarrantyBadge" id="vehicleLeasingBadge" visible="false"/>
+                <Text profile="adsVehicleWarrantyBadgeText" id="vehicleLeasingBadgeText" text="" visible="false"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 142px"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 108px"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 74px"/>
+
+                <BoxLayout profile="adsWsVehicleColumnLeft">
+                    <GuiElement profile="adsWsVehicleRow" id="summaryValueRow">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="vehicleValueIcon"/>
+                        <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_value"/>
+                        <Text profile="adsWsVehicleValue" id="vehicleValueElement" text="-" textLayoutMode="scrolling"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRow" id="summaryAgeRow">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="vehicleAgeIcon"/>
+                        <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_age"/>
+                        <Text profile="adsWsVehicleValue" id="vehicleAgeElement" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRow" id="summaryHoursRow">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="operatingHoursIcon"/>
+                        <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_operating_hours"/>
+                        <Text profile="adsWsVehicleValue" id="operatingHoursValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRow" id="summaryServiceRow">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="serviceIntervalIcon"/>
+                        <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_service_interval"/>
+                        <Text profile="adsWsVehicleValue" id="serviceIntervalValueElement" text="-"/>
+                    </GuiElement>
+                </BoxLayout>
+
+                <BoxLayout profile="adsWsVehicleColumnRight">
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryLogCostRow">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="totalCostIcon"/>
+                        <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_log_total_cost_title"/>
+                        <Text profile="adsWsVehicleValueRight" id="totalCostValue" text="-"/>
+                        <RoundCorner profile="adsWsLogValueBadge" id="totalCostBadge" visible="false"/>
+                        <Text profile="adsWsLogValueBadgeText" id="totalCostBadgeText" text="-" visible="false"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryLogHourlyCostRow">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="costPerHourIcon"/>
+                        <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_log_cost_per_hour_title"/>
+                        <Text profile="adsWsVehicleValueRight" id="costPerHourValue" text="-"/>
+                        <RoundCorner profile="adsWsLogValueBadge" id="costPerHourBadge" visible="false"/>
+                        <Text profile="adsWsLogValueBadgeText" id="costPerHourBadgeText" text="-" visible="false"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryLogServicesRow">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="servicesCompletedIcon"/>
+                        <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_log_services_completed_title"/>
+                        <Text profile="adsWsVehicleValueRight" id="servicesCompletedValue" text="-"/>
+                        <RoundCorner profile="adsWsLogValueBadge" id="servicesCompletedBadge" visible="false"/>
+                        <Text profile="adsWsLogValueBadgeText" id="servicesCompletedBadgeText" text="-" visible="false"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryLogBreakdownsRow">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="totalBreakdownsIcon"/>
+                        <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_log_total_breakdowns_count_title"/>
+                        <Text profile="adsWsVehicleValueRight" id="totalBreakdownsCountValue" text="-"/>
+                        <RoundCorner profile="adsWsLogValueBadge" id="totalBreakdownsBadge" visible="false"/>
+                        <Text profile="adsWsLogValueBadgeText" id="totalBreakdownsBadgeText" text="-" visible="false"/>
+                    </GuiElement>
+                </BoxLayout>
+
+                <GuiElement profile="adsVehicleSummarySpecs" id="vehicleSummarySpecs" visible="false">
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryPumpRow" position="0px 102px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryPumpIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_vs_tab_hydraulics"/>
+                        <Text profile="adsVehicleSummarySpecValue" id="summaryPumpValue"/>
+                    </GuiElement>
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryReliefRow" position="0px 68px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryReliefIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_debug_hy_relief_setting"/>
+                        <Text profile="adsVehicleSummarySpecValue" id="summaryReliefValue"/>
+                    </GuiElement>
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryLiftRow" position="0px 34px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryLiftIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_summary_lift_capacity" textMaxNumLines="2" textMinSize="8px"/>
+                        <Text profile="adsVehicleSummarySpecValue" id="summaryLiftValue" position="135px 3px" size="190px 28px" textMaxNumLines="2" textMinSize="8px"/>
+                    </GuiElement>
+                </GuiElement>
+            </GuiElement>
+
+            <GuiElement profile="adsLogThreeColumnContainer">
+                <!-- Report history: one row per log entry. -->
+                <GuiElement profile="adsLogPanelLeft">
+                    <RoundCorner profile="adsLogPanelBorderLeft"><RoundCorner profile="adsLogPanelSurfaceLeft"/></RoundCorner>
+                    <RoundCorner profile="adsLogTitleBadge"><Bitmap profile="adsLogTitleIcon" id="historyTitleIcon"/></RoundCorner>
+                    <Text profile="adsLogPanelTitleLeft" text="$l10n_ads_log_history_title"/>
+                    <Bitmap profile="adsLogPanelDividerLeft"/>
+                    <SmoothList profile="adsLogHistoryList" id="logTable">
+                        <ListItem profile="adsLogHistoryRow" name="logRowTemplate" onClick="onRowClick">
+                            <RoundCorner profile="adsLogRowSurface"/>
+                            <Bitmap profile="adsLogHistoryIcon" name="logEntryIcon"/>
+                            <Text profile="adsLogHistoryDate" name="logDate"/>
+                            <Text profile="adsLogHistoryType" name="logType" textLayoutMode="scrolling"/>
+                            <Text profile="adsLogHistoryHours" name="logHours"/>
+                            <Bitmap profile="adsLogHistoryDivider"/>
+                        </ListItem>
+                    </SmoothList>
+                    <Text profile="adsLogEmptyLeft" id="emptylogText" text="$l10n_ads_log_empty"/>
+                </GuiElement>
+
+                <!-- Entry details: tabs switch between the recorded systems. -->
+                <GuiElement profile="adsLogPanelCenter">
+                    <RoundCorner profile="adsLogPanelBorderCenter"><RoundCorner profile="adsLogPanelSurfaceCenter"/></RoundCorner>
+                    <RoundCorner profile="adsLogTitleBadge"><Bitmap profile="adsLogTitleIcon" id="detailsTitleIcon"/></RoundCorner>
+                    <Text profile="adsLogPanelTitleCenter" text="$l10n_ads_log_record_details_title"/>
+                    <Bitmap profile="adsLogPanelDividerCenter"/>
+                    <BoxLayout profile="adsLogTabs">
+                        <Button profile="adsLogTab" id="consumablesTab" onClick="onClickConsumables">
+                            <RoundCorner profile="adsLogTabSurface"/>
+                            <Bitmap profile="adsLogTabIcon" id="consumablesTabIcon"/>
+                            <Text profile="adsLogTabText" id="consumablesTabText" text="$l10n_ads_log_tab_consumables"/>
+                        </Button>
+                        <Button profile="adsLogTab" id="componentsTab" onClick="onClickComponents">
+                            <RoundCorner profile="adsLogTabSurface"/>
+                            <Bitmap profile="adsLogTabIcon" id="componentsTabIcon"/>
+                            <Text profile="adsLogTabText" id="componentsTabText" text="$l10n_ads_log_tab_components"/>
+                        </Button>
+                        <Button profile="adsLogTab" id="worksTab" onClick="onClickWorks">
+                            <RoundCorner profile="adsLogTabSurface"/>
+                            <Bitmap profile="adsLogTabIcon" id="worksTabIcon"/>
+                            <Text profile="adsLogTabText" id="worksTabText" text="$l10n_ads_log_tab_completed_works"/>
+                        </Button>
+                    </BoxLayout>
+                    <SmoothList profile="adsLogDetailsList" id="detailsList" listSectionHeader="detailSectionHeader" onClick="onClickDetailRow">
+                        <ListItem profile="adsLogSectionHeader" name="detailSectionHeader">
+                            <Text profile="adsLogSectionTitle" name="sectionTitle"/>
+                            <Bitmap profile="adsLogSectionDivider"/>
+                        </ListItem>
+                        <ListItem profile="adsLogDetailRow" name="detailRowTemplate">
+                            <RoundCorner profile="adsLogDetailRowSurface"/>
+                            <Bitmap profile="adsLogDetailIcon" name="partIcon"/>
+                            <Text profile="adsLogDetailName" name="partName" textLayoutMode="scrolling"/>
+                            <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 12px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 12px" visible="false"/>
+                            <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 12px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" name="tierBadgeText" position="47px 12px" visible="false"/>
+                            <Bitmap profile="adsLogStatusIcon" name="statusIcon"/>
+                            <Text profile="adsLogDetailStatus" name="partStatus" textLayoutMode="scrolling"/>
+                            <Bitmap profile="adsLogExpandIcon" name="expandIcon"/>
+                            <Bitmap profile="adsLogDetailsRowDivider"/>
+                        </ListItem>
+                        <ListItem profile="adsLogWorkRow" name="workRowTemplate">
+                            <RoundCorner profile="adsLogDetailRowSurface"/>
+                            <Bitmap profile="adsLogWorkIcon" name="workIcon"/>
+                            <Text profile="adsLogWorkName" name="workName" textLayoutMode="scrolling"/>
+                            <Text profile="adsLogWorkType" name="workType"/>
+                            <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="525px 12px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="525px 12px" visible="false"/>
+                            <RoundCorner profile="ads_tierBadge" name="tierBadge" position="525px 12px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" name="tierBadgeText" position="525px 12px" visible="false"/>
+                            <Text profile="adsLogWorkPrice" name="workPrice"/>
+                            <Bitmap profile="adsLogDetailsRowDivider"/>
+                        </ListItem>
+                        <ListItem profile="adsLogWorksTotalRow" name="worksTotalTemplate">
+                            <RoundCorner profile="adsLogWorksTotalSurface"/>
+                            <Bitmap profile="adsLogWorksTotalIcon" name="worksTotalIcon" imageSize="512 512"/>
+                            <Text profile="adsLogWorksTotalLabel" text="$l10n_ads_ws_order_total"/>
+                            <Text profile="adsLogWorksTotalValue" name="worksTotalValue"/>
+                        </ListItem>
+                        <ListItem profile="adsLogDetailExpandedRow" name="detailExpandedRowTemplate">
+                            <RoundCorner profile="adsLogDetailRowSurface"/>
+                            <RoundCorner profile="adsLogDetailSurface"/>
+                            <Bitmap profile="adsLogDetailDivider"/>
+                            <Text profile="adsLogDetailHeading" name="currentConditionTitle"/>
+                            <Text profile="adsLogDetailHeadingRight" name="conditionHistoryTitle"/>
+                            <Bitmap profile="adsLogDetailExpandedIcon" name="partIcon"/>
+                            <Text profile="adsLogDetailExpandedName" name="partName" textLayoutMode="scrolling"/>
+                            <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 200px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 200px" visible="false"/>
+                            <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 200px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" name="tierBadgeText" position="47px 200px" visible="false"/>
+                            <Bitmap profile="adsLogExpandedStatusIcon" name="statusIcon"/>
+                            <Text profile="adsLogDetailExpandedStatus" name="partStatus" textLayoutMode="scrolling"/>
+                            <Bitmap profile="adsLogExpandedExpandIcon" name="expandIcon"/>
+                            <Text profile="adsLogMetricLabelOne" name="metricOneLabel"/>
+                            <RoundCorner profile="adsLogMetricTrackOne" name="metricOneBarTrack"><RoundCorner profile="adsLogMetricFill" name="metricOneBarFill"/><Bitmap profile="adsLogMetricNoData" name="metricOneNoDataPattern"/><Bitmap profile="adsLogMetricDivider" position="28px 0px"/><Bitmap profile="adsLogMetricDivider" position="60px 0px"/><Bitmap profile="adsLogMetricDivider" position="92px 0px"/><Bitmap profile="adsLogMetricDivider" position="124px 0px"/></RoundCorner>
+                            <Text profile="adsLogMetricValueOne" name="metricOneValue"/>
+                            <Text profile="adsLogMetricLabelTwo" name="metricTwoLabel"/>
+                            <RoundCorner profile="adsLogMetricTrackTwo" name="metricTwoBarTrack"><RoundCorner profile="adsLogMetricFill" name="metricTwoBarFill"/><Bitmap profile="adsLogMetricNoData" name="metricTwoNoDataPattern"/><Bitmap profile="adsLogMetricDivider" position="28px 0px"/><Bitmap profile="adsLogMetricDivider" position="60px 0px"/><Bitmap profile="adsLogMetricDivider" position="92px 0px"/><Bitmap profile="adsLogMetricDivider" position="124px 0px"/></RoundCorner>
+                            <Text profile="adsLogMetricValueTwo" name="metricTwoValue"/>
+                            <Text profile="adsLogMetricLabelThree" name="metricThreeLabel"/>
+                            <RoundCorner profile="adsLogMetricTrackThree" name="metricThreeBarTrack"><RoundCorner profile="adsLogMetricFill" name="metricThreeBarFill"/><Bitmap profile="adsLogMetricNoData" name="metricThreeNoDataPattern"/><Bitmap profile="adsLogMetricDivider" position="28px 0px"/><Bitmap profile="adsLogMetricDivider" position="60px 0px"/><Bitmap profile="adsLogMetricDivider" position="92px 0px"/><Bitmap profile="adsLogMetricDivider" position="124px 0px"/></RoundCorner>
+                            <Text profile="adsLogMetricValueThree" name="metricThreeValue"/>
+                            <Text profile="adsLogConditionDescription" name="conditionDescription"/>
+                            <Bitmap profile="adsLogDetailsRowDivider"/>
+                        </ListItem>
+                    </SmoothList>
+                    <Text profile="adsLogEmptyCenter" id="emptyDetailsText" text="$l10n_ads_log_no_historical_data"/>
+                </GuiElement>
+
+                <!-- Recorded vehicle state: label, description, value and bar. -->
+                <GuiElement profile="adsLogPanelRight">
+                    <RoundCorner profile="adsLogPanelBorderRight"><RoundCorner profile="adsLogPanelSurfaceRight"/></RoundCorner>
+                    <RoundCorner profile="adsLogTitleBadge"><Bitmap profile="adsLogTitleIcon" id="specsTitleIcon"/></RoundCorner>
+                    <Text profile="adsLogPanelTitleRight" text="$l10n_ads_log_vehicle_state_title"/>
+                    <Bitmap profile="adsLogPanelDividerRight"/>
+                    <SmoothList profile="adsLogSpecsList" id="vehicleSpecsList">
+                        <ListItem profile="adsLogSpecRow" name="specRowTemplate">
+                            <Bitmap profile="adsLogSpecIcon" name="specIcon"/>
+                            <Text profile="adsLogSpecLabel" name="specLabel"/>
+                            <Text profile="adsLogSpecDescription" name="specDescription"/>
+                            <Text profile="adsLogSpecValue" name="specValue"/>
+                            <RoundCorner profile="adsLogSpecBarTrack" name="specBarTrack"><RoundCorner profile="adsLogSpecBarFill" name="specBarFill"/><Bitmap profile="adsLogSpecNoData" name="specNoDataPattern"/></RoundCorner>
+                            <Bitmap profile="adsLogSpecDivider"/>
+                        </ListItem>
+                    </SmoothList>
+                    <Text profile="adsLogEmptyRight" id="emptySpecsText" text="$l10n_ads_log_no_historical_data"/>
+                </GuiElement>
+            </GuiElement>
+        </GuiElement>
+        <BoxLayout profile="fs25_dialogButtonBox"><Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack" id="backButton"/></BoxLayout>
+        <!-- Keep the complete tooltip above the header's text rendering layer. -->
+        <GuiElement profile="emptyPanel" newLayer="true">
+            <RoundCorner profile="adsSummaryTooltipBox" id="vehicleSummaryTooltipBox" visible="false">
+                <RoundCorner profile="adsSummaryTooltipSurface" id="vehicleSummaryTooltipSurface"/>
+                <Text profile="adsSummaryTooltipTitle" id="vehicleSummaryTooltipTitle" text=""/>
+                <Bitmap profile="adsSummaryTooltipDivider" id="vehicleSummaryTooltipDivider"/>
+                <Bitmap profile="adsSummaryTooltipInfo" id="vehicleSummaryTooltipInfo"/>
+                <Text profile="adsSummaryTooltipText" id="vehicleSummaryTooltipText" text=""/>
+            </RoundCorner>
+        </GuiElement>
+    </GuiElement>
+
+    <GuiProfiles>
+        <Profile name="adsLogThreeColumnContainer" extends="baseReference" with="anchorTopCenter"><position value="0px -215px"/><size value="1410px 605px"/></Profile>
+
+        <!-- Two-pixel rounded frames matching the workshop panels. -->
+        <!-- The history column is 10% wider than the record details: 242 + 10 + 788 + 10 + 340 = 1410. -->
+        <Profile name="adsLogPanelLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 10px"/><size value="242px 585px"/></Profile>
+        <Profile name="adsLogPanelCenter" extends="adsLogPanelLeft"><position value="262px 10px"/><size value="788px 585px"/></Profile>
+        <Profile name="adsLogPanelRight" extends="adsLogPanelLeft"><position value="1060px 10px"/><size value="340px 585px"/></Profile>
+        <Profile name="adsLogPanelBorderLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="242px 585px"/><color value="0.02217 0.02315 0.02029 1"/><cornerSize value="0.40"/></Profile>
+        <Profile name="adsLogPanelSurfaceLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="238px 581px"/><color value="0.01521 0.01521 0.01444 1"/><cornerSize value="0.30"/></Profile>
+        <Profile name="adsLogPanelBorderCenter" extends="adsLogPanelBorderLeft"><size value="788px 585px"/></Profile>
+        <Profile name="adsLogPanelSurfaceCenter" extends="adsLogPanelSurfaceLeft"><size value="784px 581px"/></Profile>
+        <Profile name="adsLogPanelBorderRight" extends="adsLogPanelBorderLeft"><size value="340px 585px"/></Profile>
+        <Profile name="adsLogPanelSurfaceRight" extends="adsLogPanelSurfaceLeft"><size value="336px 581px"/></Profile>
+
+        <!-- Green panel badge, title and header line. Coordinates use the bottom-left GUI origin. -->
+        <Profile name="adsLogTitleBadge" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 543px"/><size value="30px 30px"/><color value="0 0 0 0"/><cornerSize value="0.25"/></Profile>
+        <Profile name="adsLogTitleIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="30px 30px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsLogPanelTitleLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 544px"/><size value="184px 28px"/><textSize value="14px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsLogPanelTitleCenter" extends="adsLogPanelTitleLeft"><size value="726px 28px"/><textSize value="16px"/></Profile>
+        <Profile name="adsLogPanelTitleRight" extends="adsLogPanelTitleLeft"><size value="280px 28px"/><textSize value="16px"/></Profile>
+        <Profile name="adsLogPanelDividerLeft" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 535px"/><size value="214px 1px"/></Profile>
+        <Profile name="adsLogPanelDividerCenter" extends="adsLogPanelDividerLeft"><size value="760px 1px"/></Profile>
+        <Profile name="adsLogPanelDividerRight" extends="adsLogPanelDividerLeft"><size value="312px 1px"/></Profile>
+
+        <!-- Report history list. -->
+        <Profile name="adsLogHistoryList" extends="ads_tableList"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 18px"/><size value="218px 505px"/><listItemSpacing value="5px"/></Profile>
+        <Profile name="adsLogHistoryRow" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="64px"/><hideSelection value="false"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsLogRowSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.030 0.031 0.028 1"/><colorFocused value="0.060 0.066 0.048 1"/><colorHighlighted value="0.060 0.066 0.048 1"/><colorSelected value="0.105 0.125 0.045 1"/><cornerSize value="0.13"/></Profile>
+        <Profile name="adsLogHistoryIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="8px 16px"/><size value="32px 32px"/><imageSliceId value="noSlice"/><imageColor value="$preset_fs25_colorMainLight"/></Profile>
+        <Profile name="adsLogHistoryDate" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="52px 41px"/><size value="158px 17px"/><textSize value="11px"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/></Profile>
+        <Profile name="adsLogHistoryType" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="52px 20px"/><size value="158px 19px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="true"/><textAlignment value="left"/></Profile>
+        <Profile name="adsLogHistoryHours" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="52px 2px"/><size value="158px 16px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/></Profile>
+        <Profile name="adsLogEmptyLeft" extends="ads_textHeaderGrey"><position value="12px 250px"/><size value="218px 50px"/></Profile>
+
+        <!-- Entry details tabs and list. -->
+        <Profile name="adsLogTabs" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 493px"/><size value="764px 34px"/><flowDirection value="horizontal"/><fillDirectionX value="leftToRight"/><layoutAlignment value="middle"/><elementSpacing value="16px"/></Profile>
+        <Profile name="adsLogTab" extends="baseReference"><size value="244px 34px"/><focusOnHighlight value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imagePressedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><updateChildrenState value="true"/></Profile>
+        <Profile name="adsLogTabSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.045 0.046 0.041 1"/><colorSelected value="0.31 0.40 0.055 1"/><colorFocused value="0.20 0.27 0.045 1"/><colorHighlighted value="0.20 0.27 0.045 1"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsLogTabIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 8px"/><size value="18px 18px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/><imageFocusedColor value="$preset_fs25_colorMainLight"/><imageHighlightedColor value="$preset_fs25_colorMainLight"/><imageSelectedColor value="$preset_fs25_colorMainDark"/></Profile>
+        <Profile name="adsLogTabText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="38px 0px"/><size value="200px 34px"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textSelectedColor value="$preset_fs25_colorMainDark"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsLogDetailsList" extends="ads_tableList"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 18px"/><size value="764px 469px"/><listItemSpacing value="4px"/></Profile>
+        <Profile name="adsLogSectionHeader" extends="fs25_calendarListItem" with="anchorTopStretchingX"><height value="30px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsLogSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 5px"/><size value="756px 18px"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/></Profile>
+        <Profile name="adsLogSectionDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 1px"/><size value="756px 1px"/></Profile>
+
+        <!-- Detail rows mirror the workshop row style (37px row, 13px cells, 31px part icon). -->
+        <Profile name="adsLogDetailRow" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="37px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsLogDetailExpandedRow" extends="adsLogDetailRow"><height value="225px"/></Profile>
+        <Profile name="adsLogDetailRowSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.20"/></Profile>
+        <Profile name="adsLogDetailIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="8px 3px"/><size value="31px 31px"/><imageSliceId value="noSlice"/></Profile>
+        <Profile name="adsLogDetailName" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="47px 0px"/><size value="352px 37px"/><textSize value="13px"/><textAlignment value="left"/></Profile>
+        <Profile name="adsLogStatusIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="407px 10px"/><size value="17px 17px"/><imageSliceId value="noSlice"/></Profile>
+        <Profile name="adsLogDetailStatus" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="430px 0px"/><size value="296px 37px"/><textSize value="13px"/><textAlignment value="left"/></Profile>
+        <Profile name="adsLogDetailExpandedName" extends="adsLogDetailName"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="47px 188px"/><size value="352px 37px"/></Profile>
+        <Profile name="adsLogDetailExpandedStatus" extends="adsLogDetailStatus"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="430px 188px"/><size value="296px 37px"/></Profile>
+        <Profile name="adsLogDetailExpandedIcon" extends="adsLogDetailIcon"><position value="8px 191px"/></Profile>
+        <Profile name="adsLogExpandedStatusIcon" extends="adsLogStatusIcon"><position value="407px 198px"/></Profile>
+        <Profile name="adsLogExpandedExpandIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="736px 196px"/><size value="20px 20px"/><imageSliceId value="noSlice"/></Profile>
+        <Profile name="adsLogExpandIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="736px 8px"/><size value="20px 20px"/><imageSliceId value="noSlice"/></Profile>
+
+        <!-- Completed works rows. -->
+        <Profile name="adsLogWorkRow" extends="adsLogDetailRow"><height value="37px"/></Profile>
+        <Profile name="adsLogWorkIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="8px 3px"/><size value="31px 31px"/><imageSliceId value="noSlice"/></Profile>
+        <Profile name="adsLogWorkName" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="47px 0px"/><size value="300px 37px"/><textSize value="13px"/><textAlignment value="left"/></Profile>
+        <Profile name="adsLogWorkType" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="355px 0px"/><size value="160px 37px"/><textSize value="12px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/></Profile>
+        <Profile name="adsLogWorkPrice" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="668px 0px"/><size value="88px 37px"/><textSize value="13px"/><textBold value="true"/><textAlignment value="right"/></Profile>
+
+        <!-- Expanded row: workshop detail card (condition column on the left, empty history column on the right). -->
+        <Profile name="adsLogDetailSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 4px"/><size value="756px 180px"/><color value="0.012 0.012 0.011 1"/><cornerSize value="0.12"/></Profile>
+        <Profile name="adsLogDetailDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="338px 12px"/><size value="1px 158px"/></Profile>
+        <Profile name="adsLogDetailHeading" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 153px"/><size value="310px 18px"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsLogDetailHeadingRight" extends="adsLogDetailHeading"><position value="350px 153px"/><size value="400px 18px"/></Profile>
+        <Profile name="adsLogMetricLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="88px 22px"/><textSize value="10px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsLogMetricLabelOne" extends="adsLogMetricLabel"><position value="18px 128px"/></Profile>
+        <Profile name="adsLogMetricLabelTwo" extends="adsLogMetricLabel"><position value="18px 106px"/></Profile>
+        <Profile name="adsLogMetricLabelThree" extends="adsLogMetricLabel"><position value="18px 84px"/></Profile>
+        <Profile name="adsLogMetricTrack" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="156px 9px"/><color value="0.14 0.14 0.13 1"/><cornerSize value="0.12"/></Profile>
+        <Profile name="adsLogMetricTrackOne" extends="adsLogMetricTrack"><position value="108px 134px"/></Profile>
+        <Profile name="adsLogMetricTrackTwo" extends="adsLogMetricTrack"><position value="108px 112px"/></Profile>
+        <Profile name="adsLogMetricTrackThree" extends="adsLogMetricTrack"><position value="108px 90px"/></Profile>
+        <Profile name="adsLogMetricFill" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="0px 9px"/><color value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.12"/></Profile>
+        <Profile name="adsLogMetricNoData" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="156px 9px"/><imageSliceId value="noSlice"/><visible value="false"/></Profile>
+        <Profile name="adsLogMetricDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="4px 9px"/></Profile>
+        <Profile name="adsLogMetricValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="55px 22px"/><textSize value="10px"/><textBold value="true"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsLogMetricValueOne" extends="adsLogMetricValue"><position value="271px 128px"/></Profile>
+        <Profile name="adsLogMetricValueTwo" extends="adsLogMetricValue"><position value="271px 106px"/></Profile>
+        <Profile name="adsLogMetricValueThree" extends="adsLogMetricValue"><position value="271px 84px"/></Profile>
+        <Profile name="adsLogConditionDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 37px"/><size value="306px 39px"/><textSize value="10px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textMaxNumLines value="3"/><textVerticalAlignment value="top"/></Profile>
+        <Profile name="adsLogEmptyCenter" extends="ads_textHeaderGrey"><position value="12px 250px"/><size value="764px 50px"/></Profile>
+
+        <!-- Total of the completed works: the last row of the works list, so it
+             always follows the list content. The plate covers the row except for
+             its top pixel: the list inserts 4px between rows, so this inset makes
+             the gap between the works and the plate exactly 5px. -->
+        <Profile name="adsLogWorksTotalRow" extends="fs25_calendarListItem" with="anchorTopStretchingX"><height value="29px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsLogWorksTotalSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
+        <Profile name="adsLogWorksTotalIcon" extends="adsWsSummaryIcon"><position value="8px 4px"/></Profile>
+        <Profile name="adsLogWorksTotalLabel" extends="adsWsSummaryLabel"><position value="38px 3px"/><size value="300px 22px"/><textSize value="13px"/></Profile>
+        <Profile name="adsLogWorksTotalValue" extends="adsWsSummaryValue"><position value="546px 3px"/><size value="210px 22px"/></Profile>
+
+        <!-- Recorded vehicle state list: label, description, value, bar. -->
+        <Profile name="adsLogSpecsList" extends="ads_tableList"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 18px"/><size value="316px 505px"/><listItemSpacing value="1px"/></Profile>
+        <Profile name="adsLogSpecRow" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="54px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsLogSpecIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 14px"/><size value="26px 26px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/></Profile>
+        <Profile name="adsLogSpecLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="44px 31px"/><size value="132px 18px"/><textSize value="11px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsLogSpecDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="44px 8px"/><size value="132px 22px"/><textSize value="9px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textMaxNumLines value="2"/><textVerticalAlignment value="bottom"/></Profile>
+        <Profile name="adsLogSpecValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="188px 33px"/><size value="120px 18px"/><textSize value="11px"/><textBold value="true"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsLogSpecBarTrack" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="188px 22px"/><size value="120px 8px"/><color value="0.14 0.14 0.13 1"/><cornerSize value="0.12"/></Profile>
+        <Profile name="adsLogSpecBarFill" extends="adsLogMetricFill"><size value="0px 8px"/></Profile>
+        <Profile name="adsLogSpecNoData" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="120px 8px"/><imageSliceId value="noSlice"/><visible value="false"/></Profile>
+        <Profile name="adsLogSpecDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="309px 0.5px"/></Profile>
+        <Profile name="adsLogHistoryDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="211px 0.5px"/></Profile>
+        <Profile name="adsLogDetailsRowDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="757px 0.5px"/></Profile>
+        <Profile name="adsLogEmptyRight" extends="ads_textHeaderGrey"><position value="12px 250px"/><size value="316px 50px"/></Profile>
+    </GuiProfiles>
+</GUI>

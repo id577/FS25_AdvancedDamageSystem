@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsDrainPan" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_drain_pan_name</name>
+        <specs>
+            <capacity>18</capacity>
+        </specs>
+        <image>images/pictures/store/drainPan.dds</image>
+        <price>60</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_typeDesc_tool</typeDesc>
+        <filename>objects/drainPan/drainPan.i3d</filename>
+        <size width="0.56" height="0.131" length="0.65" />
+        <input allowed="false" />
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.025 0" solverIterationCount="10" mass="3.2" />
+        </components>
+    </base>
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="18" updateMass="false" synchronizeFullFillLevel="true" ignoreFillLimit="true">
+                        <fillRootNode node="oilCatchArea" />
+                        <fillLevelAnimation name="fluidLevel" />
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <animations>
+        <animation name="fluidLevel">
+            <part node="fluidSurface" startTime="0" endTime="0.25" startTrans="0 0.010 0" endTrans="0 0.117 0" startScale="0.203 1 0.203" endScale="0.240 1 0.240" />
+            <part node="fluidSurface" startTime="0" endTime="0.001" startVisibility="false" endVisibility="true" />
+        </animation>
+    </animations>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBody" />
+            <meshNode node="beltTabFront" />
+            <meshNode node="beltTabBack" />
+        </meshNodes>
+    </tensionBeltObject>
+    <i3dMappings>
+        <i3dMapping id="collision" node="0&gt;" />
+        <i3dMapping id="visual" node="0&gt;0" />
+        <i3dMapping id="fluidSurface" node="0&gt;1" />
+        <i3dMapping id="oilCatchArea" node="0&gt;2" />
+        <i3dMapping id="streamOutlet" node="0&gt;0|1" />
+        <i3dMapping id="beltBody" node="0&gt;3|0|0" />
+        <i3dMapping id="beltTabFront" node="0&gt;3|0|1" />
+        <i3dMapping id="beltTabBack" node="0&gt;3|0|2" />
+    </i3dMappings>
+</vehicle>

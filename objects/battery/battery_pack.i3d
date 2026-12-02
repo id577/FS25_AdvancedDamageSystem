@@ -1,0 +1,580 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="battery_pack" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="9" filename="../../images/textures/battery/battery_diffuse.dds"/>
+    <File fileId="5" filename="../../images/textures/battery/battery_label_L_lizard.dds"/>
+    <File fileId="7" filename="../../images/textures/battery/battery_label_L_original.dds"/>
+    <File fileId="8" filename="../../images/textures/battery/battery_label_L_premium.dds"/>
+    <File fileId="12" filename="../../images/textures/battery/battery_label_M_lizard.dds"/>
+    <File fileId="13" filename="../../images/textures/battery/battery_label_M_original.dds"/>
+    <File fileId="14" filename="../../images/textures/battery/battery_label_M_premium.dds"/>
+    <File fileId="15" filename="../../images/textures/battery/battery_label_S_lizard.dds"/>
+    <File fileId="16" filename="../../images/textures/battery/battery_label_S_original.dds"/>
+    <File fileId="17" filename="../../images/textures/battery/battery_label_S_premium.dds"/>
+    <File fileId="19" filename="batteryBeltHulls.i3d"/>
+    <File fileId="10" filename="$data/shared/default_normal.png"/>
+    <File fileId="11" filename="../../images/textures/battery/battery_specular.dds"/>
+    <File fileId="18" filename="../pallets/euroPalletBase.i3d"/>
+    <File fileId="20" filename="batteryClampPos.i3d"/>
+    <File fileId="21" filename="batteryClampNeg.i3d"/>
+    <File fileId="90" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="91" filename="$data/shared/detailLibrary/nonMetallic/default_specular.png"/>
+    <File fileId="92" filename="$data/shared/white_diffuse.png"/>
+    <File fileId="93" filename="../../images/textures/airFilterBox/airFilterBox_label_vmask.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="mat_battery" materialId="6" customShaderId="90">
+      <Texture fileId="9"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="11"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.52"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.28"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_battery_label_L_lizard" materialId="3" customShaderId="90">
+      <Texture fileId="5"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_battery_label_L_original" materialId="4" customShaderId="90">
+      <Texture fileId="7"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_battery_label_L_premium" materialId="5" customShaderId="90">
+      <Texture fileId="8"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_battery_label_M_lizard" materialId="7" customShaderId="90">
+      <Texture fileId="12"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_battery_label_M_original" materialId="8" customShaderId="90">
+      <Texture fileId="13"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_battery_label_M_premium" materialId="9" customShaderId="90">
+      <Texture fileId="14"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_battery_label_S_lizard" materialId="10" customShaderId="90">
+      <Texture fileId="15"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_battery_label_S_original" materialId="11" customShaderId="90">
+      <Texture fileId="16"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_battery_label_S_premium" materialId="12" customShaderId="90">
+      <Texture fileId="17"/>
+      <Normalmap fileId="10"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="91"/>
+    </Material>
+    <Material name="mat_pallet_wood" materialId="2" diffuseColor="0.419608 0.301961 0.180392 1" specularColor="0.14902 1 0">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="battery_pack.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="battery_pack" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="72" staticFriction="1" dynamicFriction="1" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <TransformGroup name="collisions" visibility="false" nodeId="73">
+        <TransformGroup name="colPallet" nodeId="74">
+          <Shape name="colPalletDeck" translation="0 0.133 -1.00412e-08" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="75" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1" staticFriction="1" dynamicFriction="1"/>
+          <ReferenceNode name="colPalletRunner1" referenceId="18" referenceRuntimeLoaded="true" nodeId="76"/>
+          <TransformGroup name="colPalletRunner2" nodeId="77"/>
+          <TransformGroup name="colPalletRunner3" nodeId="78"/>
+        </TransformGroup>
+        <TransformGroup name="colSingle" nodeId="79">
+          <Shape name="colSingle_L" translation="0 0.133637 -1.00893e-08" shapeId="6" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="80" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+          <Shape name="colSingle_M" translation="0 0.114546 -8.648e-09" shapeId="7" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="81" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+          <Shape name="colSingle_S" translation="0 0.0954552 -7.20667e-09" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="82" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="colStack" nodeId="83">
+          <TransformGroup name="colStack_L" nodeId="84">
+            <Shape name="colSlotL_01" translation="-0.2511 0.277637 0.255908" shapeId="9" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="85" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_02" translation="0.2511 0.277637 0.255908" shapeId="10" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="86" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_03" translation="-0.2511 0.277637 -2.0961e-08" shapeId="11" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="87" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_04" translation="0.2511 0.277637 -2.0961e-08" shapeId="12" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="88" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_05" translation="-0.2511 0.277637 -0.255908" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="13" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="89" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_06" translation="0.2511 0.277637 -0.255908" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="14" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="90" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_07" translation="-0.2511 0.546912 0.255908" shapeId="15" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="91" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_08" translation="0.2511 0.546912 0.255908" shapeId="16" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="92" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_09" translation="-0.2511 0.546912 -4.12907e-08" shapeId="17" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="93" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_10" translation="0.2511 0.546912 -4.12907e-08" shapeId="17" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="94" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_11" translation="-0.2511 0.546912 -0.255908" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="18" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="95" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotL_12" translation="0.2511 0.546912 -0.255908" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="18" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="96" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="colStack_M" nodeId="97">
+            <Shape name="colSlotM_01" translation="-0.2158 0.258546 0.220492" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="98" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_02" translation="0.2158 0.258546 0.220492" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="99" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_03" translation="-0.2158 0.258546 -1.95197e-08" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="100" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_04" translation="0.2158 0.258546 -1.95197e-08" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="101" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_05" translation="-0.2158 0.258546 -0.220492" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="102" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_06" translation="0.2158 0.258546 -0.220492" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="103" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_07" translation="-0.2158 0.489639 0.220492" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="104" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_08" translation="0.2158 0.489639 0.220492" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="105" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_09" translation="-0.2158 0.489639 -3.69667e-08" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="106" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_10" translation="0.2158 0.489639 -3.69667e-08" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="107" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_11" translation="-0.2158 0.489639 -0.220492" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="108" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotM_12" translation="0.2158 0.489639 -0.220492" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="109" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="colStack_S" nodeId="110">
+            <Shape name="colSlotS_01" translation="-0.361 0.239455 0.277615" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="111" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_02" translation="0 0.239455 0.277615" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="112" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_03" translation="0.361 0.239455 0.277615" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="113" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_04" translation="-0.361 0.239455 0.0925384" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="114" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_05" translation="0 0.239455 0.0925384" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="115" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_06" translation="0.361 0.239455 0.0925384" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="116" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_07" translation="-0.361 0.239455 -0.0925384" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="21" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="117" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_08" translation="0 0.239455 -0.0925384" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="22" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="118" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_09" translation="0.361 0.239455 -0.0925384" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="23" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="119" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_10" translation="-0.361 0.239455 -0.277615" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="24" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="120" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_11" translation="0 0.239455 -0.277615" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="23" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="121" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+            <Shape name="colSlotS_12" translation="0.361 0.239455 -0.277615" rotation="8.65142e-06 -180 -3.78166e-13" shapeId="25" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="122" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="triggers" nodeId="123">
+        <Shape name="dynamicMountTrigger" translation="0 0.5 -3.7749e-08" shapeId="26" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="124" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="vis" nodeId="125">
+        <TransformGroup name="palletVis" visibility="false" nodeId="126"/>
+        <TransformGroup name="single" nodeId="127">
+          <TransformGroup name="single_L" visibility="false" nodeId="128">
+            <TransformGroup name="single_L_labels" nodeId="129">
+              <Shape name="single_L_front_label_lizard" visibility="false" shapeId="28" clipDistance="40" nodeId="130" castsShadows="false" receiveShadows="true" materialIds="3"/>
+              <Shape name="single_L_front_label_original" visibility="false" shapeId="28" clipDistance="40" nodeId="131" castsShadows="false" receiveShadows="true" materialIds="4"/>
+              <Shape name="single_L_front_label_premium" visibility="false" shapeId="28" clipDistance="40" nodeId="132" castsShadows="false" receiveShadows="true" materialIds="5"/>
+            </TransformGroup>
+            <Shape name="single_L_vis" shapeId="29" clipDistance="150" nodeId="133" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            <!-- charger clamps on the posts (+ red, - black), shown while a mobile charger charges this battery -->
+            <TransformGroup name="chargerClamps" visibility="false" nodeId="401">
+              <ReferenceNode name="clampPos" translation="0.2008 0.2711 0.0841" referenceId="20" referenceRuntimeLoaded="true" nodeId="402"/>
+              <ReferenceNode name="clampNeg" translation="-0.1688 0.2711 0.0809" referenceId="21" referenceRuntimeLoaded="true" nodeId="403"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="single_M" visibility="false" nodeId="134">
+            <TransformGroup name="single_M_labels" nodeId="135">
+              <Shape name="single_M_front_label_lizard" visibility="false" shapeId="30" clipDistance="40" nodeId="136" castsShadows="false" receiveShadows="true" materialIds="7"/>
+              <Shape name="single_M_front_label_original" visibility="false" shapeId="30" clipDistance="40" nodeId="137" castsShadows="false" receiveShadows="true" materialIds="8"/>
+              <Shape name="single_M_front_label_premium" visibility="false" shapeId="30" clipDistance="40" nodeId="138" castsShadows="false" receiveShadows="true" materialIds="9"/>
+            </TransformGroup>
+            <Shape name="single_M_vis" shapeId="31" clipDistance="150" nodeId="139" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            <!-- charger clamps on the posts (+ red, - black), shown while a mobile charger charges this battery -->
+            <TransformGroup name="chargerClamps" visibility="false" nodeId="404">
+              <ReferenceNode name="clampPos" translation="0.1721 0.2329 0.0721" referenceId="20" referenceRuntimeLoaded="true" nodeId="405"/>
+              <ReferenceNode name="clampNeg" translation="-0.1447 0.2329 0.0693" referenceId="21" referenceRuntimeLoaded="true" nodeId="406"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="single_S" nodeId="140">
+            <TransformGroup name="single_S_labels" nodeId="141">
+              <Shape name="single_S_front_label_lizard" visibility="false" shapeId="32" clipDistance="40" nodeId="142" castsShadows="false" receiveShadows="true" materialIds="10"/>
+              <Shape name="single_S_front_label_original" shapeId="32" clipDistance="40" nodeId="143" castsShadows="false" receiveShadows="true" materialIds="11"/>
+              <Shape name="single_S_front_label_premium" visibility="false" shapeId="32" clipDistance="40" nodeId="144" castsShadows="false" receiveShadows="true" materialIds="12"/>
+            </TransformGroup>
+            <Shape name="single_S_vis" shapeId="33" clipDistance="150" nodeId="145" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            <!-- charger clamps on the posts (+ red, - black), shown while a mobile charger charges this battery -->
+            <TransformGroup name="chargerClamps" visibility="false" nodeId="407">
+              <ReferenceNode name="clampPos" translation="0.1434 0.1947 0.0601" referenceId="20" referenceRuntimeLoaded="true" nodeId="408"/>
+              <ReferenceNode name="clampNeg" translation="-0.1205 0.1947 0.0578" referenceId="21" referenceRuntimeLoaded="true" nodeId="409"/>
+            </TransformGroup>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="stacks" visibility="false" nodeId="146">
+          <TransformGroup name="stack_L" nodeId="147">
+            <TransformGroup name="slotL_01" translation="-0.2511 0.144 0.255908" nodeId="148">
+              <TransformGroup name="slotL_01_labels" nodeId="149">
+                <Shape name="slotL_01_front_label_lizard" visibility="false" shapeId="28" clipDistance="40" nodeId="150" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_01_front_label_original" visibility="false" shapeId="28" clipDistance="40" nodeId="151" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_01_front_label_premium" visibility="false" shapeId="28" clipDistance="40" nodeId="152" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_01_vis" shapeId="29" clipDistance="150" nodeId="153" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_02" translation="0.2511 0.144 0.255908" nodeId="154">
+              <TransformGroup name="slotL_02_labels" nodeId="155">
+                <Shape name="slotL_02_front_label_lizard" visibility="false" shapeId="28" clipDistance="40" nodeId="156" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_02_front_label_original" visibility="false" shapeId="28" clipDistance="40" nodeId="157" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_02_front_label_premium" visibility="false" shapeId="28" clipDistance="40" nodeId="158" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_02_vis" shapeId="29" clipDistance="150" nodeId="159" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_03" translation="-0.2511 0.144 -1.08717e-08" nodeId="160">
+              <TransformGroup name="slotL_03_labels" nodeId="161">
+                <Shape name="slotL_03_front_label_lizard" visibility="false" shapeId="28" clipDistance="40" nodeId="162" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_03_front_label_original" visibility="false" shapeId="28" clipDistance="40" nodeId="163" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_03_front_label_premium" visibility="false" shapeId="28" clipDistance="40" nodeId="164" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_03_vis" shapeId="29" clipDistance="150" nodeId="165" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_04" translation="0.2511 0.144 -1.08717e-08" nodeId="166">
+              <TransformGroup name="slotL_04_labels" nodeId="167">
+                <Shape name="slotL_04_front_label_lizard" visibility="false" shapeId="28" clipDistance="40" nodeId="168" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_04_front_label_original" visibility="false" shapeId="28" clipDistance="40" nodeId="169" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_04_front_label_premium" visibility="false" shapeId="28" clipDistance="40" nodeId="170" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_04_vis" shapeId="29" clipDistance="150" nodeId="171" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_05" translation="-0.2511 0.144 -0.255908" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="172">
+              <TransformGroup name="slotL_05_labels" translation="0 -6.06251e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="173">
+                <Shape name="slotL_05_front_label_lizard" visibility="false" translation="0 -6.06251e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="174" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_05_front_label_original" visibility="false" translation="0 -6.06251e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="175" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_05_front_label_premium" visibility="false" translation="0 -6.06251e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="176" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_05_vis" translation="0 -6.06251e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="29" clipDistance="150" nodeId="177" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_06" translation="0.2511 0.144 -0.255908" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="178">
+              <TransformGroup name="slotL_06_labels" translation="0 -6.06252e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="179">
+                <Shape name="slotL_06_front_label_lizard" visibility="false" translation="0 -6.06252e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="180" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_06_front_label_original" visibility="false" translation="0 -6.06252e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="181" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_06_front_label_premium" visibility="false" translation="0 -6.06252e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="182" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_06_vis" translation="0 -6.06252e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="29" clipDistance="150" nodeId="183" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_07" translation="-0.2511 0.413275 0.255908" nodeId="184">
+              <TransformGroup name="slotL_07_labels" nodeId="185">
+                <Shape name="slotL_07_front_label_lizard" visibility="false" shapeId="28" clipDistance="40" nodeId="186" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_07_front_label_original" visibility="false" shapeId="28" clipDistance="40" nodeId="187" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_07_front_label_premium" visibility="false" shapeId="28" clipDistance="40" nodeId="188" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_07_vis" shapeId="29" clipDistance="150" nodeId="189" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_08" translation="0.2511 0.413275 0.255908" nodeId="190">
+              <TransformGroup name="slotL_08_labels" nodeId="191">
+                <Shape name="slotL_08_front_label_lizard" visibility="false" shapeId="28" clipDistance="40" nodeId="192" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_08_front_label_original" visibility="false" shapeId="28" clipDistance="40" nodeId="193" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_08_front_label_premium" visibility="false" shapeId="28" clipDistance="40" nodeId="194" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_08_vis" shapeId="29" clipDistance="150" nodeId="195" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_09" translation="-0.2511 0.413275 -3.12014e-08" nodeId="196">
+              <TransformGroup name="slotL_09_labels" nodeId="197">
+                <Shape name="slotL_09_front_label_lizard" visibility="false" shapeId="28" clipDistance="40" nodeId="198" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_09_front_label_original" visibility="false" shapeId="28" clipDistance="40" nodeId="199" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_09_front_label_premium" visibility="false" shapeId="28" clipDistance="40" nodeId="200" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_09_vis" shapeId="29" clipDistance="150" nodeId="201" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_10" translation="0.2511 0.413275 -3.12014e-08" nodeId="202">
+              <TransformGroup name="slotL_10_labels" nodeId="203">
+                <Shape name="slotL_10_front_label_lizard" visibility="false" shapeId="28" clipDistance="40" nodeId="204" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_10_front_label_original" visibility="false" shapeId="28" clipDistance="40" nodeId="205" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_10_front_label_premium" visibility="false" shapeId="28" clipDistance="40" nodeId="206" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_10_vis" shapeId="29" clipDistance="150" nodeId="207" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_11" translation="-0.2511 0.413275 -0.255908" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="208">
+              <TransformGroup name="slotL_11_labels" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="209">
+                <Shape name="slotL_11_front_label_lizard" visibility="false" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="210" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_11_front_label_original" visibility="false" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="211" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_11_front_label_premium" visibility="false" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="212" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_11_vis" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="29" clipDistance="150" nodeId="213" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotL_12" translation="0.2511 0.413275 -0.255908" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="214">
+              <TransformGroup name="slotL_12_labels" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="215">
+                <Shape name="slotL_12_front_label_lizard" visibility="false" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="216" castsShadows="false" receiveShadows="true" materialIds="3"/>
+                <Shape name="slotL_12_front_label_original" visibility="false" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="217" castsShadows="false" receiveShadows="true" materialIds="4"/>
+                <Shape name="slotL_12_front_label_premium" visibility="false" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="28" clipDistance="40" nodeId="218" castsShadows="false" receiveShadows="true" materialIds="5"/>
+              </TransformGroup>
+              <Shape name="slotL_12_vis" translation="0 8.83865e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="29" clipDistance="150" nodeId="219" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="stack_M" nodeId="220">
+            <TransformGroup name="slotM_01" translation="-0.2158 0.144 0.220492" nodeId="221">
+              <TransformGroup name="slotM_01_labels" nodeId="222">
+                <Shape name="slotM_01_front_label_lizard" visibility="false" shapeId="30" clipDistance="40" nodeId="223" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_01_front_label_original" visibility="false" shapeId="30" clipDistance="40" nodeId="224" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_01_front_label_premium" visibility="false" shapeId="30" clipDistance="40" nodeId="225" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_01_vis" shapeId="31" clipDistance="150" nodeId="226" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_02" translation="0.2158 0.144 0.220492" nodeId="227">
+              <TransformGroup name="slotM_02_labels" nodeId="228">
+                <Shape name="slotM_02_front_label_lizard" visibility="false" shapeId="30" clipDistance="40" nodeId="229" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_02_front_label_original" visibility="false" shapeId="30" clipDistance="40" nodeId="230" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_02_front_label_premium" visibility="false" shapeId="30" clipDistance="40" nodeId="231" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_02_vis" shapeId="31" clipDistance="150" nodeId="232" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_03" translation="-0.2158 0.144 -1.08717e-08" nodeId="233">
+              <TransformGroup name="slotM_03_labels" nodeId="234">
+                <Shape name="slotM_03_front_label_lizard" visibility="false" shapeId="30" clipDistance="40" nodeId="235" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_03_front_label_original" visibility="false" shapeId="30" clipDistance="40" nodeId="236" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_03_front_label_premium" visibility="false" shapeId="30" clipDistance="40" nodeId="237" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_03_vis" shapeId="31" clipDistance="150" nodeId="238" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_04" translation="0.2158 0.144 -1.08717e-08" nodeId="239">
+              <TransformGroup name="slotM_04_labels" nodeId="240">
+                <Shape name="slotM_04_front_label_lizard" visibility="false" shapeId="30" clipDistance="40" nodeId="241" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_04_front_label_original" visibility="false" shapeId="30" clipDistance="40" nodeId="242" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_04_front_label_premium" visibility="false" shapeId="30" clipDistance="40" nodeId="243" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_04_vis" shapeId="31" clipDistance="150" nodeId="244" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_05" translation="-0.2158 0.144 -0.220492" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="245">
+              <TransformGroup name="slotM_05_labels" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="246">
+                <Shape name="slotM_05_front_label_lizard" visibility="false" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="247" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_05_front_label_original" visibility="false" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="248" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_05_front_label_premium" visibility="false" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="249" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_05_vis" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="31" clipDistance="150" nodeId="250" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_06" translation="0.2158 0.144 -0.220492" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="251">
+              <TransformGroup name="slotM_06_labels" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="252">
+                <Shape name="slotM_06_front_label_lizard" visibility="false" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="253" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_06_front_label_original" visibility="false" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="254" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_06_front_label_premium" visibility="false" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="255" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_06_vis" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="31" clipDistance="150" nodeId="256" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_07" translation="-0.2158 0.375093 0.220492" nodeId="257">
+              <TransformGroup name="slotM_07_labels" nodeId="258">
+                <Shape name="slotM_07_front_label_lizard" visibility="false" shapeId="30" clipDistance="40" nodeId="259" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_07_front_label_original" visibility="false" shapeId="30" clipDistance="40" nodeId="260" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_07_front_label_premium" visibility="false" shapeId="30" clipDistance="40" nodeId="261" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_07_vis" shapeId="31" clipDistance="150" nodeId="262" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_08" translation="0.2158 0.375093 0.220492" nodeId="263">
+              <TransformGroup name="slotM_08_labels" nodeId="264">
+                <Shape name="slotM_08_front_label_lizard" visibility="false" shapeId="30" clipDistance="40" nodeId="265" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_08_front_label_original" visibility="false" shapeId="30" clipDistance="40" nodeId="266" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_08_front_label_premium" visibility="false" shapeId="30" clipDistance="40" nodeId="267" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_08_vis" shapeId="31" clipDistance="150" nodeId="268" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_09" translation="-0.2158 0.375093 -2.83187e-08" nodeId="269">
+              <TransformGroup name="slotM_09_labels" nodeId="270">
+                <Shape name="slotM_09_front_label_lizard" visibility="false" shapeId="30" clipDistance="40" nodeId="271" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_09_front_label_original" visibility="false" shapeId="30" clipDistance="40" nodeId="272" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_09_front_label_premium" visibility="false" shapeId="30" clipDistance="40" nodeId="273" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_09_vis" shapeId="31" clipDistance="150" nodeId="274" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_10" translation="0.2158 0.375093 -2.83187e-08" nodeId="275">
+              <TransformGroup name="slotM_10_labels" nodeId="276">
+                <Shape name="slotM_10_front_label_lizard" visibility="false" shapeId="30" clipDistance="40" nodeId="277" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_10_front_label_original" visibility="false" shapeId="30" clipDistance="40" nodeId="278" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_10_front_label_premium" visibility="false" shapeId="30" clipDistance="40" nodeId="279" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_10_vis" shapeId="31" clipDistance="150" nodeId="280" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_11" translation="-0.2158 0.375093 -0.220492" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="281">
+              <TransformGroup name="slotM_11_labels" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="282">
+                <Shape name="slotM_11_front_label_lizard" visibility="false" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="283" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_11_front_label_original" visibility="false" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="284" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_11_front_label_premium" visibility="false" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="285" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_11_vis" translation="0 3.49108e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="31" clipDistance="150" nodeId="286" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotM_12" translation="0.2158 0.375093 -0.220492" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="287">
+              <TransformGroup name="slotM_12_labels" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="288">
+                <Shape name="slotM_12_front_label_lizard" visibility="false" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="289" castsShadows="false" receiveShadows="true" materialIds="7"/>
+                <Shape name="slotM_12_front_label_original" visibility="false" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="290" castsShadows="false" receiveShadows="true" materialIds="8"/>
+                <Shape name="slotM_12_front_label_premium" visibility="false" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="30" clipDistance="40" nodeId="291" castsShadows="false" receiveShadows="true" materialIds="9"/>
+              </TransformGroup>
+              <Shape name="slotM_12_vis" translation="0 3.49107e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="31" clipDistance="150" nodeId="292" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="stack_S" nodeId="293">
+            <TransformGroup name="slotS_01" translation="-0.361 0.144 0.277615" nodeId="294">
+              <TransformGroup name="slotS_01_labels" nodeId="295">
+                <Shape name="slotS_01_front_label_lizard" visibility="false" shapeId="32" clipDistance="40" nodeId="296" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_01_front_label_original" visibility="false" shapeId="32" clipDistance="40" nodeId="297" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_01_front_label_premium" visibility="false" shapeId="32" clipDistance="40" nodeId="298" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_01_vis" shapeId="33" clipDistance="150" nodeId="299" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_02" translation="0 0.144 0.277615" nodeId="300">
+              <TransformGroup name="slotS_02_labels" nodeId="301">
+                <Shape name="slotS_02_front_label_lizard" visibility="false" shapeId="32" clipDistance="40" nodeId="302" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_02_front_label_original" visibility="false" shapeId="32" clipDistance="40" nodeId="303" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_02_front_label_premium" visibility="false" shapeId="32" clipDistance="40" nodeId="304" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_02_vis" shapeId="33" clipDistance="150" nodeId="305" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_03" translation="0.361 0.144 0.277615" nodeId="306">
+              <TransformGroup name="slotS_03_labels" nodeId="307">
+                <Shape name="slotS_03_front_label_lizard" visibility="false" shapeId="32" clipDistance="40" nodeId="308" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_03_front_label_original" visibility="false" shapeId="32" clipDistance="40" nodeId="309" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_03_front_label_premium" visibility="false" shapeId="32" clipDistance="40" nodeId="310" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_03_vis" shapeId="33" clipDistance="150" nodeId="311" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_04" translation="-0.361 0.144 0.0925384" nodeId="312">
+              <TransformGroup name="slotS_04_labels" nodeId="313">
+                <Shape name="slotS_04_front_label_lizard" visibility="false" shapeId="32" clipDistance="40" nodeId="314" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_04_front_label_original" visibility="false" shapeId="32" clipDistance="40" nodeId="315" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_04_front_label_premium" visibility="false" shapeId="32" clipDistance="40" nodeId="316" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_04_vis" shapeId="33" clipDistance="150" nodeId="317" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_05" translation="0 0.144 0.0925384" nodeId="318">
+              <TransformGroup name="slotS_05_labels" nodeId="319">
+                <Shape name="slotS_05_front_label_lizard" visibility="false" shapeId="32" clipDistance="40" nodeId="320" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_05_front_label_original" visibility="false" shapeId="32" clipDistance="40" nodeId="321" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_05_front_label_premium" visibility="false" shapeId="32" clipDistance="40" nodeId="322" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_05_vis" shapeId="33" clipDistance="150" nodeId="323" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_06" translation="0.361 0.144 0.0925384" nodeId="324">
+              <TransformGroup name="slotS_06_labels" nodeId="325">
+                <Shape name="slotS_06_front_label_lizard" visibility="false" shapeId="32" clipDistance="40" nodeId="326" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_06_front_label_original" visibility="false" shapeId="32" clipDistance="40" nodeId="327" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_06_front_label_premium" visibility="false" shapeId="32" clipDistance="40" nodeId="328" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_06_vis" shapeId="33" clipDistance="150" nodeId="329" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_07" translation="-0.361 0.144 -0.0925384" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="330">
+              <TransformGroup name="slotS_07_labels" translation="0 -9.28241e-10 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="331">
+                <Shape name="slotS_07_front_label_lizard" visibility="false" translation="0 -9.28241e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="332" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_07_front_label_original" visibility="false" translation="0 -9.28241e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="333" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_07_front_label_premium" visibility="false" translation="0 -9.28241e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="334" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_07_vis" translation="0 -9.28241e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="33" clipDistance="150" nodeId="335" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_08" translation="0 0.144 -0.0925384" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="336">
+              <TransformGroup name="slotS_08_labels" translation="0 -9.28248e-10 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="337">
+                <Shape name="slotS_08_front_label_lizard" visibility="false" translation="0 -9.28248e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="338" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_08_front_label_original" visibility="false" translation="0 -9.28248e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="339" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_08_front_label_premium" visibility="false" translation="0 -9.28248e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="340" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_08_vis" translation="0 -9.28248e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="33" clipDistance="150" nodeId="341" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_09" translation="0.361 0.144 -0.0925384" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="342">
+              <TransformGroup name="slotS_09_labels" translation="0 -9.28254e-10 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="343">
+                <Shape name="slotS_09_front_label_lizard" visibility="false" translation="0 -9.28254e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="344" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_09_front_label_original" visibility="false" translation="0 -9.28254e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="345" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_09_front_label_premium" visibility="false" translation="0 -9.28254e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="346" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_09_vis" translation="0 -9.28254e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="33" clipDistance="150" nodeId="347" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_10" translation="-0.361 0.144 -0.277615" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="348">
+              <TransformGroup name="slotS_10_labels" translation="0 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="349">
+                <Shape name="slotS_10_front_label_lizard" visibility="false" translation="0 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="350" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_10_front_label_original" visibility="false" translation="0 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="351" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_10_front_label_premium" visibility="false" translation="0 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="352" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_10_vis" translation="0 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="33" clipDistance="150" nodeId="353" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_11" translation="0 0.144 -0.277615" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="354">
+              <TransformGroup name="slotS_11_labels" translation="-3.55271e-15 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="355">
+                <Shape name="slotS_11_front_label_lizard" visibility="false" translation="-3.55271e-15 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="356" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_11_front_label_original" visibility="false" translation="-3.55271e-15 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="357" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_11_front_label_premium" visibility="false" translation="-3.55271e-15 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="358" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_11_vis" translation="-3.55271e-15 -2.78474e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="33" clipDistance="150" nodeId="359" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+            <TransformGroup name="slotS_12" translation="0.361 0.144 -0.277615" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="360">
+              <TransformGroup name="slotS_12_labels" translation="0 -2.78475e-09 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="361">
+                <Shape name="slotS_12_front_label_lizard" visibility="false" translation="0 -2.78475e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="362" castsShadows="false" receiveShadows="true" materialIds="10"/>
+                <Shape name="slotS_12_front_label_original" visibility="false" translation="0 -2.78475e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="363" castsShadows="false" receiveShadows="true" materialIds="11"/>
+                <Shape name="slotS_12_front_label_premium" visibility="false" translation="0 -2.78475e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="32" clipDistance="40" nodeId="364" castsShadows="false" receiveShadows="true" materialIds="12"/>
+              </TransformGroup>
+              <Shape name="slotS_12_vis" translation="0 -2.78475e-09 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="33" clipDistance="150" nodeId="365" castsShadows="true" receiveShadows="true" materialIds="6"/>
+            </TransformGroup>
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <!-- Box outlines for tension belts instead of the detailed battery meshes. -->
+      <ReferenceNode name="batteryBeltHulls" referenceId="19" referenceRuntimeLoaded="true" nodeId="366"/>
+    </Shape>
+  </Scene>
+
+</i3D>

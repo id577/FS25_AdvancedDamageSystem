@@ -1,0 +1,78 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vehicle type="adsConsumablePack">
+    <storeData>
+        <name>$l10n_ads_canister_hydraulic_oil_30</name>
+        <functions>
+            <function>$l10n_ads_canister_function_30</function>
+        </functions>
+        <image>images/pictures/store/hydraulicOil30.dds</image>
+        <price>150</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.7</shopHeight>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_canister_hydraulic_oil_30</typeDesc>
+        <filename>objects/canister/pallets/hydraulicOil30.i3d</filename>
+        <size width="1.2" length="0.8" height="0.75" />
+        <input allowed="false" />
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.2 0" solverIterationCount="10" mass="136" />
+        </components>
+    </base>
+    <fillUnit>
+        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0">
+                <fillUnits />
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="105" isDefault="true">
+                <fillUnits />
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="210">
+                <fillUnits />
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <multipleItemPurchaseAmountConfigurations>
+        <multipleItemPurchaseAmountConfiguration name="1" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="2" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="3" price="0" />
+        <multipleItemPurchaseAmountConfiguration name="4" price="0" />
+    </multipleItemPurchaseAmountConfigurations>
+    <pallet linkNode="palletVis" />
+    <adsConsumablePack targetId="hydraulicOil" looseItemFilename="objects/canister/items/hydraulicOil30.xml" litersPerItem="30" infoTitleKey="ads_canister_hydraulic_oil_30" palletNode="palletVis" palletCollision="colPallet" palletMountTrigger="palletMountTrigger" stacksNode="stacks">
+        <grade name="S" mass="29" stack="stacks" beltHulls="beltHulls">
+            <slot node="slot1" labels="labels1" collision="colSlot1" />
+            <slot node="slot2" labels="labels2" collision="colSlot2" />
+            <slot node="slot3" labels="labels3" collision="colSlot3" />
+            <slot node="slot4" labels="labels4" collision="colSlot4" />
+        </grade>
+    </adsConsumablePack>
+    <dynamicMount triggerNode="palletMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.8" jointTransY="0.106" jointLimitToRotY="true" />
+    <i3dMappings>
+        <i3dMapping id="colPallet" node="0&gt;0" />
+        <i3dMapping id="palletMountTrigger" node="0&gt;0|1|2" />
+        <i3dMapping id="palletVis" node="0&gt;1" />
+        <i3dMapping id="stacks" node="0&gt;2" />
+        <i3dMapping id="beltHulls" node="0&gt;3" />
+        <i3dMapping id="slot1" node="0&gt;2|0" />
+        <i3dMapping id="labels1" node="0&gt;2|0|0|1" />
+        <i3dMapping id="colSlot1" node="0&gt;2|0|1" />
+        <i3dMapping id="slot2" node="0&gt;2|1" />
+        <i3dMapping id="labels2" node="0&gt;2|1|0|1" />
+        <i3dMapping id="colSlot2" node="0&gt;2|1|1" />
+        <i3dMapping id="slot3" node="0&gt;2|2" />
+        <i3dMapping id="labels3" node="0&gt;2|2|0|1" />
+        <i3dMapping id="colSlot3" node="0&gt;2|2|1" />
+        <i3dMapping id="slot4" node="0&gt;2|3" />
+        <i3dMapping id="labels4" node="0&gt;2|3|0|1" />
+        <i3dMapping id="colSlot4" node="0&gt;2|3|1" />
+    </i3dMappings>
+</vehicle>

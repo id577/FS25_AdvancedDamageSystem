@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="mobileCharger" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="5" filename="../../images/textures/mobileCharger/mobileCharger_diffuse.dds"/>
+    <File fileId="6" filename="../../images/textures/mobileCharger/mobileCharger_normal.dds"/>
+    <File fileId="7" filename="../../images/textures/mobileCharger/mobileCharger_specular.dds"/>
+    <File fileId="8" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="9" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="10" filename="$data/shared/default_normal.dds"/>
+    <File fileId="11" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="17" filename="mobileChargerBeltHulls.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.501961 0.501961 0.501961 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="mat_mobileCharger" materialId="2">
+      <Texture fileId="5"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="7"/>
+    </Material>
+    <Material name="ads_display_lit" materialId="3" diffuseColor="0.3 0.65 0.8 1" emissiveColor="0.45 0.85 1 1" specularColor="0.8 1 0">
+    </Material>
+    <Material name="ads_led_green" materialId="4" diffuseColor="0.1 0.7 0.15 1" emissiveColor="0.15 1 0.25 1" specularColor="0.8 1 0">
+    </Material>
+    <Material name="ads_led_amber" materialId="5" diffuseColor="0.8 0.45 0.05 1" emissiveColor="1 0.55 0.05 1" specularColor="0.8 1 0">
+    </Material>
+    <Material name="ads_led_red" materialId="6" diffuseColor="0.8 0.06 0.04 1" emissiveColor="1 0.08 0.05 1" specularColor="0.8 1 0">
+    </Material>
+    <Material name="ADS | Housing powder coat" materialId="200" customShaderId="8">
+      <CustomParameter name="colorScale" value="0.068 0.080 0.098"/>
+      <CustomParameter name="smoothnessScale" value="0.54"/>
+      <CustomParameter name="metalnessScale" value="0.25"/>
+      <Custommap name="detailDiffuse" fileId="9"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="11"/>
+    </Material>
+    <Material name="ADS | Rubber grips and skids" materialId="201" diffuseColor="0.01 0.012 0.015 1" specularColor="0.31 1 0"/>
+    <Material name="ADS | Impact resistant molded trim" materialId="202" diffuseColor="0.016 0.022 0.029 1" specularColor="0.53 1 0"/>
+    <Material name="ADS | Safety red" materialId="203" diffuseColor="0.62 0.025 0.019 1" specularColor="0.63 1 0"/>
+    <Material name="ADS | Satin housing covers" materialId="204" customShaderId="8">
+      <CustomParameter name="colorScale" value="0.086 0.100 0.120"/>
+      <CustomParameter name="smoothnessScale" value="0.54"/>
+      <CustomParameter name="metalnessScale" value="0.22"/>
+      <Custommap name="detailDiffuse" fileId="9"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="11"/>
+    </Material>
+    <Material name="ADS | Warm white legends" materialId="205" diffuseColor="0.84 0.86 0.85 1" specularColor="0.51 1 0"/>
+    <Material name="ADS | Gray blue legends" materialId="206" diffuseColor="0.63 0.72 0.78 1" specularColor="0.51 1 0"/>
+    <Material name="ADS | Dark zinc hardware" materialId="207" diffuseColor="0.21 0.23 0.26 1" specularColor="0.65 1 0.75"/>
+    <Material name="ADS | Recess and seals" materialId="208" diffuseColor="0.013 0.018 0.025 1" specularColor="0.5 1 0.05"/>
+    <Material name="ADS | Handle and vent castings" materialId="209" diffuseColor="0.029 0.036 0.047 1" specularColor="0.58 1 0.28"/>
+    <Material name="ADS | Control panel" materialId="210" diffuseColor="0.031 0.043 0.055 1" specularColor="0.53 1 0.1"/>
+    <Material name="ADS | Satin control surround" materialId="211" diffuseColor="0.077 0.095 0.119 1" specularColor="0.62 1 0.31"/>
+    <Material name="ADS | Tinted display window" materialId="212" diffuseColor="0.007 0.02 0.026 1" specularColor="0.63 1 0"/>
+    <Material name="ADS | LCD unlit segment" materialId="213" diffuseColor="0.068 0.117 0.129 1" specularColor="0.44 1 0"/>
+    <Material name="ADS | Caster tire rubber" materialId="230" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.341176 1 0"/>
+    <Material name="ADS | Caster molded rim" materialId="231" diffuseColor="0.0352941 0.0470588 0.054902 1" specularColor="0.65 1 0.12"/>
+    <Material name="ADS | Caster hub enamel" materialId="232" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.7 1 0.52"/>
+    <Material name="ADS | Caster fork and hardware" materialId="233" diffuseColor="0.427451 0.490196 0.545098 1" specularColor="0.73 1 0.8"/>
+  </Materials>
+
+
+  <Shapes externalShapesFile="mobileCharger.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="mobileCharger" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" clipDistance="300" nodeId="41" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+      <TransformGroup name="cameras" nodeId="42">
+        <TransformGroup name="cameraRaycastNode1" translation="0 0.75 0.202156" nodeId="43"/>
+        <TransformGroup name="cameraRaycastNode2" translation="0 0.95 -0.227259" nodeId="44"/>
+        <Camera name="indoorCamera1" translation="0 1.65 -0.877259" rotation="-18 -180 -4.7592e-13" nodeId="45" fov="60" nearClip="0.1" farClip="5000" orthographicHeight="1"/>
+        <TransformGroup name="outdoorCameraTarget" translation="0 0.8 -6.03983e-08" rotation="-24 -180 -4.90636e-13" nodeId="46">
+          <Camera name="outdoorCamera1" translation="3.75754e-15 -2.45662e-08 -4.42803e-09" rotation="0 -1.9956e-13 4.11077e-14" nodeId="47" fov="54" nearClip="0.3" farClip="5000" orthographicHeight="1"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="exitPoint" translation="0 -9.64304e-08 -1.27726" nodeId="48"/>
+      <TransformGroup name="handTargets" translation="0 0.912 -0.215" rotation="16 -0 0" nodeId="49">
+        <TransformGroup name="playerLeftHandTarget" translation="0.147843 0 0" rotation="88.954 -79.4005 -90.5069" nodeId="50"/>
+        <TransformGroup name="playerRightHandTarget" translation="-0.147843 0 0" rotation="-68.69 104.739 -68.572" nodeId="51"/>
+      </TransformGroup>
+      <TransformGroup name="handToolHolder" nodeId="52">
+        <!-- the clamps stand in the well at the top of the front section -->
+        <!-- the clamps can only be taken from / put back on the pocket side (front, +z): the trigger
+             covers x +-0.48 m, z 0.32..1.13 m -->
+        <TransformGroup name="cablesNode" translation="-0.117 0.68 0.177" rotation="70 0 0" nodeId="53"/>
+        <Shape name="playerTrigger" visibility="false" translation="0 0.9 0.72" scale="0.4 1 0.45" shapeId="2" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="54" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="mobileCharger_vis" nodeId="55">
+        <Shape name="body" shapeId="3" clipDistance="300" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="200,201,202,203,204,205,206,207,208,209,210,211,212,213"/>
+        <!-- short leads from the glands into the well, hidden while the clamps are out (ADS_MobileCharger) -->
+        <Shape name="chargerLeads" shapeId="5" clipDistance="60" nodeId="56" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <!-- lit display segments and LEDs, switched by ADS_MobileCharger -->
+        <TransformGroup name="chargerDisplay" nodeId="58">
+          <TransformGroup name="digit1" nodeId="101">
+            <Shape name="digit1_0" shapeId="16" collision="false" visibility="false" clipDistance="40" nodeId="102" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit1_1" shapeId="17" collision="false" visibility="false" clipDistance="40" nodeId="103" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit1_2" shapeId="18" collision="false" visibility="false" clipDistance="40" nodeId="104" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit1_3" shapeId="19" collision="false" visibility="false" clipDistance="40" nodeId="105" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit1_4" shapeId="20" collision="false" visibility="false" clipDistance="40" nodeId="106" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit1_5" shapeId="21" collision="false" visibility="false" clipDistance="40" nodeId="107" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit1_6" shapeId="22" collision="false" visibility="false" clipDistance="40" nodeId="108" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit1_7" shapeId="23" collision="false" visibility="false" clipDistance="40" nodeId="109" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit1_8" shapeId="24" collision="false" visibility="false" clipDistance="40" nodeId="110" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit1_9" shapeId="25" collision="false" visibility="false" clipDistance="40" nodeId="111" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          </TransformGroup>
+          <TransformGroup name="digit2" nodeId="112">
+            <Shape name="digit2_0" shapeId="26" collision="false" visibility="false" clipDistance="40" nodeId="113" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit2_1" shapeId="27" collision="false" visibility="false" clipDistance="40" nodeId="114" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit2_2" shapeId="28" collision="false" visibility="false" clipDistance="40" nodeId="115" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit2_3" shapeId="29" collision="false" visibility="false" clipDistance="40" nodeId="116" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit2_4" shapeId="30" collision="false" visibility="false" clipDistance="40" nodeId="117" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit2_5" shapeId="31" collision="false" visibility="false" clipDistance="40" nodeId="118" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit2_6" shapeId="32" collision="false" visibility="false" clipDistance="40" nodeId="119" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit2_7" shapeId="33" collision="false" visibility="false" clipDistance="40" nodeId="120" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit2_8" shapeId="34" collision="false" visibility="false" clipDistance="40" nodeId="121" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit2_9" shapeId="35" collision="false" visibility="false" clipDistance="40" nodeId="122" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          </TransformGroup>
+          <TransformGroup name="digit3" nodeId="123">
+            <Shape name="digit3_0" shapeId="36" collision="false" visibility="false" clipDistance="40" nodeId="124" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit3_1" shapeId="37" collision="false" visibility="false" clipDistance="40" nodeId="125" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit3_2" shapeId="38" collision="false" visibility="false" clipDistance="40" nodeId="126" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit3_3" shapeId="39" collision="false" visibility="false" clipDistance="40" nodeId="127" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit3_4" shapeId="40" collision="false" visibility="false" clipDistance="40" nodeId="128" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit3_5" shapeId="41" collision="false" visibility="false" clipDistance="40" nodeId="129" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit3_6" shapeId="42" collision="false" visibility="false" clipDistance="40" nodeId="130" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit3_7" shapeId="43" collision="false" visibility="false" clipDistance="40" nodeId="131" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit3_8" shapeId="44" collision="false" visibility="false" clipDistance="40" nodeId="132" castsShadows="false" receiveShadows="false" materialIds="3"/>
+            <Shape name="digit3_9" shapeId="45" collision="false" visibility="false" clipDistance="40" nodeId="133" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          </TransformGroup>
+          <Shape name="bar1" shapeId="10" collision="false" visibility="false" clipDistance="40" nodeId="134" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          <Shape name="bar2" shapeId="11" collision="false" visibility="false" clipDistance="40" nodeId="135" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          <Shape name="bar3" shapeId="12" collision="false" visibility="false" clipDistance="40" nodeId="136" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          <Shape name="bar4" shapeId="13" collision="false" visibility="false" clipDistance="40" nodeId="137" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          <Shape name="bar5" shapeId="14" collision="false" visibility="false" clipDistance="40" nodeId="138" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          <Shape name="decimalPoint" shapeId="15" collision="false" visibility="false" clipDistance="40" nodeId="139" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          <Shape name="ledBoost" shapeId="46" collision="false" visibility="false" clipDistance="40" nodeId="140" castsShadows="false" receiveShadows="false" materialIds="6"/>
+          <Shape name="ledChg" shapeId="47" collision="false" visibility="false" clipDistance="40" nodeId="141" castsShadows="false" receiveShadows="false" materialIds="5"/>
+          <Shape name="ledFull" shapeId="48" collision="false" visibility="false" clipDistance="40" nodeId="142" castsShadows="false" receiveShadows="false" materialIds="4"/>
+          <Shape name="ledPwr" shapeId="49" collision="false" visibility="false" clipDistance="40" nodeId="143" castsShadows="false" receiveShadows="false" materialIds="4"/>
+          <Shape name="unitA" shapeId="50" collision="false" visibility="false" clipDistance="40" nodeId="144" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          <Shape name="unitPercent" shapeId="51" collision="false" visibility="false" clipDistance="40" nodeId="145" castsShadows="false" receiveShadows="false" materialIds="3"/>
+          <Shape name="unitV" shapeId="52" collision="false" visibility="false" clipDistance="40" nodeId="146" castsShadows="false" receiveShadows="false" materialIds="3"/>
+        </TransformGroup>
+        <!-- cable ends of the leads (ADS_Cables ropes to the clamps) -->
+        <TransformGroup name="cableOutletPos" translation="0.128 0.814 0.228" nodeId="147"/>
+        <TransformGroup name="cableOutletNeg" translation="-0.128 0.814 0.228" nodeId="148"/>
+      </TransformGroup>
+      <TransformGroup name="player" translation="0 -5.11317e-08 -0.677259" nodeId="76">
+        <Shape name="playerCollision01" translation="0 0.55 0.75" shapeId="6" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="77" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+          <Shape name="playerCollision02" shapeId="7" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="78" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        </Shape>
+        <TransformGroup name="playerNode" nodeId="79">
+          <TransformGroup name="skeleton" translation="0 -0.01 0" nodeId="80"/>
+        </TransformGroup>
+        <TransformGroup name="raycast01" translation="0 0.757 -5.96046e-08" rotation="-10 -0 0" nodeId="81"/>
+        <TransformGroup name="raycast02" translation="0 0.757 -5.96046e-08" rotation="10 -0 0" nodeId="82"/>
+      </TransformGroup>
+      <TransformGroup name="wheels" nodeId="83">
+        <!-- The fork follows steering and suspension. Only the wheel spins. -->
+        <TransformGroup name="casterSteer" translation="0.175 0.044 0.334" nodeId="84">
+          <Shape name="caster" shapeId="53" nodeId="85" clipDistance="120" castsShadows="true" receiveShadows="true" materialIds="230,231,232,233"/>
+          <Shape name="casterForkLeft" shapeId="54" nodeId="149" clipDistance="120" castsShadows="true" receiveShadows="true" materialIds="233"/>
+        </TransformGroup>
+        <!-- one wheel shape for both sides (symmetric across its axle) -->
+        <Shape name="wheelLeft" translation="0.2795 0.1319 -0.1731" shapeId="4" clipDistance="150" nodeId="86" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="wheelRight" translation="-0.2795 0.1319 -0.1731" shapeId="4" clipDistance="150" nodeId="87" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="casterSteerRight" translation="-0.175 0.044 0.334" nodeId="89">
+          <Shape name="casterRight" shapeId="53" nodeId="90" clipDistance="120" castsShadows="true" receiveShadows="true" materialIds="230,231,232,233"/>
+          <Shape name="casterForkRight" shapeId="54" nodeId="150" clipDistance="120" castsShadows="true" receiveShadows="true" materialIds="233"/>
+        </TransformGroup>
+      </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="mobileChargerBeltHulls" referenceId="17" referenceRuntimeLoaded="true" nodeId="88"/>
+    </Shape>
+  </Scene>
+
+</i3D>

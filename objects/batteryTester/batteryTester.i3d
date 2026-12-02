@@ -1,0 +1,148 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="batteryTester" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0" />
+  </Asset>
+  <Files>
+    <File fileId="101" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="102" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="103" filename="$data/shared/default_normal.dds"/>
+    <File fileId="104" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+  </Files>
+  <Materials>
+    <Material name="ADS tester trim" materialId="14" customShaderId="101">
+      <Custommap name="detailSpecular" fileId="102"/>
+      <Custommap name="detailNormal" fileId="103"/>
+      <Custommap name="detailDiffuse" fileId="104"/>
+      <CustomParameter name="colorScale" value="0.0196078 0.105882 0.235294"/>
+      <CustomParameter name="smoothnessScale" value="0.42"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+    </Material>
+    <Material name="ADS white lettering" materialId="19" diffuseColor="0.8 0.870588 0.909804 1" specularColor="0.501961 1 0">
+    </Material>
+    <Material name="ADS | Graphite grip and strain relief" materialId="3" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.45098 1 0">
+    </Material>
+    <Material name="ADS | Negative graphite insulation" materialId="4" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.541176 1 0">
+    </Material>
+    <Material name="ADS | Polarity and branding.001" materialId="1" diffuseColor="0.788235 0.819608 0.839216 1" specularColor="0.521569 1 0">
+    </Material>
+    <Material name="ADS | Positive red insulation" materialId="8" diffuseColor="0.470588 0.00784314 0.00784314 1" specularColor="0.580392 1 0">
+    </Material>
+    <Material name="ADS | Red grip and strain relief" materialId="7" diffuseColor="0.309804 0.00784314 0.00392157 1" specularColor="0.478431 1 0">
+    </Material>
+    <Material name="Contacts | Formed copper alloy.001" materialId="2" diffuseColor="0.560784 0.243137 0.105882 1" specularColor="0.709804 1 0.760784">
+    </Material>
+    <Material name="Deep panel seam" materialId="16" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.521569 1 0">
+    </Material>
+    <Material name="Hardware | Dark spring steel.001" materialId="6" diffuseColor="0.0745098 0.0862745 0.105882 1" specularColor="0.658824 1 0.690196">
+    </Material>
+    <Material name="Hardware | Satin zinc plated steel.001" materialId="5" diffuseColor="0.4 0.431373 0.470588 1" specularColor="0.670588 1 0.768628">
+    </Material>
+    <Material name="Impact rubber" materialId="13" diffuseColor="0.0117647 0.0196078 0.027451 1" specularColor="0.431373 1 0">
+    </Material>
+    <Material name="LCD cyan" materialId="10" diffuseColor="0.301961 0.831373 0.988235 1" emissiveColor="0.301961 0.831373 0.988235 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="LCD green" materialId="9" diffuseColor="0.4 0.878431 0.490196 1" emissiveColor="0.4 0.878431 0.490196 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="Molded graphite" materialId="15" diffuseColor="0.0352941 0.0470588 0.0627451 1" specularColor="0.509804 1 0">
+    </Material>
+    <Material name="Negative probe cable" materialId="12" diffuseColor="0.0117647 0.0117647 0.0196078 1" specularColor="0.45098 1 0">
+    </Material>
+    <Material name="Positive probe cable" materialId="11" diffuseColor="0.309804 0.0117647 0.00784314 1" specularColor="0.45098 1 0">
+    </Material>
+    <Material name="Smoked display glass" materialId="17" diffuseColor="0.0117647 0.027451 0.0352941 1" specularColor="0.568627 1 0">
+    </Material>
+    <Material name="Soft blue instrument legend" materialId="18" diffuseColor="0.34902 0.6 0.780392 1" specularColor="0.501961 1 0">
+    </Material>
+  </Materials>
+  <Shapes externalShapesFile="batteryTester.i3d.shapes">
+  </Shapes>
+  <Scene>
+    <TransformGroup name="batteryTester" nodeId="1">
+      <TransformGroup name="graphics" nodeId="2">
+        <Shape name="testerBody" shapeId="59" nodeId="3" castsShadows="true" receiveShadows="true" materialIds="13,14,15,16,17,18,10,9,19" collision="false" clipDistance="50" />
+        <TransformGroup name="parkedProbes" nodeId="4">
+          <Shape name="parkedLeads" shapeId="58" nodeId="72" castsShadows="true" receiveShadows="true" materialIds="11,12" collision="false" clipDistance="35" />
+          <TransformGroup name="parkedPositive" translation="-0.1 0.017 -0.04" rotation="0 175 0" nodeId="73">
+            <Shape name="parkedPositiveMesh" shapeId="2" nodeId="74" castsShadows="true" receiveShadows="true" materialIds="1,2,7,8,5,6" collision="false" clipDistance="35" />
+          </TransformGroup>
+          <TransformGroup name="parkedNegative" translation="-0.155 0.018 -0.014" rotation="0 175 0" nodeId="75">
+            <Shape name="parkedNegativeMesh" shapeId="1" nodeId="76" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6" collision="false" clipDistance="35" />
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="screen" nodeId="5">
+          <Shape name="lcd_bar1" shapeId="3" nodeId="6" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_bar2" shapeId="4" nodeId="7" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_bar3" shapeId="5" nodeId="8" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_bar4" shapeId="6" nodeId="9" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_bar5" shapeId="7" nodeId="10" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge1a" shapeId="8" nodeId="11" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge1b" shapeId="9" nodeId="12" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge1c" shapeId="10" nodeId="13" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge1d" shapeId="11" nodeId="14" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge1e" shapeId="12" nodeId="15" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge1f" shapeId="13" nodeId="16" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge1g" shapeId="14" nodeId="17" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge2a" shapeId="15" nodeId="18" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge2b" shapeId="16" nodeId="19" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge2c" shapeId="17" nodeId="20" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge2d" shapeId="18" nodeId="21" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge2e" shapeId="19" nodeId="22" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge2f" shapeId="20" nodeId="23" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge2g" shapeId="21" nodeId="24" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge3a" shapeId="22" nodeId="25" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge3b" shapeId="23" nodeId="26" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge3c" shapeId="24" nodeId="27" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge3d" shapeId="25" nodeId="28" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge3e" shapeId="26" nodeId="29" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge3f" shapeId="27" nodeId="30" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_charge3g" shapeId="28" nodeId="31" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_decimal" shapeId="29" nodeId="32" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts1a" shapeId="30" nodeId="33" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts1b" shapeId="31" nodeId="34" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts1c" shapeId="32" nodeId="35" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts1d" shapeId="33" nodeId="36" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts1e" shapeId="34" nodeId="37" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts1f" shapeId="35" nodeId="38" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts1g" shapeId="36" nodeId="39" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts2a" shapeId="37" nodeId="40" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts2b" shapeId="38" nodeId="41" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts2c" shapeId="39" nodeId="42" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts2d" shapeId="40" nodeId="43" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts2e" shapeId="41" nodeId="44" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts2f" shapeId="42" nodeId="45" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts2g" shapeId="43" nodeId="46" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts3a" shapeId="44" nodeId="47" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts3b" shapeId="45" nodeId="48" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts3c" shapeId="46" nodeId="49" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts3d" shapeId="47" nodeId="50" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts3e" shapeId="48" nodeId="51" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts3f" shapeId="49" nodeId="52" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts3g" shapeId="50" nodeId="53" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts4a" shapeId="51" nodeId="54" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts4b" shapeId="52" nodeId="55" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts4c" shapeId="53" nodeId="56" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts4d" shapeId="54" nodeId="57" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts4e" shapeId="55" nodeId="58" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts4f" shapeId="56" nodeId="59" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+          <Shape name="lcd_volts4g" shapeId="57" nodeId="60" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
+        </TransformGroup>
+        <TransformGroup translation="-0.037 0.002 -0.1" name="outletPositive" nodeId="61" />
+        <TransformGroup translation="0.037 0.002 -0.1" name="outletNegative" nodeId="62" />
+      </TransformGroup>
+      <TransformGroup translation="0.028 -0.014 0.057" rotation="0 0 -90" name="handNode" nodeId="63" />
+      <!-- Inverse grip offset relative to the player's +Z pitch node, with the LCD facing the player. -->
+      <TransformGroup translation="-0.105 0.468461 0.08383483" rotation="-115 0 180" name="firstPersonNode" nodeId="64" />
+      <TransformGroup visibility="false" name="clipTemplates" nodeId="65">
+        <TransformGroup visibility="false" name="clipPositive" nodeId="66">
+          <Shape name="clipPositiveMesh" shapeId="2" nodeId="67" castsShadows="true" receiveShadows="true" materialIds="1,2,7,8,5,6" collision="false" clipDistance="35" />
+          <TransformGroup translation="-0.01735935 0 -0.06831049" rotation="0 21.56207 0" name="cableEndPositive" nodeId="68" />
+        </TransformGroup>
+        <TransformGroup visibility="false" name="clipNegative" nodeId="69">
+          <Shape name="clipNegativeMesh" shapeId="1" nodeId="70" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6" collision="false" clipDistance="35" />
+          <TransformGroup translation="-0.01735935 0 -0.06831049" rotation="0 21.56207 0" name="cableEndNegative" nodeId="71" />
+        </TransformGroup>
+      </TransformGroup>
+    </TransformGroup>
+  </Scene>
+</i3D>

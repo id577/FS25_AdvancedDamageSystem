@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<texture>
+    <meta>
+        <filename>workshop_vehicle_attributes.dds</filename>
+        <size width="1024" height="512"/>
+    </meta>
+    <slices>
+        <slice id="reliability" uvs="0px 0px 512px 512px"/>
+        <slice id="maintainability" uvs="512px 0px 512px 512px"/>
+    </slices>
+</texture>

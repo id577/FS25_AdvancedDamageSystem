@@ -1,0 +1,38 @@
+<handTool type="adsCanister" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- Visual proxy of a physical ADS canister held in a firm grip.
+         Spawned and deleted at runtime by ADS_Canisters; never sold or saved.
+         pourPivot keeps the grip fixed while all fluid bodies and labels tilt. -->
+    <storeData>
+        <name>$l10n_ads_canister_hand_name</name>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base canBeDropped="false" canBeSaved="false" canCrouch="true" walkMultiplier="0.9" runMultiplier="0.85">
+        <filename>objects/canister/canister30UttoHand.i3d</filename>
+        <typeDesc>$l10n_ads_canister_hand_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <i3dMappings>
+        <i3dMapping id="graphics" node="0>0"/>
+        <i3dMapping id="pourPivot" node="0>0|0"/>
+        <i3dMapping id="bodyUtto" node="0>0|0|0|0|0"/>
+        <i3dMapping id="labelUttoLizard" node="0>0|0|0|0|1"/>
+        <i3dMapping id="labelUttoOriginal" node="0>0|0|0|0|2"/>
+        <i3dMapping id="labelUttoPremium" node="0>0|0|0|0|3"/>
+        <i3dMapping id="pourSpout" node="0>0|0|0|1"/>
+        <i3dMapping id="handNode" node="0>1"/>
+        <i3dMapping id="firstPersonNode" node="0>2"/>
+    </i3dMappings>
+</handTool>

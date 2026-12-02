@@ -1,0 +1,1990 @@
+-- ==========================================================
+--                  ADVANCED DAMAGE SYSTEM
+-- ==========================================================
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+AdvancedDamageSystem = {
+    STATUS = {
+        READY = 'ads_spec_state_ready',
+        INSPECTION = 'ads_spec_state_inspection',
+        MAINTENANCE = 'ads_spec_state_maintenance',
+        REPAIR = 'ads_spec_state_repair',
+        BROKEN = 'ads_spec_state_broken'
+    },
+
+    STATES = {
+        EXCELLENT = 'ads_spec_state_excellent',
+        GOOD = 'ads_spec_state_good',
+        NORMAL = 'ads_spec_state_normal',
+        BAD = 'ads_spec_state_bad',
+        TERRIBLE = 'ads_spec_state_terrible',
+        UNKNOWN = 'ads_spec_state_unknown',
+        OPTIMAL = "ads_spec_state_optimal",
+        RECOMMENDED = "ads_spec_state_recommended",
+        REQUIRED = "ads_spec_state_required",
+        OVERDUE = "ads_spec_state_overdue",
+        LEGENDARY = "ads_spec_state_legendary",
+        PREMIUM = "ads_spec_state_premium",
+        STANDART = "ads_spec_state_standart",
+        BUDGET = "ads_spec_state_budget",
+        LOW = "ads_spec_state_low",
+        AVERAGE = "ads_spec_state_average",
+        HIGH = "ads_spec_state_high",
+        WORKHORSE = "ads_spec_state_workhorse"
+    },
+
+    SYSTEMS = {
+        ENGINE = "ads_spec_system_engine",
+        TRANSMISSION = "ads_spec_system_transmission",
+        HYDRAULICS = "ads_spec_system_hydraulics",
+        COOLING = "ads_spec_system_cooling",
+        ELECTRICAL = "ads_spec_system_electrical",
+        CHASSIS = "ads_spec_system_chassis",
+        WORKPROCESS = "ads_spec_system_workprocess",
+        FUEL = "ads_spec_system_fuel",
+        [1] = "ads_spec_system_engine",
+        [2] = "ads_spec_system_transmission",
+        [3] = "ads_spec_system_hydraulics",
+        [4] = "ads_spec_system_cooling",
+        [5] = "ads_spec_system_electrical",
+        [6] = "ads_spec_system_chassis",
+        [7] = "ads_spec_system_workprocess",
+        [8] = "ads_spec_system_fuel"
+    },
+
+    INSPECTION_TYPES = {
+        STANDARD = "ads_spec_inspection_standard",
+        VISUAL = "ads_spec_inspection_visual",
+        COMPLETE = "ads_spec_inspection_complete",
+        [1] = "ads_spec_inspection_standard",
+        [2] = "ads_spec_inspection_visual",
+        [3] = "ads_spec_inspection_complete"
+    },
+
+    MAINTENANCE_TYPES = {
+        STANDARD = "ads_spec_maintenance_standard",
+        [1] = "ads_spec_maintenance_standard"
+    },
+
+    REPAIR_TYPES = {
+        MEDIUM = "ads_spec_repair_type_replacement",
+        HIGH = "ads_spec_repair_type_advanced",
+        [1] = "ads_spec_repair_type_replacement",
+        [2] = "ads_spec_repair_type_advanced"
+    },
+
+    TRANSMISSION_TYPES = {
+        MANUAL = "manual",
+        MANUAL_POWERSHIFT = "manual_powershift",
+        AUTOMATIC = "automatic",
+        POWERSHIFT = "powershift",
+        VARIABLE = "variable",
+        CVT = "variable",
+        UNKNOWN = "unknown",
+        [1] = "manual",
+        [2] = "manual_powershift",
+        [3] = "automatic",
+        [4] = "powershift",
+        [5] = "variable",
+        [6] = "unknown"
+    }
+}
+
+AdvancedDamageSystem.modDirectory = g_currentModDirectory
+
+local DEFAULT_EXCLUDED_VEHICLE_NAMES = {
+    ["Lizard Old Bike"] = true,
+    ["Lizard Mountain Bike"] = true,
+    ["Lizard Motorized Bike"] = true
+}
+
+-- ==========================================================
+--                     SHARED HELPERS
+-- ==========================================================
+
+function AdvancedDamageSystem.getWarningMessagesEnabled()
+    return ADS_Config == nil
+        or ADS_Config.SPECIALIZATION == nil
+        or ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES ~= false
+end
+
+function AdvancedDamageSystem.isFiniteNumber(value)
+    return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+function AdvancedDamageSystem.sanitizeNumber(value, fallback, minValue, maxValue)
+    local sanitized = tonumber(value)
+    local safeFallback = tonumber(fallback)
+
+    if not AdvancedDamageSystem.isFiniteNumber(safeFallback) then
+        safeFallback = 0
+    end
+
+    if not AdvancedDamageSystem.isFiniteNumber(sanitized) then
+        sanitized = safeFallback
+    end
+
+    if minValue ~= nil then
+        local minNumber = tonumber(minValue)
+        if AdvancedDamageSystem.isFiniteNumber(minNumber) and sanitized < minNumber then
+            sanitized = minNumber
+        end
+    end
+
+    if maxValue ~= nil then
+        local maxNumber = tonumber(maxValue)
+        if AdvancedDamageSystem.isFiniteNumber(maxNumber) and sanitized > maxNumber then
+            sanitized = maxNumber
+        end
+    end
+
+    return sanitized
+end
+
+-- ==========================================================
+--                  VEHICLE CAPABILITIES
+-- ==========================================================
+
+function AdvancedDamageSystem.getStoreCategoryNames(vehicle)
+    if vehicle == nil or vehicle.configFileName == nil
+        or g_storeManager == nil or g_storeManager.getItemByXMLFilename == nil then
+        return {}
+    end
+
+    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    if storeItem == nil then
+        return {}
+    end
+
+    local storeCategoryNames = {}
+    local addedStoreCategories = {}
+    local function addStoreCategory(categoryName)
+        if type(categoryName) ~= "string" or categoryName == "" then
+            return
+        end
+
+        local normalizedCategoryName = string.upper(categoryName)
+        if not addedStoreCategories[normalizedCategoryName] then
+            table.insert(storeCategoryNames, categoryName)
+            addedStoreCategories[normalizedCategoryName] = true
+        end
+    end
+
+    addStoreCategory(storeItem.categoryName)
+    if type(storeItem.categoryNames) == "table" then
+        for categoryKey, categoryValue in pairs(storeItem.categoryNames) do
+            if type(categoryValue) == "string" then
+                addStoreCategory(categoryValue)
+            elseif categoryValue == true and type(categoryKey) == "string" then
+                addStoreCategory(categoryKey)
+            end
+        end
+    end
+
+    return storeCategoryNames
+end
+
+function AdvancedDamageSystem.hasStoreCategory(capabilities, ...)
+    if capabilities == nil then
+        return false
+    end
+
+    for _, actualCategoryName in ipairs(capabilities.storeCategories or {}) do
+        local normalizedActualCategory = string.upper(actualCategoryName)
+        for index = 1, select("#", ...) do
+            local expectedCategoryName = select(index, ...)
+            if normalizedActualCategory == string.upper(tostring(expectedCategoryName or "")) then
+                return true
+            end
+        end
+    end
+
+    return false
+end
+
+local function collectVehicleTypeHierarchy(vehicle)
+    local hierarchy = {}
+    local current = vehicle ~= nil and vehicle.type or nil
+    local types = g_vehicleTypeManager ~= nil and g_vehicleTypeManager.types or nil
+    local depth = 0
+    while current ~= nil and depth < 16 do
+        depth = depth + 1
+        local name = type(current) == "table" and current.name or current
+        if type(name) ~= "string" or name == "" or hierarchy[name] then
+            break
+        end
+        hierarchy[name] = true
+        local parent = type(current) == "table" and current.parent or nil
+        if type(parent) == "string" and parent ~= "" then
+            if g_vehicleTypeManager ~= nil and g_vehicleTypeManager.getTypeByName ~= nil then
+                current = g_vehicleTypeManager:getTypeByName(parent) or parent
+            elseif types ~= nil and types[parent] ~= nil then
+                current = types[parent]
+            else
+                current = parent
+            end
+        elseif type(parent) == "table" then
+            current = parent
+        else
+            break
+        end
+    end
+    return hierarchy
+end
+
+function AdvancedDamageSystem.matchesVehicleType(capabilities, expectedVehicleType)
+    if capabilities == nil or expectedVehicleType == nil then
+        return false
+    end
+    if capabilities.baseVehicleType == expectedVehicleType then
+        return true
+    end
+    local hierarchy = capabilities.vehicleTypeHierarchy
+    return hierarchy ~= nil and hierarchy[expectedVehicleType] == true
+end
+
+function AdvancedDamageSystem.matchesVehicleTypeAndCategory(capabilities, expectedVehicleType, ...)
+    return capabilities ~= nil
+        and AdvancedDamageSystem.matchesVehicleType(capabilities, expectedVehicleType)
+        and AdvancedDamageSystem.hasStoreCategory(capabilities, ...)
+end
+
+function AdvancedDamageSystem.getHasCrawlerTracks(vehicle)
+    local crawlerSpec = vehicle ~= nil and vehicle.spec_crawlers or nil
+    local crawlerUnits = crawlerSpec ~= nil and crawlerSpec.crawlers or nil
+    if type(crawlerUnits) == "table" and next(crawlerUnits) ~= nil then
+        return true
+    end
+
+    -- Crawler models load asynchronously and may still be missing at onPostLoad.
+    -- Resolve the selected hardware before saved components are reconciled, using
+    -- the same wheel configuration and default as Crawlers:onLoad.
+    local xmlFile = vehicle ~= nil and vehicle.xmlFile or nil
+    if xmlFile == nil or xmlFile.hasProperty == nil then
+        return false
+    end
+    local wheelConfigId = vehicle.configurations ~= nil and vehicle.configurations.wheel or 1
+    local crawlerKey = string.format(
+        "vehicle.wheels.wheelConfigurations.wheelConfiguration(%d).crawlers.crawler(0)",
+        wheelConfigId - 1
+    )
+    return xmlFile:hasProperty(crawlerKey)
+end
+
+function AdvancedDamageSystem.getHasWheels(vehicle)
+    local wheelSpec = vehicle ~= nil and vehicle.spec_wheels or nil
+    local wheelUnits = wheelSpec ~= nil and wheelSpec.wheels or nil
+    return type(wheelUnits) == "table" and next(wheelUnits) ~= nil
+end
+
+local function detectIsElectricVehicle(vehicle)
+    local motorizedSpec = vehicle ~= nil and vehicle.spec_motorized or nil
+    for _, consumer in pairs(motorizedSpec ~= nil and motorizedSpec.consumers or {}) do
+        if consumer.fillType == FillType.ELECTRICCHARGE then
+            return true
+        end
+    end
+    return false
+end
+
+local function detectHasCVTTransmission(vehicle)
+    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    return motor ~= nil and motor.minForwardGearRatio ~= nil
+end
+
+function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
+    local baseVehicleType = vehicle ~= nil and vehicle.type ~= nil and vehicle.type.name or nil
+    local storeCategories = AdvancedDamageSystem.getStoreCategoryNames(vehicle)
+
+    return {
+        resolvedVehicleType = tostring(baseVehicleType or "unknown"),
+        baseVehicleType = tostring(baseVehicleType or "unknown"),
+        vehicleTypeHierarchy = collectVehicleTypeHierarchy(vehicle),
+        primaryStoreCategory = storeCategories[1],
+        storeCategories = storeCategories,
+
+        hasCrawlerTracks = AdvancedDamageSystem.getHasCrawlerTracks(vehicle),
+        hasWheels = AdvancedDamageSystem.getHasWheels(vehicle),
+        isElectricVehicle = detectIsElectricVehicle(vehicle),
+        hasCVTTransmission = detectHasCVTTransmission(vehicle),
+        hasCVTAddon = false,
+        isExcludedByDefault = false,
+        isADSExcluded = false,
+
+        requiresBlowOut = true,
+        requiresLubrication = false,
+        workUnitLubricationEnabled = false,
+        frontAxleSteeringLubricationEnabled = false,
+        loaderEquipmentLubricationEnabled = false,
+        hasWorkEquipment = false,
+        hasThreePointHitch = false,
+        hitchLubricationEnabled = false,
+        hydraulicsEnabled = true,
+        workProcessEnabled = false,
+        ptoSharpAngleWearEnabled = true,
+        usesTruckMassModel = false,
+        hasHarvestProcessingSystem = false,
+        hasUnloadingAuger = false,
+        harvestProfile = nil,
+        brakeBreakdowns = false,
+        wheelBearingBreakdowns = false,
+        steeringLinkageBreakdowns = false,
+        trackBreakdowns = false
+    }
+end
+
+function AdvancedDamageSystem.fillResolvedVehicleType(capabilities)
+    -- Modded road vehicles can register their own engine type; store categories
+    -- still select the ordinary truck/car rules, including disabled hydraulics.
+    if AdvancedDamageSystem.hasStoreCategory(capabilities, "trucks") then
+        capabilities.resolvedVehicleType = "truck"
+    elseif AdvancedDamageSystem.hasStoreCategory(capabilities, "cars") then
+        capabilities.resolvedVehicleType = "car"
+    end
+end
+
+function AdvancedDamageSystem.fillGeneralMechanicCapabilities(capabilities)
+    local resolvedVehicleType = capabilities.resolvedVehicleType
+
+    if resolvedVehicleType == "truck" then
+        capabilities.requiresBlowOut = false
+        capabilities.hydraulicsEnabled = false
+        capabilities.usesTruckMassModel = true
+    elseif resolvedVehicleType == "car"
+        or resolvedVehicleType == "carFillable"
+        or resolvedVehicleType == "motorbike" then
+        capabilities.requiresBlowOut = false
+        capabilities.hydraulicsEnabled = false
+    end
+
+    if capabilities.harvestProfile ~= nil then
+        capabilities.requiresLubrication = true
+        capabilities.workProcessEnabled = true
+        capabilities.ptoSharpAngleWearEnabled = false
+        capabilities.hasHarvestProcessingSystem = true
+    end
+
+    capabilities.hasUnloadingAuger = capabilities.harvestProfile ~= nil
+        and capabilities.harvestProfile.unloading == "auger"
+
+    if resolvedVehicleType == "balerDrivable"
+        or resolvedVehicleType == "selfPropelledMower"
+        or resolvedVehicleType == "woodHarvester"
+        or resolvedVehicleType == "ricePlanter" then
+        capabilities.ptoSharpAngleWearEnabled = false
+    end
+end
+
+function AdvancedDamageSystem.enableWorkUnitLubrication(capabilities)
+    capabilities.workUnitLubricationEnabled = true
+    capabilities.requiresLubrication = true
+end
+
+function AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+    capabilities.frontAxleSteeringLubricationEnabled = true
+    capabilities.requiresLubrication = true
+end
+
+function AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
+    capabilities.loaderEquipmentLubricationEnabled = true
+    capabilities.requiresLubrication = true
+end
+
+function AdvancedDamageSystem.enableHitchLubrication(capabilities)
+    capabilities.hitchLubricationEnabled = true
+    capabilities.requiresLubrication = true
+end
+
+function AdvancedDamageSystem.getIsExcludedFromLubricationCapabilities(capabilities)
+    if AdvancedDamageSystem.matchesVehicleType(capabilities, "car")
+        or AdvancedDamageSystem.matchesVehicleType(capabilities, "carFillable")
+        or AdvancedDamageSystem.matchesVehicleType(capabilities, "woodTruck") then
+        return true
+    end
+
+    return AdvancedDamageSystem.matchesVehicleType(capabilities, "tractor")
+        and AdvancedDamageSystem.hasStoreCategory(capabilities, "trucks")
+end
+
+function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
+    if capabilities.hasThreePointHitch == true then
+        AdvancedDamageSystem.enableHitchLubrication(capabilities)
+    end
+
+    if AdvancedDamageSystem.getIsExcludedFromLubricationCapabilities(capabilities) then
+        return
+    end
+
+    local baseVehicleType = capabilities.baseVehicleType
+
+    -- Harvesters: the work unit and the steered axle (kingpins).
+    if capabilities.hasHarvestProcessingSystem == true then
+        AdvancedDamageSystem.enableWorkUnitLubrication(capabilities)
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+    end
+
+    local requiresWorkUnitAndSteeringLubrication = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "balerDrivable",
+        "balersRound"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "selfPropelledMower",
+        "mowers"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "selfPropelledSowingMachineConsumable",
+        "ricePlanters"
+    ) or baseVehicleType == "vineHarvesterOverloading"
+
+    if requiresWorkUnitAndSteeringLubrication then
+        AdvancedDamageSystem.enableWorkUnitLubrication(capabilities)
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+    end
+
+    local requiresWorkUnitSteeringAndLoaderLubrication = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "forestryExcavator",
+        "forestryExcavators"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "selfPropelledFellerBuncher",
+        "forestryHarvesters"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "woodHarvester",
+        "forestryHarvesters"
+    ) or baseVehicleType == "forestryExcavatorHarvester"
+        or baseVehicleType == "forestryExcavatorHarvesterGrapple"
+
+    if requiresWorkUnitSteeringAndLoaderLubrication then
+        AdvancedDamageSystem.enableWorkUnitLubrication(capabilities)
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+        AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
+    end
+
+    -- Forwarders and grapple excavators: the crane and the grapple are the
+    -- loader point, there is no work unit of bearings and chains.
+    local requiresForestryCraneLubrication = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "forestryExcavatorGrapple",
+        "forestryMisc"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "forwarder",
+        "forestryForwarders",
+        "forestryMisc"
+    )
+
+    if requiresForestryCraneLubrication then
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+        AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
+    end
+
+    local requiresSteeringLubricationOnly = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "drivableMixerWagon",
+        "forageMixers"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "selfPropelledLeveler",
+        "miscDrivables"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "selfPropelledManureBarrel",
+        "slurryTanks"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "selfPropelledSprayer",
+        "sprayers"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "seedTreater",
+        "belts"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "woodCrusherDrivable",
+        "woodChippers"
+    )
+
+    if requiresSteeringLubricationOnly then
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+    end
+
+    local requiresSteeringAndLoaderLubrication = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "loaderVehicle",
+        "beetLoading",
+        "miscDrivables"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "teleHandler",
+        "forklifts",
+        "skidSteerVehicles",
+        "teleLoaderVehicles"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "tractor",
+        "frontLoaderVehicles",
+        "teleLoaderVehicles",
+        "wheelLoaderVehicles"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "tractorReverseDriving",
+        "wheelLoaderVehicles"
+    )
+
+    if requiresSteeringAndLoaderLubrication then
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+        AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
+    end
+
+    local requiresTractorSteeringLubrication = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "tractor",
+        "tractorsS",
+        "tractorsM",
+        "tractorsL"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "tractorReverseDriving",
+        "tractorsS",
+        "tractorsM",
+        "tractorsL"
+    ) or AdvancedDamageSystem.hasStoreCategory(
+        capabilities,
+        "tractorsS",
+        "tractorsM",
+        "tractorsL"
+    )
+
+    if requiresTractorSteeringLubrication then
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+    end
+
+    if AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "tractorForestry",
+        "forestryMisc"
+    ) then
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+        AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
+    end
+end
+
+function AdvancedDamageSystem.fillConstructionCapabilities(capabilities)
+    local hasWheelRunningGear = capabilities.hasWheels and not capabilities.hasCrawlerTracks
+    capabilities.brakeBreakdowns = hasWheelRunningGear
+    capabilities.wheelBearingBreakdowns = hasWheelRunningGear
+    capabilities.steeringLinkageBreakdowns = hasWheelRunningGear
+    capabilities.trackBreakdowns = capabilities.hasCrawlerTracks
+
+    if capabilities.hasCrawlerTracks then
+        capabilities.frontAxleSteeringLubricationEnabled = false
+    end
+end
+
+function AdvancedDamageSystem.fillExclusionCapabilities(vehicle, capabilities)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if capabilities == nil then
+        return nil
+    end
+
+    local vehicleName = vehicle ~= nil and vehicle.getFullName ~= nil and vehicle:getFullName() or nil
+    capabilities.isExcludedByDefault = capabilities.isElectricVehicle == true
+        or (vehicleName ~= nil and DEFAULT_EXCLUDED_VEHICLE_NAMES[vehicleName] == true)
+
+    local isUEYItem = spec ~= nil and spec.UEYItem == true
+    if not isUEYItem and ADS_UsedVehicles ~= nil and ADS_UsedVehicles.getUEYItem ~= nil then
+        isUEYItem = ADS_UsedVehicles.getUEYItem(vehicle) ~= nil
+    end
+
+    capabilities.isADSExcluded = spec == nil
+        or spec.isExcludedByPlayer == true
+        or (capabilities.isExcludedByDefault == true and not isUEYItem)
+    return capabilities.isADSExcluded
+end
+
+function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return nil
+    end
+
+    ADS_VehicleProfile.refreshCatalog(vehicle)
+    local capabilities = AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
+    AdvancedDamageSystem.fillResolvedVehicleType(capabilities)
+    capabilities.harvestProfile = ADS_VehicleProfile.detectHarvestProfile(vehicle, capabilities)
+
+    -- Horsepower and vehicle type are the only aspiration evidence FS25 provides.
+    local hasTurbocharger, turbochargerSource = ADS_VehicleProfile.detectHasTurbocharger(vehicle, capabilities)
+    capabilities.hasTurbocharger = hasTurbocharger == true
+    capabilities.hasTurbochargerSource = turbochargerSource
+
+    capabilities.hasThreePointHitch = ADS_VehicleProfile.detectHasThreePointHitch(vehicle)
+    AdvancedDamageSystem.fillGeneralMechanicCapabilities(capabilities)
+    AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
+    AdvancedDamageSystem.fillConstructionCapabilities(capabilities)
+    local hasWorkEquipment, workEquipmentSource = ADS_VehicleProfile.detectHasWorkEquipment(vehicle, capabilities)
+    capabilities.hasWorkEquipment = hasWorkEquipment == true
+    capabilities.hasWorkEquipmentSource = workEquipmentSource
+    if capabilities.hasWorkEquipment then
+        -- Wood trucks skip general grease, but their own crane must have its
+        -- loader service point and hydraulic components.
+        capabilities.hydraulicsEnabled = true
+        AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
+    end
+    ADS_VehicleProfile.resolveCapabilityFeatures(vehicle, capabilities)
+    capabilities.requiresLubrication = capabilities.workUnitLubricationEnabled == true
+        or capabilities.frontAxleSteeringLubricationEnabled == true
+        or capabilities.loaderEquipmentLubricationEnabled == true
+        or capabilities.hitchLubricationEnabled == true
+    AdvancedDamageSystem.fillExclusionCapabilities(vehicle, capabilities)
+
+    spec.adsVehicleCapabilities = capabilities
+    return capabilities
+end
+
+function AdvancedDamageSystem.getVehicleCapabilities(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and spec.adsVehicleCapabilities or nil
+end
+
+function AdvancedDamageSystem.getVehicleCapability(vehicle, capabilityName)
+    local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle)
+    return capabilities ~= nil and capabilities[capabilityName] == true
+end
+
+function AdvancedDamageSystem.refreshVehicleExclusionCapabilities(vehicle)
+    local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle)
+    return AdvancedDamageSystem.fillExclusionCapabilities(vehicle, capabilities)
+end
+
+function AdvancedDamageSystem.hasCVTTransmission(vehicle)
+    return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasCVTTransmission")
+end
+
+function AdvancedDamageSystem.hasCVTAddon(vehicle)
+    return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasCVTAddon")
+end
+
+function AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+    return AdvancedDamageSystem.getVehicleCapability(vehicle, "isElectricVehicle")
+end
+
+function AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle)
+    return AdvancedDamageSystem.getVehicleCapability(vehicle, "isExcludedByDefault")
+end
+
+-- A vehicle excluded by default stays excluded unless it is a used-vehicle (UEY) item;
+-- the player flag cannot change it.
+function AdvancedDamageSystem.getIsExclusionLockedByDefault(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle)
+        and spec.UEYItem ~= true
+        and ADS_UsedVehicles.getUEYItem(vehicle) == nil
+end
+
+function AdvancedDamageSystem:getIsADSExcluded()
+    local capabilities = AdvancedDamageSystem.getVehicleCapabilities(self)
+    return capabilities == nil or capabilities.isADSExcluded == true
+end
+
+-- ==========================================================
+--                      MODULE LOADING
+-- ==========================================================
+
+source(g_currentModDirectory .. "scripts/core/ADS_Thermal.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Electrical.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_VehiclePerformance.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_ExhaustPuffs.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Consumables.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_Workshop.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_ParkedLeaks.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_WorkshopState.lua")
+ADS_Consumables.registerMaintenanceState()
+source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_VehicleCatalog.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/tractorsS.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/tractorsM.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/tractorsL.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/planters.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/loaders.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/harvesters.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/forestry.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/selfPropelled.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/trucks.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/frontLoaders.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/balers.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/applicators.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/tippers.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/seeders.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/mowers.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/baleHandling.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/plows.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/tillage.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/trailers.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/headers.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/loaderTools.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/forestryTools.lua")
+source(g_currentModDirectory .. "scripts/core/catalog/rootCrops.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Hydraulic.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_VehicleSetup.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_PartsShop.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_DealerWorkshop.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_MobileWorkshop.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_OwnWorkshop.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_PlayerWorkshop.lua")
+source(g_currentModDirectory .. "scripts/ADS_UsedVehicles.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_Evacuation.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_RepairContracts.lua")
+
+-- ==========================================================
+--                     GENERAL HELPERS
+-- ==========================================================
+
+local function log_dbg(...)
+    if ADS_Config and ADS_Config.DEBUG then
+        local args = {...}
+        for i = 1, #args do
+            args[i] = tostring(args[i])
+        end
+        print("[ADS_SPEC] " .. table.concat(args, " "))
+    end
+end
+
+-- ==========================================================
+--                    VEHICLE EXCLUSION
+-- ==========================================================
+
+function AdvancedDamageSystem.raiseAllADSDirtyFlags(vehicle)
+    if vehicle == nil or not vehicle.isServer then
+        return false
+    end
+
+    local syncModules = {
+        ADS_VehicleState,
+        ADS_Thermal,
+        ADS_Electrical,
+        ADS_Consumables,
+        ADS_Components,
+        ADS_VehiclePerformance,
+        ADS_Maintenance
+    }
+
+    local raised = false
+    for _, syncModule in ipairs(syncModules) do
+        raised = syncModule.raiseDirty(vehicle) or raised
+    end
+    return raised
+end
+
+function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil then
+        return false, "unsupported"
+    end
+
+    if AdvancedDamageSystem.getIsExclusionLockedByDefault(self) then
+        return false, "default"
+    end
+
+    local requestedValue = isExcluded == true
+    if spec.isExcludedByPlayer == requestedValue then
+        return false, "unchanged"
+    end
+
+    AdvancedDamageSystem.flushInactiveSimulation(self)
+    spec.adsUpdateSchedule = nil
+    spec.adsUpdateInactiveOnLoad = false
+    spec.isExcludedByPlayer = requestedValue
+    AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
+
+    if self:getIsADSExcluded() then
+        spec.parkedLeaks = nil
+        if spec.radiatorFanReversal ~= nil then
+            ADS_Consumables.stopRadiatorFanReversal(self)
+        end
+        ADS_VehiclePerformance.clearNotifications(self)
+    end
+
+    self:reconcileEffectLifecycle()
+    AdvancedDamageSystem.raiseAllADSDirtyFlags(self)
+
+    if self.isClient and ADS_Main ~= nil and ADS_Main.hud ~= nil
+            and g_localPlayer ~= nil and g_localPlayer.getCurrentVehicle ~= nil
+            and g_localPlayer:getCurrentVehicle() == self then
+        ADS_Main.hud:setVehicle(self)
+        ADS_Main.hud:setVisible(not self:getIsADSExcluded(), true)
+    end
+
+    if self.isServer and not noEventSend and ADS_VehicleExclusionEvent ~= nil then
+        ADS_VehicleExclusionEvent.sendToClients(self, spec.isExcludedByPlayer)
+    end
+
+    return true
+end
+
+-- ==========================================================
+--                          REGISTRATION
+-- ==========================================================
+
+function AdvancedDamageSystem.initSpecialization()
+    log_dbg("initSpecialization called.")
+    ADS_Thermal.installCompatibilityAliases()
+    ADS_Consumables.installCompatibilityAliases()
+    ADS_AIWorker.installCompatibilityAliases()
+    ADS_Maintenance.installCompatibilityAliases()
+    ADS_VehicleProfile.installCompatibilityAliases()
+    ADS_VehicleState.installCompatibilityAliases()
+    ADS_Factors.installCompatibilityAliases()
+    ADS_Components.installCompatibilityAliases()
+    ADS_UsedVehicles.installCompatibilityAliases()
+    local schema = Vehicle.xmlSchema
+    local schemaSavegame = Vehicle.xmlSchemaSavegame
+
+    schema:setXMLSpecializationType("AdvancedDamageSystem")
+
+    ADS_VehicleProfile.registerXMLPaths(schema)
+
+    local baseKey = "vehicles.vehicle(?).AdvancedDamageSystem"
+    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByPlayer", "Player-controlled ADS exclusion flag")
+    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByUser", "Legacy player-controlled ADS exclusion flag")
+    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isSimulationInactive", "Inactive ADS main simulation mode", false)
+    ADS_UsedVehicles.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Factors.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Components.registerSavegameSchema(schemaSavegame, baseKey)
+    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#acceleratorPedalLimit", "Driver accelerator pedal limit")
+    ADS_VehiclePerformance.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_VehicleState.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Electrical.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Consumables.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_ParkedLeaks.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Thermal.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Maintenance.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_VehicleToolBox.registerSavegameSchema(schemaSavegame, baseKey)
+
+    schema:setXMLSpecializationType()
+end
+
+function AdvancedDamageSystem.registerEventListeners(vehicleType)
+    log_dbg("registerEventListeners called for vehicleType:", vehicleType.name)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoad", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onPostLoad", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onDelete", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onLeaveVehicle", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onUpdate", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onPostUpdate", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onWriteStream", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onReadStream", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onWriteUpdateStream", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onReadUpdateStream", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "saveToXMLFile", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onRegisterActionEvents", AdvancedDamageSystem)
+end
+
+function AdvancedDamageSystem.registerOverwrittenFunctions(vehicleType)
+    ADS_Evacuation.registerOverwrittenFunctions(vehicleType)
+    ADS_VehiclePerformance.registerOverwrittenFunctions(vehicleType)
+    ADS_VehicleState.registerOverwrittenFunctions(vehicleType)
+    ADS_Components.registerOverwrittenFunctions(vehicleType)
+    ADS_Thermal.registerOverwrittenFunctions(vehicleType)
+end
+
+function AdvancedDamageSystem.registerFunctions(vehicleType)
+    log_dbg("registerFunctions called for vehicleType:", vehicleType.name)
+    SpecializationUtil.registerFunction(vehicleType, "adsUpdate", AdvancedDamageSystem.adsUpdate)
+    SpecializationUtil.registerFunction(vehicleType, "setADSPlayerExcluded", AdvancedDamageSystem.setADSPlayerExcluded)
+    SpecializationUtil.registerFunction(vehicleType, "getIsADSExcluded", AdvancedDamageSystem.getIsADSExcluded)
+
+    ADS_VehiclePerformance.registerFunctions(vehicleType)
+    ADS_VehicleProfile.registerFunctions(vehicleType)
+    ADS_VehicleState.registerFunctions(vehicleType)
+    ADS_Factors.registerFunctions(vehicleType)
+    ADS_Components.registerFunctions(vehicleType)
+    ADS_Thermal.registerFunctions(vehicleType)
+    ADS_Electrical.registerFunctions(vehicleType)
+    ADS_Consumables.registerFunctions(vehicleType)
+    ADS_AIWorker.registerFunctions(vehicleType)
+    ADS_Maintenance.registerFunctions(vehicleType)
+end
+
+-- ==========================================================
+--                         NETWORK STREAMS
+-- ==========================================================
+
+function AdvancedDamageSystem:onWriteStream(streamId, connection)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil then
+        return
+    end
+
+    -- The server uniqueId first: clients get a local one (see
+    -- ADS_WorkshopState.getVehicleKey).
+    streamWriteString(streamId, tostring(self.uniqueId or ""))
+    streamWriteBool(streamId, spec.isExcludedByPlayer == true)
+    if self:getIsADSExcluded() then
+        return
+    end
+
+    ADS_VehicleState.writeStream(self, streamId)
+    ADS_Thermal.writeStream(self, streamId)
+    ADS_Electrical.writeStream(self, streamId)
+    ADS_Consumables.writeStream(self, streamId)
+    ADS_Components.writeStream(self, streamId)
+    ADS_VehiclePerformance.writeStream(self, streamId)
+    ADS_Maintenance.writeStream(self, streamId)
+    ADS_Maintenance.writeLogStream(self, streamId)
+
+    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.acceleratorPedalLimit, 1.0, 0.0, 1.0))
+    ADS_VehiclePerformance.writeCruiseControlStream(self, streamId)
+end
+
+function AdvancedDamageSystem:onReadStream(streamId, connection)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil then
+        return
+    end
+
+    local serverUniqueId = streamReadString(streamId)
+    spec.serverUniqueId = serverUniqueId ~= "" and serverUniqueId or nil
+    spec.isExcludedByPlayer = streamReadBool(streamId)
+    AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
+    if self:getIsADSExcluded() then
+        return
+    end
+    ADS_VehicleState.readStream(self, streamId)
+    ADS_Thermal.readStream(self, streamId, true)
+    ADS_Electrical.readStream(self, streamId)
+    ADS_Consumables.readStream(self, streamId)
+    ADS_Components.readStream(self, streamId)
+    ADS_VehiclePerformance.readStream(self, streamId)
+    ADS_Maintenance.readStream(self, streamId)
+    ADS_Maintenance.readLogStream(self, streamId)
+    ADS_Consumables.refreshDerivedOilState(self)
+
+    spec.acceleratorPedalLimit = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    local cruiseSpeed, cruiseSpeedReverse = ADS_VehiclePerformance.readCruiseControlStream(self, streamId)
+
+    self:reconcileEffectLifecycle()
+    ADS_VehiclePerformance.restoreStreamedCruiseControlSpeed(self, cruiseSpeed, cruiseSpeedReverse)
+end
+
+function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMask)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil or self:getIsADSExcluded() then
+        return
+    end
+
+    if not connection:getIsServer() then
+        ADS_VehicleState.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_Thermal.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_Electrical.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_Consumables.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_Components.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_VehiclePerformance.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_Maintenance.writeUpdateStream(self, streamId, dirtyMask)
+    end
+end
+
+function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil or self:getIsADSExcluded() then
+        return
+    end
+    if connection:getIsServer() then
+        ADS_VehicleState.readUpdateStream(self, streamId)
+        ADS_Thermal.readUpdateStream(self, streamId)
+        ADS_Electrical.readUpdateStream(self, streamId)
+        ADS_Consumables.readUpdateStream(self, streamId)
+        ADS_Components.readUpdateStream(self, streamId)
+        ADS_VehiclePerformance.readUpdateStream(self, streamId)
+        ADS_Maintenance.readUpdateStream(self, streamId)
+        ADS_Consumables.refreshDerivedOilState(self)
+    end
+end
+-- ==========================================================
+--                    LIFECYCLE HELPERS
+-- ==========================================================
+
+local function initializeDirtyFlags(vehicle)
+    if not vehicle.isServer then
+        return
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.adsDirtyFlag_vehicleState = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_thermal = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_electrical = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_consumables = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_components = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_breakdowns = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_maintenance = vehicle:getNextDirtyFlag()
+end
+
+local function loadSoundSamples(vehicle)
+    if ADS_Audio ~= nil and ADS_Audio.loadVehicleSamples ~= nil then
+        return ADS_Audio.loadVehicleSamples(vehicle)
+    end
+end
+
+-- ==========================================================
+--                         SAVEGAME
+-- ==========================================================
+
+function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
+    log_dbg("saveToXMLFile called for vehicle:", self:getFullName(), "with key:", key)
+    local spec = self.spec_AdvancedDamageSystem
+    -- Settle pending passive simulation without changing its scheduling mode.
+    AdvancedDamageSystem.flushInactiveSimulation(self, true)
+    if spec ~= nil and (not AdvancedDamageSystem.getIsVehicleExcludedByDefault(self) or spec.UEYItem == true) then
+        xmlFile:setValue(key .. "#isExcludedByPlayer", spec.isExcludedByPlayer == true)
+        local schedule = spec.adsUpdateSchedule
+        local inactiveMode = schedule ~= nil and schedule.slow == true
+            or (schedule == nil and spec.adsUpdateInactiveOnLoad == true)
+        xmlFile:setValue(key .. "#isSimulationInactive", self.isServer == true and not self:getIsADSExcluded()
+            and inactiveMode and ADS_VehicleState.getIsSimulationInactive(self) == true)
+        ADS_UsedVehicles.saveState(self, xmlFile, key)
+        xmlFile:setValue(
+            key .. "#acceleratorPedalLimit",
+            AdvancedDamageSystem.sanitizeNumber(spec.acceleratorPedalLimit, 1.0, 0.0, 1.0)
+        )
+        ADS_VehicleState.saveState(self, xmlFile, key)
+        ADS_VehiclePerformance.saveState(self, xmlFile, key)
+        ADS_Thermal.saveState(self, xmlFile, key)
+        ADS_Electrical.saveState(self, xmlFile, key)
+        ADS_Consumables.saveState(self, xmlFile, key)
+        if self.isServer then ADS_ParkedLeaks.saveState(self, xmlFile, key) end
+        ADS_Components.saveState(self, xmlFile, key)
+        ADS_Factors.saveState(self, xmlFile, key)
+        ADS_Maintenance.saveState(self, xmlFile, key)
+
+        ADS_Maintenance.saveLog(self, xmlFile, key)
+
+        log_dbg("Saved condition:", spec.conditionLevel)
+    end
+    if spec ~= nil and self.isServer then
+        ADS_VehicleToolBox.saveState(self, xmlFile, key)
+    end
+end
+
+-- ==========================================================
+--                    VEHICLE LIFECYCLE
+-- ==========================================================
+
+function AdvancedDamageSystem:onLoad(savegame)
+    log_dbg("onLoad called for vehicle:", self:getFullName())
+    local spec = self.spec_AdvancedDamageSystem
+
+    spec.adsVehicleCapabilities = nil
+    spec.isExcludedByPlayer = false
+    spec.acceleratorPedalLimit = 1.0
+    ADS_UsedVehicles.initializeState(self)
+
+    ADS_VehicleProfile.initializeState(self)
+    ADS_Factors.initializeState(self)
+    ADS_Components.initializeState(self)
+    ADS_VehiclePerformance.initializeState(self)
+
+    spec.lastBlinkingWarningMessage = ""
+    spec.blinkingWarningTimer = 0
+    spec.startButtonActionEvents = {}
+    spec.startButtonDown = false
+    spec.startButtonHeld = false
+    spec.startButtonUp = false
+    spec.throttleControlActionEvents = {}
+    spec.fanReversalActionEvents = {}
+    spec.fanReversalHoldStart = nil
+    spec.fullThrottleOverridePressed = false
+    spec.throttleAdjustmentPressed = false
+    spec.throttleAdjustmentModeActive = false
+
+    ADS_VehicleState.initializeState(self)
+    ADS_AIWorker.initializeState(self)
+    ADS_Thermal.initializeState(self)
+    ADS_Consumables.initializeState(self)
+    ADS_Electrical.initializeState(self)
+
+    spec.wheelSlipTutorialTimer = 0
+    spec.luggingTutorialTimer = 0
+
+    spec.adsUpdateSchedule = nil
+    spec.adsUpdateInactiveOnLoad = false
+    spec.onUpdateTimer = ADS_Config.SPECIALIZATION.UPDATE_DELAY
+    spec.metaUpdateTimer = math.random() * ADS_Config.MAIN.META_UPDATE_DELAY
+    ADS_Maintenance.initializeState(self)
+
+    initializeDirtyFlags(self)
+end
+
+function AdvancedDamageSystem:onPostLoad(savegame)
+    log_dbg("onPostLoad called for vehicle:", self:getFullName())
+    local spec = self.spec_AdvancedDamageSystem
+    local restoreBatteryChargeFromSoc = false
+
+    AdvancedDamageSystem.initializeVehicleCapabilities(self)
+    ADS_VehicleProfile.finalizeLoadedState(self)
+
+    spec.isExcludedByPlayer = false
+    if savegame ~= nil then
+        local exclusionKey = savegame.key .. ".AdvancedDamageSystem#isExcludedByPlayer"
+        local legacyExclusionKey = savegame.key .. ".AdvancedDamageSystem#isExcludedByUser"
+        local savedValue = savegame.xmlFile:getValue(exclusionKey)
+        if savedValue == nil then
+            savedValue = savegame.xmlFile:getValue(legacyExclusionKey, false)
+        end
+        spec.isExcludedByPlayer = ADS_Utils.normalizeBoolValue(savedValue, false)
+
+        local adsKey = savegame.key .. ".AdvancedDamageSystem"
+        ADS_UsedVehicles.loadState(self, savegame.xmlFile, adsKey)
+        if self.isServer then
+            ADS_VehicleToolBox.loadState(self, savegame.xmlFile, adsKey)
+        end
+    end
+    AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
+    if AdvancedDamageSystem.getIsVehicleExcludedByDefault(self)
+            and not spec.UEYItem
+            and ADS_UsedVehicles.getUEYItem(self) == nil then
+        return
+    end
+
+    if spec ~= nil and savegame ~= nil then
+        local key = savegame.key .. ".AdvancedDamageSystem"
+
+        log_dbg("Attempting to load from key:", key)
+        -- Only the server resumes scheduling. The boolean is savegame state;
+        -- timestamps and the distribution phase are recreated at the first visit.
+        spec.adsUpdateInactiveOnLoad = self.isServer == true
+            and ADS_Utils.normalizeBoolValue(savegame.xmlFile:getValue(key .. "#isSimulationInactive", false), false)
+
+        ADS_Factors.loadState(self, savegame.xmlFile, key)
+        ADS_Components.loadState(self, savegame.xmlFile, key)
+        ADS_VehicleState.loadState(self, savegame.xmlFile, key)
+        spec.acceleratorPedalLimit = AdvancedDamageSystem.sanitizeNumber(
+            savegame.xmlFile:getValue(key .. "#acceleratorPedalLimit", 1.0),
+            1.0,
+            0.0,
+            1.0
+        )
+        ADS_VehiclePerformance.loadState(self, savegame.xmlFile, key)
+
+        ADS_Thermal.loadState(self, savegame.xmlFile, key)
+        restoreBatteryChargeFromSoc = ADS_Electrical.loadState(self, savegame.xmlFile, key)
+        ADS_Consumables.loadState(self, savegame.xmlFile, key)
+        if self.isServer then ADS_ParkedLeaks.loadState(self, savegame.xmlFile, key) end
+        ADS_Maintenance.loadState(self, savegame.xmlFile, key)
+        ADS_Maintenance.loadLog(self, savegame.xmlFile, key)
+
+        ADS_Maintenance.normalizeState(self)
+        ADS_AIWorker.ensureState(self)
+        self:updateConditionLevel()
+    end
+
+    spec.isUnderRoof = self:isUnderRoof()
+
+    loadSoundSamples(self)
+
+    ADS_Thermal.finalizeLoadedState(self)
+
+    ADS_Components.finalizeLoadedState(self)
+    ADS_Consumables.finalizeLoadedState(self)
+    ADS_VehicleState.finalizeLoadedState(self)
+
+
+    ADS_VehicleState.initializeSyncState(self)
+    ADS_Thermal.initializeSyncState(self)
+    ADS_Electrical.initializeSyncState(self)
+    ADS_Consumables.initializeSyncState(self)
+    ADS_Components.initializeSyncState(self)
+    ADS_VehiclePerformance.initializeSyncState(self)
+    ADS_Maintenance.initializeSyncState(self)
+
+    self:reconcileEffectLifecycle()
+
+    ADS_VehiclePerformance.restoreSavedCruiseControlSpeed(self, savegame)
+
+    if ADS_Electrical.finalizeLoadedState(self, restoreBatteryChargeFromSoc) then
+        log_dbg(" -> Rebuilt battery charge from saved SOC.")
+    end
+
+    -- Saved state already has its final baseline. New handovers defer the
+    -- record until registration has generated the ownership history, so the
+    -- baseline never captures the provisional onPostLoad defaults.
+    if self.isServer and spec._hasLoadedADSState then
+        ADS_Maintenance.ensureBaselineLogEntry(self)
+    end
+end
+
+function AdvancedDamageSystem:onDelete()
+    log_dbg("onDelete called for vehicle:", self:getFullName(), "ID:", self.uniqueId)
+    local spec = self.spec_AdvancedDamageSystem
+
+    ADS_ExhaustPuffs.release(self)
+    ADS_VehicleToolBox.onVehicleDelete(self)
+    ADS_Consumables.releaseRadiatorFanDust(self)
+    ADS_Consumables.releaseRadiatorFanAudio(self)
+    ADS_Consumables.releaseCoolingFanAudio(self)
+
+    if ADS_Audio ~= nil and ADS_Audio.releaseVehicleSamples ~= nil then
+        ADS_Audio.releaseVehicleSamples(self)
+    end
+
+    if ADS_Main and ADS_Main.vehicles and self.uniqueId and ADS_Main.vehicles[self.uniqueId] then
+        if ADS_Main.previousKey == self.uniqueId then
+            ADS_Main.previousKey = nil
+        end
+        ADS_Main.vehicles[self.uniqueId] = nil
+        ADS_Main.numVehicles = ADS_Main.numVehicles - 1
+        log_dbg(" -> Removed from ADS_Main.vehicles list.")
+    end
+end
+
+-- ==========================================================
+--                          INPUT
+-- ==========================================================
+
+function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil then
+        return
+    end
+
+    spec.lastBlinkingWarningMessage = ""
+    spec.blinkingWarningTimer = 0
+
+    local hadStartInput = spec.startButtonDown or spec.startButtonHeld or spec.startButtonUp
+    spec.startButtonDown = false
+    spec.startButtonHeld = false
+    spec.startButtonUp = false
+
+    if hadStartInput then
+        ADS_StartButtonEvent.send(self, false, false, false)
+    end
+
+    local hadFullThrottleInput = spec.fullThrottleOverridePressed == true
+    spec.fullThrottleOverridePressed = false
+
+    if hadFullThrottleInput then
+        ADS_FullThrottleEvent.send(self, false)
+    end
+
+    spec.throttleAdjustmentPressed = false
+    spec.throttleAdjustmentModeActive = false
+    spec.fanReversalHoldStart = nil
+end
+
+function AdvancedDamageSystem.updateStartButtonActionEvents(self)
+    if not self.isClient or not self:getIsActiveForInput(true) then
+        return
+    end
+
+    local spec = self.spec_AdvancedDamageSystem
+    local motorizedSpec = self.spec_motorized
+    if spec == nil or motorizedSpec == nil or spec.startButtonActionEvents == nil then
+        return
+    end
+
+    local automaticMotorStartEnabled = g_currentMission ~= nil
+        and g_currentMission.missionInfo ~= nil
+        and g_currentMission.missionInfo.automaticMotorStartEnabled == true
+
+    for inputAction, actionEvent in pairs(spec.startButtonActionEvents) do
+        local actionEventId = actionEvent.actionEventId
+        local registeredEvent = actionEventId ~= nil
+            and g_inputBinding.events ~= nil
+            and g_inputBinding.events[actionEventId]
+            or nil
+
+        if registeredEvent ~= nil then
+            g_inputBinding:setActionEventActive(actionEventId, true)
+
+            if inputAction == InputAction.TOGGLE_MOTOR_STATE then
+                g_inputBinding:setActionEventTextVisibility(actionEventId, not automaticMotorStartEnabled)
+
+                local motorState = self:getMotorState()
+                if motorState == MotorState.STARTING or motorState == MotorState.ON then
+                    g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_VERY_LOW)
+                    g_inputBinding:setActionEventText(actionEventId, motorizedSpec.turnOffText)
+                else
+                    g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_VERY_HIGH)
+                    g_inputBinding:setActionEventText(actionEventId, motorizedSpec.turnOnText)
+                end
+            else
+                g_inputBinding:setActionEventTextVisibility(actionEventId, false)
+            end
+        end
+    end
+end
+
+function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveForInputIgnoreSelection)
+    if not self.isClient then
+        return
+    end
+    local spec = self.spec_AdvancedDamageSystem
+    local motorizedSpec = self.spec_motorized
+    if spec == nil or motorizedSpec == nil then
+        return
+    end
+
+    self:clearActionEventsTable(spec.startButtonActionEvents)
+    self:clearActionEventsTable(spec.throttleControlActionEvents)
+    self:clearActionEventsTable(spec.fanReversalActionEvents)
+    spec.throttleAdjustmentActionEventId = nil
+    spec.throttleHelpVisible = nil
+    spec.fanReversalHoldStart = nil
+
+    if not isActiveForInputIgnoreSelection then
+        if spec.fullThrottleOverridePressed then
+            spec.fullThrottleOverridePressed = false
+            ADS_FullThrottleEvent.send(self, false)
+        end
+        spec.throttleAdjustmentPressed = false
+        spec.throttleAdjustmentModeActive = false
+        return
+    end
+
+    if InputAction.ADS_FULL_THROTTLE ~= nil then
+        local _, actionEventId = self:addActionEvent(
+            spec.throttleControlActionEvents,
+            InputAction.ADS_FULL_THROTTLE,
+            self,
+            AdvancedDamageSystem.onFullThrottleAction,
+            true,
+            true,
+            false,
+            true,
+            nil,
+            nil,
+            true
+        )
+
+        if actionEventId ~= nil and actionEventId ~= "" then
+            g_inputBinding:setActionEventTextVisibility(actionEventId, false)
+        end
+    end
+
+    if InputAction.ADS_ADJUST_THROTTLE ~= nil then
+        local _, actionEventId = self:addActionEvent(
+            spec.throttleControlActionEvents,
+            InputAction.ADS_ADJUST_THROTTLE,
+            self,
+            ADS_ThrottleControl.onAdjustmentAction,
+            true,
+            true,
+            false,
+            true,
+            nil,
+            nil,
+            true
+        )
+
+        if actionEventId ~= nil and actionEventId ~= "" then
+            spec.throttleAdjustmentActionEventId = actionEventId
+            g_inputBinding:setActionEventText(actionEventId, g_i18n:getText("ads_throttle_adjust_hint"))
+            g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_NORMAL)
+            g_inputBinding:setActionEventTextVisibility(actionEventId,
+                self.spec_drivable ~= nil and not self:getIsADSExcluded())
+        end
+    end
+
+    -- Only an installed reversible fan claims the key, so it stays free on
+    -- other vehicles. Entering the vehicle registers the events again.
+    if InputAction.ADS_RADIATOR_FAN_REVERSAL ~= nil and ADS_Consumables.hasReversibleFan(self)
+        and not self:getIsADSExcluded() then
+        local _, actionEventId = self:addActionEvent(
+            spec.fanReversalActionEvents,
+            InputAction.ADS_RADIATOR_FAN_REVERSAL,
+            self,
+            AdvancedDamageSystem.onRadiatorFanReversalAction,
+            true,
+            true,
+            true,
+            true,
+            nil
+        )
+
+        if actionEventId ~= nil and actionEventId ~= "" then
+            g_inputBinding:setActionEventText(actionEventId, g_i18n:getText("ads_fan_reversal_hint"))
+            g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_NORMAL)
+            g_inputBinding:setActionEventTextVisibility(actionEventId, true)
+        end
+    end
+
+    local startInputActions = {
+        InputAction.TOGGLE_MOTOR_STATE,
+        InputAction.MOTOR_STATE_ON or "MOTOR_STATE_ON"
+    }
+
+    for _, inputAction in ipairs(startInputActions) do
+        local motorizedActionEvent = motorizedSpec.actionEvents[inputAction]
+        if motorizedActionEvent ~= nil and motorizedActionEvent.actionEventId ~= nil then
+            g_inputBinding:removeActionEvent(motorizedActionEvent.actionEventId)
+        end
+        motorizedSpec.actionEvents[inputAction] = nil
+
+        local _, actionEventId = self:addActionEvent(
+            spec.startButtonActionEvents,
+            inputAction,
+            self,
+            ADS_VehiclePerformance.onStartButtonAction,
+            true,
+            true,
+            false,
+            true,
+            nil,
+            nil,
+            true
+        )
+
+        if actionEventId ~= nil then
+            g_inputBinding:setActionEventTextVisibility(actionEventId, false)
+            g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_VERY_LOW)
+        end
+    end
+
+    AdvancedDamageSystem.updateStartButtonActionEvents(self)
+end
+
+function AdvancedDamageSystem.onFullThrottleAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
+    local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local value = tonumber(inputValue) or 0
+    local isPressed = binding ~= nil and binding.isPressed == true
+    local fullThrottleOverridePressed = isPressed or value > 0.5
+
+    if spec.fullThrottleOverridePressed ~= fullThrottleOverridePressed then
+        spec.fullThrottleOverridePressed = fullThrottleOverridePressed
+        ADS_FullThrottleEvent.send(self, fullThrottleOverridePressed)
+    end
+end
+
+-- Hold-to-start radiator blow-out. The event also fires every frame while the
+-- key is held (triggerAlways): holding is a real-time input gesture, so it is
+-- measured with g_time here, and only one request is sent per hold.
+function AdvancedDamageSystem.onRadiatorFanReversalAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
+    local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local isPressed = (binding ~= nil and binding.isPressed == true) or (tonumber(inputValue) or 0) > 0.5
+    if not isPressed then
+        spec.fanReversalHoldStart = nil
+        return
+    end
+    local now = g_time or 0
+    if spec.fanReversalHoldStart == nil then
+        spec.fanReversalHoldStart = now
+        spec.fanReversalHoldSent = false
+    end
+    local holdDuration = tonumber(ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.HOLD_DURATION) or 1000
+    if not spec.fanReversalHoldSent and now - spec.fanReversalHoldStart >= holdDuration then
+        spec.fanReversalHoldSent = true
+        ADS_RadiatorFanReversalEvent.request(self)
+    end
+end
+
+-- ==========================================================
+--                 VEHICLE REGISTRATION
+-- ==========================================================
+
+local function registerVehicle(vehicle)
+    if ADS_Main == nil
+        or ADS_Main.vehicles == nil
+        or ADS_Main.vehicles[vehicle.uniqueId] ~= nil then
+        return
+    end
+
+    local ownerFarmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or vehicle.ownerFarmId
+    local propertyState = vehicle.propertyState
+    local hasSupportedPropertyState = propertyState ~= nil and (
+        (VehiclePropertyState.OWNED ~= nil and propertyState == VehiclePropertyState.OWNED)
+        or (VehiclePropertyState.LEASED ~= nil and propertyState == VehiclePropertyState.LEASED)
+        or (VehiclePropertyState.MISSION ~= nil and propertyState == VehiclePropertyState.MISSION)
+    )
+    local shopConfigPropertyState = VehiclePropertyState.SHOP_CONFIG
+    local isShopConfigVehicle = propertyState ~= nil and (
+        (shopConfigPropertyState ~= nil and propertyState == shopConfigPropertyState)
+        or propertyState == "SHOP_CONFIG"
+    )
+    local hasSupportedFarmOwner = ownerFarmId == 0
+        or (ownerFarmId ~= nil
+            and ownerFarmId ~= FarmManager.SPECTATOR_FARM_ID
+            and g_farmManager ~= nil
+            and g_farmManager:getFarmById(ownerFarmId) ~= nil)
+
+    if not ((hasSupportedPropertyState and hasSupportedFarmOwner) or isShopConfigVehicle) then
+        return
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then
+        return
+    end
+
+    log_dbg(" -> Registering vehicle in ADS_Main.vehicles list. ID:", vehicle.uniqueId)
+    ADS_Main.vehicles[vehicle.uniqueId] = vehicle
+    ADS_Main.numVehicles = ADS_Main.numVehicles + 1
+
+    if vehicle.isServer then
+        -- A repair contract vehicle was already generated by its contract.
+        local isRepairContract = ADS_RepairContracts ~= nil
+            and ADS_RepairContracts.isContractVehicle(vehicle)
+        local redTapeScheme = nil
+        if not isRepairContract and VehiclePropertyState.MISSION ~= nil
+            and propertyState == VehiclePropertyState.MISSION then
+            redTapeScheme = ADS_UsedVehicles.getRedTapeScheme(vehicle)
+        end
+
+        local wasRedTapeInitialized = false
+        if redTapeScheme ~= nil and not spec.redTapeInitialized then
+            wasRedTapeInitialized = ADS_UsedVehicles.initializeRedTapeVehicle(vehicle, redTapeScheme, true)
+        end
+        ADS_UsedVehicles.migrateRedTapeServiceBaseline(vehicle)
+
+        local ueyItem = ADS_UsedVehicles.getUEYItem(vehicle)
+        local wasUEYInitialized = false
+        if ueyItem ~= nil and not spec.UEYItem and not isRepairContract then
+            wasUEYInitialized = ADS_UsedVehicles.initializeUEYItem(vehicle, ueyItem)
+        end
+
+        if not wasUEYInitialized
+            and not wasRedTapeInitialized
+            and redTapeScheme == nil
+            and not isRepairContract
+            and not spec._hasLoadedADSState then
+            ADS_UsedVehicles.initializeVehicleFromHistory(vehicle)
+        end
+
+        ADS_Maintenance.ensureBaselineLogEntry(vehicle)
+    end
+
+end
+
+-- ==========================================================
+--                      UPDATE HELPERS
+-- ==========================================================
+
+local function syncBlinkingWarning(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isClient then
+        return
+    end
+
+    if not AdvancedDamageSystem.getWarningMessagesEnabled() then
+        return
+    end
+
+    if ADS_Electrical.areBatteryTerminalsDisconnected(vehicle)
+        and g_localPlayer ~= nil and g_localPlayer:getCurrentVehicle() == vehicle then
+        -- Refresh one native warning. Its short duration lets it expire when the player leaves.
+        g_currentMission:showBlinkingWarning(
+            g_i18n:getText("ads_battery_terminals_disconnected_warning"), dt * 3, "ADS_BatteryTerminalsDisconnected")
+        return
+    end
+
+    local repeatDelayMs = 180000
+
+    if spec.blinkingWarningTimer == nil then
+        spec.blinkingWarningTimer = 0
+    end
+
+    if spec.lastBlinkingWarningMessage == nil then
+        spec.lastBlinkingWarningMessage = ""
+    end
+
+    if spec.blinkingWarningTimer > 0 then
+        spec.blinkingWarningTimer = math.max(spec.blinkingWarningTimer - dt, 0)
+    end
+
+    local candidateMessage = nil
+    local isActiveForInput = vehicle:getIsActiveForInput(true)
+    local isAiActive = vehicle:getIsAIActive()
+    local isUnderService = vehicle:isUnderService()
+    local isMotorStarted = vehicle:getIsMotorStarted()
+
+    if isMotorStarted and isActiveForInput and not isAiActive
+        and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+        local spec_motorized = vehicle.spec_motorized
+        local motor = spec_motorized ~= nil and spec_motorized.motor or nil
+        if motor ~= nil then
+            local lastRpm = tonumber(motor:getLastModulatedMotorRpm()) or 0
+            local maxRpm = math.max(tonumber(motor.maxRpm) or 0, 0.0001)
+            local rpmLoad = lastRpm / maxRpm
+
+            if spec.engineTemperature > -90 then
+                if spec.engineTemperature <= ADS_Config.FACTORS.COLD_ENGINE.TEMPERATURE_THRESHOLD
+                    and rpmLoad > ADS_Config.FACTORS.COLD_ENGINE.WARNING_RPM_THRESHOLD then
+                    candidateMessage = 'ads_spec_cold_engine_message'
+                elseif spec.engineTemperature >= ADS_Config.FACTORS.ENGINE_OVERHEAT.TEMPERATURE_THRESHOLD
+                        + ADS_Config.FACTORS.ENGINE_OVERHEAT.WARNING_TEMPERATURE_OFFSET then
+                    candidateMessage = 'ads_spec_overheat_engine_message'
+                end
+            end
+
+            local hasTransmissionTemp = AdvancedDamageSystem.hasCVTTransmission(vehicle)
+                or (ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getTransmissionType ~= nil
+                    and ADS_VehicleProfile.getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL)
+            if candidateMessage == nil and hasTransmissionTemp then
+                local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
+                if transmissionTemperature >= ADS_Config.FACTORS.TRANSMISSION_OVERHEAT.TEMPERATURE_THRESHOLD + 5
+                    and rpmLoad > 0.75 then
+                    candidateMessage = 'ads_spec_overheat_transmission_message'
+                end
+            end
+        end
+    end
+
+    if candidateMessage == nil and isMotorStarted and isActiveForInput and ADS_Hydraulic ~= nil then
+        candidateMessage = ADS_Hydraulic.getFlowWarning(vehicle)
+    end
+
+    for effectId, _ in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
+        local effectData = ADS_VehiclePerformance.resolveEffect(vehicle, effectId)
+        if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message ~= nil then
+                if candidateMessage == nil and isActiveForInput and not isUnderService then
+                    candidateMessage = effectData.metadata.message
+                end
+        end
+    end
+
+    -- A running engine without its air filter: warned like a critical breakdown, after them.
+    if candidateMessage == nil and isMotorStarted and isActiveForInput and not isUnderService
+        and ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
+        and not ADS_Consumables.isConsumableInstalled(vehicle, "airFilter") then
+        candidateMessage = 'ads_spec_air_filter_missing_message'
+    end
+
+    if candidateMessage ~= nil
+            and isActiveForInput
+            and not isAiActive
+            and not isUnderService
+            and (spec.blinkingWarningTimer == 0 or spec.lastBlinkingWarningMessage ~= candidateMessage) then
+        g_currentMission:showBlinkingWarning(g_i18n:getText(candidateMessage), 3600)
+        spec.lastBlinkingWarningMessage = candidateMessage
+        spec.blinkingWarningTimer = repeatDelayMs
+    end
+end
+
+-- ==========================================================
+--                          UPDATE
+-- ==========================================================
+
+function AdvancedDamageSystem:onUpdate(dt, ...)
+    local spec = self.spec_AdvancedDamageSystem
+    ADS_ThrottleControl.update(self)
+    if self:getIsADSExcluded() then
+        if spec.radiatorFanDust ~= nil then ADS_Consumables.releaseRadiatorFanDust(self) end
+        if spec.radiatorFanAudio ~= nil then ADS_Consumables.releaseRadiatorFanAudio(self) end
+        if spec.coolingFanAudio ~= nil then ADS_Consumables.releaseCoolingFanAudio(self) end
+        return
+    end
+
+    self:updateVehicleStateSnapshot(dt)
+    ADS_Thermal.syncVanillaMotorTemperature(self)
+    ADS_Consumables.updatePreShiftInspectionCache(self)
+    AdvancedDamageSystem.updateStartButtonActionEvents(self)
+
+    local updateDelay = ADS_Config.SPECIALIZATION.UPDATE_DELAY
+    spec.onUpdateTimer = spec.onUpdateTimer + dt
+
+    if spec.onUpdateTimer < updateDelay then
+        return
+    end
+
+    spec.onUpdateTimer = spec.onUpdateTimer % updateDelay
+    local updateDt = updateDelay
+
+    if spec.radiatorFanDust ~= nil then ADS_Consumables.updateRadiatorFanDust(self) end
+    if spec.radiatorFanAudio ~= nil then ADS_Consumables.updateRadiatorFanAudio(self) end
+    if self.isClient then ADS_Consumables.updateCoolingFanAudio(self, updateDt) end
+
+    registerVehicle(self)
+
+    self:getSmoothedTemperature(updateDt)
+
+    ADS_VehicleState.updateFuelConsumption(self)
+
+    ADS_VehiclePerformance.syncRuntimeStates(self, updateDt)
+
+    syncBlinkingWarning(self, updateDt)
+    if ADS_Hydraulic ~= nil then ADS_Hydraulic.updateSound(self, updateDt) end
+
+    ADS_VehiclePerformance.syncSideNotifications(self)
+
+    ADS_VehiclePerformance.syncDisableAiWorkers(self)
+
+    if self.isServer and self.getDamageAmount ~= nil and self:getDamageAmount() ~= 0 then
+        self:setDamageAmount(0.0, true)
+    end
+
+    if ADS_Config.AI_WORKER.ENABLED then
+        self:updateAiWorkerCruiseControl(updateDt)
+    end
+
+    if self.isServer and ADS_Main and ADS_Main.vehicles and ADS_Main.vehicles[self.uniqueId] == nil and self:getIsControlled() then
+        self:updateThermalSystems(updateDt)
+    end
+
+    ADS_VehiclePerformance.updateActiveFunctions(self, updateDt)
+end
+
+function AdvancedDamageSystem:onPostUpdate(dt)
+    -- Independent puff positions must follow each rendered frame, after all
+    -- vehicle specializations finish updating their transforms. Exhaust and
+    -- fan dust share this path; controls retain the specialization interval.
+    ADS_ExhaustPuffs.update(self, dt)
+    ADS_Consumables.updateRadiatorFanDustPresentation(self, dt)
+end
+
+-- ==========================================================
+--                   MAIN SIMULATION SCHEDULE
+-- ==========================================================
+
+local function getSimulationTime()
+    return (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
+end
+
+-- Fractional periods keep the same loss per month on every days-per-month setting.
+local function getLubricationCalendarTime()
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    if environment == nil or environment.dayTime == nil then return nil end
+    local days = math.max(tonumber(environment.daysPerPeriod) or 1, 1)
+    local day = (tonumber(environment.currentDayInPeriod) or 1) - 1
+    local month = (tonumber(environment.currentYear) or 0) * 12 + (tonumber(environment.currentPeriod) or 1)
+    return month + math.clamp((day + environment.dayTime / 86400000) / days, 0, 1)
+end
+
+local sampledWeatherSource, sampledWeatherTime, sampledWeatherType
+local function getParkedWeather(now)
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    local weather = environment ~= nil and environment.weather or nil
+    if weather == nil or weather.getCurrentWeatherType == nil then
+        return ADS_Main ~= nil and ADS_Main.currentWeather or nil
+    end
+    if sampledWeatherSource ~= weather or sampledWeatherTime ~= now then
+        sampledWeatherSource, sampledWeatherTime = weather, now
+        sampledWeatherType = weather:getCurrentWeatherType()
+    end
+    return sampledWeatherType
+end
+
+local function getInactiveUpdateDelay()
+    local config = ADS_Config.MAIN
+    return math.max(tonumber(config.INACTIVE_UPDATE_DELAY) or 2000, config.UPDATE_DELAY)
+end
+
+local function getSimulationErrorTrace(message)
+    if debug ~= nil and type(debug.traceback) == "function" then
+        return debug.traceback(tostring(message), 2)
+    end
+    return tostring(message)
+end
+
+local function runScheduledSimulation(vehicle, schedule, elapsed, inactive, calendarTime)
+    if elapsed <= 0 then return end
+    schedule.updating = true
+    local options = inactive and {inactive = true, isUnderRoof = schedule.isUnderRoof, weather = schedule.weather} or nil
+    local parked = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() ~= true
+    if calendarTime ~= nil and (inactive or parked) then
+        options = options or {isUnderRoof = vehicle.spec_AdvancedDamageSystem.isUnderRoof == true,
+            weather = getParkedWeather(getSimulationTime())}
+        options.parkedMonths = math.max(calendarTime - (schedule.lastUpdateCalendarTime or calendarTime), 0)
+    end
+    schedule.lastUpdateCalendarTime = calendarTime
+    local ok, message = xpcall(function()
+        vehicle:adsUpdate(elapsed, options)
+    end, getSimulationErrorTrace)
+    schedule.updating = false
+    if not ok then error(message, 0) end
+end
+
+-- Called before a state-changing action. Settle the old parked interval before
+-- starter demand, lights, a repair or an external source can affect its rates.
+function AdvancedDamageSystem.flushInactiveSimulation(vehicle, keepSlow)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local schedule = spec ~= nil and spec.adsUpdateSchedule or nil
+    if vehicle == nil or not vehicle.isServer or schedule == nil or not schedule.slow
+        or schedule.updating or vehicle:getIsADSExcluded() then return end
+    local now = getSimulationTime()
+    local calendarTime = getLubricationCalendarTime()
+    runScheduledSimulation(vehicle, schedule, math.max(now - schedule.lastUpdateTime, 0), true, calendarTime)
+    schedule.lastUpdateTime, schedule.lastSampleTime = now, now
+    schedule.lastSampleCalendarTime = calendarTime
+    if not keepSlow then schedule.inactiveSince, schedule.slow = nil, false end
+end
+
+function AdvancedDamageSystem.updateScheduledSimulation(vehicle, initialDt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local now = getSimulationTime()
+    local calendarTime = getLubricationCalendarTime()
+    local inactive = ADS_VehicleState.getIsSimulationInactive(vehicle)
+    local schedule = spec.adsUpdateSchedule
+    if schedule == nil or now < schedule.lastSampleTime then
+        local slowDelay = getInactiveUpdateDelay()
+        local resumeInactive = schedule == nil and spec.adsUpdateInactiveOnLoad == true
+            and inactive and slowDelay > ADS_Config.MAIN.UPDATE_DELAY
+        local idleAge = resumeInactive and math.max(tonumber(ADS_Config.MAIN.INACTIVE_AFTER) or 30000, 0) or 0
+        schedule = {lastUpdateTime = now, lastSampleTime = now, slow = resumeInactive,
+            lastUpdateCalendarTime = calendarTime, lastSampleCalendarTime = calendarTime,
+            inactiveSince = inactive and now - idleAge or nil, isUnderRoof = spec.isUnderRoof == true,
+            slowDelay = slowDelay, nextInactiveTime = resumeInactive and now + math.random() * slowDelay or nil,
+            weather = getParkedWeather(now)}
+        spec.adsUpdateSchedule = schedule
+        spec.adsUpdateInactiveOnLoad = false
+        runScheduledSimulation(vehicle, schedule, initialDt, resumeInactive, calendarTime)
+        return
+    end
+    if schedule.updating or now == schedule.lastSampleTime then return end
+
+    if not inactive then
+        if schedule.slow then
+            -- A change without a pre-action hook is only known at this sample.
+            -- Previously sampled time stays passive; only this final sampling
+            -- interval may count as active, as in the original main cycle.
+            runScheduledSimulation(vehicle, schedule, schedule.lastSampleTime - schedule.lastUpdateTime, true,
+                schedule.lastSampleCalendarTime)
+            schedule.lastUpdateTime = schedule.lastSampleTime
+        end
+        schedule.inactiveSince, schedule.slow = nil, false
+        runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, false, calendarTime)
+        schedule.lastUpdateTime = now
+    else
+        schedule.inactiveSince = schedule.inactiveSince or now
+        local weather = getParkedWeather(now)
+        if schedule.slow and (schedule.isUnderRoof ~= (spec.isUnderRoof == true) or schedule.weather ~= weather) then
+            -- A roof/weather change splits old passive rates at the previous
+            -- sample, just like an unhooked wake-up splits passive/active time.
+            runScheduledSimulation(vehicle, schedule, schedule.lastSampleTime - schedule.lastUpdateTime, true,
+                schedule.lastSampleCalendarTime)
+            schedule.lastUpdateTime = schedule.lastSampleTime
+        end
+        schedule.isUnderRoof, schedule.weather = spec.isUnderRoof == true, weather
+        local config = ADS_Config.MAIN
+        local slowDelay = getInactiveUpdateDelay()
+        local canSlow = slowDelay > config.UPDATE_DELAY
+            and now - schedule.inactiveSince >= math.max(tonumber(config.INACTIVE_AFTER) or 30000, 0)
+        if not schedule.slow or not canSlow then
+            runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, schedule.slow, calendarTime)
+            schedule.lastUpdateTime = now
+            if canSlow and not schedule.slow then
+                -- Keep parked vehicles spread over the entire slow interval,
+                -- rather than grouping the fleet into its former 250 ms phase.
+                schedule.nextInactiveTime = now + math.random() * slowDelay
+            end
+            schedule.slow = canSlow
+            schedule.slowDelay = slowDelay
+        else
+            if schedule.slowDelay ~= slowDelay then
+                schedule.nextInactiveTime = schedule.lastUpdateTime + slowDelay
+                schedule.slowDelay = slowDelay
+            end
+            if now >= schedule.nextInactiveTime then
+                runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, true, calendarTime)
+                schedule.lastUpdateTime = now
+                schedule.nextInactiveTime = now + slowDelay - (now - schedule.nextInactiveTime) % slowDelay
+            end
+        end
+        schedule.isUnderRoof = spec.isUnderRoof == true
+    end
+    schedule.lastSampleTime = now
+    schedule.lastSampleCalendarTime = calendarTime
+end
+
+-- Only the inactive mode is saved. Timing and phase are transient server state;
+-- remote clients never infer an authoritative mode or receive scheduling fields.
+function AdvancedDamageSystem.getSimulationUpdateMode(vehicle)
+    local config = ADS_Config.MAIN
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or vehicle:getIsADSExcluded() then return "excluded", 0, 0 end
+    if not vehicle.isServer then return "server", 0, 0 end
+    local schedule = spec.adsUpdateSchedule
+    if schedule == nil then
+        if spec.adsUpdateInactiveOnLoad == true and ADS_VehicleState.getIsSimulationInactive(vehicle)
+            and getInactiveUpdateDelay() > config.UPDATE_DELAY then
+            return "inactive", getInactiveUpdateDelay(), 0
+        end
+        return "unregistered", 0, 0
+    end
+    if getInactiveUpdateDelay() <= config.UPDATE_DELAY then
+        return "active", config.UPDATE_DELAY, 0
+    end
+    if schedule.slow then
+        return "inactive", getInactiveUpdateDelay(), 0
+    end
+    if schedule.inactiveSince ~= nil then
+        return "waiting", config.UPDATE_DELAY,
+            math.max((config.INACTIVE_AFTER or 30000) - (getSimulationTime() - schedule.inactiveSince), 0)
+    end
+    return "active", config.UPDATE_DELAY, 0
+end
+
+function AdvancedDamageSystem:adsUpdate(dt, options)
+    local spec = self.spec_AdvancedDamageSystem
+    if self:getIsADSExcluded() then
+        return
+    end
+
+    local inactive = options ~= nil and options.inactive == true
+    if not inactive then ADS_VehicleState.updateOperatingTime(self, dt) end
+
+    self:updateThermalSystems(dt, inactive)
+    self:updateBatterySystems(dt, inactive)
+
+    if spec.radiatorFanReversal ~= nil then
+        ADS_Consumables.updateRadiatorFanReversal(self, dt, options)
+    end
+    if not inactive and (spec.radiatorFanAutoIntervalMinutes or 0) > 0 then
+        ADS_Consumables.updateRadiatorFanAutoCycle(self, dt)
+    end
+
+    if inactive then
+        -- Open grease points still dry out or lose grease in wet weather.
+        self:updateLubricationPoints(dt, options)
+        self:updateBreakdownSystems(dt)
+    else
+        if self:isUnderService() then
+            self:processService(dt, options)
+        else
+            self:updateConsumableSystems(dt, options)
+            self:updateBreakdownSystems(dt)
+        end
+    end
+
+    self:updateFactors(dt, inactive)
+    -- Establish the lease's own period before this step generates stress.
+    if self.isServer then ADS_Leasing.refreshService(self) end
+    self:updateComponents(dt, options)
+
+    if self.isServer then
+        ADS_ParkedLeaks.updateServer(self)
+        -- Claim assessments are recorded by the component simulation; no
+        -- time-based maintenance debt or automatic warranty cancellation.
+        ADS_Warranty.refresh(self)
+        -- Hired-worker shift rules; an inactive step only closes the shift.
+        ADS_AIWorker.updateShift(self, dt)
+        ADS_VehicleState.markDirty(self)
+        ADS_Thermal.markDirty(self)
+        ADS_Electrical.markDirty(self)
+        ADS_Consumables.markDirty(self)
+        ADS_Components.markDirty(self)
+        ADS_VehiclePerformance.markDirty(self)
+        ADS_Maintenance.markDirty(self)
+    end
+end
+-- ==========================================================
+--                      CONSOLE COMMANDS
+-- ==========================================================
+
+source(g_currentModDirectory .. "scripts/ADS_ConsoleCommands.lua")

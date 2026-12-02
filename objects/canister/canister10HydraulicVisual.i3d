@@ -1,0 +1,84 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D name="canister10HydraulicVisual" version="1.6">
+    <Files>
+        <File fileId="13" filename="../../images/textures/canister/labels/label_coolant_lizard.dds" />
+        <File fileId="15" filename="../../images/textures/canister/labels/label_coolant_original.dds" />
+        <File fileId="16" filename="../../images/textures/canister/labels/label_coolant_premium.dds" />
+        <File fileId="20" filename="../../images/textures/canister/labels/label_motor_oil_lizard.dds" />
+        <File fileId="21" filename="../../images/textures/canister/labels/label_motor_oil_original.dds" />
+        <File fileId="22" filename="../../images/textures/canister/labels/label_motor_oil_premium.dds" />
+        <File fileId="23" filename="../../images/textures/canister/labels/label_hydraulic_oil_lizard.dds" />
+        <File fileId="24" filename="../../images/textures/canister/labels/label_hydraulic_oil_original.dds" />
+        <File fileId="25" filename="../../images/textures/canister/labels/label_hydraulic_oil_premium.dds" />
+        <File fileId="26" filename="canisterBeltHull.i3d" />
+    <File fileId="900" filename="../../images/textures/canister/canister10_normal.dds"/>
+    <File fileId="901" filename="../../images/textures/canister/canister10_specular.dds"/>
+    </Files>
+    <Materials>
+        <Material name="lambert1" materialId="5" diffuseColor="0.494118 0.494118 0.494118 1" />
+        <Material name="mat_body_coolant" materialId="6" diffuseColor="0.0117647 0.145098 0.392157 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="mat_body_hydraulic" materialId="7" diffuseColor="0.584314 0.364706 0.0235294 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="mat_body_motor_oil" materialId="8" diffuseColor="0.0117647 0.0117647 0.0117647 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="mat_body_utto" materialId="9" diffuseColor="0.196078 0.0117647 0.0117647 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="mat_cap_motor_oil" materialId="10" diffuseColor="0.760784 0.0156863 0.00392157 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="mat_label_coolant_lizard" materialId="11" specularColor="0.45 1 0">
+            <Texture fileId="13" />
+        </Material>
+        <Material name="mat_label_coolant_original" materialId="12" specularColor="0.45 1 0">
+            <Texture fileId="15" />
+        </Material>
+        <Material name="mat_label_coolant_premium" materialId="13" specularColor="0.45 1 0">
+            <Texture fileId="16" />
+        </Material>
+        <Material name="mat_label_motor_lizard" materialId="17" specularColor="0.45 1 0">
+            <Texture fileId="20" />
+        </Material>
+        <Material name="mat_label_motor_original" materialId="18" specularColor="0.45 1 0">
+            <Texture fileId="21" />
+        </Material>
+        <Material name="mat_label_motor_premium" materialId="19" specularColor="0.45 1 0">
+            <Texture fileId="22" />
+        </Material>
+        <Material name="mat_label_hydraulic_lizard" materialId="20" specularColor="0.45 1 0">
+            <Texture fileId="23" />
+        </Material>
+        <Material name="mat_label_hydraulic_original" materialId="21" specularColor="0.45 1 0">
+            <Texture fileId="24" />
+        </Material>
+        <Material name="mat_label_hydraulic_premium" materialId="22" specularColor="0.45 1 0">
+            <Texture fileId="25" />
+        </Material>
+        <Material name="mat_body_hydraulic_oil" materialId="24" diffuseColor="0.42 0.44 0.47 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="UnnamedMaterial" materialId="23" diffuseColor="1 1 1 1" />
+    </Materials>
+    <Shapes externalShapesFile="canister.i3d.shapes" />
+    <Scene>
+        <TransformGroup name="canister10HydraulicVisual" nodeId="100">
+            <Shape name="Mesh_0" rotation="-180 90 -180" shapeId="4" objectMask="0xff00ff" nodeId="34" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="24,10">
+                <TransformGroup name="labels" objectMask="0xff00ff" nodeId="35">
+                    <Shape name="canister_label_lizard" rotation="8.14222e-13 -0 0" shapeId="5" visibility="false" objectMask="0xff00ff" nodeId="45" castsShadows="false" receiveShadows="true" distanceBlending="false" buildNavMeshMask="0x8" materialIds="20" />
+                    <Shape name="canister_label_original" rotation="8.14222e-13 -0 0" shapeId="5" visibility="true" objectMask="0xff00ff" nodeId="46" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="21" />
+                    <Shape name="canister_label_premium" rotation="8.14222e-13 -0 0" shapeId="5" visibility="false" objectMask="0xff00ff" nodeId="47" castsShadows="false" receiveShadows="true" distanceBlending="false" buildNavMeshMask="0x8" materialIds="22" />
+                </TransformGroup>
+            </Shape>
+        </TransformGroup>
+    </Scene>
+</i3D>

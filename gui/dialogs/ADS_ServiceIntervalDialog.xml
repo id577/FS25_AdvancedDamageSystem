@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUI onOpen="onOpen" onClose="onClose">
+    <GuiElement profile="newLayer"/>
+    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+    <GuiElement profile="adsServiceIntervalDialog" id="dialogElement" with="anchorMiddleCenter">
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+        <GuiElement profile="fs25_dialogContentContainer">
+            <Bitmap profile="adsServiceIntervalHeaderIcon" id="headerIcon"/>
+            <Text profile="adsServiceIntervalTitle" id="titleText" text="$l10n_ads_service_interval_title"/>
+            <Text profile="adsServiceIntervalVehicleName" id="vehicleNameText" text="-" textLayoutMode="scrolling"/>
+
+            <RoundCorner profile="adsServiceIntervalSectionBorder" id="counterSection" position="15px 270px">
+                <RoundCorner profile="adsServiceIntervalSectionSurface"/>
+                <Text profile="adsServiceIntervalSectionTitle" text="$l10n_ads_service_interval_counter_title"/>
+                <Bitmap profile="adsServiceIntervalSectionDivider"/>
+                <Bitmap profile="adsServiceIntervalCounterIcon" id="counterIcon"/>
+                <Text profile="adsServiceIntervalCounterValue" id="counterValueText" text="-"/>
+                <Text profile="adsServiceIntervalDescription" text="$l10n_ads_service_interval_counter_description"/>
+                <Button profile="adsServiceIntervalActionButton" position="360px 13px" text="$l10n_ads_service_interval_reset" onClick="onClickReset">
+                    <ThreePartBitmap profile="adsWsPrimaryButtonBg"/>
+                </Button>
+            </RoundCorner>
+
+            <RoundCorner profile="adsServiceIntervalSectionBorder" id="intervalSection" position="15px 140px">
+                <RoundCorner profile="adsServiceIntervalSectionSurface"/>
+                <Text profile="adsServiceIntervalSectionTitle" text="$l10n_ads_service_interval_set_title"/>
+                <Bitmap profile="adsServiceIntervalSectionDivider"/>
+                <MultiTextOption profile="adsServiceIntervalOption" id="intervalOption" onClick="onClickIntervalOption"/>
+                <Button profile="adsServiceIntervalActionButton" position="360px 13px" text="$l10n_ads_service_interval_apply" onClick="onClickApply">
+                    <ThreePartBitmap profile="adsWsPrimaryButtonBg"/>
+                </Button>
+            </RoundCorner>
+
+            <GuiElement profile="adsServiceIntervalHint" id="hintBox">
+                <RoundCorner profile="adsServiceIntervalHintSurface" id="hintSurface"/>
+                <Text profile="adsServiceIntervalHintText" id="hintText" text="$l10n_ads_service_interval_hint"/>
+                <Text profile="adsServiceIntervalIOTHint" id="iotHintText" visible="false"/>
+            </GuiElement>
+        </GuiElement>
+
+        <BoxLayout profile="fs25_dialogButtonBox">
+            <Button profile="buttonOK" text="$l10n_button_ok" onClick="onClickBack" focusInit="onOpen"/>
+        </BoxLayout>
+    </GuiElement>
+
+    <GuiProfiles>
+        <Profile name="adsServiceIntervalDialog" extends="fs25_dialogBg"><size value="650px 550px"/></Profile>
+        <Profile name="adsServiceIntervalHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 386px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsServiceIntervalTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 411px"/><size value="534px 30px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServiceIntervalVehicleName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 387px"/><size value="534px 22px"/><textSize value="14px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsServiceIntervalSectionBorder" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="600px 106px"/><cornerSize value="0.34"/></Profile>
+        <Profile name="adsServiceIntervalSectionSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="596px 102px"/><cornerSize value="0.26"/></Profile>
+        <Profile name="adsServiceIntervalSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 69px"/><size value="560px 25px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServiceIntervalSectionDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 65px"/><size value="560px 1px"/></Profile>
+        <Profile name="adsServiceIntervalCounterIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="22px 9px"/><size value="46px 46px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsServiceIntervalCounterValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="84px 28px"/><size value="260px 30px"/><textSize value="25px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServiceIntervalDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="84px 6px"/><size value="272px 22px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsServiceIntervalOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 11px"/><size value="320px 36px"/><defaultProfileText value="adsServiceIntervalOptionText"/></Profile>
+        <Profile name="adsServiceIntervalOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="248px 36px"/><textSize value="17px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServiceIntervalActionButton" extends="adsWsStartWorkButton"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="220px 36px"/><textOffset value="0px 0px"/><textUpperCase value="true"/></Profile>
+
+        <Profile name="adsServiceIntervalHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 20px"/><size value="600px 96px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsServiceIntervalHintSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="600px 96px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsServiceIntervalHintText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 8px"/><size value="560px 80px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="5"/></Profile>
+        <Profile name="adsServiceIntervalIOTHint" extends="adsServiceIntervalHintText"><position value="20px 8px"/><size value="560px 62px"/><textColor value="1 0.52 0.02 1"/></Profile>
+    </GuiProfiles>
+</GUI>

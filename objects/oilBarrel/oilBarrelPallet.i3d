@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="oilBarrelPallet" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="7" filename="../../images/textures/oilDispenser/labels/label_barrel_coolant_lizard.dds"/>
+    <File fileId="9" filename="../../images/textures/oilDispenser/labels/label_barrel_coolant_original.dds"/>
+    <File fileId="10" filename="../../images/textures/oilDispenser/labels/label_barrel_coolant_premium.dds"/>
+    <File fileId="11" filename="../../images/textures/oilDispenser/labels/label_barrel_motor_oil_lizard.dds"/>
+    <File fileId="12" filename="../../images/textures/oilDispenser/labels/label_barrel_motor_oil_original.dds"/>
+    <File fileId="13" filename="../../images/textures/oilDispenser/labels/label_barrel_motor_oil_premium.dds"/>
+    <File fileId="14" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_lizard.dds"/>
+    <File fileId="15" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_original.dds"/>
+    <File fileId="16" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_premium.dds"/>
+    <File fileId="17" filename="../pallets/barrelPalletBase.i3d"/>
+    <File fileId="18" filename="oilBarrelDrum.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="mat_barrel_label_coolant_lizard" materialId="5" specularColor="0.34902 1 0">
+      <Texture fileId="7"/>
+    </Material>
+    <Material name="mat_barrel_label_coolant_original" materialId="6" specularColor="0.34902 1 0">
+      <Texture fileId="9"/>
+    </Material>
+    <Material name="mat_barrel_label_coolant_premium" materialId="7" specularColor="0.34902 1 0">
+      <Texture fileId="10"/>
+    </Material>
+    <Material name="mat_barrel_label_motor_oil_lizard" materialId="8" specularColor="0.34902 1 0">
+      <Texture fileId="11"/>
+    </Material>
+    <Material name="mat_barrel_label_motor_oil_original" materialId="9" specularColor="0.34902 1 0">
+      <Texture fileId="12"/>
+    </Material>
+    <Material name="mat_barrel_label_motor_oil_premium" materialId="10" specularColor="0.34902 1 0">
+      <Texture fileId="13"/>
+    </Material>
+    <Material name="mat_barrel_label_transmission_oil_lizard" materialId="11" specularColor="0.34902 1 0">
+      <Texture fileId="14"/>
+    </Material>
+    <Material name="mat_barrel_label_transmission_oil_original" materialId="12" specularColor="0.34902 1 0">
+      <Texture fileId="15"/>
+    </Material>
+    <Material name="mat_barrel_label_transmission_oil_premium" materialId="13" specularColor="0.34902 1 0">
+      <Texture fileId="16"/>
+    </Material>
+    <Material name="mat_drum_coolant" materialId="2" diffuseColor="0.0156863 0.0862745 0.258824 1" specularColor="0.380392 1 0.34902">
+    </Material>
+    <Material name="mat_drum_motor_oil" materialId="3" diffuseColor="0.0313726 0.0313726 0.0313726 1" specularColor="0.380392 1 0.34902">
+    </Material>
+    <Material name="mat_drum_transmission_oil" materialId="4" diffuseColor="0.2 0.0313726 0.0235294 1" specularColor="0.380392 1 0.34902">
+    </Material>
+    <Material name="mat_pallet_wood" materialId="14" diffuseColor="0.419608 0.301961 0.180392 1" specularColor="0.14902 1 0">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="oilBarrelPallet.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <!-- Root must be a shape: tension belts only accept shapes from their overlap.
+         A 6 x 2 x 6 cm anchor inside the deck centre, clear of the drums. -->
+    <Shape name="oilBarrelPallet" shapeId="13" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="300" nodeId="38" staticFriction="1" dynamicFriction="1" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <TransformGroup name="collisions" visibility="false" nodeId="39">
+        <Shape name="colBarrel1" translation="-0.297 0.5994 0.297" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="40" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        <Shape name="colBarrel2" translation="0.297 0.5994 0.297" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="41" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        <Shape name="colBarrel3" translation="-0.297 0.5994 -0.297" shapeId="4" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="42" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        <Shape name="colBarrel4" translation="0.297 0.5994 -0.297" shapeId="5" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="43" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        <ReferenceNode name="colRunner1" referenceId="17" referenceRuntimeLoaded="true" nodeId="44"/>
+        <TransformGroup name="colRunner2" nodeId="45"/>
+        <TransformGroup name="colRunner3" nodeId="46"/>
+        <!-- The stock base supplies the floor contacts. The extra thin deck hull
+             lets this compound settle through them on impact; retain its mapping index only. -->
+        <TransformGroup name="colDeck" nodeId="108"/>
+      </TransformGroup>
+      <TransformGroup name="triggers" nodeId="47">
+        <TransformGroup name="dynamicMountTrigger" nodeId="48"/>
+      </TransformGroup>
+      <TransformGroup name="vis" nodeId="49">
+        <TransformGroup name="barrels" nodeId="50">
+          <TransformGroup name="barrel1" translation="-0.297 0.144 0.297" nodeId="51">
+            <ReferenceNode name="labels1" referenceId="18" referenceRuntimeLoaded="true" nodeId="111"/>
+          </TransformGroup>
+          <TransformGroup name="barrel2" translation="0.297 0.144 0.297" nodeId="65">
+            <ReferenceNode name="labels2" referenceId="18" referenceRuntimeLoaded="true" nodeId="112"/>
+          </TransformGroup>
+          <TransformGroup name="barrel3" translation="-0.297 0.144 -0.297" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="79">
+            <ReferenceNode name="labels3" referenceId="18" referenceRuntimeLoaded="true" nodeId="113"/>
+          </TransformGroup>
+          <TransformGroup name="barrel4" translation="0.297 0.144 -0.297" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="93">
+            <ReferenceNode name="labels4" referenceId="18" referenceRuntimeLoaded="true" nodeId="114"/>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="palletVis" nodeId="107">
+          <TransformGroup name="palletLeft" translation="0.403861 0 0" rotation="0 90 0" nodeId="109"/>
+          <TransformGroup name="palletRight" translation="-0.404 0 0" rotation="0 90 0" nodeId="110"/>
+        </TransformGroup>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

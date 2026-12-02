@@ -1,0 +1,236 @@
+ADS_WorkOrderRequestEvent = {}
+local ADS_WorkOrderRequestEvent_mt = Class(ADS_WorkOrderRequestEvent, Event)
+
+InitEventClass(ADS_WorkOrderRequestEvent, "ADS_WorkOrderRequestEvent")
+
+ADS_WorkOrderResultEvent = {}
+local ADS_WorkOrderResultEvent_mt = Class(ADS_WorkOrderResultEvent, Event)
+InitEventClass(ADS_WorkOrderResultEvent, "ADS_WorkOrderResultEvent")
+
+function ADS_WorkOrderResultEvent.emptyNew()
+    return Event.new(ADS_WorkOrderResultEvent_mt)
+end
+
+function ADS_WorkOrderResultEvent.new(success, errorCode)
+    local self = ADS_WorkOrderResultEvent.emptyNew()
+    self.success = success == true
+    self.errorCode = errorCode or ""
+    return self
+end
+
+function ADS_WorkOrderResultEvent:writeStream(streamId, connection)
+    streamWriteBool(streamId, self.success)
+    streamWriteString(streamId, self.errorCode)
+end
+
+function ADS_WorkOrderResultEvent:readStream(streamId, connection)
+    self.success = streamReadBool(streamId)
+    self.errorCode = streamReadString(streamId)
+    self:run(connection)
+end
+
+function ADS_WorkOrderResultEvent:run(connection)
+    if not connection:getIsServer() then
+        return
+    end
+    local dialog = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
+    if dialog ~= nil and dialog.isDialogOpen then
+        if self.success then
+            if dialog.clearOrderSelection ~= nil then
+                dialog:clearOrderSelection()
+            end
+        else
+            dialog.workOrderRequestPending = false
+            if self.errorCode == "priceChanged" then
+                -- The quote drifted while the request was in flight: rebuild
+                -- the window so the player sees the current prices.
+                dialog:updateScreen()
+                dialog:buildServiceData()
+                dialog:setupServiceLists()
+                dialog:refreshOrderSummary()
+            end
+        end
+        dialog:syncOrderControls()
+    end
+    if not self.success then
+        local key = "ads_ws_error_" .. tostring(self.errorCode)
+        local message = g_i18n:getText(key)
+        if message == nil or message == "" or message == key then
+            message = tostring(self.errorCode ~= "" and self.errorCode or "Unable to update work order")
+        end
+        InfoDialog.show(message)
+    end
+end
+
+function ADS_WorkOrderRequestEvent.emptyNew()
+    return Event.new(ADS_WorkOrderRequestEvent_mt)
+end
+
+-- expectedTotalPrice is the order total the client showed in the confirmation
+-- window; the server refuses to charge a different sum. It is optional:
+-- internal callers skip the price comparison.
+function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions)
+    local self = ADS_WorkOrderRequestEvent.emptyNew()
+    self.vehicle = vehicle
+    self.workshopType = workshopType
+    self.descriptors = descriptors or {}
+    self.resetServiceInterval = resetServiceInterval == true
+    self.followUpRepair = math.max(math.min(
+        math.floor(tonumber(followUpRepair) or 0),
+        2
+    ), 0)
+    self.followUpMaintenance = math.max(math.min(
+        math.floor(tonumber(followUpMaintenance) or 0),
+        3
+    ), 0)
+    self.expectedTotalPrice = tonumber(expectedTotalPrice)
+    self.orderOptions = orderOptions or {}
+    return self
+end
+
+function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
+    NetworkUtil.writeNodeObject(streamId, self.vehicle)
+    streamWriteString(streamId, self.workshopType or "")
+    streamWriteBool(streamId, self.resetServiceInterval)
+    streamWriteUInt16(streamId, math.min(#self.descriptors, 128))
+    for index = 1, math.min(#self.descriptors, 128) do
+        local descriptor = self.descriptors[index]
+        streamWriteString(streamId, descriptor.type or "")
+        streamWriteString(streamId, descriptor.targetId or "")
+        streamWriteString(streamId, descriptor.partType or "")
+        streamWriteString(streamId, descriptor.consumableQuality or "")
+        streamWriteUInt8(streamId, math.max(math.min(
+            math.floor(tonumber(descriptor.inspectionLevel) or 0),
+            255
+        ), 0))
+        streamWriteString(streamId, descriptor.partBoxId or "")
+    end
+    streamWriteUInt8(streamId, self.followUpRepair)
+    streamWriteUInt8(streamId, self.followUpMaintenance)
+    -- Prices are never negative, so -1 marks "no expected price sent".
+    streamWriteFloat32(streamId, self.expectedTotalPrice or -1)
+    streamWriteUInt8(streamId, math.min(#self.orderOptions, 16))
+    for index = 1, math.min(#self.orderOptions, 16) do
+        streamWriteString(streamId, tostring(self.orderOptions[index] or ""))
+    end
+end
+
+function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
+    self.vehicle = NetworkUtil.readNodeObject(streamId)
+    self.workshopType = streamReadString(streamId)
+    self.resetServiceInterval = streamReadBool(streamId)
+    self.descriptors = {}
+    local count = math.min(streamReadUInt16(streamId), 128)
+    for _ = 1, count do
+        local descriptor = {
+            type = streamReadString(streamId),
+            targetId = streamReadString(streamId),
+            partType = streamReadString(streamId),
+            consumableQuality = streamReadString(streamId),
+            inspectionLevel = streamReadUInt8(streamId),
+            partBoxId = streamReadString(streamId)
+        }
+        if descriptor.partType == "" then
+            descriptor.partType = nil
+        end
+        if descriptor.consumableQuality == "" then
+            descriptor.consumableQuality = nil
+        end
+        if descriptor.partBoxId == "" then
+            descriptor.partBoxId = nil
+        end
+        self.descriptors[#self.descriptors + 1] = descriptor
+    end
+    self.followUpRepair = math.max(math.min(streamReadUInt8(streamId), 2), 0)
+    self.followUpMaintenance = math.max(math.min(streamReadUInt8(streamId), 3), 0)
+    local expectedTotalPrice = streamReadFloat32(streamId)
+    self.expectedTotalPrice = expectedTotalPrice >= 0 and expectedTotalPrice or nil
+    self.orderOptions = {}
+    local optionCount = math.min(streamReadUInt8(streamId), 16)
+    for _ = 1, optionCount do
+        local optionId = streamReadString(streamId)
+        if optionId ~= "" then
+            self.orderOptions[#self.orderOptions + 1] = optionId
+        end
+    end
+    if self.workshopType == "" then
+        self.workshopType = nil
+    end
+    self:run(connection)
+end
+
+-- The farm of the sender when it may order work on the vehicle: the owner,
+-- or any farm for an inspection of a listed UEY vehicle (its customer).
+local function getRequestFarmId(connection, vehicle, workshopType)
+    if connection:getIsServer() or vehicle == nil or not vehicle:getIsSynchronized()
+        or vehicle.spec_AdvancedDamageSystem == nil then
+        return nil
+    end
+    local userId = g_currentMission.userManager:getUserIdByConnection(connection)
+    local farm = g_farmManager:getFarmByUserId(userId)
+    if farm == nil then
+        return nil
+    end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return ADS_UsedVehicles.canFarmOrderInspection(vehicle, farm.farmId) and farm.farmId or nil
+    end
+    return (farm.farmId == vehicle:getOwnerFarmId()
+        or (ADS_Workshop.canSubmitAsFarm ~= nil
+            and ADS_Workshop.canSubmitAsFarm(vehicle, workshopType, farm.farmId))) and farm.farmId or nil
+end
+
+function ADS_WorkOrderRequestEvent:submit(connection, farmId)
+    local workshopType, reason = ADS_Workshop.resolveRequestedType(
+        self.vehicle,
+        self.workshopType,
+        connection
+    )
+    if workshopType == nil then
+        return false, reason
+    end
+    return self.vehicle:submitWorkOrder(
+        workshopType,
+        self.descriptors,
+        self.resetServiceInterval,
+        self.followUpRepair,
+        self.followUpMaintenance,
+        self.expectedTotalPrice,
+        self.orderOptions,
+        farmId
+    )
+end
+
+function ADS_WorkOrderRequestEvent:run(connection)
+    local farmId = getRequestFarmId(connection, self.vehicle, self.workshopType)
+    if farmId ~= nil then
+        local success, result
+        if ADS_UsedVehicles ~= nil then
+            success, result = ADS_UsedVehicles.runAsCustomer(self.vehicle, farmId, self.submit, self, connection, farmId)
+        else
+            success, result = self:submit(connection, farmId)
+        end
+        connection:sendEvent(ADS_WorkOrderResultEvent.new(
+            success,
+            success and "" or tostring(result or "workOrderFailed")
+        ))
+    elseif not connection:getIsServer() then
+        connection:sendEvent(ADS_WorkOrderResultEvent.new(false, "permissionDenied"))
+    end
+end
+
+function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions)
+    if g_client ~= nil then
+        g_client:getServerConnection():sendEvent(
+            ADS_WorkOrderRequestEvent.new(
+                vehicle,
+                workshopType,
+                descriptors,
+                resetServiceInterval,
+                followUpRepair,
+                followUpMaintenance,
+                expectedTotalPrice,
+                orderOptions
+            )
+        )
+    end
+end
