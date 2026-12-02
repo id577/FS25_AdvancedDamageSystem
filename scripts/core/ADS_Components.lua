@@ -1064,6 +1064,25 @@ local function harvestYieldWearEffect(config)
         parameters = {value = {min = effect.MIN_VALUE, max = effect.MAX_VALUE}}}
 end
 
+-- Soil-engaging implement wear effects begin at <=40% remaining resource
+-- (draft from 0.60, speed limit from 0.80 wear progress).
+local function soilToolWearEffects(draftMin, draftMax, speedMin, speedMax)
+    return {
+        {
+            id = "IMPLEMENT_DRAFT_FORCE_MODIFIER",
+            startProgress = 0.60,
+            curve = "quadratic",
+            parameters = { value = { min = draftMin, max = draftMax } }
+        },
+        {
+            id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+            startProgress = 0.80,
+            curve = "quadratic",
+            parameters = { value = { min = speedMin, max = speedMax } }
+        }
+    }
+end
+
 M.REGISTRY = {
     system("engine", "ads_spec_system_engine", M.APPLICABILITY.COMBUSTION_ENGINE, {
         assembly("engineCore", "ads_component_assembly_engine_core", nil, {
@@ -3287,8 +3306,9 @@ M.REGISTRY = {
                     implementStoneImpact = { resourceLoss = 0.0005, stress = 0.0050 },
                     implementEntryShock = { resourceLoss = 0.00025, stress = 0.0026 }
                 },
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "PLOW_SHARES_FAILURE" },
+                -- TODO(sound): Add heavy dull-share scraping / chatter sound under load at high wear or failure.
+                wearEffects = soilToolWearEffects(0.05, 0.45, -0.05, -0.25),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = {} },
                     repairAllowed = true,
@@ -3325,8 +3345,9 @@ M.REGISTRY = {
                     implementStoneImpact = { resourceLoss = 0.0006, stress = 0.0065 },
                     implementEntryShock = { resourceLoss = 0.00035, stress = 0.0038 }
                 },
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SUBSOILER_SHANKS_FAILURE" },
+                -- TODO(sound): Add deep-shank stress creak / shear-bolt snap sound under wear and failure.
+                wearEffects = soilToolWearEffects(0.08, 0.55, -0.05, -0.30),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = {} },
                     repairAllowed = true,
@@ -3363,8 +3384,9 @@ M.REGISTRY = {
                     implementStoneImpact = { resourceLoss = 0.00045, stress = 0.0045 },
                     implementEntryShock = { resourceLoss = 0.00022, stress = 0.0024 }
                 },
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "CULTIVATOR_TINES_FAILURE" },
+                -- TODO(sound): Add loose spring-tine rattle / chatter audio during soil work at high wear or failure.
+                wearEffects = soilToolWearEffects(0.05, 0.35, -0.05, -0.25),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = {} },
                     repairAllowed = true,
@@ -3401,8 +3423,9 @@ M.REGISTRY = {
                     implementStoneImpact = { resourceLoss = 0.0005, stress = 0.0055 },
                     implementEntryShock = { resourceLoss = 0.00020, stress = 0.0022 }
                 },
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "HARROW_DISCS_FAILURE" },
+                -- TODO(sound): Add chipped/wobbling disc metallic scrape sound in soil at high wear or failure.
+                wearEffects = soilToolWearEffects(0.04, 0.30, -0.05, -0.25),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = { "lightCrane" } },
                     repairAllowed = true,
@@ -3439,8 +3462,9 @@ M.REGISTRY = {
                     implementStoneImpact = { resourceLoss = 0.00035, stress = 0.0040 },
                     implementEntryShock = { resourceLoss = 0.00012, stress = 0.0014 }
                 },
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "ROLLER_DRUMS_FAILURE" },
+                -- TODO(sound): Add cracked/loose cambridge roller ring clank while rolling at high wear or failure.
+                wearEffects = soilToolWearEffects(0.03, 0.20, -0.04, -0.20),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = { "lightCrane" } },
                     repairAllowed = true,
@@ -3475,8 +3499,9 @@ M.REGISTRY = {
                     implementStoneImpact = { resourceLoss = 0.00035, stress = 0.0055 },
                     implementEntryShock = { resourceLoss = 0.00015, stress = 0.0025 }
                 },
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "IMPLEMENT_TOOL_BEARINGS_FAILURE" },
+                -- TODO(sound): Add rotating-hub dry bearing squeal / grinding noise effect during wear and failure.
+                wearEffects = soilToolWearEffects(0.05, 0.35, -0.05, -0.25),
                 workshop = {
                     requires = { repair = { "machining" }, replacement = { "machining" } },
                     repairAllowed = true,
@@ -3507,8 +3532,16 @@ M.REGISTRY = {
                     implementVibration = 3.0
                 },
                 eventWearFactors = {},
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE" },
+                -- TODO(sound): Worn hydraulic cylinder internal bypass hiss / strained groan during hydraulic motion.
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = { value = { min = 0.00, max = -0.35 } }
+                    }
+                },
                 workshop = {
                     requires = { repair = { "machining" }, replacement = { "lightCrane" } },
                     repairAllowed = true,
@@ -3537,8 +3570,16 @@ M.REGISTRY = {
                     implementVibration = 4.5
                 },
                 eventWearFactors = {},
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "IMPLEMENT_HYDRAULIC_HOSES_FAILURE" },
+                -- TODO(sound): Faint quick-coupler/line hiss when worn implement hoses are pressurized.
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = { value = { min = 0.00, max = -0.15 } }
+                    }
+                },
                 workshop = {
                     requires = { repair = {}, replacement = {} },
                     repairAllowed = true,
@@ -3972,7 +4013,7 @@ function M.initializeFromOperatingHours(vehicle, operatingHours)
     spec.components = initializedState
     -- Component wear feeds resolved effects (e.g. BRAKE_FORCE_MODIFIER), so a
     -- regenerated component state must not be served from the stale cache.
-    if domain == "motorized" and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
     end
     M.recalculateSystemResources(vehicle)
@@ -4031,8 +4072,7 @@ function M.initializeFromHistory(vehicle, history)
     spec.componentStateVersion = M.STATE_VERSION
     spec.componentSimulationTime = 0
     spec._hasLoadedComponentState = true
-    local _, domain = getComponentSpec(vehicle)
-    if domain == "motorized" and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
     end
     M.recalculateSystemResources(vehicle)
@@ -4126,7 +4166,7 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
     spec.components = initializedState
     -- Component wear feeds resolved effects (e.g. BRAKE_FORCE_MODIFIER), so a
     -- regenerated component state must not be served from the stale cache.
-    if domain == "motorized" and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
     end
     M.recalculateSystemResources(vehicle)
@@ -4225,9 +4265,9 @@ end
 -- A component that stopped being applicable (e.g. steering on a crawler loaded
 -- from an older save) must not leave its failure behind: nothing could repair it.
 local function pruneOrphanedComponentFailures(vehicle)
-    local spec, domain = getComponentSpec(vehicle)
+    local spec = getComponentSpec(vehicle)
     local registry = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.ConditionRegistry or nil
-    if spec == nil or domain ~= "motorized" or registry == nil or type(spec.activeBreakdowns) ~= "table" then
+    if spec == nil or registry == nil or type(spec.activeBreakdowns) ~= "table" then
         return
     end
 
@@ -4454,8 +4494,8 @@ end
 
 local function getComponentFailures(vehicle, definition)
     local failures = {}
-    local spec, domain = getComponentSpec(vehicle)
-    if spec == nil or domain ~= "motorized" or ADS_VehiclePerformance == nil then
+    local spec = getComponentSpec(vehicle)
+    if spec == nil or ADS_VehiclePerformance == nil then
         return failures
     end
     for failureMode, breakdown in pairs(spec.activeBreakdowns or {}) do
@@ -4584,7 +4624,7 @@ end
 
 local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService, options, maintenanceFactors)
     local spec, domain = getComponentSpec(vehicle)
-    local usePerformance = domain == "motorized" and ADS_VehiclePerformance ~= nil
+    local usePerformance = ADS_VehiclePerformance ~= nil
     -- Old saves and external failures may not have passed the addition hook.
     -- Capture before this step generates any post-failure stress.
     local componentFailures = getComponentFailures(vehicle, definition)
@@ -4827,14 +4867,16 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
                 1.0
             )
             failure.state.breakdownProgress = currentProgress
-            if ADS_VehiclePerformance.didCrossEffectThreshold(
+            if ADS_VehiclePerformance.didCrossEffectThreshold ~= nil
+                and ADS_VehiclePerformance.didCrossEffectThreshold(
                     failure.definition,
                     previousProgress,
                     currentProgress
                 ) then
                 crossedThreshold = true
             end
-            if ADS_VehiclePerformance.didResolvedEffectBucketChange(
+            if ADS_VehiclePerformance.didResolvedEffectBucketChange ~= nil
+                and ADS_VehiclePerformance.didResolvedEffectBucketChange(
                     vehicle,
                     failure.definition,
                     previousProgress,
@@ -4864,7 +4906,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             for _, failure in ipairs(getComponentFailures(vehicle, definition)) do
                 failure.state.breakdownProgress = 1.0
             end
-            if failureProgressed then
+            if failureProgressed and ADS_VehiclePerformance.raiseDirty ~= nil then
                 ADS_VehiclePerformance.raiseDirty(vehicle)
             end
         elseif state.stress >= effectiveResource and not hasFailure then
@@ -4880,17 +4922,21 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     if usePerformance and #definition.wearEffects > 0 then
         local previousWearProgress = 1.0 - previousResource
         local currentWearProgress = 1.0 - state.resource
-        wearEffectsChanged = ADS_VehiclePerformance.didResolvedEffectBucketChange(
-            vehicle,
-            { effects = definition.wearEffects },
-            previousWearProgress,
-            currentWearProgress
-        )
-        wearLifecycleChanged = ADS_VehiclePerformance.didCrossEffectThreshold(
-            { effects = definition.wearEffects },
-            previousWearProgress,
-            currentWearProgress
-        )
+        if ADS_VehiclePerformance.didResolvedEffectBucketChange ~= nil then
+            wearEffectsChanged = ADS_VehiclePerformance.didResolvedEffectBucketChange(
+                vehicle,
+                { effects = definition.wearEffects },
+                previousWearProgress,
+                currentWearProgress
+            )
+        end
+        if ADS_VehiclePerformance.didCrossEffectThreshold ~= nil then
+            wearLifecycleChanged = ADS_VehiclePerformance.didCrossEffectThreshold(
+                { effects = definition.wearEffects },
+                previousWearProgress,
+                currentWearProgress
+            )
+        end
     end
 
     -- Display click damage separately from ongoing hourly stress rates.
@@ -4956,7 +5002,7 @@ function M.update(vehicle, dt, options)
 
     local resolvedEffectsChanged = false
     local lifecycleChanged = false
-    local usePerformance = domain == "motorized" and ADS_VehiclePerformance ~= nil
+    local usePerformance = ADS_VehiclePerformance ~= nil
     local maintenanceFactors = domain == "motorized" and not isUnderService and ADS_Consumables ~= nil
         and ADS_Consumables.getMaintenanceStressFactors ~= nil
         and ADS_Consumables.getMaintenanceStressFactors(vehicle) or nil
@@ -5066,13 +5112,11 @@ function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
         M.readStream(vehicle, streamId)
         local _, domain = getComponentSpec(vehicle)
-        if domain == "motorized" then
-            if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
-                ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
-            end
-            if vehicle.reconcileEffectLifecycle ~= nil then
-                vehicle:reconcileEffectLifecycle()
-            end
+        if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+            ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+        end
+        if domain == "motorized" and vehicle.reconcileEffectLifecycle ~= nil then
+            vehicle:reconcileEffectLifecycle()
         end
     end
 end
@@ -5150,9 +5194,10 @@ end
 --- subsequent operation. Several faults of one component need one recovery.
 function M.recordMaintenanceFailure(vehicle, componentId)
     local state = M.getComponentState(vehicle, componentId)
-    if vehicle == nil or not vehicle.isServer or state == nil then return end
+    local spec = getComponentSpec(vehicle)
+    if vehicle == nil or not vehicle.isServer or state == nil or spec == nil then return end
     if state.failureTotalStress ~= nil then
-        for _, failure in pairs(vehicle.spec_AdvancedDamageSystem.activeBreakdowns or {}) do
+        for _, failure in pairs(spec.activeBreakdowns or {}) do
             if type(failure) == "table" and failure.componentId == componentId then return end
         end
     end
@@ -5215,7 +5260,8 @@ end
 function M.setComponentBreakdownProgress(vehicle, componentId, breakdownProgress)
     local state = M.getComponentState(vehicle, componentId)
     local definition = M.getComponentDefinition(componentId)
-    if state == nil or definition == nil or not vehicle.isServer then
+    local spec, domain = getComponentSpec(vehicle)
+    if state == nil or definition == nil or spec == nil or not vehicle.isServer then
         return false
     end
 
@@ -5228,7 +5274,7 @@ function M.setComponentBreakdownProgress(vehicle, componentId, breakdownProgress
     local resolvedChanged = false
     local lifecycleChanged = false
     local didChange = false
-    for breakdownId, breakdown in pairs(vehicle.spec_AdvancedDamageSystem.activeBreakdowns or {}) do
+    for breakdownId, breakdown in pairs(spec.activeBreakdowns or {}) do
         if type(breakdown) == "table" and breakdown.componentId == componentId then
             local oldProgress = sanitizeNumber(
                 breakdown.breakdownProgress,
@@ -5251,7 +5297,7 @@ function M.setComponentBreakdownProgress(vehicle, componentId, breakdownProgress
     if resolvedChanged or lifecycleChanged then
         invalidateResolvedEffects(vehicle)
     end
-    if lifecycleChanged then
+    if lifecycleChanged and domain == "motorized" and vehicle.reconcileEffectLifecycle ~= nil then
         vehicle:reconcileEffectLifecycle()
     end
     if didChange then
@@ -5262,7 +5308,7 @@ end
 
 local function getComponentBreakdownIds(vehicle, componentId)
     local result = {}
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     for breakdownId, breakdown in pairs(spec ~= nil and spec.activeBreakdowns or {}) do
         if type(breakdown) == "table" and breakdown.componentId == componentId then
             result[#result + 1] = breakdownId
@@ -5278,15 +5324,19 @@ function M.getInstalledPartSnapshot(vehicle, componentId)
         return nil
     end
     local state = M.getComponentState(vehicle, componentId)
-    if state == nil or state.installed == false then
+    local spec, domain = getComponentSpec(vehicle)
+    if state == nil or state.installed == false or spec == nil then
         return nil
     end
-    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+    if domain == "motorized" and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    elseif domain == "implement" and AdvancedDamageSystemImplement ~= nil
+        and AdvancedDamageSystemImplement.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystemImplement.flushInactiveSimulation(vehicle)
     end
 
     local breakdowns = {}
-    local activeBreakdowns = vehicle.spec_AdvancedDamageSystem.activeBreakdowns
+    local activeBreakdowns = spec.activeBreakdowns or {}
     for _, breakdownId in ipairs(getComponentBreakdownIds(vehicle, componentId)) do
         breakdowns[breakdownId] = activeBreakdowns[breakdownId]
     end

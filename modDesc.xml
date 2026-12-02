@@ -17,6 +17,8 @@ Changelog 0.13.0.0:
 - Added Performance settings to configure the main simulation update cycle (100–1000 ms) and the passive parked-vehicle cycle (1–10 s or Off).
 - Improved pre-shift and workshop inspections: pre-shift readings are now shared with the farm, shown in the workshop, and clear outdated fluid and battery marks; impact-wrench zone scans save progress incrementally while logging history and confirming overall condition upon a full sweep; automatic pre-shift duration scales with remaining unchecked points; and approximate 5-segment bars now match full-diagnostics color thresholds.
 - Fixed multiplayer issues: connected clients can now install parts manually from the radial menu, and the field service station locker and tools remain available after transport.
+- Connected players can start work with the impact wrench even when the session is confirmed before the work order appears on their screen.
+- Parts added with the impact wrench are also available for checkout in the vehicle's Parts menu.
 - Fixed hydraulic flow at partial joystick input and detection of optional built-in tractor loaders (recognized only when the matching configuration is installed).
 - Fixed fuel level, consumption, fuel-system wear, and AI worker fuel purchases for vehicles using red diesel from The CMM Farmer's Red Diesel mod.
 
@@ -289,6 +291,8 @@ Changelog 0.13.0.0:
 - Leistungseinstellungen hinzugefügt, um den Hauptzyklus der Simulation (100–1000 ms) und den passiven Zyklus für geparkte Fahrzeuge (1–10 s oder Aus) anzupassen.
 - Inspektionen vor Schichtbeginn und in der Werkstatt verbessert: Ergebnisse der Kontrolle vor Schichtbeginn werden mit dem Hof geteilt, in der Werkstatt angezeigt und entfernen Veraltet-Markierungen bei Flüssigkeiten und Batterie; Zonenprüfungen mit dem Schlagschrauber speichern den Fortschritt laufend und erzeugen erst nach einer vollständigen Prüfung einen Protokolleintrag samt Bestätigung des Gesamtzustands; die Dauer der automatischen Kontrolle richtet sich nach den noch ungeprüften Punkten; und ungefähre 5-Segment-Balken entsprechen nun den Farbschwellen der vollständigen Diagnose.
 - Mehrspielerfehler behoben: Verbundene Spieler können Ersatzteile nun manuell über das Radialmenü einbauen, und das Staufach sowie die Werkzeuge der Feldservicestation bleiben nach dem Transport verfügbar.
+- Verbundene Spieler können die Arbeit mit dem Schlagschrauber auch dann beginnen, wenn die Sitzung bestätigt wird, bevor der Auftrag auf ihrem Bildschirm erscheint.
+- Mit dem Schlagschrauber vorgemerkte Ersatzteile können auch im Ersatzteilmenü des Fahrzeugs bestellt werden.
 - Hydraulikdurchfluss bei teilweiser Joystickbetätigung sowie die Erkennung optionaler integrierter Traktor-Frontlader korrigiert (werden nur bei verbauter passender Konfiguration erkannt).
 - Tankstand, Verbrauch, Verschleiß des Kraftstoffsystems und Kraftstoffkauf durch Helfer für Fahrzeuge mit rotem Diesel aus der Mod Red Diesel von The CMM Farmer korrigiert.
 
@@ -554,6 +558,8 @@ Changelog 0.13.0.0:
 - Ajout des paramètres de performances pour régler le cycle principal de simulation (100–1000 ms) et le cycle passif des véhicules à l’arrêt (1–10 s ou désactivé).
 - Amélioration des inspections avant prise de poste et à l’atelier : les relevés avant prise de poste sont partagés avec la ferme, affichés à l’atelier et effacent la mention « périmé » des fluides et de la batterie ; les contrôles de zones à la clé à chocs enregistrent l’avancement au fur et à mesure tout en ajoutant une entrée d’historique et en confirmant l’état général lors d’un tour complet ; la durée de l’inspection automatique s’adapte aux points restant à vérifier ; et les barres approximatives à 5 segments correspondent désormais aux seuils de couleur du diagnostic complet.
 - Corrections en multijoueur : les joueurs connectés peuvent désormais monter manuellement les pièces depuis le menu radial, et le coffre ainsi que les outils de la station de service mobile restent accessibles après transport.
+- Les joueurs connectés peuvent commencer à travailler à la clé à chocs même si leur session est confirmée avant l’affichage de l’ordre de travail.
+- Les pièces ajoutées avec la clé à chocs peuvent aussi être commandées depuis le menu des pièces du véhicule.
 - Correction du débit hydraulique avec une commande partielle du joystick et de la détection des chargeurs intégrés en option sur les tracteurs (reconnus uniquement lorsque la configuration correspondante est installée).
 - Correction du niveau de carburant, de la consommation, de l’usure du circuit de carburant et de l’achat de carburant par les ouvriers pour les véhicules utilisant le gazole rouge du mod Red Diesel de The CMM Farmer.
 

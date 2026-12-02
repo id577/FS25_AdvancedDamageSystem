@@ -1315,8 +1315,8 @@ local STOP_REASON_TEXT_KEYS = {
 local CLIENT_CHECK_INTERVAL = 250
 local WORK_ICON = "workshop_repair.dds"
 
--- Client: the local player's session ({vehicle = vehicle}), and the vehicle
--- whose work an open window paused (it resumes when the window closes).
+-- Client: the local player's session, which can start before its order is
+-- synchronized, and the vehicle whose work resumes after closing a window.
 M.localSession = nil
 local menuPausedVehicle = nil
 local localCheckElapsed = 0
@@ -1928,7 +1928,10 @@ end
 --- Client: the server started or ended the local player's work.
 function M.onSessionState(vehicle, active, reason)
     if active then
-        M.localSession = {vehicle = vehicle}
+        M.localSession = {
+            vehicle = vehicle,
+            awaitingOrder = not vehicle.isServer and M.getRunningSelfServiceOrder(vehicle) == nil
+        }
         localCheckElapsed = 0
         localStopRequested = false
         localAutoDismantle = false
@@ -2022,6 +2025,11 @@ function M.updateClient(dt)
     local vehicle = session.vehicle
     local order = M.getRunningSelfServiceOrder(vehicle)
     if order == nil then
+        -- The session acknowledgement can arrive before the first dirty update.
+        -- A server stop or vehicle deletion also ends a session during that gap.
+        if session.awaitingOrder and not vehicle.isDeleted then
+            return
+        end
         stopMiniGameExtractSound()
         M.localSession = nil
         miniGame = nil
@@ -2031,6 +2039,7 @@ function M.updateClient(dt)
         end
         return
     end
+    session.awaitingOrder = nil
     local procedure = order.procedures[1]
     if procedure ~= nil and ADS_Hud ~= nil then
         local duration = math.max(tonumber(procedure.duration) or 0, 1)

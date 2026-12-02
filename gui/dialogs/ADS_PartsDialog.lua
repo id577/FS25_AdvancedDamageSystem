@@ -399,8 +399,14 @@ local function open(vehicle, shopTarget, name, requestedParts, repairCart)
     return true
 end
 
---- Parts menu of a vehicle (pre-shift inspection).
+--- The vehicle's parts menu also opens a draft built with the impact wrench.
+--- Explicit requests from a workshop still open that workshop's order.
 function ADS_PartsDialog.show(vehicle, requestedParts)
+    local cart = repairCarts[vehicle]
+    if requestedParts == nil and cart ~= nil and next(cart.order) ~= nil then
+        ADS_PartsDialog.showRepairCart(vehicle)
+        return
+    end
     open(vehicle, nil, getVehicleName(vehicle), requestedParts)
 end
 

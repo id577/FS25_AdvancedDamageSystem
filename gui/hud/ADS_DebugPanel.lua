@@ -4143,6 +4143,38 @@ local function collectMachineEffects(targetVehicle)
                         formatDebugNumeric(runtime.appliedForceKn, 2),
                         formatDebugNumeric(runtime.direction, 0)
                     )
+                elseif runtime ~= nil and id == "IMPLEMENT_DRAFT_FORCE_MODIFIER" then
+                    runtimeDetails = string.format(
+                        " draft{active:%s base:%skN cur:%skN max:%skN mult:%s}",
+                        tostring(runtime.active == true),
+                        formatDebugNumeric(runtime.baseForceKn, 1),
+                        formatDebugNumeric(runtime.appliedForceKn, 1),
+                        formatDebugNumeric(runtime.maxForceKn, 1),
+                        formatDebugNumeric(runtime.multiplier, 2)
+                    )
+                elseif runtime ~= nil and id == "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER" then
+                    runtimeDetails = string.format(
+                        " speedLimit{active:%s base:%s cur:%s km/h}",
+                        tostring(runtime.active == true),
+                        formatDebugNumeric(runtime.baseLimitKmh, 1),
+                        formatDebugNumeric(runtime.appliedLimitKmh, 1)
+                    )
+                elseif runtime ~= nil and id == "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER" then
+                    runtimeDetails = string.format(
+                        " hydSpeed{active:%s ch:%s tractor:%s impl:%s eff:%s}",
+                        tostring(runtime.active == true),
+                        tostring(runtime.channel or "-"),
+                        formatDebugNumeric(runtime.tractorPerf, 2),
+                        formatDebugNumeric(runtime.implPerf, 2),
+                        formatDebugNumeric(runtime.effectivePerf, 2)
+                    )
+                elseif runtime ~= nil and id == "IMPLEMENT_HYDRAULIC_LEAK_RATE" then
+                    runtimeDetails = string.format(
+                        " hydLeak{active:%s rate:+%s circuit:%s}",
+                        tostring(runtime.active == true),
+                        formatDebugNumeric(runtime.rate, 2),
+                        tostring(runtime.circuit or "-")
+                    )
                 end
                 table.insert(effectEntries, string.format(
                     "%s<%s|%s|ch:%s> raw:%s value:%s sev:%s run:%s/%sms [%s]",
@@ -4843,7 +4875,7 @@ function M.drawActiveVehicleHUD(self)
             simLabel = string.format("waiting(%ds)", math.ceil(remainingMs / 1000))
         end
         addLine(target, string.format(
-            "%smode=%s | wear=%s | prof=%s | cond=%.1f%% rel=%.2f | sim=%s | spd=%.1f km/h | excl=%s",
+            "%smode=%s | wear=%s | prof=%s | cond=%.1f%% rel=%.2f | sim=%s | spd=%.1f km/h | draft=%.1f/%.1fkN | excl=%s",
             linePrefix,
             tostring(snapshot.operatingMode),
             tostring(snapshot.componentWearMode),
@@ -4852,6 +4884,8 @@ function M.drawActiveVehicleHUD(self)
             tonumber(snapshot.reliability) or 1,
             simLabel,
             tonumber(snapshot.speedKmh) or 0,
+            tonumber(snapshot.rawDraftForce) or tonumber(snapshot.effectiveDraftForce) or 0,
+            tonumber(snapshot.maxForce) or 0,
             capabilityFlag(snapshot.isExcluded)
         ), getImplementModeColor(snapshot), 0.90)
 

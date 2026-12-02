@@ -76,7 +76,10 @@ for name in pairs(ADS_ConsoleCommandEvent.ALLOWED_COMMANDS) do
                 equal(event.vehicle, expectedVehicle, name .. " vehicle")
                 local firstArgument = not noArguments[name] and "alpha beta" or nil
                 if emptyArguments[name] then firstArgument = "" end
-                if name == "addEffect" or name == "implAddEffect" or name == "implRemoveEffect" or name == "contract" then
+                if name == "addEffect" or name == "implAddEffect" or name == "implRemoveEffect"
+                    or name == "implSetComponentResource" or name == "implAddBreakdown"
+                    or name == "implRemoveBreakdown" or name == "implSetBreakdownProgress"
+                    or name == "contract" then
                     firstArgument = "alpha beta second"
                 end
                 equal(event.argsOne, firstArgument, name .. " first argument")
@@ -85,7 +88,7 @@ for name in pairs(ADS_ConsoleCommandEvent.ALLOWED_COMMANDS) do
         end
     end
 end
-equal(routedCount, 32, "remote command count")
+equal(routedCount, 36, "remote command count")
 
 isServer = true
 requests = {}

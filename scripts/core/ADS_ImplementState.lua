@@ -216,7 +216,9 @@ function M.initializeState(vehicle)
         tillageDepthMode = M.TILLAGE_DEPTH_MODES.NONE,
         maxForce = 0,
         powerMultiplier = 0,
+        rawPowerMultiplier = 0,
         effectiveDraftForce = 0,
+        rawDraftForce = 0,
         groundType = 0,
         groundTypeName = "NONE",
         groundWetness = 0,
@@ -283,7 +285,9 @@ function M.resetOperatingState(spec)
         state.tillageDepthMode = M.TILLAGE_DEPTH_MODES.NONE
         state.maxForce = 0
         state.powerMultiplier = 0
+        state.rawPowerMultiplier = 0
         state.effectiveDraftForce = 0
+        state.rawDraftForce = 0
         state.groundType = 0
         state.groundTypeName = "NONE"
         state.groundWetness = 0
@@ -1212,10 +1216,12 @@ function M.updateOperatingState(vehicle, now)
 
     local pc = vehicle.spec_powerConsumer
     local maxForce = pc ~= nil and math.max(sanitizeFiniteNumber(pc.maxForce, 0), 0) or 0
-    local powerMultiplier = (isAttached and vehicle.getPowerMultiplier ~= nil)
-        and math.clamp(sanitizeFiniteNumber(vehicle:getPowerMultiplier(), 0), 0, 1)
+    local rawPowerMultiplier = (isAttached and vehicle.getPowerMultiplier ~= nil)
+        and math.max(sanitizeFiniteNumber(vehicle:getPowerMultiplier(), 0), 0)
         or 0
+    local powerMultiplier = math.clamp(rawPowerMultiplier, 0, 1)
     local effectiveDraftForce = maxForce * powerMultiplier
+    local rawDraftForce = maxForce * rawPowerMultiplier
 
     local groundType = 0
     local groundTypeName = "NONE"
@@ -1258,7 +1264,9 @@ function M.updateOperatingState(vehicle, now)
     state.tillageDepthMode = getTillageDepthMode(vehicle)
     state.maxForce = maxForce
     state.powerMultiplier = powerMultiplier
+    state.rawPowerMultiplier = rawPowerMultiplier
     state.effectiveDraftForce = effectiveDraftForce
+    state.rawDraftForce = rawDraftForce
     state.groundType = groundType
     state.groundTypeName = groundTypeName
     state.groundWetness = groundWetness

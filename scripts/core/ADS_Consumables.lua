@@ -3836,6 +3836,57 @@ local function getLeakEffectValue(vehicle, effectId)
     return sanitizeNumber(effect ~= nil and effect.value, 0, 0, 50)
 end
 
+-- Sums IMPLEMENT_HYDRAULIC_LEAK_RATE across all attached ADS implements sharing
+-- the tractor's active hydraulic oil circuit.
+local function getAttachedImplementHydraulicLeakRate(vehicle, circuitKey)
+    if vehicle == nil or ADS_VehiclePerformance == nil or ADS_VehiclePerformance.resolveEffect == nil then
+        return 0
+    end
+    local totalRate = 0
+    local visited = {}
+
+    local function visit(node)
+        if node == nil or visited[node] then
+            return
+        end
+        visited[node] = true
+        if node ~= vehicle then
+            local implSpec = node.spec_AdvancedDamageSystemImplement
+            if implSpec ~= nil then
+                local effect = ADS_VehiclePerformance.resolveEffect(node, "IMPLEMENT_HYDRAULIC_LEAK_RATE")
+                local rate = sanitizeNumber(effect ~= nil and effect.value, 0, 0, 50)
+                if rate > 0 then
+                    totalRate = totalRate + rate
+                    implSpec.effectRuntime = implSpec.effectRuntime or {}
+                    implSpec.effectRuntime.IMPLEMENT_HYDRAULIC_LEAK_RATE = {
+                        status = "ACTIVE",
+                        active = true,
+                        rate = rate,
+                        circuit = circuitKey or "-"
+                    }
+                elseif implSpec.effectRuntime ~= nil and implSpec.effectRuntime.IMPLEMENT_HYDRAULIC_LEAK_RATE ~= nil then
+                    implSpec.effectRuntime.IMPLEMENT_HYDRAULIC_LEAK_RATE = nil
+                end
+            end
+        end
+        local attachedList = nil
+        if node.getAttachedImplements ~= nil then
+            attachedList = node:getAttachedImplements()
+        elseif node.spec_attacherJoints ~= nil then
+            attachedList = node.spec_attacherJoints.attachedImplements
+        end
+        for _, entry in pairs(attachedList or {}) do
+            local obj = entry ~= nil and entry.object or nil
+            if obj ~= nil then
+                visit(obj)
+            end
+        end
+    end
+
+    visit(vehicle)
+    return totalRate
+end
+
 local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, transmissionTemp, isCVT, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
     local oil = spec.consumables.transmissionHydraulicOil
@@ -3869,10 +3920,13 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
 
     -- Transmission leaks always lose UTTO; hydraulic leaks only while the
     -- hydraulics share it.
+    local implementHydraulicLeakRate = 0
     local hydraulicConsumptionMultiplier = 1 + getLeakEffectValue(vehicle, "TRANSMISSION_OIL_CONSUMPTION_MODIFIER")
     if not M.hasSeparateHydraulicOil(vehicle) then
+        implementHydraulicLeakRate = getAttachedImplementHydraulicLeakRate(vehicle, "transmissionHydraulicOil")
         hydraulicConsumptionMultiplier = hydraulicConsumptionMultiplier
             + getLeakEffectValue(vehicle, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER")
+            + implementHydraulicLeakRate
     end
 
     local levelToReduce = C.HYDRAULIC_OIL_BURN_RATE
@@ -3948,6 +4002,7 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     dbg.tempInfluence = tempInfluence
     dbg.wearMultiplier = wearMultiplier
     dbg.hydraulicConsumptionMultiplier = hydraulicConsumptionMultiplier
+    dbg.implementHydraulicLeakRate = implementHydraulicLeakRate
     dbg.powerContaminationMultiplier = powerContaminationMultiplier
     dbg.oilFilterCaptureShare = filterCaptureShare
     dbg.levelToReduce = levelToReduce
@@ -4029,7 +4084,9 @@ local function updateHydraulicOilLubState(vehicle, spec, pressureRatio, oilTempe
     local loadInfluence = pressureFactor * sanitizeNumber(C.HVLP_OIL_OVERLOAD_FACTOR, 0, 0)
     local tempInfluence = temperatureFactor * sanitizeNumber(C.HVLP_OIL_OVERHEAT_FACTOR, 0, 0)
     local wearMultiplier = 1 + (loadInfluence + tempInfluence) * tierStressSensitivity
+    local implementHydraulicLeakRate = getAttachedImplementHydraulicLeakRate(vehicle, "hydraulicOil")
     local leakMultiplier = 1 + getLeakEffectValue(vehicle, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER")
+        + implementHydraulicLeakRate
 
     local levelToReduce = sanitizeNumber(C.HVLP_OIL_BURN_RATE, 0, 0)
         * tierBurnMultiplier * wearMultiplier * leakMultiplier * dtMultiplier
@@ -4082,6 +4139,7 @@ local function updateHydraulicOilLubState(vehicle, spec, pressureRatio, oilTempe
     dbg.tempInfluence = tempInfluence
     dbg.wearMultiplier = wearMultiplier
     dbg.hydraulicConsumptionMultiplier = leakMultiplier
+    dbg.implementHydraulicLeakRate = implementHydraulicLeakRate
     dbg.powerContaminationMultiplier = pressureContaminationMultiplier
     dbg.oilFilterCaptureShare = filterCaptureShare
     dbg.levelToReducePerInterval = dtMultiplier > 0 and levelToReduce / dtMultiplier or 0

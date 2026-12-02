@@ -302,6 +302,22 @@ local function serializePerformanceState(spec, forSave)
     return table.concat(parts, ";")
 end
 
+function M.serializeImplementState(spec, preservePrecision)
+    if spec == nil then
+        return ""
+    end
+    local parts = {}
+    for _, part in ipairs({
+        ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}, preservePrecision == true),
+        serializeDebugEffects(spec.debugEffects)
+    }) do
+        if part ~= "" then
+            table.insert(parts, part)
+        end
+    end
+    return table.concat(parts, ";")
+end
+
 local function hasEnteredPlayerInVehicleChain(rootVehicle)
     if rootVehicle == nil then
         return false
@@ -377,7 +393,7 @@ function M.invalidateResolvedEffects(vehicle)
 end
 
 local function commitResolvedEffectChanges(vehicle, resolvedChanged, lifecycleChanged)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, isImplement = getTargetAdsSpec(vehicle)
     if spec == nil or (resolvedChanged ~= true and lifecycleChanged ~= true) then
         return
     end
@@ -390,15 +406,17 @@ local function commitResolvedEffectChanges(vehicle, resolvedChanged, lifecycleCh
 
     if resolvedChanged then
         M.invalidateResolvedEffects(vehicle)
-        M.refreshMotorPerformance(vehicle, false)
+        if not isImplement then
+            M.refreshMotorPerformance(vehicle, false)
+        end
     end
-    if lifecycleChanged and vehicle.reconcileEffectLifecycle ~= nil then
+    if lifecycleChanged and not isImplement and vehicle.reconcileEffectLifecycle ~= nil then
         vehicle:reconcileEffectLifecycle()
     end
 end
 
 function M.beginEffectUpdateBatch(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getTargetAdsSpec(vehicle)
     if spec == nil then
         return false
     end
@@ -408,7 +426,7 @@ function M.beginEffectUpdateBatch(vehicle)
 end
 
 function M.endEffectUpdateBatch(vehicle, resolvedChanged, lifecycleChanged)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getTargetAdsSpec(vehicle)
     if spec == nil or (tonumber(spec.effectUpdateBatchDepth) or 0) <= 0 then
         return false
     end
@@ -424,6 +442,68 @@ function M.endEffectUpdateBatch(vehicle, resolvedChanged, lifecycleChanged)
     spec.effectUpdateBatchLifecycleChanged = false
     commitResolvedEffectChanges(vehicle, resolvedChanged, lifecycleChanged)
     return resolvedChanged or lifecycleChanged
+end
+
+local function normalizeBreakdownsTable(activeBreakdowns, dropUnknown)
+    local normalizedBreakdowns = {}
+    for id, breakdown in pairs(type(activeBreakdowns) == "table" and activeBreakdowns or {}) do
+        local canonicalId = normalizeConditionName(id)
+        local definition = M.ConditionRegistry[canonicalId]
+        local entry = nil
+        if type(breakdown) == "table" and (not dropUnknown or definition ~= nil) then
+            entry = breakdown
+            entry.breakdownProgress = math.clamp(
+                tonumber(entry.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
+                0.0,
+                1.0
+            )
+            entry.isVisible = entry.isVisible == true
+            entry.isSelectedForRepair = entry.isSelectedForRepair == true
+            if definition ~= nil and definition.componentId ~= nil
+                and (entry.componentId == nil or entry.componentId == "") then
+                entry.componentId = definition.componentId
+            end
+        end
+        if entry ~= nil
+            and (normalizedBreakdowns[canonicalId] == nil or id == canonicalId) then
+            normalizedBreakdowns[canonicalId] = entry
+        end
+    end
+    return normalizedBreakdowns
+end
+
+local function normalizeDebugEffectsTable(debugEffects)
+    local normalizedDebugEffects = {}
+    for effectId, parameters in pairs(type(debugEffects) == "table" and debugEffects or {}) do
+        local canonicalEffectId, effectDefinition = M.getEffectDefinition(effectId)
+        if effectDefinition ~= nil and type(parameters) == "table" then
+            for parameterName, value in pairs(parameters) do
+                if type(parameterName) ~= "string" or tonumber(value) == nil then
+                    parameters[parameterName] = nil
+                else
+                    parameters[parameterName] = tonumber(value)
+                end
+            end
+            -- Prefer an explicitly canonical entry if both the current and a
+            -- legacy alias were present in an old serialized debug state.
+            if normalizedDebugEffects[canonicalEffectId] == nil or effectId == canonicalEffectId then
+                normalizedDebugEffects[canonicalEffectId] = parameters
+            end
+        end
+    end
+    return normalizedDebugEffects
+end
+
+function M.deserializeImplementState(vehicle, serialized)
+    local spec = getTargetAdsSpec(vehicle)
+    if spec == nil then
+        return false
+    end
+    local text = type(serialized) == "string" and serialized or ""
+    spec.activeBreakdowns = normalizeBreakdownsTable(ADS_Utils.deserializeBreakdowns(text), true)
+    spec.debugEffects = normalizeDebugEffectsTable(deserializeDebugEffects(text))
+    M.invalidateResolvedEffects(vehicle)
+    return true
 end
 
 function M.normalizeState(vehicle)
@@ -455,52 +535,8 @@ function M.normalizeState(vehicle)
         0
     )
 
-    local normalizedBreakdowns = {}
-    for id, breakdown in pairs(spec.activeBreakdowns) do
-        local canonicalId = normalizeConditionName(id)
-        if type(breakdown) ~= "table" then
-            breakdown = nil
-        else
-            breakdown.breakdownProgress = math.clamp(
-                tonumber(breakdown.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
-                0.0,
-                1.0
-            )
-            breakdown.isVisible = breakdown.isVisible == true
-            breakdown.isSelectedForRepair = breakdown.isSelectedForRepair == true
-            local definition = M.ConditionRegistry[canonicalId]
-            if definition ~= nil and definition.componentId ~= nil
-                and (breakdown.componentId == nil or breakdown.componentId == "") then
-                breakdown.componentId = definition.componentId
-            end
-        end
-        if breakdown ~= nil
-            and (normalizedBreakdowns[canonicalId] == nil or id == canonicalId) then
-            normalizedBreakdowns[canonicalId] = breakdown
-        end
-    end
-    spec.activeBreakdowns = normalizedBreakdowns
-
-    local normalizedDebugEffects = {}
-    for effectId, parameters in pairs(spec.debugEffects) do
-        local canonicalEffectId, effectDefinition = M.getEffectDefinition(effectId)
-        if effectDefinition ~= nil and type(parameters) == "table" then
-            for parameterName, value in pairs(parameters) do
-                if type(parameterName) ~= "string" or tonumber(value) == nil then
-                    parameters[parameterName] = nil
-                else
-                    parameters[parameterName] = tonumber(value)
-                end
-            end
-            -- Prefer an explicitly canonical entry if both the current and a
-            -- legacy alias were present in an old serialized debug state.
-            if normalizedDebugEffects[canonicalEffectId] == nil or effectId == canonicalEffectId then
-                normalizedDebugEffects[canonicalEffectId] = parameters
-            end
-        end
-    end
-    spec.debugEffects = normalizedDebugEffects
-
+    spec.activeBreakdowns = normalizeBreakdownsTable(spec.activeBreakdowns, false)
+    spec.debugEffects = normalizeDebugEffectsTable(spec.debugEffects)
 end
 
 -- ----------------------------------------------------------
@@ -537,7 +573,8 @@ function M.setBreakdownSelectedForRepair(vehicle, breakdownId, isSelected)
 end
 
 function M.getActiveBreakdowns(vehicle)
-    return vehicle.spec_AdvancedDamageSystem.activeBreakdowns
+    local spec = getTargetAdsSpec(vehicle)
+    return spec ~= nil and spec.activeBreakdowns or {}
 end
 
 -- ==========================================================
@@ -659,7 +696,15 @@ end
 -- ==========================================================
 
 function M.initializeSyncState(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec, isImplement = getTargetAdsSpec(vehicle)
+    if spec == nil then
+        return
+    end
+    if isImplement then
+        spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+            .. "|" .. serializeDebugEffects(spec.debugEffects)
+        return
+    end
     spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns)
         .. "|" .. serializeDebugEffects(spec.debugEffects)
         .. "|" .. serializeHitchHoldStates(spec.hitchHoldDriftStates)
@@ -674,6 +719,7 @@ function M.raiseDirty(vehicle)
     if isImplement then
         if spec.adsDirtyFlag_effects ~= nil and vehicle.raiseDirtyFlags ~= nil then
             vehicle:raiseDirtyFlags(spec.adsDirtyFlag_effects)
+            M.initializeSyncState(vehicle)
             return true
         end
         return false
@@ -688,7 +734,21 @@ function M.raiseDirty(vehicle)
 end
 
 function M.markDirty(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec, isImplement = getTargetAdsSpec(vehicle)
+    if spec == nil or vehicle == nil or vehicle.isServer ~= true then
+        return false
+    end
+    if isImplement then
+        if spec.adsDirtyFlag_effects == nil or vehicle.raiseDirtyFlags == nil then
+            return false
+        end
+        local serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+            .. "|" .. serializeDebugEffects(spec.debugEffects)
+        if spec._lastSyncBreakdowns_serialized ~= serialized then
+            return M.raiseDirty(vehicle)
+        end
+        return false
+    end
     if not canRaiseDirtyFlag(vehicle, spec) then
         return false
     end
@@ -1240,6 +1300,20 @@ M.EffectRegistry = {
         appliedForceKn = 0,
         direction = 0,
         active = false
+    }, nil, "implement"),
+    IMPLEMENT_HYDRAULIC_SPEED_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0, {
+        status = "IDLE",
+        active = false,
+        channel = "-",
+        tractorPerf = 1,
+        implPerf = 1,
+        effectivePerf = 1
+    }, nil, "implement"),
+    IMPLEMENT_HYDRAULIC_LEAK_RATE = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 50, {
+        status = "IDLE",
+        active = false,
+        rate = 0,
+        circuit = "-"
     }, nil, "implement")
 }
 
@@ -1291,7 +1365,8 @@ local EFFECT_REGISTRY_NAMES = {
     "HITCH_CYLINDER_LEAKAGE_EFFECT", "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT",
     "HYDRAULIC_HOSE_LEAKAGE_EFFECT", "HYDRAULIC_VALVE_OPENING_LOSS",
     "IMPLEMENT_DRAFT_FORCE_MODIFIER", "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
-    "IMPLEMENT_WORK_AREA_SKIP", "IMPLEMENT_SIDE_PULL"
+    "IMPLEMENT_WORK_AREA_SKIP", "IMPLEMENT_SIDE_PULL",
+    "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", "IMPLEMENT_HYDRAULIC_LEAK_RATE"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -5347,10 +5422,212 @@ STEERING_MECHANISM_FAILURE = {
         {disableAi = false, failureEffect = ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.UNLOADING_FAILURE_EFFECT}),
     HOPPER_UNLOADING_MECHANISM_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.HOPPER_TIPPER,
         "HARVEST_TIPPER_SPEED_MODIFIER", "HARVEST_TIPPER_FAILURE",
-        "ads_breakdowns_hopper_unloading_mechanism_stopped", "harvestTipper", {disableAi = false}),
-
-
+        "ads_breakdowns_hopper_unloading_mechanism_stopped", "harvestTipper", {disableAi = false})
 }
+
+do
+    local function soilTillageFailure(cfg)
+        local effects = {
+            {
+                id = "IMPLEMENT_DRAFT_FORCE_MODIFIER",
+                startProgress = 0.00,
+                curve = "linear",
+                parameters = { value = { min = cfg.draftMin, max = cfg.draftMax } }
+            }
+        }
+        if cfg.sideMin ~= nil and cfg.sideMax ~= nil then
+            effects[#effects + 1] = {
+                id = "IMPLEMENT_SIDE_PULL",
+                startProgress = 0.00,
+                curve = "linear",
+                parameters = { value = { min = cfg.sideMin, max = cfg.sideMax } }
+            }
+        end
+        effects[#effects + 1] = {
+            id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+            startProgress = 0.20,
+            curve = "quadratic",
+            parameters = { value = { min = cfg.speedMin, max = cfg.speedMax } }
+        }
+        effects[#effects + 1] = {
+            id = "IMPLEMENT_WORK_AREA_SKIP",
+            startProgress = cfg.stripStart,
+            curve = "linear",
+            parameters = { value = { min = cfg.stripMin, max = cfg.stripMax } },
+            metadata = { mode = 0, pos = cfg.skipPos }
+        }
+        effects[#effects + 1] = {
+            id = "IMPLEMENT_WORK_AREA_SKIP",
+            startProgress = cfg.combinedStart,
+            curve = "linear",
+            parameters = { value = { min = cfg.combinedMin, max = cfg.combinedMax } },
+            metadata = {
+                mode = 2,
+                pos = cfg.skipPos,
+                period = cfg.period,
+                duration = cfg.duration
+            }
+        }
+        effects[#effects + 1] = {
+            id = "IMPLEMENT_WORK_AREA_SKIP",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "linear",
+            parameters = { value = { min = 1.0, max = 1.0 } },
+            metadata = { mode = 0, pos = 0.5 }
+        }
+        return {
+            applicability = cfg.applicability,
+            description = "ads_log_repair_desc_generic",
+            effects = effects,
+            indicators = {},
+            inspection = {}
+        }
+    end
+
+    -- TODO(sound): Add work-in-soil fault audio cues (scraping/chatter/bearing grind) for implement tillage failures.
+    M.ConditionRegistry.PLOW_SHARES_FAILURE = soilTillageFailure({
+        applicability = "implementPlow",
+        draftMin = 0.15, draftMax = 0.75,
+        sideMin = 0.25, sideMax = 0.85,
+        speedMin = -0.10, speedMax = -0.45,
+        stripStart = 0.25, stripMin = 0.25, stripMax = 0.55,
+        skipPos = 0.75,
+        combinedStart = 0.65, combinedMin = 0.60, combinedMax = 0.80,
+        period = 1800, duration = 850
+    })
+    -- TODO(sound): Subsoiler shank impact/snap clunk & deep-soil dragging scrape during active SUBSOILER_SHANKS_FAILURE.
+    M.ConditionRegistry.SUBSOILER_SHANKS_FAILURE = soilTillageFailure({
+        applicability = "implementSubsoiler",
+        draftMin = 0.20, draftMax = 0.90,
+        sideMin = 0.20, sideMax = 0.70,
+        speedMin = -0.12, speedMax = -0.50,
+        stripStart = 0.15, stripMin = 0.25, stripMax = 0.55,
+        skipPos = 0.35,
+        combinedStart = 0.60, combinedMin = 0.60, combinedMax = 0.85,
+        period = 1600, duration = 900
+    })
+    -- TODO(sound): Cultivator tine rattle / loose spring clatter during active CULTIVATOR_TINES_FAILURE.
+    M.ConditionRegistry.CULTIVATOR_TINES_FAILURE = soilTillageFailure({
+        applicability = "implementCultivator",
+        draftMin = 0.12, draftMax = 0.60,
+        sideMin = 0.15, sideMax = 0.55,
+        speedMin = -0.10, speedMax = -0.45,
+        stripStart = 0.25, stripMin = 0.20, stripMax = 0.50,
+        skipPos = 0.60,
+        combinedStart = 0.65, combinedMin = 0.55, combinedMax = 0.80,
+        period = 1500, duration = 800
+    })
+    -- TODO(sound): Chipped disc metallic scrape/thump during active HARROW_DISCS_FAILURE.
+    M.ConditionRegistry.HARROW_DISCS_FAILURE = soilTillageFailure({
+        applicability = "implementDiscHarrow",
+        draftMin = 0.10, draftMax = 0.55,
+        sideMin = -0.20, sideMax = -0.75,
+        speedMin = -0.10, speedMax = -0.45,
+        stripStart = 0.25, stripMin = 0.22, stripMax = 0.52,
+        skipPos = 0.25,
+        combinedStart = 0.65, combinedMin = 0.58, combinedMax = 0.82,
+        period = 1400, duration = 800
+    })
+    -- TODO(sound): Damaged roller ring clank/rattle while rolling during active ROLLER_DRUMS_FAILURE.
+    M.ConditionRegistry.ROLLER_DRUMS_FAILURE = soilTillageFailure({
+        applicability = "implementRoller",
+        draftMin = 0.10, draftMax = 0.50,
+        speedMin = -0.08, speedMax = -0.40,
+        stripStart = 0.25, stripMin = 0.25, stripMax = 0.55,
+        skipPos = 0.50,
+        combinedStart = 0.65, combinedMin = 0.60, combinedMax = 0.80,
+        period = 1700, duration = 850
+    })
+    -- TODO(sound): Dry/seized implement hub squeal & bearing grind under soil load during IMPLEMENT_TOOL_BEARINGS_FAILURE.
+    M.ConditionRegistry.IMPLEMENT_TOOL_BEARINGS_FAILURE = soilTillageFailure({
+        applicability = "implementRotatingSoilBearings",
+        draftMin = 0.15, draftMax = 0.85,
+        speedMin = -0.10, speedMax = -0.50,
+        stripStart = 0.25, stripMin = 0.25, stripMax = 0.55,
+        skipPos = 0.70,
+        combinedStart = 0.65, combinedMin = 0.60, combinedMax = 0.85,
+        period = 1600, duration = 850
+    })
+
+    -- TODO(sound): Strained hydraulic cylinder rod scrape/bypass hiss under load during IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE, and relief-valve chatter/stall thud when attempting motion at progress 1.00.
+    M.ConditionRegistry.IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE = {
+        applicability = "implementHydraulicCylinders",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = { value = { min = -0.25, max = -0.80 } }
+            },
+            {
+                id = "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = { value = { min = -1.00, max = -1.00 } },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            },
+            {
+                id = "IMPLEMENT_HYDRAULIC_LEAK_RATE",
+                startProgress = 0.20,
+                curve = "quadratic",
+                parameters = { value = { min = 4.0, max = 25.0 } }
+            }
+        },
+        indicators = {},
+        inspection = {}
+    }
+
+    -- TODO(sound): High-pressure hydraulic leak hiss/whistle during IMPLEMENT_HYDRAULIC_HOSES_FAILURE, and sharp hose-burst pop + loud oil spray hiss while tractor engine runs at progress 1.00.
+    M.ConditionRegistry.IMPLEMENT_HYDRAULIC_HOSES_FAILURE = {
+        applicability = "implementHydraulicLines",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_HYDRAULIC_LEAK_RATE",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = { value = { min = 3.0, max = 30.0 } }
+            },
+            {
+                id = "IMPLEMENT_HYDRAULIC_LEAK_RATE",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = { value = { min = 20.0, max = 20.0 } }
+            },
+            {
+                id = "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 0.25,
+                curve = "quadratic",
+                parameters = { value = { min = -0.10, max = -0.55 } }
+            },
+            {
+                id = "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = { value = { min = -1.00, max = -1.00 } },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_hose_burst_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = 0.00, additional = "ads_inspection_finding_hydraulic_hoses_weeping" },
+            { startProgress = 0.35, additional = "ads_inspection_finding_hydraulic_hoses_damaged" }
+        }
+    }
+end
 
 -- Legacy condition names remain readable without becoming duplicate registry
 -- entries during pairs() iteration or validation.
@@ -5414,7 +5691,15 @@ local COMPONENT_FAILURE_IDS = {
     COTTON_PICKING_UNIT_FAILURE = "cottonPickingUnit",
     COTTON_PICKING_INTERNAL_FAILURE = "cottonPickingUnit",
     COTTON_MODULE_HANDLING_UNIT_FAILURE = "cottonModuleHandlingUnit",
-    COTTON_MODULE_UNLOADING_MECHANISM_FAILURE = "cottonModuleHandlingUnit"
+    COTTON_MODULE_UNLOADING_MECHANISM_FAILURE = "cottonModuleHandlingUnit",
+    PLOW_SHARES_FAILURE = "plowShares",
+    SUBSOILER_SHANKS_FAILURE = "subsoilerShanks",
+    CULTIVATOR_TINES_FAILURE = "cultivatorTines",
+    HARROW_DISCS_FAILURE = "harrowDiscs",
+    ROLLER_DRUMS_FAILURE = "rollerDrums",
+    IMPLEMENT_TOOL_BEARINGS_FAILURE = "implementToolBearings",
+    IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE = "implementHydraulicCylinders",
+    IMPLEMENT_HYDRAULIC_HOSES_FAILURE = "implementHydraulicHoses"
 }
 
 local function markEffectsApplicable(effects, applicability)
@@ -5536,7 +5821,11 @@ local BREAKDOWN_REGISTRY_NAMES = {
     "ROOT_CROP_CLEANING_UNIT_FAILURE", "VEGETABLE_HARVESTING_UNIT_FAILURE", "UNLOADING_CONVEYOR_FAILURE",
     "SUGARCANE_CHOPPING_UNIT_FAILURE", "VINE_SHAKING_UNIT_FAILURE", "HOPPER_UNLOADING_MECHANISM_FAILURE", "COTTON_PICKING_UNIT_FAILURE", "COTTON_PICKING_INTERNAL_FAILURE",
     "COTTON_MODULE_HANDLING_UNIT_FAILURE", "COTTON_MODULE_UNLOADING_MECHANISM_FAILURE",
-    "HYDRAULIC_HOSE_FAILURE"
+    "HYDRAULIC_HOSE_FAILURE", "PLOW_SHARES_FAILURE",
+    "SUBSOILER_SHANKS_FAILURE", "CULTIVATOR_TINES_FAILURE",
+    "HARROW_DISCS_FAILURE", "ROLLER_DRUMS_FAILURE",
+    "IMPLEMENT_TOOL_BEARINGS_FAILURE",
+    "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", "IMPLEMENT_HYDRAULIC_HOSES_FAILURE"
 }
 
 local RUNTIME_STATE_REGISTRY_NAMES = {
@@ -6035,15 +6324,15 @@ end
 -- Returns true, canonicalId on addition; false when nothing can be added.
 -- Runtime states and condition-triggered failures require an explicit ID.
 function M.addBreakdown(self, breakdownId, options)
-    local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
-    if spec == nil or not self.isServer
-        or (self.getIsADSExcluded ~= nil and self:getIsADSExcluded()) then
+    local spec, isImplement = getTargetAdsSpec(self)
+    if spec == nil or not self.isServer or isTargetAdsExcluded(self, isImplement) then
         return false
     end
 
     options = type(options) == "table" and options or {}
+    spec.activeBreakdowns = type(spec.activeBreakdowns) == "table" and spec.activeBreakdowns or {}
 
-    local activeBreakdowns = self:getActiveBreakdowns()
+    local activeBreakdowns = M.getActiveBreakdowns(self)
     if breakdownId == nil then
         breakdownId = getRandomBreakdownId(self, activeBreakdowns, options.componentId)
         if breakdownId == nil then
@@ -6075,7 +6364,7 @@ function M.addBreakdown(self, breakdownId, options)
         return false
     end
 
-    if self:hasBreakdown(breakdownId) then
+    if M.hasBreakdown(self, breakdownId) then
         return false
     end
 
@@ -6106,10 +6395,11 @@ end
 --- Transfer faults that already occurred. The random failure limit, failure
 --- history and one-shot sound apply only when a breakdown first occurs.
 function M.restoreComponentBreakdowns(vehicle, componentId, breakdowns)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getTargetAdsSpec(vehicle)
     if spec == nil or not vehicle.isServer then
         return
     end
+    spec.activeBreakdowns = type(spec.activeBreakdowns) == "table" and spec.activeBreakdowns or {}
     local restored = false
     local activeBreakdowns = spec.activeBreakdowns
     for id, breakdown in pairs(breakdowns) do
@@ -6127,7 +6417,7 @@ function M.restoreComponentBreakdowns(vehicle, componentId, breakdowns)
 end
 
 function M.removeBreakdown(self, ...)
-    local spec = self.spec_AdvancedDamageSystem
+    local spec = getTargetAdsSpec(self)
     if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
         return
     end
@@ -6158,7 +6448,7 @@ function M.removeBreakdown(self, ...)
 end
 
 function M.hasBreakdown(self, breakdownId)
-    local spec = self.spec_AdvancedDamageSystem
+    local spec = getTargetAdsSpec(self)
     if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
         return false
     end
@@ -6177,7 +6467,7 @@ function M.hasBreakdown(self, breakdownId)
 end
 
 function M.hasEffect(self, effectId)
-    local spec = self.spec_AdvancedDamageSystem
+    local spec = getTargetAdsSpec(self)
     if spec == nil then
         return false
     end
@@ -6196,7 +6486,7 @@ end
 
 function M.setBreakdownProgress(self, breakdownId, breakdownProgress, immediate)
     breakdownId = normalizeConditionName(breakdownId)
-    local breakdown = self:getActiveBreakdowns()[breakdownId]
+    local breakdown = M.getActiveBreakdowns(self)[breakdownId]
     if breakdown == nil or not self.isServer then
         return false
     end
@@ -11082,6 +11372,54 @@ function M.getHydraulicSpeedModifier(rootVehicle)
     return modifier
 end
 
+-- Speed modifier of an attached implement's own hydraulic components (0..-1).
+function M.getImplementHydraulicSpeedModifier(vehicle)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystemImplement == nil then
+        return 0
+    end
+    local effect = M.resolveEffect(vehicle, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER")
+    return math.clamp(tonumber(effect ~= nil and effect.value or 0) or 0, -1.0, 0.0)
+end
+
+-- Combines tractor pump/hydraulic performance with implement hydraulic losses
+-- multiplicatively so either side failing stops motion cleanly while preserving
+-- independent scaling when both are partially degraded.
+function M.combineImplementHydraulicPerformance(vehicle, tractorPerformance, implementModifier, channel)
+    local basePerf = math.max(tonumber(tractorPerformance) or 1.0, 0.0)
+    local mod = math.clamp(tonumber(implementModifier) or 0.0, -1.0, 0.0)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if mod == 0 then
+        if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_HYDRAULIC_SPEED_MODIFIER ~= nil then
+            spec.effectRuntime.IMPLEMENT_HYDRAULIC_SPEED_MODIFIER = nil
+        end
+        return basePerf
+    end
+
+    local implPerf = math.clamp(1.0 + mod, 0.0, 1.0)
+    local effective = 0.0
+    if basePerf > 0 and implPerf > 0 then
+        local minimumPerformance = math.clamp(
+            tonumber(ADS_Config.HYDRAULICS.MIN_SPEED_PERFORMANCE) or 0.01,
+            0.0001,
+            1.0
+        )
+        effective = math.max(minimumPerformance, basePerf * implPerf)
+    end
+
+    if spec ~= nil then
+        spec.effectRuntime = spec.effectRuntime or {}
+        spec.effectRuntime.IMPLEMENT_HYDRAULIC_SPEED_MODIFIER = {
+            status = effective <= 0 and "STALLED" or "ACTIVE",
+            active = true,
+            channel = tostring(channel or "-"),
+            tractorPerf = basePerf,
+            implPerf = implPerf,
+            effectivePerf = effective
+        }
+    end
+    return effective
+end
+
 -- Speed factor of an implement animation driven by the machine's hydraulics:
 -- 1 for animations that are not hydraulic, 0 for a stalled function.
 function M.getHydraulicAnimationSpeed(vehicle, animationName)
@@ -11090,8 +11428,16 @@ function M.getHydraulicAnimationSpeed(vehicle, animationName)
     local rootVehicle = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle
     local modifier = M.getHydraulicSpeedModifier(rootVehicle)
     local flowRatio = getFlowRatio(rootVehicle, functionId)
-    if modifier == 0 and flowRatio >= 1 then return 1 end
-    return getHydraulicPerformance(modifier, flowRatio)
+    local implementModifier = M.getImplementHydraulicSpeedModifier(vehicle)
+    if modifier == 0 and flowRatio >= 1 and implementModifier == 0 then
+        return M.combineImplementHydraulicPerformance(vehicle, 1, 0, "animation")
+    end
+    return M.combineImplementHydraulicPerformance(
+        vehicle,
+        getHydraulicPerformance(modifier, flowRatio),
+        implementModifier,
+        "animation"
+    )
 end
 
 -- ----------------------------------------------------------
@@ -12195,13 +12541,20 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         spec.adsHoldDriftRemainders = nil
         spec.adsHoldDriftPreviousRotations = nil
     end
+    local implementModifier = M.getImplementHydraulicSpeedModifier(self)
     local flowRatio = getFlowRatio(rootVehicle, "cylinders")
     if hydraulicModifier == 0 and workModifier == 0 and driftStrength == 0
-        and backlashDelayMs == 0 and stickingStrength == 0 and flowRatio >= 1 then
+        and backlashDelayMs == 0 and stickingStrength == 0 and flowRatio >= 1 and implementModifier == 0 then
+        M.combineImplementHydraulicPerformance(self, 1, 0, "cylindered")
         return superFunc(self, dt, ...)
     end
 
-    local globalPerformance = getHydraulicPerformance(hydraulicModifier, flowRatio)
+    local globalPerformance = M.combineImplementHydraulicPerformance(
+        self,
+        getHydraulicPerformance(hydraulicModifier, flowRatio),
+        implementModifier,
+        "cylindered"
+    )
     local workPerformance = math.clamp(1 + workModifier, 0, 1)
     local scopes = (workModifier ~= 0 or driftStrength > 0 or backlashDelayMs > 0 or stickingStrength > 0)
         and ADS_VehicleProfile.getHydraulicToolScopes(self) or {}
@@ -12307,12 +12660,19 @@ function ADS_VehiclePerformance.applyHydraulicDamageToFoldable(self, superFunc, 
     local spec = self.spec_foldable
 
     local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+    local implementModifier = M.getImplementHydraulicSpeedModifier(self)
     local flowRatio = getFlowRatio(rootVehicle, "fold")
-    if hydraulicModifier == 0 and flowRatio >= 1 then
+    if hydraulicModifier == 0 and flowRatio >= 1 and implementModifier == 0 then
+        M.combineImplementHydraulicPerformance(self, 1, 0, "foldable")
         return superFunc(self, direction, moveToMiddle, noEventSend)
     end
 
-    local performance = getHydraulicPerformance(hydraulicModifier, flowRatio)
+    local performance = M.combineImplementHydraulicPerformance(
+        self,
+        getHydraulicPerformance(hydraulicModifier, flowRatio),
+        implementModifier,
+        "foldable"
+    )
 
     for _, foldingPart in ipairs(spec.foldingParts) do
         if foldingPart.ads_originalSpeedScale == nil then
@@ -12342,12 +12702,18 @@ end
 function ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(self, superFunc, rotationMax, noEventSend, turnAnimationTime)
     local rootVehicle = self:getRootVehicle()
     local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+    local implementModifier = M.getImplementHydraulicSpeedModifier(self)
 
     local result = superFunc(self, rotationMax, noEventSend, turnAnimationTime)
 
     local flowRatio = getFlowRatio(rootVehicle, "plowRotation")
-    if (hydraulicModifier ~= 0 or flowRatio < 1) and turnAnimationTime == nil then
-        local performance = getHydraulicPerformance(hydraulicModifier, flowRatio)
+    if (hydraulicModifier ~= 0 or flowRatio < 1 or implementModifier ~= 0) and turnAnimationTime == nil then
+        local performance = M.combineImplementHydraulicPerformance(
+            self,
+            getHydraulicPerformance(hydraulicModifier, flowRatio),
+            implementModifier,
+            "plowRotation"
+        )
         local spec = self.spec_plow
         local turnAnimation = spec.rotationPart.turnAnimation
 
@@ -12355,6 +12721,8 @@ function ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(self, superFu
             local direction = rotationMax and 1 or -1
             self:setAnimationSpeed(turnAnimation, direction * performance)
         end
+    elseif implementModifier == 0 then
+        M.combineImplementHydraulicPerformance(self, 1, 0, "plowRotation")
     end
 
     return result
@@ -12364,12 +12732,18 @@ end
 function ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(self, superFunc, noEventSend)
     local rootVehicle = self:getRootVehicle()
     local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+    local implementModifier = M.getImplementHydraulicSpeedModifier(self)
 
     local result = superFunc(self, noEventSend)
 
     local flowRatio = getFlowRatio(rootVehicle, "plowRotation")
-    if hydraulicModifier ~= 0 or flowRatio < 1 then
-        local performance = getHydraulicPerformance(hydraulicModifier, flowRatio)
+    if hydraulicModifier ~= 0 or flowRatio < 1 or implementModifier ~= 0 then
+        local performance = M.combineImplementHydraulicPerformance(
+            self,
+            getHydraulicPerformance(hydraulicModifier, flowRatio),
+            implementModifier,
+            "plowRotation"
+        )
         local spec = self.spec_plow
         local turnAnimation = spec.rotationPart.turnAnimation
 
@@ -12385,6 +12759,8 @@ function ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(self, s
                 end
             end
         end
+    else
+        M.combineImplementHydraulicPerformance(self, 1, 0, "plowRotation")
     end
 
     return result

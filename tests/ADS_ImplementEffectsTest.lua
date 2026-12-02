@@ -336,7 +336,9 @@ local function makePlow(opts)
         basePowerMult = opts.basePowerMult or 1.0,
         baseSpeedLimit = opts.baseSpeedLimit or 12.0,
         baseDoCheckSpeedLimit = opts.doCheckSpeedLimit ~= false,
-        spec_plow = { rotationPart = { turnAnimation = "turn" } },
+        spec_plow = opts.spec_plow ~= false and { rotationPart = { turnAnimation = "turn" } } or nil,
+        spec_cultivator = opts.spec_cultivator,
+        spec_roller = opts.spec_roller,
         spec_powerConsumer = {
             forceNode = opts.forceNode or 10,
             forceDirNode = opts.forceDirNode or 10,
@@ -374,11 +376,21 @@ local function makePlow(opts)
     obj.onPostLoad = AdvancedDamageSystemImplement.onPostLoad
     obj.onLoadEnd = AdvancedDamageSystemImplement.onLoadEnd
     obj.onDelete = AdvancedDamageSystemImplement.onDelete
+    obj.onPostDetach = AdvancedDamageSystemImplement.onPostDetach
     obj.onUpdate = AdvancedDamageSystemImplement.onUpdate
+    obj.saveToXMLFile = AdvancedDamageSystemImplement.saveToXMLFile
     obj.onWriteStream = AdvancedDamageSystemImplement.onWriteStream
     obj.onReadStream = AdvancedDamageSystemImplement.onReadStream
     obj.onWriteUpdateStream = AdvancedDamageSystemImplement.onWriteUpdateStream
     obj.onReadUpdateStream = AdvancedDamageSystemImplement.onReadUpdateStream
+    obj.addBreakdown = ADS_VehiclePerformance.addBreakdown
+    obj.removeBreakdown = ADS_VehiclePerformance.removeBreakdown
+    obj.hasBreakdown = ADS_VehiclePerformance.hasBreakdown
+    obj.setBreakdownProgress = ADS_VehiclePerformance.setBreakdownProgress
+    obj.getActiveBreakdowns = ADS_VehiclePerformance.getActiveBreakdowns
+    obj.hasEffect = ADS_VehiclePerformance.hasEffect
+    obj.setBreakdownVisible = ADS_VehiclePerformance.setBreakdownVisible
+    obj.setBreakdownSelectedForRepair = ADS_VehiclePerformance.setBreakdownSelectedForRepair
 
     obj.getPowerMultiplier = Utils.overwrittenFunction(
         function(self) return self.basePowerMult end,
@@ -717,41 +729,108 @@ near(ADS_VehiclePerformance.resolveEffect(netClient, "IMPLEMENT_DRAFT_FORCE_MODI
     "dirty update stream syncs updated debugEffects")
 
 -- ==========================================================
--- 7. CONSOLE COMMANDS & ADS_DEBUG_PANEL INTEGRATION
+-- 7. CONSOLE COMMANDS, FRONT WEIGHT PRIORITY & DEBUG PANEL
 -- ==========================================================
 
 check(registeredConsoleCommands["ads_implAddEffect"] ~= nil, "ads_implAddEffect registered")
 check(registeredConsoleCommands["ads_implRemoveEffect"] ~= nil, "ads_implRemoveEffect registered")
 check(registeredConsoleCommands["ads_implEffects"] ~= nil, "ads_implEffects registered")
 
+-- Simulate a tractor carrying a front weight [1] (currently selected) and the rear plow [2].
+local frontWeight = {
+    isServer = true,
+    spec_AdvancedDamageSystemImplement = {
+        isExcludedByPlayer = false,
+        implementCapabilities = { tillageProfile = "none", hasSoilTools = false },
+        debugEffects = {},
+        effectRevision = 0,
+        resolvedEffectCache = {},
+        effectRuntime = {}
+    },
+    getFullName = function() return "AGCO 650" end,
+    getName = function() return "AGCO 650" end,
+    getIsADSImplementExcluded = function() return false end,
+    getNextDirtyFlag = function() return 1 end,
+    raiseDirtyFlags = noop
+}
+tractor.getAttachedImplements = function()
+    return { { object = frontWeight }, { object = plow } }
+end
+tractor.getSelectedImplement = function()
+    return { object = frontWeight }
+end
+tractor.spec_AdvancedDamageSystem.implements = {
+    { name = "AGCO 650", mass = 650, jointTypeId = 1 },
+    { name = "Lemken Juwel 8", mass = 2500, jointTypeId = 1 }
+}
+tractor.spec_AdvancedDamageSystem.implementObjects = { frontWeight, plow }
+
 local cmd = AdvancedDamageSystem.ConsoleCommands
 local savedLocalPlayer = g_localPlayer
 g_localPlayer = { getCurrentVehicle = function() return tractor end }
 ADS_VehiclePerformance.clearDebugEffects(plow)
 
--- Test ads_implAddEffect with named + positional args and ads_addEffect domain auto-routing
-cmd:implAddEffect("IMPLEMENT_DRAFT_FORCE_MODIFIER", "0.65")
-near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.65,
-    "ads_implAddEffect adds draft force effect to attached plow")
+-- Missing or non-numeric implIndex is rejected cleanly without mutating front weight or plow.
+cmd:implAddEffect("IMPLEMENT_DRAFT_FORCE_MODIFIER", "0.60")
+equal(ADS_VehiclePerformance.resolveEffect(frontWeight, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+    "front weight [1] untouched when first argument is not an integer implIndex")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+    "plow [2] untouched when first argument is not an integer implIndex")
+cmd:implAddEffect("2")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+    "plow [2] untouched when effect argument is missing")
+
+-- Explicit index 2 targets rear plow [2]; explicit index 1 targets front weight [1].
+cmd:implAddEffect("2", "IMPLEMENT_DRAFT_FORCE_MODIFIER", "0.60")
+equal(ADS_VehiclePerformance.resolveEffect(frontWeight, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+    "front weight [1] untouched when targeting index 2")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.60,
+    "ads_implAddEffect targets plow [2] by explicit index 2")
+
+cmd:implAddEffect("1", "309", "0.25")
+near(ADS_VehiclePerformance.resolveEffect(frontWeight, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.25,
+    "explicit index 1 targets front weight [1]")
+ADS_VehiclePerformance.clearDebugEffects(frontWeight)
 
 local skipId = tostring(ADS_VehiclePerformance.EffectRegistry.IMPLEMENT_WORK_AREA_SKIP.registryId)
-cmd:addEffect(skipId, "0.35", "mode=2", "pos=0.7", "impl=1")
-local autoSkip = ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP")
-check(autoSkip ~= nil, "ads_addEffect auto-routes implement effect to attached plow")
-near(autoSkip.value, 0.35, "auto-routed skip value")
-equal(autoSkip.metadata.mode, 2, "auto-routed skip mode")
-near(autoSkip.metadata.pos, 0.7, "auto-routed skip pos")
+cmd:addEffect(skipId, "0.35", "mode=2", "pos=0.7")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+    "ads_addEffect no longer auto-routes implement effects to plow")
+equal(ADS_VehiclePerformance.resolveEffect(frontWeight, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+    "ads_addEffect does not apply implement effect to front weight")
+cmd:implAddEffect("2", skipId, "0.35", "mode=2", "pos=0.7")
+local directSkip = ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP")
+check(directSkip ~= nil, "ads_implAddEffect applies IMPLEMENT_WORK_AREA_SKIP to plow [2]")
+near(directSkip.value, 0.35, "direct skip value")
+equal(directSkip.metadata.mode, 2, "direct skip mode")
+near(directSkip.metadata.pos, 0.7, "direct skip pos")
 
 -- Invalid impl index rejected cleanly without mutating plow
-cmd:implAddEffect("IMPLEMENT_SIDE_PULL", "0.5", "impl=9")
-equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_SIDE_PULL"), nil, "out-of-range impl= rejected")
+cmd:implAddEffect("9", "IMPLEMENT_SIDE_PULL", "0.5")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_SIDE_PULL"), nil, "out-of-range implIndex rejected")
 
--- Valid side pull add + DebugPanel ACTIVE EFFECTS rendering check
-cmd:implAddEffect("IMPLEMENT_SIDE_PULL", "0.5", "maxRatio=0.4")
+-- Valid side pull add + real operatingState draft force & speed limit runtime update
+cmd:implAddEffect("2", "IMPLEMENT_SIDE_PULL", "0.5", "maxRatio=0.4")
+plow.lastSpeedKmh = 10.0
+plow.basePowerMult = 1.0
+ADS_ImplementState.updateHitchContext(plow)
+plow.spec_AdvancedDamageSystemImplement.hitchContext.isAttached = true
+plow.spec_AdvancedDamageSystemImplement.hitchContext.isLowered = true
+plow.spec_AdvancedDamageSystemImplement.hitchContext.rootVehicle = tractor
+ADS_ImplementState.updateOperatingState(plow, missionTime)
 plow.spec_AdvancedDamageSystemImplement.operatingState.hasWorkContact = true
 plow.spec_AdvancedDamageSystemImplement.operatingState.speedKmh = 10.0
-plow.lastSpeedKmh = 10.0
 plow:onUpdate(16)
+
+local opState = plow.spec_AdvancedDamageSystemImplement.operatingState
+near(opState.rawPowerMultiplier, 1.60, "operatingState exposes unclamped rawPowerMultiplier=1.60")
+near(opState.powerMultiplier, 1.0, "operatingState keeps clamped wear powerMultiplier=1.0")
+near(opState.effectiveDraftForce, 40.0, "operatingState keeps clamped effectiveDraftForce=40.0 kN for wear")
+near(opState.rawDraftForce, 64.0, "operatingState exposes unclamped rawDraftForce=64.0 kN")
+local draftRt = ADS_VehiclePerformance.getEffectRuntime(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER")
+check(draftRt ~= nil and draftRt.active == true, "getPowerMultiplier populates IMPLEMENT_DRAFT_FORCE_MODIFIER runtime")
+near(draftRt.baseForceKn, 40.0, "draft runtime baseForceKn")
+near(draftRt.appliedForceKn, 64.0, "draft runtime appliedForceKn")
 
 local renderedTexts = {}
 RenderText = { ALIGN_LEFT = 0, VERTICAL_ALIGN_TOP = 0 }
@@ -778,6 +857,7 @@ dofile("gui/hud/ADS_DebugPanel.lua")
 local hud = { vehicle = tractor, text = { normalSize = 0.014 } }
 ADS_DebugPanel.initialize(hud)
 local hudStates = ADS_DebugPanel.getSectionStates(hud)
+hudStates.implements = true
 hudStates.effects = true
 hudStates["effects:impl:plow_dbg"] = true
 ADS_DebugPanel.setVisible(hud, true)
@@ -786,6 +866,7 @@ ADS_DebugPanel.drawActiveVehicleHUD(hud)
 local sawImplEffectsHeader = false
 local sawSidePullDetails = false
 local sawDraftEffect = false
+local sawDraftInModeLine = false
 for _, line in ipairs(renderedTexts) do
     if line:find("[-] Lemken Juwel 8 (Implement | effects=3)", 1, true) ~= nil then
         sawImplEffectsHeader = true
@@ -793,21 +874,828 @@ for _, line in ipairs(renderedTexts) do
     if line:find("IMPLEMENT_SIDE_PULL", 1, true) ~= nil and line:find("sidePull{active:true", 1, true) ~= nil then
         sawSidePullDetails = true
     end
-    if line:find("IMPLEMENT_DRAFT_FORCE_MODIFIER", 1, true) ~= nil and line:find("value:0.65", 1, true) ~= nil then
+    if line:find("IMPLEMENT_DRAFT_FORCE_MODIFIER", 1, true) ~= nil
+        and line:find("draft{active:true base:40.0kN cur:64.0kN max:40.0kN mult:1.60}", 1, true) ~= nil then
         sawDraftEffect = true
+    end
+    if line:find("draft=64.0/40.0kN", 1, true) ~= nil then
+        sawDraftInModeLine = true
     end
 end
 check(sawImplEffectsHeader, "DebugPanel renders expanded Active Effects subsection for plow with effects=3")
 check(sawSidePullDetails, "DebugPanel renders IMPLEMENT_SIDE_PULL runtime details")
-check(sawDraftEffect, "DebugPanel renders IMPLEMENT_DRAFT_FORCE_MODIFIER entry")
+check(sawDraftEffect, "DebugPanel renders IMPLEMENT_DRAFT_FORCE_MODIFIER runtime details")
+check(sawDraftInModeLine, "DebugPanel renders live draft=64.0/40.0kN in Implements section")
 
-cmd:implRemoveEffect("IMPLEMENT_DRAFT_FORCE_MODIFIER")
-equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil, "ads_implRemoveEffect clears single effect")
+cmd:implRemoveEffect("2", "IMPLEMENT_DRAFT_FORCE_MODIFIER")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil, "ads_implRemoveEffect clears single effect by index")
 cmd:removeEffect(skipId)
-equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP"), nil, "ads_removeEffect auto-routes implement removal")
+check(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP") ~= nil, "ads_removeEffect no longer auto-routes implement removal")
+cmd:implRemoveEffect("2", skipId)
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP"), nil, "ads_implRemoveEffect removes implement effect by index")
 cmd:implEffects()
-cmd:implRemoveEffect("all")
-equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_SIDE_PULL"), nil, "ads_implRemoveEffect all clears remaining debug effects")
+cmd:implRemoveEffect("2", "all")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_SIDE_PULL"), nil, "ads_implRemoveEffect <index> all clears remaining debug effects")
+
+-- ==========================================================
+-- 8. PLOWSHARES WEAR EFFECTS & PLOW_SHARES_FAILURE LIFECYCLE
+-- ==========================================================
+
+local hoseDef = ADS_VehiclePerformance.getConditionDefinition("HYDRAULIC_HOSE_FAILURE")
+local plowDef = ADS_VehiclePerformance.getConditionDefinition("PLOW_SHARES_FAILURE")
+check(plowDef ~= nil, "PLOW_SHARES_FAILURE registered in ConditionRegistry")
+equal(plowDef.registryId, hoseDef.registryId + 1, "PLOW_SHARES_FAILURE registryId appended after HYDRAULIC_HOSE_FAILURE")
+equal(plowDef.componentId, "plowShares", "PLOW_SHARES_FAILURE owned by plowShares")
+equal(plowDef.applicability, ADS_Components.APPLICABILITY.IMPLEMENT_PLOW, "PLOW_SHARES_FAILURE scoped to implementPlow")
+equal(ADS_VehiclePerformance.isFailureRandomlyTriggerable("PLOW_SHARES_FAILURE"), true,
+    "PLOW_SHARES_FAILURE is stress-triggerable")
+
+-- Wear effect thresholds (rule: >= 40% resource exhausted; draft starts at 40% remaining, speed limit at 20% remaining)
+cmd:implSetComponentResource("2", "plowShares", "0.45")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+    "plowShares draft wear effect inactive above 40% remaining resource (0.45)")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+    "plowShares speed limit wear effect inactive at 0.45")
+
+cmd:implSetComponentResource("2", "plowShares", "0.40")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.05,
+    "plowShares draft wear starts at 40% remaining resource (0.05)")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+    "plowShares speed limit wear still inactive at 40% remaining resource")
+
+cmd:implSetComponentResource("2", "plowShares", "0.20")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.15,
+    "plowShares draft wear scales quadratically at 20% remaining resource (0.15)")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, -0.05,
+    "plowShares speed limit wear starts at 20% remaining resource (-0.05)")
+
+cmd:implSetComponentResource("2", "plowShares", "0.00")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.45,
+    "plowShares draft wear reaches +45% at 0% remaining resource")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, -0.25,
+    "plowShares speed limit wear reaches -25% at 0% remaining resource")
+
+-- Invalid / inapplicable implement console breakdown commands rejected cleanly
+cmd:implAddBreakdown("1", "PLOW_SHARES_FAILURE", "0.5")
+equal(ADS_VehiclePerformance.hasBreakdown(frontWeight, "PLOW_SHARES_FAILURE"), false,
+    "PLOW_SHARES_FAILURE rejected on front counterweight [1]")
+cmd:implSetComponentResource("2", "nonExistentComp", "0.5")
+cmd:implSetComponentResource("2", "plowShares", "1.00")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+    "restoring plowShares to 1.00 clears wear effects")
+
+-- Breakdown progression via console commands
+cmd:implAddBreakdown("2", tostring(plowDef.registryId), "0.00")
+equal(plow:hasBreakdown("PLOW_SHARES_FAILURE"), true, "ads_implAddBreakdown attaches PLOW_SHARES_FAILURE by short ID")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.15,
+    "stage 1 PLOW_SHARES_FAILURE draft=+15%")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_SIDE_PULL").value, 0.25,
+    "stage 1 PLOW_SHARES_FAILURE sidePull=0.25")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+    "speed limit inactive below breakdownProgress=0.20")
+equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+    "work area skip inactive below breakdownProgress=0.25")
+
+cmd:implSetBreakdownProgress("2", "0.30")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, -0.10,
+    "stage 2 speed limit active at progress=0.30")
+local bdSkipStrip = ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP")
+check(bdSkipStrip ~= nil, "stage 2 strip skip active at progress=0.30")
+near(bdSkipStrip.value, 0.265, "stage 2 strip skip width at progress=0.30")
+equal(bdSkipStrip.metadata.mode, 0, "stage 2 strip skip mode=0")
+near(bdSkipStrip.metadata.pos, 0.75, "stage 2 strip skip pos=0.75")
+
+cmd:implSetBreakdownProgress("2", "0.75")
+local bdSkipCombined = ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP")
+check(bdSkipCombined ~= nil, "stage 3 combined skip active at progress=0.75")
+near(bdSkipCombined.value, 0.66, "stage 3 combined skip overrides strip skip (max)")
+equal(bdSkipCombined.metadata.mode, 2, "stage 3 combined skip adopts mode=2")
+equal(bdSkipCombined.metadata.period, 1800, "stage 3 combined skip period=1800")
+equal(bdSkipCombined.metadata.duration, 850, "stage 3 combined skip duration=850")
+
+cmd:implSetBreakdownProgress("2", "1.00")
+local bdSkipTerminal = ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP")
+near(bdSkipTerminal.value, 1.0, "terminal progress=1.00 activates full skip=1.0")
+processedCalls = {}
+local cTerm, tTerm = plowAreaWrapper(plow, workArea, 16)
+equal(#processedCalls, 0, "terminal PLOW_SHARES_FAILURE prevents tillage superFunc call")
+equal(cTerm, 0, "terminal changed area = 0")
+equal(tTerm, 0, "terminal total area = 0")
+
+-- Stacking of wear + breakdown draft force
+cmd:implSetComponentResource("2", "plowShares", "0.00")
+cmd:implSetBreakdownProgress("2", "0.00")
+near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.60,
+    "wear (0.45) and breakdown (0.15) draft modifiers sum cleanly to 0.60")
+near(plow:getPowerMultiplier(), 1.60, "plow:getPowerMultiplier reflects combined wear+breakdown draft")
+
+-- DebugPanel renders breakdown count for plow
+missionTime = missionTime + 1000
+g_currentMission.time = missionTime
+hudStates.states = true
+hudStates["states:impl:plow_dbg"] = true
+renderedTexts = {}
+ADS_DebugPanel.drawActiveVehicleHUD(hud)
+local sawBreakdownHeader = false
+for _, line in ipairs(renderedTexts) do
+    if line:find("Lemken Juwel 8 (Implement | breakdowns=1, states=0)", 1, true) ~= nil then
+        sawBreakdownHeader = true
+    end
+end
+check(sawBreakdownHeader, "DebugPanel renders Implement | breakdowns=1 for plow with active PLOW_SHARES_FAILURE")
+
+-- Savegame round-trip & backward compatibility when #breakdowns is missing
+ADS_VehiclePerformance.setDebugEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER", { value = 0.10 })
+local saveXml = makeXml()
+plow:saveToXMLFile(saveXml, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
+check(type(saveXml.data["vehicles.vehicle(0).ADSImplement#breakdowns"]) == "string"
+    and saveXml.data["vehicles.vehicle(0).ADSImplement#breakdowns"] ~= "",
+    "saveToXMLFile persists implement #breakdowns")
+
+local loadedPlow = makePlow({
+    uniqueId = "plow_loaded",
+    xmlFile = saveXml
+})
+equal(loadedPlow:hasBreakdown("PLOW_SHARES_FAILURE"), true, "onPostLoad restores implement activeBreakdowns")
+near(ADS_VehiclePerformance.resolveEffect(loadedPlow, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.70,
+    "loaded plow resolves saved wear (0.45) + breakdown (0.15) + debug (0.10) draft force")
+
+-- Backward compatibility: missing #breakdowns on legacy save loads cleanly with zero breakdowns
+local legacyXml = makeXml()
+legacyXml:setValue("vehicles.vehicle(0).ADSImplement#isExcludedByPlayer", false)
+local legacyPlow = makePlow({
+    uniqueId = "plow_legacy",
+    xmlFile = legacyXml
+})
+equal(next(legacyPlow:getActiveBreakdowns()), nil, "legacy save without #breakdowns initializes empty activeBreakdowns")
+
+-- Stream join & update sync for implement activeBreakdowns + debugEffects
+local bdJoinStream = makeStream()
+local bdClient = makePlow({ uniqueId = "plow_bd_client", isServer = false, isClient = true })
+plow:onWriteStream(bdJoinStream, {})
+bdClient:onReadStream(bdJoinStream, {})
+equal(bdJoinStream.index, #bdJoinStream, "breakdown join stream consumed cleanly")
+equal(bdClient:hasBreakdown("PLOW_SHARES_FAILURE"), true, "client receives PLOW_SHARES_FAILURE on join stream")
+
+ADS_VehiclePerformance.clearDebugEffects(plow)
+cmd:implSetBreakdownProgress("2", "0.50")
+local bdUpdateStream = makeStream()
+plow:onWriteUpdateStream(bdUpdateStream, s2cConn, effectsMask)
+bdClient:onReadUpdateStream(bdUpdateStream, 0, c2sConn)
+equal(bdUpdateStream.index, #bdUpdateStream, "breakdown update stream consumed cleanly")
+near(bdClient:getActiveBreakdowns().PLOW_SHARES_FAILURE.breakdownProgress, 0.50,
+    "client update stream receives new breakdownProgress=0.50")
+
+-- Removing via console resets stress and clears effects
+cmd:implRemoveBreakdown("2", "PLOW_SHARES_FAILURE")
+equal(plow:hasBreakdown("PLOW_SHARES_FAILURE"), false, "ads_implRemoveBreakdown clears PLOW_SHARES_FAILURE")
+equal(plow.spec_AdvancedDamageSystemImplement.components.plowShares.stress, 0.0,
+    "ads_implRemoveBreakdown resets component stress")
+cmd:implSetComponentResource("2", "plowShares", "1.00")
+
+-- Stress-triggered automatic failure via ADS_Components.update
+local plowSharesState = ADS_Components.getComponentState(plow, "plowShares")
+plowSharesState.resource = 0.50
+plowSharesState.stress = 0.60
+plow.spec_AdvancedDamageSystemImplement.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+plow.spec_AdvancedDamageSystemImplement.operatingState.hasWorkContact = true
+ADS_Components.update(plow, 1000)
+equal(plow:hasBreakdown("PLOW_SHARES_FAILURE"), true,
+    "ADS_Components.update stress-triggers PLOW_SHARES_FAILURE when stress >= effectiveResource")
+cmd:implRemoveBreakdown("2")
+equal(next(plow:getActiveBreakdowns()), nil, "ads_implRemoveBreakdown without ID clears all breakdowns")
+cmd:implSetComponentResource("2", "plowShares", "1.00")
+
+-- ==========================================================
+-- 9. REMAINING SOIL-WORKING TOOLS (SUBSOILER, CULTIVATOR, DISC HARROW, ROLLER)
+-- ==========================================================
+
+for _, compId in ipairs({
+    "plowShares", "subsoilerShanks", "cultivatorTines",
+    "harrowDiscs", "rollerDrums", "implementToolBearings"
+}) do
+    local compDef = ADS_Components.getComponentDefinition(compId)
+    check(compDef ~= nil and #compDef.wearEffects > 0 and #compDef.failureModes == 1,
+        compId .. " defines wearEffects and single primary failure")
+    for _, fx in ipairs(compDef.wearEffects) do
+        check(ADS_VehiclePerformance.EffectRegistry[fx.id] ~= nil, compId .. " wearEffect registered: " .. tostring(fx.id))
+        check((tonumber(fx.startProgress) or 0) >= 0.60, compId .. " wearEffect obeys <=40% remaining rule")
+    end
+end
+
+storeItemsByXml["xml/subsoiler.xml"] = { categoryName = "SUBSOILERS" }
+storeItemsByXml["xml/cultivator.xml"] = { categoryName = "CULTIVATORS" }
+storeItemsByXml["xml/disc_harrow.xml"] = { categoryName = "DISCHARROWS" }
+storeItemsByXml["xml/roller.xml"] = { categoryName = "ROLLERS" }
+
+local toolSpecs = {
+    {
+        id = "subsoilerShanks",
+        failureId = "SUBSOILER_SHANKS_FAILURE",
+        offset = 1,
+        applicability = ADS_Components.APPLICABILITY.IMPLEMENT_SUBSOILER,
+        configFileName = "xml/subsoiler.xml",
+        spec_cultivator = { isSubsoiler = true },
+        wearDraft40 = 0.08, wearDraft20 = 0.1975, wearDraft0 = 0.55, wearSpeed20 = -0.05, wearSpeed0 = -0.30,
+        failDraft0 = 0.20, failSide0 = 0.20, stripProgress = 0.15, stripVal = 0.25, stripPos = 0.35,
+        combProgress = 0.60, combVal = 0.60
+    },
+    {
+        id = "cultivatorTines",
+        failureId = "CULTIVATOR_TINES_FAILURE",
+        offset = 2,
+        applicability = ADS_Components.APPLICABILITY.IMPLEMENT_CULTIVATOR,
+        configFileName = "xml/cultivator.xml",
+        spec_cultivator = { isSubsoiler = false },
+        wearDraft40 = 0.05, wearDraft20 = 0.125, wearDraft0 = 0.35, wearSpeed20 = -0.05, wearSpeed0 = -0.25,
+        failDraft0 = 0.12, failSide0 = 0.15, stripProgress = 0.25, stripVal = 0.20, stripPos = 0.60,
+        combProgress = 0.65, combVal = 0.55
+    },
+    {
+        id = "harrowDiscs",
+        failureId = "HARROW_DISCS_FAILURE",
+        offset = 3,
+        applicability = ADS_Components.APPLICABILITY.IMPLEMENT_DISC_HARROW,
+        configFileName = "xml/disc_harrow.xml",
+        spec_cultivator = { isSubsoiler = false },
+        wearDraft40 = 0.04, wearDraft20 = 0.105, wearDraft0 = 0.30, wearSpeed20 = -0.05, wearSpeed0 = -0.25,
+        failDraft0 = 0.10, failSide0 = -0.20, stripProgress = 0.25, stripVal = 0.22, stripPos = 0.25,
+        combProgress = 0.65, combVal = 0.58
+    },
+    {
+        id = "rollerDrums",
+        failureId = "ROLLER_DRUMS_FAILURE",
+        offset = 4,
+        applicability = ADS_Components.APPLICABILITY.IMPLEMENT_ROLLER,
+        configFileName = "xml/roller.xml",
+        spec_roller = {},
+        wearDraft40 = 0.03, wearDraft20 = 0.0725, wearDraft0 = 0.20, wearSpeed20 = -0.04, wearSpeed0 = -0.20,
+        failDraft0 = 0.10, failSide0 = nil, stripProgress = 0.25, stripVal = 0.25, stripPos = 0.50,
+        combProgress = 0.65, combVal = 0.60
+    },
+    {
+        id = "implementToolBearings",
+        failureId = "IMPLEMENT_TOOL_BEARINGS_FAILURE",
+        offset = 5,
+        applicability = ADS_Components.APPLICABILITY.IMPLEMENT_ROTATING_SOIL_BEARINGS,
+        configFileName = "xml/disc_harrow.xml",
+        spec_cultivator = { isSubsoiler = false },
+        isolatePrimaryWearComp = "harrowDiscs",
+        wearDraft40 = 0.05, wearDraft20 = 0.125, wearDraft0 = 0.35, wearSpeed20 = -0.05, wearSpeed0 = -0.25,
+        failDraft0 = 0.15, failSide0 = nil, stripProgress = 0.25, stripVal = 0.25, stripPos = 0.70,
+        combProgress = 0.65, combVal = 0.60
+    }
+}
+
+for _, ts in ipairs(toolSpecs) do
+    local fDef = ADS_VehiclePerformance.getConditionDefinition(ts.failureId)
+    check(fDef ~= nil, ts.failureId .. " registered")
+    equal(fDef.registryId, plowDef.registryId + ts.offset, ts.failureId .. " registryId appended in order")
+    equal(fDef.componentId, ts.id, ts.failureId .. " owned by " .. ts.id)
+    equal(fDef.applicability, ts.applicability, ts.failureId .. " applicability matches")
+    equal(ADS_VehiclePerformance.isFailureRandomlyTriggerable(ts.failureId), true,
+        ts.failureId .. " is stress-triggerable")
+
+    -- Cross-type failure rejected on plow
+    equal(plow:addBreakdown(ts.failureId, { breakdownProgress = 0.5 }), false,
+        ts.failureId .. " rejected on plow")
+
+    local tool = makePlow({
+        uniqueId = "tool_" .. ts.id,
+        name = "Test " .. ts.id,
+        configFileName = ts.configFileName,
+        spec_plow = false,
+        spec_cultivator = ts.spec_cultivator,
+        spec_roller = ts.spec_roller
+    })
+    local compState = ADS_Components.getComponentState(tool, ts.id)
+    check(compState ~= nil, ts.id .. " component initialized on " .. ts.configFileName)
+    if ts.isolatePrimaryWearComp ~= nil then
+        local sibling = ADS_Components.getComponentState(tool, ts.isolatePrimaryWearComp)
+        check(sibling ~= nil, ts.isolatePrimaryWearComp .. " also present alongside " .. ts.id)
+        sibling.resource = 1.00
+    end
+
+    -- Verify roller also installs implementToolBearings and accepts IMPLEMENT_TOOL_BEARINGS_FAILURE,
+    -- while non-rotating tools reject it.
+    if ts.id == "cultivatorTines" then
+        equal(tool:addBreakdown("IMPLEMENT_TOOL_BEARINGS_FAILURE", { breakdownProgress = 0.2 }), false,
+            "IMPLEMENT_TOOL_BEARINGS_FAILURE rejected on non-rotating cultivator")
+    elseif ts.id == "rollerDrums" then
+        check(ADS_Components.hasComponent(tool, "implementToolBearings"),
+            "roller also installs implementToolBearings")
+    end
+
+    -- Rule: all wear effects inactive above 40% remaining resource
+    compState.resource = 0.45
+    ADS_VehiclePerformance.invalidateResolvedEffects(tool)
+    equal(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+        ts.id .. " wear draft inactive at 0.45")
+    equal(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+        ts.id .. " wear speed inactive at 0.45")
+
+    compState.resource = 0.40
+    ADS_VehiclePerformance.invalidateResolvedEffects(tool)
+    near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, ts.wearDraft40,
+        ts.id .. " wear draft starts at 0.40")
+    equal(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+        ts.id .. " wear speed still inactive at 0.40")
+
+    compState.resource = 0.20
+    ADS_VehiclePerformance.invalidateResolvedEffects(tool)
+    near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, ts.wearDraft20,
+        ts.id .. " wear draft at 0.20")
+    near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, ts.wearSpeed20,
+        ts.id .. " wear speed starts at 0.20")
+
+    compState.resource = 0.00
+    ADS_VehiclePerformance.invalidateResolvedEffects(tool)
+    near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, ts.wearDraft0,
+        ts.id .. " wear draft max at 0.00")
+    near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, ts.wearSpeed0,
+        ts.id .. " wear speed max at 0.00")
+
+    -- Failure lifecycle on clean 1.00 resource
+    compState.resource = 1.00
+    ADS_VehiclePerformance.invalidateResolvedEffects(tool)
+    check(tool:addBreakdown(ts.failureId, { breakdownProgress = 0.00 }), ts.failureId .. " attaches to target tool")
+    near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, ts.failDraft0,
+        ts.failureId .. " stage 1 draft")
+    if ts.failSide0 ~= nil then
+        near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_SIDE_PULL").value, ts.failSide0,
+            ts.failureId .. " stage 1 side pull")
+    else
+        equal(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_SIDE_PULL"), nil,
+            ts.failureId .. " has no side pull")
+    end
+
+    tool:setBreakdownProgress(ts.failureId, ts.stripProgress, true)
+    local stripFx = ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_AREA_SKIP")
+    check(stripFx ~= nil, ts.failureId .. " strip skip activates")
+    near(stripFx.value, ts.stripVal, ts.failureId .. " strip skip min value")
+    equal(stripFx.metadata.mode, 0, ts.failureId .. " strip skip mode=0")
+    near(stripFx.metadata.pos, ts.stripPos, ts.failureId .. " strip skip pos")
+
+    tool:setBreakdownProgress(ts.failureId, ts.combProgress, true)
+    local combFx = ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_AREA_SKIP")
+    near(combFx.value, ts.combVal, ts.failureId .. " combined skip min value")
+    equal(combFx.metadata.mode, 2, ts.failureId .. " combined skip mode=2")
+
+    tool:setBreakdownProgress(ts.failureId, 1.00, true)
+    near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_AREA_SKIP").value, 1.0,
+        ts.failureId .. " terminal full skip=1.0")
+end
+
+-- ==========================================================
+-- 10. IMPLEMENT HYDRAULIC EFFECTS, CYLINDERS & HOSES
+-- ==========================================================
+
+dofile("scripts/core/ADS_ExhaustPuffs.lua")
+equal(ADS_VehiclePerformance.validateRegistries(), true,
+    "ADS_VehiclePerformance.validateRegistries passes with implement hydraulic effects and failures")
+
+local sidePullRule = ADS_VehiclePerformance.EffectRegistry.IMPLEMENT_SIDE_PULL
+local hydSpeedRule = ADS_VehiclePerformance.EffectRegistry.IMPLEMENT_HYDRAULIC_SPEED_MODIFIER
+local hydLeakRule = ADS_VehiclePerformance.EffectRegistry.IMPLEMENT_HYDRAULIC_LEAK_RATE
+check(hydSpeedRule ~= nil and hydLeakRule ~= nil, "implement hydraulic base effects registered")
+equal(hydSpeedRule.registryId, sidePullRule.registryId + 1,
+    "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER registryId appended after IMPLEMENT_SIDE_PULL")
+equal(hydLeakRule.registryId, sidePullRule.registryId + 2,
+    "IMPLEMENT_HYDRAULIC_LEAK_RATE registryId appended after IMPLEMENT_HYDRAULIC_SPEED_MODIFIER")
+equal(hydSpeedRule.aggregation, "sum", "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER uses sum aggregation")
+equal(hydLeakRule.aggregation, "sum", "IMPLEMENT_HYDRAULIC_LEAK_RATE uses sum aggregation")
+
+local bearingsFailDef = ADS_VehiclePerformance.getConditionDefinition("IMPLEMENT_TOOL_BEARINGS_FAILURE")
+local implCylFailDef = ADS_VehiclePerformance.getConditionDefinition("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE")
+local implHoseFailDef = ADS_VehiclePerformance.getConditionDefinition("IMPLEMENT_HYDRAULIC_HOSES_FAILURE")
+check(implCylFailDef ~= nil and implHoseFailDef ~= nil, "implement hydraulic failures registered")
+equal(implCylFailDef.registryId, bearingsFailDef.registryId + 1,
+    "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE registryId appended after IMPLEMENT_TOOL_BEARINGS_FAILURE")
+equal(implHoseFailDef.registryId, bearingsFailDef.registryId + 2,
+    "IMPLEMENT_HYDRAULIC_HOSES_FAILURE registryId appended after IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE")
+equal(implCylFailDef.componentId, "implementHydraulicCylinders",
+    "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE owned by implementHydraulicCylinders")
+equal(implHoseFailDef.componentId, "implementHydraulicHoses",
+    "IMPLEMENT_HYDRAULIC_HOSES_FAILURE owned by implementHydraulicHoses")
+
+for _, compId in ipairs({ "implementHydraulicCylinders", "implementHydraulicHoses" }) do
+    local compDef = ADS_Components.getComponentDefinition(compId)
+    check(compDef ~= nil and #compDef.wearEffects > 0 and #compDef.failureModes == 1,
+        compId .. " defines wearEffects and single failure mode")
+    for _, fx in ipairs(compDef.wearEffects) do
+        equal(fx.id, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", compId .. " wearEffect uses hydraulic speed modifier")
+        check((tonumber(fx.startProgress) or 0) >= 0.60, compId .. " hydraulic wearEffect obeys <=40% remaining rule")
+    end
+end
+
+-- Helper to construct a folding/hydraulic plow with cylindered + foldable + hydraulic animations.
+local function makeHydraulicPlow(uniqueId, name)
+    local hydPlow = makePlow({
+        uniqueId = uniqueId or "hyd_plow_1",
+        name = name or "Hyd Plow",
+        configFileName = "xml/mounted_plow.xml"
+    })
+    hydPlow.spec_foldable = {
+        foldingParts = { { speedScale = 2.0 }, { speedScale = 1.0 } }
+    }
+    hydPlow.spec_cylindered = {
+        movingTools = {
+            { rotSpeed = 1.5, transSpeed = 0.8, rotAcceleration = 3.0, lastRotSpeed = 1.5 }
+        }
+    }
+    hydPlow.spec_plow = {
+        rotationPart = { turnAnimation = "turnPlow" },
+        ai = { centerPosition = 0.5 }
+    }
+    hydPlow.animSpeeds = {}
+    hydPlow.animTimes = { turnPlow = 0.2 }
+    hydPlow.setAnimationSpeed = function(self, animName, speed)
+        self.animSpeeds[animName] = speed
+    end
+    hydPlow.getAnimationTime = function(self, animName)
+        return self.animTimes[animName] or 0
+    end
+    hydPlow.hydraulicAnims = { tipBed = "tipping", foldMarker = "auxiliary" }
+    local plowSpecs = ADS_Components.getComponentStates and ADS_Components.getComponentState(hydPlow, "plowShares")
+    if plowSpecs ~= nil then plowSpecs.resource = 1.00 end
+    return hydPlow
+end
+
+-- Configure root tractor with hydraulic mock & cylindered tools
+ADS_Hydraulic = ADS_Hydraulic or {
+    FUNCTIONS = { TIPPING = "tipping", AUXILIARY = "auxiliary" },
+    hasSeparateCircuit = function(v) return v.separate == true end,
+    getWorkPressureRatio = function(v) return v.pressure or 0 end,
+    getFlowRatio = function(v) return v.flowRatio or 1 end,
+    getAnimationFunction = function(obj, animName)
+        return (obj.hydraulicAnims or {})[animName]
+    end
+}
+AdvancedDamageSystem.sanitizeNumber = AdvancedDamageSystem.sanitizeNumber or function(value, fallback, minValue, maxValue)
+    local result = tonumber(value)
+    if result == nil or result ~= result then result = tonumber(fallback) or 0 end
+    if minValue ~= nil then result = math.max(result, minValue) end
+    if maxValue ~= nil then result = math.min(result, maxValue) end
+    return result
+end
+AdvancedDamageSystem.getVehicleCapability = AdvancedDamageSystem.getVehicleCapability or function() return false end
+AdvancedDamageSystem.getIsElectricVehicle = AdvancedDamageSystem.getIsElectricVehicle or function() return false end
+AdvancedDamageSystem.hasCVTTransmission = AdvancedDamageSystem.hasCVTTransmission or function() return false end
+
+local hydPlow = makeHydraulicPlow("hyd_plow_main", "Hydraulic Plow 8")
+local cylState = ADS_Components.getComponentState(hydPlow, "implementHydraulicCylinders")
+local hoseState = ADS_Components.getComponentState(hydPlow, "implementHydraulicHoses")
+check(cylState ~= nil and hoseState ~= nil, "mounted plow initializes implementHydraulicCylinders and implementHydraulicHoses")
+
+-- Cross-type check: plow without hydraulic lines rejects hydraulic component failures
+local rigidRoller = makePlow({
+    uniqueId = "rigid_roller_1",
+    name = "Rigid Roller",
+    configFileName = "xml/roller.xml",
+    spec_plow = false,
+    spec_roller = {}
+})
+equal(rigidRoller:addBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", { breakdownProgress = 0.2 }), false,
+    "rigid roller without hydraulics rejects IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE")
+equal(rigidRoller:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", { breakdownProgress = 0.2 }), false,
+    "rigid roller without hydraulics rejects IMPLEMENT_HYDRAULIC_HOSES_FAILURE")
+
+-- 10a) Cylinder wear thresholds (0.40 -> 0, 0.20 -> -0.0875, 0.00 -> -0.35)
+cylState.resource = 0.45
+hoseState.resource = 1.00
+ADS_VehiclePerformance.invalidateResolvedEffects(hydPlow)
+equal(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER"), nil,
+    "cylinder wear inactive above 40% resource")
+
+cylState.resource = 0.40
+ADS_VehiclePerformance.invalidateResolvedEffects(hydPlow)
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, 0.0,
+    "cylinder wear starts at 0.40 with value 0")
+
+cylState.resource = 0.20
+ADS_VehiclePerformance.invalidateResolvedEffects(hydPlow)
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, -0.0875,
+    "cylinder wear quadratic midpoint at 0.20 remaining")
+
+cylState.resource = 0.00
+ADS_VehiclePerformance.invalidateResolvedEffects(hydPlow)
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, -0.35,
+    "cylinder wear max speed penalty -0.35 at 0.00 remaining")
+
+-- 10b) Hose wear thresholds (0.40 -> 0, 0.20 -> -0.0375, 0.00 -> -0.15)
+cylState.resource = 1.00
+hoseState.resource = 0.45
+ADS_VehiclePerformance.invalidateResolvedEffects(hydPlow)
+equal(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER"), nil,
+    "hose wear inactive above 40% resource")
+
+hoseState.resource = 0.00
+ADS_VehiclePerformance.invalidateResolvedEffects(hydPlow)
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, -0.15,
+    "hose wear max speed penalty -0.15 at 0.00 remaining")
+
+-- 10c) Within-implement stacking (both worn -> -0.35 + -0.15 = -0.50)
+cylState.resource = 0.00
+hoseState.resource = 0.00
+ADS_VehiclePerformance.invalidateResolvedEffects(hydPlow)
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, -0.50,
+    "cylinders + hoses wear sum cleanly to -0.50")
+
+-- 10d) IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE lifecycle
+cylState.resource = 1.00
+hoseState.resource = 1.00
+ADS_VehiclePerformance.invalidateResolvedEffects(hydPlow)
+
+check(hydPlow:addBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", { breakdownProgress = 0.00 }),
+    "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE attaches at 0.00")
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, -0.25,
+    "cylinders failure speed at 0.00")
+equal(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE"), nil,
+    "cylinders failure leak inactive at 0.00")
+
+hydPlow:setBreakdownProgress("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", 0.20, true)
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE").value, 4.0,
+    "cylinders failure leak begins at 0.20 with 4.0")
+
+hydPlow:setBreakdownProgress("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", 0.99, true)
+local cyl99Speed = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value
+local cyl99Leak = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE").value
+check(cyl99Speed < -0.78 and cyl99Speed >= -0.80, "cylinders failure speed approaches -0.80 at 0.99")
+check(cyl99Leak > 24.4 and cyl99Leak <= 25.0, "cylinders failure leak approaches 25.0 at 0.99")
+
+hydPlow:setBreakdownProgress("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", 1.00, true)
+local cylTerminalSpeed = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER")
+near(cylTerminalSpeed.value, -1.00, "cylinders failure terminal speed=-1.00 at 1.00")
+equal(cylTerminalSpeed.metadata.disableAi, true, "cylinders failure terminal sets disableAi=true")
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE").value, 25.0,
+    "cylinders failure leak=25.0 at 1.00")
+hydPlow:removeBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE")
+
+-- 10e) IMPLEMENT_HYDRAULIC_HOSES_FAILURE lifecycle + Variant B burst at 1.00
+check(hydPlow:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", { breakdownProgress = 0.00 }),
+    "IMPLEMENT_HYDRAULIC_HOSES_FAILURE attaches at 0.00")
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE").value, 3.0,
+    "hoses failure leak starts at 0.00 with 3.0")
+equal(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER"), nil,
+    "hoses failure speed inactive below 0.25")
+
+hydPlow:setBreakdownProgress("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", 0.25, true)
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, -0.10,
+    "hoses failure speed starts at 0.25 with -0.10")
+
+hydPlow:setBreakdownProgress("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", 0.99, true)
+local hose99Leak = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE").value
+local hose99Speed = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value
+check(hose99Leak > 29.0 and hose99Leak <= 30.0, "hoses failure leak approaches 30.0 at 0.99")
+near(hose99Speed, -0.5275, "hoses failure speed at 0.99 (0.95 quantized bucket)")
+
+hydPlow:setBreakdownProgress("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", 1.00, true)
+local hoseBurstLeak = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE")
+local hoseBurstSpeed = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER")
+near(hoseBurstLeak.rawValue, 50.0, "Variant B burst raw leak sums cleanly to 50.0 (30 + 20)")
+near(hoseBurstLeak.value, 50.0, "Variant B burst leak=50.0 at 1.00")
+near(hoseBurstSpeed.value, -1.00, "Variant B burst speed=-1.00 at 1.00")
+equal(hoseBurstSpeed.metadata.disableAi, true, "hoses burst sets disableAi=true")
+equal(hoseBurstSpeed.metadata.message, "ads_breakdowns_hydraulic_hose_burst_message",
+    "hoses burst uses burst notification message")
+
+-- Both failures simultaneously still clamp safely to bounds [-1, 0] and [0, 50]
+hydPlow:addBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", { breakdownProgress = 0.50 })
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, -1.00,
+    "combined failures speed clamps at -1.00")
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE").value, 50.0,
+    "combined failures leak clamps at 50.0")
+hydPlow:removeBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE")
+hydPlow:removeBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE")
+
+-- 10f) Multiplicative combination across Foldable, Plow, Cylindered & AnimatedVehicle
+local hydTractor = {
+    isServer = true,
+    spec_AdvancedDamageSystem = { debugEffects = {}, activeBreakdowns = {}, components = {} },
+    spec_attacherJoints = { attachedImplements = { { object = hydPlow } } },
+    spec_cylindered = {
+        movingTools = { { rotSpeed = 2.0, transSpeed = 1.0, rotAcceleration = 4.0, lastRotSpeed = 2.0 } }
+    },
+    getFullName = function() return "Hyd Tractor" end,
+    getRootVehicle = function(self) return self end,
+    getAttachedImplements = function(self) return self.spec_attacherJoints.attachedImplements end,
+    getIsMotorStarted = function() return true end,
+    getNextDirtyFlag = function() return 1 end,
+    raiseDirtyFlags = noop
+}
+hydPlow.attacherVehicle = hydTractor
+
+-- Tractor at 0.50 (HYDRAULIC_SPEED_MODIFIER = -0.50), implement at -0.40 -> 0.50 * 0.60 = 0.30
+ADS_VehiclePerformance.setDebugEffect(hydTractor, "HYDRAULIC_SPEED_MODIFIER", { value = -0.50 })
+ADS_VehiclePerformance.setDebugEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", { value = -0.40 })
+
+local observedFoldSpeed = nil
+ADS_VehiclePerformance.applyHydraulicDamageToFoldable(hydPlow, function(self)
+    observedFoldSpeed = self.spec_foldable.foldingParts[1].speedScale
+    return true
+end, 1, false, false)
+near(observedFoldSpeed, 2.0 * 0.30, "Foldable scales multiplicatively: 2.0 * (0.5 * 0.6) = 0.60")
+near(hydPlow.spec_foldable.foldingParts[1].speedScale, 2.0, "Foldable restores original speedScale")
+
+ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(hydPlow, function() return true end, true, nil, nil)
+near(hydPlow.animSpeeds.turnPlow, 0.30, "Plow.setRotationMax scales multiplicatively to 0.30")
+
+ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(hydPlow, function() return true end, nil)
+near(hydPlow.animSpeeds.turnPlow, 0.30, "Plow.setRotationCenter scales multiplicatively to 0.30")
+
+local observedImplCylSpeed = nil
+ADS_VehiclePerformance.applyHydraulicDamageToCylindered(hydPlow, function(self)
+    observedImplCylSpeed = self.spec_cylindered.movingTools[1].rotSpeed
+end, 16)
+near(observedImplCylSpeed, 1.5 * 0.30, "Implement Cylindered scales multiplicatively to 0.30")
+near(hydPlow.spec_cylindered.movingTools[1].rotSpeed, 1.5, "Implement Cylindered restores original rotSpeed")
+
+local observedTractorCylSpeed = nil
+ADS_VehiclePerformance.applyHydraulicDamageToCylindered(hydTractor, function(self)
+    observedTractorCylSpeed = self.spec_cylindered.movingTools[1].rotSpeed
+end, 16)
+near(observedTractorCylSpeed, 2.0 * 0.50, "Tractor own Cylindered unaffected by implement modifier (0.50)")
+
+near(ADS_VehiclePerformance.getHydraulicAnimationSpeed(hydPlow, "foldMarker"), 0.30,
+    "getHydraulicAnimationSpeed scales multiplicatively to 0.30")
+near(ADS_VehiclePerformance.getHydraulicAnimationSpeed(hydPlow, "nonHydraulicAnim"), 1.0,
+    "non-hydraulic animations remain unscaled at 1.0")
+
+-- Implement stall (-1.00) stops implement hydraulics cleanly (0.0) without stopping tractor's
+ADS_VehiclePerformance.setDebugEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", { value = -1.00 })
+ADS_VehiclePerformance.applyHydraulicDamageToFoldable(hydPlow, function(self)
+    observedFoldSpeed = self.spec_foldable.foldingParts[1].speedScale
+    return true
+end, 1, false, false)
+near(observedFoldSpeed, 0.0, "Foldable stops (0.0) when implement modifier is -1.00")
+ADS_VehiclePerformance.applyHydraulicDamageToCylindered(hydTractor, function(self)
+    observedTractorCylSpeed = self.spec_cylindered.movingTools[1].rotSpeed
+end, 16)
+near(observedTractorCylSpeed, 2.0 * 0.50, "Tractor Cylindered keeps moving when attached implement is stalled")
+
+local hydSpeedRt = ADS_VehiclePerformance.getEffectRuntime(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER")
+check(hydSpeedRt ~= nil and hydSpeedRt.status == "STALLED" and hydSpeedRt.active == true,
+    "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER runtime tracks STALLED state")
+
+ADS_VehiclePerformance.clearDebugEffects(hydTractor)
+ADS_VehiclePerformance.clearDebugEffects(hydPlow)
+-- Removing implement effect clears stale speed runtime cleanly on next evaluation
+near(ADS_VehiclePerformance.getHydraulicAnimationSpeed(hydPlow, "foldMarker"), 1.0,
+    "clean implement restores animation speed to 1.0")
+equal(ADS_VehiclePerformance.getEffectRuntime(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER"), nil,
+    "clearing implement modifier clears IMPLEMENT_HYDRAULIC_SPEED_MODIFIER runtime")
+
+-- 10g) Additive oil drain in ADS_Consumables (shared UTTO, separate HVLP, chains, detach, stopped motor)
+dofile("scripts/core/ADS_Consumables.lua")
+
+local function makeConsumableTractor(separate)
+    local v = {
+        isServer = true,
+        separate = separate,
+        motorStarted = true,
+        spec_AdvancedDamageSystem = {
+            debugEffects = {},
+            activeBreakdowns = {},
+            components = {},
+            dynamicMotorLoad = 0.0,
+            transmissionTemperature = 60,
+            hydraulicOilTemperature = 50
+        },
+        spec_attacherJoints = { attachedImplements = {} },
+        getFullName = function() return "Consumable Tractor" end,
+        getRootVehicle = function(self) return self end,
+        getIsMotorStarted = function(self) return self.motorStarted end,
+        getMotorLoadPercentage = function() return 0 end,
+        getAttachedImplements = function(self) return self.spec_attacherJoints.attachedImplements end,
+        getNextDirtyFlag = function() return 1 end,
+        raiseDirtyFlags = noop
+    }
+    ADS_Consumables.initializeState(v)
+    v.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil.level = 1.0
+    v.spec_AdvancedDamageSystem.consumables.hydraulicOil.level = 1.0
+    return v
+end
+
+-- Shared UTTO: baseline vs implement leak=10 + tractor leak=5 => 16x baseline
+local sharedBase = makeConsumableTractor(false)
+ADS_Consumables.updateTransmissionHydraulicConsumables(sharedBase, 3600 * 1000)
+local baseUttoLoss = 1.0 - sharedBase.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil.level
+
+local sharedLeaking = makeConsumableTractor(false)
+local leakImpl1 = makeHydraulicPlow("leak_impl_1", "Leak Impl 1")
+local leakImpl2 = makeHydraulicPlow("leak_impl_2", "Leak Impl 2")
+leakImpl1.spec_attacherJoints = { attachedImplements = { { object = leakImpl2 } } }
+sharedLeaking.spec_attacherJoints.attachedImplements = { { object = leakImpl1 } }
+ADS_VehiclePerformance.setDebugEffect(sharedLeaking, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER", { value = 5.0 })
+ADS_VehiclePerformance.setDebugEffect(leakImpl1, "IMPLEMENT_HYDRAULIC_LEAK_RATE", { value = 7.0 })
+ADS_VehiclePerformance.setDebugEffect(leakImpl2, "IMPLEMENT_HYDRAULIC_LEAK_RATE", { value = 3.0 })
+
+ADS_Consumables.updateTransmissionHydraulicConsumables(sharedLeaking, 3600 * 1000)
+local combinedUttoLoss = 1.0 - sharedLeaking.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil.level
+near(combinedUttoLoss, baseUttoLoss * (1 + 5.0 + 7.0 + 3.0),
+    "shared UTTO sums tractor leak (5) + chained implements (7 + 3)", 1e-6)
+equal(sharedLeaking.spec_AdvancedDamageSystem.debugData.transmissionHydraulicConsumables.implementHydraulicLeakRate, 10.0,
+    "UTTO debugData records implementHydraulicLeakRate=10.0")
+
+local leakRt = ADS_VehiclePerformance.getEffectRuntime(leakImpl1, "IMPLEMENT_HYDRAULIC_LEAK_RATE")
+check(leakRt ~= nil and leakRt.active == true and leakRt.rate == 7.0 and leakRt.circuit == "transmissionHydraulicOil",
+    "IMPLEMENT_HYDRAULIC_LEAK_RATE runtime records active circuit=transmissionHydraulicOil")
+
+-- Detaching clears runtime and stops extra UTTO drain
+leakImpl1:onPostDetach(sharedLeaking, {})
+equal(ADS_VehiclePerformance.getEffectRuntime(leakImpl1, "IMPLEMENT_HYDRAULIC_LEAK_RATE"), nil,
+    "onPostDetach clears IMPLEMENT_HYDRAULIC_LEAK_RATE runtime")
+sharedLeaking.spec_attacherJoints.attachedImplements = {}
+sharedLeaking.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil.level = 1.0
+ADS_Consumables.updateTransmissionHydraulicConsumables(sharedLeaking, 3600 * 1000)
+local tractorOnlyUttoLoss = 1.0 - sharedLeaking.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil.level
+near(tractorOnlyUttoLoss, baseUttoLoss * (1 + 5.0),
+    "detaching leaking implement immediately stops its UTTO oil drain", 1e-6)
+
+-- Separate HVLP: implement leak drains hydraulicOil, NOT transmissionHydraulicOil
+local hvlpBase = makeConsumableTractor(true)
+ADS_Consumables.updateHydraulicConsumables(hvlpBase, 3600 * 1000)
+ADS_Consumables.updateTransmissionHydraulicConsumables(hvlpBase, 3600 * 1000)
+local baseHvlpLoss = 1.0 - hvlpBase.spec_AdvancedDamageSystem.consumables.hydraulicOil.level
+local baseSeparateUttoLoss = 1.0 - hvlpBase.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil.level
+
+leakImpl1.spec_attacherJoints = nil
+local hvlpLeaking = makeConsumableTractor(true)
+hvlpLeaking.spec_attacherJoints.attachedImplements = { { object = leakImpl1 } }
+ADS_VehiclePerformance.setDebugEffect(hvlpLeaking, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER", { value = 4.0 })
+ADS_Consumables.updateHydraulicConsumables(hvlpLeaking, 3600 * 1000)
+ADS_Consumables.updateTransmissionHydraulicConsumables(hvlpLeaking, 3600 * 1000)
+local combinedHvlpLoss = 1.0 - hvlpLeaking.spec_AdvancedDamageSystem.consumables.hydraulicOil.level
+local separateUttoWithImplLeak = 1.0 - hvlpLeaking.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil.level
+near(combinedHvlpLoss, baseHvlpLoss * (1 + 4.0 + 7.0),
+    "separate HVLP sums tractor leak (4) + attached implement leak (7)", 1e-6)
+near(separateUttoWithImplLeak, baseSeparateUttoLoss,
+    "separate HVLP implement leak does NOT drain transmissionHydraulicOil", 1e-6)
+
+-- Motor stopped: no hydraulic oil drained despite attached leaking implement
+hvlpLeaking.motorStarted = false
+local levelBeforeOff = hvlpLeaking.spec_AdvancedDamageSystem.consumables.hydraulicOil.level
+ADS_Consumables.updateHydraulicConsumables(hvlpLeaking, 3600 * 1000)
+equal(hvlpLeaking.spec_AdvancedDamageSystem.consumables.hydraulicOil.level, levelBeforeOff,
+    "stopped tractor motor drains zero oil from attached leaking implement")
+
+-- 10h) Console commands + DebugPanel rendering for both new hydraulic effects
+ADS_Consumables.initializeState(tractor)
+tractor.getIsMotorStarted = function() return true end
+tractor.getMotorLoadPercentage = function() return 0 end
+tractor.spec_AdvancedDamageSystem.implements = {
+    { name = "Hydraulic Plow 8", mass = 2500, jointTypeId = 1 }
+}
+tractor.spec_AdvancedDamageSystem.implementObjects = { hydPlow }
+tractor.getAttachedImplements = function() return { { object = hydPlow } } end
+hydPlow.attacherVehicle = tractor
+
+g_localPlayer = { getCurrentVehicle = function() return tractor end }
+cmd:implAddBreakdown("1", "IMPLEMENT_HYDRAULIC_HOSES_FAILURE", "0.50")
+check(hydPlow:hasBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE"),
+    "ads_implAddBreakdown applies IMPLEMENT_HYDRAULIC_HOSES_FAILURE")
+check(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER") ~= nil,
+    "hoses breakdown resolves IMPLEMENT_HYDRAULIC_SPEED_MODIFIER")
+check(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE") ~= nil,
+    "hoses breakdown resolves IMPLEMENT_HYDRAULIC_LEAK_RATE")
+
+-- Trigger both runtime records via foldable + UTTO update
+ADS_VehiclePerformance.applyHydraulicDamageToFoldable(hydPlow, function() return true end, 1, false, false)
+ADS_Consumables.updateTransmissionHydraulicConsumables(tractor, 1000)
+
+renderedTexts = {}
+missionTime = missionTime + 500
+g_currentMission.time = missionTime
+local hydHud = { vehicle = tractor, text = { normalSize = 0.014 } }
+ADS_DebugPanel.initialize(hydHud)
+local hydHudStates = ADS_DebugPanel.getSectionStates(hydHud)
+hydHudStates.implements = true
+hydHudStates.effects = true
+hydHudStates["effects:impl:hyd_plow_main"] = true
+ADS_DebugPanel.setVisible(hydHud, true)
+ADS_DebugPanel.drawActiveVehicleHUD(hydHud)
+
+local sawHydSpeedLine = false
+local sawHydLeakLine = false
+for _, line in ipairs(renderedTexts) do
+    if line:find("IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", 1, true) ~= nil
+        and line:find("hydSpeed{active:true ch:foldable", 1, true) ~= nil then
+        sawHydSpeedLine = true
+    end
+    if line:find("IMPLEMENT_HYDRAULIC_LEAK_RATE", 1, true) ~= nil
+        and line:find("hydLeak{active:true rate:+", 1, true) ~= nil
+        and line:find("circuit:transmissionHydraulicOil}", 1, true) ~= nil then
+        sawHydLeakLine = true
+    end
+end
+check(sawHydSpeedLine, "DebugPanel renders IMPLEMENT_HYDRAULIC_SPEED_MODIFIER runtime details")
+check(sawHydLeakLine, "DebugPanel renders IMPLEMENT_HYDRAULIC_LEAK_RATE runtime details")
+
+cmd:implRemoveBreakdown("1")
+cmd:implSetComponentResource("1", "implementHydraulicCylinders", "0.20")
+near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, -0.0875,
+    "ads_implSetComponentResource triggers cylinder wear effect")
+hydPlow:onDelete()
 
 g_localPlayer = savedLocalPlayer
 

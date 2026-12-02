@@ -572,6 +572,33 @@ equal(P.hasSession(tractor), false, "no resume away from the vehicle")
 equal(holdLabel(), "ads_ws_hold_player_pause_zone", "the real reason replaces the menu")
 print("ADS_PlayerWorkshop: pause reasons, window pause and resume passed")
 
+-- The start event and the vehicle's dirty update travel independently.
+local clientVehicle = ADS_Utils.shallowCopy(tractor)
+clientVehicle.isServer = false
+clientVehicle.spec_AdvancedDamageSystem = ADS_Utils.shallowCopy(tractor.spec_AdvancedDamageSystem)
+clientVehicle.spec_AdvancedDamageSystem.workOrder = nil
+worker.getPosition = function() return 3, 0, 0 end
+P.onSessionState(clientVehicle, true)
+P.updateClient(16)
+equal(P.isLocalWorking(clientVehicle), true, "early confirmation survives a frame before the order arrives")
+
+local clientProcedure = ADS_Utils.shallowCopy(work)
+clientProcedure.type = T.INSTALL_COMPONENT
+clientVehicle.spec_AdvancedDamageSystem.workOrder = {
+    id = 8, status = STATUS.RUNNING, workshopType = PLAYER, procedures = {clientProcedure}
+}
+P.updateClient(16)
+equal(P.isMiniGameActive(), true, "installation can start when the client receives the order")
+clientVehicle.spec_AdvancedDamageSystem.workOrder.status = STATUS.COMPLETED
+P.updateClient(16)
+equal(P.isLocalWorking(clientVehicle), false, "completion clears the local session after synchronization")
+
+clientVehicle.spec_AdvancedDamageSystem.workOrder = nil
+P.onSessionState(clientVehicle, true)
+P.onSessionState(clientVehicle, false, P.STOP_REASONS.PLAYER)
+P.updateClient(16)
+equal(P.isLocalWorking(clientVehicle), false, "stop acknowledgements clear a session even before order synchronization")
+
 -- ==========================================================
 --                LOST BOXES AND RESERVATIONS (B7)
 -- ==========================================================

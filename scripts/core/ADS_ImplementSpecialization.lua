@@ -71,18 +71,34 @@ local function cleanupWorkAreaProxyNodes(spec)
     spec.adsWorkAreaSkipState = nil
 end
 
-local function serializeImplementDebugEffects(spec)
-    if spec == nil or ADS_VehiclePerformance == nil or ADS_VehiclePerformance.serializeDebugEffects == nil then
+local function serializeImplementPerformanceState(spec, preservePrecision)
+    if spec == nil or ADS_VehiclePerformance == nil then
         return ""
     end
-    return ADS_VehiclePerformance.serializeDebugEffects(spec.debugEffects)
+    if ADS_VehiclePerformance.serializeImplementState ~= nil then
+        return ADS_VehiclePerformance.serializeImplementState(spec, preservePrecision)
+    end
+    if ADS_VehiclePerformance.serializeDebugEffects ~= nil then
+        return ADS_VehiclePerformance.serializeDebugEffects(spec.debugEffects)
+    end
+    return ""
 end
 
-local function deserializeImplementDebugEffects(serialized)
-    if ADS_VehiclePerformance == nil or ADS_VehiclePerformance.deserializeDebugEffects == nil then
-        return {}
+local function deserializeImplementPerformanceState(vehicle, serialized)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or ADS_VehiclePerformance == nil then
+        return
     end
-    return ADS_VehiclePerformance.deserializeDebugEffects(serialized)
+    if ADS_VehiclePerformance.deserializeImplementState ~= nil then
+        ADS_VehiclePerformance.deserializeImplementState(vehicle, serialized)
+        return
+    end
+    if ADS_VehiclePerformance.deserializeDebugEffects ~= nil then
+        spec.debugEffects = ADS_VehiclePerformance.deserializeDebugEffects(serialized)
+        if ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+            ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+        end
+    end
 end
 
 local function resolveImplementEffect(vehicle, effectId)
@@ -272,6 +288,7 @@ function M.initSpecialization()
     local key = "vehicles.vehicle(?)" .. SAVE_SECTION
     schema:register(XMLValueType.BOOL, key .. "#isExcludedByPlayer", "Player-controlled ADS implement exclusion flag")
     schema:register(XMLValueType.BOOL, key .. "#isSimulationInactive", "Inactive ADS implement simulation mode", false)
+    schema:register(XMLValueType.STRING, key .. "#breakdowns", "Serialized ADS implement breakdowns and debug effects", "")
     if ADS_Components ~= nil and ADS_Components.registerSavegameSchema ~= nil then
         ADS_Components.registerSavegameSchema(schema, key)
     end
@@ -298,6 +315,16 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "adsImplementUpdate", M.adsImplementUpdate)
     SpecializationUtil.registerFunction(vehicleType, "setADSImplementPlayerExcluded", M.setADSImplementPlayerExcluded)
     SpecializationUtil.registerFunction(vehicleType, "getIsADSImplementExcluded", M.getIsADSImplementExcluded)
+    if ADS_VehiclePerformance ~= nil then
+        SpecializationUtil.registerFunction(vehicleType, "addBreakdown", ADS_VehiclePerformance.addBreakdown)
+        SpecializationUtil.registerFunction(vehicleType, "removeBreakdown", ADS_VehiclePerformance.removeBreakdown)
+        SpecializationUtil.registerFunction(vehicleType, "hasBreakdown", ADS_VehiclePerformance.hasBreakdown)
+        SpecializationUtil.registerFunction(vehicleType, "setBreakdownProgress", ADS_VehiclePerformance.setBreakdownProgress)
+        SpecializationUtil.registerFunction(vehicleType, "getActiveBreakdowns", ADS_VehiclePerformance.getActiveBreakdowns)
+        SpecializationUtil.registerFunction(vehicleType, "hasEffect", ADS_VehiclePerformance.hasEffect)
+        SpecializationUtil.registerFunction(vehicleType, "setBreakdownVisible", ADS_VehiclePerformance.setBreakdownVisible)
+        SpecializationUtil.registerFunction(vehicleType, "setBreakdownSelectedForRepair", ADS_VehiclePerformance.setBreakdownSelectedForRepair)
+    end
 end
 
 function M.registerOverwrittenFunctions(vehicleType)
@@ -412,7 +439,9 @@ function M.getDebugSnapshot(vehicle)
         tillageDepthMode = state.tillageDepthMode or M.TILLAGE_DEPTH_MODES.NONE,
         maxForce = tonumber(state.maxForce) or 0,
         powerMultiplier = tonumber(state.powerMultiplier) or 0,
+        rawPowerMultiplier = tonumber(state.rawPowerMultiplier) or tonumber(state.powerMultiplier) or 0,
         effectiveDraftForce = tonumber(state.effectiveDraftForce) or 0,
+        rawDraftForce = tonumber(state.rawDraftForce) or tonumber(state.effectiveDraftForce) or 0,
         groundType = tonumber(state.groundType) or 0,
         groundTypeName = state.groundTypeName or "NONE",
         groundWetness = tonumber(state.groundWetness) or 0,
@@ -554,6 +583,7 @@ function M:onLoad(savegame)
     spec.adsWorkAreaProxyNodes = nil
     spec.adsWorkAreaProxyTable = nil
     spec.adsWorkAreaSkipState = nil
+    spec._lastSyncBreakdowns_serialized = nil
     spec.isUnderRoof = false
     spec.componentDebug = {}
 
@@ -595,6 +625,7 @@ function M:onPostLoad(savegame)
         if self.isServer and not savegame.resetVehicles then
             spec.isSimulationInactive = normalizeBool(savegame.xmlFile:getValue(key .. "#isSimulationInactive", false), false)
             spec.adsUpdateInactiveOnLoad = spec.isSimulationInactive
+            deserializeImplementPerformanceState(self, savegame.xmlFile:getValue(key .. "#breakdowns", ""))
         end
     end
 
@@ -609,6 +640,9 @@ function M:onPostLoad(savegame)
         if self.isServer and ADS_Components.initializeSyncState ~= nil then
             ADS_Components.initializeSyncState(self)
         end
+    end
+    if self.isServer and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.initializeSyncState ~= nil then
+        ADS_VehiclePerformance.initializeSyncState(self)
     end
 
     if spec.isExcludedByPlayer then
@@ -671,6 +705,10 @@ function M:onPostDetach(attacherVehicle, implement)
     local spec = self.spec_AdvancedDamageSystemImplement
     if spec == nil then
         return
+    end
+    if spec.effectRuntime ~= nil then
+        spec.effectRuntime.IMPLEMENT_HYDRAULIC_LEAK_RATE = nil
+        spec.effectRuntime.IMPLEMENT_HYDRAULIC_SPEED_MODIFIER = nil
     end
     if spec.isExcludedByPlayer then
         ADS_ImplementState.resetHitchContext(spec)
@@ -892,6 +930,7 @@ function M:saveToXMLFile(xmlFile, key, usedModNames)
         or (schedule == nil and spec.adsUpdateInactiveOnLoad == true)
     xmlFile:setValue(saveKey .. "#isSimulationInactive",
         self.isServer == true and not self:getIsADSImplementExcluded() and inactiveMode)
+    xmlFile:setValue(saveKey .. "#breakdowns", serializeImplementPerformanceState(spec, true))
     if ADS_Components ~= nil and ADS_Components.saveState ~= nil then
         ADS_Components.saveState(self, xmlFile, saveKey)
     end
@@ -912,8 +951,12 @@ function M:onWriteStream(streamId, connection)
     if ADS_Components ~= nil and ADS_Components.writeStream ~= nil then
         ADS_Components.writeStream(self, streamId)
     end
-    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.serializeDebugEffects ~= nil then
-        streamWriteString(streamId, serializeImplementDebugEffects(spec))
+    if ADS_VehiclePerformance ~= nil
+        and (ADS_VehiclePerformance.serializeImplementState ~= nil or ADS_VehiclePerformance.serializeDebugEffects ~= nil) then
+        streamWriteString(streamId, serializeImplementPerformanceState(spec, false))
+        if self.isServer and ADS_VehiclePerformance.initializeSyncState ~= nil then
+            ADS_VehiclePerformance.initializeSyncState(self)
+        end
     end
 end
 
@@ -929,11 +972,9 @@ function M:onReadStream(streamId, connection)
     if ADS_Components ~= nil and ADS_Components.readStream ~= nil then
         ADS_Components.readStream(self, streamId)
     end
-    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.deserializeDebugEffects ~= nil then
-        spec.debugEffects = deserializeImplementDebugEffects(streamReadString(streamId))
-        if ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
-            ADS_VehiclePerformance.invalidateResolvedEffects(self)
-        end
+    if ADS_VehiclePerformance ~= nil
+        and (ADS_VehiclePerformance.deserializeImplementState ~= nil or ADS_VehiclePerformance.deserializeDebugEffects ~= nil) then
+        deserializeImplementPerformanceState(self, streamReadString(streamId))
     end
     if spec.isExcludedByPlayer then
         resetExcludedImplementState(self, spec)
@@ -954,12 +995,16 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     if ADS_Components ~= nil and ADS_Components.writeUpdateStream ~= nil then
         ADS_Components.writeUpdateStream(self, streamId, dirtyMask)
     end
-    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.serializeDebugEffects ~= nil then
+    if ADS_VehiclePerformance ~= nil
+        and (ADS_VehiclePerformance.serializeImplementState ~= nil or ADS_VehiclePerformance.serializeDebugEffects ~= nil) then
         local isEffectsDirty = spec ~= nil and spec.adsDirtyFlag_effects ~= nil
             and bitAND(dirtyMask, spec.adsDirtyFlag_effects) ~= 0
         streamWriteBool(streamId, isEffectsDirty)
         if isEffectsDirty then
-            streamWriteString(streamId, serializeImplementDebugEffects(spec))
+            streamWriteString(streamId, serializeImplementPerformanceState(spec, false))
+            if self.isServer and ADS_VehiclePerformance.initializeSyncState ~= nil then
+                ADS_VehiclePerformance.initializeSyncState(self)
+            end
         end
     end
 end
@@ -983,17 +1028,12 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
     if ADS_Components ~= nil and ADS_Components.readUpdateStream ~= nil then
         ADS_Components.readUpdateStream(self, streamId)
     end
-    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.deserializeDebugEffects ~= nil then
+    if ADS_VehiclePerformance ~= nil
+        and (ADS_VehiclePerformance.deserializeImplementState ~= nil or ADS_VehiclePerformance.deserializeDebugEffects ~= nil) then
         local isEffectsDirty = streamReadBool(streamId)
         if isEffectsDirty then
             local serialized = streamReadString(streamId)
-            local spec = self.spec_AdvancedDamageSystemImplement
-            if spec ~= nil then
-                spec.debugEffects = deserializeImplementDebugEffects(serialized)
-                if ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
-                    ADS_VehiclePerformance.invalidateResolvedEffects(self)
-                end
-            end
+            deserializeImplementPerformanceState(self, serialized)
         end
     end
 end
@@ -1035,15 +1075,46 @@ end
 
 function M:getPowerMultiplier(superFunc)
     local base = superFunc ~= nil and (tonumber(superFunc(self)) or 0) or 0
+    local spec = self.spec_AdvancedDamageSystemImplement
     if base <= 0 or (self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded()) then
+        if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_DRAFT_FORCE_MODIFIER ~= nil then
+            local pc = self.spec_powerConsumer
+            local maxForce = (pc ~= nil and tonumber(pc.maxForce)) or 0
+            spec.effectRuntime.IMPLEMENT_DRAFT_FORCE_MODIFIER = {
+                status = "IDLE",
+                active = false,
+                baseForceKn = 0,
+                appliedForceKn = 0,
+                maxForceKn = maxForce,
+                multiplier = math.max(base, 0)
+            }
+        end
         return base
     end
 
     local effect = resolveImplementEffect(self, "IMPLEMENT_DRAFT_FORCE_MODIFIER")
     if effect == nil then
+        if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_DRAFT_FORCE_MODIFIER ~= nil then
+            spec.effectRuntime.IMPLEMENT_DRAFT_FORCE_MODIFIER = nil
+        end
         return base
     end
-    return base * (1 + math.max(tonumber(effect.value) or 0, 0))
+
+    local scaled = base * (1 + math.max(tonumber(effect.value) or 0, 0))
+    if spec ~= nil then
+        local pc = self.spec_powerConsumer
+        local maxForce = (pc ~= nil and tonumber(pc.maxForce)) or 0
+        spec.effectRuntime = spec.effectRuntime or {}
+        spec.effectRuntime.IMPLEMENT_DRAFT_FORCE_MODIFIER = {
+            status = "ACTIVE",
+            active = true,
+            baseForceKn = maxForce * base,
+            appliedForceKn = maxForce * scaled,
+            maxForceKn = maxForce,
+            multiplier = scaled
+        }
+    end
+    return scaled
 end
 
 function M:getSpeedLimit(superFunc, onlyIfWorking)
@@ -1054,16 +1125,28 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
         speedLimit, doCheckSpeedLimit = math.huge, false
     end
 
+    local spec = self.spec_AdvancedDamageSystemImplement
     if (self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded())
         or not doCheckSpeedLimit
         or speedLimit == nil
         or speedLimit == math.huge
         or speedLimit <= 0 then
+        if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER ~= nil then
+            spec.effectRuntime.IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = {
+                status = "IDLE",
+                active = false,
+                baseLimitKmh = (speedLimit ~= nil and speedLimit ~= math.huge) and speedLimit or 0,
+                appliedLimitKmh = (speedLimit ~= nil and speedLimit ~= math.huge) and speedLimit or 0
+            }
+        end
         return speedLimit, doCheckSpeedLimit
     end
 
     local effect = resolveImplementEffect(self, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER")
     if effect == nil then
+        if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER ~= nil then
+            spec.effectRuntime.IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = nil
+        end
         return speedLimit, doCheckSpeedLimit
     end
 
@@ -1072,7 +1155,17 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
         or nil
     local minFactor = (implEffectsCfg ~= nil and tonumber(implEffectsCfg.MIN_SPEED_LIMIT_FACTOR)) or 0.20
     local scale = math.clamp(1 + (tonumber(effect.value) or 0), minFactor, 1.0)
-    return speedLimit * scale, doCheckSpeedLimit
+    local appliedLimit = speedLimit * scale
+    if spec ~= nil then
+        spec.effectRuntime = spec.effectRuntime or {}
+        spec.effectRuntime.IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = {
+            status = "ACTIVE",
+            active = true,
+            baseLimitKmh = speedLimit,
+            appliedLimitKmh = appliedLimit
+        }
+    end
+    return appliedLimit, doCheckSpeedLimit
 end
 
 function M:processSoilWorkArea(superFunc, workArea, dt)
