@@ -361,16 +361,20 @@ assert(menuSounds["ui.radial.hover"] == hovered + 1, "entering a standalone flui
 tick()
 assert(menuSounds["ui.radial.hover"] == hovered + 1, "a stationary standalone point does not repeat hover")
 assert(ADS_ServicePointHud.getFocus() == vehicle, "manual fluid markers expose the primary click action")
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS = 100
 ADS_ServicePointHud.startAction(player)
 local inspectionStarted = g_time
-g_time = inspectionStarted + 999
+g_time = inspectionStarted + 99
 ADS_ServicePointHud.update(player, nil, true)
 rendered, texts, bars = {}, {}, {}
 ADS_ServicePointHud.draw()
 assert(not texts.ads_inspection_status_oil_darkened and not texts.MIN and not texts.MAX,
-    "condition and level remain hidden before the one-second check completes")
-g_time = inspectionStarted + 1000
+    "condition and level remain hidden just before the configured duration")
+assert(menuSounds["ui.radial.result"] == nil, "the scan has not completed at 99 ms")
+g_time = inspectionStarted + 100
 ADS_ServicePointHud.update(player, nil, true)
+assert(menuSounds["ui.radial.result"] == 1, "the direct scan completes at 100 ms")
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS = 1000
 rendered, texts, bars = {}, {}, {}
 ADS_ServicePointHud.draw()
 assert(not texts.ads_inspection_status_oil_darkened and not texts.MIN and not texts.MAX,
@@ -382,7 +386,6 @@ ADS_ServicePointHud.draw()
 assert(texts.ads_inspection_status_oil_darkened and #bars > 0,
     "completed fluid inspection reveals the dialog condition and dipstick")
 assert(texts.ads_ws_detail_level and texts.MIN and texts.MAX, "the revealed card labels the fluid gauge")
-assert(menuSounds["ui.radial.result"] == 1, "the first reveal of an unknown point plays the result sound")
 local barColor = ADS_InspectionDialog.getDipstickBarColor(0.9)
 -- Rounded shapes are drawn as rows: the widest rectangle of a colour spans the whole shape.
 local function widestOf(color)
@@ -674,10 +677,30 @@ assert(next(projectedFluids) == nil, "clearing interaction state exits manual mo
 tick(); tick()
 -- R-hold shortcut starts pre-shift Auto-inspect and opens the report on completion.
 local reportShown = 0
+local submitted = {}
+ADS_PreShiftInspectionEvent = {send = function(v, key)
+    assert(v == vehicle)
+    submitted[#submitted + 1] = key
+end}
 ADS_InspectionDialog.show = function(v) if v == vehicle then reportShown = reportShown + 1 end end
 ADS_Hud.setHandActivity, ADS_Hud.clearHandActivity = function() end, function() end
+local remainingPoints = ADS_ServicePointHud.getRemainingPreShiftPointCount(vehicle)
+assert(remainingPoints > 1, "the test vehicle has multiple points to inspect")
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS = 100
 assert(ADS_ServicePointHud.startPreShiftAutoInspect(vehicle, player),
     "R-hold pre-shift auto-inspect starts cleanly")
+for _ = 1, remainingPoints - 1 do tick() end
+assert(reportShown == 0, "the report waits for the last point")
+tick()
+assert(reportShown == 1, "auto-inspect opens the report after 100 ms per point")
+assert(#submitted == remainingPoints, "every finished pre-shift point submits one observation")
+assert(ADS_ServicePointHud.getRemainingPreShiftPointCount(vehicle) == 0,
+    "the completed scan leaves no unchanged points to recheck")
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = false
+assert(ADS_ServicePointHud.getRemainingPreShiftPointCount(vehicle) == remainingPoints,
+    "disabling the cache counts every applicable point again")
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = true
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS = 1000
 -- The native cab interaction point may be distant or report infinity here.
 vehicle.size = {width = 8, length = 18, height = 5, widthOffset = 1, lengthOffset = -2}
 vehicle.getDistanceToNode = function() return math.huge end
@@ -689,7 +712,10 @@ end
 ADS_Consumables.advanceFieldVisualInspection = function(self, dt)
     local inspection = self.spec_AdvancedDamageSystem.fieldInspection
     inspection.elapsedTime = inspection.elapsedTime + dt
-    return inspection.elapsedTime, inspection.duration, false
+    return inspection.elapsedTime, inspection.duration, inspection.elapsedTime >= inspection.duration
+end
+ADS_Consumables.completeFieldVisualInspection = function(self)
+    self.spec_AdvancedDamageSystem.fieldInspection.isActive = false
 end
 ADS_Consumables.cancelFieldVisualInspection = function(self)
     self.spec_AdvancedDamageSystem.fieldInspection.isActive = false
@@ -704,6 +730,11 @@ playerZ = 14
 tick()
 assert(ADS_PlayerInput.getInspectionProgress(vehicle) == nil,
     "walking beyond the body-relative inspection distance still cancels the process")
+playerZ = 8
+assert(ADS_PlayerInput.startInspection(vehicle), "hidden-marker inspection can restart")
+for _ = 1, 10 do tick() end
+assert(submitted[#submitted] == "", "hidden-marker timer submits a complete sweep")
+ADS_PreShiftInspectionEvent = nil
 -- The dismantle sector exposes only the two part anchors and a way back.
 ADS_ServicePointHud.clear()
 vehicle.size = {width = 2, height = 2, length = 4}

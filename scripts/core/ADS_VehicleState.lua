@@ -5,8 +5,8 @@
 -- with wear factors and debug, excluding virtual scaling and drivetrain losses.
 -- Native fuel consumption and its client replica are owned here; initial and
 -- update streams share the fuel/load payload without legacy HUD caches.
--- Native tank queries are shared by the server snapshot and local tutorials;
--- presentation treats unavailable capacity/level as unknown, never as empty.
+-- The server snapshot and local tutorials share native tank queries, including
+-- RED_DIESEL. Presentation keeps unavailable tank data distinct from empty.
 -- Fuel readouts are transient client presentation, sampled in the 500 ms group:
 -- a time-weighted nonzero-usage window and estimated litres per hectare from
 -- that average, active working width and current speed. No saved/wire fields.
@@ -2716,8 +2716,13 @@ function M.getFuelLevelRatio(vehicle)
     end
 
     local fuelFillUnit = nil
-    if vehicle.getConsumerFillUnitIndex ~= nil and FillType.DIESEL ~= nil then
-        fuelFillUnit = vehicle:getConsumerFillUnitIndex(FillType.DIESEL)
+    if vehicle.getConsumerFillUnitIndex ~= nil then
+        if FillType.DIESEL ~= nil then
+            fuelFillUnit = vehicle:getConsumerFillUnitIndex(FillType.DIESEL)
+        end
+        if fuelFillUnit == nil and FillType.RED_DIESEL ~= nil then
+            fuelFillUnit = vehicle:getConsumerFillUnitIndex(FillType.RED_DIESEL)
+        end
     end
     if type(fuelFillUnit) == "table" then
         fuelFillUnit = fuelFillUnit.fillUnitIndex or fuelFillUnit.index or fuelFillUnit[1]
@@ -2730,7 +2735,8 @@ function M.getFuelLevelRatio(vehicle)
         for _, consumer in pairs(motorizedSpec ~= nil and motorizedSpec.consumers or {}) do
             local fillType = consumer.fillType
             if fillType ~= nil and (fillType == FillType.DIESEL
-                or fillType == FillType.METHANE or fillType == FillType.ELECTRICCHARGE) then
+                or fillType == FillType.RED_DIESEL or fillType == FillType.METHANE
+                or fillType == FillType.ELECTRICCHARGE) then
                 fuelFillUnit = tonumber(consumer.fillUnitIndex)
                 if fuelFillUnit ~= nil and fuelFillUnit == fuelFillUnit
                     and fuelFillUnit > 0 and fuelFillUnit < math.huge and fuelFillUnit % 1 == 0 then
@@ -2773,6 +2779,7 @@ local function updateFuelState(vehicle, dt)
 
         if motorizedSpec.consumersByFillTypeName ~= nil then
             fuelConsumer = motorizedSpec.consumersByFillTypeName["DIESEL"]
+                or motorizedSpec.consumersByFillTypeName["RED_DIESEL"]
                 or motorizedSpec.consumersByFillTypeName["METHANE"]
                 or motorizedSpec.consumersByFillTypeName["ELECTRICCHARGE"]
         end
@@ -2781,6 +2788,7 @@ local function updateFuelState(vehicle, dt)
             for _, consumer in pairs(motorizedSpec.consumers) do
                 if consumer ~= nil and consumer.fillType ~= nil then
                     if consumer.fillType == FillType.DIESEL
+                    or consumer.fillType == FillType.RED_DIESEL
                     or consumer.fillType == FillType.METHANE
                     or consumer.fillType == FillType.ELECTRICCHARGE then
                         fuelConsumer = consumer

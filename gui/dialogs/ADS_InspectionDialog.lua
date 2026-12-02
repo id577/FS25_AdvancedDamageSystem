@@ -8,7 +8,8 @@
 -- Consumable hours since replacement share the service counter's display-only IOT scale.
 -- Consumable rows explain purpose, condition, tiers and replacement hours on hover;
 -- fluid rows also explain level and volume. Internal filter condition stays hidden.
--- Timed manual world checks share fluid status colors and the MIN/MAX dipstick scale.
+-- Timed world checks and server observations use the same visual reading rules;
+-- this dialog owns only their colors and the presentation of the MIN/MAX scale.
 -- Radiator and exterior intake help covers clogging, manual cleaning and CleanFix.
 -- Grease points explain suitability and mixtures, with type names colored in prose.
 -- Finding icons/text explain the limits of external component inspection.
@@ -25,9 +26,6 @@ local BAR_COLOR_CRITICAL = ADS_ConsumableTooltip.COLORS.CRITICAL
 local BAR_COLOR_DISABLED = ADS_ConsumableTooltip.COLORS.DISABLED
 local TEXT_COLOR = ADS_ConsumableTooltip.COLORS.TEXT
 local MUTED_TEXT_COLOR = ADS_ConsumableTooltip.COLORS.MUTED
-local DIPSTICK_MIN_LEVEL = 0.8
-local DIPSTICK_NEAR_MIN_LEVEL = 0.85
-local DIPSTICK_MAX_LEVEL = 1.0
 local DIPSTICK_MIN_POSITION = 0.65
 local DIPSTICK_MAX_POSITION = 0.85
 local DIPSTICK_DISPLAY_MAX_LEVEL = 1.15
@@ -242,9 +240,9 @@ end
 
 local function getRowBarColor(row, value)
     if row.barMode == "dipstick" then
-        if value < DIPSTICK_MIN_LEVEL or value > DIPSTICK_MAX_LEVEL then
+        if value < ADS_ServicePoints.DIPSTICK_MIN_LEVEL or value > ADS_ServicePoints.DIPSTICK_MAX_LEVEL then
             return BAR_COLOR_CRITICAL
-        elseif value < DIPSTICK_NEAR_MIN_LEVEL then
+        elseif value < ADS_ServicePoints.DIPSTICK_NEAR_MIN_LEVEL then
             return BAR_COLOR_WARN
         end
         return BAR_COLOR_OK
@@ -257,22 +255,22 @@ local function getDipstickBarPosition(value)
     value = math.max(tonumber(value) or 0, 0)
     -- The bar ends at the overfill ceiling, so an overfilled system shows above MAX.
     local displayMaxLevel = math.max(tonumber(ADS_Config.CONSUMABLES.FLUID_OVERFILL_MAX_LEVEL)
-        or DIPSTICK_DISPLAY_MAX_LEVEL, DIPSTICK_MAX_LEVEL + 0.01)
+        or DIPSTICK_DISPLAY_MAX_LEVEL, ADS_ServicePoints.DIPSTICK_MAX_LEVEL + 0.01)
 
-    if value <= DIPSTICK_MIN_LEVEL then
-        return DIPSTICK_MIN_POSITION * value / DIPSTICK_MIN_LEVEL
-    elseif value <= DIPSTICK_MAX_LEVEL then
+    if value <= ADS_ServicePoints.DIPSTICK_MIN_LEVEL then
+        return DIPSTICK_MIN_POSITION * value / ADS_ServicePoints.DIPSTICK_MIN_LEVEL
+    elseif value <= ADS_ServicePoints.DIPSTICK_MAX_LEVEL then
         return DIPSTICK_MIN_POSITION
             + (DIPSTICK_MAX_POSITION - DIPSTICK_MIN_POSITION)
-                * (value - DIPSTICK_MIN_LEVEL)
-                / (DIPSTICK_MAX_LEVEL - DIPSTICK_MIN_LEVEL)
+                * (value - ADS_ServicePoints.DIPSTICK_MIN_LEVEL)
+                / (ADS_ServicePoints.DIPSTICK_MAX_LEVEL - ADS_ServicePoints.DIPSTICK_MIN_LEVEL)
     end
 
     return DIPSTICK_MAX_POSITION
         + (1 - DIPSTICK_MAX_POSITION)
             * math.min(
-                (value - DIPSTICK_MAX_LEVEL)
-                    / (displayMaxLevel - DIPSTICK_MAX_LEVEL),
+                (value - ADS_ServicePoints.DIPSTICK_MAX_LEVEL)
+                    / (displayMaxLevel - ADS_ServicePoints.DIPSTICK_MAX_LEVEL),
                 1
             )
 end
@@ -324,68 +322,9 @@ local function getConsumableTierBadge(consumables, consumableKey)
     return ADS_Utils.getTierBadge("consumable", tier, consumableKey)
 end
 
-local function getConditionKey(value, goodKey, warningKey, overdueKey)
-    value = clamp01(value, 1)
-    if value > 0.65 then
-        return goodKey
-    elseif value > 0.50 then
-        return warningKey
-    end
-    return overdueKey
-end
-
-local function getFluidCondition(quality, level, warningKey, overdueKey)
-    quality = clamp01(quality, 1)
-    level = clamp01(level, 1)
-
-    if level <= 0 then
-        return "ads_inspection_status_absent"
-    elseif quality <= 0.50 then
-        return overdueKey
-    elseif level < DIPSTICK_MIN_LEVEL then
-        return "ads_inspection_status_below_minimum"
-    elseif quality <= 0.65 then
-        return warningKey
-    elseif level < DIPSTICK_NEAR_MIN_LEVEL then
-        return "ads_inspection_status_near_minimum"
-    end
-    return "ads_inspection_status_serviceable"
-end
-
--- Shared by the dialog and timed in-world fluid inspection; no diagnostic data.
-local FLUID_CONDITION_KEYS = {
-    motorOil = {"ads_inspection_status_oil_darkened", "ads_inspection_status_oil_degraded"},
-    transmissionHydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
-    hydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
-    coolant = {"ads_inspection_status_coolant_inhibitors_low", "ads_inspection_status_coolant_depleted"}
-}
-
 function ADS_InspectionDialog.getFluidCondition(vehicle, key)
-    local consumables = vehicle.spec_AdvancedDamageSystem.consumables or {}
-    local state, keys = consumables[key] or {}, FLUID_CONDITION_KEYS[key]
-    local status = getFluidCondition(state.quality, state.level, keys[1], keys[2])
-    return status, getStatusColor(status), tonumber(state.level) or 1
-end
-
-local function getLubricationCondition(level)
-    return getConditionKey(
-        level,
-        "ads_inspection_status_lubricated",
-        "ads_inspection_status_lubricant_low",
-        "ads_inspection_status_lubrication_required"
-    )
-end
-
-local function getCloggingCondition(clogging)
-    local cleanliness = 1 - clamp01(clogging, 0)
-    if cleanliness >= 0.75 then
-        return "ads_inspection_status_clean"
-    elseif cleanliness >= 0.50 then
-        return "ads_inspection_status_slightly_dirty"
-    elseif cleanliness >= 0.25 then
-        return "ads_inspection_status_dirty"
-    end
-    return "ads_inspection_status_critically_clogged"
+    local status, level = ADS_ServicePoints.getVisualFluidReading(vehicle, key)
+    return status, getStatusColor(status), level
 end
 
 -- Shared with the in-world manual inspection: the window and the point plaques
@@ -395,11 +334,11 @@ function ADS_InspectionDialog.getStatusColor(statusKey, fallbackValue)
 end
 
 function ADS_InspectionDialog.getLubricationCondition(level)
-    return getLubricationCondition(level)
+    return ADS_ServicePoints.getLubricationCondition(level)
 end
 
 function ADS_InspectionDialog.getCloggingCondition(clogging)
-    return getCloggingCondition(clogging)
+    return ADS_ServicePoints.getCloggingCondition(clogging)
 end
 
 --- Condition of one in-world inspection point: conditionKey, color, barValue, barMode.
@@ -408,70 +347,13 @@ end
 --- opened: the impact wrench opened a field filter (ADS_ServicePointHud), so its
 --- contamination reads like the air filter's instead of "requires disassembly".
 function ADS_InspectionDialog.getInspectionPointCondition(vehicle, key, opened)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then return nil end
-    if FLUID_CONDITION_KEYS[key] ~= nil then
-        local conditionKey, color, level = ADS_InspectionDialog.getFluidCondition(vehicle, key)
-        return conditionKey, color, level, "dipstick"
-    end
-    local consumables = spec.consumables or {}
-    local conditionKey
-    if key == "airFilter" or key == "battery" then
-        conditionKey = ADS_Consumables.getVisualConditionKey(key, consumables[key] or {})
-    elseif opened and consumables[key] ~= nil then
-        conditionKey = ADS_Consumables.getVisualConditionKey("airFilter", consumables[key])
-    elseif key == "radiator" then
-        conditionKey = getCloggingCondition(spec.radiatorClogging)
-    elseif key == "airIntake" then
-        conditionKey = getCloggingCondition(spec.airIntakeClogging)
-    else
-        for _, point in ipairs(LUBRICATION_POINTS) do
-            if point.consumableKey == key then
-                conditionKey = getLubricationCondition((consumables[key] or {}).level)
-                break
-            end
-        end
-    end
+    local conditionKey, level, barMode = ADS_ServicePoints.getVisualPointCondition(vehicle, key, opened)
     if conditionKey == nil then return nil end
-    return conditionKey, getStatusColor(conditionKey), nil, nil
+    return conditionKey, getStatusColor(conditionKey), level, barMode
 end
 
--- External symptoms of component faults (the window's findings panel), one per component:
--- {componentId, textKey}. Same rules as the panel: a component fault from the registry,
--- past the finding's startProgress and applicable to this vehicle; the furthest stage wins.
--- The manual inspection shows each as its own point.
 function ADS_InspectionDialog.getVisualFindings(vehicle)
-    local findings = {}
-    if vehicle == nil or vehicle.getActiveBreakdowns == nil or ADS_VehiclePerformance == nil then
-        return findings
-    end
-    local registry = ADS_VehiclePerformance.ConditionRegistry or {}
-    local byComponent = {}
-    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-        local entry = registry[breakdownId]
-        if entry ~= nil and entry.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
-            local componentId = breakdown.componentId or entry.componentId or tostring(breakdownId)
-            local progress = math.clamp(tonumber(breakdown.breakdownProgress) or 0, 0, 1)
-            for _, finding in ipairs(entry.inspection or {}) do
-                local start = tonumber(finding.startProgress) or 0
-                if finding.additional ~= nil and progress >= start
-                    and ADS_VehiclePerformance.isEntryApplicable(vehicle, finding) then
-                    local current = byComponent[componentId]
-                    if current == nil or start >= current.startProgress then
-                        if current == nil then
-                            current = {componentId = componentId}
-                            byComponent[componentId] = current
-                            findings[#findings + 1] = current
-                        end
-                        current.textKey, current.startProgress = finding.additional, start
-                    end
-                end
-            end
-        end
-    end
-    -- Stable order, so point placement does not depend on table iteration.
-    table.sort(findings, function(a, b) return a.componentId < b.componentId end)
-    return findings
+    return ADS_ServicePoints.getVisualFindings(vehicle)
 end
 
 -- Condition of one finding point: its text and the panel's warning colour, or the
@@ -1053,14 +935,14 @@ function ADS_InspectionDialog:updateScreen()
             target = "radiator",
             iconKey = "radiator",
             title = g_i18n:getText("ads_inspection_radiator"),
-            conditionStatusKey = getCloggingCondition(spec.radiatorClogging),
+            conditionStatusKey = ADS_ServicePoints.getCloggingCondition(spec.radiatorClogging),
             supported = blowOutSupported
         },
         {
             target = "airIntake",
             iconKey = "airIntake",
             title = g_i18n:getText("ads_inspection_air_duct"),
-            conditionStatusKey = getCloggingCondition(spec.airIntakeClogging),
+            conditionStatusKey = ADS_ServicePoints.getCloggingCondition(spec.airIntakeClogging),
             supported = blowOutSupported
         }
     }
@@ -1074,7 +956,7 @@ function ADS_InspectionDialog:updateScreen()
                 title = g_i18n:getText(point.titleKey),
                 -- The badge shows the dominant grease type in the current mixture.
                 tierBadge = getConsumableTierBadge(consumables, point.consumableKey),
-                conditionStatusKey = getLubricationCondition(
+                conditionStatusKey = ADS_ServicePoints.getLubricationCondition(
                     (consumables[point.consumableKey] or {}).level
                 ),
                 iconKey = point.consumableKey,

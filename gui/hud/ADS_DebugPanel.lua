@@ -61,7 +61,17 @@ M.COMPONENT_SHORT_NAMES = {
     threePointHitch = "3-Point Hitch",
     brakeMechanisms = "Brakes",
     steeringMechanism = "Steering",
-    frontDriveAxle = "Front Axle"
+    frontDriveAxle = "Front Axle",
+    plowShares = "Plow Shares",
+    subsoilerShanks = "Subsoiler Shanks",
+    cultivatorTines = "Cultivator Tines",
+    harrowDiscs = "Harrow Discs",
+    rollerDrums = "Roller Drums",
+    implementToolBearings = "Tool Bearings",
+    implementHydraulicCylinders = "Hyd Cylinders",
+    implementHydraulicHoses = "Hyd Hoses",
+    implementFrame = "Frame",
+    implementRunningGear = "Running Gear"
 }
 
 function M.initialize(hud)
@@ -97,6 +107,8 @@ function M.initialize(hud)
     hud.debugSelectedComponentId = nil
     hud.debugSelectedConsumableId = nil
     hud.debugSelectedTemperatureId = nil
+    hud.debugSelectedImplementFactorKey = nil
+    hud.debugSelectedImplementComponentKey = nil
 
     M.getSectionStates(hud)
 end
@@ -125,6 +137,8 @@ function M.onVehicleChanged(hud, vehicle)
     hud.debugSelectedComponentId = nil
     hud.debugSelectedConsumableId = nil
     hud.debugSelectedTemperatureId = nil
+    hud.debugSelectedImplementFactorKey = nil
+    hud.debugSelectedImplementComponentKey = nil
 
     if hud.debugMouse ~= nil then
         hud.debugMouse.hoverId = nil
@@ -345,9 +359,21 @@ function M.onMouseEvent(hud, posX, posY, isDown, isUp, button)
                         hud.debugSelectedTemperatureId = hud.debugSelectedTemperatureId == hitButton.temperatureId
                             and nil
                             or hitButton.temperatureId
+                    elseif hitButton.kind == "implementFactor" then
+                        hud.debugSelectedImplementFactorKey = hud.debugSelectedImplementFactorKey == hitButton.implementFactorKey
+                            and nil
+                            or hitButton.implementFactorKey
+                    elseif hitButton.kind == "implementComponent" then
+                        hud.debugSelectedImplementComponentKey = hud.debugSelectedImplementComponentKey == hitButton.implementComponentKey
+                            and nil
+                            or hitButton.implementComponentKey
                     else
                         local sectionStates = M.getSectionStates(hud)
-                        sectionStates[hitButton.id] = not sectionStates[hitButton.id]
+                        local current = sectionStates[hitButton.id]
+                        if current == nil then
+                            current = hitButton.defaultExpanded == true
+                        end
+                        sectionStates[hitButton.id] = not current
                     end
 
                     local cache = hud.activeVehicleDebugCache
@@ -702,11 +728,17 @@ local function getComponentFactorParts(vehicle, componentEntry)
     end
     for eventId, impact in pairs(componentEntry.definition.eventWearFactors or {}) do
         local definition = ADS_Factors.DEFINITIONS_BY_ID[eventId]
-        table.insert(parts, string.format(g_i18n:getText("ads_debug_event_impact_format"),
+        local displayIntensity = ADS_Factors.getDisplayIntensity ~= nil
+            and ADS_Factors.getDisplayIntensity(vehicle, eventId)
+            or ADS_Factors.get(vehicle, eventId)
+        local eventFormat = (g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText("ads_debug_event_impact_format"))
+            and g_i18n:getText("ads_debug_event_impact_format")
+            or "%s: -%.2f%% res / +%.2f%% str [I=%.2f]"
+        table.insert(parts, string.format(eventFormat,
             definition ~= nil and definition.debugName or eventId,
             math.max(tonumber(impact.resourceLoss) or 0, 0) * 100,
             math.max(tonumber(impact.stress) or 0, 0) * 100,
-            ADS_Factors.get(vehicle, eventId)))
+            displayIntensity))
     end
     return parts
 end
@@ -853,11 +885,16 @@ local function drawComponentGrid(context, view, layout)
                         {0.82, 0.92, 1.0, 1},
                         false
                     )
+                    local isEventBased = componentEntry.definition ~= nil
+                        and componentEntry.definition.wearBehavior == "event"
+                    local resourceText = isEventBased
+                        and string.format("%.1f", componentEntry.resource * 100)
+                        or string.format("%.1f (-%.2f)", componentEntry.resource * 100, componentEntry.resourceLossPerHour * 100)
                     context.queueText(
                         cardX + metricOffsets.resource,
                         lineY,
                         context.textSize,
-                        string.format("%.1f (-%.2f)", componentEntry.resource * 100, componentEntry.resourceLossPerHour * 100),
+                        resourceText,
                         getRemainingValueColor(componentEntry.resource),
                         false
                     )
@@ -973,26 +1010,48 @@ local function drawComponentGrid(context, view, layout)
     local factorLines = {}
     if selectedEntry ~= nil then
         local debugData = selectedEntry.debug or {}
-        detailText = string.format(
-            "%s > %s [%s] | %s | R %.1f%% (-%.2f%%/h) E %.1f%% S %.1f%% (%+.2f%%/h) %s %.2f%% C %.1f%% (P %.3f%%/h) | wear %.2fx normal; base -%.2f%%/h | factor load %.2f | reliability /%.2f",
-            selectedEntry.systemName,
-            selectedEntry.name,
-            selectedEntry.id,
-            getComponentWearStatus(selectedEntry).label,
-            selectedEntry.resource * 100,
-            selectedEntry.resourceLossPerHour * 100,
-            selectedEntry.efficiency * 100,
-            selectedEntry.stress * 100,
-            (tonumber(debugData.stressDeltaPerHour) or 0) * 100,
-            g_i18n:getText("ads_debug_total_stress_label"),
-            selectedEntry.totalStress * 100,
-            selectedEntry.condition * 100,
-            math.max(tonumber(debugData.breakdownProgressRatePerHour) or 0, 0) * 100,
-            selectedEntry.resourceLossRateRatio,
-            selectedEntry.baseResourceLossPerHour * 100,
-            math.max(tonumber(debugData.factorWearRate) or 0, 0),
-            math.max(tonumber(debugData.reliabilityDivider) or 1, 0.0001)
-        )
+        local isEventBased = selectedEntry.definition ~= nil
+            and selectedEntry.definition.wearBehavior == "event"
+        if isEventBased then
+            detailText = string.format(
+                "%s > %s [%s] | %s | R %.1f%% E %.1f%% S %.1f%% (%+.2f%%/h) %s %.2f%% C %.1f%% (P %.3f%%/h) | event wear | factor load %.2f | reliability /%.2f",
+                selectedEntry.systemName,
+                selectedEntry.name,
+                selectedEntry.id,
+                getComponentWearStatus(selectedEntry).label,
+                selectedEntry.resource * 100,
+                selectedEntry.efficiency * 100,
+                selectedEntry.stress * 100,
+                (tonumber(debugData.stressDeltaPerHour) or 0) * 100,
+                g_i18n:getText("ads_debug_total_stress_label"),
+                selectedEntry.totalStress * 100,
+                selectedEntry.condition * 100,
+                math.max(tonumber(debugData.breakdownProgressRatePerHour) or 0, 0) * 100,
+                math.max(tonumber(debugData.factorWearRate) or 0, 0),
+                math.max(tonumber(debugData.reliabilityDivider) or 1, 0.0001)
+            )
+        else
+            detailText = string.format(
+                "%s > %s [%s] | %s | R %.1f%% (-%.2f%%/h) E %.1f%% S %.1f%% (%+.2f%%/h) %s %.2f%% C %.1f%% (P %.3f%%/h) | wear %.2fx normal; base -%.2f%%/h | factor load %.2f | reliability /%.2f",
+                selectedEntry.systemName,
+                selectedEntry.name,
+                selectedEntry.id,
+                getComponentWearStatus(selectedEntry).label,
+                selectedEntry.resource * 100,
+                selectedEntry.resourceLossPerHour * 100,
+                selectedEntry.efficiency * 100,
+                selectedEntry.stress * 100,
+                (tonumber(debugData.stressDeltaPerHour) or 0) * 100,
+                g_i18n:getText("ads_debug_total_stress_label"),
+                selectedEntry.totalStress * 100,
+                selectedEntry.condition * 100,
+                math.max(tonumber(debugData.breakdownProgressRatePerHour) or 0, 0) * 100,
+                selectedEntry.resourceLossRateRatio,
+                selectedEntry.baseResourceLossPerHour * 100,
+                math.max(tonumber(debugData.factorWearRate) or 0, 0),
+                math.max(tonumber(debugData.reliabilityDivider) or 1, 0.0001)
+            )
+        end
         detailColor = getRemainingValueColor(selectedEntry.resource)
         factorLines = getComponentFactorLines(
             context.vehicle,
@@ -3689,6 +3748,905 @@ function M.renderActiveVehicleDebugCache(self, cache)
     setTextColor(1, 1, 1, 1)
 end
 
+local function addDebugLine(target, text, color, style)
+    table.insert(target, {
+        text = text,
+        color = color or {1, 1, 1, 1},
+        sizeScale = 1.0
+    })
+end
+
+local function packDebugEntries(entries, maxPerLine, color, sizeScale)
+    local lines = {}
+    if #entries == 0 then
+        addDebugLine(lines, "None", color, sizeScale)
+        return lines
+    end
+
+    local lineEntries = {}
+    for i, entry in ipairs(entries) do
+        table.insert(lineEntries, entry)
+        if #lineEntries >= maxPerLine or i == #entries then
+            addDebugLine(lines, table.concat(lineEntries, ", "), color, sizeScale)
+            lineEntries = {}
+        end
+    end
+
+    return lines
+end
+
+local function debugListToString(list)
+    if list == nil or #list == 0 then
+        return "-"
+    end
+    return table.concat(list, ",")
+end
+
+local function localizeDebugValue(value)
+    if value == nil then
+        return "-"
+    end
+
+    if type(value) == "boolean" then
+        local key = value and "ads_ws_option_yes" or "ads_ws_option_no"
+        if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText(key) then
+            return g_i18n:getText(key)
+        end
+        return tostring(value)
+    end
+
+    local key = tostring(value)
+    if key == "" then
+        return "-"
+    end
+
+    if g_i18n ~= nil and g_i18n.hasText ~= nil then
+        if g_i18n:hasText(key) then
+            return g_i18n:getText(key)
+        end
+        return key
+    end
+
+    return key
+end
+
+local function formatDebugNumeric(value, precision)
+    local number = tonumber(value)
+    if number == nil then return "-" end
+    return string.format("%." .. tostring(precision or 2) .. "f", number)
+end
+
+local function getStateEntryLabel(id, definition)
+    if definition ~= nil and definition.name ~= nil then
+        local label = localizeDebugValue(definition.name)
+        if label ~= nil and label ~= "" and label ~= "-" then
+            return label
+        end
+    end
+    return (string.gsub(tostring(id or "?"), "_", " "))
+end
+
+local function getNextEffectThreshold(definition, progress)
+    local nextThreshold = nil
+    for _, effectDefinition in ipairs(definition ~= nil and definition.effects or {}) do
+        local startProgress = tonumber(effectDefinition.startProgress)
+        if startProgress ~= nil
+            and startProgress > progress
+            and (nextThreshold == nil or startProgress < nextThreshold) then
+            nextThreshold = startProgress
+        end
+    end
+    return nextThreshold
+end
+
+local function formatRatePerHour(rate)
+    if rate == nil then
+        return "n/a", {0.55, 0.58, 0.63, 1}
+    elseif rate > 0.000001 then
+        return string.format("%+.1f%%/h", rate * 100), {1.0, 0.72, 0.55, 1}
+    elseif rate < -0.000001 then
+        return string.format("%+.1f%%/h", rate * 100), {0.6, 0.9, 0.6, 1}
+    end
+    return "+0.0%/h", {0.62, 0.66, 0.72, 1}
+end
+
+local function getFactorIntensityColor(intensity)
+    local t = math.clamp(tonumber(intensity) or 0, 0, 1)
+    if t <= 0.0001 then
+        return {0.46, 0.49, 0.54, 0.82}
+    elseif t < 0.25 then
+        return {0.42, 0.76, 1.00, 1}
+    elseif t < 0.50 then
+        return {1.00, 0.86, 0.30, 1}
+    elseif t < 0.75 then
+        return {1.00, 0.55, 0.16, 1}
+    end
+    return {1.00, 0.24, 0.18, 1}
+end
+
+local function buildStateLines(header, rows)
+    local lines = {
+        {text = header, color = {0.82, 0.90, 1.0, 1}, sizeScale = 1.0, bold = true}
+    }
+    for _, row in ipairs(rows) do
+        table.insert(lines, {
+            text = row.label,
+            color = row.color,
+            sizeScale = 0.95,
+            stateRow = {
+                progress = row.progress,
+                barColor = row.barColor,
+                valueText = row.valueText,
+                rateText = row.rateText,
+                rateColor = row.rateColor,
+                paramsText = row.paramsText
+            }
+        })
+    end
+    return lines
+end
+
+local function collectSupportedImplements(implementObjects, isServer)
+    local result = {}
+    local seenKeys = {}
+    for idx, implObj in ipairs(implementObjects or {}) do
+        local implSpec = implObj ~= nil and implObj.spec_AdvancedDamageSystemImplement or nil
+        if implSpec ~= nil
+            and implSpec.isExcluded ~= true
+            and (implObj.getIsADSExcluded == nil or not implObj:getIsADSExcluded()) then
+            local snapshot = (isServer == true
+                and AdvancedDamageSystemImplement ~= nil
+                and AdvancedDamageSystemImplement.getDebugSnapshot ~= nil)
+                and AdvancedDamageSystemImplement.getDebugSnapshot(implObj)
+                or nil
+            local name = (snapshot ~= nil and snapshot.name)
+                or (implObj.getFullName ~= nil and implObj:getFullName())
+                or (implObj.getName ~= nil and implObj:getName())
+                or tostring(implObj.uniqueId or "implement")
+            local baseKey = tostring((snapshot ~= nil and snapshot.uniqueId) or implObj.uniqueId or name)
+            local key = baseKey
+            if seenKeys[key] == true then
+                key = baseKey .. "#" .. tostring(idx)
+            end
+            seenKeys[key] = true
+            table.insert(result, {
+                vehicle = implObj,
+                spec = implSpec,
+                key = key,
+                name = tostring(name),
+                snapshot = snapshot
+            })
+        end
+    end
+    return result
+end
+
+local function collectMachineStates(targetSpec, runtimeStateIds)
+    local breakdownRows = {}
+    local stateRows = {}
+    if targetSpec ~= nil then
+        for id, breakdown in pairs(targetSpec.activeBreakdowns or {}) do
+            breakdown = type(breakdown) == "table" and breakdown or {}
+            local definition = ADS_VehiclePerformance ~= nil
+                and ADS_VehiclePerformance.getConditionDefinition ~= nil
+                and ADS_VehiclePerformance.getConditionDefinition(id)
+                or nil
+            local progress = math.clamp(tonumber(breakdown.breakdownProgress) or 0, 0, 1)
+            local componentKind = ADS_VehiclePerformance ~= nil
+                and ADS_VehiclePerformance.CONDITION_KINDS ~= nil
+                and ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
+                or nil
+            local isBreakdown = definition == nil
+                or (componentKind ~= nil and definition.kind == componentKind)
+            local params = {}
+            local rate = nil
+
+            if isBreakdown then
+                local componentId = breakdown.componentId
+                    or (definition ~= nil and definition.componentId)
+                    or nil
+                local componentDefinition = componentId ~= nil
+                    and ADS_Components ~= nil
+                    and ADS_Components.getComponentDefinition ~= nil
+                    and ADS_Components.getComponentDefinition(componentId)
+                    or nil
+                if componentDefinition ~= nil then
+                    table.insert(params, "component: " .. getComponentDebugName(componentDefinition))
+                end
+                local componentDebug = componentId ~= nil and targetSpec.componentDebug ~= nil
+                    and targetSpec.componentDebug[componentId]
+                    or nil
+                if componentDebug ~= nil then
+                    local progressMultiplier = math.max(
+                        tonumber(definition ~= nil and definition.progressMultiplier or nil) or 1.0,
+                        0
+                    )
+                    rate = math.max(tonumber(componentDebug.breakdownProgressRatePerHour) or 0, 0)
+                        * progressMultiplier
+                end
+            else
+                table.insert(params, (runtimeStateIds ~= nil and runtimeStateIds[id] == true) and "runtime" or "installed")
+                local stateDebug = targetSpec.stateProgressDebug ~= nil and targetSpec.stateProgressDebug[id] or nil
+                if stateDebug ~= nil then
+                    rate = tonumber(stateDebug.ratePerHour)
+                    local targetProgress = tonumber(stateDebug.targetProgress)
+                    if targetProgress ~= nil and math.abs(targetProgress - progress) > 0.005 then
+                        table.insert(params, string.format(
+                            "target @ %d%%",
+                            math.floor(targetProgress * 100 + 0.5)
+                        ))
+                    end
+                end
+            end
+
+            if breakdown.isVisible ~= true then
+                table.insert(params, "hidden")
+            end
+            if breakdown.isSelectedForRepair == true then
+                table.insert(params, "marked for repair")
+            end
+            local nextThreshold = getNextEffectThreshold(definition, progress)
+            if nextThreshold ~= nil then
+                table.insert(params, string.format(
+                    "next effect @ %d%%",
+                    math.floor(nextThreshold * 100 + 0.5)
+                ))
+            end
+
+            local rateText, rateColor = formatRatePerHour(rate)
+            local row = {
+                id = tostring(id or "?"),
+                label = getStateEntryLabel(id, definition),
+                color = isBreakdown and {1, 0.8, 0.8, 1} or {0.8, 0.9, 1, 1},
+                progress = progress,
+                barColor = getRemainingValueColor(1 - progress),
+                valueText = string.format("%.1f%%", progress * 100),
+                rateText = rateText,
+                rateColor = rateColor,
+                paramsText = table.concat(params, " | ")
+            }
+            table.insert(isBreakdown and breakdownRows or stateRows, row)
+        end
+    end
+    table.sort(breakdownRows, function(a, b) return a.id < b.id end)
+    table.sort(stateRows, function(a, b) return a.id < b.id end)
+
+    return {
+        breakdownRows = breakdownRows,
+        stateRows = stateRows,
+        breakdownLines = buildStateLines("Breakdowns", breakdownRows),
+        stateLines = buildStateLines("Other States", stateRows)
+    }
+end
+
+local function collectMachineEffects(targetVehicle)
+    local effectEntries = {}
+    if targetVehicle ~= nil and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.resolveEffect ~= nil then
+        for id, _ in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
+            local effect = ADS_VehiclePerformance.resolveEffect(targetVehicle, id)
+            if effect ~= nil then
+                local contributionEntries = {}
+                for index, contribution in ipairs(effect.contributions or {}) do
+                    local source = contribution.source or {}
+                    local sourceName = tostring(source.kind or "unknown")
+                    if source.kind == "wear" then
+                        sourceName = "wear:" .. tostring(source.componentId)
+                    elseif source.kind == "breakdown" then
+                        sourceName = "breakdown:" .. tostring(source.breakdownId)
+                    end
+                    local winner = effect.winnerContributionIndex == index and "*" or ""
+                    table.insert(contributionEntries, string.format(
+                        "%s%s=%.2f@%.2f",
+                        winner,
+                        sourceName,
+                        tonumber(contribution.value) or 0,
+                        tonumber(contribution.severity) or 0
+                    ))
+                end
+                table.sort(contributionEntries)
+                local effectValue = type(effect.value) == "boolean"
+                    and tostring(effect.value)
+                    or string.format("%.2f", tonumber(effect.value) or 0)
+                local runtime = ADS_VehiclePerformance.getEffectRuntime ~= nil
+                    and ADS_VehiclePerformance.getEffectRuntime(targetVehicle, id)
+                    or nil
+                local runtimeDetails = ""
+                if runtime ~= nil and id == "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT" then
+                    runtimeDetails = string.format(
+                        " lockup{active:%s target:%s loss:%s speed:%s load:%s torque:%s lost:%shp rpmSlip:%s}",
+                        tostring(runtime.active == true),
+                        formatDebugNumeric(runtime.targetTorqueLoss, 3),
+                        formatDebugNumeric(runtime.appliedTorqueLoss, 3),
+                        formatDebugNumeric(runtime.speedRatio, 3),
+                        formatDebugNumeric(runtime.loadFactor, 3),
+                        formatDebugNumeric(runtime.lossTorque, 1),
+                        formatDebugNumeric(runtime.lostPowerHp, 1),
+                        formatDebugNumeric(runtime.slipRatio, 3)
+                    )
+                elseif runtime ~= nil and id == "TRANSMISSION_INTERNAL_DRAG_EFFECT" then
+                    runtimeDetails = string.format(
+                        " drag{active:%s target:%s loss:%s speed:%s factor:%s load:%s torque:%s lost:%shp heat:%s}",
+                        tostring(runtime.active == true),
+                        formatDebugNumeric(runtime.targetTorqueLoss, 3),
+                        formatDebugNumeric(runtime.appliedTorqueLoss, 3),
+                        formatDebugNumeric(runtime.speedRatio, 3),
+                        formatDebugNumeric(runtime.speedFactor, 3),
+                        formatDebugNumeric(runtime.loadFactor, 3),
+                        formatDebugNumeric(runtime.lossTorque, 1),
+                        formatDebugNumeric(runtime.lostPowerHp, 1),
+                        formatDebugNumeric(runtime.extraHeat, 3)
+                    )
+                elseif runtime ~= nil and (id == "DRIVE_AXLE_DRAG_EFFECT" or id == "FINAL_DRIVE_DRAG_EFFECT") then
+                    runtimeDetails = string.format(
+                        " finalDrag{active:%s target:%s loss:%s speed:%s torque:%s lost:%shp heat:%s}",
+                        tostring(runtime.active == true),
+                        formatDebugNumeric(runtime.targetTorqueLoss, 3),
+                        formatDebugNumeric(runtime.appliedTorqueLoss, 3),
+                        formatDebugNumeric(runtime.speedRatio, 3),
+                        formatDebugNumeric(runtime.lossTorque, 1),
+                        formatDebugNumeric(runtime.lostPowerHp, 1),
+                        formatDebugNumeric(runtime.extraHeat, 3)
+                    )
+                elseif runtime ~= nil and (id == "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT" or id == "FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT") then
+                    runtimeDetails = string.format(
+                        " finalInterrupt{active:%s status:%s timer:%s amplitude:%s torque:%s lost:%shp}",
+                        tostring(runtime.active == true),
+                        tostring(runtime.status or "IDLE"),
+                        formatDebugNumeric(runtime.timer, 0),
+                        formatDebugNumeric(runtime.amplitude, 3),
+                        formatDebugNumeric(runtime.lossTorque, 1),
+                        formatDebugNumeric(runtime.lostPowerHp, 1)
+                    )
+                elseif runtime ~= nil and id == "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT" then
+                    runtimeDetails = string.format(
+                        " finalTransfer{active:%s loss:%s torque:%s lost:%shp}",
+                        tostring(runtime.active == true),
+                        formatDebugNumeric(runtime.appliedTorqueLoss, 3),
+                        formatDebugNumeric(runtime.lossTorque, 1),
+                        formatDebugNumeric(runtime.lostPowerHp, 1)
+                    )
+                elseif runtime ~= nil and id == "GEAR_STAGE_UNAVAILABLE_EFFECT" then
+                    if ADS_VehiclePerformance.getGearStageDiagnostics ~= nil then
+                        runtime = ADS_VehiclePerformance.getGearStageDiagnostics(targetVehicle) or runtime
+                    end
+                    runtimeDetails = string.format(
+                        " stages{F:[%s] R:[%s] requested:%s selected:%s direction:%s}",
+                        debugListToString(runtime.blockedForward),
+                        debugListToString(runtime.blockedReverse),
+                        formatDebugNumeric(runtime.lastRequestedStage, 0),
+                        formatDebugNumeric(runtime.lastSelectedStage, 0),
+                        tostring(runtime.lastDirection or "-")
+                    )
+                elseif runtime ~= nil and id == "CVT_SLIP_EFFECT" then
+                    runtimeDetails = string.format(
+                        " upper{active:%s target:%s loss:%s speed:%s load:%s torque:%s lost:%shp}",
+                        tostring(runtime.upperSlipActive == true),
+                        formatDebugNumeric(runtime.targetTorqueLoss, 3),
+                        formatDebugNumeric(runtime.appliedTorqueLoss, 3),
+                        formatDebugNumeric(runtime.speedRatio, 3),
+                        formatDebugNumeric(runtime.loadFactor, 3),
+                        formatDebugNumeric(runtime.lossTorque, 1),
+                        formatDebugNumeric(runtime.lostPowerHp, 1)
+                    )
+                elseif runtime ~= nil and id == "IMPLEMENT_WORK_AREA_SKIP" then
+                    runtimeDetails = string.format(
+                        " skip{status:%s mode:%s pos:%s width:%s}",
+                        tostring(runtime.status or "IDLE"),
+                        formatDebugNumeric(runtime.mode, 0),
+                        formatDebugNumeric(runtime.pos, 2),
+                        formatDebugNumeric(runtime.stripWidth, 2)
+                    )
+                elseif runtime ~= nil and id == "IMPLEMENT_SIDE_PULL" then
+                    runtimeDetails = string.format(
+                        " sidePull{active:%s force:%skN dir:%s}",
+                        tostring(runtime.active == true),
+                        formatDebugNumeric(runtime.appliedForceKn, 2),
+                        formatDebugNumeric(runtime.direction, 0)
+                    )
+                end
+                table.insert(effectEntries, string.format(
+                    "%s<%s|%s|ch:%s> raw:%s value:%s sev:%s run:%s/%sms [%s]",
+                    id,
+                    tostring(effect.aggregation or "unknown"),
+                    tostring(effect.kind or "unknown"),
+                    tostring(effect.channel or "unknown"),
+                    formatDebugNumeric(effect.rawValue, 3), effectValue, formatDebugNumeric(effect.severity, 3),
+                    runtime ~= nil and tostring(runtime.status or "IDLE") or "-",
+                    runtime ~= nil and formatDebugNumeric(runtime.timer, 0) or "-",
+                    #contributionEntries > 0 and table.concat(contributionEntries, ";") or "unknown"
+                ) .. runtimeDetails)
+            end
+        end
+    end
+    table.sort(effectEntries)
+    return {
+        effectEntries = effectEntries,
+        effectLines = #effectEntries > 0 and packDebugEntries(effectEntries, 1, {0.8, 0.8, 1, 1}, 0.82) or {}
+    }
+end
+
+local function buildImplementFactorsView(implementObjects, selectedKey)
+    if AdvancedDamageSystemImplement == nil or AdvancedDamageSystemImplement.getDebugSnapshot == nil then
+        return {blocks = {}, byVehicle = {}, lineCount = 0}
+    end
+
+    local blocks = {}
+    local byVehicle = {}
+    local lineCount = 0
+    for _, implObj in ipairs(implementObjects or {}) do
+        if implObj ~= nil and implObj.spec_AdvancedDamageSystemImplement ~= nil then
+            local snapshot = AdvancedDamageSystemImplement.getDebugSnapshot(implObj)
+            if snapshot ~= nil and snapshot.factors ~= nil and #snapshot.factors > 0 then
+                local implKey = tostring(snapshot.uniqueId or implObj.uniqueId or snapshot.name)
+                local entries = {}
+                local selectedEntry = nil
+                local activeCount = 0
+                for _, entry in ipairs(snapshot.factors) do
+                    local intensity = math.clamp(tonumber(entry.intensity) or 0, 0, 1)
+                    if intensity > 0.0001 then
+                        activeCount = activeCount + 1
+                    end
+                    local selectionKey = implKey .. ":" .. tostring(entry.id)
+                    local isSelected = selectionKey == selectedKey
+                    local item = {
+                        id = entry.id,
+                        abbreviation = entry.abbreviation,
+                        debugName = entry.debugName,
+                        isEvent = entry.isEvent == true,
+                        isPeakHold = entry.isPeakHold == true,
+                        intensity = intensity,
+                        color = getFactorIntensityColor(intensity),
+                        diagnostic = entry.diagnostic,
+                        formula = entry.formula,
+                        selectionKey = selectionKey,
+                        isSelected = isSelected
+                    }
+                    if isSelected then
+                        selectedEntry = item
+                    end
+                    table.insert(entries, item)
+                end
+
+                local turnRadiusM = tonumber(snapshot.turnRadiusM) or 0
+                local rText = (turnRadiusM > 0 and turnRadiusM < 999)
+                    and string.format("%.1fm", turnRadiusM)
+                    or "inf"
+
+                local tempText = snapshot.ambientTemperature ~= nil
+                    and string.format("%.1fC", tonumber(snapshot.ambientTemperature) or 0)
+                    or "n/a"
+
+                local inputsLine = string.format(
+                    "Inputs: mode=%s | prof=%s | spd=%.1f/%.0f km/h (r=%.2f) | F=%.1f/%.1f | depth=%s | soil=%s surf=%s | wet=%.2f T=%s | stn=%d (m=%d, on=%d) | yaw=%.1f/s | curv=%.1f/m R=%s %s(%.2f) | pto=%d",
+                    tostring(snapshot.operatingMode),
+                    tostring(snapshot.capabilities ~= nil and snapshot.capabilities.tillageProfile or "none"),
+                    tonumber(snapshot.speedKmh) or 0,
+                    tonumber(snapshot.rawSpeedLimitKmh) or 0,
+                    tonumber(snapshot.speedRatio) or 0,
+                    tonumber(snapshot.effectiveDraftForce) or 0,
+                    tonumber(snapshot.maxForce) or 0,
+                    tostring(snapshot.tillageDepthMode or "none"),
+                    tostring(snapshot.groundTypeName or "NONE"),
+                    tostring(snapshot.surfaceType or "none"),
+                    tonumber(snapshot.groundWetness) or 0,
+                    tempText,
+                    tonumber(snapshot.stoneLevel) or 0,
+                    snapshot.stoneMask and 1 or 0,
+                    snapshot.stonesEnabled and 1 or 0,
+                    tonumber(snapshot.yawRateDegPerSec) or 0,
+                    tonumber(snapshot.turnCurvatureDegPerM) or 0,
+                    rText,
+                    tostring(snapshot.turnDirectionRelation or "sym"),
+                    tonumber(snapshot.workAreaOffsetX) or 0,
+                    snapshot.isPtoActive and 1 or 0
+                )
+
+                local bodyLineCount = 3.0 + #entries
+                local block = {
+                    vehicle = implObj,
+                    implKey = implKey,
+                    implName = tostring(snapshot.name),
+                    operatingMode = snapshot.operatingMode,
+                    activeCount = activeCount,
+                    bodyLineCount = bodyLineCount,
+                    inputsLine = inputsLine,
+                    entries = entries,
+                    selectedEntry = selectedEntry
+                }
+                table.insert(blocks, block)
+                byVehicle[implObj] = block
+                lineCount = lineCount + bodyLineCount
+            end
+        end
+    end
+
+    return {
+        blocks = blocks,
+        byVehicle = byVehicle,
+        lineCount = lineCount
+    }
+end
+
+local function drawSectionFittedText(ctx, xPos, yPos, baseSize, maxWidth, text, color, isBold)
+    local size = baseSize
+    local measuredWidth = getTextWidth(size, text)
+    if measuredWidth > maxWidth and measuredWidth > 0 then
+        size = size * maxWidth / measuredWidth
+    end
+    ctx.queueText(xPos, yPos, size, text, color, isBold == true)
+end
+
+local function drawImplementFactorsBlock(ctx, block)
+    if block == nil then
+        return
+    end
+    local lineHeight = ctx.lineHeight
+    local textSize = ctx.textSize
+    local y = ctx.topY
+
+    ctx.queueRectangle(
+        ctx.x,
+        y - lineHeight * 0.15,
+        ctx.width,
+        math.max(lineHeight * 0.08, 0.0006),
+        {0.34, 0.37, 0.42, 0.90}
+    )
+    y = y - lineHeight * 0.45
+
+    drawSectionFittedText(ctx, ctx.x, y, textSize, ctx.width, block.inputsLine, {0.82, 0.90, 0.86, 1}, false)
+    y = y - lineHeight
+
+    local maxNameWidth = 0
+    for _, entry in ipairs(block.entries) do
+        maxNameWidth = math.max(
+            maxNameWidth,
+            getTextWidth(textSize, tostring(entry.debugName or entry.id or "?"))
+        )
+    end
+    local factorColumnWidth = math.min(ctx.width * 0.52, 0.30)
+    local nameSlotWidth = math.min(maxNameWidth, factorColumnWidth * 0.55)
+    local valueOffset = 0.004 + nameSlotWidth + getTextWidth(textSize, "  ")
+    local barOffset = valueOffset + getTextWidth(textSize, "100.0%") + 0.008
+    local barWidth = math.max(math.min(0.055, factorColumnWidth - barOffset), 0.030)
+    local barHeight = lineHeight * 0.25
+
+    for _, entry in ipairs(block.entries) do
+        local rowY = y
+        local intensity = math.clamp(tonumber(entry.intensity) or 0, 0, 1)
+        if ctx.registerButton ~= nil then
+            ctx.registerButton(
+                "implementFactor:" .. entry.selectionKey,
+                ctx.x,
+                rowY - lineHeight * 0.82,
+                ctx.width,
+                lineHeight * 0.92,
+                "implementFactor",
+                entry.selectionKey
+            )
+        end
+        if entry.isSelected then
+            ctx.queueRectangle(
+                ctx.x,
+                rowY - lineHeight * 0.82,
+                ctx.width,
+                lineHeight * 0.92,
+                {0.24, 0.55, 0.90, 0.16}
+            )
+        end
+
+        drawSectionFittedText(
+            ctx,
+            ctx.x + 0.002,
+            rowY,
+            textSize,
+            nameSlotWidth,
+            tostring(entry.debugName or entry.id or "?"),
+            entry.color,
+            false
+        )
+        ctx.queueText(
+            ctx.x + valueOffset,
+            rowY,
+            textSize,
+            string.format("%.1f%%", intensity * 100),
+            entry.color,
+            false
+        )
+
+        local barX = ctx.x + barOffset
+        local barY = rowY - lineHeight * 0.56
+        ctx.queueRectangle(barX, barY, barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
+        if intensity > 0.0001 then
+            ctx.queueRectangle(barX, barY, barWidth * intensity, barHeight, entry.color)
+        end
+
+        y = y - lineHeight
+    end
+
+    y = y - lineHeight * 0.15
+    local detailText = "Click an implement factor to show its detailed formula"
+    local detailColor = {0.46, 0.49, 0.54, 0.82}
+    if block.selectedEntry ~= nil then
+        local selected = block.selectedEntry
+        local formatText = selected.isPeakHold == true
+            and "%s | %s | inputs: %s | result: %.1f%% (peak)"
+            or "%s | %s | inputs: %s | result: %.1f%%"
+        detailText = string.format(
+            formatText,
+            tostring(selected.debugName or selected.id or "?"),
+            tostring(selected.formula or ""),
+            tostring(selected.diagnostic or ""),
+            math.clamp(tonumber(selected.intensity) or 0, 0, 1) * 100
+        )
+        detailColor = selected.color or {0.82, 0.90, 1.0, 1}
+    end
+    drawSectionFittedText(ctx, ctx.x + 0.002, y, textSize, ctx.width - 0.004, detailText, detailColor, false)
+end
+
+local function getImplementResourceColor(resource)
+    local r = math.clamp(tonumber(resource) or 1, 0, 1)
+    if r >= 0.75 then
+        return {0.42, 0.88, 0.52, 1}
+    elseif r >= 0.45 then
+        return {0.96, 0.84, 0.32, 1}
+    elseif r >= 0.20 then
+        return {0.98, 0.58, 0.22, 1}
+    end
+    return {0.98, 0.28, 0.24, 1}
+end
+
+local function buildImplementComponentsView(implementObjects, selectedKey)
+    if ADS_Components == nil or ADS_Components.REGISTRY == nil then
+        return {blocks = {}, byVehicle = {}, lineCount = 0}
+    end
+
+    local blocks = {}
+    local byVehicle = {}
+    local lineCount = 0
+    for _, implObj in ipairs(implementObjects or {}) do
+        local implSpec = implObj ~= nil and implObj.spec_AdvancedDamageSystemImplement or nil
+        if implSpec ~= nil and type(implSpec.components) == "table" then
+            local snapshot = AdvancedDamageSystemImplement ~= nil
+                and AdvancedDamageSystemImplement.getDebugSnapshot ~= nil
+                and AdvancedDamageSystemImplement.getDebugSnapshot(implObj)
+                or nil
+            local implName = (snapshot ~= nil and snapshot.name)
+                or (implObj.getFullName ~= nil and implObj:getFullName())
+                or (implObj.getName ~= nil and implObj:getName())
+                or tostring(implObj.uniqueId or "implement")
+            local implKey = tostring((snapshot ~= nil and snapshot.uniqueId) or implObj.uniqueId or implName)
+            local caps = (snapshot ~= nil and snapshot.capabilities) or implSpec.implementCapabilities or {}
+
+            local entries = {}
+            local selectedEntry = nil
+            for _, systemDefinition in ipairs(ADS_Components.REGISTRY) do
+                if (systemDefinition.domain or "motorized") == "implement" then
+                    for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
+                        for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
+                            local componentState = implSpec.components[componentDefinition.id]
+                            if componentState ~= nil then
+                                local componentDebug = implSpec.componentDebug ~= nil
+                                    and implSpec.componentDebug[componentDefinition.id]
+                                    or nil
+                                local lossPerHour = math.max(
+                                    tonumber(componentDebug ~= nil and componentDebug.resourceLossPerHour) or 0,
+                                    0
+                                )
+                                local rateRatio = math.max(
+                                    tonumber(componentDebug ~= nil and componentDebug.resourceLossRateRatio)
+                                        or (lossPerHour > 0 and 1 or 0),
+                                    0
+                                )
+                                local selectionKey = implKey .. ":" .. tostring(componentDefinition.id)
+                                local isSelected = selectionKey == selectedKey
+                                local modeLabel = "off"
+                                if componentDebug ~= nil then
+                                    if componentDebug.isActive == true then
+                                        modeLabel = "act"
+                                    elseif componentDebug.isIdle == true then
+                                        modeLabel = "idl"
+                                    elseif componentDebug.isPassive == true then
+                                        modeLabel = "pas"
+                                    end
+                                end
+                                local item = {
+                                    id = componentDefinition.id,
+                                    name = getComponentDebugName(componentDefinition),
+                                    assemblyName = getComponentDebugName(assemblyDefinition),
+                                    definition = componentDefinition,
+                                    state = componentState,
+                                    debug = componentDebug or {},
+                                    resource = math.clamp(tonumber(componentState.resource) or 0, 0, 1),
+                                    stress = math.max(tonumber(componentState.stress) or 0, 0),
+                                    totalStress = math.max(tonumber(componentState.totalStress) or 0, 0),
+                                    resourceLossPerHour = lossPerHour,
+                                    resourceLossRateRatio = rateRatio,
+                                    modeLabel = modeLabel,
+                                    selectionKey = selectionKey,
+                                    isSelected = isSelected
+                                }
+                                if isSelected then
+                                    selectedEntry = item
+                                end
+                                table.insert(entries, item)
+                            end
+                        end
+                    end
+                end
+            end
+
+            if #entries > 0 then
+                local summaryLine = string.format(
+                    "cond=%.1f%% | prof=%s | rel=%.2f | caps: bear=%d gear=%d hc=%d hl=%d trl=%d",
+                    math.clamp(tonumber(implSpec.conditionLevel) or 1, 0, 1) * 100,
+                    tostring(caps.tillageProfile or "none"),
+                    tonumber(implSpec.reliability) or 1,
+                    caps.hasRotatingSoilBearings == true and 1 or 0,
+                    caps.hasTransportChassis == true and 1 or 0,
+                    caps.hasHydraulicCylinders == true and 1 or 0,
+                    caps.hasHydraulicLines == true and 1 or 0,
+                    caps.isTrailed == true and 1 or 0
+                )
+                local bodyLineCount = 3.0 + #entries
+                local block = {
+                    vehicle = implObj,
+                    implKey = implKey,
+                    implName = tostring(implName),
+                    conditionLevel = math.clamp(tonumber(implSpec.conditionLevel) or 1, 0, 1),
+                    bodyLineCount = bodyLineCount,
+                    summaryLine = summaryLine,
+                    entries = entries,
+                    selectedEntry = selectedEntry
+                }
+                table.insert(blocks, block)
+                byVehicle[implObj] = block
+                lineCount = lineCount + bodyLineCount
+            end
+        end
+    end
+
+    return {
+        blocks = blocks,
+        byVehicle = byVehicle,
+        lineCount = lineCount
+    }
+end
+
+local function drawImplementComponentsBlock(ctx, block)
+    if block == nil then
+        return
+    end
+
+    local y = ctx.topY
+    local lineHeight = ctx.lineHeight
+    local textSize = ctx.textSize
+
+    ctx.queueRectangle(
+        ctx.x,
+        y - lineHeight * 0.15,
+        ctx.width,
+        math.max(lineHeight * 0.08, 0.0006),
+        {0.34, 0.37, 0.42, 0.90}
+    )
+    y = y - lineHeight * 0.45
+
+    drawSectionFittedText(ctx, ctx.x, y, textSize, ctx.width, block.summaryLine, {0.82, 0.90, 0.86, 1}, false)
+    y = y - lineHeight
+
+    local maxNameWidth = 0
+    for _, entry in ipairs(block.entries) do
+        maxNameWidth = math.max(
+            maxNameWidth,
+            getTextWidth(textSize, tostring(entry.name or entry.id or "?"))
+        )
+    end
+    local colWidth = math.min(ctx.width * 0.62, 0.36)
+    local nameSlotWidth = math.min(maxNameWidth, colWidth * 0.46)
+    local valueOffset = 0.004 + nameSlotWidth + getTextWidth(textSize, "  ")
+    local barOffset = valueOffset + getTextWidth(textSize, "100.0%") + 0.008
+    local barWidth = math.max(math.min(0.055, colWidth - barOffset), 0.030)
+    local metaOffset = barOffset + barWidth + 0.008
+    local barHeight = lineHeight * 0.25
+
+    for _, entry in ipairs(block.entries) do
+        local rowY = y
+        if ctx.registerButton ~= nil then
+            ctx.registerButton(
+                "implementComponent:" .. entry.selectionKey,
+                ctx.x,
+                rowY - lineHeight * 0.82,
+                ctx.width,
+                lineHeight * 0.92,
+                "implementComponent",
+                entry.selectionKey
+            )
+        end
+        if entry.isSelected then
+            ctx.queueRectangle(
+                ctx.x,
+                rowY - lineHeight * 0.82,
+                ctx.width,
+                lineHeight * 0.92,
+                {0.24, 0.55, 0.90, 0.16}
+            )
+        end
+
+        local resColor = getImplementResourceColor(entry.resource)
+        local rateColor = getWearColor(entry.resourceLossRateRatio, entry.resourceLossPerHour)
+
+        drawSectionFittedText(
+            ctx,
+            ctx.x + 0.002,
+            rowY,
+            textSize,
+            nameSlotWidth,
+            tostring(entry.name or entry.id or "?"),
+            {0.92, 0.95, 0.98, 1},
+            false
+        )
+        ctx.queueText(
+            ctx.x + valueOffset,
+            rowY,
+            textSize,
+            string.format("%.1f%%", entry.resource * 100),
+            resColor,
+            false
+        )
+
+        local barX = ctx.x + barOffset
+        local barY = rowY - lineHeight * 0.56
+        ctx.queueRectangle(barX, barY, barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
+        if entry.resource > 0.0001 then
+            ctx.queueRectangle(barX, barY, barWidth * entry.resource, barHeight, resColor)
+        end
+
+        local metaText = string.format(
+            "[%s] x%.2f | loss=%.2f%%/h | str=%.1f%%",
+            tostring(entry.modeLabel or "off"),
+            entry.resourceLossRateRatio,
+            entry.resourceLossPerHour * 100,
+            entry.stress * 100
+        )
+        drawSectionFittedText(
+            ctx,
+            ctx.x + metaOffset,
+            rowY,
+            textSize,
+            math.max(ctx.width - metaOffset - 0.002, 0.08),
+            metaText,
+            rateColor,
+            false
+        )
+
+        y = y - lineHeight
+    end
+
+    y = y - lineHeight * 0.15
+    local detailText = "Click an implement component to inspect factors and stress"
+    local detailColor = {0.46, 0.49, 0.54, 0.82}
+    if block.selectedEntry ~= nil then
+        local selected = block.selectedEntry
+        local def = selected.definition or {}
+        local factorParts = getComponentFactorParts(block.vehicle, selected)
+        local factorSummary = #factorParts > 0 and table.concat(factorParts, ", ") or "none"
+        local baseLifespan = ADS_Config ~= nil and ADS_Config.COMPONENTS ~= nil
+            and tonumber(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN)
+            or 100
+        local nomHours = (tonumber(def.nominalLife) or 1) * baseLifespan
+        detailText = string.format(
+            "%s | life=%.0fh | act=%s idle=%s pass=%.2f | fac: %s",
+            tostring(selected.name or selected.id),
+            nomHours,
+            tostring(def.activityMode),
+            tostring(def.idleMode),
+            tonumber(def.passiveWear) or 0,
+            factorSummary
+        )
+        detailColor = {0.82, 0.90, 1.0, 1}
+    end
+    drawSectionFittedText(ctx, ctx.x + 0.002, y, textSize, ctx.width - 0.004, detailText, detailColor, false)
+end
+
 function M.drawActiveVehicleHUD(self)
     local vehicle = self.vehicle
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
@@ -3716,6 +4674,11 @@ function M.drawActiveVehicleHUD(self)
     local activeNormalSize = activeFontSize
     local activeLineHeight = panel.lineHeight + fontStep
     local sectionGap = activeLineHeight
+    local contentWidth = panel.width - panel.padding * 2
+    local subIndent = 0.006
+    local subExpandedGapLines = 0.35
+    local subExpandedGap = activeLineHeight * subExpandedGapLines
+    local textStartX = panel.x + panel.padding
 
     local queuedCommands = {}
     local queuedRectangles = {}
@@ -3733,7 +4696,25 @@ function M.drawActiveVehicleHUD(self)
         return sectionStates[groupId] == true and "[-] " or "[+] "
     end
 
-    local function registerButton(groupId, x, y, width, height, kind, targetId)
+    local function isSubSectionExpanded(subId, defaultExpanded)
+        if subId == nil then
+            return false
+        end
+        local stateValue = sectionStates[subId]
+        if stateValue == nil then
+            return defaultExpanded == true
+        end
+        return stateValue == true
+    end
+
+    local function getSubToggleMarker(subId, defaultExpanded)
+        if subId == nil then
+            return ""
+        end
+        return isSubSectionExpanded(subId, defaultExpanded) and "[-] " or "[+] "
+    end
+
+    local function registerButton(groupId, x, y, width, height, kind, targetId, defaultExpanded)
         if groupId == nil then
             return
         end
@@ -3745,10 +4726,13 @@ function M.drawActiveVehicleHUD(self)
             width = width,
             height = height,
             kind = kind or "section",
+            defaultExpanded = defaultExpanded == true,
             factorId = kind == "factor" and targetId or nil,
             componentId = kind == "component" and targetId or nil,
             consumableId = kind == "consumable" and targetId or nil,
-            temperatureId = kind == "temperature" and targetId or nil
+            temperatureId = kind == "temperature" and targetId or nil,
+            implementFactorKey = kind == "implementFactor" and targetId or nil,
+            implementComponentKey = kind == "implementComponent" and targetId or nil
         })
     end
 
@@ -3773,6 +4757,47 @@ function M.drawActiveVehicleHUD(self)
         })
     end
 
+    local function drawSubHeader(subId, title, defaultExpanded, isHead, xPos, yPos, width)
+        queueRectangle(
+            xPos,
+            yPos - activeLineHeight * 0.92,
+            width,
+            activeLineHeight * 0.98,
+            isHead and {0.14, 0.20, 0.28, 0.45} or {0.12, 0.16, 0.22, 0.38}
+        )
+        registerButton(
+            subId,
+            xPos,
+            yPos - activeLineHeight * 0.95,
+            width,
+            activeLineHeight * 1.05,
+            "subsection",
+            nil,
+            defaultExpanded
+        )
+        local text = getSubToggleMarker(subId, defaultExpanded) .. tostring(title or "")
+        local size = activeNormalSize * 1.02
+        local maxWidth = math.max(width - 0.006, 0.05)
+        local measuredWidth = getTextWidth(size, text)
+        if measuredWidth > maxWidth and measuredWidth > 0 then
+            size = size * maxWidth / measuredWidth
+        end
+        queueText(
+            xPos + 0.003,
+            yPos,
+            size,
+            text,
+            isHead and {0.86, 0.93, 1.0, 1} or {0.78, 0.90, 0.96, 1},
+            true
+        )
+        return yPos - activeLineHeight
+    end
+
+    local supportedImplements = collectSupportedImplements(spec.implementObjects, vehicle.isServer == true)
+    local headVehicleName = (vehicle.getFullName ~= nil and vehicle:getFullName())
+        or (vehicle.getName ~= nil and vehicle:getName())
+        or "Vehicle"
+
     local function addLine(target, text, color, style)
         table.insert(target, {
             text = text,
@@ -3783,6 +4808,104 @@ function M.drawActiveVehicleHUD(self)
 
     local function capabilityFlag(value)
         return value == true and "1" or "0"
+    end
+
+    local function getImplementModeColor(snapshot)
+        if snapshot == nil or snapshot.isExcluded == true then
+            return {0.58, 0.58, 0.62, 1}
+        end
+        local modes = AdvancedDamageSystemImplement ~= nil and AdvancedDamageSystemImplement.OPERATING_MODES or nil
+        local mode = snapshot.operatingMode
+        if mode == (modes ~= nil and modes.WORK_CONTACT or "WORK_CONTACT") then
+            return {0.42, 0.92, 0.55, 1}
+        elseif mode == (modes ~= nil and modes.HYDRAULIC_MOTION or "HYDRAULIC_MOTION") then
+            return {0.38, 0.86, 0.96, 1}
+        elseif mode == (modes ~= nil and modes.TRANSPORT or "TRANSPORT") then
+            return {0.96, 0.78, 0.36, 1}
+        end
+        return {0.72, 0.76, 0.82, 1}
+    end
+
+    local function appendImplementAdsLines(target, implVehicle, prefix)
+        if AdvancedDamageSystemImplement == nil or AdvancedDamageSystemImplement.getDebugSnapshot == nil then
+            return
+        end
+        local snapshot = AdvancedDamageSystemImplement.getDebugSnapshot(implVehicle)
+        if snapshot == nil then
+            return
+        end
+
+        local caps = snapshot.capabilities or {}
+        local linePrefix = prefix or "  ADS "
+        local simLabel = tostring(snapshot.simulationStatus)
+        local remainingMs = tonumber(snapshot.simulationRemainingMs) or 0
+        if snapshot.simulationStatus == "waiting" and remainingMs > 0 then
+            simLabel = string.format("waiting(%ds)", math.ceil(remainingMs / 1000))
+        end
+        addLine(target, string.format(
+            "%smode=%s | wear=%s | prof=%s | cond=%.1f%% rel=%.2f | sim=%s | spd=%.1f km/h | excl=%s",
+            linePrefix,
+            tostring(snapshot.operatingMode),
+            tostring(snapshot.componentWearMode),
+            tostring(caps.tillageProfile or "none"),
+            (tonumber(snapshot.conditionLevel) or 1) * 100,
+            tonumber(snapshot.reliability) or 1,
+            simLabel,
+            tonumber(snapshot.speedKmh) or 0,
+            capabilityFlag(snapshot.isExcluded)
+        ), getImplementModeColor(snapshot), 0.90)
+
+        local workSrc = snapshot.workContactSource ~= nil and ("(" .. tostring(snapshot.workContactSource) .. ")") or ""
+        local hydSrc = snapshot.hydraulicMotionSource ~= nil and ("(" .. tostring(snapshot.hydraulicMotionSource) .. ")") or ""
+        addLine(target, string.format(
+            "%ssig: att=%s low=%s mov=%s wrkA=%s wrkC=%s%s soil=%s hyd=%s%s | cap: wa=%s fld=%s whl=%s pto=%s hl=%s hc=%s trl=%s",
+            linePrefix,
+            capabilityFlag(snapshot.isAttached),
+            capabilityFlag(snapshot.isLowered),
+            capabilityFlag(snapshot.isMoving),
+            capabilityFlag(snapshot.workAreaActive),
+            capabilityFlag(snapshot.hasWorkContact),
+            workSrc,
+            capabilityFlag(snapshot.isOnFieldSoil),
+            capabilityFlag(snapshot.hasHydraulicMotion),
+            hydSrc,
+            capabilityFlag(caps.hasWorkAreas),
+            capabilityFlag(caps.hasFoldable),
+            capabilityFlag(caps.hasOwnWheels),
+            capabilityFlag(caps.hasPtoInput),
+            capabilityFlag(caps.hasHydraulicLines),
+            capabilityFlag(caps.hasHydraulicCylinders),
+            capabilityFlag(caps.isTrailed)
+        ), {0.76, 0.84, 0.94, 1}, 0.88)
+
+        local activeFactors = {}
+        for _, entry in ipairs(snapshot.factors or {}) do
+            local intensity = tonumber(entry.intensity) or 0
+            if intensity > 0.0001 then
+                local abbr = tostring(entry.abbreviation or entry.id or "?")
+                table.insert(activeFactors, string.format("%s=%.0f%%", abbr, intensity * 100))
+            end
+        end
+        local factorSummary = #activeFactors > 0 and table.concat(activeFactors, ", ") or "none"
+
+        addLine(target, string.format(
+            "%sctx: lim=%.0f r=%.2f | F=%.1f/%.1f | d=%s | soil=%s wet=%.2f stn=%d(m=%s) | yaw=%.1f curv=%.1f(%s) | pto=%s | fac=%s",
+            linePrefix,
+            tonumber(snapshot.rawSpeedLimitKmh) or 0,
+            tonumber(snapshot.speedRatio) or 0,
+            tonumber(snapshot.effectiveDraftForce) or 0,
+            tonumber(snapshot.maxForce) or 0,
+            tostring(snapshot.tillageDepthMode or "none"),
+            tostring(snapshot.groundTypeName or "NONE"),
+            tonumber(snapshot.groundWetness) or 0,
+            tonumber(snapshot.stoneLevel) or 0,
+            capabilityFlag(snapshot.stoneMask),
+            tonumber(snapshot.yawRateDegPerSec) or 0,
+            tonumber(snapshot.turnCurvatureDegPerM) or 0,
+            tostring(snapshot.turnDirectionRelation or "sym"),
+            capabilityFlag(snapshot.isPtoActive),
+            factorSummary
+        ), {0.82, 0.90, 0.86, 1}, 0.88)
     end
 
     local function packEntries(entries, maxPerLine, color, sizeScale)
@@ -3812,169 +4935,86 @@ function M.drawActiveVehicleHUD(self)
         return table.concat(list, ",")
     end
 
-    local function localizeDebugValue(value)
-        if value == nil then
-            return "-"
-        end
-
-        if type(value) == "boolean" then
-            local key = value and "ads_ws_option_yes" or "ads_ws_option_no"
-            if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText(key) then
-                return g_i18n:getText(key)
-            end
-            return tostring(value)
-        end
-
-        local key = tostring(value)
-        if key == "" then
-            return "-"
-        end
-
-        if g_i18n ~= nil and g_i18n.hasText ~= nil then
-            if g_i18n:hasText(key) then
-                return g_i18n:getText(key)
-            end
-            return key
-        end
-
-        return key
-    end
-
-    local function formatNumeric(value, precision)
-        local number = tonumber(value)
-        if number == nil then return "-" end
-        return string.format("%." .. tostring(precision or 2) .. "f", number)
-    end
-
     local stateRowSize = activeNormalSize * 0.95
     local stateRowGap = getTextWidth(stateRowSize, "  ")
     local stateBarWidth = 0.05
 
-    local function getStateEntryLabel(id, definition)
-        if definition ~= nil and definition.name ~= nil then
-            local label = localizeDebugValue(definition.name)
-            if label ~= nil and label ~= "" and label ~= "-" then
-                return label
-            end
-        end
-        return (string.gsub(tostring(id or "?"), "_", " "))
-    end
-
-    local function getNextEffectThreshold(definition, progress)
-        local nextThreshold = nil
-        for _, effectDefinition in ipairs(definition ~= nil and definition.effects or {}) do
-            local startProgress = tonumber(effectDefinition.startProgress)
-            if startProgress ~= nil
-                and startProgress > progress
-                and (nextThreshold == nil or startProgress < nextThreshold) then
-                nextThreshold = startProgress
-            end
-        end
-        return nextThreshold
-    end
-
-    local function formatRatePerHour(rate)
-        if rate == nil then
-            return "n/a", {0.55, 0.58, 0.63, 1}
-        elseif rate > 0.000001 then
-            return string.format("%+.1f%%/h", rate * 100), {1.0, 0.72, 0.55, 1}
-        elseif rate < -0.000001 then
-            return string.format("%+.1f%%/h", rate * 100), {0.6, 0.9, 0.6, 1}
-        end
-        return "+0.0%/h", {0.62, 0.66, 0.72, 1}
-    end
-
     local runtimeStateIds = {}
-    for _, stateEntry in ipairs(ADS_VehiclePerformance.RUNTIME_STATE_DEFINITIONS or {}) do
+    for _, stateEntry in ipairs((ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.RUNTIME_STATE_DEFINITIONS) or {}) do
         runtimeStateIds[stateEntry.id] = true
     end
 
-    local breakdownRows = {}
-    local stateRows = {}
-    for id, breakdown in pairs(spec.activeBreakdowns or {}) do
-        breakdown = type(breakdown) == "table" and breakdown or {}
-        local definition = ADS_VehiclePerformance.getConditionDefinition ~= nil
-            and ADS_VehiclePerformance.getConditionDefinition(id) or nil
-        local progress = math.clamp(tonumber(breakdown.breakdownProgress) or 0, 0, 1)
-        local isBreakdown = definition == nil
-            or definition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
-        local params = {}
-        local rate = nil
+    local headStates = collectMachineStates(spec, runtimeStateIds)
+    local headEffects = collectMachineEffects(vehicle)
 
-        if isBreakdown then
-            local componentId = breakdown.componentId
-                or (definition ~= nil and definition.componentId)
-                or nil
-            local componentDefinition = componentId ~= nil
-                and ADS_Components.getComponentDefinition ~= nil
-                and ADS_Components.getComponentDefinition(componentId)
-                or nil
-            if componentDefinition ~= nil then
-                table.insert(params, "component: " .. getComponentDebugName(componentDefinition))
-            end
-            local componentDebug = componentId ~= nil and spec.componentDebug ~= nil
-                and spec.componentDebug[componentId]
-                or nil
-            if componentDebug ~= nil then
-                local progressMultiplier = math.max(
-                    tonumber(definition ~= nil and definition.progressMultiplier or nil) or 1.0,
-                    0
-                )
-                rate = math.max(tonumber(componentDebug.breakdownProgressRatePerHour) or 0, 0)
-                    * progressMultiplier
-            end
-        else
-            table.insert(params, runtimeStateIds[id] == true and "runtime" or "installed")
-            local stateDebug = spec.stateProgressDebug ~= nil and spec.stateProgressDebug[id] or nil
-            if stateDebug ~= nil then
-                rate = tonumber(stateDebug.ratePerHour)
-                local targetProgress = tonumber(stateDebug.targetProgress)
-                if targetProgress ~= nil and math.abs(targetProgress - progress) > 0.005 then
-                    table.insert(params, string.format(
-                        "target @ %d%%",
-                        math.floor(targetProgress * 100 + 0.5)
-                    ))
-                end
-            end
-        end
-
-        if breakdown.isVisible ~= true then
-            table.insert(params, "hidden")
-        end
-        if breakdown.isSelectedForRepair == true then
-            table.insert(params, "marked for repair")
-        end
-        local nextThreshold = getNextEffectThreshold(definition, progress)
-        if nextThreshold ~= nil then
-            table.insert(params, string.format(
-                "next effect @ %d%%",
-                math.floor(nextThreshold * 100 + 0.5)
-            ))
-        end
-
-        local rateText, rateColor = formatRatePerHour(rate)
-        local row = {
-            id = tostring(id or "?"),
-            label = getStateEntryLabel(id, definition),
-            color = isBreakdown and {1, 0.8, 0.8, 1} or {0.8, 0.9, 1, 1},
-            progress = progress,
-            barColor = getRemainingValueColor(1 - progress),
-            valueText = string.format("%.1f%%", progress * 100),
-            rateText = rateText,
-            rateColor = rateColor,
-            paramsText = table.concat(params, " | ")
+    local machineStatesList = {
+        {
+            subId = "states:vehicle",
+            defaultExpanded = true,
+            isHead = true,
+            title = string.format(
+                "%s (Vehicle | breakdowns=%d, states=%d)",
+                headVehicleName,
+                #headStates.breakdownRows,
+                #headStates.stateRows
+            ),
+            states = headStates
         }
-        table.insert(isBreakdown and breakdownRows or stateRows, row)
-    end
-    table.sort(breakdownRows, function(a, b) return a.id < b.id end)
-    table.sort(stateRows, function(a, b) return a.id < b.id end)
+    }
+    local machineEffectsList = {
+        {
+            subId = "effects:vehicle",
+            defaultExpanded = true,
+            isHead = true,
+            title = string.format(
+                "%s (Vehicle | effects=%d)",
+                headVehicleName,
+                #headEffects.effectEntries
+            ),
+            effects = headEffects
+        }
+    }
 
     local stateLabelWidth = 0
-    for _, row in ipairs(breakdownRows) do
+    for _, row in ipairs(headStates.breakdownRows) do
         stateLabelWidth = math.max(stateLabelWidth, getTextWidth(stateRowSize, row.label))
     end
-    for _, row in ipairs(stateRows) do
+    for _, row in ipairs(headStates.stateRows) do
         stateLabelWidth = math.max(stateLabelWidth, getTextWidth(stateRowSize, row.label))
+    end
+
+    for _, desc in ipairs(supportedImplements) do
+        local implStates = collectMachineStates(desc.spec, runtimeStateIds)
+        local implEffects = collectMachineEffects(desc.vehicle)
+        for _, row in ipairs(implStates.breakdownRows) do
+            stateLabelWidth = math.max(stateLabelWidth, getTextWidth(stateRowSize, row.label))
+        end
+        for _, row in ipairs(implStates.stateRows) do
+            stateLabelWidth = math.max(stateLabelWidth, getTextWidth(stateRowSize, row.label))
+        end
+        table.insert(machineStatesList, {
+            subId = "states:impl:" .. desc.key,
+            defaultExpanded = false,
+            isHead = false,
+            title = string.format(
+                "%s (Implement | breakdowns=%d, states=%d)",
+                desc.name,
+                #implStates.breakdownRows,
+                #implStates.stateRows
+            ),
+            states = implStates
+        })
+        table.insert(machineEffectsList, {
+            subId = "effects:impl:" .. desc.key,
+            defaultExpanded = false,
+            isHead = false,
+            title = string.format(
+                "%s (Implement | effects=%d)",
+                desc.name,
+                #implEffects.effectEntries
+            ),
+            effects = implEffects
+        })
     end
 
     local stateRowLayout = {
@@ -3985,152 +5025,42 @@ function M.drawActiveVehicleHUD(self)
     stateRowLayout.rateX = stateRowLayout.valueX + getTextWidth(stateRowSize, "100.0%") + stateRowGap
     stateRowLayout.paramsX = stateRowLayout.rateX + getTextWidth(stateRowSize, "+999.9%/h") + stateRowGap
 
-    local function buildStateLines(header, rows)
-        local lines = {
-            {text = header, color = {0.82, 0.90, 1.0, 1}, sizeScale = 1.0, bold = true}
-        }
-        for _, row in ipairs(rows) do
-            table.insert(lines, {
-                text = row.label,
-                color = row.color,
-                sizeScale = 0.95,
-                stateRow = {
-                    progress = row.progress,
-                    barColor = row.barColor,
-                    valueText = row.valueText,
-                    rateText = row.rateText,
-                    rateColor = row.rateColor,
-                    paramsText = row.paramsText
-                }
-            })
-        end
-        return lines
-    end
-
-    local breakdownLines = buildStateLines("Breakdowns", breakdownRows)
-    local stateLines = buildStateLines("Other States", stateRows)
-
-    local effectEntries = {}
-    for id, _ in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
-        local effect = ADS_VehiclePerformance.resolveEffect(vehicle, id)
-        if effect ~= nil then
-            local contributionEntries = {}
-            for index, contribution in ipairs(effect.contributions or {}) do
-                local source = contribution.source or {}
-                local sourceName = tostring(source.kind or "unknown")
-                if source.kind == "wear" then
-                    sourceName = "wear:" .. tostring(source.componentId)
-                elseif source.kind == "breakdown" then
-                    sourceName = "breakdown:" .. tostring(source.breakdownId)
-                end
-                local winner = effect.winnerContributionIndex == index and "*" or ""
-                table.insert(contributionEntries, string.format(
-                    "%s%s=%.2f@%.2f",
-                    winner,
-                    sourceName,
-                    tonumber(contribution.value) or 0,
-                    tonumber(contribution.severity) or 0
-                ))
+    local statesTotalLineCount = 0
+    for _, machineEntry in ipairs(machineStatesList) do
+        statesTotalLineCount = statesTotalLineCount + 1
+        if isSubSectionExpanded(machineEntry.subId, machineEntry.defaultExpanded) then
+            local machineStates = machineEntry.states
+            local contentLines = 0
+            if #machineStates.breakdownRows > 0 then
+                contentLines = contentLines + #machineStates.breakdownLines
             end
-            table.sort(contributionEntries)
-            local effectValue = type(effect.value) == "boolean"
-                and tostring(effect.value)
-                or string.format("%.2f", tonumber(effect.value) or 0)
-            local runtime = ADS_VehiclePerformance.getEffectRuntime ~= nil and ADS_VehiclePerformance.getEffectRuntime(vehicle, id) or nil
-            local runtimeDetails = ""
-            if runtime ~= nil and id == "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT" then
-                runtimeDetails = string.format(
-                    " lockup{active:%s target:%s loss:%s speed:%s load:%s torque:%s lost:%shp rpmSlip:%s}",
-                    tostring(runtime.active == true),
-                    formatNumeric(runtime.targetTorqueLoss, 3),
-                    formatNumeric(runtime.appliedTorqueLoss, 3),
-                    formatNumeric(runtime.speedRatio, 3),
-                    formatNumeric(runtime.loadFactor, 3),
-                    formatNumeric(runtime.lossTorque, 1),
-                    formatNumeric(runtime.lostPowerHp, 1),
-                    formatNumeric(runtime.slipRatio, 3)
-                )
-            elseif runtime ~= nil and id == "TRANSMISSION_INTERNAL_DRAG_EFFECT" then
-                runtimeDetails = string.format(
-                    " drag{active:%s target:%s loss:%s speed:%s factor:%s load:%s torque:%s lost:%shp heat:%s}",
-                    tostring(runtime.active == true),
-                    formatNumeric(runtime.targetTorqueLoss, 3),
-                    formatNumeric(runtime.appliedTorqueLoss, 3),
-                    formatNumeric(runtime.speedRatio, 3),
-                    formatNumeric(runtime.speedFactor, 3),
-                    formatNumeric(runtime.loadFactor, 3),
-                    formatNumeric(runtime.lossTorque, 1),
-                    formatNumeric(runtime.lostPowerHp, 1),
-                    formatNumeric(runtime.extraHeat, 3)
-                )
-            elseif runtime ~= nil and (id == "DRIVE_AXLE_DRAG_EFFECT" or id == "FINAL_DRIVE_DRAG_EFFECT") then
-                runtimeDetails = string.format(
-                    " finalDrag{active:%s target:%s loss:%s speed:%s torque:%s lost:%shp heat:%s}",
-                    tostring(runtime.active == true),
-                    formatNumeric(runtime.targetTorqueLoss, 3),
-                    formatNumeric(runtime.appliedTorqueLoss, 3),
-                    formatNumeric(runtime.speedRatio, 3),
-                    formatNumeric(runtime.lossTorque, 1),
-                    formatNumeric(runtime.lostPowerHp, 1),
-                    formatNumeric(runtime.extraHeat, 3)
-                )
-            elseif runtime ~= nil and (id == "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT" or id == "FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT") then
-                runtimeDetails = string.format(
-                    " finalInterrupt{active:%s status:%s timer:%s amplitude:%s torque:%s lost:%shp}",
-                    tostring(runtime.active == true),
-                    tostring(runtime.status or "IDLE"),
-                    formatNumeric(runtime.timer, 0),
-                    formatNumeric(runtime.amplitude, 3),
-                    formatNumeric(runtime.lossTorque, 1),
-                    formatNumeric(runtime.lostPowerHp, 1)
-                )
-            elseif runtime ~= nil and id == "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT" then
-                runtimeDetails = string.format(
-                    " finalTransfer{active:%s loss:%s torque:%s lost:%shp}",
-                    tostring(runtime.active == true),
-                    formatNumeric(runtime.appliedTorqueLoss, 3),
-                    formatNumeric(runtime.lossTorque, 1),
-                    formatNumeric(runtime.lostPowerHp, 1)
-                )
-            elseif runtime ~= nil and id == "GEAR_STAGE_UNAVAILABLE_EFFECT" then
-                if ADS_VehiclePerformance.getGearStageDiagnostics ~= nil then
-                    runtime = ADS_VehiclePerformance.getGearStageDiagnostics(vehicle) or runtime
-                end
-                runtimeDetails = string.format(
-                    " stages{F:[%s] R:[%s] requested:%s selected:%s direction:%s}",
-                    listToString(runtime.blockedForward),
-                    listToString(runtime.blockedReverse),
-                    formatNumeric(runtime.lastRequestedStage, 0),
-                    formatNumeric(runtime.lastSelectedStage, 0),
-                    tostring(runtime.lastDirection or "-")
-                )
-            elseif runtime ~= nil and id == "CVT_SLIP_EFFECT" then
-                runtimeDetails = string.format(
-                    " upper{active:%s target:%s loss:%s speed:%s load:%s torque:%s lost:%shp}",
-                    tostring(runtime.upperSlipActive == true),
-                    formatNumeric(runtime.targetTorqueLoss, 3),
-                    formatNumeric(runtime.appliedTorqueLoss, 3),
-                    formatNumeric(runtime.speedRatio, 3),
-                    formatNumeric(runtime.loadFactor, 3),
-                    formatNumeric(runtime.lossTorque, 1),
-                    formatNumeric(runtime.lostPowerHp, 1)
-                )
+            if #machineStates.stateRows > 0 then
+                contentLines = contentLines + #machineStates.stateLines
             end
-            table.insert(effectEntries, string.format(
-                "%s<%s|%s|ch:%s> raw:%s value:%s sev:%s run:%s/%sms [%s]",
-                id,
-                tostring(effect.aggregation or "unknown"),
-                tostring(effect.kind or "unknown"),
-                tostring(effect.channel or "unknown"),
-                formatNumeric(effect.rawValue, 3), effectValue, formatNumeric(effect.severity, 3),
-                runtime ~= nil and tostring(runtime.status or "IDLE") or "-",
-                runtime ~= nil and formatNumeric(runtime.timer, 0) or "-",
-                #contributionEntries > 0 and table.concat(contributionEntries, ";") or "unknown"
-            ) .. runtimeDetails)
+            if contentLines == 0 then
+                contentLines = 1
+            end
+            statesTotalLineCount = statesTotalLineCount + contentLines + subExpandedGapLines
         end
     end
-    table.sort(effectEntries)
-    local effectLines = packEntries(effectEntries, 1, {0.8, 0.8, 1, 1}, 0.82)
+    local machineStatesView = {
+        machines = machineStatesList,
+        lineCount = statesTotalLineCount
+    }
+
+    local effectsTotalLineCount = 0
+    for _, machineEntry in ipairs(machineEffectsList) do
+        effectsTotalLineCount = effectsTotalLineCount + 1
+        if isSubSectionExpanded(machineEntry.subId, machineEntry.defaultExpanded) then
+            local machineEffects = machineEntry.effects
+            local contentLines = #machineEffects.effectLines > 0 and #machineEffects.effectLines or 1
+            effectsTotalLineCount = effectsTotalLineCount + contentLines + subExpandedGapLines
+        end
+    end
+    local machineEffectsView = {
+        machines = machineEffectsList,
+        lineCount = effectsTotalLineCount
+    }
 
     local aiCruiseLines = {}
     if vehicle:getIsAIActive() and spec.debugData and spec.debugData.aiWorker then
@@ -4266,19 +5196,6 @@ function M.drawActiveVehicleHUD(self)
         }
     }
     local factorsByGroup = {}
-    local function getFactorIntensityColor(intensity)
-        local t = math.clamp(tonumber(intensity) or 0, 0, 1)
-        if t <= 0.0001 then
-            return {0.46, 0.49, 0.54, 0.82}
-        elseif t < 0.25 then
-            return {0.42, 0.76, 1.00, 1}
-        elseif t < 0.50 then
-            return {1.00, 0.86, 0.30, 1}
-        elseif t < 0.75 then
-            return {1.00, 0.55, 0.16, 1}
-        end
-        return {1.00, 0.24, 0.18, 1}
-    end
 
     for _, columnDefinition in ipairs(factorColumnDefinitions) do
         for _, groupDefinition in ipairs(columnDefinition.groups) do
@@ -4591,7 +5508,76 @@ function M.drawActiveVehicleHUD(self)
             tostring(impl.isCylinderedMoving == true),
             tostring(impl.isHead == true)
         ), {0.92, 0.96, 1.0, 1}, 0.90)
+
+        if vehicle.isServer == true then
+            local implObj = spec.implementObjects ~= nil and spec.implementObjects[index] or nil
+            if implObj ~= nil and implObj.spec_AdvancedDamageSystemImplement ~= nil then
+                appendImplementAdsLines(implementLines, implObj, "  ADS ")
+            end
+        end
     end
+
+    if vehicle.isServer ~= true then
+        addLine(implementLines, "ADS Implements: server only (host)", {0.75, 0.78, 0.85, 1}, 0.90)
+    elseif isSectionExpanded("implements") and ADS_Main ~= nil and ADS_Main.vehicles ~= nil
+        and vehicle.rootNode ~= nil and getWorldTranslation ~= nil then
+        local implementCfg = ADS_Config ~= nil and ADS_Config.IMPLEMENT or nil
+        local rangeM = math.max(tonumber(implementCfg ~= nil and implementCfg.DEBUG_DETACHED_RANGE_M or nil) or 25, 0)
+        local maxCount = math.max(tonumber(implementCfg ~= nil and implementCfg.DEBUG_DETACHED_MAX_COUNT or nil) or 3, 0)
+        local vx, vy, vz = getWorldTranslation(vehicle.rootNode)
+        local detachedNearby = {}
+
+        for _, candidate in pairs(ADS_Main.vehicles) do
+            if candidate ~= nil and candidate ~= vehicle
+                and candidate.spec_AdvancedDamageSystemImplement ~= nil
+                and candidate.rootNode ~= nil then
+                local candidateSpec = candidate.spec_AdvancedDamageSystemImplement
+                local isCandidateAttached = candidateSpec.hitchContext ~= nil
+                    and candidateSpec.hitchContext.isAttached == true
+                if not isCandidateAttached then
+                    local cx, cy, cz = getWorldTranslation(candidate.rootNode)
+                    local dx, dy, dz = cx - vx, cy - vy, cz - vz
+                    local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+                    if distance <= rangeM then
+                        table.insert(detachedNearby, {
+                            vehicle = candidate,
+                            distance = distance
+                        })
+                    end
+                end
+            end
+        end
+
+        if #detachedNearby > 0 and maxCount > 0 then
+            table.sort(detachedNearby, function(a, b)
+                if a.distance ~= b.distance then
+                    return a.distance < b.distance
+                end
+                return tostring(a.vehicle.uniqueId or "") < tostring(b.vehicle.uniqueId or "")
+            end)
+
+            addLine(implementLines, string.format("Nearby detached ADS implements (<%.0fm):", rangeM),
+                {0.85, 0.90, 1.0, 1}, 0.92)
+            local limit = math.min(#detachedNearby, maxCount)
+            for i = 1, limit do
+                local entry = detachedNearby[i]
+                local implVehicle = entry.vehicle
+                local implName = (implVehicle.getFullName ~= nil and implVehicle:getFullName())
+                    or (implVehicle.getName ~= nil and implVehicle:getName())
+                    or tostring(implVehicle.uniqueId or "implement")
+                addLine(implementLines, string.format("#D%d %s (%.1fm)", i, tostring(implName), entry.distance),
+                    {0.92, 0.96, 1.0, 1}, 0.90)
+                appendImplementAdsLines(implementLines, implVehicle, "  ADS ")
+            end
+        end
+    end
+
+    local implementFactorsView = (vehicle.isServer == true and isSectionExpanded("factors") and #supportedImplements > 0)
+        and buildImplementFactorsView(spec.implementObjects, self.debugSelectedImplementFactorKey)
+        or {blocks = {}, byVehicle = {}, lineCount = 0}
+    local implementComponentsView = (isSectionExpanded("components") and #supportedImplements > 0)
+        and buildImplementComponentsView(spec.implementObjects, self.debugSelectedImplementComponentKey)
+        or {blocks = {}, byVehicle = {}, lineCount = 0}
 
     table.insert(sections, {title = "Drivetrain", lines = {}, drivetrainView = drivetrainView,
         lineCount = drivetrainView.lineCount, group = "drivetrain", groupTitle = "Drivetrain"})
@@ -4602,28 +5588,127 @@ function M.drawActiveVehicleHUD(self)
     if isUnderService then
         table.insert(sections, {title = "Service Data", lines = serviceDataLines, group = "service", groupTitle = "Service Data"})
     end
-    if #breakdownRows > 0 then
-        table.insert(sections, {title = "Breakdowns", lines = breakdownLines, group = "states", groupTitle = "Active States"})
-    end
-    if #stateRows > 0 then
-        table.insert(sections, {title = "Other States", lines = stateLines, group = "states", groupTitle = "Active States"})
-    end
-    if #effectEntries > 0 then
-        table.insert(sections, {title = "Active Effects", lines = effectLines, group = "effects", groupTitle = "Active Effects"})
-    end
+    table.insert(sections, {
+        title = "Active States",
+        lines = {},
+        machineStatesView = machineStatesView,
+        lineCount = machineStatesView.lineCount,
+        group = "states",
+        groupTitle = "Active States"
+    })
+    table.insert(sections, {
+        title = "Active Effects",
+        lines = {},
+        machineEffectsView = machineEffectsView,
+        lineCount = machineEffectsView.lineCount,
+        group = "effects",
+        groupTitle = "Active Effects"
+    })
 
     if #aiCruiseLines > 0 then
         table.insert(sections, {title = "AI Cruise Control", lines = aiCruiseLines, group = "aiCruise", groupTitle = "AI Cruise Control"})
     end
 
-    table.insert(sections, {title = "Implements", lines = implementLines, group = "implements", groupTitle = "Implements"})
+    table.insert(sections, {
+        title = "Implements",
+        lines = implementLines,
+        lineCount = #implementLines,
+        group = "implements",
+        groupTitle = "Implements"
+    })
 
     local factorContentTopGap = activeLineHeight * 0.35
-    local totalFactorHeight = factorContentLineCount * activeLineHeight + factorContentTopGap
+    local activeHeadFactorCount = 0
+    for _, entry in ipairs(factorEntries) do
+        if (tonumber(entry.intensity) or 0) > 0.0001 then
+            activeHeadFactorCount = activeHeadFactorCount + 1
+        end
+    end
+    local factorSubsections = {
+        {
+            subId = "factors:vehicle",
+            defaultExpanded = true,
+            isHead = true,
+            title = string.format("%s (Vehicle | %d/%d active)", headVehicleName, activeHeadFactorCount, #factorEntries)
+        }
+    }
+    for _, desc in ipairs(supportedImplements) do
+        local implBlock = implementFactorsView.byVehicle[desc.vehicle]
+        table.insert(factorSubsections, {
+            subId = "factors:impl:" .. desc.key,
+            defaultExpanded = false,
+            isHead = false,
+            block = implBlock,
+            title = implBlock ~= nil
+                and string.format("%s (Implement | %s | %d/%d active)", desc.name, tostring(implBlock.operatingMode or "?"), implBlock.activeCount or 0, #implBlock.entries)
+                or string.format("%s (Implement | n/a)", desc.name)
+        })
+    end
+    local hasFactorsSection = #factorEntries > 0 or #supportedImplements > 0
+    local totalFactorHeight = 0
+    if hasFactorsSection and isSectionExpanded("factors") then
+        for _, sub in ipairs(factorSubsections) do
+            totalFactorHeight = totalFactorHeight + activeLineHeight
+            if isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
+                if sub.isHead then
+                    totalFactorHeight = totalFactorHeight
+                        + (#factorEntries > 0 and (factorContentTopGap + factorContentLineCount * activeLineHeight) or activeLineHeight)
+                        + subExpandedGap
+                else
+                    totalFactorHeight = totalFactorHeight
+                        + (sub.block ~= nil and (sub.block.bodyLineCount * activeLineHeight) or activeLineHeight)
+                        + subExpandedGap
+                end
+            end
+        end
+    end
 
     local componentContentTopGap = activeLineHeight * 0.35
     local consumableContentTopGap = activeLineHeight * 0.35
-    local totalComponentHeight = componentLayout.totalHeight + componentContentTopGap
+    local componentSubsections = {
+        {
+            subId = "components:vehicle",
+            defaultExpanded = true,
+            isHead = true,
+            title = string.format(
+                "%s (Vehicle | %d comps | cond=%.0f%%)",
+                headVehicleName,
+                tonumber(componentView.componentCount) or 0,
+                math.clamp(tonumber(spec.conditionLevel) or 1, 0, 1) * 100
+            )
+        }
+    }
+    for _, desc in ipairs(supportedImplements) do
+        local implBlock = implementComponentsView.byVehicle[desc.vehicle]
+        local implCond = math.clamp(tonumber(desc.spec.conditionLevel) or 1, 0, 1) * 100
+        table.insert(componentSubsections, {
+            subId = "components:impl:" .. desc.key,
+            defaultExpanded = false,
+            isHead = false,
+            block = implBlock,
+            title = implBlock ~= nil
+                and string.format("%s (Implement | %d comps | cond=%.0f%%)", desc.name, #implBlock.entries, implCond)
+                or string.format("%s (Implement | cond=%.0f%%)", desc.name, implCond)
+        })
+    end
+    local hasComponentsSection = #componentView.sections > 0 or #supportedImplements > 0
+    local totalComponentHeight = 0
+    if hasComponentsSection and isSectionExpanded("components") then
+        for _, sub in ipairs(componentSubsections) do
+            totalComponentHeight = totalComponentHeight + activeLineHeight
+            if isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
+                if sub.isHead then
+                    totalComponentHeight = totalComponentHeight
+                        + (#componentView.sections > 0 and (componentContentTopGap + componentLayout.totalHeight) or activeLineHeight)
+                        + subExpandedGap
+                else
+                    totalComponentHeight = totalComponentHeight
+                        + (sub.block ~= nil and (sub.block.bodyLineCount * activeLineHeight) or activeLineHeight)
+                        + subExpandedGap
+                end
+            end
+        end
+    end
     local totalConsumableHeight = consumableLayout.totalHeight + consumableContentTopGap
     local temperatureCardHeight = activeLineHeight * temperatureView.cardLineCount
     local temperatureRowCount = math.ceil(#temperatureView.entries / (temperatureView.columns or 2))
@@ -4676,13 +5761,13 @@ function M.drawActiveVehicleHUD(self)
             totalSectionHeight = totalSectionHeight + math.max(#entry.section.lines, 1) * activeLineHeight
         end
     end
-    if #factorEntries > 0 then
+    if hasFactorsSection then
         totalSectionHeight = totalSectionHeight + activeLineHeight
         if isSectionExpanded("factors") then
             totalSectionHeight = totalSectionHeight + totalFactorHeight + sectionGap
         end
     end
-    if #componentView.sections > 0 then
+    if hasComponentsSection then
         totalSectionHeight = totalSectionHeight + activeLineHeight
         if isSectionExpanded("components") then
             totalSectionHeight = totalSectionHeight + totalComponentHeight + sectionGap
@@ -4709,7 +5794,6 @@ function M.drawActiveVehicleHUD(self)
 
     local dynamicHeight = (panel.padding * 2) + activeHeaderSize + totalSectionHeight + 0.02
 
-    local textStartX = panel.x + panel.padding
     local currentY = panel.y + dynamicHeight - panel.padding
 
     local headerText = string.upper(vehicle:getFullName())
@@ -4723,7 +5807,6 @@ function M.drawActiveVehicleHUD(self)
     if interval > 0 then
         modeText = string.format(g_i18n:getText("ads_debug_update_interval"), modeText, interval)
     end
-    local contentWidth = panel.width - panel.padding * 2
     local modeSize = activeNormalSize
     local modeWidth = getTextWidth(modeSize, modeText)
     local modeMaxWidth = contentWidth * 0.45
@@ -4742,66 +5825,15 @@ function M.drawActiveVehicleHUD(self)
     queueText(textStartX, currentY, headerSize, headerText, {1, 1, 1, 1}, true)
     currentY = currentY - activeHeaderSize - activeLineHeight
 
-    local function drawSection(section)
-        if section.drivetrainView ~= nil then
-            drawDrivetrainSection({
-                x = textStartX,
-                topY = currentY,
-                width = panel.width - panel.padding * 2,
-                textSize = activeNormalSize,
-                lineHeight = activeLineHeight,
-                queueText = queueText,
-                queueRectangle = queueRectangle
-            }, section.drivetrainView)
-            currentY = currentY - section.drivetrainView.lineCount * activeLineHeight
-            return
-        end
-        if section.hydraulicsView ~= nil then
-            drawHydraulicsSection({
-                x = textStartX,
-                topY = currentY,
-                width = panel.width - panel.padding * 2,
-                textSize = activeNormalSize,
-                lineHeight = activeLineHeight,
-                queueText = queueText,
-                queueRectangle = queueRectangle
-            }, section.hydraulicsView)
-            currentY = currentY - section.hydraulicsView.lineCount * activeLineHeight
-            return
-        end
-        local sectionLines = section.lines or {}
-        if section.cloggingSourcesView ~= nil then
-            -- Current clogging line(s) first, then the sources preview below them.
-            for _, line in ipairs(sectionLines) do
-                queueText(textStartX, currentY, activeNormalSize * (line.sizeScale or 1.0), line.text or "",
-                    line.color or {1, 1, 1, 1}, line.bold == true)
-                currentY = currentY - activeLineHeight
-            end
-            drawCloggingSourcesSection({
-                x = textStartX,
-                topY = currentY,
-                width = panel.width - panel.padding * 2,
-                textSize = activeNormalSize,
-                lineHeight = activeLineHeight,
-                queueText = queueText,
-                queueRectangle = queueRectangle
-            }, section.cloggingSourcesView)
-            currentY = currentY - section.cloggingSourcesView.lineCount * activeLineHeight
-            return
-        end
-        if #sectionLines == 0 then
-            currentY = currentY - activeLineHeight
-            return
-        end
-
-        for _, line in ipairs(sectionLines) do
+    local function drawStateOrTextLines(lines, xPos, maxWidth)
+        for _, line in ipairs(lines) do
             local lineColor = line.color or {1, 1, 1, 1}
             local lineSize = activeNormalSize * (line.sizeScale or 1.0)
             local stateRow = line.stateRow
             if stateRow ~= nil then
-                queueText(textStartX, currentY, lineSize, line.text or "", lineColor, false)
+                queueText(xPos, currentY, lineSize, line.text or "", lineColor, false)
 
-                local barX = textStartX + stateRowLayout.barX
+                local barX = xPos + stateRowLayout.barX
                 local barY = currentY - activeLineHeight * 0.55
                 local barHeight = activeLineHeight * 0.22
                 queueRectangle(barX, barY, stateRowLayout.barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
@@ -4815,17 +5847,17 @@ function M.drawActiveVehicleHUD(self)
                     )
                 end
 
-                queueText(textStartX + stateRowLayout.valueX, currentY, lineSize, stateRow.valueText, lineColor, false)
-                queueText(textStartX + stateRowLayout.rateX, currentY, lineSize, stateRow.rateText, stateRow.rateColor, false)
+                queueText(xPos + stateRowLayout.valueX, currentY, lineSize, stateRow.valueText, lineColor, false)
+                queueText(xPos + stateRowLayout.rateX, currentY, lineSize, stateRow.rateText, stateRow.rateColor, false)
 
                 local paramsSize = lineSize
                 local paramsWidth = getTextWidth(paramsSize, stateRow.paramsText)
-                local paramsMaxWidth = panel.width - panel.padding * 2 - stateRowLayout.paramsX
+                local paramsMaxWidth = math.max(maxWidth - stateRowLayout.paramsX, 0.04)
                 if paramsWidth > paramsMaxWidth and paramsWidth > 0 then
                     paramsSize = paramsSize * paramsMaxWidth / paramsWidth
                 end
                 queueText(
-                    textStartX + stateRowLayout.paramsX,
+                    xPos + stateRowLayout.paramsX,
                     currentY,
                     paramsSize,
                     stateRow.paramsText,
@@ -4833,14 +5865,128 @@ function M.drawActiveVehicleHUD(self)
                     false
                 )
             else
-                queueText(textStartX, currentY, lineSize, line.text or "", lineColor, line.bold == true)
+                queueText(xPos, currentY, lineSize, line.text or "", lineColor, line.bold == true)
             end
             currentY = currentY - activeLineHeight
         end
     end
 
+    local function drawSection(section)
+        if section.drivetrainView ~= nil then
+            drawDrivetrainSection({
+                x = textStartX,
+                topY = currentY,
+                width = contentWidth,
+                textSize = activeNormalSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle
+            }, section.drivetrainView)
+            currentY = currentY - section.drivetrainView.lineCount * activeLineHeight
+            return
+        end
+        if section.hydraulicsView ~= nil then
+            drawHydraulicsSection({
+                x = textStartX,
+                topY = currentY,
+                width = contentWidth,
+                textSize = activeNormalSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle
+            }, section.hydraulicsView)
+            currentY = currentY - section.hydraulicsView.lineCount * activeLineHeight
+            return
+        end
+        if section.machineStatesView ~= nil then
+            local subX = textStartX + subIndent
+            local subWidth = contentWidth - subIndent
+            for _, machineEntry in ipairs(section.machineStatesView.machines or {}) do
+                currentY = drawSubHeader(
+                    machineEntry.subId,
+                    machineEntry.title,
+                    machineEntry.defaultExpanded,
+                    machineEntry.isHead,
+                    subX,
+                    currentY,
+                    subWidth
+                )
+                if isSubSectionExpanded(machineEntry.subId, machineEntry.defaultExpanded) then
+                    local machineStates = machineEntry.states
+                    local hasContent = false
+                    if #machineStates.breakdownRows > 0 then
+                        hasContent = true
+                        drawStateOrTextLines(machineStates.breakdownLines, subX, subWidth)
+                    end
+                    if #machineStates.stateRows > 0 then
+                        hasContent = true
+                        drawStateOrTextLines(machineStates.stateLines, subX, subWidth)
+                    end
+                    if not hasContent then
+                        queueText(subX, currentY, activeNormalSize, "No active breakdowns or states", {0.55, 0.58, 0.63, 1}, false)
+                        currentY = currentY - activeLineHeight
+                    end
+                    currentY = currentY - subExpandedGap
+                end
+            end
+            return
+        end
+        if section.machineEffectsView ~= nil then
+            local subX = textStartX + subIndent
+            local subWidth = contentWidth - subIndent
+            for _, machineEntry in ipairs(section.machineEffectsView.machines or {}) do
+                currentY = drawSubHeader(
+                    machineEntry.subId,
+                    machineEntry.title,
+                    machineEntry.defaultExpanded,
+                    machineEntry.isHead,
+                    subX,
+                    currentY,
+                    subWidth
+                )
+                if isSubSectionExpanded(machineEntry.subId, machineEntry.defaultExpanded) then
+                    local machineEffects = machineEntry.effects
+                    if #machineEffects.effectLines > 0 then
+                        drawStateOrTextLines(machineEffects.effectLines, subX, subWidth)
+                    else
+                        queueText(subX, currentY, activeNormalSize, "No active effects", {0.55, 0.58, 0.63, 1}, false)
+                        currentY = currentY - activeLineHeight
+                    end
+                    currentY = currentY - subExpandedGap
+                end
+            end
+            return
+        end
+        local sectionLines = section.lines or {}
+        if section.cloggingSourcesView ~= nil then
+            -- Current clogging line(s) first, then the sources preview below them.
+            for _, line in ipairs(sectionLines) do
+                queueText(textStartX, currentY, activeNormalSize * (line.sizeScale or 1.0), line.text or "",
+                    line.color or {1, 1, 1, 1}, line.bold == true)
+                currentY = currentY - activeLineHeight
+            end
+            drawCloggingSourcesSection({
+                x = textStartX,
+                topY = currentY,
+                width = contentWidth,
+                textSize = activeNormalSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle
+            }, section.cloggingSourcesView)
+            currentY = currentY - section.cloggingSourcesView.lineCount * activeLineHeight
+            return
+        end
+        if #sectionLines == 0 then
+            currentY = currentY - activeLineHeight
+            return
+        end
+
+        drawStateOrTextLines(sectionLines, textStartX, contentWidth)
+    end
+
     local function drawGroup(groupId, title, groupSections)
-        registerButton(groupId, textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
+        registerButton(groupId, textStartX, currentY - activeLineHeight * 1.1, contentWidth, activeLineHeight * 1.3)
         queueText(textStartX, currentY, sectionHeaderSize, getToggleMarker(groupId) .. string.upper(title), {1, 1, 1, 1}, true)
         currentY = currentY - activeLineHeight
 
@@ -4855,8 +6001,8 @@ function M.drawActiveVehicleHUD(self)
     drawGroup("overview", "Overall", { overviewSection })
     drawGroup("clogging", "Clogging", { cloggingSection })
 
-    if #factorEntries > 0 then
-        registerButton("factors", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
+    if hasFactorsSection then
+        registerButton("factors", textStartX, currentY - activeLineHeight * 1.1, contentWidth, activeLineHeight * 1.3)
         queueText(
             textStartX,
             currentY,
@@ -4867,162 +6013,201 @@ function M.drawActiveVehicleHUD(self)
         )
         currentY = currentY - activeLineHeight
         if isSectionExpanded("factors") then
-            currentY = currentY - factorContentTopGap
-            local factorGridWidth = panel.width - panel.padding * 2
-            local factorColumnGap = 0.006
-            local factorColumnWidth = (factorGridWidth - factorColumnGap * 3) / 4
-            local factorLineSize = activeNormalSize
-            local factorBarWidth = 0.034
-            local factorBarHeight = activeLineHeight * 0.25
-            local factorTextInset = 0.002
-            local factorNameWidth = 0
-            for _, entry in ipairs(factorEntries) do
-                factorNameWidth = math.max(
-                    factorNameWidth,
-                    getTextWidth(
-                        factorLineSize,
-                        tostring(entry.debugName or entry.id or "?")
-                    )
+            local factorGridX = textStartX + subIndent
+            local factorGridWidth = contentWidth - subIndent
+            for _, sub in ipairs(factorSubsections) do
+                currentY = drawSubHeader(
+                    sub.subId,
+                    sub.title,
+                    sub.defaultExpanded,
+                    sub.isHead,
+                    factorGridX,
+                    currentY,
+                    factorGridWidth
                 )
-            end
-            local factorValueOffset = factorTextInset
-                + factorNameWidth
-                + getTextWidth(factorLineSize, " ")
-            local factorBarOffset = factorValueOffset
-                + getTextWidth(factorLineSize, "100.0%")
-                + getTextWidth(factorLineSize, "    ")
-
-            local factorGroupGap = activeLineHeight * factorGroupGapLines
-            for columnIndex, columnDefinition in ipairs(factorColumnDefinitions) do
-                local columnX = textStartX
-                    + (columnIndex - 1) * (factorColumnWidth + factorColumnGap)
-                local columnY = currentY
-                local hasDrawnGroup = false
-
-                for _, groupDefinition in ipairs(columnDefinition.groups) do
-                    local groupEntries = factorsByGroup[groupDefinition.id] or {}
-                    if #groupEntries > 0 then
-                        if hasDrawnGroup then
-                            columnY = columnY - factorGroupGap
-                        end
-                        hasDrawnGroup = true
-
-                        local groupTopY = columnY
-                        local groupLineCount = 3 + #groupEntries
-                        local groupHeight = groupLineCount * activeLineHeight
-                        queueRectangle(
-                            columnX,
-                            groupTopY - groupHeight + activeLineHeight * 0.12,
-                            factorColumnWidth,
-                            groupHeight,
-                            {0.06, 0.08, 0.11, 0.20}
-                        )
-                        queueText(
-                            columnX,
-                            groupTopY - activeLineHeight * 0.55,
-                            sectionHeaderSize,
-                            groupDefinition.label,
-                            {0.82, 0.90, 1.0, 1},
-                            true
-                        )
-                        queueRectangle(
-                            columnX,
-                            groupTopY - activeLineHeight * 1.50,
-                            factorColumnWidth,
-                            activeLineHeight * 0.10,
-                            {0.34, 0.37, 0.42, 0.90}
-                        )
-
-                        local entryY = groupTopY - activeLineHeight * 1.78
-                        for _, entry in ipairs(groupEntries) do
-                            local intensity = math.clamp(tonumber(entry.intensity) or 0, 0, 1)
-                            local isActive = intensity > 0.0001
-                            local isSelected = entry.id == self.debugSelectedFactorId
-                            local factorColor = entry.color or getFactorIntensityColor(intensity)
-                            local barX = columnX + factorBarOffset
-                            local barY = entryY - activeLineHeight * 0.56
-
-                            registerButton(
-                                "factor:" .. tostring(entry.id),
-                                columnX,
-                                entryY - activeLineHeight * 0.82,
-                                factorColumnWidth,
-                                activeLineHeight * 0.92,
-                                "factor",
-                                entry.id
-                            )
-                            if isSelected then
-                                queueRectangle(
-                                    columnX,
-                                    entryY - activeLineHeight * 0.82,
-                                    factorColumnWidth,
-                                    activeLineHeight * 0.92,
-                                    {0.24, 0.55, 0.90, 0.16}
+                if isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
+                    if sub.isHead then
+                        if #factorEntries > 0 then
+                            currentY = currentY - factorContentTopGap
+                            local factorColumnGap = 0.006
+                            local factorColumnWidth = (factorGridWidth - factorColumnGap * 3) / 4
+                            local factorLineSize = activeNormalSize
+                            local factorBarWidth = 0.034
+                            local factorBarHeight = activeLineHeight * 0.25
+                            local factorTextInset = 0.002
+                            local factorNameWidth = 0
+                            for _, entry in ipairs(factorEntries) do
+                                factorNameWidth = math.max(
+                                    factorNameWidth,
+                                    getTextWidth(
+                                        factorLineSize,
+                                        tostring(entry.debugName or entry.id or "?")
+                                    )
                                 )
                             end
+                            local factorValueOffset = factorTextInset
+                                + factorNameWidth
+                                + getTextWidth(factorLineSize, " ")
+                            local factorBarOffset = factorValueOffset
+                                + getTextWidth(factorLineSize, "100.0%")
+                                + getTextWidth(factorLineSize, "    ")
 
-                            queueText(
-                                columnX,
-                                entryY,
-                                factorLineSize,
-                                tostring(entry.debugName or entry.id or "?"),
-                                factorColor,
-                                false
-                            )
-                            queueText(
-                                columnX + factorValueOffset,
-                                entryY,
-                                factorLineSize,
-                                string.format("%.1f%%", intensity * 100),
-                                factorColor,
-                                false
-                            )
-                            queueRectangle(barX, barY, factorBarWidth, factorBarHeight, {0.13, 0.14, 0.17, 0.95})
-                            if isActive then
-                                queueRectangle(barX, barY, factorBarWidth * intensity, factorBarHeight, factorColor)
+                            local factorGroupGap = activeLineHeight * factorGroupGapLines
+                            for columnIndex, columnDefinition in ipairs(factorColumnDefinitions) do
+                                local columnX = factorGridX
+                                    + (columnIndex - 1) * (factorColumnWidth + factorColumnGap)
+                                local columnY = currentY
+                                local hasDrawnGroup = false
+
+                                for _, groupDefinition in ipairs(columnDefinition.groups) do
+                                    local groupEntries = factorsByGroup[groupDefinition.id] or {}
+                                    if #groupEntries > 0 then
+                                        if hasDrawnGroup then
+                                            columnY = columnY - factorGroupGap
+                                        end
+                                        hasDrawnGroup = true
+
+                                        local groupTopY = columnY
+                                        local groupLineCount = 3 + #groupEntries
+                                        local groupHeight = groupLineCount * activeLineHeight
+                                        queueRectangle(
+                                            columnX,
+                                            groupTopY - groupHeight + activeLineHeight * 0.12,
+                                            factorColumnWidth,
+                                            groupHeight,
+                                            {0.06, 0.08, 0.11, 0.20}
+                                        )
+                                        queueText(
+                                            columnX,
+                                            groupTopY - activeLineHeight * 0.55,
+                                            sectionHeaderSize,
+                                            groupDefinition.label,
+                                            {0.82, 0.90, 1.0, 1},
+                                            true
+                                        )
+                                        queueRectangle(
+                                            columnX,
+                                            groupTopY - activeLineHeight * 1.50,
+                                            factorColumnWidth,
+                                            activeLineHeight * 0.10,
+                                            {0.34, 0.37, 0.42, 0.90}
+                                        )
+
+                                        local entryY = groupTopY - activeLineHeight * 1.78
+                                        for _, entry in ipairs(groupEntries) do
+                                            local intensity = math.clamp(tonumber(entry.intensity) or 0, 0, 1)
+                                            local isActive = intensity > 0.0001
+                                            local isSelected = entry.id == self.debugSelectedFactorId
+                                            local factorColor = entry.color or getFactorIntensityColor(intensity)
+                                            local barX = columnX + factorBarOffset
+                                            local barY = entryY - activeLineHeight * 0.56
+
+                                            registerButton(
+                                                "factor:" .. tostring(entry.id),
+                                                columnX,
+                                                entryY - activeLineHeight * 0.82,
+                                                factorColumnWidth,
+                                                activeLineHeight * 0.92,
+                                                "factor",
+                                                entry.id
+                                            )
+                                            if isSelected then
+                                                queueRectangle(
+                                                    columnX,
+                                                    entryY - activeLineHeight * 0.82,
+                                                    factorColumnWidth,
+                                                    activeLineHeight * 0.92,
+                                                    {0.24, 0.55, 0.90, 0.16}
+                                                )
+                                            end
+
+                                            queueText(
+                                                columnX,
+                                                entryY,
+                                                factorLineSize,
+                                                tostring(entry.debugName or entry.id or "?"),
+                                                factorColor,
+                                                false
+                                            )
+                                            queueText(
+                                                columnX + factorValueOffset,
+                                                entryY,
+                                                factorLineSize,
+                                                string.format("%.1f%%", intensity * 100),
+                                                factorColor,
+                                                false
+                                            )
+                                            queueRectangle(barX, barY, factorBarWidth, factorBarHeight, {0.13, 0.14, 0.17, 0.95})
+                                            if isActive then
+                                                queueRectangle(barX, barY, factorBarWidth * intensity, factorBarHeight, factorColor)
+                                            end
+                                            entryY = entryY - activeLineHeight
+                                        end
+
+                                        columnY = groupTopY - groupHeight
+                                    end
+                                end
                             end
-                            entryY = entryY - activeLineHeight
-                        end
 
-                        columnY = groupTopY - groupHeight
+                            local factorDetailY = currentY - factorGridLineCount * activeLineHeight
+                            local factorDetailText = "Click a factor to show its detailed formula"
+                            local factorDetailColor = {0.46, 0.49, 0.54, 0.82}
+                            if selectedFactorEntry ~= nil then
+                                local formatText = selectedFactorEntry.isPeakHold == true
+                                    and "%s | %s | inputs: %s | result: %.1f%% (peak)"
+                                    or "%s | %s | inputs: %s | result: %.1f%%"
+                                factorDetailText = string.format(
+                                    formatText,
+                                    tostring(selectedFactorEntry.debugName or selectedFactorEntry.id or "?"),
+                                    tostring(selectedFactorEntry.formula or ""),
+                                    tostring(selectedFactorEntry.diagnostic or ""),
+                                    math.clamp(tonumber(selectedFactorEntry.intensity) or 0, 0, 1) * 100
+                                )
+                                factorDetailColor = selectedFactorEntry.color or {0.82, 0.90, 1.0, 1}
+                            end
+                            local factorDetailSize = activeNormalSize
+                            local factorDetailWidth = getTextWidth(factorDetailSize, factorDetailText)
+                            if factorDetailWidth > factorGridWidth and factorDetailWidth > 0 then
+                                factorDetailSize = factorDetailSize * factorGridWidth / factorDetailWidth
+                            end
+                            queueText(
+                                factorGridX + 0.002,
+                                factorDetailY,
+                                factorDetailSize,
+                                factorDetailText,
+                                factorDetailColor,
+                                false
+                            )
+
+                            currentY = currentY - factorContentLineCount * activeLineHeight - subExpandedGap
+                        else
+                            queueText(factorGridX, currentY, activeNormalSize, "No factors", {0.55, 0.58, 0.63, 1}, false)
+                            currentY = currentY - activeLineHeight - subExpandedGap
+                        end
+                    elseif sub.block ~= nil then
+                        drawImplementFactorsBlock({
+                            x = factorGridX,
+                            topY = currentY,
+                            width = factorGridWidth,
+                            textSize = activeNormalSize,
+                            lineHeight = activeLineHeight,
+                            queueText = queueText,
+                            queueRectangle = queueRectangle,
+                            registerButton = registerButton
+                        }, sub.block)
+                        currentY = currentY - sub.block.bodyLineCount * activeLineHeight - subExpandedGap
+                    else
+                        queueText(factorGridX, currentY, activeNormalSize, "No implement factors", {0.55, 0.58, 0.63, 1}, false)
+                        currentY = currentY - activeLineHeight - subExpandedGap
                     end
                 end
             end
-
-            local factorDetailY = currentY - factorGridLineCount * activeLineHeight
-            local factorDetailText = "Click a factor to show its detailed formula"
-            local factorDetailColor = {0.46, 0.49, 0.54, 0.82}
-            if selectedFactorEntry ~= nil then
-                factorDetailText = string.format(
-                    "%s | %s | inputs: %s | result: %.1f%%",
-                    tostring(selectedFactorEntry.debugName or selectedFactorEntry.id or "?"),
-                    tostring(selectedFactorEntry.formula or ""),
-                    tostring(selectedFactorEntry.diagnostic or ""),
-                    math.clamp(tonumber(selectedFactorEntry.intensity) or 0, 0, 1) * 100
-                )
-                factorDetailColor = selectedFactorEntry.color or {0.82, 0.90, 1.0, 1}
-            end
-            local factorDetailSize = activeNormalSize
-            local factorDetailWidth = getTextWidth(factorDetailSize, factorDetailText)
-            if factorDetailWidth > factorGridWidth and factorDetailWidth > 0 then
-                factorDetailSize = factorDetailSize * factorGridWidth / factorDetailWidth
-            end
-            queueText(
-                textStartX + 0.002,
-                factorDetailY,
-                factorDetailSize,
-                factorDetailText,
-                factorDetailColor,
-                false
-            )
-
-            currentY = currentY - totalFactorHeight
             currentY = currentY - sectionGap
         end
     end
 
-    if #componentView.sections > 0 then
-        registerButton("components", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
+    if hasComponentsSection then
+        registerButton("components", textStartX, currentY - activeLineHeight * 1.1, contentWidth, activeLineHeight * 1.3)
         queueText(
             textStartX,
             currentY,
@@ -5033,22 +6218,58 @@ function M.drawActiveVehicleHUD(self)
         )
         currentY = currentY - activeLineHeight
         if isSectionExpanded("components") then
-            currentY = currentY - componentContentTopGap
-            drawComponentGrid({
-                self = self,
-                vehicle = vehicle,
-                gridX = textStartX,
-                gridWidth = panel.width - panel.padding * 2,
-                topY = currentY,
-                textSize = activeNormalSize,
-                headerSize = sectionHeaderSize,
-                lineHeight = activeLineHeight,
-                queueText = queueText,
-                queueRectangle = queueRectangle,
-                registerButton = registerButton
-            }, componentView, componentLayout)
-
-            currentY = currentY - totalComponentHeight
+            local compSubX = textStartX + subIndent
+            local compSubWidth = contentWidth - subIndent
+            for _, sub in ipairs(componentSubsections) do
+                currentY = drawSubHeader(
+                    sub.subId,
+                    sub.title,
+                    sub.defaultExpanded,
+                    sub.isHead,
+                    compSubX,
+                    currentY,
+                    compSubWidth
+                )
+                if isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
+                    if sub.isHead then
+                        if #componentView.sections > 0 then
+                            currentY = currentY - componentContentTopGap
+                            drawComponentGrid({
+                                self = self,
+                                vehicle = vehicle,
+                                gridX = compSubX,
+                                gridWidth = compSubWidth,
+                                topY = currentY,
+                                textSize = activeNormalSize,
+                                headerSize = sectionHeaderSize,
+                                lineHeight = activeLineHeight,
+                                queueText = queueText,
+                                queueRectangle = queueRectangle,
+                                registerButton = registerButton
+                            }, componentView, componentLayout)
+                            currentY = currentY - componentLayout.totalHeight - subExpandedGap
+                        else
+                            queueText(compSubX, currentY, activeNormalSize, "No components", {0.55, 0.58, 0.63, 1}, false)
+                            currentY = currentY - activeLineHeight - subExpandedGap
+                        end
+                    elseif sub.block ~= nil then
+                        drawImplementComponentsBlock({
+                            x = compSubX,
+                            topY = currentY,
+                            width = compSubWidth,
+                            textSize = activeNormalSize,
+                            lineHeight = activeLineHeight,
+                            queueText = queueText,
+                            queueRectangle = queueRectangle,
+                            registerButton = registerButton
+                        }, sub.block)
+                        currentY = currentY - sub.block.bodyLineCount * activeLineHeight - subExpandedGap
+                    else
+                        queueText(compSubX, currentY, activeNormalSize, "No implement components", {0.55, 0.58, 0.63, 1}, false)
+                        currentY = currentY - activeLineHeight - subExpandedGap
+                    end
+                end
+            end
             currentY = currentY - sectionGap
         end
     end

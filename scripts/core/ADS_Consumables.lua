@@ -968,13 +968,10 @@ local function createFieldInspectionState()
     return {
         isActive = false,
         elapsedTime = 0,
-        duration = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION,
-        startTime = 0,
+        duration = 0,
         targetNode = nil,
         targetVehicle = nil,
-        wasSoundStarted = false,
-        cacheValid = false,
-        cacheValidUntil = 0
+        wasSoundStarted = false
     }
 end
 
@@ -1001,45 +998,9 @@ end
 local function resetFieldInspectionState(inspection, completed)
     inspection.isActive = false
     inspection.elapsedTime = completed and inspection.duration or 0
-    inspection.startTime = 0
     inspection.targetNode = nil
     inspection.targetVehicle = nil
     inspection.wasSoundStarted = false
-end
-
-local function getPreShiftInspectionTimeMs()
-    if g_currentMission ~= nil and tonumber(g_currentMission.time) ~= nil then
-        return math.max(tonumber(g_currentMission.time) or 0, 0)
-    end
-    return math.max(tonumber(g_time) or 0, 0)
-end
-
-local function isPreShiftInspectionCacheEnabled()
-    return ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED ~= false
-end
-
-local function isPreShiftInspectionCacheUsable(vehicle, inspection)
-    if not isPreShiftInspectionCacheEnabled()
-        or inspection == nil
-        or inspection.cacheValid ~= true then
-        return false
-    end
-
-    if vehicle ~= nil and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
-        return false
-    end
-
-    return getPreShiftInspectionTimeMs() <= (tonumber(inspection.cacheValidUntil) or 0)
-end
-
-local function armPreShiftInspectionCache(inspection)
-    if inspection == nil or not isPreShiftInspectionCacheEnabled() then
-        return
-    end
-
-    inspection.cacheValid = true
-    inspection.cacheValidUntil = getPreShiftInspectionTimeMs()
-        + math.max(tonumber(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_TIMEOUT) or 0, 0)
 end
 
 -- ==========================================================
@@ -2529,7 +2490,6 @@ function M.completeFieldVisualInspection(vehicle)
     end
 
     resetFieldInspectionState(inspection, true)
-    armPreShiftInspectionCache(inspection)
     if ADS_Audio ~= nil then
         ADS_Audio.stop(vehicle, "vehicle.inspection")
     end
@@ -2545,23 +2505,6 @@ function M.advanceFieldVisualInspection(vehicle, dt)
 
     inspection.elapsedTime = math.min(inspection.elapsedTime + dt, inspection.duration)
     return inspection.elapsedTime, inspection.duration, inspection.elapsedTime >= inspection.duration
-end
-
-function M.updatePreShiftInspectionCache(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local inspection = spec ~= nil and spec.fieldInspection or nil
-    if inspection == nil or inspection.cacheValid ~= true then
-        return
-    end
-
-    local isExpired = getPreShiftInspectionTimeMs()
-        > (tonumber(inspection.cacheValidUntil) or 0)
-    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
-
-    if isExpired or isMotorStarted then
-        inspection.cacheValid = false
-        inspection.cacheValidUntil = 0
-    end
 end
 
 -- ==========================================================
@@ -6408,23 +6351,7 @@ end
 --                    FIELD INSPECTION
 -- ==========================================================
 
--- Automatic inspection duration. A still valid cache of a completed automatic inspection
--- gives the short repeat. Otherwise every manual point already revealed (manualShare,
--- 0..1, ADS_ServicePointHud.getManualRevealedShare) removes its share of the time above
--- that short repeat, so all points revealed by hand also take only the short repeat.
-function M.getFieldInspectionDuration(vehicle, manualShare)
-    local full = math.max(tonumber(ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION) or 0, 0)
-    local short = math.min(math.max(tonumber(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_DURATION) or 0, 0), full)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if isPreShiftInspectionCacheUsable(vehicle, spec ~= nil and spec.fieldInspection or nil) then
-        return short
-    end
-    if not isPreShiftInspectionCacheEnabled() then return full end
-    local share = math.max(0, math.min(tonumber(manualShare) or 0, 1))
-    return short + (full - short) * (1 - share)
-end
-
-function M.startFieldVisualInspectionProcess(self, manualShare)
+function M.startFieldVisualInspectionProcess(self)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or self:getIsADSExcluded() then
         return false
@@ -6450,12 +6377,11 @@ function M.startFieldVisualInspectionProcess(self, manualShare)
         return false
     end
 
-    local duration = M.getFieldInspectionDuration(self, manualShare)
-
+    local remainingPoints = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getRemainingPreShiftPointCount ~= nil
+        and ADS_ServicePointHud.getRemainingPreShiftPointCount(self) or 0
     inspection.isActive = true
     inspection.elapsedTime = 0
-    inspection.duration = duration
-    inspection.startTime = getPreShiftInspectionTimeMs()
+    inspection.duration = remainingPoints * ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS
     inspection.targetVehicle = self
     inspection.wasSoundStarted = false
 

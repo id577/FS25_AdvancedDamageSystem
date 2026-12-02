@@ -307,10 +307,10 @@ local function createMetric(labelKey, fallback, rawValue, badWhenHigh, showExact
     local approximate = value ~= nil and showExact == false
     return {
         label = getText(labelKey, fallback),
-        -- Match the workshop's five-segment estimate without exposing the
-        -- internal measurement through either the number or the bar length.
+        -- Match the workshop's 20%-band five-segment estimate without exposing
+        -- the internal measurement through either the number or the bar length.
         barValue = value ~= nil and (approximate
-            and math.floor(math.clamp(value, 0, 1) * 5 + 0.5) / 5
+            and math.ceil(math.clamp(value, 0, 1) * 5) / 5
             or math.clamp(value, 0, 1)) or nil,
         value = approximate and "" or formatPercent(value),
         badWhenHigh = badWhenHigh == true,

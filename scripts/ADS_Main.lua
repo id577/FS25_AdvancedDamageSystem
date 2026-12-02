@@ -104,6 +104,7 @@ source(modDirectory .. "scripts/events/ADS_EffectSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PuddleEvent.lua")
 source(modDirectory .. "scripts/events/ADS_LogEntrySyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_InspectionZoneEvent.lua")
+source(modDirectory .. "scripts/events/ADS_PreShiftInspectionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_WorkshopStateSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_WorkshopActionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ConsoleCommandEvent.lua")
@@ -210,6 +211,21 @@ local function getIsSupportedVehicleType(vehicleType, vehicle)
         and vehicleType ~= "pdlc_highlandsFishingPack.boat"
 end
 
+local function getIsSupportedImplementVehicleType(vehicleType, vehicle)
+    if not getIsSupportedVehicleType(vehicleType, vehicle) then
+        return false
+    end
+
+    local specs = vehicle.specializationsByName
+    if specs == nil then
+        return false
+    end
+
+    return specs.pallet == nil
+        and specs.splineVehicle == nil
+        and vehicleType ~= "conveyorBeltUnpowered"
+end
+
 local function updateOpenWorkshopDialog()
     local dialog = ADS_WorkshopDialog.INSTANCE
     if dialog == nil
@@ -251,6 +267,45 @@ local function initializeState()
     M.samples = M.samples or {}
 end
 
+function M.registerTrackedVehicle(vehicle)
+    if vehicle == nil or vehicle.uniqueId == nil or M.vehicles == nil then
+        return false
+    end
+
+    local key = vehicle.uniqueId
+    if M.vehicles[key] == vehicle then
+        return false
+    end
+
+    if M.vehicles[key] == nil then
+        M.numVehicles = (M.numVehicles or 0) + 1
+    end
+    M.vehicles[key] = vehicle
+    return true
+end
+
+function M.unregisterTrackedVehicle(vehicle, registeredKey)
+    if vehicle == nil or M.vehicles == nil then
+        return false
+    end
+
+    local key = nil
+    if registeredKey ~= nil and M.vehicles[registeredKey] == vehicle then
+        key = registeredKey
+    elseif vehicle.uniqueId ~= nil and M.vehicles[vehicle.uniqueId] == vehicle then
+        key = vehicle.uniqueId
+    else
+        return false
+    end
+
+    if M.previousKey == key then
+        M.previousKey = nil
+    end
+    M.vehicles[key] = nil
+    M.numVehicles = math.max((M.numVehicles or 0) - 1, 0)
+    return true
+end
+
 -- ==========================================================
 --                         GUI RESOURCES
 -- ==========================================================
@@ -290,11 +345,18 @@ function M.initSpec()
         modDirectory .. "scripts/core/ADS_Specialization.lua",
         ""
     )
+    g_specializationManager:addSpecialization(
+        "AdvancedDamageSystemImplement",
+        "AdvancedDamageSystemImplement",
+        modDirectory .. "scripts/core/ADS_ImplementSpecialization.lua",
+        ""
+    )
     TypeManager.finalizeTypes = Utils.appendedFunction(TypeManager.finalizeTypes, M.registerSpecializationToVehicles)
 end
 
 function M.registerSpecializationToVehicles()
     local specName = "AdvancedDamageSystem"
+    local implementSpecName = "AdvancedDamageSystemImplement"
     for vehicleType, vehicle in pairs(g_vehicleTypeManager.types) do
         if getIsSupportedVehicleType(vehicleType, vehicle) then
             local isMotorized = false
@@ -315,6 +377,16 @@ function M.registerSpecializationToVehicles()
                 if specObject then
                     vehicle.specializationsByName[specName] = specObject
                     table.insert(vehicle.specializationNames, specName)
+                    table.insert(vehicle.specializations, specObject)
+                end
+            elseif not isMotorized and not isPushHandTool
+                and getIsSupportedImplementVehicleType(vehicleType, vehicle)
+                and vehicle.specializationsByName.attachable ~= nil
+                and vehicle.specializationsByName[implementSpecName] == nil then
+                local specObject = g_specializationManager:getSpecializationObjectByName(implementSpecName)
+                if specObject ~= nil then
+                    vehicle.specializationsByName[implementSpecName] = specObject
+                    table.insert(vehicle.specializationNames, implementSpecName)
                     table.insert(vehicle.specializations, specObject)
                 end
             end
@@ -1151,7 +1223,10 @@ function M:update(dt)
             self.previousKey, vehicle = next(self.vehicles)
         end
 
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+                and not vehicle:getIsADSImplementExcluded() then
+            AdvancedDamageSystemImplement.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
+        elseif vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
             AdvancedDamageSystem.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
 
             local spec = vehicle.spec_AdvancedDamageSystem
@@ -1210,6 +1285,10 @@ function M:loadMap()
 end
 
 function M:deleteMap()
+    M.vehicles = {}
+    M.numVehicles = 0
+    M.previousKey = nil
+    M.updateAlphaTimer = 0
     ADS_Canisters.resetFillTypeAvailability()
     if ADS_Evacuation ~= nil then ADS_Evacuation.reset() end
     ADS_UsedFluids.reset()

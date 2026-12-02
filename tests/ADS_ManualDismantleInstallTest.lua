@@ -407,23 +407,44 @@ equal(sorted[4].boxId, "bUsedHigh", "4th: used 85% higher stress")
 equal(sorted[5].boxId, "bUsedLow", "5th: used 40%")
 
 -- Install exact chosen box via WorkOrderRequestEvent stream + INSTALL_COMPONENT (55% time)
+local clientBox = makeBox("clientUsedHighClean", "radiator", "OEM", true, 0.85, 0.05, 7.0, 5)
+g_currentMission.vehicleSystem.vehicles[4] = clientBox
 local installOpt = ADS_PlayerWorkshop.getHandWorkOption(v, "radiator", T.INSTALL_COMPONENT, {}, nil, {
-    partBoxId = "bUsedHighClean",
+    partBoxId = clientBox.uniqueId,
     partType = types.OEM
 })
 equal(installOpt.allowed, true, "install option for exact chosen box allowed")
 equal(math.abs(installOpt.hours - dealerReplaceQuote.workHours * 0.55) < 0.0001, true, "install takes 55% of replacement labor hours")
 
-local rawEvent = ADS_WorkOrderRequestEvent.new(v, PLAYER, {installOpt.descriptor}, false, 0, 0, nil, {})
-local netStream = {}
-rawEvent:writeStream(netStream, nil)
-local receivedEvent = ADS_WorkOrderRequestEvent.emptyNew()
-receivedEvent.run = function() end
-receivedEvent:readStream(netStream, nil)
-equal(receivedEvent.descriptors[1].partBoxId, "bUsedHighClean", "WorkOrderRequestEvent preserves partBoxId over network")
+local function transferInstallRequest(serverBox)
+    NetworkUtil.getObjectId = function(box)
+        equal(box, clientBox, "request writes the network ID of the exact box picked by the client")
+        return 42
+    end
+    NetworkUtil.getObject = function(id)
+        equal(id, 42, "server receives the selected box's network ID")
+        return serverBox
+    end
+    local rawEvent = ADS_WorkOrderRequestEvent.new(v, PLAYER, {installOpt.descriptor}, false, 0, 0, nil, {})
+    local netStream = {}
+    rawEvent:writeStream(netStream, nil)
+    local receivedEvent = ADS_WorkOrderRequestEvent.emptyNew()
+    receivedEvent.run = function() end
+    receivedEvent:readStream(netStream, nil)
+    return receivedEvent
+end
+
+g_currentMission.vehicleSystem.vehicles[4] = bUsedHighClean
+local missingBoxEvent = transferInstallRequest(nil)
+local okMissingBox, missingBoxReason = missingBoxEvent:submit(nil, 1)
+equal(okMissingBox, false, "unresolved box selection is refused even when another compatible box is nearby")
+equal(missingBoxReason, "playerPartRequired", "missing selected box returns the existing parts error")
+
+local receivedEvent = transferInstallRequest(bUsedHighClean)
+equal(receivedEvent.descriptors[1].partBoxId, "bUsedHighClean", "request resolves the server's own box uniqueId")
 equal(receivedEvent.descriptors[1].type, T.INSTALL_COMPONENT, "WorkOrderRequestEvent preserves INSTALL_COMPONENT")
 
-local okInstall, installOrder = v:submitWorkOrder(PLAYER, {receivedEvent.descriptors[1]}, false, 0, 0, nil, {})
+local okInstall, installOrder = receivedEvent:submit(nil, 1)
 equal(okInstall, true, "install work order submitted")
 equal(installOrder.procedures[1].partBoxId, "bUsedHighClean", "exact chosen box bound to procedure")
 equal(ADS_SparePartsBox.getReservation(bUsedHighClean), "veh1", "exact chosen box reserved")

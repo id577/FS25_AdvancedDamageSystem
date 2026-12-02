@@ -26,6 +26,7 @@ FillType = {ELECTRICCHARGE = 777}
 VehicleMotor = {TRANSMISSION_TYPE = {POWERSHIFT = 1}}
 AttacherJoints = {JOINTTYPE_IMPLEMENT = 1}
 Logging = {warning = function() end}
+g_i18n = {getText = function(_, key) return key end}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Specialization.lua")
@@ -223,6 +224,21 @@ end
 equal(E.hasBatteryTerminals(vehicle), true, "installed battery appears in the setup menu")
 equal(ADS_ServicePointHud.getSetupWheelOptions(vehicle)[2].label, "ads_battery_terminals_disconnect",
     "connected terminals offer the disconnect action")
+local connectedSubLabel, connectedSubColor = ADS_ServicePointHud.getSetupWheelSubLabel(
+    vehicle, ADS_ServicePointHud.getSetupWheelOptions(vehicle)[2], {})
+equal(connectedSubLabel, "ads_battery_terminals_status_connected",
+    "connected terminals report green connection status")
+assert(connectedSubColor ~= nil and connectedSubColor[2] > connectedSubColor[1],
+    "connected status subtitle uses green color")
+local blockedSubLabel, blockedSubColor = ADS_ServicePointHud.getSetupWheelSubLabel(
+    vehicle, ADS_ServicePointHud.getSetupWheelOptions(vehicle)[2], {blockKey = "ads_battery_terminals_remove_external_power"})
+equal(blockedSubLabel, "ads_battery_terminals_remove_external_power",
+    "block warning takes priority over terminal state subtitle")
+equal(blockedSubColor, nil, "block warning keeps default orange warning color")
+local intervalSubLabel, intervalSubColor = ADS_ServicePointHud.getSetupWheelSubLabel(
+    vehicle, ADS_ServicePointHud.getSetupWheelOptions(vehicle)[1], {})
+equal(intervalSubLabel, nil, "other setup options have no status subtitle")
+equal(intervalSubColor, nil, "other setup options have no subtitle color")
 spec.consumables.battery.installed = false
 equal(E.hasBatteryTerminals(vehicle), false, "removed battery has no terminal action")
 equal(#ADS_ServicePointHud.getSetupWheelOptions(vehicle), 2,
@@ -269,6 +285,12 @@ local soc = spec.batterySoc
 equal(terminalEvent.send(vehicle, true), true, "host can disconnect the terminals")
 equal(ADS_ServicePointHud.getSetupWheelOptions(vehicle)[2].label, "ads_battery_terminals_connect",
     "disconnected terminals offer the reconnect action")
+local disconnectedSubLabel, disconnectedSubColor = ADS_ServicePointHud.getSetupWheelSubLabel(
+    vehicle, ADS_ServicePointHud.getSetupWheelOptions(vehicle)[2], {})
+equal(disconnectedSubLabel, "ads_battery_terminals_status_disconnected",
+    "disconnected terminals report orange disconnection status")
+assert(disconnectedSubColor ~= nil and disconnectedSubColor[1] > disconnectedSubColor[2],
+    "disconnected status subtitle uses orange color")
 equal(terminalEvent.send(vehicle, true), false, "duplicate request has no effect")
 equal(dirtyCount, 1, "first action synchronizes the electrical state")
 equal(#broadcast, 1, "only successful changes send audio")

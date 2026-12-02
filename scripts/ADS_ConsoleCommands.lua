@@ -1855,16 +1855,106 @@ function AdvancedDamageSystem.ConsoleCommands:workEquipmentDrift()
         tostring(state.isWheelSupportLost), state.missingSupportWheels, state.knownSupportWheels))
 end
 
+local function getVehicleDisplayName(vehicle)
+    if vehicle == nil then
+        return "unknown"
+    end
+    if vehicle.getFullName ~= nil then
+        return tostring(vehicle:getFullName())
+    end
+    if vehicle.getName ~= nil then
+        return tostring(vehicle:getName())
+    end
+    return tostring(vehicle.configFileName or vehicle.uniqueId or "implement")
+end
+
+local function collectAttachedAdsImplements(rootVehicle)
+    local result = {}
+    local visited = {}
+
+    local function visit(nodeVehicle)
+        if nodeVehicle == nil or visited[nodeVehicle] then
+            return
+        end
+        visited[nodeVehicle] = true
+        if nodeVehicle ~= rootVehicle and nodeVehicle.spec_AdvancedDamageSystemImplement ~= nil then
+            table.insert(result, nodeVehicle)
+        end
+        local attachedList = nil
+        if nodeVehicle.getAttachedImplements ~= nil then
+            attachedList = nodeVehicle:getAttachedImplements()
+        elseif nodeVehicle.spec_attacherJoints ~= nil then
+            attachedList = nodeVehicle.spec_attacherJoints.attachedImplements
+        end
+        for _, entry in pairs(attachedList or {}) do
+            local obj = entry ~= nil and entry.object or nil
+            if obj ~= nil then
+                visit(obj)
+            end
+        end
+    end
+
+    visit(rootVehicle)
+    return result
+end
+
+local function resolveTargetImplement(vehicle, requestedIndex)
+    local attached = collectAttachedAdsImplements(vehicle)
+    if #attached == 0 then
+        return nil, string.format("No attached ADS-supported implement found for '%s'.", getVehicleDisplayName(vehicle)), attached
+    end
+
+    if requestedIndex ~= nil then
+        local target = attached[requestedIndex]
+        if target == nil then
+            return nil, string.format("Implement index %d is out of range (attached: 1..%d).", requestedIndex, #attached), attached
+        end
+        return target, nil, attached
+    end
+
+    if vehicle ~= nil and vehicle.getSelectedImplement ~= nil then
+        local selected = vehicle:getSelectedImplement()
+        local selectedObject = selected ~= nil and selected.object or nil
+        if selectedObject ~= nil and selectedObject.spec_AdvancedDamageSystemImplement ~= nil then
+            return selectedObject, nil, attached
+        end
+    end
+
+    return attached[1], nil, attached
+end
+
+local function extractImplementIndexOption(args)
+    local filtered = {}
+    local implIndex = nil
+    for _, token in ipairs(args or {}) do
+        local rawImpl = string.match(tostring(token), "^[Ii][Mm][Pp][Ll]=(.+)$")
+        if rawImpl ~= nil then
+            local parsed = tonumber(rawImpl)
+            if parsed == nil or parsed < 1 or parsed ~= math.floor(parsed) then
+                return nil, nil, string.format("Invalid implement index '%s' (expected integer >= 1).", tostring(rawImpl))
+            end
+            implIndex = parsed
+        else
+            table.insert(filtered, token)
+        end
+    end
+    return filtered, implIndex, nil
+end
+
 function AdvancedDamageSystem.ConsoleCommands:effectsList()
     print("--- Available Effects ---")
 
     local effects = {}
     for name, data in pairs(ADS_VehiclePerformance.EffectRegistry) do
         local schema = ADS_VehiclePerformance.getEffectParameterSchema(name)
+        local paramText = schema ~= nil and table.concat(schema.positional, ", ") or "value"
+        if data.domain == "implement" then
+            paramText = paramText .. " [implement]"
+        end
         table.insert(effects, {
             registryId = data.registryId,
             name = name,
-            parameters = schema ~= nil and table.concat(schema.positional, ", ") or "value"
+            parameters = paramText
         })
     end
 
@@ -1886,10 +1976,11 @@ function AdvancedDamageSystem.ConsoleCommands:effectsList()
     print("-------------------------")
 end
 
-local function printEffectUsage(effectName, schema)
+local function printEffectUsage(effectName, schema, commandPrefix)
+    local cmd = commandPrefix or "ads_addEffect"
     if effectName == nil or schema == nil then
-        print("ADS: Usage: ads_addEffect <shortId|name> <value> [parameters ...]")
-        print("ADS: Named form: ads_addEffect <shortId|name> value=<number> [parameter=<number> ...]")
+        print(string.format("ADS: Usage: %s <shortId|name> <value> [parameters ...]", cmd))
+        print(string.format("ADS: Named form: %s <shortId|name> value=<number> [parameter=<number> ...]", cmd))
         print("ADS: Use ads_effectsList to list effect IDs and parameters.")
         return
     end
@@ -1904,27 +1995,24 @@ local function printEffectUsage(effectName, schema)
         local named = parameterName .. "=" .. valueHint
         table.insert(namedParameters, isOptional and ("[" .. named .. "]") or named)
     end
-    print(string.format("ADS: Usage: ads_addEffect %s %s", effectName, table.concat(positionalNames, " ")))
-    print(string.format("ADS: Named form: ads_addEffect %s %s", effectName, table.concat(namedParameters, " ")))
+    print(string.format("ADS: Usage: %s %s %s", cmd, effectName, table.concat(positionalNames, " ")))
+    print(string.format("ADS: Named form: %s %s %s", cmd, effectName, table.concat(namedParameters, " ")))
 end
 
-function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
-    local args = parseArguments(...)
-    if forwardRemoteCommand(self, "addEffect", table.concat(args, " "), nil) then
-        return
-    end
-
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
+local function applyDebugEffectWithArgs(vehicle, args, commandPrefix, requireImplementDomain)
     if args[1] == nil then
-        printEffectUsage()
+        printEffectUsage(nil, nil, commandPrefix)
         return
     end
 
     local effectName, effectDefinition = ADS_VehiclePerformance.getEffectDefinition(args[1])
     if effectDefinition == nil then
         print(string.format("ADS Error: Effect '%s' not found.", tostring(args[1])))
-        self:effectsList()
+        AdvancedDamageSystem.ConsoleCommands:effectsList()
+        return
+    end
+    if requireImplementDomain and effectDefinition.domain ~= "implement" then
+        print(string.format("ADS Error: Effect '%s' is for motorized vehicles, not implements.", effectName))
         return
     end
 
@@ -1939,7 +2027,7 @@ function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
             parameterName = schema.canonicalByLowerName[string.lower(rawName)]
             if parameterName == nil then
                 print(string.format("ADS Error: Unknown parameter '%s' for effect '%s'.", rawName, effectName))
-                printEffectUsage(effectName, schema)
+                printEffectUsage(effectName, schema, commandPrefix)
                 return
             end
         else
@@ -1952,7 +2040,7 @@ function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
             positionalIndex = positionalIndex + 1
             if parameterName == nil then
                 print(string.format("ADS Error: Too many positional parameters for effect '%s'.", effectName))
-                printEffectUsage(effectName, schema)
+                printEffectUsage(effectName, schema, commandPrefix)
                 return
             end
         end
@@ -1980,7 +2068,7 @@ function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
     for _, parameterName in ipairs(schema.positional) do
         if parameters[parameterName] == nil and not schema.optional[parameterName] then
             print(string.format("ADS Error: Effect parameter '%s' is required.", parameterName))
-            printEffectUsage(effectName, schema)
+            printEffectUsage(effectName, schema, commandPrefix)
             return
         end
     end
@@ -1995,8 +2083,36 @@ function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
         "ADS: Added effect %d | %s to '%s'.",
         effectDefinition.registryId,
         effectName,
-        vehicle:getFullName()
+        getVehicleDisplayName(vehicle)
     ))
+end
+
+function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
+    local args = parseArguments(...)
+    if forwardRemoteCommand(self, "addEffect", table.concat(args, " "), nil) then
+        return
+    end
+
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+    if args[1] ~= nil then
+        local _, effectDefinition = ADS_VehiclePerformance.getEffectDefinition(args[1])
+        if effectDefinition ~= nil and effectDefinition.domain == "implement" then
+            local filteredArgs, implIndex, optErr = extractImplementIndexOption(args)
+            if optErr ~= nil then
+                print("ADS Error: " .. optErr)
+                return
+            end
+            local implTarget, errMsg = resolveTargetImplement(vehicle, implIndex)
+            if implTarget == nil then
+                print("ADS Error: " .. tostring(errMsg))
+                return
+            end
+            applyDebugEffectWithArgs(implTarget, filteredArgs, "ads_implAddEffect", true)
+            return
+        end
+    end
+    applyDebugEffectWithArgs(vehicle, args, "ads_addEffect", false)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:removeEffect(rawArgs)
@@ -2012,12 +2128,146 @@ function AdvancedDamageSystem.ConsoleCommands:removeEffect(rawArgs)
         print(string.format("ADS Error: Effect '%s' not found.", tostring(args[1])))
         return
     end
-    if not ADS_VehiclePerformance.removeDebugEffect(vehicle, effectName) then
+
+    local targetVehicle = vehicle
+    if effectDefinition.domain == "implement" then
+        local _, implIndex, optErr = extractImplementIndexOption(args)
+        if optErr ~= nil then
+            print("ADS Error: " .. optErr)
+            return
+        end
+        local implTarget, errMsg = resolveTargetImplement(vehicle, implIndex)
+        if implTarget == nil then
+            print("ADS Error: " .. tostring(errMsg))
+            return
+        end
+        targetVehicle = implTarget
+    end
+
+    if not ADS_VehiclePerformance.removeDebugEffect(targetVehicle, effectName) then
         print(string.format("ADS Error: Debug effect '%s' is not active.", effectName))
         return
     end
 
-    print(string.format("ADS: Removed debug effect %d | %s from '%s'.", effectDefinition.registryId, effectName, vehicle:getFullName()))
+    print(string.format("ADS: Removed debug effect %d | %s from '%s'.", effectDefinition.registryId, effectName, getVehicleDisplayName(targetVehicle)))
+end
+
+function AdvancedDamageSystem.ConsoleCommands:implAddEffect(...)
+    local args = parseArguments(...)
+    if forwardRemoteCommand(self, "implAddEffect", table.concat(args, " "), nil) then
+        return
+    end
+
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+
+    local filteredArgs, implIndex, optErr = extractImplementIndexOption(args)
+    if optErr ~= nil then
+        print("ADS Error: " .. optErr)
+        return
+    end
+    if filteredArgs[1] == nil then
+        print("ADS: Usage: ads_implAddEffect <shortId|name> <value> [parameters ...] [impl=<index>]")
+        print("ADS: Use ads_effectsList to list implement effect IDs and parameters.")
+        return
+    end
+
+    local implTarget, errMsg = resolveTargetImplement(vehicle, implIndex)
+    if implTarget == nil then
+        print("ADS Error: " .. tostring(errMsg))
+        return
+    end
+    applyDebugEffectWithArgs(implTarget, filteredArgs, "ads_implAddEffect", true)
+end
+
+function AdvancedDamageSystem.ConsoleCommands:implRemoveEffect(...)
+    local args = parseArguments(...)
+    if forwardRemoteCommand(self, "implRemoveEffect", table.concat(args, " "), nil) then
+        return
+    end
+
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+
+    local filteredArgs, implIndex, optErr = extractImplementIndexOption(args)
+    if optErr ~= nil then
+        print("ADS Error: " .. optErr)
+        return
+    end
+    if filteredArgs[1] == nil then
+        print("ADS: Usage: ads_implRemoveEffect <shortId|name|all> [impl=<index>]")
+        return
+    end
+
+    local implTarget, errMsg = resolveTargetImplement(vehicle, implIndex)
+    if implTarget == nil then
+        print("ADS Error: " .. tostring(errMsg))
+        return
+    end
+
+    if string.lower(tostring(filteredArgs[1])) == "all" then
+        if not ADS_VehiclePerformance.clearDebugEffects(implTarget) then
+            print(string.format("ADS: No debug effects active on '%s'.", getVehicleDisplayName(implTarget)))
+            return
+        end
+        print(string.format("ADS: Cleared all debug effects on '%s'.", getVehicleDisplayName(implTarget)))
+        return
+    end
+
+    local effectName, effectDefinition = ADS_VehiclePerformance.getEffectDefinition(filteredArgs[1])
+    if effectDefinition == nil then
+        print(string.format("ADS Error: Effect '%s' not found.", tostring(filteredArgs[1])))
+        return
+    end
+    if not ADS_VehiclePerformance.removeDebugEffect(implTarget, effectName) then
+        print(string.format("ADS Error: Debug effect '%s' is not active on '%s'.", effectName, getVehicleDisplayName(implTarget)))
+        return
+    end
+    print(string.format(
+        "ADS: Removed debug effect %d | %s from '%s'.",
+        effectDefinition.registryId,
+        effectName,
+        getVehicleDisplayName(implTarget)
+    ))
+end
+
+function AdvancedDamageSystem.ConsoleCommands:implEffects()
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+
+    local attached = collectAttachedAdsImplements(vehicle)
+    if #attached == 0 then
+        print(string.format("ADS: No attached ADS-supported implements on '%s'.", getVehicleDisplayName(vehicle)))
+        return
+    end
+
+    print(string.format("--- Attached ADS Implements on '%s' ---", getVehicleDisplayName(vehicle)))
+    for index, implObj in ipairs(attached) do
+        local implSpec = implObj.spec_AdvancedDamageSystemImplement or {}
+        print(string.format("  [%d] %s (excluded=%s)", index, getVehicleDisplayName(implObj), tostring(implSpec.isExcludedByPlayer == true)))
+        local hasAny = false
+        for effectName, def in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
+            if def.domain == "implement" then
+                local resolved = ADS_VehiclePerformance.resolveEffect(implObj, effectName)
+                local debugParams = type(implSpec.debugEffects) == "table" and implSpec.debugEffects[effectName] or nil
+                if resolved ~= nil or debugParams ~= nil then
+                    hasAny = true
+                    local runtime = ADS_VehiclePerformance.getEffectRuntime(implObj, effectName)
+                    local statusText = runtime ~= nil and tostring(runtime.status or "IDLE") or "-"
+                    print(string.format(
+                        "      %d | %s = %.3f (runtime=%s)",
+                        def.registryId,
+                        effectName,
+                        tonumber(resolved ~= nil and resolved.value or (debugParams and debugParams.value)) or 0,
+                        statusText
+                    ))
+                end
+            end
+        end
+        if not hasAny then
+            print("      (no active implement effects)")
+        end
+    end
 end
 
 function AdvancedDamageSystem.ConsoleCommands:removeBreakdown(rawArgs)
@@ -3009,7 +3259,7 @@ function AdvancedDamageSystem.ConsoleCommands:reservePartsBox(rawArgs, ...)
     local bx, by, bz = getWorldTranslation(box.rootNode)
     local vehicle, vehicleDistance = nil, 30
     for _, candidate in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
-        if candidate.rootNode ~= nil and candidate.uniqueId ~= nil then
+        if candidate.spec_AdvancedDamageSystem ~= nil and candidate.rootNode ~= nil and candidate.uniqueId ~= nil then
             local x, y, z = getWorldTranslation(candidate.rootNode)
             local distance = MathUtil.vector3Length(x - bx, y - by, z - bz)
             if distance <= vehicleDistance then
@@ -3534,7 +3784,9 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionZones(rawArgs, ...)
         for _, zone in ipairs(zones) do
             local blockKey, quote = ADS_Maintenance.getInspectionZoneBlock(vehicle, level)
             local entry = ADS_Maintenance.applyInspectionZone(vehicle, zone.id, level, count)
-            if entry ~= nil then
+            if entry == true then
+                print(string.format("  %-14s %s scan retained; the sweep is incomplete, no log record yet", zone.id, levelNames[level]))
+            elseif entry ~= nil then
                 print(string.format("  %-14s %s scan recorded in log record %s", zone.id, levelNames[level],
                     tostring(entry.id)))
             else
@@ -3642,6 +3894,9 @@ addConsoleCommand("ads_hitchHoldDrift", "Prints rear hitch load, holding thresho
 addConsoleCommand("ads_addBreakdown", "Adds a breakdown or runtime state. Usage: ads_addBreakdown <shortId|name> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_addEffect", "Adds a debug effect. Usage: ads_addEffect <shortId|name> <value> [parameters ...]", "addEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeEffect", "Removes a debug effect. Usage: ads_removeEffect <shortId|name>", "removeEffect", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_implAddEffect", "Adds a debug effect to the selected/attached implement. Usage: ads_implAddEffect <shortId|name> <value> [param=val ...] [impl=<index>]", "implAddEffect", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_implRemoveEffect", "Removes a debug effect (or all) from the selected/attached implement. Usage: ads_implRemoveEffect <shortId|name|all> [impl=<index>]", "implRemoveEffect", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_implEffects", "Lists attached ADS implements and their active debug effects.", "implEffects", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeBreakdown", "Removes a breakdown, or all breakdowns without an argument. Usage: ads_removeBreakdown [shortId|name]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setBreakdownProgress", "Sets active breakdown progress. Usage: ads_setBreakdownProgress [shortId|name] <0.0-1.0>", "setBreakdownProgress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)

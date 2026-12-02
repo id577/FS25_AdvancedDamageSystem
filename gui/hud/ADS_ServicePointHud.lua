@@ -15,9 +15,9 @@
 -- Manual results and component sectors share a left-aligned result card with an icon,
 -- title and status, and optional rows and notes. The battery result shows its badges and
 -- replacement hours without a scale.
--- Manual and automatic inspection share one result cache: a completed automatic
--- inspection reveals every manual point, and the automatic one gets shorter by the
--- share of manual points already revealed (getManualRevealedShare).
+-- Completed bare-hand checks submit the point for server-side observation.
+-- Manual and automatic inspection share one local presentation cache: a completed automatic
+-- inspection reveals every manual point and skips points with unchanged readings.
 -- A point with a result cannot be looked at again while it still reads the same:
 -- only a changed state (wording, dipstick level, badges, hours) opens a new look.
 -- The dismantle choice reuses manual-mode navigation with only battery/filter removal points.
@@ -44,6 +44,9 @@
 -- components in order, each recorded on the server when finished, so looking away keeps
 -- them. Sector states come from the confirmed data through the workshop window's own view
 -- (ADS_WorkshopDialog.getComponentStatusView). Zones and the filter points work the wrench.
+-- A just-read point, a fully scanned zone and each revealed component send out one ring.
+-- A zone read at the chosen depth stays closed until its data goes stale, the engine has
+-- been started since (the pre-shift cache rule) or the workshop asks to recheck its system.
 -- A blocked point shows the reason in smaller orange text inside its action label.
 -- Every ADS hand tool keeps the native first-person reticle above service overlays.
 -- While holding a service item, its vehicle point outlines pulse, including the aimed point.
@@ -336,12 +339,13 @@ end
 -- A point with a result that would read the same now: nothing new to look at.
 -- Checked on a click and in the focused point's periodic block check, never per frame.
 manualPoints.reading = {}
-function manualPoints.isUnchanged(target, point)
-    if point == nil or point.conditionKey == nil then return false end
+function manualPoints.isUnchanged(target, point, result)
+    result = result or point
+    if result == nil or result.conditionKey == nil then return false end
     local now = manualPoints.reading
     manualPoints.read(target, point, now)
-    return now.conditionKey == point.conditionKey and now.barMode == point.barMode
-        and manualPoints.same(now.level, point.level) and manualPoints.same(now.details, point.details)
+    return now.conditionKey == result.conditionKey and now.barMode == result.barMode
+        and manualPoints.same(now.level, result.level) and manualPoints.same(now.details, result.details)
 end
 
 -- Every manual point that can hold a result: the fixed ones and every finding point made so far.
@@ -405,6 +409,7 @@ local function clearFluidInspections()
     forEachManualPoint(function(_, point)
         point.inspectedAt, point.conditionKey, point.conditionColor = nil, nil, nil
         point.level, point.barMode, point.details = nil, nil, nil
+        point.flashAt = nil
     end)
 end
 
@@ -440,11 +445,33 @@ local function getManualCache(target, create)
     return entry
 end
 
+-- Wrench zones follow the same engine-start rule as the pre-shift cache: after an
+-- engine start, components read before it can be scanned again even while their data
+-- is still current. Client-side and per vehicle, like the cache.
+wrench.restarted = setmetatable({}, {__mode = "k"})
+wrench.restartBaseline = setmetatable({}, {__mode = "k"})
+
+-- Runs on the specialization timer (100 ms), not per frame.
+function M.updatePreShiftInspectionCache(target)
+    if manualCache[target] ~= nil then
+        getManualCache(target, false)
+    end
+    if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
+        wrench.restarted[target] = true
+    end
+end
+
+local function getPointSharedSource(target, key)
+    return ADS_Maintenance ~= nil and ADS_Maintenance.getRecordedPointSource ~= nil
+        and ADS_Maintenance.getRecordedPointSource(target, key) or nil
+end
+
 local function storeManualResult(target, point)
     local entry = getManualCache(target, true)
     if entry == nil then return end
     entry.results[point.key] = {conditionKey = point.conditionKey, conditionColor = point.conditionColor,
-        level = point.level, barMode = point.barMode, details = point.details}
+        level = point.level, barMode = point.barMode, details = point.details,
+        sharedSource = getPointSharedSource(target, point.key)}
     entry.validUntil = getCacheTime()
         + math.max(tonumber(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_TIMEOUT) or 0, 0)
 end
@@ -458,9 +485,23 @@ local function applyManualCache(target)
         if point ~= fluidInspection then
             local result = entry ~= nil and entry.results[key] or nil
             if result ~= nil then
+                local source = getPointSharedSource(target, key)
+                local previous = result.sharedSource
+                if source ~= nil and source.kind == "work"
+                    and (previous == nil or previous.time ~= source.time or previous.operatingHours ~= source.operatingHours
+                        or previous.entryId ~= source.entryId) then
+                    entry.results[key], result = nil, nil
+                end
+            end
+            if result ~= nil then
                 point.conditionKey, point.conditionColor = result.conditionKey, result.conditionColor
                 point.level, point.barMode, point.details = result.level, result.barMode, result.details
                 point.inspectedAt = point.inspectedAt or -math.huge
+                -- A result revealed a moment ago flashes as if just read; one restored later does not.
+                if result.revealedAt ~= nil then
+                    if g_time - result.revealedAt < wrench.POINT_FLASH_RECENT_MS then point.flashAt = g_time end
+                    result.revealedAt = nil
+                end
             elseif point.inspectedAt ~= nil then
                 point.inspectedAt, point.conditionKey, point.conditionColor = nil, nil, nil
                 point.level, point.barMode, point.details = nil, nil, nil
@@ -472,32 +513,33 @@ end
 -- A completed automatic inspection reveals every manual point the machine has.
 -- Runs once per completed inspection, never per frame.
 function M.revealManualPoints(target)
-    if target == nil or target.isDeleted or getManualCache(target, true) == nil then return end
+    if target == nil or target.isDeleted then return end
+    if ADS_PreShiftInspectionEvent ~= nil then ADS_PreShiftInspectionEvent.send(target, "") end
+    if getManualCache(target, true) == nil then return end
     for _, key in ipairs(manualPoints.buildKeys(target)) do
         if manualPoints.has(target, key) then
             local result = {key = key}
             manualPoints.read(target, points[key], result)
             storeManualResult(target, result)
+            local entry = manualCache[target]
+            if entry ~= nil and entry.results[key] ~= nil then entry.results[key].revealedAt = g_time end
         end
     end
     -- An open manual mode on this machine shows the results on its next look.
     if target == manualInspectionVehicle then nextLook = nil end
 end
 
--- Share (0..1) of the machine's manual points with a still valid result; the automatic
--- inspection is shortened by it (ADS_Consumables.getFieldInspectionDuration).
--- Read once when the automatic inspection starts.
-function M.getManualRevealedShare(target)
+-- Count points for the timed inspection when the markers are hidden.
+function M.getRemainingPreShiftPointCount(target)
     local entry = getManualCache(target, false)
-    if entry == nil then return 0 end
-    local total, revealed = 0, 0
+    local count = 0
     for _, key in ipairs(manualPoints.buildKeys(target)) do
-        if manualPoints.has(target, key) then
-            total = total + 1
-            if entry.results[key] ~= nil then revealed = revealed + 1 end
+        if manualPoints.has(target, key) and (entry == nil or entry.results[key] == nil
+            or not manualPoints.isUnchanged(target, points[key], entry.results[key])) then
+            count = count + 1
         end
     end
-    return total > 0 and revealed / total or 0
+    return count
 end
 
 local inspectionOptions = {
@@ -1144,6 +1186,10 @@ wrench.REVEAL_WAIT_MS = 600
 wrench.SCAN_PENDING_ALPHA = 0.40
 wrench.SCAN_PULSE_PERIOD_MS = 700
 wrench.SCAN_FLASH_MS = 320
+-- A just-read point or a fully scanned zone sends out the same ring, a little longer as
+-- its marker is larger. A cached result restored later than RECENT does not flash.
+wrench.POINT_FLASH_MS = 420
+wrench.POINT_FLASH_RECENT_MS = 2000
 wrench.flashColor = {}
 
 -- Worst-first order (1 = green .. 5 = red) matching the 5-bar resource palette in
@@ -1187,6 +1233,15 @@ function wrench.refresh(target)
     local needsPerformance = wrench.level ~= nil
         and (inspection == nil or inspection.level < wrench.level or inspection.stale)
     local scope = needsPerformance and ADS_Maintenance.getOpenZoneInspectionScope(target, wrench.level) or {}
+    -- After an engine start the coverage seen at that moment no longer counts as done.
+    local captureBaseline = wrench.restarted[target] == true
+        and not (target.getIsMotorStarted ~= nil and target:getIsMotorStarted())
+    if captureBaseline then
+        wrench.restarted[target] = nil
+        wrench.restartBaseline[target] = {}
+    end
+    local baseline = wrench.restartBaseline[target]
+    local recheckSystems = report.recheckSystems or {}
     for _, key in ipairs(wrench.keys) do
         local point = points[key]
         if point.zone then
@@ -1246,11 +1301,22 @@ function wrench.refresh(target)
                     and ADS_Utils ~= nil and ADS_Utils.getTierBadge ~= nil
                     and ADS_Utils.getTierBadge("component", liveState.partType) or nil
                 section.badges = tierBadge ~= nil and {tierBadge} or nil
+                local coverKey = covering ~= nil and string.format("%s|%s|%s", tostring(covering.time),
+                    tostring(covering.operatingHours), tostring(covering.entryId or covering.order)) or nil
+                if captureBaseline then baseline[definition.id] = coverKey end
                 -- Only the current scan contributes to a new performance measurement.
                 if needsPerformance then
                     section.done = scope[definition.id] == true
                 else
+                    -- Read before the last engine start, or its system shows a symptom
+                    -- the workshop asks to recheck: the zone can be scanned again.
+                    local readBeforeStart = baseline ~= nil and coverKey ~= nil and baseline[definition.id] == coverKey
+                    local systemDefinition = definition.systemId ~= nil and definition
+                        or (ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
+                            and ADS_Components.getComponentDefinition(definition.id)) or nil
+                    local needsRecheck = systemDefinition ~= nil and recheckSystems[systemDefinition.systemId] == true
                     section.done = wrench.level ~= nil and level >= wrench.level and not section.stale
+                        and not readBeforeStart and not needsRecheck
                 end
                 if section.done then
                     doneCount = doneCount + 1
@@ -1300,7 +1366,12 @@ function wrench.playReveal(target)
         end
     end
     wrench.reveal = nil
-    -- Without the error sample loaded the usual reveal sound plays.
+    -- The zone marker flashes once its last component has been read.
+    local zoneComponents = reveal.point.components or {}
+    local lastComponent = zoneComponents[#zoneComponents]
+    for _, componentId in ipairs(reveal.components) do
+        if lastComponent ~= nil and componentId == lastComponent.id then reveal.point.flashAt = g_time end
+    end
     if arrived and red and ADS_Audio ~= nil and ADS_Audio.play2D("ui.radial.scanError") then return end
     playMenuSound(reveal.sound)
 end
@@ -1725,7 +1796,8 @@ end
 -- inspection, or wrench inspection at wrench.level including zones).
 function wrench.buildAutoScanTasks(target)
     local tasks, totalDuration = {}, 0
-    local manualMs = math.max(tonumber(ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS) or 1000, 1)
+    local manualMs = wrench.level == nil and ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS
+        or ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS
     local keys = wrench.level ~= nil and (wrench.keys or {}) or (pointKeys or {})
     for _, key in ipairs(keys) do
         local point = points[key]
@@ -1886,7 +1958,7 @@ function wrench.updateAutoScan(player, allowFocus)
         if g_time - auto.taskStartedAt >= task.duration then
             local point = task.point
             manualPoints.read(vehicle, point, point)
-            point.inspectedAt = g_time
+            point.inspectedAt, point.flashAt = g_time, g_time
             local color, critical = point.conditionColor, ADS_ConsumableTooltip ~= nil
                 and ADS_ConsumableTooltip.COLORS ~= nil and ADS_ConsumableTooltip.COLORS.CRITICAL or nil
             local red = color ~= nil and critical ~= nil and color[1] == critical[1]
@@ -1895,9 +1967,13 @@ function wrench.updateAutoScan(player, allowFocus)
                 playMenuSound("result")
             end
             storeManualResult(vehicle, point)
+            if auto.preShift and ADS_PreShiftInspectionEvent ~= nil then
+                ADS_PreShiftInspectionEvent.send(vehicle, point.key)
+            end
             auto.completedMs = auto.completedMs + task.duration
             auto.index = auto.index + 1
-            auto.taskStartedAt = g_time
+            -- Carry frame rounding forward so it does not add time to each pre-shift point.
+            auto.taskStartedAt = auto.preShift and auto.taskStartedAt + task.duration or g_time
         end
     else
         local steps = task.plan.steps
@@ -2863,7 +2939,7 @@ function M.update(player, held, allowFocus, pourKey)
             end
         elseif g_time - fluidInspection.startedAt >= (fluidInspection.lookDuration or config.MANUAL_INSPECTION_MS) then
             manualPoints.read(vehicle, fluidInspection, fluidInspection)
-            fluidInspection.inspectedAt = g_time
+            fluidInspection.inspectedAt, fluidInspection.flashAt = g_time, g_time
             -- A critical (red) reading answers with the error sound, as a red component does.
             local color, critical = fluidInspection.conditionColor, ADS_ConsumableTooltip ~= nil
                 and ADS_ConsumableTooltip.COLORS ~= nil and ADS_ConsumableTooltip.COLORS.CRITICAL or nil
@@ -2873,6 +2949,7 @@ function M.update(player, held, allowFocus, pourKey)
                 playMenuSound("result")
             end
             storeManualResult(vehicle, fluidInspection)
+            if ADS_PreShiftInspectionEvent ~= nil then ADS_PreShiftInspectionEvent.send(vehicle, fluidInspection.key) end
             fluidInspection = nil
         end
     end
@@ -3122,7 +3199,8 @@ function M.startAction(player)
         point.dismantling = false
         -- Only a changed point is looked at again: its old result is dropped and the look is full.
         if point.conditionKey ~= nil then M.invalidateFluidInspection(target, point.key) end
-        point.lookDuration = ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS
+        point.lookDuration = wrench.level == nil and ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS
+            or ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS
         point.startedAt, point.inspectedAt = g_time, nil
         point.conditionKey, point.conditionColor, point.level, point.barMode = nil, nil, nil, nil
         point.details = nil
@@ -3866,6 +3944,24 @@ local function drawBoxWheel(point)
     end
 end
 
+function M.getSetupWheelSubLabel(target, selected, point)
+    if selected == nil then return nil, nil end
+    local warning = point ~= nil and getPointWarning(point) or nil
+    if warning ~= nil then return warning, nil end
+    if selected.action == "batteryTerminals" then
+        local disconnected = ADS_Electrical ~= nil and target ~= nil
+            and ADS_Electrical.areBatteryTerminalsDisconnected(target) == true
+            or (ADS_Electrical == nil and selected.disconnected == false)
+        if disconnected then
+            return g_i18n:getText("ads_battery_terminals_status_disconnected"), WARNING_COLOR
+        end
+        local ok = ADS_ConsumableTooltip ~= nil and ADS_ConsumableTooltip.COLORS ~= nil
+            and ADS_ConsumableTooltip.COLORS.OK or {0.30, 0.78, 0.25}
+        return g_i18n:getText("ads_battery_terminals_status_connected"), ok
+    end
+    return nil, nil
+end
+
 function M.drawSetupWheel(point)
     local options = M.getSetupWheelOptions(M.setupWheel.vehicle)
     local count = #options
@@ -3889,8 +3985,8 @@ function M.drawSetupWheel(point)
     if detailAlpha > 0 then
         local selected = M.setupWheel.choice ~= nil and options[M.setupWheel.choice] or nil
         local labelKey = selected ~= nil and selected.label or (back and BACK_LABEL or "ads_vs_radial")
-        local warning = selected ~= nil and getPointWarning(point) or nil
-        drawLabel(x, y - CASE_WHEEL_RADIUS - 0.062, g_i18n:getText(labelKey), detailAlpha, 0.016, warning)
+        local subLabel, subColor = M.getSetupWheelSubLabel(M.setupWheel.vehicle, selected, point)
+        drawLabel(x, y - CASE_WHEEL_RADIUS - 0.062, g_i18n:getText(labelKey), detailAlpha, 0.016, subLabel, subColor)
     end
 end
 
@@ -3978,6 +4074,20 @@ local function drawMainMarker(point, diameter, accent, fill, alpha, selected)
     end
 end
 
+-- A point read a moment ago sends out one ring in the reading's colour, as a scanned
+-- component does in a zone. Drawn only while point.flashAt is set; clears it after.
+function wrench.drawPointFlash(point, diameter, color)
+    if point.flashAt == nil then return end
+    local age = g_time - point.flashAt
+    if age < 0 or age >= wrench.POINT_FLASH_MS then
+        point.flashAt = nil
+        return
+    end
+    local progress = 1 - age / wrench.POINT_FLASH_MS
+    drawCentered(mainRing, point.x, point.y, diameter * STYLE.MAIN_RING_SCALE * (1 + 0.55 * (1 - progress)),
+        color or CREAM, 0.85 * progress * progress)
+end
+
 local function drawMarker(point, pulse, pulseStartedAt)
     if point.key == "inspection" and inspectionWheel.progress == 0 and isBoxWheelShown() then
         drawBoxWheel(point)
@@ -4053,6 +4163,7 @@ local function drawMarker(point, pulse, pulseStartedAt)
         drawCentered(mainRing, point.x, point.y, diameter * STYLE.MAIN_RING_SCALE * (1 + STYLE.PING_GROWTH * grow),
             MARKER_PULSE_PEAK, STYLE.PING_ALPHA * (1 - phase) * (1 - phase))
     end
+    wrench.drawPointFlash(point, diameter, point.conditionColor)
     drawCentered(background, point.x, point.y, diameter, fill, 0.98)
     drawCentered(outline, point.x, point.y, diameter, accent, alpha)
     if point.finding and point.conditionKey == nil then
@@ -4217,6 +4328,7 @@ function wrench.drawZone(point, selected)
     local progress = wrench.getScanProgress(point)
     -- The outer ring lights while the zone is aimed or scanned, as the vehicle marker's in manual mode.
     local lit = selected or progress ~= nil
+    wrench.drawPointFlash(point, diameter, point.conditionColor)
     drawCentered(mainRing, point.x, point.y, diameter * STYLE.MAIN_RING_SCALE, accent,
         (lit and 1 or STYLE.MAIN_RING_ALPHA) * alpha)
     drawCentered(background, point.x, point.y, diameter, fill, 0.98)

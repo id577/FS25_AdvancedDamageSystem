@@ -1,0 +1,1241 @@
+-- ==========================================================
+--                  ADVANCED DAMAGE SYSTEM IMPLEMENT
+-- ==========================================================
+-- Coordinates registration, persistence, network sync, and scheduled
+-- simulation for non-motorized implements using ADS_ImplementState
+-- and ADS_Factors.
+
+if ADS_ImplementState == nil and source ~= nil then
+    source((g_currentModDirectory or "") .. "scripts/core/ADS_ImplementState.lua")
+end
+
+AdvancedDamageSystemImplement = AdvancedDamageSystemImplement or {}
+local M = AdvancedDamageSystemImplement
+
+local SPECIALIZATION_NAME = "AdvancedDamageSystemImplement"
+local SAVE_SECTION = ".ADSImplement"
+local registeredSavegameSchema
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+M.OPERATING_MODES = ADS_ImplementState.OPERATING_MODES
+M.WEAR_MODES = ADS_ImplementState.WEAR_MODES
+M.TILLAGE_DEPTH_MODES = ADS_ImplementState.TILLAGE_DEPTH_MODES
+M.TILLAGE_PROFILES = ADS_ImplementState.TILLAGE_PROFILES
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+local function normalizeBool(value, defaultValue)
+    if ADS_Utils ~= nil and ADS_Utils.normalizeBoolValue ~= nil then
+        return ADS_Utils.normalizeBoolValue(value, defaultValue)
+    end
+    if value == nil then
+        return defaultValue == true
+    end
+    return value == true or value == "true"
+end
+
+local function resetExcludedImplementState(vehicle, spec)
+    ADS_ImplementState.resetHitchContext(spec)
+    if ADS_Factors ~= nil and ADS_Factors.resetImplementFrame ~= nil then
+        ADS_Factors.resetImplementFrame(vehicle)
+    end
+    if spec ~= nil then
+        spec.componentDebug = {}
+        spec.effectRuntime = {}
+        spec.adsWorkAreaSkipState = nil
+    end
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    end
+end
+
+local function cleanupWorkAreaProxyNodes(spec)
+    if spec == nil then
+        return
+    end
+    if type(spec.adsWorkAreaProxyNodes) == "table" then
+        for _, key in ipairs({ "start", "width", "height" }) do
+            local node = spec.adsWorkAreaProxyNodes[key]
+            if node ~= nil and (entityExists == nil or entityExists(node)) and delete ~= nil then
+                delete(node)
+            end
+        end
+    end
+    spec.adsWorkAreaProxyNodes = nil
+    spec.adsWorkAreaProxyTable = nil
+    spec.adsWorkAreaSkipState = nil
+end
+
+local function serializeImplementDebugEffects(spec)
+    if spec == nil or ADS_VehiclePerformance == nil or ADS_VehiclePerformance.serializeDebugEffects == nil then
+        return ""
+    end
+    return ADS_VehiclePerformance.serializeDebugEffects(spec.debugEffects)
+end
+
+local function deserializeImplementDebugEffects(serialized)
+    if ADS_VehiclePerformance == nil or ADS_VehiclePerformance.deserializeDebugEffects == nil then
+        return {}
+    end
+    return ADS_VehiclePerformance.deserializeDebugEffects(serialized)
+end
+
+local function resolveImplementEffect(vehicle, effectId)
+    if ADS_VehiclePerformance == nil or ADS_VehiclePerformance.resolveEffect == nil then
+        return nil
+    end
+    return ADS_VehiclePerformance.resolveEffect(vehicle, effectId)
+end
+
+local function setWorkAreaNodeWorldPos(node, x, y, z)
+    if setWorldTranslation ~= nil then
+        setWorldTranslation(node, x, y, z)
+    elseif setTranslation ~= nil then
+        setTranslation(node, x, y, z)
+    end
+end
+
+local function ensureWorkAreaProxyNodes(spec)
+    local nodes = spec.adsWorkAreaProxyNodes
+    local valid = nodes ~= nil
+        and nodes.start ~= nil and nodes.width ~= nil and nodes.height ~= nil
+        and (entityExists == nil or (entityExists(nodes.start) and entityExists(nodes.width) and entityExists(nodes.height)))
+    if valid then
+        return nodes
+    end
+
+    cleanupWorkAreaProxyNodes(spec)
+    if createTransformGroup == nil or link == nil or getRootNode == nil then
+        return nil
+    end
+
+    local rootNode = getRootNode()
+    if rootNode == nil or rootNode == 0 then
+        return nil
+    end
+
+    local function makeNode(name)
+        local n = createTransformGroup(name)
+        if n == nil or n == 0 then
+            return nil
+        end
+        link(rootNode, n)
+        return n
+    end
+
+    local startNode = makeNode("ads_wa_start")
+    local widthNode = makeNode("ads_wa_width")
+    local heightNode = makeNode("ads_wa_height")
+    if startNode == nil or widthNode == nil or heightNode == nil then
+        spec.adsWorkAreaProxyNodes = { start = startNode, width = widthNode, height = heightNode }
+        cleanupWorkAreaProxyNodes(spec)
+        return nil
+    end
+
+    nodes = {
+        start = startNode,
+        width = widthNode,
+        height = heightNode
+    }
+    spec.adsWorkAreaProxyNodes = nodes
+    return nodes
+end
+
+local function getWorkAreaProxyTable(spec, workArea, proxyNodes)
+    local proxy = spec.adsWorkAreaProxyTable
+    if proxy == nil then
+        proxy = {}
+        spec.adsWorkAreaProxyTable = proxy
+    else
+        for k in pairs(proxy) do
+            proxy[k] = nil
+        end
+    end
+    for k, v in pairs(workArea) do
+        proxy[k] = v
+    end
+    proxy.start = proxyNodes.start
+    proxy.width = proxyNodes.width
+    proxy.height = proxyNodes.height
+    return proxy
+end
+
+local function applyImplementSidePullForce(self, spec, dt)
+    if spec == nil or spec.isExcludedByPlayer == true or self.isServer ~= true then
+        return
+    end
+
+    local effect = resolveImplementEffect(self, "IMPLEMENT_SIDE_PULL")
+    local value = effect ~= nil and (tonumber(effect.value) or 0) or 0
+    if effect == nil or math.abs(value) <= 1e-4 then
+        local runtime = spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_SIDE_PULL or nil
+        if runtime ~= nil then
+            runtime.status = "IDLE"
+            runtime.appliedForceKn = 0
+            runtime.direction = 0
+            runtime.active = false
+        end
+        return
+    end
+
+    local operatingState = spec.operatingState or {}
+    local speedKmh = tonumber(operatingState.speedKmh) or (self.getLastSpeed ~= nil and tonumber(self:getLastSpeed()) or 0) or 0
+    local cfg = (ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
+        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS ~= nil
+        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.SIDE_PULL)
+        or {}
+    local minSpeedKmh = tonumber(cfg.MIN_SPEED_KMH) or 0.5
+    local isLowered = self.getIsLowered == nil or self:getIsLowered() == true
+    local powerMult = (self.spec_powerConsumer == nil or self.getPowerMultiplier == nil)
+        and 1
+        or (tonumber(self:getPowerMultiplier()) or 0)
+
+    if operatingState.hasWorkContact ~= true or not isLowered or speedKmh <= minSpeedKmh or powerMult <= 0 then
+        spec.effectRuntime = spec.effectRuntime or {}
+        spec.effectRuntime.IMPLEMENT_SIDE_PULL = {
+            status = "IDLE",
+            appliedForceKn = 0,
+            direction = value >= 0 and 1 or -1,
+            active = false
+        }
+        return
+    end
+
+    local pc = self.spec_powerConsumer
+    local forceNode = (pc ~= nil and pc.forceNode) or self.rootNode
+    local forceDirNode = (pc ~= nil and pc.forceDirNode)
+        or (ADS_ImplementState ~= nil and ADS_ImplementState.getDirectionNode ~= nil and ADS_ImplementState.getDirectionNode(self))
+        or forceNode
+    if forceNode == nil or forceDirNode == nil or addForce == nil
+        or localDirectionToWorld == nil or getCenterOfMass == nil then
+        return
+    end
+
+    local baseForce = (pc ~= nil and tonumber(pc.maxForce)) or 0
+    if baseForce <= 0 then
+        local totalMass = (self.getTotalMass ~= nil and tonumber(self:getTotalMass(false))) or 2.0
+        local perTon = tonumber(cfg.FALLBACK_FORCE_PER_TON_KN) or 6.0
+        local minForce = tonumber(cfg.FALLBACK_MIN_FORCE_KN) or 10.0
+        baseForce = math.max(totalMass * perTon, minForce)
+    end
+
+    local metadata = type(effect.metadata) == "table" and effect.metadata or {}
+    local defaultMaxRatio = tonumber(cfg.DEFAULT_MAX_RATIO) or 0.45
+    local maxRatio = math.clamp(tonumber(metadata.maxRatio) or defaultMaxRatio, 0.05, 2.0)
+    local speedRampKmh = math.max(tonumber(cfg.SPEED_RAMP_KMH) or 5.0, 0.1)
+    local speedFactor = math.clamp(speedKmh / speedRampKmh, 0, 1)
+    local sideForce = baseForce * maxRatio * value * speedFactor
+
+    -- Positive value pulls right in implement-local space (GIANTS +X points left, so pass -sideForce).
+    local dx, dy, dz = localDirectionToWorld(forceDirNode, -sideForce, 0, 0)
+    local px, py, pz = getCenterOfMass(forceNode)
+    addForce(forceNode, dx, dy, dz, px, py, pz, true)
+
+    spec.effectRuntime = spec.effectRuntime or {}
+    spec.effectRuntime.IMPLEMENT_SIDE_PULL = {
+        status = "ACTIVE",
+        appliedForceKn = sideForce,
+        direction = value >= 0 and 1 or -1,
+        active = true
+    }
+end
+
+-- ==========================================================
+--                         REGISTRATION
+-- ==========================================================
+
+function M.prerequisitesPresent(specializations)
+    return SpecializationUtil.hasSpecialization(Attachable, specializations)
+        and not SpecializationUtil.hasSpecialization(Motorized, specializations)
+end
+
+function M.initSpecialization()
+    -- modDesc may also expose a namespaced entry. Only the specialization
+    -- installed by ADS_Main owns the save schema.
+    if g_specializationManager ~= nil then
+        local canonical = g_specializationManager:getSpecializationObjectByName(SPECIALIZATION_NAME)
+        if canonical ~= nil and canonical ~= M then
+            return
+        end
+    end
+
+    local schema = Vehicle ~= nil and Vehicle.xmlSchemaSavegame or nil
+    if schema == nil or registeredSavegameSchema == schema then
+        return
+    end
+
+    local key = "vehicles.vehicle(?)" .. SAVE_SECTION
+    schema:register(XMLValueType.BOOL, key .. "#isExcludedByPlayer", "Player-controlled ADS implement exclusion flag")
+    schema:register(XMLValueType.BOOL, key .. "#isSimulationInactive", "Inactive ADS implement simulation mode", false)
+    if ADS_Components ~= nil and ADS_Components.registerSavegameSchema ~= nil then
+        ADS_Components.registerSavegameSchema(schema, key)
+    end
+    registeredSavegameSchema = schema
+end
+
+function M.registerEventListeners(vehicleType)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoad", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onPostLoad", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoadEnd", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onDelete", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onUpdate", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onPostAttach", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onPostDetach", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onMovingToolChanged", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onFoldTimeChanged", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onWriteStream", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onReadStream", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onWriteUpdateStream", M)
+    SpecializationUtil.registerEventListener(vehicleType, "onReadUpdateStream", M)
+end
+
+function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "adsImplementUpdate", M.adsImplementUpdate)
+    SpecializationUtil.registerFunction(vehicleType, "setADSImplementPlayerExcluded", M.setADSImplementPlayerExcluded)
+    SpecializationUtil.registerFunction(vehicleType, "getIsADSImplementExcluded", M.getIsADSImplementExcluded)
+end
+
+function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getPowerMultiplier", M.getPowerMultiplier)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSpeedLimit", M.getSpeedLimit)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "processPlowArea", M.processSoilWorkArea)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "processCultivatorArea", M.processSoilWorkArea)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "processRollerArea", M.processSoilWorkArea)
+end
+
+-- ==========================================================
+--                      PUBLIC ACCESSORS
+-- ==========================================================
+
+function M.getOperatingMode(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or spec.isExcludedByPlayer then
+        return nil
+    end
+    return spec.operatingState ~= nil and spec.operatingState.operatingMode or M.OPERATING_MODES.STATIC
+end
+
+function M.getComponentWearMode(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or spec.isExcludedByPlayer then
+        return nil
+    end
+    return spec.operatingState ~= nil and spec.operatingState.componentWearMode or M.WEAR_MODES.PASSIVE
+end
+
+function M.getOperatingState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or spec.isExcludedByPlayer then
+        return nil
+    end
+    return spec.operatingState
+end
+
+function M.getSimulationStatus(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec ~= nil and spec.isExcludedByPlayer == true then
+        return "excluded", 0
+    end
+    if vehicle == nil or spec == nil or spec.registeredUniqueId == nil
+        or ADS_Main == nil or ADS_Main.vehicles == nil
+        or ADS_Main.vehicles[spec.registeredUniqueId] ~= vehicle then
+        return "untracked", 0
+    end
+
+    local config = ADS_Config ~= nil and ADS_Config.MAIN or nil
+    local baseDelay = tonumber(config ~= nil and config.UPDATE_DELAY) or 250
+    local slowDelay = math.max(tonumber(config ~= nil and config.INACTIVE_UPDATE_DELAY) or 2000, baseDelay)
+    local inactiveAfter = math.max(tonumber(config ~= nil and config.INACTIVE_AFTER) or 30000, 0)
+
+    local schedule = spec.adsUpdateSchedule
+    if schedule == nil then
+        if (spec.isSimulationInactive == true or spec.adsUpdateInactiveOnLoad == true) and slowDelay > baseDelay then
+            return "inactive", 0
+        end
+        return "waiting", 0
+    end
+
+    if slowDelay <= baseDelay then
+        return "active", 0
+    end
+    if schedule.slow == true or spec.isSimulationInactive == true then
+        return "inactive", 0
+    end
+    if schedule.inactiveSince ~= nil then
+        local remainingMs = math.max(inactiveAfter - (ADS_ImplementState.getSimulationTime() - schedule.inactiveSince), 0)
+        return "waiting", remainingMs
+    end
+    return "active", 0
+end
+
+function M.getDebugSnapshot(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if vehicle == nil or spec == nil then
+        return nil
+    end
+
+    local state = spec.operatingState or {}
+    local context = spec.hitchContext or {}
+    local caps = spec.implementCapabilities or {}
+    local simulationStatus, simulationRemainingMs = M.getSimulationStatus(vehicle)
+    local name = (vehicle.getFullName ~= nil and vehicle:getFullName())
+        or (vehicle.getName ~= nil and vehicle:getName())
+        or tostring(vehicle.uniqueId or "implement")
+
+    return {
+        name = name,
+        uniqueId = vehicle.uniqueId,
+        isExcluded = spec.isExcludedByPlayer == true,
+        operatingMode = state.operatingMode or M.OPERATING_MODES.STATIC,
+        componentWearMode = state.componentWearMode or M.WEAR_MODES.PASSIVE,
+        simulationStatus = simulationStatus,
+        simulationRemainingMs = simulationRemainingMs or 0,
+        speedKmh = tonumber(state.speedKmh) or 0,
+        isMoving = state.isMoving == true,
+        isAttached = context.isAttached == true,
+        isLowered = context.isLowered == true,
+        workAreaActive = context.workAreaActive == true,
+        hasWorkContact = state.hasWorkContact == true,
+        workContactSource = state.workContactSource,
+        isOnFieldSoil = state.isOnFieldSoil == true,
+        hasHardSurfaceContact = state.hasHardSurfaceContact == true,
+        surfaceType = state.surfaceType or "none",
+        hasHydraulicMotion = state.hasHydraulicMotion == true,
+        hydraulicMotionSource = state.hydraulicMotionSource,
+        rawSpeedLimitKmh = tonumber(state.rawSpeedLimitKmh) or 0,
+        speedRatio = tonumber(state.speedRatio) or 0,
+        tillageDepthMode = state.tillageDepthMode or M.TILLAGE_DEPTH_MODES.NONE,
+        maxForce = tonumber(state.maxForce) or 0,
+        powerMultiplier = tonumber(state.powerMultiplier) or 0,
+        effectiveDraftForce = tonumber(state.effectiveDraftForce) or 0,
+        groundType = tonumber(state.groundType) or 0,
+        groundTypeName = state.groundTypeName or "NONE",
+        groundWetness = tonumber(state.groundWetness) or 0,
+        ambientTemperature = state.ambientTemperature,
+        stoneLevel = tonumber(state.stoneLevel) or 0,
+        stoneMask = state.stoneMask == true,
+        stonesEnabled = state.stonesEnabled == true,
+        yawRateDegPerSec = tonumber(state.yawRateDegPerSec) or 0,
+        signedYawRateDegPerSec = tonumber(state.signedYawRateDegPerSec) or 0,
+        turnCurvatureDegPerM = tonumber(state.turnCurvatureDegPerM) or 0,
+        turnRadiusM = tonumber(state.turnRadiusM) or 0,
+        workAreaOffsetX = tonumber(state.workAreaOffsetX) or 0,
+        turnDirectionRelation = state.turnDirectionRelation or "sym",
+        isPtoActive = state.isPtoActive == true,
+        reliability = tonumber(spec.reliability) or 1.0,
+        conditionLevel = tonumber(spec.conditionLevel) or 1.0,
+        factors = (ADS_Factors ~= nil and ADS_Factors.getDisplayEntries ~= nil)
+            and ADS_Factors.getDisplayEntries(vehicle)
+            or {},
+        capabilities = {
+            hasWorkAreas = caps.hasWorkAreas == true,
+            hasFoldable = caps.hasFoldable == true,
+            hasOwnWheels = caps.hasOwnWheels == true,
+            hasPtoInput = caps.hasPtoInput == true,
+            hasHydraulicLines = caps.hasHydraulicLines == true,
+            hasHydraulicCylinders = caps.hasHydraulicCylinders == true,
+            isTrailed = caps.isTrailed == true,
+            hasSoilTools = caps.hasSoilTools == true,
+            isStonePicker = caps.isStonePicker == true,
+            tillageProfile = caps.tillageProfile or M.TILLAGE_PROFILES.NONE,
+            hasRotatingSoilBearings = caps.hasRotatingSoilBearings == true,
+            hasTransportChassis = caps.hasTransportChassis == true
+        }
+    }
+end
+
+-- ==========================================================
+--                    QUEUE REGISTRATION
+-- ==========================================================
+
+local function canTrackImplement(vehicle)
+    if vehicle == nil or vehicle.isServer ~= true then
+        return false
+    end
+    if vehicle.isDeleted == true or vehicle.isDeleting == true then
+        return false
+    end
+    if vehicle.uniqueId == nil then
+        return false
+    end
+    if vehicle.getIsInShowroom ~= nil and vehicle:getIsInShowroom() == true then
+        return false
+    end
+    if (VehiclePropertyState ~= nil and VehiclePropertyState.SHOP_CONFIG ~= nil
+            and vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG)
+        or vehicle.propertyState == "SHOP_CONFIG" then
+        return false
+    end
+    if vehicle.isVehicleSaved == false or vehicle.isRegistered == false then
+        return false
+    end
+
+    local propertyState = vehicle.propertyState
+    if VehiclePropertyState ~= nil then
+        local hasSupportedPropertyState = propertyState ~= nil and (
+            (VehiclePropertyState.OWNED ~= nil and propertyState == VehiclePropertyState.OWNED)
+            or (VehiclePropertyState.LEASED ~= nil and propertyState == VehiclePropertyState.LEASED)
+            or (VehiclePropertyState.MISSION ~= nil and propertyState == VehiclePropertyState.MISSION)
+        )
+        if not hasSupportedPropertyState then
+            return false
+        end
+    end
+
+    local ownerFarmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or vehicle.ownerFarmId
+    local hasSupportedOwner = ownerFarmId == 0 or (
+        ownerFarmId ~= nil
+        and (FarmManager == nil or ownerFarmId ~= FarmManager.SPECTATOR_FARM_ID)
+        and (g_farmManager == nil or g_farmManager:getFarmById(ownerFarmId) ~= nil)
+    )
+    if not hasSupportedOwner then
+        return false
+    end
+
+    if g_currentMission ~= nil and g_currentMission.vehicleSystem ~= nil
+        and g_currentMission.vehicleSystem.getVehicleByUniqueId ~= nil then
+        if g_currentMission.vehicleSystem:getVehicleByUniqueId(vehicle.uniqueId) ~= vehicle then
+            return false
+        end
+    end
+
+    return true
+end
+
+local function tryRegisterImplement(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or ADS_Main == nil or ADS_Main.registerTrackedVehicle == nil then
+        return false
+    end
+
+    if spec.registeredUniqueId ~= nil and ADS_Main.vehicles ~= nil
+        and ADS_Main.vehicles[spec.registeredUniqueId] == vehicle then
+        return true
+    end
+
+    if not canTrackImplement(vehicle) then
+        return false
+    end
+
+    if ADS_Main.registerTrackedVehicle(vehicle) then
+        spec.registeredUniqueId = vehicle.uniqueId
+        return true
+    end
+
+    return false
+end
+
+-- ==========================================================
+--                         LIFECYCLE
+-- ==========================================================
+
+function M:onLoad(savegame)
+    local spec = self.spec_AdvancedDamageSystemImplement or {}
+    self.spec_AdvancedDamageSystemImplement = spec
+
+    spec.isExcludedByPlayer = false
+    spec.isSimulationInactive = false
+    spec.adsUpdateSchedule = nil
+    spec.adsUpdateInactiveOnLoad = false
+    spec.registeredUniqueId = nil
+    spec.serverUniqueId = nil
+    spec.reliability = 1.0
+    spec.maintainability = 1.0
+    spec.activeBreakdowns = {}
+    spec.debugEffects = {}
+    spec.effectRevision = 0
+    spec.resolvedEffectCache = {}
+    spec.effectRuntime = {}
+    spec.adsWorkAreaProxyNodes = nil
+    spec.adsWorkAreaProxyTable = nil
+    spec.adsWorkAreaSkipState = nil
+    spec.isUnderRoof = false
+    spec.componentDebug = {}
+
+    ADS_ImplementState.initializeState(self)
+    if ADS_Components ~= nil and ADS_Components.initializeState ~= nil then
+        ADS_Components.initializeState(self)
+    end
+    if ADS_Factors ~= nil and ADS_Factors.initializeState ~= nil then
+        ADS_Factors.initializeState(self)
+    end
+
+    if self.isServer then
+        spec.dirtyFlag = self:getNextDirtyFlag()
+        spec.adsDirtyFlag_components = self:getNextDirtyFlag()
+        spec.adsDirtyFlag_effects = self:getNextDirtyFlag()
+    end
+end
+
+function M:onPostLoad(savegame)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil then
+        return
+    end
+
+    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getBrandReliability ~= nil then
+        local brandReliability, brandMaintainability = ADS_VehicleProfile.getBrandReliability(self)
+        spec.reliability = tonumber(brandReliability) or 1.0
+        spec.maintainability = tonumber(brandMaintainability) or 1.0
+    else
+        spec.reliability = 1.0
+        spec.maintainability = 1.0
+    end
+
+    if savegame ~= nil then
+        local key = savegame.key .. SAVE_SECTION
+        -- Preserve player exclusion across shop vehicle resets.
+        spec.isExcludedByPlayer = normalizeBool(savegame.xmlFile:getValue(key .. "#isExcludedByPlayer", false), false)
+
+        if self.isServer and not savegame.resetVehicles then
+            spec.isSimulationInactive = normalizeBool(savegame.xmlFile:getValue(key .. "#isSimulationInactive", false), false)
+            spec.adsUpdateInactiveOnLoad = spec.isSimulationInactive
+        end
+    end
+
+    ADS_ImplementState.onPostLoad(self)
+    if ADS_Components ~= nil then
+        if savegame ~= nil and self.isServer and not savegame.resetVehicles and ADS_Components.loadState ~= nil then
+            ADS_Components.loadState(self, savegame.xmlFile, savegame.key .. SAVE_SECTION)
+        end
+        if ADS_Components.finalizeLoadedState ~= nil then
+            ADS_Components.finalizeLoadedState(self)
+        end
+        if self.isServer and ADS_Components.initializeSyncState ~= nil then
+            ADS_Components.initializeSyncState(self)
+        end
+    end
+
+    if spec.isExcludedByPlayer then
+        resetExcludedImplementState(self, spec)
+    else
+        ADS_ImplementState.updateHitchContext(self)
+        if self.isServer == true then
+            ADS_ImplementState.updateOperatingState(self, ADS_ImplementState.getSimulationTime())
+        end
+    end
+end
+
+function M:onLoadEnd(savegame)
+    tryRegisterImplement(self)
+end
+
+function M:onDelete()
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if ADS_Main ~= nil and ADS_Main.unregisterTrackedVehicle ~= nil then
+        ADS_Main.unregisterTrackedVehicle(self, spec ~= nil and spec.registeredUniqueId or nil)
+    end
+    cleanupWorkAreaProxyNodes(spec)
+    if spec ~= nil then
+        spec.registeredUniqueId = nil
+        if spec.hitchContext ~= nil then
+            spec.hitchContext.rootVehicle = nil
+        end
+    end
+    self.spec_AdvancedDamageSystemImplement = nil
+end
+
+function M:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSelection, isSelected)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil or not self.isServer then
+        return
+    end
+    if spec.registeredUniqueId == nil then
+        tryRegisterImplement(self)
+    end
+    -- Side pull uses addForce which applies for a single physics step; resolveEffect hits revision cache in O(1) when inactive.
+    applyImplementSidePullForce(self, spec, dt)
+end
+
+function M:onPostAttach(attacherVehicle, inputJointDescIndex, jointDescIndex, loadFromSavegame)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil then
+        return
+    end
+    if spec.isExcludedByPlayer then
+        ADS_ImplementState.resetHitchContext(spec)
+    else
+        ADS_ImplementState.updateHitchContext(self)
+        if self.isServer == true then
+            ADS_ImplementState.updateOperatingState(self, ADS_ImplementState.getSimulationTime())
+        end
+    end
+end
+
+function M:onPostDetach(attacherVehicle, implement)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil then
+        return
+    end
+    if spec.isExcludedByPlayer then
+        ADS_ImplementState.resetHitchContext(spec)
+    else
+        ADS_ImplementState.updateHitchContext(self)
+        if self.isServer == true then
+            ADS_ImplementState.updateOperatingState(self, ADS_ImplementState.getSimulationTime())
+        end
+    end
+end
+
+function M:onMovingToolChanged(tool, speed, dt)
+    ADS_ImplementState.onMovingToolChanged(self, tool, speed, dt)
+end
+
+function M:onFoldTimeChanged(foldAnimTime)
+    ADS_ImplementState.onFoldTimeChanged(self, foldAnimTime)
+end
+
+-- ==========================================================
+--                   MAIN SIMULATION SCHEDULE
+-- ==========================================================
+
+local function getLubricationCalendarTime()
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    if environment == nil or environment.dayTime == nil then
+        return nil
+    end
+
+    local days = math.max(tonumber(environment.daysPerPeriod) or 1, 1)
+    local day = (tonumber(environment.currentDayInPeriod) or 1) - 1
+    local month = (tonumber(environment.currentYear) or 0) * 12 + (tonumber(environment.currentPeriod) or 1)
+    return month + math.clamp((day + environment.dayTime / 86400000) / days, 0, 1)
+end
+
+local sampledWeatherSource, sampledWeatherTime, sampledWeatherType
+
+local function getParkedWeather(now)
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    local weather = environment ~= nil and environment.weather or nil
+    if weather == nil or weather.getCurrentWeatherType == nil then
+        return ADS_Main ~= nil and ADS_Main.currentWeather or nil
+    end
+    if sampledWeatherSource ~= weather or sampledWeatherTime ~= now then
+        sampledWeatherSource, sampledWeatherTime = weather, now
+        sampledWeatherType = weather:getCurrentWeatherType()
+    end
+    return sampledWeatherType
+end
+
+local function getSimulationErrorTrace(message)
+    if debug ~= nil and type(debug.traceback) == "function" then
+        return debug.traceback(tostring(message), 2)
+    end
+    return tostring(message)
+end
+
+function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState)
+    if ADS_Factors ~= nil and ADS_Factors.updateImplement ~= nil then
+        ADS_Factors.updateImplement(self, dt, isInactive)
+    end
+    if ADS_Components ~= nil and ADS_Components.update ~= nil then
+        ADS_Components.update(self, dt, {
+            inactive = isInactive == true,
+            isUnderRoof = false
+        })
+    end
+end
+
+local function runImplementSimulation(vehicle, schedule, now, isInactive, calendarTime)
+    local elapsed = now - schedule.lastUpdateTime
+    if elapsed > 0 then
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        local operatingState = spec ~= nil and spec.operatingState or nil
+        schedule.updating = true
+        local ok, message = xpcall(function()
+            vehicle:adsImplementUpdate(elapsed, isInactive, calendarTime, operatingState)
+        end, getSimulationErrorTrace)
+        schedule.updating = false
+        if not ok then
+            error(message, 0)
+        end
+    end
+    schedule.lastUpdateTime = now
+    schedule.lastUpdateCalendarTime = calendarTime
+end
+
+function M.flushInactiveSimulation(vehicle, keepSlow)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    local schedule = spec ~= nil and spec.adsUpdateSchedule or nil
+    if vehicle == nil or not vehicle.isServer or schedule == nil or not schedule.slow
+        or schedule.updating or vehicle:getIsADSImplementExcluded() then
+        return
+    end
+
+    local now = ADS_ImplementState.getSimulationTime()
+    local calendarTime = getLubricationCalendarTime()
+    if now > schedule.lastUpdateTime then
+        runImplementSimulation(vehicle, schedule, now, true, calendarTime)
+    else
+        schedule.lastUpdateTime = now
+        schedule.lastUpdateCalendarTime = calendarTime
+    end
+    schedule.lastSampleTime = now
+    schedule.lastSampleCalendarTime = calendarTime
+    if not keepSlow then
+        schedule.inactiveSince, schedule.slow = nil, false
+    end
+end
+
+function M.updateScheduledSimulation(vehicle, initialDt)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or not vehicle.isServer or spec.isExcludedByPlayer then
+        return
+    end
+
+    local now = ADS_ImplementState.getSimulationTime()
+    local schedule = spec.adsUpdateSchedule
+    if schedule ~= nil and (schedule.updating or now == schedule.lastSampleTime) then
+        return
+    end
+
+    -- Sample hitch and operating state even between slow ticks so wake-ups stay prompt.
+    ADS_ImplementState.updateHitchContext(vehicle)
+    ADS_ImplementState.updateOperatingState(vehicle, now)
+    local inactive = ADS_ImplementState.isSimulationInactive(vehicle)
+    local calendarTime = getLubricationCalendarTime()
+    local config = ADS_Config.MAIN
+    local slowDelay = math.max(tonumber(config.INACTIVE_UPDATE_DELAY) or 2000, config.UPDATE_DELAY)
+    local inactiveAfter = math.max(tonumber(config.INACTIVE_AFTER) or 30000, 0)
+
+    if schedule == nil or now < schedule.lastSampleTime then
+        local resumeInactive = schedule == nil and spec.adsUpdateInactiveOnLoad
+            and inactive and slowDelay > config.UPDATE_DELAY
+        local idleAge = resumeInactive and inactiveAfter or 0
+        schedule = {
+            lastUpdateTime = now - math.max(initialDt or 0, 0),
+            lastSampleTime = now,
+            lastSampleCalendarTime = calendarTime,
+            inactiveSince = inactive and now - idleAge or nil,
+            slow = resumeInactive,
+            slowDelay = slowDelay,
+            nextInactiveTime = resumeInactive and now + math.random() * slowDelay or nil,
+            -- Implements have no roof detection or weather-dependent wear in Phase 1.
+            isUnderRoof = false,
+            weather = getParkedWeather(now)
+        }
+        spec.adsUpdateSchedule = schedule
+        spec.adsUpdateInactiveOnLoad = false
+        spec.isSimulationInactive = resumeInactive
+        runImplementSimulation(vehicle, schedule, now, resumeInactive, calendarTime)
+        return
+    end
+
+    if not inactive then
+        if schedule.slow then
+            -- Time before the last sample still belongs to the parked interval.
+            runImplementSimulation(vehicle, schedule, schedule.lastSampleTime, true, schedule.lastSampleCalendarTime)
+        end
+        schedule.inactiveSince, schedule.slow, schedule.nextInactiveTime = nil, false, nil
+        runImplementSimulation(vehicle, schedule, now, false, calendarTime)
+    else
+        schedule.inactiveSince = schedule.inactiveSince or now
+        local weather = getParkedWeather(now)
+        if schedule.slow and schedule.weather ~= weather then
+            runImplementSimulation(vehicle, schedule, schedule.lastSampleTime, true, schedule.lastSampleCalendarTime)
+        end
+        schedule.weather = weather
+
+        local canSlow = slowDelay > config.UPDATE_DELAY and now - schedule.inactiveSince >= inactiveAfter
+        if not schedule.slow or not canSlow then
+            runImplementSimulation(vehicle, schedule, now, schedule.slow, calendarTime)
+            schedule.nextInactiveTime = canSlow and now + math.random() * slowDelay or nil
+            schedule.slow = canSlow
+            schedule.slowDelay = slowDelay
+        else
+            if schedule.slowDelay ~= slowDelay then
+                schedule.nextInactiveTime = schedule.lastUpdateTime + slowDelay
+                schedule.slowDelay = slowDelay
+            end
+            if now >= schedule.nextInactiveTime then
+                runImplementSimulation(vehicle, schedule, now, true, calendarTime)
+                schedule.nextInactiveTime = now + slowDelay - (now - schedule.nextInactiveTime) % slowDelay
+            end
+        end
+    end
+
+    spec.isSimulationInactive = schedule.slow
+    schedule.lastSampleTime = now
+    schedule.lastSampleCalendarTime = calendarTime
+end
+
+-- ==========================================================
+--                         SAVEGAME
+-- ==========================================================
+
+function M:saveToXMLFile(xmlFile, key, usedModNames)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil then
+        return
+    end
+
+    M.flushInactiveSimulation(self, true)
+
+    -- Vehicle supplies "<vehicle key>.AdvancedDamageSystemImplement" (or namespaced).
+    -- ADSImplement is a sibling save section, not a child of that key.
+    local vehicleKey = key:gsub("%." .. SPECIALIZATION_NAME .. "$", "")
+    if vehicleKey:match("%.vehicle%(%d+%)%.[^%.]+$") ~= nil then
+        vehicleKey = vehicleKey:gsub("%.[^%.]+$", "")
+    elseif g_currentModName ~= nil and g_currentModName ~= "" then
+        local escapedModName = g_currentModName:gsub("([^%w])", "%%%1")
+        vehicleKey = vehicleKey:gsub("%." .. escapedModName .. "$", "")
+    end
+    local saveKey = vehicleKey .. SAVE_SECTION
+    xmlFile:setValue(saveKey .. "#isExcludedByPlayer", spec.isExcludedByPlayer == true)
+
+    local schedule = spec.adsUpdateSchedule
+    local inactiveMode = (schedule ~= nil and schedule.slow == true)
+        or (schedule == nil and spec.adsUpdateInactiveOnLoad == true)
+    xmlFile:setValue(saveKey .. "#isSimulationInactive",
+        self.isServer == true and not self:getIsADSImplementExcluded() and inactiveMode)
+    if ADS_Components ~= nil and ADS_Components.saveState ~= nil then
+        ADS_Components.saveState(self, xmlFile, saveKey)
+    end
+end
+
+-- ==========================================================
+--                         NETWORK
+-- ==========================================================
+
+function M:onWriteStream(streamId, connection)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil then
+        return
+    end
+
+    streamWriteString(streamId, tostring(self.uniqueId or ""))
+    streamWriteBool(streamId, spec.isExcludedByPlayer == true)
+    if ADS_Components ~= nil and ADS_Components.writeStream ~= nil then
+        ADS_Components.writeStream(self, streamId)
+    end
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.serializeDebugEffects ~= nil then
+        streamWriteString(streamId, serializeImplementDebugEffects(spec))
+    end
+end
+
+function M:onReadStream(streamId, connection)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil then
+        return
+    end
+
+    local serverUniqueId = streamReadString(streamId)
+    spec.serverUniqueId = serverUniqueId ~= "" and serverUniqueId or nil
+    spec.isExcludedByPlayer = streamReadBool(streamId)
+    if ADS_Components ~= nil and ADS_Components.readStream ~= nil then
+        ADS_Components.readStream(self, streamId)
+    end
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.deserializeDebugEffects ~= nil then
+        spec.debugEffects = deserializeImplementDebugEffects(streamReadString(streamId))
+        if ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+            ADS_VehiclePerformance.invalidateResolvedEffects(self)
+        end
+    end
+    if spec.isExcludedByPlayer then
+        resetExcludedImplementState(self, spec)
+    end
+end
+
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then
+        return
+    end
+
+    local spec = self.spec_AdvancedDamageSystemImplement
+    local isDirty = spec ~= nil and spec.dirtyFlag ~= nil and bitAND(dirtyMask, spec.dirtyFlag) ~= 0
+    streamWriteBool(streamId, isDirty)
+    if isDirty then
+        streamWriteBool(streamId, spec.isExcludedByPlayer == true)
+    end
+    if ADS_Components ~= nil and ADS_Components.writeUpdateStream ~= nil then
+        ADS_Components.writeUpdateStream(self, streamId, dirtyMask)
+    end
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.serializeDebugEffects ~= nil then
+        local isEffectsDirty = spec ~= nil and spec.adsDirtyFlag_effects ~= nil
+            and bitAND(dirtyMask, spec.adsDirtyFlag_effects) ~= 0
+        streamWriteBool(streamId, isEffectsDirty)
+        if isEffectsDirty then
+            streamWriteString(streamId, serializeImplementDebugEffects(spec))
+        end
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if not connection:getIsServer() then
+        return
+    end
+
+    local isDirty = streamReadBool(streamId)
+    if isDirty then
+        local excluded = streamReadBool(streamId)
+        local spec = self.spec_AdvancedDamageSystemImplement
+        if spec ~= nil then
+            spec.isExcludedByPlayer = excluded
+            if excluded then
+                resetExcludedImplementState(self, spec)
+            end
+        end
+    end
+    if ADS_Components ~= nil and ADS_Components.readUpdateStream ~= nil then
+        ADS_Components.readUpdateStream(self, streamId)
+    end
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.deserializeDebugEffects ~= nil then
+        local isEffectsDirty = streamReadBool(streamId)
+        if isEffectsDirty then
+            local serialized = streamReadString(streamId)
+            local spec = self.spec_AdvancedDamageSystemImplement
+            if spec ~= nil then
+                spec.debugEffects = deserializeImplementDebugEffects(serialized)
+                if ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+                    ADS_VehiclePerformance.invalidateResolvedEffects(self)
+                end
+            end
+        end
+    end
+end
+
+function M:setADSImplementPlayerExcluded(excluded)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil or not self.isServer then
+        return false
+    end
+
+    local isExcluded = excluded == true
+    if spec.isExcludedByPlayer == isExcluded then
+        return false
+    end
+
+    spec.isExcludedByPlayer = isExcluded
+    spec.isSimulationInactive = false
+    spec.adsUpdateSchedule = nil
+    spec.adsUpdateInactiveOnLoad = false
+    if isExcluded then
+        resetExcludedImplementState(self, spec)
+    elseif ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(self)
+    end
+    if spec.dirtyFlag ~= nil then
+        self:raiseDirtyFlags(spec.dirtyFlag)
+    end
+    return true
+end
+
+function M:getIsADSImplementExcluded()
+    local spec = self.spec_AdvancedDamageSystemImplement
+    return spec ~= nil and spec.isExcludedByPlayer == true
+end
+
+-- ==========================================================
+--                     IMPLEMENT EFFECTS
+-- ==========================================================
+
+function M:getPowerMultiplier(superFunc)
+    local base = superFunc ~= nil and (tonumber(superFunc(self)) or 0) or 0
+    if base <= 0 or (self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded()) then
+        return base
+    end
+
+    local effect = resolveImplementEffect(self, "IMPLEMENT_DRAFT_FORCE_MODIFIER")
+    if effect == nil then
+        return base
+    end
+    return base * (1 + math.max(tonumber(effect.value) or 0, 0))
+end
+
+function M:getSpeedLimit(superFunc, onlyIfWorking)
+    local speedLimit, doCheckSpeedLimit
+    if superFunc ~= nil then
+        speedLimit, doCheckSpeedLimit = superFunc(self, onlyIfWorking)
+    else
+        speedLimit, doCheckSpeedLimit = math.huge, false
+    end
+
+    if (self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded())
+        or not doCheckSpeedLimit
+        or speedLimit == nil
+        or speedLimit == math.huge
+        or speedLimit <= 0 then
+        return speedLimit, doCheckSpeedLimit
+    end
+
+    local effect = resolveImplementEffect(self, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER")
+    if effect == nil then
+        return speedLimit, doCheckSpeedLimit
+    end
+
+    local implEffectsCfg = ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
+        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS
+        or nil
+    local minFactor = (implEffectsCfg ~= nil and tonumber(implEffectsCfg.MIN_SPEED_LIMIT_FACTOR)) or 0.20
+    local scale = math.clamp(1 + (tonumber(effect.value) or 0), minFactor, 1.0)
+    return speedLimit * scale, doCheckSpeedLimit
+end
+
+function M:processSoilWorkArea(superFunc, workArea, dt)
+    if superFunc == nil then
+        return 0, 0
+    end
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil or workArea == nil or (self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded()) then
+        return superFunc(self, workArea, dt)
+    end
+
+    local effect = resolveImplementEffect(self, "IMPLEMENT_WORK_AREA_SKIP")
+    local value = effect ~= nil and math.clamp(tonumber(effect.value) or 0, 0, 1) or 0
+    if effect == nil or value <= 0.0001 then
+        spec.adsWorkAreaSkipState = nil
+        if spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP ~= nil then
+            spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP.status = "IDLE"
+            spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP.timer = 0
+            spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP.stripWidth = 0
+        end
+        return superFunc(self, workArea, dt)
+    end
+
+    local cfg = (ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
+        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS ~= nil
+        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.WORK_AREA_SKIP)
+        or {}
+    local metadata = type(effect.metadata) == "table" and effect.metadata or {}
+    local mode = math.floor(tonumber(metadata.mode) or tonumber(cfg.DEFAULT_MODE) or 0)
+    local pos = math.clamp(tonumber(metadata.pos) or tonumber(cfg.DEFAULT_POS) or 0.5, 0, 1)
+    local periodMs = math.max(tonumber(metadata.period) or tonumber(cfg.DEFAULT_PERIOD_MS) or 1400, 250)
+    local durationMs = math.max(tonumber(metadata.duration) or tonumber(cfg.DEFAULT_DURATION_MS) or 450, 80)
+    local fullSkipThreshold = tonumber(cfg.FULL_SKIP_THRESHOLD) or 0.99
+
+    spec.effectRuntime = spec.effectRuntime or {}
+
+    if value >= fullSkipThreshold then
+        spec.adsWorkAreaSkipState = nil
+        spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP = {
+            status = "SKIP",
+            timer = 0,
+            mode = mode,
+            pos = pos,
+            stripWidth = 1
+        }
+        return 0, 0
+    end
+
+    local skipState = spec.adsWorkAreaSkipState
+    if mode == 1 or mode == 2 then
+        local now = (ADS_ImplementState ~= nil and ADS_ImplementState.getSimulationTime ~= nil)
+            and ADS_ImplementState.getSimulationTime()
+            or ((g_currentMission ~= nil and g_currentMission.time) or g_time or 0)
+        local workDurationMs = math.max(periodMs * (1.25 - 0.85 * value), 250)
+        local skipDurationMs = durationMs * (0.65 + 0.70 * value)
+        if skipState == nil then
+            skipState = {
+                phase = "WORK",
+                timerMs = workDurationMs,
+                lastUpdateTime = now
+            }
+            spec.adsWorkAreaSkipState = skipState
+        elseif now ~= skipState.lastUpdateTime then
+            local elapsedMs = math.max(tonumber(dt) or (now - skipState.lastUpdateTime), 0)
+            skipState.lastUpdateTime = now
+            skipState.timerMs = skipState.timerMs - elapsedMs
+            while skipState.timerMs <= 0 do
+                if skipState.phase == "WORK" then
+                    skipState.phase = "SKIP"
+                    skipState.timerMs = skipState.timerMs + skipDurationMs
+                else
+                    skipState.phase = "WORK"
+                    skipState.timerMs = skipState.timerMs + workDurationMs
+                end
+            end
+        end
+
+        if skipState.phase == "SKIP" then
+            spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP = {
+                status = "BOUNCING",
+                timer = math.max(skipState.timerMs, 0),
+                mode = mode,
+                pos = pos,
+                stripWidth = (mode == 2)
+                    and math.clamp(value * (tonumber(cfg.COMBINED_STRIP_SCALE) or 0.50),
+                        tonumber(cfg.COMBINED_STRIP_MIN) or 0.05,
+                        tonumber(cfg.COMBINED_STRIP_MAX) or 0.85)
+                    or 0
+            }
+            return 0, 0
+        end
+    else
+        spec.adsWorkAreaSkipState = nil
+        skipState = nil
+    end
+
+    if mode == 0 or mode == 2 then
+        local stripWidth = (mode == 2)
+            and math.clamp(value * (tonumber(cfg.COMBINED_STRIP_SCALE) or 0.50),
+                tonumber(cfg.COMBINED_STRIP_MIN) or 0.05,
+                tonumber(cfg.COMBINED_STRIP_MAX) or 0.85)
+            or value
+
+        if workArea.start == nil or workArea.width == nil or workArea.height == nil or getWorldTranslation == nil then
+            return superFunc(self, workArea, dt)
+        end
+
+        local sx, sy, sz = getWorldTranslation(workArea.start)
+        local wx, wy, wz = getWorldTranslation(workArea.width)
+        local hx, hy, hz = getWorldTranslation(workArea.height)
+        local dxW, dyW, dzW = wx - sx, wy - sy, wz - sz
+        local dxH, dyH, dzH = hx - sx, hy - sy, hz - sz
+
+        if (dxW * dxW + dyW * dyW + dzW * dzW) < 1e-6 then
+            return superFunc(self, workArea, dt)
+        end
+
+        local proxyNodes = ensureWorkAreaProxyNodes(spec)
+        if proxyNodes == nil then
+            return superFunc(self, workArea, dt)
+        end
+        local proxyArea = getWorkAreaProxyTable(spec, workArea, proxyNodes)
+
+        local gapA = math.clamp(pos - stripWidth * 0.5, 0, 1 - stripWidth)
+        local gapB = math.clamp(gapA + stripWidth, gapA, 1)
+        local minFrac = tonumber(cfg.MIN_SEGMENT_FRACTION) or 0.02
+        local totalChanged, totalArea = 0, 0
+
+        local function runSegment(u0, u1)
+            local pxS, pyS, pzS = sx + dxW * u0, sy + dyW * u0, sz + dzW * u0
+            local pxW, pyW, pzW = sx + dxW * u1, sy + dyW * u1, sz + dzW * u1
+            local pxH, pyH, pzH = pxS + dxH, pyS + dyH, pzS + dzH
+            setWorkAreaNodeWorldPos(proxyNodes.start, pxS, pyS, pzS)
+            setWorkAreaNodeWorldPos(proxyNodes.width, pxW, pyW, pzW)
+            setWorkAreaNodeWorldPos(proxyNodes.height, pxH, pyH, pzH)
+            local changed, area = superFunc(self, proxyArea, dt)
+            totalChanged = totalChanged + (tonumber(changed) or 0)
+            totalArea = totalArea + (tonumber(area) or 0)
+        end
+
+        if gapA > minFrac then
+            runSegment(0, gapA)
+        end
+        if (1 - gapB) > minFrac then
+            runSegment(gapB, 1)
+        end
+
+        spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP = {
+            status = mode == 2 and "COMBINED" or "STRIP",
+            timer = skipState ~= nil and math.max(skipState.timerMs, 0) or 0,
+            mode = mode,
+            pos = pos,
+            stripWidth = stripWidth
+        }
+        return totalChanged, totalArea
+    end
+
+    spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP = {
+        status = "WORK",
+        timer = skipState ~= nil and math.max(skipState.timerMs, 0) or 0,
+        mode = mode,
+        pos = pos,
+        stripWidth = 0
+    }
+    return superFunc(self, workArea, dt)
+end

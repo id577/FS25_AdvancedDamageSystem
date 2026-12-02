@@ -2,6 +2,7 @@
 --                      SERVICE POINTS
 -- ==========================================================
 -- Shared geometry and access rules for inspection, drain and filter interactions.
+-- The same visual readings serve the local inspection and the authoritative record.
 -- Fluid access points for checking and filling sit higher and nearer the side of
 -- the same service bay. Drain reach and outlets use their own geometry.
 -- The inspection marker uses the vehicle's bounds center, including size offsets.
@@ -1849,6 +1850,145 @@ function M.isFluidAccessWithinReach(vehicle, key, player)
 end
 
 -- ==========================================================
+--                 VISUAL INSPECTION READINGS
+-- ==========================================================
+
+local DIPSTICK_MIN_LEVEL = 0.8
+local DIPSTICK_NEAR_MIN_LEVEL = 0.85
+local DIPSTICK_MAX_LEVEL = 1.0
+M.DIPSTICK_MIN_LEVEL = DIPSTICK_MIN_LEVEL
+M.DIPSTICK_NEAR_MIN_LEVEL = DIPSTICK_NEAR_MIN_LEVEL
+M.DIPSTICK_MAX_LEVEL = DIPSTICK_MAX_LEVEL
+
+local function clamp01(value, default)
+    return math.clamp(tonumber(value) or default, 0, 1)
+end
+
+local function getConditionKey(value, goodKey, warningKey, overdueKey)
+    value = clamp01(value, 1)
+    if value > 0.65 then
+        return goodKey
+    elseif value > 0.50 then
+        return warningKey
+    end
+    return overdueKey
+end
+
+local FLUID_CONDITION_KEYS = {
+    motorOil = {"ads_inspection_status_oil_darkened", "ads_inspection_status_oil_degraded"},
+    transmissionHydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
+    hydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
+    coolant = {"ads_inspection_status_coolant_inhibitors_low", "ads_inspection_status_coolant_depleted"}
+}
+
+function M.getDipstickLevelKey(level)
+    if level <= 0 then return "ads_inspection_status_absent" end
+    if level < DIPSTICK_MIN_LEVEL then return "ads_inspection_status_below_minimum" end
+    if level < DIPSTICK_NEAR_MIN_LEVEL then return "ads_inspection_status_near_minimum" end
+    if level > DIPSTICK_MAX_LEVEL then return "ads_ws_detail_dipstick_above_maximum" end
+    return "ads_ws_detail_dipstick_in_range"
+end
+
+-- The local plaque retains the combined warning, but shared knowledge stores
+-- only the dipstick band and the separately visible quality class.
+function M.getVisualFluidReading(vehicle, key)
+    local state = (vehicle.spec_AdvancedDamageSystem.consumables or {})[key] or {}
+    local keys = FLUID_CONDITION_KEYS[key]
+    if keys == nil then return nil end
+    local level = tonumber(state.level) or 1
+    local qualityKey = getConditionKey(state.quality, "ads_inspection_status_serviceable", keys[1], keys[2])
+    local levelKey = M.getDipstickLevelKey(level)
+    local status = qualityKey
+    if level <= 0 or (level < DIPSTICK_MIN_LEVEL and qualityKey ~= keys[2])
+        or (level < DIPSTICK_NEAR_MIN_LEVEL and qualityKey == "ads_inspection_status_serviceable") then
+        status = levelKey
+    end
+    -- A low level can mask the milder quality warning in the plaque. Do not
+    -- confirm wording the player did not see, or infer quality from an empty tank.
+    return status, level, levelKey, level > 0 and status == qualityKey and qualityKey or nil
+end
+
+function M.getLubricationCondition(level)
+    return getConditionKey(
+        level,
+        "ads_inspection_status_lubricated",
+        "ads_inspection_status_lubricant_low",
+        "ads_inspection_status_lubrication_required"
+    )
+end
+
+function M.getCloggingCondition(clogging)
+    local cleanliness = 1 - clamp01(clogging, 0)
+    if cleanliness >= 0.75 then
+        return "ads_inspection_status_clean"
+    elseif cleanliness >= 0.50 then
+        return "ads_inspection_status_slightly_dirty"
+    elseif cleanliness >= 0.25 then
+        return "ads_inspection_status_dirty"
+    end
+    return "ads_inspection_status_critically_clogged"
+end
+
+function M.getVisualPointCondition(vehicle, key, opened)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then return nil end
+    if FLUID_CONDITION_KEYS[key] ~= nil then
+        local condition, level = M.getVisualFluidReading(vehicle, key)
+        return condition, level, "dipstick"
+    end
+    local consumables = spec.consumables or {}
+    if key == "airFilter" or key == "battery" then
+        return ADS_Consumables.getVisualConditionKey(key, consumables[key] or {})
+    elseif opened and consumables[key] ~= nil then
+        return ADS_Consumables.getVisualConditionKey("airFilter", consumables[key])
+    elseif key == "radiator" then
+        return M.getCloggingCondition(spec.radiatorClogging)
+    elseif key == "airIntake" then
+        return M.getCloggingCondition(spec.airIntakeClogging)
+    elseif M.isLubricationPointKey(key) then
+        return M.getLubricationCondition((consumables[key] or {}).level)
+    end
+end
+
+-- External symptoms of component faults (the window's findings panel), one per component:
+-- {componentId, textKey}. Same rules as the panel: a component fault from the registry,
+-- past the finding's startProgress and applicable to this vehicle; the furthest stage wins.
+-- The manual inspection shows each as its own point.
+function M.getVisualFindings(vehicle)
+    local findings = {}
+    if vehicle == nil or vehicle.getActiveBreakdowns == nil or ADS_VehiclePerformance == nil then
+        return findings
+    end
+    local registry = ADS_VehiclePerformance.ConditionRegistry or {}
+    local byComponent = {}
+    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        local entry = registry[breakdownId]
+        if entry ~= nil and entry.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
+            local componentId = breakdown.componentId or entry.componentId or tostring(breakdownId)
+            local progress = math.clamp(tonumber(breakdown.breakdownProgress) or 0, 0, 1)
+            for _, finding in ipairs(entry.inspection or {}) do
+                local start = tonumber(finding.startProgress) or 0
+                if finding.additional ~= nil and progress >= start
+                    and ADS_VehiclePerformance.isEntryApplicable(vehicle, finding) then
+                    local current = byComponent[componentId]
+                    if current == nil or start >= current.startProgress then
+                        if current == nil then
+                            current = {componentId = componentId}
+                            byComponent[componentId] = current
+                            findings[#findings + 1] = current
+                        end
+                        current.textKey, current.startProgress = finding.additional, start
+                    end
+                end
+            end
+        end
+    end
+    -- Stable order, so point placement does not depend on table iteration.
+    table.sort(findings, function(a, b) return a.componentId < b.componentId end)
+    return findings
+end
+
+-- ==========================================================
 --                MANUAL INSPECTION POINTS
 -- ==========================================================
 
@@ -2415,11 +2555,9 @@ function M.drawDebugPoints()
             drawZoneSphere(vehicle, sphere, ZONE_COLORS[key])
         end
     end
-    if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.getVisualFindings ~= nil then
-        for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(vehicle)) do
-            local marker = M.getFindingOffset(vehicle, finding.componentId)
-            if marker ~= nil then drawPointGizmo(vehicle, marker, "finding " .. finding.componentId) end
-        end
+    for _, finding in ipairs(M.getVisualFindings(vehicle)) do
+        local marker = M.getFindingOffset(vehicle, finding.componentId)
+        if marker ~= nil then drawPointGizmo(vehicle, marker, "finding " .. finding.componentId) end
     end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getInspectionZones ~= nil then
         for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do

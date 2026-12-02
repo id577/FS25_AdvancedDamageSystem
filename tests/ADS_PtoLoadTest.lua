@@ -26,6 +26,7 @@ AdvancedDamageSystem = {
     end
 }
 MotorState = {OFF = 0, ON = 1, STARTING = 2}
+ADS_Thermal = {getCoolingFanSpeed = function() return 0 end}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_VehicleState.lua")
 dofile("scripts/core/ADS_Factors.lua")

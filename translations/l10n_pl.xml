@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Reguluje tempo zapychania chłodnicy i wlotu powietrza. Punkt odniesienia podczas suchych żniw przy domyślnym interwale oleju 5 godz.: przy 100% zapchanie chłodnicy do 50% trwa ok. 2–2,5 godz., przy 200% — ok. 1–1,2 godz. Rzeczywiste tempo zależy od podłoża, rodzaju pracy, pogody, obrotów wentylatora i obciążenia silnika."/>
         <text name="ads_lubricationDryingSpeed_label" text="Tempo Zużycia Smaru"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Reguluje ubytek smaru we wszystkich czterech punktach przy włączonym silniku. Przy 200% smar wystarcza na połowę czasu, a przy 50% na dwa razy dłużej. Przy wyłączonym silniku ubytek smaru zależy od kalendarza gry."/>
-        <text name="ads_fieldInspectionDuration_label" text="Czas Trwania Inspekcji"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Określa, ile rzeczywistych sekund trwa inspekcja polowa przed rozpoczęciem zmiany."/>
+        <text name="ads_fieldInspectionDuration_label" text="Czas na punkt kontroli"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Czas sprawdzania jednego punktu podczas kontroli przed zmianą. Czas automatycznej kontroli zależy od liczby punktów pozostałych do sprawdzenia."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Natychmiast"/>
         <text name="ads_preShiftInspectionCache_label" text="Pamięć Podręczna Inspekcji przed Zmianą"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Po ukończeniu inspekcji przed zmianą powtórzenie jej dla tego samego pojazdu zajmuje tylko 1 sekundę. Pamięć jest resetowana po uruchomieniu silnika lub po 15 minutach."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Powtórna kontrola przed zmianą pomija punkty, których stan się nie zmienił. Pamięć podręczna jest czyszczona po uruchomieniu silnika lub po 15 minutach."/>
         <text name="ads_ws_header_title" text="Warsztat"/>
         <text name="ads_settings_section_gameplay" text="Rozgrywka i balans"/>
         <text name="ads_exhaustSmoke_label" text="Efekty dymu"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Podłącz klemy akumulatora"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Klemy akumulatora są odłączone."/>
         <text name="ads_battery_terminals_remove_external_power" text="Najpierw odłącz przewody rozruchowe lub ładowarkę."/>
+        <text name="ads_battery_terminals_status_connected" text="Klemy akumulatora są obecnie podłączone"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Klemy akumulatora są odłączone"/>
         <text name="ads_ws_header_status_overline" text="Status"/>
         <text name="ads_ws_header_status_open" text="Otwarte"/>
         <text name="ads_ws_header_status_closed" text="Zamknięte"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Stan akumulatora i niezawodność instalacji elektrycznej są prawidłowe."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Smarowanie jest niewystarczające. Serwis przywraca poziom smarowania i zmniejsza zużycie komponentu."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="Punkt smarowania ma obecnie wystarczający poziom smaru."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="Materiał eksploatacyjny nie został zainspekcjonowany. Dane o stanie są niedostępne."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Przegląd przed pracą"/>
+        <text name="ads_ws_detail_dipstick_level" text="Poziom na bagnecie"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="W normie"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Powyżej maksimum"/>
+        <text name="ads_ws_detail_source_preshift" text="Przegląd przed pracą · %s temu"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Brak danych dla tego odczytu. Wykonaj przegląd przed pracą lub zleć przegląd."/>
         <text name="ads_ws_detail_consumable_absent_description" text="Materiał eksploatacyjny nie jest zamontowany. Zamontuj zamiennik, aby przywrócić funkcję."/>
         <text name="ads_ws_package_heading" text="Pakiety serwisowe"/>
         <text name="ads_ws_package_add_set" text="Dodaj zestaw"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="TERAZ"/>
         <text name="ads_ws_overview_data_ago" text="%s temu"/>
         <text name="ads_ws_inspection_button" text="Przegląd"/>
-        <text name="ads_ws_self_inspection_help" text="Przegląd we własnym zakresie wykonuje się przy pojeździe, a nie w tym oknie.&#10;&#10;1. Wyłącz silnik i weź do ręki klucz udarowy.&#10;2. Wyceluj w znacznik pojazdu: rozwinie się koło klucza udarowego.&#10;3. Wybierz głębokość przeglądu (LPM): „oględziny wizualne”, „Standardowy” lub „Pełna inspekcja pod kątem wad”. Do opcji „Pełna inspekcja pod kątem wad” potrzebne jest stanowisko diagnostyczne we własnym warsztacie.&#10;4. Na pojeździe pojawią się punkty przeglądu i strefy podzespołów. Wyceluj w strefę i naciśnij LPM: jej podzespoły są sprawdzane po kolei. Każdy wynik zapisuje się od razu, więc możesz odejść i wrócić później.&#10;5. Płyny, filtry, akumulator i punkty smarowania sprawdza się w ich własnych punktach, tak jak przy ręcznym przeglądzie przed zmianą.&#10;&#10;Po sprawdzeniu wszystkich stref z taką samą dokładnością w przeglądzie pojawią się te same dane o osiągach co po przeglądzie u dealera."/>
-        <text name="ads_ws_data_warning" text="Uwaga! Dane zostały potwierdzone %s temu. Powtórz przegląd, aby je zaktualizować."/>
+        <text name="ads_ws_self_inspection_help" text="Przegląd we własnym zakresie wykonuje się przy pojeździe, a nie w tym oknie.&#10;&#10;1. Wyłącz silnik i weź do ręki klucz udarowy.&#10;2. Wyceluj w znacznik pojazdu: rozwinie się koło klucza udarowego.&#10;3. Wybierz głębokość przeglądu (LPM): „oględziny wizualne”, „Standardowy” lub „Pełna inspekcja pod kątem wad”. Do opcji „Pełna inspekcja pod kątem wad” potrzebne jest stanowisko diagnostyczne we własnym warsztacie.&#10;4. Na pojeździe pojawią się punkty przeglądu i strefy podzespołów. Wyceluj w strefę i naciśnij LPM: jej podzespoły są sprawdzane po kolei. Każdy wynik zapisuje się od razu, więc możesz odejść i wrócić później.&#10;5. Płyny, filtry, akumulator i punkty smarowania sprawdza się w ich własnych punktach, tak jak przy ręcznym przeglądzie przed zmianą.&#10;&#10;Po sprawdzeniu wszystkich stref z taką samą dokładnością w przeglądzie pojawią się te same dane o osiągach co po przeglądzie u dealera.&#10;Częściowe kontrole zapisują wyniki. Wpis w dzienniku powstaje dopiero po sprawdzeniu wszystkich stref."/>
+        <text name="ads_ws_data_warning" text="Dane mogą być częściowo lub całkowicie nieaktualne. Ostatni pełny przegląd odbył się %s temu. Powtórz przegląd, aby je zaktualizować."/>
         <text name="ads_ws_status_overline" text="Stan danych"/>
         <text name="ads_ws_status_outdated_title" text="Dane nieaktualne"/>
         <text name="ads_ws_status_outdated_description" text="Powtórz przegląd pojazdu"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Automatyczna inspekcja przed pracą"/>
         <text name="ads_inspection_manual" text="Ręczna inspekcja przed pracą"/>
         <text name="ads_inspection_preshift" text="Przegląd przed zmianą"/>
-        <text name="ads_inspection_point_unchanged" text="Już sprawdzono, brak zmian"/>
+        <text name="ads_inspection_point_unchanged" text="Już sprawdzono — brak nowego odczytu"/>
         <text name="ads_inspection_zone_engine" text="Silnik"/>
         <text name="ads_inspection_zone_engineFront" text="Chłodzenie i alternator"/>
         <text name="ads_inspection_zone_transmission" text="Skrzynia biegów"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Pojazd w leasingu"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Znaczne obciążenie przez brak oleju lub smaru albo zatkane filtry może wykluczyć powiązaną awarię z gwarancji i wymagać naprawy zapobiegawczej lub wymiany po zwykłej cenie dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Prawidłowy serwis samodzielny jest dozwolony. Pełna naprawa lub wymiana rozpoczyna nowy okres oceny; sam serwis materiałów eksploatacyjnych nie usuwa historii obciążeń."/>
         <text name="ads_tutorial_needs_repair_title" text="Usterka pojazdu"/>
-        <text name="ads_tutorial_needs_repair_message" text="Wygląda na to, że coś jest nie tak z Twoim %s. Jedna z jego części mogła ulec awarii.&#10;&#10;Koniecznie odwiedź warsztat i wykonaj inspekcję. Nie odkładaj napraw: usterka będzie postępować, a koszt naprawy wzrośnie. Jeśli zbyt długo zwlekasz, część stanie się niezdatna do użytku i będzie potrzebna kosztowna wymiana."/>
+        <text name="ads_tutorial_needs_repair_message" text="Wygląda na to, że coś jest nie tak z Twoim %s. Jedna z jego części mogła ulec awarii.&#10;&#10;Sprawdź podzespoły kluczem udarowym lub zleć przegląd w warsztacie. Nie odkładaj napraw: usterka będzie postępować, a koszt naprawy wzrośnie. Jeśli zbyt długo zwlekasz, część stanie się niezdatna do użytku i będzie potrzebna kosztowna wymiana."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Praca jałowa i postój"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Tak przy okazji: każdy komponent pojazdu ma własne zasady zużycia dla stanu aktywnego i biernego. Nawet przy pracującym silniku różne części zużywają się w różnym tempie w zależności od tego, które komponenty są aktualnie używane.&#10;&#10;Niektóre części, np. instalacja elektryczna, degradują się nawet przy wyłączonym silniku. Dobra wiadomość: postawienie maszyny pod dachem z wyłączonym silnikiem również zapobiega temu zużyciu."/>
         <text name="ads_tutorial_service_interval_title" text="Interwał serwisowy"/>
@@ -2999,6 +3007,14 @@
         <text name="ads_minigame_action_scan" text="Sprawdź punkt"/>
         <text name="ads_ws_order_empty" text="Nic jeszcze nie dodano"/>
         <text name="ads_ws_order_empty_self_service" text="Zlecenia warsztatowe są niedostępne w trybie samoobsługi. Wykonuj wszystkie prace bezpośrednio przy pojeździe kluczem udarowym i innymi narzędziami."/>
+        <text name="ads_settings_section_performance" text="Wydajność"/>
+        <text name="ads_mainUpdateDelay_label" text="Główny cykl aktualizacji"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Odstęp między obliczeniami stanu pojazdów w ADS. Mniejsza wartość zapewnia częstsze i płynniejsze aktualizacje oraz szybszą reakcję na zmiany obciążenia i warunków pracy.&#10;&#10;Większa wartość zmniejsza częstotliwość obliczeń i obciążenie systemu, ale reakcje są mniej dokładne. Jeśli gra zwalnia, spróbuj zwiększyć odstęp.&#10;&#10;Domyślnie: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Pasywny cykl aktualizacji"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Odstęp aktualizacji nieaktywnych, zaparkowanych pojazdów. Zwykle nie wymagają częstych obliczeń: zwiększenie odstępu do 10 sekund ma niewielki wpływ na zwykłą rozgrywkę; stan jest po prostu obliczany rzadziej.&#10;&#10;Przy dużej liczbie pojazdów można śmiało zwiększyć tę wartość, aby odciążyć system. Pracujące pojazdy nadal korzystają z głównego cyklu.&#10;&#10;Wyłączenie cyklu pasywnego przełącza wszystkie pojazdy na główny cykl i zwiększa częstotliwość obliczeń. Domyślnie: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Wyłączony"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>
 

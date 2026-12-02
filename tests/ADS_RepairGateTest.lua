@@ -618,4 +618,46 @@ assertEqual(
     "without the full diagnostics the load is not a workshop finding"
 )
 
+-- ==========================================================
+--     APPROXIMATE INSPECTION BARS ALIGN WITH 20% BANDS
+-- ==========================================================
+
+for _, bandCase in ipairs({
+    {value = 0.00, displayValue = 0.0, colorIndex = 1, statusId = M.COMPONENT_STATUS.REPLACEMENT},
+    {value = 0.15, displayValue = 0.2, colorIndex = 1, statusId = M.COMPONENT_STATUS.REPLACEMENT},
+    {value = 0.20, displayValue = 0.2, colorIndex = 1, statusId = M.COMPONENT_STATUS.REPLACEMENT},
+    {value = 0.25, displayValue = 0.4, colorIndex = 2, statusId = M.COMPONENT_STATUS.ATTENTION},
+    {value = 0.40, displayValue = 0.4, colorIndex = 2, statusId = M.COMPONENT_STATUS.NORMAL},
+    {value = 0.45, displayValue = 0.6, colorIndex = 3, statusId = M.COMPONENT_STATUS.NORMAL},
+    {value = 0.73, displayValue = 0.8, colorIndex = 4, statusId = M.COMPONENT_STATUS.NORMAL},
+    {value = 0.87, displayValue = 1.0, colorIndex = 5, statusId = M.COMPONENT_STATUS.NORMAL},
+    {value = 1.00, displayValue = 1.0, colorIndex = 5, statusId = M.COMPONENT_STATUS.NORMAL}
+}) do
+    local bandVehicle = makeInspectedVehicle(LEVELS.CONSUMABLES, bandCase.value, 0.0)
+    local report = M.getConfirmedData(bandVehicle)
+    local view = ADS_WorkshopDialog.getComponentStatusView(bandVehicle, report, "radiator")
+    local resourceMetric = view.metrics[1]
+    assertEqual(view.statusId, bandCase.statusId,
+        string.format("standard band %.2f resolves expected status", bandCase.value))
+    assertEqual(resourceMetric.barQuantized, true,
+        string.format("standard band %.2f stays quantized", bandCase.value))
+    assertTrue(math.abs(resourceMetric.displayValue - bandCase.displayValue) < 0.0001,
+        string.format("workshop bar %.2f maps to %.1f (got %.1f)",
+            bandCase.value, bandCase.displayValue, resourceMetric.displayValue))
+    assertEqual(resourceMetric.barColorIndex, bandCase.colorIndex,
+        string.format("workshop bar %.2f uses color %d", bandCase.value, bandCase.colorIndex))
+
+    local logDialog = {
+        vehicle = bandVehicle,
+        selectedLogIndex = 1,
+        getSelectedLogEntry = ADS_MaintenanceLogDialog.getSelectedLogEntry
+    }
+    ADS_MaintenanceLogDialog.rebuildVisibleLogData(logDialog)
+    ADS_MaintenanceLogDialog.rebuildHistoricalData(logDialog)
+    local logRow = logDialog.componentSections[1].items[1]
+    assertTrue(math.abs(logRow.metrics[1].barValue - bandCase.displayValue) < 0.0001,
+        string.format("log bar %.2f matches workshop %.1f (got %.1f)",
+            bandCase.value, bandCase.displayValue, logRow.metrics[1].barValue))
+end
+
 print("ADS_RepairGateTest: PASS")

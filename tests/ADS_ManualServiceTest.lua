@@ -200,6 +200,7 @@ local legacyManual = ADS_Utils.deepCopy(manualFilter)
 legacyManual.servicedConsumables = nil
 legacyManual.conditionData = {consumables = {oilFilter = {clogging = 0}}}
 servicedSpec.maintenanceLog = {servicedBaseline, legacyManual}
+servicedSpec.inspectionKnowledge = nil -- An old save has no independent record.
 near(M.getConfirmedData(servicedVehicle).items.consumables.oilFilter.fields.clogging, 0.9,
     "old incidental manual snapshots never confirm consumable condition")
 
@@ -533,7 +534,9 @@ for index = 12, 26 do equal(parts[index], "", "manual stream omits condition fie
 equal(parts[31], "", "manual stream omits inspection level")
 equal(parts[32], "", "manual stream omits inspection snapshot")
 near(ADS_Utils.deserializeMaintenanceLogEntry(payload).operatingHours, 123, "codec migrates old manual hours")
-parts[13], parts[15], parts[31], parts[32], parts[36] = "123", "0.3", "3", "stale report", nil
+parts[13], parts[15], parts[31], parts[32] = "123", "0.3", "3", "stale report"
+-- An old stream ends at field 35; fields appended later must be absent.
+for index = #parts, 36, -1 do parts[index] = nil end
 local oldDecoded = ADS_Utils.deserializeMaintenanceLogEntry(table.concat(parts, "|"))
 equal(oldDecoded.conditionData, nil, "old 35-field manual stream loses its snapshot")
 equal(oldDecoded.inspectionSnapshot, nil, "old manual stream loses its inspection")

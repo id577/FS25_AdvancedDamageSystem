@@ -181,9 +181,9 @@ equal(visualFault.metrics[3].noData, true, "a visible fault does not measure str
 local standard = dialogFor({inspection(L.CONSUMABLES)})
 local radiator = rowFor(standard.componentSections, "radiator")
 equal(radiator.metrics[1].value, "", "standard resource has no exact percentage")
-equal(radiator.metrics[1].barValue, 0.8, "standard resource uses five rounded segments")
+equal(radiator.metrics[1].barValue, 0.8, "standard resource uses 20%-band ceiling segments")
 equal(radiator.metrics[2].value, "", "standard efficiency has no exact percentage")
-equal(radiator.metrics[2].barValue, 0.8, "standard efficiency bar is approximate")
+equal(radiator.metrics[2].barValue, 1, "standard efficiency uses 20%-band ceiling segments")
 equal(radiator.metrics[3].noData, true, "standard inspection reveals no stress reading")
 equal(radiator.metrics[3].barValue, nil, "standard stress is unknown rather than a zero or approximate bar")
 equal(standard.selectedEntry.confirmedData.items.components.radiator.fields.stress, nil,

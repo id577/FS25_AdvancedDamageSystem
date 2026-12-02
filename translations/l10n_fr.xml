@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Règle la vitesse d’encrassement du radiateur et de l’admission d’air. Référence lors d’une récolte sèche avec l’intervalle d’huile par défaut de 5 h : à 100 %, atteindre 50 % d’encrassement du radiateur prend environ 2 à 2,5 h ; à 200 %, environ 1 à 1,2 h. La vitesse réelle dépend de la surface, du travail, de la météo, de la vitesse du ventilateur et de la charge moteur."/>
         <text name="ads_lubricationDryingSpeed_label" text="Vitesse de Consommation de la Graisse"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Règle la consommation de graisse aux quatre points lorsque le moteur tourne. À 200 %, la graisse dure deux fois moins longtemps ; à 50 %, deux fois plus longtemps. Moteur coupé, la perte de graisse suit le calendrier du jeu."/>
-        <text name="ads_fieldInspectionDuration_label" text="Duree de L'inspection"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Definit la duree d'une inspection de terrain avant la prise de service, en secondes reelles."/>
+        <text name="ads_fieldInspectionDuration_label" text="Temps par point de contrôle"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Temps consacré à un point lors de l’inspection avant la prise de service. La durée de l’inspection automatique dépend du nombre de points restant à contrôler."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Instantané"/>
         <text name="ads_preShiftInspectionCache_label" text="Cache D'inspection avant La Prise de Service"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Apres une inspection avant la prise de service terminee, refaire l'inspection du meme vehicule ne prend qu'une seconde. Le cache est reinitialise au demarrage du moteur ou apres 15 minutes."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Une nouvelle inspection avant la prise de service ignore les points dont l’état est inchangé. Le cache est vidé au démarrage du moteur ou après 15 minutes."/>
         <text name="ads_ws_header_title" text="Atelier"/>
         <text name="ads_settings_section_gameplay" text="Gameplay et équilibrage"/>
         <text name="ads_exhaustSmoke_label" text="Effets de fumée"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Rebrancher les cosses de batterie"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Les cosses de batterie sont débranchées."/>
         <text name="ads_battery_terminals_remove_external_power" text="Débranchez d’abord les câbles de démarrage ou le chargeur."/>
+        <text name="ads_battery_terminals_status_connected" text="Les cosses de batterie sont actuellement branchées"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Les cosses de batterie sont débranchées"/>
         <text name="ads_ws_header_status_overline" text="État"/>
         <text name="ads_ws_header_status_open" text="Ouvert"/>
         <text name="ads_ws_header_status_closed" text="Fermé"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="L&apos;état de la batterie et la fiabilité électrique sont normaux."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Le graissage est insuffisant. Le service rétablit le niveau de graissage et réduit l&apos;usure du composant."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="Le point de graissage dispose actuellement d&apos;un niveau de lubrifiant suffisant."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="Le consommable n&apos;a pas été inspecté. Les données d&apos;état ne sont pas disponibles."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Contrôle avant la prise de service"/>
+        <text name="ads_ws_detail_dipstick_level" text="Niveau à la jauge"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="Dans la plage normale"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Au-dessus du maximum"/>
+        <text name="ads_ws_detail_source_preshift" text="Contrôle avant la prise de service · il y a %s"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Aucun relevé pour cette valeur. Effectuez un contrôle avant la prise de service ou commandez une inspection."/>
         <text name="ads_ws_detail_consumable_absent_description" text="Le consommable n&apos;est pas installé. Installez un remplacement pour rétablir sa fonction."/>
         <text name="ads_ws_package_heading" text="Packs de service"/>
         <text name="ads_ws_package_add_set" text="Ajouter un lot"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="MAINTENANT"/>
         <text name="ads_ws_overview_data_ago" text="il y a %s"/>
         <text name="ads_ws_inspection_button" text="Inspection"/>
-        <text name="ads_ws_self_inspection_help" text="L'inspection par vous-même se fait au véhicule, pas dans cette fenêtre.&#10;&#10;1. Coupez le moteur et prenez la clé à chocs en main.&#10;2. Visez le marqueur du véhicule : la roue de la clé à chocs se déploie.&#10;3. Choisissez la profondeur d'inspection (Clic gauche) : « Visuel », « Standard » ou « Diagnostic complet ». Le « Diagnostic complet » nécessite un banc de diagnostic dans votre propre atelier.&#10;4. Des points d'inspection et des zones de composants apparaissent sur le véhicule. Visez une zone et appuyez sur Clic gauche : ses composants sont vérifiés un par un. Chaque résultat est enregistré aussitôt, vous pouvez donc vous éloigner et reprendre plus tard.&#10;5. Les fluides, les filtres, la batterie et les points de graissage se vérifient à leurs propres points, comme lors de l'inspection manuelle avant le travail.&#10;&#10;Après le contrôle de toutes les zones avec le même niveau de diagnostic, la vue d’ensemble affiche les mêmes mesures de performances qu’une inspection chez le concessionnaire."/>
-        <text name="ads_ws_data_warning" text="Attention ! Les données ont été confirmées il y a %s. Répétez l'inspection pour les actualiser."/>
+        <text name="ads_ws_self_inspection_help" text="L'inspection par vous-même se fait au véhicule, pas dans cette fenêtre.&#10;&#10;1. Coupez le moteur et prenez la clé à chocs en main.&#10;2. Visez le marqueur du véhicule : la roue de la clé à chocs se déploie.&#10;3. Choisissez la profondeur d'inspection (Clic gauche) : « Visuel », « Standard » ou « Diagnostic complet ». Le « Diagnostic complet » nécessite un banc de diagnostic dans votre propre atelier.&#10;4. Des points d'inspection et des zones de composants apparaissent sur le véhicule. Visez une zone et appuyez sur Clic gauche : ses composants sont vérifiés un par un. Chaque résultat est enregistré aussitôt, vous pouvez donc vous éloigner et reprendre plus tard.&#10;5. Les fluides, les filtres, la batterie et les points de graissage se vérifient à leurs propres points, comme lors de l'inspection manuelle avant le travail.&#10;&#10;Après le contrôle de toutes les zones avec le même niveau de diagnostic, la vue d’ensemble affiche les mêmes mesures de performances qu’une inspection chez le concessionnaire.&#10;Les contrôles partiels conservent les résultats. Seul le contrôle de toutes les zones ajoute une entrée au journal."/>
+        <text name="ads_ws_data_warning" text="Les données sont peut-être périmées, en partie ou en totalité. La dernière inspection complète date d'il y a %s. Répétez l'inspection pour les actualiser."/>
         <text name="ads_ws_status_overline" text="État des données"/>
         <text name="ads_ws_status_outdated_title" text="Données obsolètes"/>
         <text name="ads_ws_status_outdated_description" text="Répétez l'inspection du véhicule"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Inspection automatique avant la prise de poste"/>
         <text name="ads_inspection_manual" text="Inspection manuelle avant la prise de poste"/>
         <text name="ads_inspection_preshift" text="Inspection avant prise de poste"/>
-        <text name="ads_inspection_point_unchanged" text="Déjà vérifié, rien n’a changé"/>
+        <text name="ads_inspection_point_unchanged" text="Déjà contrôlé — aucun nouveau résultat"/>
         <text name="ads_inspection_zone_engine" text="Moteur"/>
         <text name="ads_inspection_zone_engineFront" text="Refroidissement et alternateur"/>
         <text name="ads_inspection_zone_transmission" text="Transmission"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Véhicule en location"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés peuvent exclure la panne concernée de la garantie et imposer une réparation préventive ou un remplacement au tarif normal du concessionnaire au retour de location. Les défauts de fabrication sont prioritaires. Un entretien correct effectué soi-même est valable. Une réparation correcte ou un remplacement ouvre une nouvelle période d’évaluation ; l’entretien des consommables seul n’efface pas les contraintes passées."/>
         <text name="ads_tutorial_needs_repair_title" text="Défaut du véhicule"/>
-        <text name="ads_tutorial_needs_repair_message" text="Il semble qu'il y ait un problème avec votre %s. L'une de ses pièces a peut-être lâché.&#10;&#10;Assurez-vous de passer à l'atelier pour effectuer une inspection. Ne remettez pas les réparations : la défaillance progressera et le coût de la réparation augmentera. Si vous attendez trop longtemps, la pièce deviendra inutilisable et exigera un remplacement coûteux."/>
+        <text name="ads_tutorial_needs_repair_message" text="Il semble qu'il y ait un problème avec votre %s. L'une de ses pièces a peut-être lâché.&#10;&#10;Contrôlez les composants avec la clé à chocs ou commandez une inspection en atelier. Ne remettez pas les réparations : la défaillance progressera et le coût de la réparation augmentera. Si vous attendez trop longtemps, la pièce deviendra inutilisable et exigera un remplacement coûteux."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti et immobilisation"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Au fait, chaque composant du véhicule a ses propres règles d'usure à l'état actif et passif. Même moteur tournant, les pièces s'usent à des vitesses différentes selon les composants en cours d'utilisation.&#10;&#10;Certaines pièces, comme le câblage, se dégradent même moteur coupé. Bonne nouvelle : stocker la machine à l'abri, moteur coupé, évite aussi cette usure."/>
         <text name="ads_tutorial_service_interval_title" text="Intervalle d&apos;entretien"/>
@@ -2999,6 +3007,14 @@
         <text name="ads_minigame_action_scan" text="Inspecter le point"/>
         <text name="ads_ws_order_empty" text="Rien n’a encore été ajouté"/>
         <text name="ads_ws_order_empty_self_service" text="L’ordre de réparation est indisponible en libre-service. Effectuez toutes les opérations directement sur le véhicule avec la clé à chocs et les autres outils."/>
+        <text name="ads_settings_section_performance" text="Performances"/>
+        <text name="ads_mainUpdateDelay_label" text="Cycle principal de mise à jour"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Intervalle entre les calculs de l’état des véhicules par ADS. Une valeur basse permet des mises à jour plus fréquentes et plus fluides, ainsi que des réactions plus rapides aux changements de charge et de conditions de travail.&#10;&#10;Une valeur élevée réduit la fréquence des calculs et la charge du système, mais rend les réactions moins précises. Si le jeu ralentit, essayez d’augmenter l’intervalle.&#10;&#10;Par défaut : 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Cycle passif de mise à jour"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Intervalle de mise à jour des véhicules inactifs à l’arrêt. Des calculs fréquents sont rarement nécessaires : un intervalle allant jusqu’à 10 secondes a peu d’effet sur le jeu normal ; leur état est simplement recalculé moins souvent.&#10;&#10;Si vous avez beaucoup de véhicules, vous pouvez augmenter cette valeur sans souci pour alléger la charge du système. Les véhicules au travail conservent le cycle principal.&#10;&#10;Désactiver le cycle passif applique le cycle principal à tous les véhicules et augmente la fréquence des calculs. Par défaut : 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Désactivé"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>
 

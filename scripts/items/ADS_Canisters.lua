@@ -1201,7 +1201,8 @@ end
 -- ----------------------------------------------------------
 
 -- Shared by canisters and the drum gun. Costs move with the physical source;
--- the history allocates that already-paid material without charging again.
+-- the history allocates that already-paid material without charging again. The
+-- same completed receipt updates the shared observation of the serviced fluid.
 function M.recordPourUse(spec, source, addedLiters, sourceLiters)
     local cost = ADS_ServiceMaterial.consumeCost(source, addedLiters, sourceLiters)
     local types = ADS_Maintenance.PROCEDURE_TYPES

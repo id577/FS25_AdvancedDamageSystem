@@ -58,7 +58,10 @@ g_currentMission = {
         end
     }
 }
-g_i18n = { getText = function(_, key) return key end }
+g_i18n = {
+    getText = function(_, key) return key end,
+    formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value) end
+}
 YesNoDialog = { show = function(callback) confirmation = callback end }
 AdvancedDamageSystem = { STATUS = { READY = 1, BROKEN = 2, INSPECTION = 3 } }
 ADS_Main = {
@@ -95,6 +98,8 @@ for key, value in pairs(defaults) do
     if type(value) == "boolean" then modified[key] = not value else modified[key] = value + 1 end
 end
 modified.exhaustSmokeSize = 2
+modified.mainUpdateDelay = 1000
+modified.inactiveUpdateDelay = 0
 ADS_SettingsSyncEvent.applyConfigValues(modified)
 ADS_Config.TUTORIAL.MODE = not tutorialDefault
 ADS_Config.TUTORIAL.MESSAGES.ENGINE_OVERLOAD = true

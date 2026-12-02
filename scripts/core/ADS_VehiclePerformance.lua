@@ -179,6 +179,32 @@ local function deserializeDebugEffects(serialized)
     return debugEffects
 end
 
+M.serializeDebugEffects = serializeDebugEffects
+M.deserializeDebugEffects = deserializeDebugEffects
+
+local function getTargetAdsSpec(vehicle)
+    if vehicle == nil then
+        return nil, false
+    end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        return vehicle.spec_AdvancedDamageSystem, false
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return vehicle.spec_AdvancedDamageSystemImplement, true
+    end
+    return nil, false
+end
+
+local function isTargetAdsExcluded(vehicle, isImplement)
+    if vehicle == nil then
+        return true
+    end
+    if isImplement then
+        return vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() == true
+    end
+    return vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() == true
+end
+
 local function getHitchImplementIdentity(object)
     return tostring((object.getUniqueId ~= nil and object:getUniqueId()) or object.uniqueId or object.configFileName or "-")
 end
@@ -338,7 +364,7 @@ function M.initializeState(vehicle)
 end
 
 function M.invalidateResolvedEffects(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getTargetAdsSpec(vehicle)
     if spec == nil then
         return 0
     end
@@ -641,7 +667,17 @@ function M.initializeSyncState(vehicle)
 end
 
 function M.raiseDirty(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, isImplement = getTargetAdsSpec(vehicle)
+    if spec == nil or vehicle.isServer ~= true then
+        return false
+    end
+    if isImplement then
+        if spec.adsDirtyFlag_effects ~= nil and vehicle.raiseDirtyFlags ~= nil then
+            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_effects)
+            return true
+        end
+        return false
+    end
     if not canRaiseDirtyFlag(vehicle, spec) then
         return false
     end
@@ -919,11 +955,12 @@ local function getEffectKindForDelivery(delivery)
     return M.EFFECT_KINDS.VALUE
 end
 
-local function defineEffect(aggregation, delivery, valueMode, minimumValue, maximumValue, runtimeDefaults, kind)
+local function defineEffect(aggregation, delivery, valueMode, minimumValue, maximumValue, runtimeDefaults, kind, domain)
     return {
         aggregation = aggregation,
         delivery = delivery,
         kind = kind or getEffectKindForDelivery(delivery),
+        domain = domain or "motorized",
         valueMode = valueMode,
         valueBounds = {
             min = minimumValue,
@@ -1187,7 +1224,23 @@ M.EffectRegistry = {
         valueModes.NUMBER,
         ADS_Config.COMPONENTS.COMPONENT_WEAR_RATE_FACTOR_MIN,
         ADS_Config.COMPONENTS.COMPONENT_WEAR_RATE_FACTOR_MAX
-    )
+    ),
+    -- Implement effects (domain = "implement"). Applied on non-motorized soil-working implements.
+    IMPLEMENT_DRAFT_FORCE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 3, nil, nil, "implement"),
+    IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -0.8, 0, nil, nil, "implement"),
+    IMPLEMENT_WORK_AREA_SKIP = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1, {
+        status = "IDLE",
+        timer = 0,
+        mode = 0,
+        pos = 0.5,
+        stripWidth = 0
+    }, nil, "implement"),
+    IMPLEMENT_SIDE_PULL = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 1, {
+        status = "IDLE",
+        appliedForceKn = 0,
+        direction = 0,
+        active = false
+    }, nil, "implement")
 }
 
 -- Stable append-only order. Entries must never be reordered or removed because
@@ -1236,7 +1289,9 @@ local EFFECT_REGISTRY_NAMES = {
     "HYDRAULIC_PUMP_LEAKAGE_EFFECT", "HYDRAULIC_PUMP_DELIVERY_LOSS",
     "HYDRAULIC_VALVE_LEAKAGE_EFFECT", "HYDRAULIC_RELIEF_PRESSURE_LOSS", "HYDRAULIC_VALVE_BLOCK_FAILED",
     "HITCH_CYLINDER_LEAKAGE_EFFECT", "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT",
-    "HYDRAULIC_HOSE_LEAKAGE_EFFECT", "HYDRAULIC_VALVE_OPENING_LOSS"
+    "HYDRAULIC_HOSE_LEAKAGE_EFFECT", "HYDRAULIC_VALVE_OPENING_LOSS",
+    "IMPLEMENT_DRAFT_FORCE_MODIFIER", "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+    "IMPLEMENT_WORK_AREA_SKIP", "IMPLEMENT_SIDE_PULL"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -5565,11 +5620,16 @@ local EFFECT_POSITIONAL_PARAMETERS = {
     -- span=km/h transition, maxSpeed=optional fraction, maxSpeedLimit=km/h cap.
     TRANSMISSION_RATIO_MODIFIER = { "value", "speed", "above", "span", "maxSpeed", "maxSpeedLimit" },
     -- value=chance per shift (>=1 refuses the shift), duration=delay in ms.
-    TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = { "value", "duration" }
+    TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = { "value", "duration" },
+    -- Implement effects: skip value=fraction 0..1, mode=0 strip | 1 bounce | 2 combined, pos=0..1, period/duration in ms.
+    IMPLEMENT_WORK_AREA_SKIP = { "value", "mode", "pos", "period", "duration" },
+    IMPLEMENT_SIDE_PULL = { "value", "maxRatio" }
 }
 
 local EFFECT_OPTIONAL_PARAMETERS = {
-    EXHAUST_SMOKE_EFFECT = { color = true, lifespan = true, profile = true, load = true }
+    EXHAUST_SMOKE_EFFECT = { color = true, lifespan = true, profile = true, load = true },
+    IMPLEMENT_WORK_AREA_SKIP = { mode = true, pos = true, period = true, duration = true },
+    IMPLEMENT_SIDE_PULL = { maxRatio = true }
 }
 
 function M.getEffectParameterSchema(effectName)
@@ -6388,7 +6448,7 @@ end
 
 local function calculateResolvedEffect(vehicle, effectId)
     local aggregatedEffects = {}
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getTargetAdsSpec(vehicle)
     if spec == nil or effectId == nil then
         return nil
     end
@@ -6524,9 +6584,8 @@ local function calculateResolvedEffect(vehicle, effectId)
 end
 
 function M.resolveEffect(vehicle, effectId)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or effectId == nil
-        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+    local spec, isImplement = getTargetAdsSpec(vehicle)
+    if spec == nil or effectId == nil or isTargetAdsExcluded(vehicle, isImplement) then
         return nil
     end
 
@@ -6617,7 +6676,7 @@ function M.resolveEffectForConsumer(vehicle, effectId, consumerId)
 end
 
 function M.getEffectRuntime(vehicle, effectId)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getTargetAdsSpec(vehicle)
     if spec == nil or type(spec.effectRuntime) ~= "table" then
         return nil
     end
@@ -6881,7 +6940,7 @@ local function getEffectHandler(effectDefinition)
 end
 
 function M.resetEffectRuntime(vehicle, effectId)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getTargetAdsSpec(vehicle)
     effectId = normalizeEffectName(effectId)
     local effectDefinition = M.EffectRegistry[effectId]
     if spec == nil or effectDefinition == nil then
@@ -6900,7 +6959,7 @@ function M.resetEffectRuntime(vehicle, effectId)
 end
 
 function M.setDebugEffect(vehicle, effectName, parameters)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, isImplement = getTargetAdsSpec(vehicle)
     effectName = normalizeEffectName(effectName)
     local effectRule = M.EffectRegistry[effectName]
     if spec == nil or not vehicle.isServer then
@@ -6945,7 +7004,7 @@ function M.setDebugEffect(vehicle, effectName, parameters)
     M.resetEffectRuntime(vehicle, effectName)
     spec.debugEffects[effectName] = normalized
     M.invalidateResolvedEffects(vehicle)
-    if vehicle.reconcileEffectLifecycle ~= nil then
+    if not isImplement and vehicle.reconcileEffectLifecycle ~= nil then
         vehicle:reconcileEffectLifecycle()
     end
     M.raiseDirty(vehicle)
@@ -6953,7 +7012,7 @@ function M.setDebugEffect(vehicle, effectName, parameters)
 end
 
 function M.clearDebugEffects(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, isImplement = getTargetAdsSpec(vehicle)
     if spec == nil or not vehicle.isServer or type(spec.debugEffects) ~= "table"
         or next(spec.debugEffects) == nil then
         return false
@@ -6964,7 +7023,7 @@ function M.clearDebugEffects(vehicle)
     end
     spec.debugEffects = {}
     M.invalidateResolvedEffects(vehicle)
-    if vehicle.reconcileEffectLifecycle ~= nil then
+    if not isImplement and vehicle.reconcileEffectLifecycle ~= nil then
         vehicle:reconcileEffectLifecycle()
     end
     M.raiseDirty(vehicle)
@@ -6972,7 +7031,7 @@ function M.clearDebugEffects(vehicle)
 end
 
 function M.removeDebugEffect(vehicle, effectName)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, isImplement = getTargetAdsSpec(vehicle)
     effectName = normalizeEffectName(effectName)
     if spec == nil or not vehicle.isServer or type(spec.debugEffects) ~= "table"
         or spec.debugEffects[effectName] == nil then
@@ -6982,7 +7041,7 @@ function M.removeDebugEffect(vehicle, effectName)
     M.resetEffectRuntime(vehicle, effectName)
     spec.debugEffects[effectName] = nil
     M.invalidateResolvedEffects(vehicle)
-    if vehicle.reconcileEffectLifecycle ~= nil then
+    if not isImplement and vehicle.reconcileEffectLifecycle ~= nil then
         vehicle:reconcileEffectLifecycle()
     end
     M.raiseDirty(vehicle)
@@ -8525,9 +8584,8 @@ function ADS_VehiclePerformance.updateConsumers(vehicle, dt, accInput)
         [3] = 2.5
     }
 
-    local fuelSetting = g_currentMission.missionInfo.fuelUsage
-
-    local usageFactor = fuelUsageFactors[fuelSetting] or 1.5
+    local missionInfo = g_currentMission.missionInfo
+    local usageFactor = fuelUsageFactors[missionInfo.fuelUsage] or 1.5
 
 	local damage = vehicle:getVehicleDamage()
 
@@ -8541,6 +8599,7 @@ function ADS_VehiclePerformance.updateConsumers(vehicle, dt, accInput)
         usageFactor = usageFactor * (1 + adsFuelModifier)
     end
 
+	local redDieselFillType = FillType.RED_DIESEL
 	for _, consumer in pairs(spec.consumers) do
 		if consumer.permanentConsumption and consumer.usage > 0 then
 			local used = usageFactor * motorFactor * consumer.usage * dt * timeScale
@@ -8549,35 +8608,38 @@ function ADS_VehiclePerformance.updateConsumers(vehicle, dt, accInput)
 				consumer.fillLevelToChange = consumer.fillLevelToChange + used
 
 				if math.abs(consumer.fillLevelToChange) > 1 then
-					used = consumer.fillLevelToChange
+					local liters = consumer.fillLevelToChange
 					consumer.fillLevelToChange = 0
 					local fillType = vehicle:getFillUnitLastValidFillType(consumer.fillUnitIndex)
-					local stats = g_currentMission:farmStats(vehicle:getOwnerFarmId())
+					local farmId = vehicle:getOwnerFarmId()
+					local isDiesel = fillType == FillType.DIESEL or (redDieselFillType ~= nil and fillType == redDieselFillType)
 
-					stats:updateStats("fuelUsage", used)
+					g_farmManager:updateFarmStats(farmId, "fuelUsage", liters)
 
-					if vehicle:getIsAIActive() and (fillType == FillType.DIESEL or fillType == FillType.DEF) and g_currentMission.missionInfo.helperBuyFuel then
-						if fillType == FillType.DIESEL then
-							local price = used * g_currentMission.economyManager:getCostPerLiter(fillType) * 1.5
+					if missionInfo.helperBuyFuel and vehicle:getIsAIActive() and (isDiesel or fillType == FillType.DEF) then
+						if isDiesel then
+							local price = liters * g_currentMission.economyManager:getCostPerLiter(fillType) * 1.5
 
-							stats:updateStats("expenses", price)
-							g_currentMission:addMoney(-price, vehicle:getOwnerFarmId(), MoneyType.PURCHASE_FUEL, true)
+							g_farmManager:updateFarmStats(farmId, "expenses", price)
+							g_currentMission:addMoney(-price, farmId, MoneyType.PURCHASE_FUEL, true)
 						end
 
-						used = 0
+						liters = 0
 					end
 
 					if fillType == consumer.fillType then
-						vehicle:addFillUnitFillLevel(vehicle:getOwnerFarmId(), consumer.fillUnitIndex, -used, fillType, ToolType.UNDEFINED)
+						vehicle:addFillUnitFillLevel(farmId, consumer.fillUnitIndex, -liters, fillType, ToolType.UNDEFINED)
 					end
 				end
 
+				-- The tank and farm settle whole batches; telemetry uses the current frame.
 				local usage = used / dt * 1000 * 60 * 60
                 if timeScale ~= 0 then
                     usage = usage / timeScale
                 end
 
-				if consumer.fillType == FillType.DIESEL or consumer.fillType == FillType.ELECTRICCHARGE or consumer.fillType == FillType.METHANE then
+				if consumer.fillType == FillType.DIESEL or (redDieselFillType ~= nil and consumer.fillType == redDieselFillType)
+					or consumer.fillType == FillType.ELECTRICCHARGE or consumer.fillType == FillType.METHANE then
 					spec.lastFuelUsage = usage
 				elseif consumer.fillType == FillType.DEF then
 					spec.lastDefUsage = usage
@@ -13964,31 +14026,30 @@ end
 --                         REGISTRATION
 -- ==========================================================
 
-local VALID_AGGREGATIONS = {
-    [M.EFFECT_AGGREGATIONS.SUM] = true,
-    [M.EFFECT_AGGREGATIONS.MULTIPLY] = true,
-    [M.EFFECT_AGGREGATIONS.MINIMUM] = true,
-    [M.EFFECT_AGGREGATIONS.MAXIMUM] = true,
-    [M.EFFECT_AGGREGATIONS.BOOLEAN_OR] = true
-}
-
-local VALID_EFFECT_KINDS = {
-    [M.EFFECT_KINDS.VALUE] = true,
-    [M.EFFECT_KINDS.BEHAVIOR] = true,
-    [M.EFFECT_KINDS.VALUE_AND_BEHAVIOR] = true
-}
-
-local VALID_DELIVERIES = {
-    [M.EFFECT_DELIVERY.VALUE] = true,
-    [M.EFFECT_DELIVERY.HANDLER] = true,
-    [M.EFFECT_DELIVERY.VALUE_AND_HANDLER] = true
-}
-
-local VALID_VALUE_MODES = {
-    [M.EFFECT_VALUE_MODES.ADDITIVE_SCALE] = true,
-    [M.EFFECT_VALUE_MODES.DIRECT_SCALE] = true,
-    [M.EFFECT_VALUE_MODES.BOOLEAN] = true,
-    [M.EFFECT_VALUE_MODES.NUMBER] = true
+local VALIDATION_SETS = {
+    AGGREGATIONS = {
+        [M.EFFECT_AGGREGATIONS.SUM] = true,
+        [M.EFFECT_AGGREGATIONS.MULTIPLY] = true,
+        [M.EFFECT_AGGREGATIONS.MINIMUM] = true,
+        [M.EFFECT_AGGREGATIONS.MAXIMUM] = true,
+        [M.EFFECT_AGGREGATIONS.BOOLEAN_OR] = true
+    },
+    EFFECT_KINDS = {
+        [M.EFFECT_KINDS.VALUE] = true,
+        [M.EFFECT_KINDS.BEHAVIOR] = true,
+        [M.EFFECT_KINDS.VALUE_AND_BEHAVIOR] = true
+    },
+    DELIVERIES = {
+        [M.EFFECT_DELIVERY.VALUE] = true,
+        [M.EFFECT_DELIVERY.HANDLER] = true,
+        [M.EFFECT_DELIVERY.VALUE_AND_HANDLER] = true
+    },
+    VALUE_MODES = {
+        [M.EFFECT_VALUE_MODES.ADDITIVE_SCALE] = true,
+        [M.EFFECT_VALUE_MODES.DIRECT_SCALE] = true,
+        [M.EFFECT_VALUE_MODES.BOOLEAN] = true,
+        [M.EFFECT_VALUE_MODES.NUMBER] = true
+    }
 }
 
 local function logRegistryValidation(level, message, ...)
@@ -14058,16 +14119,16 @@ function M.validateRegistries()
 
     for effectId, effectRule in pairs(M.EffectRegistry) do
         validateRegistryId("effect", effectId, effectRule)
-        if not VALID_AGGREGATIONS[effectRule.aggregation] then
+        if not VALIDATION_SETS.AGGREGATIONS[effectRule.aggregation] then
             errorMessage("effect '%s' has unknown aggregation '%s'", effectId, tostring(effectRule.aggregation))
         end
-        if not VALID_DELIVERIES[effectRule.delivery] then
+        if not VALIDATION_SETS.DELIVERIES[effectRule.delivery] then
             errorMessage("effect '%s' has unknown delivery '%s'", effectId, tostring(effectRule.delivery))
         end
-        if not VALID_EFFECT_KINDS[effectRule.kind] then
+        if not VALIDATION_SETS.EFFECT_KINDS[effectRule.kind] then
             errorMessage("effect '%s' has unknown kind '%s'", effectId, tostring(effectRule.kind))
         end
-        if not VALID_VALUE_MODES[effectRule.valueMode] then
+        if not VALIDATION_SETS.VALUE_MODES[effectRule.valueMode] then
             errorMessage("effect '%s' has unknown valueMode '%s'", effectId, tostring(effectRule.valueMode))
         end
 

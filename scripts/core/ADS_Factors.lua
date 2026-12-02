@@ -4,6 +4,10 @@
 -- including clutch engagement, drive condition and engine rpm, not the thermostat.
 -- Engagement shock is a transient weighted event, consumed once per component;
 -- its resource loss and stress are separate from hourly wear factors.
+-- Soil entry is another one-shot event: 75% of nominal work speed is safe,
+-- nominal speed gives full intensity, and automation skips the impact.
+-- Work overspeed is continuous above 105% of nominal speed. Event peaks
+-- stay visible in diagnostics only; they never extend the actual impact.
 -- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
 -- work window as loaderLubrication; no new equipment-load factor is added.
 -- Parked frames have no active factors and leave newly queued events untouched.
@@ -50,7 +54,7 @@ M.DEFINITIONS = {
     { id = "vibration",                             abbreviation = "vib",     group = "chassis",     debugName = "Vibration" },
     { id = "ptoSharpAngle",                         abbreviation = "ptoAng",  group = "drivetrain",  debugName = "PTO angle" },
     { id = "ptoLoad",                               abbreviation = "ptoLoad", group = "drivetrain",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_load") or "PTO load" },
-    { id = "ptoEngagementShock",                    abbreviation = "ptoShock", group = "drivetrain", debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_engagement_shock") or "PTO engagement" },
+    { id = "ptoEngagementShock",                    abbreviation = "ptoShock", group = "drivetrain", debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_engagement_shock") or "PTO engagement", isEvent = true },
     { id = "hitchGreaseDeficit",                    abbreviation = "hGrs",    group = "hydraulics",  debugName = "Hitch grease" },
     { id = "coolingDemand",                         abbreviation = "cool",    group = "cooling",     debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_cooling_fan_speed") or "Cooling fan speed" },
     { id = "coolantQualityDeficit",                 abbreviation = "coolQ",   group = "cooling",     debugName = "Coolant quality" },
@@ -69,7 +73,15 @@ M.DEFINITIONS = {
     { id = "fuelFilterRestriction",                 abbreviation = "fFilt",   group = "fuel",        debugName = "Fuel filter" },
     { id = "wetCrop",                               abbreviation = "wet",     group = "workprocess", debugName = "Wet crop" },
     { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess", debugName = "Work-unit grease" },
-    { id = "loaderLubricationDeficit",              abbreviation = "lGrs",    group = "hydraulics",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_loader_lubrication_deficit") or "Loader grease deficit" }
+    { id = "loaderLubricationDeficit",              abbreviation = "lGrs",    group = "hydraulics",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_loader_lubrication_deficit") or "Loader grease deficit" },
+    { id = "implementStoneImpact",                  abbreviation = "STN",     group = "implement",   debugName = "Stone Impact", domain = "implement", isEvent = true },
+    { id = "implementTurnInSoil",                   abbreviation = "TRN",     group = "implement",   debugName = "Turn in Soil", domain = "implement" },
+    { id = "implementEntryShock",                   abbreviation = "ENT",     group = "implement",   debugName = "Soil Entry Shock", domain = "implement", isEvent = true },
+    { id = "implementWorkOverspeed",                abbreviation = "OSP",     group = "implement",   debugName = "Work Overspeed", domain = "implement" },
+    { id = "implementWetSoil",                      abbreviation = "WET",     group = "implement",   debugName = "Wet Soil", domain = "implement" },
+    { id = "implementFrozenSoil",                   abbreviation = "FRZ",     group = "implement",   debugName = "Frozen Soil", domain = "implement" },
+    { id = "implementHardSurfaceDrag",              abbreviation = "PAV",     group = "implement",   debugName = "Hard Surface Drag", domain = "implement" },
+    { id = "implementVibration",                    abbreviation = "VIB",     group = "implement",   debugName = "Transport Vibration", domain = "implement" }
 }
 
 M.DIAGNOSTIC_FORMULAS = {
@@ -115,7 +127,15 @@ M.DIAGNOSTIC_FORMULAS = {
     fuelFilterRestriction = "I = filter-clogging severity x fuel-usage influence",
     wetCrop = "I = harvesting state x configured weather intensity",
     workUnitLubricationDeficit = "I = linearBelow(work-unit grease level)",
-    loaderLubricationDeficit = "I = loader work window x linearBelow(loader grease level)"
+    loaderLubricationDeficit = "I = loader work window x linearBelow(loader grease level)",
+    implementStoneImpact = "Event I = weight(lvl: 0/0.25/0.60/1.00) * clamp(spd / 15, 0, 1)",
+    implementTurnInSoil = "quadraticAbove(curv, 1.6, 6.0) * depthK * dirK * (0.70 + 0.30 * clamp(spd / 12, 0, 1))",
+    implementEntryShock = "Event I = quadraticAbove(speed / rawSpeedLimit, 0.50, 1.00), clamped to 1, zero under AI/automation",
+    implementWorkOverspeed = "I = quadraticAbove(speed / rawSpeedLimit, 1.05, 1.50)",
+    implementWetSoil = "I = quadraticAbove(groundWetness, 0.20, 1.00)",
+    implementFrozenSoil = "I = quadraticBelow(ambientTemp, 0.0, -6.0)",
+    implementHardSurfaceDrag = "I = linearAbove(speed, 1.0, 10.0) on paved surface",
+    implementVibration = "I = rootVehicle vibration factor in TRANSPORT mode"
 }
 
 M.FACTOR_ALIASES = {
@@ -153,6 +173,18 @@ local function sanitizeNumber(value, defaultValue, minimum, maximum)
         result = math.min(result, maximum)
     end
     return result
+end
+
+local function getSimulationTime()
+    return (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
+end
+
+local function getEventPeakHoldMs()
+    return sanitizeNumber(
+        ADS_Config ~= nil and ADS_Config.FACTORS ~= nil and ADS_Config.FACTORS.EVENT_PEAK_HOLD_MS,
+        3000,
+        0
+    )
 end
 
 local function getNestedNumber(root, firstKey, secondKey, fieldKey, defaultValue)
@@ -309,30 +341,84 @@ local function getAlternatorLoad(vehicle, rpmRatio)
     return math.min(baseLoad * coolingScale, 1.0)
 end
 
-local function createEmptyValues()
+local function getFactorSpec(vehicle)
+    if vehicle == nil then
+        return nil, nil
+    end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        return vehicle.spec_AdvancedDamageSystem, "motorized"
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return vehicle.spec_AdvancedDamageSystemImplement, "implement"
+    end
+    return nil, nil
+end
+
+local function getVehicleDomain(vehicle)
+    local _, domain = getFactorSpec(vehicle)
+    return domain
+end
+
+local function definitionMatchesDomain(definition, domain)
+    if definition == nil then
+        return false
+    end
+    if domain == nil then
+        return true
+    end
+    local defDomain = definition.domain or "motorized"
+    return defDomain == "shared" or defDomain == domain
+end
+
+local function createEmptyValues(domain)
     local values = {}
     for _, definition in ipairs(M.DEFINITIONS) do
-        values[definition.id] = 0
+        if definitionMatchesDomain(definition, domain) then
+            values[definition.id] = 0
+        end
     end
-    for aliasId in pairs(M.FACTOR_ALIASES) do
-        values[aliasId] = 0
+    for aliasId, factorId in pairs(M.FACTOR_ALIASES) do
+        if definitionMatchesDomain(M.DEFINITIONS_BY_ID[factorId], domain) then
+            values[aliasId] = 0
+        end
     end
     return values
 end
 
-local function createRuntimeState()
+local function createRuntimeState(domain)
+    if domain == "implement" then
+        return {
+            pendingEvents = {},
+            pendingEventImpacts = {},
+            eventDisplayPeaks = {}
+        }
+    end
     return {
         pullOverloadTimer = 0,
         crankingTimer = 0,
         pendingEvents = {},
         pendingEventImpacts = {},
+        eventDisplayPeaks = {},
         ptoEngagementTrackingReady = false
     }
 end
 
-local function ensureRuntimeState(spec)
+local function ensureRuntimeState(spec, domain)
     if type(spec.factorRuntime) ~= "table" then
-        spec.factorRuntime = createRuntimeState()
+        spec.factorRuntime = createRuntimeState(domain)
+    end
+
+    if domain == "implement" then
+        spec.factorRuntime.pendingEvents = type(spec.factorRuntime.pendingEvents) == "table"
+            and spec.factorRuntime.pendingEvents
+            or {}
+        spec.factorRuntime.pendingEventImpacts = type(spec.factorRuntime.pendingEventImpacts) == "table"
+            and spec.factorRuntime.pendingEventImpacts
+            or {}
+        spec.factorRuntime.eventDisplayPeaks = type(spec.factorRuntime.eventDisplayPeaks) == "table"
+            and spec.factorRuntime.eventDisplayPeaks
+            or {}
+        return spec.factorRuntime
     end
 
     spec.factorRuntime.pullOverloadTimer = sanitizeNumber(spec.factorRuntime.pullOverloadTimer, 0, 0, 3600)
@@ -342,7 +428,66 @@ local function ensureRuntimeState(spec)
         or {}
     spec.factorRuntime.pendingEventImpacts = type(spec.factorRuntime.pendingEventImpacts) == "table"
         and spec.factorRuntime.pendingEventImpacts or {}
+    spec.factorRuntime.eventDisplayPeaks = type(spec.factorRuntime.eventDisplayPeaks) == "table"
+        and spec.factorRuntime.eventDisplayPeaks
+        or {}
     return spec.factorRuntime
+end
+
+local function recordEventDisplayPeak(runtime, eventId, intensity, now)
+    if type(runtime) ~= "table" or eventId == nil then
+        return
+    end
+
+    runtime.eventDisplayPeaks = type(runtime.eventDisplayPeaks) == "table"
+        and runtime.eventDisplayPeaks
+        or {}
+    local holdMs = getEventPeakHoldMs()
+    local resolvedIntensity = math.clamp(sanitizeNumber(intensity, 0, 0), 0, M.MAX_INTENSITY)
+    local currentTime = now ~= nil and sanitizeNumber(now, getSimulationTime()) or getSimulationTime()
+    local existing = runtime.eventDisplayPeaks[eventId]
+
+    if holdMs <= 0 then
+        runtime.eventDisplayPeaks[eventId] = nil
+        return
+    end
+    if resolvedIntensity <= 0 then
+        if type(existing) == "table" and currentTime >= (tonumber(existing.expiresAt) or 0) then
+            runtime.eventDisplayPeaks[eventId] = nil
+        end
+        return
+    end
+
+    local heldIntensity = resolvedIntensity
+    if type(existing) == "table" and currentTime < (tonumber(existing.expiresAt) or 0) then
+        heldIntensity = math.max(sanitizeNumber(existing.intensity, 0, 0), resolvedIntensity)
+    end
+    runtime.eventDisplayPeaks[eventId] = {
+        intensity = heldIntensity,
+        expiresAt = currentTime + holdMs
+    }
+end
+
+local function getEventDisplayPeak(spec, eventId, now)
+    local runtime = spec ~= nil and spec.factorRuntime or nil
+    local peaks = type(runtime) == "table" and runtime.eventDisplayPeaks or nil
+    local peak = type(peaks) == "table" and eventId ~= nil and peaks[eventId] or nil
+    if type(peak) ~= "table" then
+        return 0
+    end
+
+    local currentTime = now ~= nil and sanitizeNumber(now, getSimulationTime()) or getSimulationTime()
+    if currentTime >= (tonumber(peak.expiresAt) or 0) then
+        peaks[eventId] = nil
+        return 0
+    end
+
+    local heldIntensity = math.clamp(sanitizeNumber(peak.intensity, 0, 0), 0, M.MAX_INTENSITY)
+    if heldIntensity <= 0 then
+        peaks[eventId] = nil
+        return 0
+    end
+    return heldIntensity
 end
 
 local function isAutomationActive(vehicle)
@@ -556,21 +701,43 @@ end
 -- ==========================================================
 
 function M.initializeState(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, domain = getFactorSpec(vehicle)
     if spec == nil then
         return
     end
 
-    spec.factorRuntime = createRuntimeState()
+    spec.factorRuntime = createRuntimeState(domain)
     spec.factorFrame = {
         version = M.FRAME_VERSION,
         generation = 0,
         dt = 0,
-        values = createEmptyValues(),
+        values = createEmptyValues(domain),
         diagnostics = {},
         events = {},
         eventImpacts = {}
     }
+end
+
+function M.resetImplementFrame(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil then
+        return nil
+    end
+
+    local runtime = ensureRuntimeState(spec, "implement")
+    runtime.pendingEvents = {}
+    runtime.pendingEventImpacts = {}
+    runtime.eventDisplayPeaks = {}
+    spec.factorFrame = {
+        version = M.FRAME_VERSION,
+        generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
+        dt = 0,
+        values = createEmptyValues("implement"),
+        diagnostics = {},
+        events = {},
+        eventImpacts = {}
+    }
+    return spec.factorFrame
 end
 
 function M.registerSavegameSchema(schema, baseKey)
@@ -578,32 +745,35 @@ function M.registerSavegameSchema(schema, baseKey)
 end
 
 function M.saveState(vehicle, xmlFile, key)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, domain = getFactorSpec(vehicle)
     if spec == nil then
         return
     end
 
-    xmlFile:setValue(key .. "#factorRuntime", ADS_Utils.serializeNumericMap(ensureRuntimeState(spec)))
+    xmlFile:setValue(key .. "#factorRuntime", ADS_Utils.serializeNumericMap(ensureRuntimeState(spec, domain)))
 end
 
 function M.loadState(vehicle, xmlFile, key)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, domain = getFactorSpec(vehicle)
     if spec == nil then
         return
     end
 
     local loaded = ADS_Utils.deserializeNumericMap(xmlFile:getValue(key .. "#factorRuntime", ""))
-    local runtime = ensureRuntimeState(spec)
+    local runtime = ensureRuntimeState(spec, domain)
     for runtimeKey, value in pairs(loaded) do
         if runtime[runtimeKey] ~= nil then
             runtime[runtimeKey] = sanitizeNumber(value, runtime[runtimeKey], 0)
         end
     end
-    ensureRuntimeState(spec)
+    ensureRuntimeState(spec, domain)
     -- Loading never replays an engagement or arms tracking before simulation.
     runtime.pendingEvents = {}
     runtime.pendingEventImpacts = {}
-    runtime.ptoEngagementTrackingReady = false
+    runtime.eventDisplayPeaks = {}
+    if domain ~= "implement" then
+        runtime.ptoEngagementTrackingReady = false
+    end
 end
 
 -- ==========================================================
@@ -1512,13 +1682,263 @@ end
 --                           UPDATE
 -- ==========================================================
 
+local function buildImplementContext(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    local state = spec.operatingState or {}
+    local hitch = spec.hitchContext or {}
+    local caps = spec.implementCapabilities or {}
+
+    return {
+        dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
+        operatingMode = state.operatingMode or "STATIC",
+        componentWearMode = state.componentWearMode or "passive",
+        isAttached = hitch.isAttached == true,
+        isLowered = hitch.isLowered == true,
+        workAreaActive = hitch.workAreaActive == true,
+        rootVehicle = hitch.rootVehicle,
+        speedKmh = sanitizeNumber(state.speedKmh, 0, 0),
+        isMoving = state.isMoving == true,
+        hasWorkContact = state.hasWorkContact == true,
+        workContactSource = state.workContactSource,
+        isOnFieldSoil = state.isOnFieldSoil == true,
+        hasHardSurfaceContact = state.hasHardSurfaceContact == true,
+        surfaceType = tostring(state.surfaceType or "none"),
+        hasHydraulicMotion = state.hasHydraulicMotion == true,
+        hydraulicMotionSource = state.hydraulicMotionSource,
+        rawSpeedLimitKmh = sanitizeNumber(state.rawSpeedLimitKmh, 0, 0),
+        speedRatio = sanitizeNumber(state.speedRatio, 0, 0),
+        tillageDepthMode = state.tillageDepthMode or "none",
+        maxForce = sanitizeNumber(state.maxForce, 0, 0),
+        powerMultiplier = sanitizeNumber(state.powerMultiplier, 0, 0, 1),
+        effectiveDraftForce = sanitizeNumber(state.effectiveDraftForce, 0, 0),
+        groundType = sanitizeNumber(state.groundType, 0, 0),
+        groundTypeName = tostring(state.groundTypeName or "NONE"),
+        groundWetness = sanitizeNumber(state.groundWetness, 0, 0, 1),
+        ambientTemperature = state.ambientTemperature ~= nil
+            and sanitizeNumber(state.ambientTemperature, 0)
+            or nil,
+        stoneLevel = sanitizeNumber(state.stoneLevel, 0, 0),
+        stoneMask = state.stoneMask == true,
+        stonesEnabled = state.stonesEnabled == true,
+        yawRateDegPerSec = sanitizeNumber(state.yawRateDegPerSec, 0, 0),
+        signedYawRateDegPerSec = sanitizeNumber(state.signedYawRateDegPerSec, 0),
+        turnCurvatureDegPerM = sanitizeNumber(state.turnCurvatureDegPerM, 0, 0),
+        turnRadiusM = sanitizeNumber(state.turnRadiusM, 0, 0),
+        workAreaOffsetX = sanitizeNumber(state.workAreaOffsetX, 0),
+        turnDirectionRelation = tostring(state.turnDirectionRelation or "sym"),
+        isPtoActive = state.isPtoActive == true,
+        rootVibration = (hitch.isAttached == true and hitch.rootVehicle ~= nil)
+            and sanitizeNumber(M.get(hitch.rootVehicle, "vibration"), 0, 0, 1)
+            or 0,
+        isAutomationActive = isAutomationActive(vehicle)
+            or (hitch.rootVehicle ~= nil and isAutomationActive(hitch.rootVehicle)),
+        capabilities = caps
+    }
+end
+
+local function evaluateImplementFactors(frame, context, runtime)
+    local hasSoilTools = context.capabilities ~= nil and context.capabilities.hasSoilTools == true
+
+    local stoneImpact = frame.eventImpacts ~= nil and frame.eventImpacts.implementStoneImpact or nil
+    setFactor(frame, "implementStoneImpact", stoneImpact ~= nil and math.min(stoneImpact.intensity, 1) or 0)
+
+    local turnConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil and ADS_Config.FACTORS.IMPLEMENT_TURN_IN_SOIL or nil
+    if (turnConfig == nil or turnConfig.ENABLED ~= false)
+        and hasSoilTools
+        and context.hasWorkContact == true then
+        local safeCurv = sanitizeNumber(turnConfig ~= nil and turnConfig.SAFE_CURVATURE_DEG_PER_M, 1.6, 0)
+        local fullCurv = math.max(
+            sanitizeNumber(turnConfig ~= nil and turnConfig.FULL_EFFECT_CURVATURE_DEG_PER_M, 6.0, safeCurv + 0.1),
+            safeCurv + 0.1
+        )
+        local baseSeverity = math.min(quadraticAbove(context.turnCurvatureDegPerM, safeCurv, fullCurv), 1)
+
+        local depthMultipliers = turnConfig ~= nil and turnConfig.DEPTH_MULTIPLIERS or nil
+        local defaultDepthWeights = {
+            subsoiler = 1.25,
+            plow = 1.15,
+            deep = 1.00,
+            shallow = 0.75,
+            none = 1.00
+        }
+        local depthMode = context.tillageDepthMode
+        local defaultDepth = defaultDepthWeights[depthMode] or 1.00
+        local depthK = sanitizeNumber(depthMultipliers ~= nil and depthMultipliers[depthMode] or nil, defaultDepth, 0)
+
+        local dirK = 1.00
+        if context.turnDirectionRelation == "with" then
+            dirK = sanitizeNumber(turnConfig ~= nil and turnConfig.WITH_FURROW_MULTIPLIER, 0.80, 0)
+        elseif context.turnDirectionRelation == "against" then
+            dirK = sanitizeNumber(turnConfig ~= nil and turnConfig.AGAINST_FURROW_MULTIPLIER, 1.25, 0)
+        end
+
+        local minSpeedScale = sanitizeNumber(turnConfig ~= nil and turnConfig.MIN_SPEED_SCALE, 0.70, 0, 1)
+        local fullSpeedKmh = math.max(sanitizeNumber(turnConfig ~= nil and turnConfig.FULL_SPEED_KMH, 12.0, 0.1), 0.1)
+        local speedK = minSpeedScale + (1 - minSpeedScale) * math.min(math.max(sanitizeNumber(context.speedKmh, 0, 0) / fullSpeedKmh, 0), 1)
+        setFactor(frame, "implementTurnInSoil", math.min(baseSeverity * depthK * dirK * speedK, 1))
+    end
+
+    local entryShock = frame.eventImpacts ~= nil and frame.eventImpacts.implementEntryShock or nil
+    setFactor(frame, "implementEntryShock", entryShock ~= nil and math.min(entryShock.intensity, 1) or 0)
+
+    local overspeedConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+        and ADS_Config.FACTORS.IMPLEMENT_WORK_OVERSPEED or nil
+    if (overspeedConfig == nil or overspeedConfig.ENABLED ~= false)
+        and context.hasWorkContact == true
+        and context.rawSpeedLimitKmh > 0.1 then
+        local threshold = sanitizeNumber(overspeedConfig ~= nil and overspeedConfig.SPEED_RATIO_THRESHOLD, 1.05, 0.1)
+        local fullRatio = math.max(
+            sanitizeNumber(overspeedConfig ~= nil and overspeedConfig.FULL_EFFECT_SPEED_RATIO, 1.50, threshold + 0.05),
+            threshold + 0.05
+        )
+        setFactor(frame, "implementWorkOverspeed", math.min(quadraticAbove(context.speedRatio, threshold, fullRatio), 1))
+    end
+
+    local frozenConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+        and ADS_Config.FACTORS.IMPLEMENT_FROZEN_SOIL or nil
+    local frozenThreshold = sanitizeNumber(frozenConfig ~= nil and frozenConfig.TEMP_THRESHOLD, 0.0)
+    local isSubZero = context.ambientTemperature ~= nil and context.ambientTemperature <= frozenThreshold
+
+    local wetConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+        and ADS_Config.FACTORS.IMPLEMENT_WET_SOIL or nil
+    if (wetConfig == nil or wetConfig.ENABLED ~= false)
+        and hasSoilTools
+        and context.hasWorkContact == true
+        and not isSubZero then
+        local threshold = sanitizeNumber(wetConfig ~= nil and wetConfig.WETNESS_THRESHOLD, 0.20, 0, 1)
+        local fullWetness = math.max(
+            sanitizeNumber(wetConfig ~= nil and wetConfig.FULL_EFFECT_WETNESS, 1.00, threshold + 0.05),
+            threshold + 0.05
+        )
+        setFactor(frame, "implementWetSoil", math.min(quadraticAbove(context.groundWetness, threshold, fullWetness), 1))
+    end
+
+    if (frozenConfig == nil or frozenConfig.ENABLED ~= false)
+        and hasSoilTools
+        and context.hasWorkContact == true
+        and context.ambientTemperature ~= nil then
+        local fullFrozenTemp = math.min(
+            sanitizeNumber(frozenConfig ~= nil and frozenConfig.FULL_EFFECT_TEMP, -6.0),
+            frozenThreshold - 0.1
+        )
+        setFactor(frame, "implementFrozenSoil", math.min(quadraticBelow(context.ambientTemperature, frozenThreshold, fullFrozenTemp), 1))
+    end
+
+    local hardConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+        and ADS_Config.FACTORS.IMPLEMENT_HARD_SURFACE_DRAG or nil
+    if (hardConfig == nil or hardConfig.ENABLED ~= false)
+        and context.hasHardSurfaceContact == true then
+        local minSpeed = sanitizeNumber(hardConfig ~= nil and hardConfig.MIN_SPEED_KMH, 1.0, 0)
+        local fullSpeed = math.max(
+            sanitizeNumber(hardConfig ~= nil and hardConfig.FULL_EFFECT_SPEED_KMH, 10.0, minSpeed + 0.1),
+            minSpeed + 0.1
+        )
+        setFactor(frame, "implementHardSurfaceDrag", linearAbove(context.speedKmh, minSpeed, fullSpeed))
+    end
+
+    local vibConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+        and ADS_Config.FACTORS.IMPLEMENT_VIBRATION or nil
+    if (vibConfig == nil or vibConfig.ENABLED ~= false)
+        and context.operatingMode == "TRANSPORT"
+        and context.isAttached == true then
+        setFactor(frame, "implementVibration", context.rootVibration)
+    end
+end
+
+local function buildImplementDiagnostics(context, runtime, frame)
+    local stoneConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil and ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT or nil
+    local fullSpeed = math.max(sanitizeNumber(stoneConfig ~= nil and stoneConfig.FULL_EFFECT_SPEED_KMH, 15.0, 0.1), 0.1)
+    local rText = (context.turnRadiusM > 0 and context.turnRadiusM < 999)
+        and string.format("%.1fm", context.turnRadiusM)
+        or "inf"
+    local entryShock = frame ~= nil and frame.eventImpacts ~= nil and frame.eventImpacts.implementEntryShock or nil
+    local lastEntry = runtime ~= nil and runtime.lastEntryShock or nil
+    local stoneImpact = frame ~= nil and frame.eventImpacts ~= nil and frame.eventImpacts.implementStoneImpact or nil
+    local lastStone = runtime ~= nil and runtime.lastStoneImpact or nil
+
+    return {
+        implementStoneImpact = lastStone ~= nil
+            and string.format(
+                "last lvl=%d spd=%.1f/%.0f I%.2f (#%d); events %d | now work=%d stonesOn=%d lvl=%d mask=%d",
+                lastStone.level,
+                lastStone.speedKmh,
+                lastStone.fullSpeedKmh,
+                lastStone.intensity,
+                lastStone.sequence,
+                stoneImpact ~= nil and stoneImpact.count or 0,
+                context.hasWorkContact and 1 or 0,
+                context.stonesEnabled and 1 or 0,
+                math.floor(sanitizeNumber(context.stoneLevel, 0, 0)),
+                context.stoneMask and 1 or 0
+            )
+            or string.format(
+                "work=%d stonesOn=%d lvl=%d mask=%d spd=%.1f/%.0f km/h",
+                context.hasWorkContact and 1 or 0,
+                context.stonesEnabled and 1 or 0,
+                math.floor(sanitizeNumber(context.stoneLevel, 0, 0)),
+                context.stoneMask and 1 or 0,
+                sanitizeNumber(context.speedKmh, 0, 0),
+                fullSpeed
+            ),
+        implementTurnInSoil = string.format(
+            "work=%d curv=%.2f/m R=%s depth=%s dir=%s(off=%.2f) spd=%.1f",
+            context.hasWorkContact and 1 or 0,
+            context.turnCurvatureDegPerM,
+            rText,
+            context.tillageDepthMode,
+            context.turnDirectionRelation,
+            context.workAreaOffsetX,
+            context.speedKmh
+        ),
+        implementEntryShock = lastEntry ~= nil
+            and string.format(
+                "last %.1f/%.0f (r%.2f) I%.2f (#%d); events %d",
+                lastEntry.speedKmh,
+                lastEntry.refSpeedKmh,
+                lastEntry.speedRatio,
+                lastEntry.intensity,
+                lastEntry.sequence,
+                entryShock ~= nil and entryShock.count or 0
+            )
+            or "",
+        implementWorkOverspeed = string.format(
+            "work=%d spd=%.1f/%.0f (r%.2f)",
+            context.hasWorkContact and 1 or 0,
+            context.speedKmh,
+            context.rawSpeedLimitKmh,
+            context.speedRatio
+        ),
+        implementWetSoil = string.format(
+            "work=%d wet=%.2f",
+            context.hasWorkContact and 1 or 0,
+            sanitizeNumber(context.groundWetness, 0, 0, 1)
+        ),
+        implementFrozenSoil = string.format(
+            "work=%d T=%s",
+            context.hasWorkContact and 1 or 0,
+            context.ambientTemperature ~= nil and string.format("%.1fC", context.ambientTemperature) or "n/a"
+        ),
+        implementHardSurfaceDrag = string.format(
+            "hard=%d surf=%s spd=%.1f km/h",
+            context.hasHardSurfaceContact and 1 or 0,
+            tostring(context.surfaceType or "none"),
+            sanitizeNumber(context.speedKmh, 0, 0)
+        ),
+        implementVibration = string.format(
+            "mode=%s rootVib=%.2f",
+            tostring(context.operatingMode or "STATIC"),
+            sanitizeNumber(context.rootVibration, 0, 0, 1)
+        )
+    }
+end
+
 function M.update(vehicle, dt, inactive)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer or vehicle:getIsADSExcluded() then
         return spec ~= nil and spec.factorFrame or nil
     end
 
-    local runtime = ensureRuntimeState(spec)
+    local runtime = ensureRuntimeState(spec, "motorized")
     if inactive then
         -- A late wake-up must not apply its current load to past parked time,
         -- or consume events that have just been queued by the activating action.
@@ -1532,7 +1952,7 @@ function M.update(vehicle, dt, inactive)
         updateCrankingRuntime(runtime, context, ADS_Config.FACTORS.CRANKING)
         spec.factorFrame = {version = M.FRAME_VERSION,
             generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
-            dt = sanitizeNumber(dt, 0, 0), values = createEmptyValues(), diagnostics = {}, events = {}, eventImpacts = {}}
+            dt = sanitizeNumber(dt, 0, 0), values = createEmptyValues("motorized"), diagnostics = {}, events = {}, eventImpacts = {}}
         return spec.factorFrame
     end
     local context = buildContext(vehicle, dt)
@@ -1540,7 +1960,7 @@ function M.update(vehicle, dt, inactive)
         version = M.FRAME_VERSION,
         generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
         dt = sanitizeNumber(dt, 0, 0),
-        values = createEmptyValues(),
+        values = createEmptyValues("motorized"),
         diagnostics = {},
         events = runtime.pendingEvents,
         eventImpacts = runtime.pendingEventImpacts
@@ -1573,12 +1993,54 @@ function M.update(vehicle, dt, inactive)
     return frame
 end
 
+function M.updateImplement(vehicle, dt, inactive)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or not vehicle.isServer
+        or (vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded())
+        or spec.isExcludedByPlayer then
+        return spec ~= nil and spec.factorFrame or nil
+    end
+
+    local runtime = ensureRuntimeState(spec, "implement")
+    if inactive then
+        spec.factorFrame = {
+            version = M.FRAME_VERSION,
+            generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
+            dt = sanitizeNumber(dt, 0, 0),
+            values = createEmptyValues("implement"),
+            diagnostics = {},
+            events = {},
+            eventImpacts = {}
+        }
+        return spec.factorFrame
+    end
+
+    local context = buildImplementContext(vehicle, dt)
+    local frame = {
+        version = M.FRAME_VERSION,
+        generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
+        dt = sanitizeNumber(dt, 0, 0),
+        values = createEmptyValues("implement"),
+        diagnostics = {},
+        events = runtime.pendingEvents,
+        eventImpacts = runtime.pendingEventImpacts
+    }
+    runtime.pendingEvents = {}
+    runtime.pendingEventImpacts = {}
+
+    evaluateImplementFactors(frame, context, runtime)
+    frame.diagnostics = buildImplementDiagnostics(context, runtime, frame)
+
+    spec.factorFrame = frame
+    return frame
+end
+
 -- ==========================================================
 --                           GETTERS
 -- ==========================================================
 
 function M.getFrame(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getFactorSpec(vehicle)
     return spec ~= nil and spec.factorFrame or nil
 end
 
@@ -1592,12 +2054,12 @@ function M.get(vehicle, factorId)
 end
 
 function M.recordEvent(vehicle, eventId, count)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, domain = getFactorSpec(vehicle)
     if spec == nil or not vehicle.isServer or eventId == nil then
         return false
     end
 
-    local runtime = ensureRuntimeState(spec)
+    local runtime = ensureRuntimeState(spec, domain)
     local resolvedCount = math.max(math.floor(sanitizeNumber(count, 1, 0)), 0)
     if resolvedCount <= 0 then
         return false
@@ -1636,6 +2098,141 @@ function M.recordPtoEngagement(vehicle, rpmRatio)
     -- Nested diagnostics stay out of the numeric runtime save map and streams.
     runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity, sequence = sequence}
     M.recordEvent(vehicle, "ptoEngagementShock", 1)
+    if intensity > 0 then
+        recordEventDisplayPeak(runtime, "ptoEngagementShock", intensity, getSimulationTime())
+    end
+    return true
+end
+
+function M.recordImplementEntryShock(vehicle, entrySpeedKmh, rawSpeedLimitKmh, now)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or vehicle.isServer ~= true
+        or (vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded())
+        or spec.isExcludedByPlayer
+        or spec.implementCapabilities == nil
+        or spec.implementCapabilities.hasSoilTools ~= true then
+        return false
+    end
+
+    local config = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+        and ADS_Config.FACTORS.IMPLEMENT_ENTRY_SHOCK or nil
+    if config ~= nil and config.ENABLED == false then
+        return false
+    end
+
+    if isAutomationActive(vehicle)
+        or (spec.hitchContext ~= nil and spec.hitchContext.rootVehicle ~= nil and isAutomationActive(spec.hitchContext.rootVehicle)) then
+        return false
+    end
+
+    local rawLimit = sanitizeNumber(rawSpeedLimitKmh, 0, 0)
+    local defaultRefSpeed = sanitizeNumber(config ~= nil and config.DEFAULT_REFERENCE_SPEED_KMH, 12.0, 0.1)
+    local refSpeed = rawLimit > 0.1 and rawLimit or defaultRefSpeed
+    local resolvedEntrySpeed = sanitizeNumber(entrySpeedKmh, 0, 0)
+    local speedRatio = resolvedEntrySpeed / math.max(refSpeed, 0.1)
+    local safeRatio = sanitizeNumber(config ~= nil and config.SAFE_SPEED_RATIO, 0.50, 0)
+    local fullRatio = math.max(
+        sanitizeNumber(config ~= nil and config.FULL_EFFECT_SPEED_RATIO, 1.00, safeRatio + 0.05),
+        safeRatio + 0.05
+    )
+    local intensity = math.min(quadraticAbove(speedRatio, safeRatio, fullRatio), 1)
+
+    local runtime = ensureRuntimeState(spec, "implement")
+    local impact = runtime.pendingEventImpacts.implementEntryShock
+    if impact == nil then
+        impact = {intensity = 0, count = 0, consumedBy = {}}
+        runtime.pendingEventImpacts.implementEntryShock = impact
+    end
+    impact.intensity = impact.intensity + intensity
+    impact.count = impact.count + 1
+
+    local sequence = sanitizeNumber(
+        runtime.lastEntryShock ~= nil and runtime.lastEntryShock.sequence,
+        0,
+        0
+    )
+    if intensity > 0 then
+        sequence = sequence + 1
+    end
+    -- Nested diagnostics stay out of the numeric runtime save map and streams.
+    runtime.lastEntryShock = {
+        speedKmh = resolvedEntrySpeed,
+        refSpeedKmh = refSpeed,
+        speedRatio = speedRatio,
+        intensity = intensity,
+        sequence = sequence
+    }
+
+    M.recordEvent(vehicle, "implementEntryShock", 1)
+    if intensity > 0 then
+        recordEventDisplayPeak(runtime, "implementEntryShock", intensity, now)
+    end
+    return true
+end
+
+function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or vehicle.isServer ~= true
+        or (vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded())
+        or spec.isExcludedByPlayer
+        or (spec.implementCapabilities ~= nil and spec.implementCapabilities.isStonePicker == true) then
+        return false
+    end
+
+    local config = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+        and ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT or nil
+    if config ~= nil and config.ENABLED == false then
+        return false
+    end
+
+    local level = math.floor(sanitizeNumber(stoneLevel, 0, 0))
+    local weight = 0
+    if level == 1 then
+        weight = sanitizeNumber(config ~= nil and config.SMALL_WEIGHT, 0.25, 0, 1)
+    elseif level == 2 then
+        weight = sanitizeNumber(config ~= nil and config.MEDIUM_WEIGHT, 0.60, 0, 1)
+    elseif level >= 3 then
+        weight = sanitizeNumber(config ~= nil and config.LARGE_WEIGHT, 1.00, 0, 1)
+    end
+    if weight <= 0 then
+        return false
+    end
+
+    local fullSpeed = math.max(sanitizeNumber(config ~= nil and config.FULL_EFFECT_SPEED_KMH, 15.0, 0.1), 0.1)
+    local resolvedSpeed = sanitizeNumber(speedKmh, 0, 0)
+    local speedFactor = math.min(math.max(resolvedSpeed / fullSpeed, 0), 1)
+    local intensity = math.min(weight * speedFactor, 1)
+
+    local runtime = ensureRuntimeState(spec, "implement")
+    local impact = runtime.pendingEventImpacts.implementStoneImpact
+    if impact == nil then
+        impact = {intensity = 0, count = 0, consumedBy = {}}
+        runtime.pendingEventImpacts.implementStoneImpact = impact
+    end
+    impact.intensity = impact.intensity + intensity
+    impact.count = impact.count + 1
+
+    local sequence = sanitizeNumber(
+        runtime.lastStoneImpact ~= nil and runtime.lastStoneImpact.sequence,
+        0,
+        0
+    )
+    if intensity > 0 then
+        sequence = sequence + 1
+    end
+    -- Nested diagnostics stay out of the numeric runtime save map and streams.
+    runtime.lastStoneImpact = {
+        level = level,
+        speedKmh = resolvedSpeed,
+        fullSpeedKmh = fullSpeed,
+        intensity = intensity,
+        sequence = sequence
+    }
+
+    M.recordEvent(vehicle, "implementStoneImpact", 1)
+    if intensity > 0 then
+        recordEventDisplayPeak(runtime, "implementStoneImpact", intensity, now)
+    end
     return true
 end
 
@@ -1659,23 +2256,45 @@ function M.getEventCount(vehicle, eventId)
         or 0
 end
 
-function M.getDisplayEntries(vehicle)
+function M.getDisplayIntensity(vehicle, factorId, now)
+    if vehicle == nil or factorId == nil then
+        return 0, false
+    end
+
+    local resolvedId = M.FACTOR_ALIASES[factorId] or factorId
+    local live = M.get(vehicle, resolvedId)
+    local definition = M.DEFINITIONS_BY_ID[resolvedId]
+    if definition ~= nil and definition.isEvent == true then
+        local spec = getFactorSpec(vehicle)
+        local peak = getEventDisplayPeak(spec, resolvedId, now)
+        if peak > live then
+            return peak, true
+        end
+    end
+    return live, false
+end
+
+function M.getDisplayEntries(vehicle, now)
     local frame = M.getFrame(vehicle)
+    local domain = getVehicleDomain(vehicle)
     local entries = {}
     for _, definition in ipairs(M.DEFINITIONS) do
-        table.insert(entries, {
-            id = definition.id,
-            abbreviation = definition.abbreviation,
-            group = definition.group,
-            debugName = definition.debugName,
-            intensity = frame ~= nil and frame.values ~= nil
-                and sanitizeNumber(frame.values[definition.id], 0, 0)
-                or 0,
-            diagnostic = frame ~= nil and frame.diagnostics ~= nil
-                and tostring(frame.diagnostics[definition.id] or "")
-                or "",
-            formula = tostring(M.DIAGNOSTIC_FORMULAS[definition.id] or "")
-        })
+        if definitionMatchesDomain(definition, domain) then
+            local intensity, isPeakHold = M.getDisplayIntensity(vehicle, definition.id, now)
+            table.insert(entries, {
+                id = definition.id,
+                abbreviation = definition.abbreviation,
+                group = definition.group,
+                debugName = definition.debugName,
+                isEvent = definition.isEvent == true,
+                isPeakHold = isPeakHold == true,
+                intensity = intensity,
+                diagnostic = frame ~= nil and frame.diagnostics ~= nil
+                    and tostring(frame.diagnostics[definition.id] or "")
+                    or "",
+                formula = tostring(M.DIAGNOSTIC_FORMULAS[definition.id] or "")
+            })
+        end
     end
     return entries
 end

@@ -7,7 +7,6 @@ local M = ADS_PlayerInput
 -- ==========================================================
 
 M.INSPECTION_HOLD_THRESHOLD = 600
-M.INSPECTION_MAX_DISTANCE = 6.0 -- distance from body bounds, not the cab entrance
 -- The vehicle search for self-service work (impact wrench in the hands) runs
 -- on this interval instead of every frame.
 M.SELF_REPAIR_SCAN_INTERVAL = 250
@@ -211,10 +210,7 @@ end
 function M.startInspection(vehicle)
     if adsActiveInspectionVehicle ~= nil or adsSelfRepairPreparation ~= nil then return false end
     if vehicle == nil or vehicle.startFieldVisualInspectionProcess == nil then return false end
-    -- Points already revealed in manual inspection shorten the automatic one.
-    local manualShare = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getManualRevealedShare ~= nil
-        and ADS_ServicePointHud.getManualRevealedShare(vehicle) or 0
-    if vehicle:startFieldVisualInspectionProcess(manualShare) then
+    if vehicle:startFieldVisualInspectionProcess() then
         adsActiveInspectionVehicle = vehicle
         return true
     end
@@ -367,7 +363,8 @@ local function adsUpdateActiveInspection(inputComponent, dt)
 
     local px, py, pz = getWorldTranslation(player.rootNode)
     local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz)
-    if distance == nil or distance > M.INSPECTION_MAX_DISTANCE then
+    -- Use the same body-bounds reach as the visible pre-shift path.
+    if distance == nil or distance > ADS_Config.SERVICE_POINTS.INSPECTION_USE_DISTANCE then
         adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
         return
     end

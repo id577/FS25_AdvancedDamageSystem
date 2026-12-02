@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Adjusts radiator and air-intake clogging speed. Reference during dry harvesting with the default 5-hour oil interval: at 100%, 50% radiator clogging takes about 2–2.5 hours; at 200%, about 1–1.2 hours. Actual rates depend on ground surface, active work, weather, cooling fan speed and engine load."/>
         <text name="ads_lubricationDryingSpeed_label" text="Grease Consumption Rate"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Scales grease loss at all four points while the engine is running. At 200%, grease lasts half as long; at 50%, twice as long. With the engine off, grease loss follows the in-game calendar."/>
-        <text name="ads_fieldInspectionDuration_label" text="Inspection Duration"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Sets how long a pre-shift field inspection takes, in real seconds."/>
+        <text name="ads_fieldInspectionDuration_label" text="Time per inspection point"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Time spent checking one point during a pre-shift inspection. The duration of an automatic inspection depends on how many points still need checking."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Instant"/>
         <text name="ads_preShiftInspectionCache_label" text="Pre-Shift Inspection Cache"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="After a completed pre-shift inspection, repeating it on the same vehicle takes only 1 second. The cache is reset when the engine is started or after 15 minutes."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Repeat pre-shift inspections skip points whose condition has not changed. The cache resets when the engine starts or after 15 minutes."/>
         <text name="ads_ws_header_title" text="Workshop"/>
         <text name="ads_settings_section_gameplay" text="Gameplay and Balance"/>
         <text name="ads_exhaustSmoke_label" text="Smoke Effects"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Connect battery terminals"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Battery terminals are disconnected."/>
         <text name="ads_battery_terminals_remove_external_power" text="Disconnect the jumper cables or charger first."/>
+        <text name="ads_battery_terminals_status_connected" text="Battery terminals are currently connected"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Battery terminals are disconnected"/>
         <text name="ads_ws_header_status_overline" text="Status"/>
         <text name="ads_ws_header_status_open" text="Open"/>
         <text name="ads_ws_header_status_closed" text="Closed"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Battery health and electrical reliability are normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="The lubrication point currently has a sufficient lubricant level."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="The consumable has not been inspected. Condition data is unavailable."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Pre-shift check"/>
+        <text name="ads_ws_detail_dipstick_level" text="Dipstick level"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="Within range"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Above maximum"/>
+        <text name="ads_ws_detail_source_preshift" text="Pre-shift check · %s ago"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="No observation for this field. Do a pre-shift check or order an inspection."/>
         <text name="ads_ws_detail_consumable_absent_description" text="The consumable is not installed. Install a replacement to restore its function."/>
         <text name="ads_ws_package_heading" text="Service packages"/>
         <text name="ads_ws_package_add_set" text="Add set"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="NOW"/>
         <text name="ads_ws_overview_data_ago" text="%s ago"/>
         <text name="ads_ws_inspection_button" text="Inspection"/>
-        <text name="ads_ws_self_inspection_help" text="A do-it-yourself inspection is done at the vehicle, not in this window.&#10;&#10;1. Stop the engine and take the impact wrench in your hands.&#10;2. Aim at the vehicle marker: the impact wrench wheel unfolds.&#10;3. Choose the inspection depth (LMB): &quot;Visual&quot;, &quot;Standard&quot; or &quot;Full Defectoscopy&quot;. Full Defectoscopy needs a diagnostics bench in your own workshop.&#10;4. Inspection points and component zones appear on the vehicle. Aim at a zone and press LMB: its components are checked one by one. Each result is saved at once, so you can walk away and continue later.&#10;5. Fluids, filters, the battery and grease points are checked at their own points, as in the manual pre-shift inspection.&#10;&#10;After you scan all zones at the same depth, the Overview shows the same performance readings as a dealer inspection."/>
-        <text name="ads_ws_data_warning" text="Attention! The data was last confirmed %s ago. Repeat the inspection to refresh it."/>
+        <text name="ads_ws_self_inspection_help" text="A do-it-yourself inspection is done at the vehicle, not in this window.&#10;&#10;1. Stop the engine and take the impact wrench in your hands.&#10;2. Aim at the vehicle marker: the impact wrench wheel unfolds.&#10;3. Choose the inspection depth (LMB): &quot;Visual&quot;, &quot;Standard&quot; or &quot;Full Defectoscopy&quot;. Full Defectoscopy needs a diagnostics bench in your own workshop.&#10;4. Inspection points and component zones appear on the vehicle. Aim at a zone and press LMB: its components are checked one by one. Each result is saved at once, so you can walk away and continue later.&#10;5. Fluids, filters, the battery and grease points are checked at their own points, as in the manual pre-shift inspection.&#10;&#10;After you scan all zones at the same depth, the Overview shows the same performance readings as a dealer inspection.&#10;Partial scans save readings. Only a complete sweep adds a log entry."/>
+        <text name="ads_ws_data_warning" text="The data may be outdated, in part or in full. The last full inspection was %s ago. Repeat the inspection to refresh it."/>
         <text name="ads_ws_status_overline" text="Data status"/>
         <text name="ads_ws_status_outdated_title" text="Data outdated"/>
         <text name="ads_ws_status_outdated_description" text="Repeat the vehicle inspection"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Automatic Pre-Shift Inspection"/>
         <text name="ads_inspection_manual" text="Manual Pre-Shift Inspection"/>
         <text name="ads_inspection_preshift" text="Pre-Shift Inspection"/>
-        <text name="ads_inspection_point_unchanged" text="Already checked, nothing has changed"/>
+        <text name="ads_inspection_point_unchanged" text="Already checked — no new reading"/>
         <text name="ads_inspection_zone_engine" text="Engine"/>
         <text name="ads_inspection_zone_engineFront" text="Cooling and alternator"/>
         <text name="ads_inspection_zone_transmission" text="Transmission"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Leased Vehicle"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Substantial stress from insufficient oil or grease or clogged filters may exclude the related failure from warranty and require preventive repair or replacement at the ordinary dealer price on lease return. Factory defects take priority. Correct self-service is valid. Proper component repair or replacement starts a new assessment period; consumable service alone does not erase past stress."/>
         <text name="ads_tutorial_needs_repair_title" text="Vehicle Fault"/>
-        <text name="ads_tutorial_needs_repair_message" text="It looks like something is wrong with your %s. One of its parts may have failed.&#10;&#10;Make sure to visit a workshop and perform an inspection. Do not put off repairs: the fault will progress, and repair costs will rise. If you wait too long, the part will become unusable and require an expensive replacement."/>
+        <text name="ads_tutorial_needs_repair_message" text="It looks like something is wrong with your %s. One of its parts may have failed.&#10;&#10;Check the components with an impact wrench or order an inspection at a workshop. Do not put off repairs: the fault will progress, and repair costs will rise. If you wait too long, the part will become unusable and require an expensive replacement."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Idle Time and Storage"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="By the way, each vehicle component has its own wear rules for active and passive states. Even with the engine running, different parts wear at different rates depending on which components are currently in use.&#10;&#10;Some parts, such as wiring, deteriorate even when the engine is off. The good news is that storing the machine under cover with the engine off prevents this wear too."/>
         <text name="ads_tutorial_service_interval_title" text="Service Interval"/>
@@ -2999,5 +3007,27 @@
         <text name="ads_minigame_action_scan" text="Inspect point"/>
         <text name="ads_ws_order_empty" text="Nothing added yet"/>
         <text name="ads_ws_order_empty_self_service" text="Work orders are unavailable in self-service. Perform all work directly on the vehicle using the impact wrench and other tools."/>
+        <text name="ads_spec_system_implement_tillage" text="Tillage implement"/>
+        <text name="ads_component_assembly_implement_working_tools" text="Working tools"/>
+        <text name="ads_component_assembly_implement_hydraulics" text="Hydraulics"/>
+        <text name="ads_component_assembly_implement_chassis" text="Frame &amp; running gear"/>
+        <text name="ads_component_plow_shares" text="Plow shares &amp; moldboards"/>
+        <text name="ads_component_subsoiler_shanks" text="Subsoiler shanks &amp; points"/>
+        <text name="ads_component_cultivator_tines" text="Cultivator tines &amp; sweeps"/>
+        <text name="ads_component_harrow_discs" text="Harrow discs"/>
+        <text name="ads_component_roller_drums" text="Roller drums &amp; rings"/>
+        <text name="ads_component_implement_tool_bearings" text="Working tool bearings"/>
+        <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulic cylinders"/>
+        <text name="ads_component_implement_hydraulic_hoses" text="Hydraulic hoses &amp; lines"/>
+        <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
+        <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>
+        <text name="ads_settings_section_performance" text="Performance"/>
+        <text name="ads_mainUpdateDelay_label" text="Main update cycle"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Time between ADS vehicle-condition calculations. A lower value gives more frequent, smoother calculation updates and quicker responses to changes in load and operating conditions.&#10;&#10;A higher value runs calculations less often and reduces system load, but responses become less precise. If the game runs slowly, try increasing the interval.&#10;&#10;Default: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Passive update cycle"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Update interval for inactive vehicles standing idle. They usually do not need frequent calculations: increasing the interval up to 10 seconds has little effect on normal gameplay; their condition is simply recalculated less often.&#10;&#10;If you have many vehicles, you can comfortably increase this value to reduce system load. Working vehicles continue to use the main cycle.&#10;&#10;Turning the passive cycle off makes all vehicles use the main cycle, increasing calculation frequency. Default: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Off"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>

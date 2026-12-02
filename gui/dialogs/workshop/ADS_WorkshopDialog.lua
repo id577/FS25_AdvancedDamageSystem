@@ -1,5 +1,6 @@
 -- Consumable rows share inspection's live replacement-hour counter between name and status.
 -- Maintenance and Overview share consumable names, type and replacement-hour help.
+-- Shared pre-shift findings are displayed as words or dipstick bands, never percentages.
 -- Consumable status help explains recommendations and confirmed data.
 -- Top-up cards explain when the fluid level is already sufficient.
 -- Consumable metrics, entire action cards and compact buttons share parameter help.
@@ -428,6 +429,10 @@ local function formatConfirmedSourceText(source, currentOperatingHours)
             - (tonumber(source.operatingHours) or 0),
         0
     )
+    if source.origin == "preShift" then
+        return string.format(getLocalizedText("ads_ws_detail_source_preshift", "Pre-shift check · %s ago"),
+            formatElapsedHours(elapsedHours))
+    end
     if source.kind == "work" then
         return string.format(
             getLocalizedText(
@@ -461,6 +466,7 @@ local function resolveRecordFreshness(record)
     if freshness == nil or freshness.state == nil then
         return nil, nil, false
     end
+    if record.stale == true then return "stale", freshness.elapsedHours, true end
     return freshness.state, freshness.elapsedHours, freshness.stale == true
 end
 
@@ -611,6 +617,18 @@ local function createWorkshopMetric(labelKey, labelFallback, value, available,
     }
 end
 
+local function applyVisualMetric(metrics, index, record, field, notes)
+    local source = record ~= nil and record.sources ~= nil and record.sources[field] or nil
+    if source == nil or source.origin ~= "preShift" then return end
+    local metric, value = metrics[index], record.fields[field]
+    if type(value) ~= "string" then return end
+    if source.precision == "dipstick" then
+        metric.label = getLocalizedText("ads_ws_detail_dipstick_level", "Dipstick level")
+    end
+    metric.noData, metric.barValue, metric.textOnly = false, nil, true
+    notes[#notes + 1] = metric.label .. ": " .. getLocalizedText(value, value)
+end
+
 local function getComponentStatusPresentation(statusId)
     local presentation = COMPONENT_STATUS_PRESENTATIONS[statusId]
         or COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.NOT_INSPECTED]
@@ -676,10 +694,10 @@ local function createComponentMetrics(record, state)
     }
 end
 
--- Approximate readings use the nearest segment: the first appears at 10%,
--- then each additional segment at another 20%.
+-- Approximate readings align with the 20% status bands: 0% stays empty,
+-- then each 20% band (0-20%, 20-40%, 40-60%, 60-80%, 80-100%) fills one segment.
 local function getRoundedMetricSegments(value)
-    return math.floor(math.clamp(value, 0, 1) * 5 + 0.5)
+    return math.ceil(math.clamp(value, 0, 1) * 5)
 end
 
 local function getMetricBarColor(metric)
@@ -703,9 +721,7 @@ local function getMetricBarColor(metric)
             colorIndex = 5
         end
     else
-        local filledSegments = metric ~= nil and metric.barQuantized == true
-            and getRoundedMetricSegments(value) or math.ceil(value * 5)
-        filledSegments = math.max(filledSegments, 1)
+        local filledSegments = math.max(getRoundedMetricSegments(value), 1)
         colorIndex = filledSegments
         if metric ~= nil and metric.badWhenHigh == true then
             colorIndex = 6 - filledSegments
@@ -1229,7 +1245,7 @@ local function populateMetricBar(cell, prefix, metric)
     local visible = metric ~= nil
     local masked = visible and metric.masked == true
     local showNoData = visible and (metric.noData == true or masked)
-    track:setVisible(visible)
+    track:setVisible(visible and not metric.textOnly)
     setElementColor(
         track,
         showNoData and METRIC_BAR_NO_DATA_COLOR or METRIC_BAR_TRACK_COLOR
@@ -2540,6 +2556,9 @@ function ADS_WorkshopDialog:buildServiceData()
     local inspectionReport = getInspectionReport(self.vehicle)
     self.confirmedData = inspectionReport
     self.lastInspectionStale = inspectionReport.inspectionStale == true
+    local spec = self.vehicle.spec_AdvancedDamageSystem
+    self.lastKnowledgeRevision = spec ~= nil and spec.inspectionKnowledgeRevision or nil
+    self.lastFieldFreshness = inspectionReport.fieldFreshness
     local confirmedItems = inspectionReport.items or {}
     local consumableRecords = confirmedItems.consumables or {}
     local componentRecords = confirmedItems.components or {}
@@ -2726,11 +2745,22 @@ function ADS_WorkshopDialog:buildServiceData()
             }
         end
 
+        local visualNotes = {}
+        if not isDismantled then
+            if detailKind == "fluid" then
+                applyVisualMetric(detailMetrics, 1, consumableRecord, "level", visualNotes)
+                applyVisualMetric(detailMetrics, 2, consumableRecord, "quality", visualNotes)
+            else
+                local field = detailKind == "filter" and "clogging" or detailKind == "battery" and "health" or "level"
+                applyVisualMetric(detailMetrics, 1, consumableRecord, field, visualNotes)
+            end
+        end
+        if #visualNotes > 0 then condition = nil end
         local conditionState = getConditionStateForValue(condition)
         local hasInspectedConsumable = consumableState ~= nil
         local needsAttention = recommendation ~= nil
         local descriptionKey = "ads_ws_detail_consumable_unknown_description"
-        local descriptionFallback = "The consumable has not been inspected. Condition data is unavailable."
+        local descriptionFallback = "No observation for this field. Do a pre-shift check or order an inspection."
         if isDismantled then
             descriptionKey = "ads_ws_detail_consumable_absent_description"
             descriptionFallback = "The consumable is not installed on the vehicle. Install a replacement to restore its function."
@@ -2789,6 +2819,13 @@ function ADS_WorkshopDialog:buildServiceData()
         end
 
         local rowStatus = getConsumableStatusText(consumableStatusKind)
+        if #visualNotes > 0 and recommendation == nil then
+            local field = detailKind == "fluid" and "level" or detailKind == "filter" and "clogging"
+                or detailKind == "battery" and "health" or "level"
+            local reading = consumableState[field]
+            if type(reading) ~= "string" then reading = consumableState.quality end
+            if type(reading) == "string" then rowStatus = getLocalizedText(reading, reading) end
+        end
 
         local statusPresentation
         if isDismantled then
@@ -2824,6 +2861,10 @@ function ADS_WorkshopDialog:buildServiceData()
             detailMetrics = detailMetrics,
             detailDescription = (function()
                 local desc = getLocalizedText(descriptionKey, descriptionFallback)
+                if #visualNotes > 0 then
+                    desc = table.concat(visualNotes, ". ") .. ". "
+                        .. getLocalizedText("ads_ws_detail_source_preshift_short", "Pre-shift check") .. "."
+                end
                 local mixedNote = buildMixedSourceNote(
                     consumableRecord,
                     currentOperatingHours
@@ -3036,6 +3077,10 @@ function ADS_WorkshopDialog:buildServiceData()
         local statusId, statusTrigger = statusView.statusId, statusView.trigger
         local resource, stressRatio = statusView.resource, statusView.stressRatio
         local statusPresentation, statusText = statusView.presentation, statusView.text
+        local visualFinding = state ~= nil and state.visualFinding or nil
+        if visualFinding and statusId == COMPONENT_STATUS.NOT_INSPECTED then
+            statusText = getLocalizedText("ads_ws_detail_source_preshift_short", "Pre-shift check")
+        end
         local eliminationUnconfirmed = hasFault
             and componentFaultRecord ~= nil
             and componentFaultRecord.freshness ~= nil
@@ -3086,6 +3131,10 @@ function ADS_WorkshopDialog:buildServiceData()
             detailMetrics = createComponentMetrics(componentRecord, state),
             detailDescription = (function()
                 local desc = getComponentStatusDescription(statusId, statusTrigger)
+                if visualFinding then
+                    desc = getLocalizedText("ads_ws_detail_source_preshift_short", "Pre-shift check")
+                        .. ": " .. getLocalizedText(visualFinding, visualFinding) .. " " .. desc
+                end
                 if eliminationUnconfirmed then
                     desc = string.format(
                         "%s %s",
@@ -3211,6 +3260,23 @@ function ADS_WorkshopDialog:buildServiceData()
             titleColor = {0.847, 0.725, 0.178, 1},
             statusColor = {0.847, 0.725, 0.178, 1},
             items = recommendedItems
+        }
+    end
+    local exteriorRows = {}
+    for _, item in ipairs({{"radiator", "ads_inspection_radiator"}, {"airIntake", "ads_inspection_air_duct"}}) do
+        local record = confirmedItems.exterior ~= nil and confirmedItems.exterior[item[1]] or nil
+        if record ~= nil and record.fields.clogging ~= nil then
+            local source = formatConfirmedSourceText(record.lastSource, currentOperatingHours)
+            local stale = buildDataAsOfText(record.sources, currentOperatingHours, inspectionReport.recheckHours)
+            exteriorRows[#exteriorRows + 1] = {label = getLocalizedText(item[2], item[1]),
+                description = getLocalizedText(record.fields.clogging, record.fields.clogging)
+                    .. " · " .. (stale or source), value = "", textOnly = true, noData = false}
+        end
+    end
+    if #exteriorRows > 0 then
+        self.overviewSections[#self.overviewSections + 1] = {
+            id = "preShiftExterior", title = getLocalizedText("ads_ws_detail_source_preshift_short", "Pre-shift check"),
+            items = {{isPerformanceRow = true, performanceCells = exteriorRows}}
         }
     end
     -- Before any inspection the initial record lists the characteristics;
@@ -5819,7 +5885,10 @@ function ADS_WorkshopDialog:update(dt)
         if self.vehicle ~= nil then
             local inspectionReport = getInspectionReport(self.vehicle)
             local inspectionStale = inspectionReport.inspectionStale == true
-            if inspectionStale ~= self.lastInspectionStale then
+            local knowledgeRevision = self.vehicle.spec_AdvancedDamageSystem ~= nil
+                and self.vehicle.spec_AdvancedDamageSystem.inspectionKnowledgeRevision or nil
+            if inspectionStale ~= self.lastInspectionStale or knowledgeRevision ~= self.lastKnowledgeRevision
+                or inspectionReport.fieldFreshness ~= self.lastFieldFreshness then
                 self.inspectionComplete = false
                 self:updateScreen()
                 self:buildServiceData()

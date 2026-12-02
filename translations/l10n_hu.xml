@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="A hűtő és a légbeömlő eltömődésének sebességét állítja. Irányérték száraz aratásnál az alapértelmezett 5 órás olajcsere-intervallummal: 100%-nál a hűtő 50%-os eltömődése kb. 2–2,5 óra, 200%-nál kb. 1–1,2 óra. A tényleges ütem függ a talajfelszíntől, a végzett munkától, az időjárástól, a ventilátor fordulatszámától és a motorterheléstől."/>
         <text name="ads_lubricationDryingSpeed_label" text="A Kenőzsír Fogyási Sebessége"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Járó motornál mind a négy ponton szabályozza a kenőzsír fogyását. 200%-nál a zsír feleannyi ideig, 50%-nál kétszer annyi ideig tart. Leállított motornál a zsírveszteség a játék naptárát követi."/>
-        <text name="ads_fieldInspectionDuration_label" text="Átvizsgálás Időtartama"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Beállítja, mennyi ideig tartson a műszak előtti terepi átvizsgálás valós másodpercben."/>
+        <text name="ads_fieldInspectionDuration_label" text="Ellenőrzési idő pontonként"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Egy pont ellenőrzési ideje a műszak előtti átvizsgálás során. Az automatikus átvizsgálás időtartama a hátralévő pontok számától függ."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Azonnal"/>
         <text name="ads_preShiftInspectionCache_label" text="Műszak előtti Ellenőrzés Gyorsítótára"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Egy befejezett műszak előtti ellenőrzés után ugyanazon jármű ismételt ellenőrzése csak 1 másodpercet vesz igénybe. A gyorsítótár a motor indításakor vagy 15 perc elteltével törlődik."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Az ismételt műszak előtti átvizsgálás kihagyja a változatlan állapotú pontokat. A gyorsítótár a motor indításakor vagy 15 perc után törlődik."/>
         <text name="ads_ws_header_title" text="Műhely"/>
         <text name="ads_settings_section_gameplay" text="Játékmenet és egyensúly"/>
         <text name="ads_exhaustSmoke_label" text="Füsteffektusok"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Akkumulátorsaruk csatlakoztatása"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Az akkumulátorsaruk le vannak választva."/>
         <text name="ads_battery_terminals_remove_external_power" text="Előbb válaszd le az indítókábelt vagy a töltőt."/>
+        <text name="ads_battery_terminals_status_connected" text="Az akkumulátorsaruk jelenleg csatlakoztatva vannak"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Az akkumulátorsaruk le vannak választva"/>
         <text name="ads_ws_header_status_overline" text="Állapot"/>
         <text name="ads_ws_header_status_open" text="Nyitva"/>
         <text name="ads_ws_header_status_closed" text="Zárva"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Az akkumulátor állapota és az elektromos megbízhatóság normális."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="A kenés elégtelen. A szerviz helyreállítja a kenési szintet és csökkenti az alkatrész kopását."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="A kenési ponton jelenleg elegendő a kenőanyag szintje."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="A fogyóeszközt nem vizsgálták át. Állapotadatok nem érhetők el."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Műszak előtti ellenőrzés"/>
+        <text name="ads_ws_detail_dipstick_level" text="Szint a nívópálcán"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="A megfelelő tartományban"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="A maximum felett"/>
+        <text name="ads_ws_detail_source_preshift" text="Műszak előtti ellenőrzés · %s ezelőtt"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Erről az értékről nincs adat. Végezz műszak előtti ellenőrzést, vagy rendelj vizsgálatot."/>
         <text name="ads_ws_detail_consumable_absent_description" text="A fogyóeszköz nincs beépítve. A működés helyreállításához építs be egy cseredarabot."/>
         <text name="ads_ws_package_heading" text="Szervizcsomagok"/>
         <text name="ads_ws_package_add_set" text="Készlet hozzáadása"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="MOST"/>
         <text name="ads_ws_overview_data_ago" text="%s ezelőtt"/>
         <text name="ads_ws_inspection_button" text="Vizsgálat"/>
-        <text name="ads_ws_self_inspection_help" text="A saját kezű átvizsgálás a járműnél történik, nem ebben az ablakban.&#10;&#10;1. Állítsd le a motort, és vedd kézbe az ütvecsavarozót.&#10;2. Célozd meg a jármű jelölőjét: kinyílik az ütvecsavarozó kereke.&#10;3. Válaszd ki az átvizsgálás mélységét (Bal klikk): „Vizuális”, „Normál” vagy „Teljes defektoszkópia”. A „Teljes defektoszkópia” saját műhelyben lévő diagnosztikai padot igényel.&#10;4. A járművön megjelennek az átvizsgálási pontok és az alkatrészzónák. Célozz meg egy zónát, és nyomd meg: Bal klikk. Az alkatrészei sorban ellenőrzésre kerülnek. Minden eredmény azonnal mentődik, így elmehetsz és később folytathatod.&#10;5. A folyadékokat, szűrőket, az akkumulátort és a kenési pontokat a saját pontjaiknál kell ellenőrizni, mint a kézi műszak előtti átvizsgálásnál.&#10;&#10;Ha minden zónát azonos mélységben ellenőriztél, az áttekintés ugyanazokat a teljesítményadatokat mutatja, mint a kereskedői átvizsgálás."/>
-        <text name="ads_ws_data_warning" text="Figyelem! Az adatok %s ezelőtt lettek megerősítve. Ismételje meg a vizsgálatot a frissítéshez."/>
+        <text name="ads_ws_self_inspection_help" text="A saját kezű átvizsgálás a járműnél történik, nem ebben az ablakban.&#10;&#10;1. Állítsd le a motort, és vedd kézbe az ütvecsavarozót.&#10;2. Célozd meg a jármű jelölőjét: kinyílik az ütvecsavarozó kereke.&#10;3. Válaszd ki az átvizsgálás mélységét (Bal klikk): „Vizuális”, „Normál” vagy „Teljes defektoszkópia”. A „Teljes defektoszkópia” saját műhelyben lévő diagnosztikai padot igényel.&#10;4. A járművön megjelennek az átvizsgálási pontok és az alkatrészzónák. Célozz meg egy zónát, és nyomd meg: Bal klikk. Az alkatrészei sorban ellenőrzésre kerülnek. Minden eredmény azonnal mentődik, így elmehetsz és később folytathatod.&#10;5. A folyadékokat, szűrőket, az akkumulátort és a kenési pontokat a saját pontjaiknál kell ellenőrizni, mint a kézi műszak előtti átvizsgálásnál.&#10;&#10;Ha minden zónát azonos mélységben ellenőriztél, az áttekintés ugyanazokat a teljesítményadatokat mutatja, mint a kereskedői átvizsgálás.&#10;A részleges ellenőrzések eredményei megmaradnak. Naplóbejegyzés csak az összes zóna ellenőrzése után készül."/>
+        <text name="ads_ws_data_warning" text="Az adatok részben vagy egészben elavultak lehetnek. Az utolsó teljes vizsgálat %s ezelőtt volt. Ismételje meg a vizsgálatot a frissítéshez."/>
         <text name="ads_ws_status_overline" text="Adatok állapota"/>
         <text name="ads_ws_status_outdated_title" text="Elavult adatok"/>
         <text name="ads_ws_status_outdated_description" text="Ismételje meg a jármű átvizsgálását"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Automatikus műszak előtti átvizsgálás"/>
         <text name="ads_inspection_manual" text="Kézi műszak előtti átvizsgálás"/>
         <text name="ads_inspection_preshift" text="Műszak előtti ellenőrzés"/>
-        <text name="ads_inspection_point_unchanged" text="Már ellenőrizve, nincs változás"/>
+        <text name="ads_inspection_point_unchanged" text="Már ellenőrizve – nincs új adat"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Hűtés és generátor"/>
         <text name="ads_inspection_zone_transmission" text="Erőátvitel"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Bérelt jármű"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést."/>
         <text name="ads_tutorial_needs_repair_title" text="Járműhiba"/>
-        <text name="ads_tutorial_needs_repair_message" text="Úgy tűnik, valami nincs rendben ezzel: %s. Lehet, hogy az egyik alkatrésze meghibásodott.&#10;&#10;Mindenképp látogass el egy műhelybe, és végezz átvizsgálást. Ne halogasd a javítást: a hiba tovább romlik, és a javítás költsége is nő. Ha túl sokáig vársz, az alkatrész használhatatlanná válik, és költséges csere lesz szükséges."/>
+        <text name="ads_tutorial_needs_repair_message" text="Úgy tűnik, valami nincs rendben ezzel: %s. Lehet, hogy az egyik alkatrésze meghibásodott.&#10;&#10;Ellenőrizd az alkatrészeket ütvecsavarozóval, vagy rendelj vizsgálatot a műhelyben. Ne halogasd a javítást: a hiba tovább romlik, és a javítás költsége is nő. Ha túl sokáig vársz, az alkatrész használhatatlanná válik, és költséges csere lesz szükséges."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Üresjárat és tárolás"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Egyébként a jármű minden alkatrészének megvannak a maga kopásszabályai az aktív és a passzív állapotra. Járó motor mellett is eltérő ütemben kopnak az egyes részek, attól függően, mely alkatrészek vannak épp használatban.&#10;&#10;Egyes részek, például a kábelezés, leállított motor mellett is romlanak. A jó hír, hogy a gép fedett helyen, leállított motorral tárolva ez a kopás is elmarad."/>
         <text name="ads_tutorial_service_interval_title" text="Szervizintervallum"/>
@@ -2999,6 +3007,14 @@
         <text name="ads_minigame_action_scan" text="Pont vizsgálata"/>
         <text name="ads_ws_order_empty" text="Még nincs hozzáadva semmi"/>
         <text name="ads_ws_order_empty_self_service" text="A munkalapok önkiszolgáló módban nem érhetők el. Minden műveletet közvetlenül a gépen végezz el ütvecsavarozóval és más szerszámokkal."/>
+        <text name="ads_settings_section_performance" text="Teljesítmény"/>
+        <text name="ads_mainUpdateDelay_label" text="Fő frissítési ciklus"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Az ADS járműállapot-számításai közötti idő. Kisebb érték esetén gyakoribb és folyamatosabb a frissítés, valamint gyorsabb a reakció a terhelés és a munkakörülmények változásaira.&#10;&#10;A nagyobb érték ritkább számítást és kisebb rendszerterhelést jelent, de a reakciók kevésbé pontosak. Ha a játék lassul, próbáld növelni az időközt.&#10;&#10;Alapérték: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Passzív frissítési ciklus"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Az álló, inaktív járművek frissítési időköze. Általában nincs szükségük gyakori számításokra: az időköz akár 10 másodpercre növelése alig befolyásolja a szokásos játékmenetet; az állapotot egyszerűen ritkábban számítja ki a rendszer.&#10;&#10;Sok jármű esetén nyugodtan növelheted ezt az értéket a rendszer terhelésének csökkentésére. A dolgozó járművek továbbra is a fő ciklust használják.&#10;&#10;A passzív ciklus kikapcsolásakor minden jármű a fő ciklust használja, ami gyakoribb számítást jelent. Alapérték: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Kikapcsolva"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>
 

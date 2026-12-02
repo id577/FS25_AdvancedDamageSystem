@@ -3,6 +3,11 @@ local ADS_WorkOrderRequestEvent_mt = Class(ADS_WorkOrderRequestEvent, Event)
 
 InitEventClass(ADS_WorkOrderRequestEvent, "ADS_WorkOrderRequestEvent")
 
+-- Keep the existing string field for work-order requests. An explicit box
+-- picked by a client travels as a network object ID, since Vehicle.uniqueId
+-- is local. The server resolves it to its persistent box ID before quoting.
+local PART_BOX_OBJECT_PREFIX = "object:"
+
 ADS_WorkOrderResultEvent = {}
 local ADS_WorkOrderResultEvent_mt = Class(ADS_WorkOrderResultEvent, Event)
 InitEventClass(ADS_WorkOrderResultEvent, "ADS_WorkOrderResultEvent")
@@ -103,7 +108,11 @@ function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
             math.floor(tonumber(descriptor.inspectionLevel) or 0),
             255
         ), 0))
-        streamWriteString(streamId, descriptor.partBoxId or "")
+        local partBoxId = descriptor.partBoxId
+        if descriptor.partBox ~= nil then
+            partBoxId = PART_BOX_OBJECT_PREFIX .. tostring(NetworkUtil.getObjectId(descriptor.partBox) or 0)
+        end
+        streamWriteString(streamId, partBoxId or "")
     end
     streamWriteUInt8(streamId, self.followUpRepair)
     streamWriteUInt8(streamId, self.followUpMaintenance)
@@ -120,6 +129,7 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
     self.workshopType = streamReadString(streamId)
     self.resetServiceInterval = streamReadBool(streamId)
     self.descriptors = {}
+    self.hasMissingPartBox = false
     local count = math.min(streamReadUInt16(streamId), 128)
     for _ = 1, count do
         local descriptor = {
@@ -138,6 +148,16 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
         end
         if descriptor.partBoxId == "" then
             descriptor.partBoxId = nil
+        else
+            local objectId = tonumber(string.match(descriptor.partBoxId, "^" .. PART_BOX_OBJECT_PREFIX .. "(%d+)$"))
+            if objectId ~= nil then
+                local box = objectId > 0 and objectId <= 0xFFFFFFFF and NetworkUtil.getObject(objectId) or nil
+                if ADS_SparePartsBox.isBox(box) and not box.isDeleted and box.uniqueId ~= nil and box.uniqueId ~= "" then
+                    descriptor.partBoxId = box.uniqueId
+                else
+                    self.hasMissingPartBox = true
+                end
+            end
         end
         self.descriptors[#self.descriptors + 1] = descriptor
     end
@@ -187,6 +207,9 @@ function ADS_WorkOrderRequestEvent:submit(connection, farmId)
     )
     if workshopType == nil then
         return false, reason
+    end
+    if self.hasMissingPartBox then
+        return false, "playerPartRequired"
     end
     return self.vehicle:submitWorkOrder(
         workshopType,

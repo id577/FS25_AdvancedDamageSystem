@@ -25,7 +25,11 @@
 -- preserving inspection precision and excluding later work or live symptoms.
 -- Visual and standard inspections confirm the same readings for every
 -- consumable. Their precision is identical; full diagnostics remains exact.
--- A completed wrench inspection confirms performance at its selected depth.
+-- Vehicle knowledge keeps one observation per field, independently of its history.
+-- Engine starts expire only HUD presentation; recorded observations age by engine
+-- hours. Completed work replaces only the fields it actually confirms.
+-- Wrench nodes save readings immediately; only a complete sweep logs a visit
+-- and confirms performance and all consumables at its selected depth.
 -- Component resource and efficiency require standard inspection; accumulated
 -- stress is measured only by full diagnostics. Earlier confirmed stress keeps
 -- its own source when a shallower inspection refreshes the other fields.
@@ -295,8 +299,8 @@ function M.getConfirmedComponentStatus(report, componentId)
             break
         end
     end
-    local resource = fields ~= nil
-        and math.clamp(tonumber(fields.resource) or 1, 0, 1) or nil
+    local resource = fields ~= nil and tonumber(fields.resource) or nil
+    if resource ~= nil then resource = math.clamp(resource, 0, 1) end
     local stressRatio = ADS_Components.getComponentStressRatio(fields)
     -- A confirmed fault resolves to the fault status on its own, so only the
     -- measurement knowledge decides the level. A workshop measurement carries
@@ -313,9 +317,11 @@ function M.getConfirmedComponentStatus(report, componentId)
                 and report.latestInspection.level or 0) or 0
         end
     end
+    local covered = M.getConfirmedComponentCoverage(report, componentId)
     local statusId, trigger = M.getComponentStatusId(
         knowledgeLevel,
-        record ~= nil or hasFault,
+        (record ~= nil and (record.fields.resource ~= nil or record.fields.stress ~= nil
+            or (record.lastSource ~= nil and record.lastSource.origin ~= "preShift"))) or covered ~= nil or hasFault,
         hasFault,
         resource,
         stressRatio
@@ -330,14 +336,23 @@ function M.getConsumableRecommendation(state, kind, consumableId)
     end
     local level = tonumber(state.level)
     local quality = tonumber(state.quality)
+    -- Coarse observations support the same actions without reconstructing a percentage.
+    local dipstickLow = state.level == "ads_inspection_status_below_minimum" or state.level == "ads_inspection_status_absent"
+    local dipstickNear = state.level == "ads_inspection_status_near_minimum"
+    local qualityCritical = state.quality == "ads_inspection_status_oil_degraded"
+        or state.quality == "ads_inspection_status_hydraulic_fluid_contaminated"
+        or state.quality == "ads_inspection_status_coolant_depleted"
+    local qualityWarning = state.quality == "ads_inspection_status_oil_darkened"
+        or state.quality == "ads_inspection_status_hydraulic_fluid_cloudy"
+        or state.quality == "ads_inspection_status_coolant_inhibitors_low"
     local clogging = tonumber(state.clogging)
     local health = tonumber(state.health)
     if kind == "fluid" then
-        if quality ~= nil and quality < 0.50 then
+        if qualityCritical or (quality ~= nil and quality < 0.50) then
             return "critical", "replace"
-        elseif level ~= nil and level < 0.80 then
+        elseif dipstickLow or (level ~= nil and level < 0.80) then
             return "critical", "topUp"
-        elseif (quality ~= nil and quality < 0.65)
+        elseif dipstickNear or qualityWarning or (quality ~= nil and quality < 0.65)
             or (level ~= nil and level < 0.85) then
             return "recommended", "attention"
         end
@@ -359,9 +374,15 @@ function M.getConsumableRecommendation(state, kind, consumableId)
         if condition ~= nil then
             condition = math.clamp(condition, 0, 1)
         end
-        if condition ~= nil and condition < criticalThreshold then
+        local criticalReading = state.level == "ads_inspection_status_lubrication_required"
+            or state.clogging == "ads_inspection_status_filter_restricted"
+            or state.health == "ads_inspection_status_battery_corrosion"
+        local warningReading = state.level == "ads_inspection_status_lubricant_low"
+            or state.clogging == "ads_inspection_status_filter_loading"
+            or state.health == "ads_inspection_status_battery_oxidation"
+        if criticalReading or (condition ~= nil and condition < criticalThreshold) then
             return "critical", kind == "lubrication" and "lubricate" or "replace"
-        elseif condition ~= nil and condition < normalThreshold then
+        elseif warningReading or (condition ~= nil and condition < normalThreshold) then
             return "recommended", "attention"
         end
     end
@@ -635,6 +656,8 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#servicedConsumables", "Confirmed result of manual consumable work")
     schemaSavegame:register(XMLValueType.BOOL, logKey .. "#unknownHistory", "Baseline of a vehicle with an unknown history")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#lastInspectionSnapshot", "Last inspection snapshot")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#inspectionKnowledge", "Shared field observations")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingZoneInspection", "Unfinished zone sweep")
 
     local conditionKey = logKey .. ".conditionData"
     schemaSavegame:register(XMLValueType.INT, conditionKey .. "#year", "Vehicle Year")
@@ -1067,6 +1090,9 @@ function M.initializeState(vehicle)
     spec.nextWorkOrderId = 1
     spec.workOrder = nil
     spec.lastInspectionSnapshot = nil
+    spec.inspectionKnowledge = {}
+    spec.inspectionKnowledgePayload = nil
+    spec.pendingZoneInspection = ""
     spec.maintenanceClockHours = nil
     M.resetServiceState(vehicle)
 end
@@ -1188,6 +1214,68 @@ function M.normalizeState(vehicle)
 end
 
 -- ==========================================================
+--                    VEHICLE KNOWLEDGE
+-- ==========================================================
+
+-- Same payload for XML and both streams. Rows contain identifiers and typed
+-- scalar values, not a sequence of readings. Only a newer observation can
+-- replace a field; exact and diagnostic readings win ties over visual ones.
+local KNOWLEDGE_KINDS = {preShift = "preShift", zone = "inspection", order = "inspection",
+    work = "work", initial = "inspection"}
+local KNOWLEDGE_PRECISION = {verbal = 1, dipstick = 1, diagnostic = 2, exact = 3}
+
+local function getKnowledgeKey(domain, id, field)
+    return domain .. ":" .. id .. ":" .. field
+end
+
+local function serializeKnowledge(knowledge)
+    local rows = {}
+    for _, observation in pairs(knowledge or {}) do
+        local source, value = observation.source, observation.value
+        local encode = ADS_Utils.encodeDelimitedString
+        rows[#rows + 1] = table.concat({observation.domain, encode(observation.id), encode(observation.field),
+            type(value):sub(1, 1), encode(type(value) == "number" and string.format("%.17g", value) or value),
+            source.origin, source.precision, source.level, string.format("%.17g", source.operatingHours),
+            string.format("%.17g", source.time), ADS_Utils.serializeDate(source.date),
+            encode(source.procedureType), source.entryId or 0, source.order or 0}, "|")
+    end
+    table.sort(rows)
+    return table.concat(rows, ";")
+end
+
+local function getKnowledgePayload(spec)
+    if spec.inspectionKnowledgePayload == nil then
+        spec.inspectionKnowledgePayload = serializeKnowledge(spec.inspectionKnowledge)
+    end
+    return spec.inspectionKnowledgePayload
+end
+
+local function deserializeKnowledge(payload)
+    local knowledge = {}
+    for row in string.gmatch(payload or "", "[^;]+") do
+        local fields = {}
+        for field in string.gmatch(row .. "|", "(.-)|") do fields[#fields + 1] = field end
+        local domain, id, field, valueType, value, origin, precision = unpack(fields)
+        if #fields == 14 and KNOWLEDGE_KINDS[origin] ~= nil
+            and KNOWLEDGE_PRECISION[precision] ~= nil then
+            local decode = ADS_Utils.decodeDelimitedString
+            id, field, value = decode(id), decode(field), decode(value)
+            if valueType == "n" then value = tonumber(value)
+            elseif valueType == "b" then value = value == "true"
+            elseif valueType ~= "s" then value = nil end
+            local hours, time, level = tonumber(fields[9]), tonumber(fields[10]), tonumber(fields[8])
+            if value ~= nil and hours ~= nil and time ~= nil and level ~= nil then
+                knowledge[getKnowledgeKey(domain, id, field)] = {domain = domain, id = id, field = field, value = value,
+                    source = {kind = KNOWLEDGE_KINDS[origin], origin = origin, precision = precision,
+                        level = level, operatingHours = hours, time = time, date = ADS_Utils.deserializeDate(fields[11]),
+                        procedureType = decode(fields[12]), entryId = tonumber(fields[13]), order = tonumber(fields[14])}}
+            end
+        end
+    end
+    return knowledge
+end
+
+-- ==========================================================
 --                      SAVE AND LOAD
 -- ==========================================================
 
@@ -1198,6 +1286,8 @@ end
 function M.saveState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
     writeXMLFields(spec, xmlFile, key, SERVICE_STATE_FIELDS)
+    xmlFile:setValue(key .. "#inspectionKnowledge", getKnowledgePayload(spec))
+    xmlFile:setValue(key .. "#pendingZoneInspection", ADS_Utils.encodeDelimitedString(spec.pendingZoneInspection or ""))
     xmlFile:setValue(key .. "#serviceIntervalWearMultiplier", AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalWearMultiplier, getServiceIntervalWearMultiplier(), 0.005
     ))
@@ -1224,6 +1314,9 @@ end
 function M.loadState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
     readXMLFields(spec, xmlFile, key, SERVICE_STATE_FIELDS, true)
+    spec.inspectionKnowledgePayload = xmlFile:getValue(key .. "#inspectionKnowledge", "")
+    spec.inspectionKnowledge = deserializeKnowledge(spec.inspectionKnowledgePayload)
+    spec.pendingZoneInspection = ADS_Utils.decodeDelimitedString(xmlFile:getValue(key .. "#pendingZoneInspection", ""))
     spec.serviceIntervalWearMultiplier = AdvancedDamageSystem.sanitizeNumber(
         xmlFile:getValue(key .. "#serviceIntervalWearMultiplier"),
         getServiceIntervalWearMultiplier(), 0.005
@@ -1510,6 +1603,9 @@ end
 
 function M.resetLog(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
+    spec.inspectionKnowledge = {}
+    spec.inspectionKnowledgePayload = nil
+    spec.pendingZoneInspection = ""
     spec.maintenanceLog = {}
     spec.lastLogEntry = nil
 end
@@ -1553,6 +1649,9 @@ function M.setBaselineUnknown(vehicle)
         return false
     end
     entry.unknownHistory = true
+    spec.inspectionKnowledge = {}
+    spec.inspectionKnowledgePayload = nil
+    spec.pendingZoneInspection = ""
     local conditionData = entry.conditionData or {}
     entry.conditionData = conditionData
     conditionData.condition = nil
@@ -1752,6 +1851,9 @@ function M.writeStream(vehicle, streamId)
     writeServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "context")
     writeProgress(vehicle, streamId)
     writeWorkOrder(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    streamWriteString(streamId, getKnowledgePayload(spec))
+    streamWriteString(streamId, spec.pendingZoneInspection or "")
 end
 
 function M.readStream(vehicle, streamId)
@@ -1759,7 +1861,15 @@ function M.readStream(vehicle, streamId)
     readServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "context")
     readProgress(vehicle, streamId)
     readWorkOrder(vehicle, streamId)
-    vehicle.spec_AdvancedDamageSystem.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local payload = streamReadString(streamId)
+    if payload ~= spec.inspectionKnowledgePayload then
+        spec.inspectionKnowledge = deserializeKnowledge(payload)
+        spec.inspectionKnowledgePayload = payload
+        spec.inspectionKnowledgeRevision = (spec.inspectionKnowledgeRevision or 0) + 1
+    end
+    spec.pendingZoneInspection = streamReadString(streamId)
+    spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
 end
 
 function M.writeLogStream(vehicle, streamId)
@@ -5258,6 +5368,12 @@ local function getConfirmedEntryOperatingHours(entry)
         and (tonumber(conditionData.operatingHours) or 0) or 0
 end
 
+local function getObservationTime(date, dayTime)
+    date = date or {}
+    return ((tonumber(date.year) or 0) * 512 + (tonumber(date.month) or 0) * 32
+        + (tonumber(date.day) or 0)) * 24 + (tonumber(dayTime) or 0) / 3600000
+end
+
 local function createConfirmedSource(entry, kind)
     return {
         kind = kind,
@@ -5267,6 +5383,7 @@ local function createConfirmedSource(entry, kind)
             and math.floor(tonumber(entry.inspectionLevel) or 0) or 0,
         operatingHours = getConfirmedEntryOperatingHours(entry),
         date = entry ~= nil and entry.date or nil,
+        time = getObservationTime(entry ~= nil and entry.date or nil),
         procedureType = entry ~= nil and entry.procedureType or nil,
         targetId = entry ~= nil and entry.targetId or nil
     }
@@ -5311,14 +5428,30 @@ local function createConfirmedRecord()
     }
 end
 
-local function updateConfirmedRecord(record, source, fields)
+local function isNewerSource(source, previous, ignorePrecision)
+    if previous == nil then return true end
+    local hoursDelta = (source.operatingHours or 0) - (previous.operatingHours or 0)
+    -- Log entries and the stream can round the odometer to different precision.
+    if math.abs(hoursDelta) > 0.0001 then return hoursDelta > 0 end
+    local timeDelta = (source.time or 0) - (previous.time or 0)
+    if timeDelta ~= 0 then return timeDelta > 0 end
+    local function rank(observation)
+        return KNOWLEDGE_PRECISION[observation.precision] or (M.isConfirmedSourceExact(observation) and 3 or 2)
+    end
+    if not ignorePrecision and rank(source) ~= rank(previous) then return rank(source) > rank(previous) end
+    return (source.order or source.entryId or 0) >= (previous.order or previous.entryId or 0)
+end
+
+local function updateConfirmedRecord(record, source, fields, compareSources)
     local updated = false
     for field, value in pairs(fields or {}) do
-        record.fields[field] = value
-        record.sources[field] = source
-        updated = true
+        if not compareSources or isNewerSource(source, record.sources[field]) then
+            record.fields[field] = value
+            record.sources[field] = source
+            updated = true
+        end
     end
-    if updated then
+    if updated and (not compareSources or isNewerSource(source, record.lastSource)) then
         record.lastSource = source
     end
 end
@@ -5419,6 +5552,7 @@ local function applyConfirmedWork(entry, procedureType, breakdowns,
         return
     end
     local source = createConfirmedSource(entry, M.CONFIRMED_SOURCE_KINDS.WORK)
+    source.origin = "work"
     if procedureType == M.PROCEDURE_TYPES.REPAIR_COMPONENT
         or procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT
         or procedureType == M.PROCEDURE_TYPES.DISMANTLE_COMPONENT
@@ -5498,6 +5632,218 @@ local function buildBaselineSnapshot(entry)
     }
 end
 
+local function createObservationSource(vehicle, origin, level, precision, entry)
+    local env = g_currentMission ~= nil and g_currentMission.environment or nil
+    local date = entry ~= nil and entry.date or (env ~= nil and env.currentPeriod ~= nil
+        and env.currentYear ~= nil and {day = env.currentDayInPeriod or 1, month = env.currentPeriod,
+            year = env.currentYear} or nil)
+    local source = {kind = KNOWLEDGE_KINDS[origin], origin = origin, level = level or 0,
+        date = date, time = getObservationTime(date, env ~= nil and env.dayTime or nil),
+        operatingHours = getServiceCounterOperatingHours(vehicle), precision = precision,
+        entryId = entry ~= nil and entry.id or nil, procedureType = entry ~= nil and entry.procedureType or nil,
+        order = entry ~= nil and entry.id or #(vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}) + 0.5}
+    source.precision = precision or (M.isConfirmedSourceExact(source) and "exact" or "diagnostic")
+    return source
+end
+
+local function rememberFields(vehicle, domain, id, fields, source)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local knowledge = spec.inspectionKnowledge or {}
+    spec.inspectionKnowledge = knowledge
+    local changed = false
+    for field, value in pairs(fields or {}) do
+        local valueType = type(value)
+        if valueType == "number" or valueType == "string" or valueType == "boolean" then
+            local key = getKnowledgeKey(domain, id, field)
+            local previous = knowledge[key]
+            if isNewerSource(source, previous ~= nil and previous.source or nil, domain == "coverage") then
+                knowledge[key] = {domain = domain, id = id, field = field, value = value, source = source}
+                changed = true
+            end
+        end
+    end
+    if changed then
+        spec.inspectionKnowledgePayload = nil
+        spec.inspectionKnowledgeRevision = (spec.inspectionKnowledgeRevision or 0) + 1
+    end
+    return changed
+end
+
+local function rememberInspection(vehicle, snapshot, source)
+    local coverage = snapshot.scope or {}
+    if snapshot.scope == nil then
+        for componentId in pairs(vehicle.spec_AdvancedDamageSystem.components or {}) do coverage[componentId] = true end
+    end
+    local faultsByComponent = {}
+    for id, fault in pairs(snapshot.breakdowns or {}) do
+        if fault.componentId ~= nil then
+            local faults = faultsByComponent[fault.componentId] or {}
+            faults[id] = fault
+            faultsByComponent[fault.componentId] = faults
+        end
+    end
+    for componentId in pairs(coverage) do
+        rememberFields(vehicle, "coverage", componentId,
+            {breakdowns = ADS_Utils.serializeBreakdowns(faultsByComponent[componentId] or {})}, source)
+    end
+    for id, fields in pairs(snapshot.components or {}) do
+        rememberFields(vehicle, "components", id, getInspectedComponentFields(fields, source.level), source)
+    end
+    for id, fields in pairs(snapshot.consumables or {}) do
+        rememberFields(vehicle, "consumables", id, fields, source)
+    end
+    rememberFields(vehicle, "vehicle", "vehicle", {condition = snapshot.condition, service = snapshot.service}, source)
+end
+
+-- Reuse exactly the target selection of the history report, including its
+-- level-only work results and fault removals. No incidental snapshot fields.
+local function rememberCompletedEntry(vehicle, entry)
+    if not vehicle.isServer or not isConfirmedLogEntry(entry) then return end
+    local snapshot = deserializeInspectionSnapshot(entry.inspectionSnapshot)
+    if snapshot ~= nil then
+        rememberInspection(vehicle, snapshot, createObservationSource(vehicle,
+            snapshot.scope ~= nil and "zone" or "order", snapshot.level, nil, entry))
+    elseif entry.procedureType ~= nil then
+        local consumables, components = {}, {}
+        local condition = applyConfirmedWork(entry, entry.procedureType, {}, consumables, components)
+        local source = createObservationSource(vehicle, "work", 0, nil, entry)
+        for id, record in pairs(consumables) do rememberFields(vehicle, "consumables", id, record.fields, source) end
+        for id, record in pairs(components) do rememberFields(vehicle, "components", id, record.fields, source) end
+        rememberFields(vehicle, "vehicle", "vehicle", {condition = condition}, source)
+        local lifecycleChanged = false
+        local types = M.PROCEDURE_TYPES
+        if entry.targetId ~= nil and (entry.procedureType == types.REPAIR_COMPONENT
+            or entry.procedureType == types.REPLACE_COMPONENT or entry.procedureType == types.INSTALL_COMPONENT
+            or entry.procedureType == types.DISMANTLE_COMPONENT) then
+            local removedIds = entry.conditionData ~= nil and entry.conditionData.selectedBreakdowns or {}
+            for _, id in ipairs(removedIds) do
+                lifecycleChanged = rememberFields(vehicle, "breakdowns", id, {present = false}, source) or lifecycleChanged
+            end
+            local spec = vehicle.spec_AdvancedDamageSystem
+            local previous = (spec.inspectionKnowledge or {})[getKnowledgeKey("components", entry.targetId, "visualFinding")]
+            if previous ~= nil and previous.value ~= false and (entry.procedureType ~= types.REPAIR_COMPONENT or #removedIds > 0) then
+                local stillVisible = false
+                for _, finding in ipairs(ADS_ServicePoints.getVisualFindings(vehicle)) do
+                    if finding.componentId == entry.targetId and finding.textKey == previous.value then stillVisible = true end
+                end
+                if not stillVisible then
+                    lifecycleChanged = rememberFields(vehicle, "components", entry.targetId, {visualFinding = false}, source)
+                        or lifecycleChanged
+                end
+            end
+        end
+        if not lifecycleChanged and next(consumables) == nil and next(components) == nil and condition == nil then return end
+    else
+        return
+    end
+    M.raiseDirty(vehicle)
+end
+
+-- Pre-shift carries no hidden component state. Fluid level and visible quality
+-- are recorded as non-exact readings; other points keep their verbal class.
+-- Geometry supplies the whitelist and applicability; findings are resolved
+-- from the very same external symptom list that the local inspection shows.
+function M.recordPreShiftInspection(vehicle, pointId)
+    if vehicle == nil or not vehicle.isServer or vehicle.spec_AdvancedDamageSystem == nil then return false end
+    if type(pointId) ~= "string" then return false end
+    local verbal = createObservationSource(vehicle, "preShift", 0, "verbal")
+    local changed = false
+    local function rememberPoint(id)
+        if ADS_ServicePoints.getInspectionFluidOffset(vehicle, id) ~= nil then
+            -- Fluids are recorded as readings, like any other inspection: the
+            -- workshop shows the exact level and a 5-segment quality bar (the
+            -- pre-shift source is never exact). Quality hidden by a low level
+            -- in the plaque is not confirmed.
+            local _, _, _, visibleQuality = ADS_ServicePoints.getVisualFluidReading(vehicle, id)
+            local state = (vehicle.spec_AdvancedDamageSystem.consumables or {})[id] or {}
+            local dipstick = ADS_Utils.shallowCopy(verbal)
+            dipstick.precision = "dipstick"
+            local levelChanged = rememberFields(vehicle, "consumables", id, {level = tonumber(state.level)}, dipstick)
+            local qualityChanged = visibleQuality ~= nil
+                and rememberFields(vehicle, "consumables", id, {quality = tonumber(state.quality)}, verbal) or false
+            return levelChanged or qualityChanged
+        end
+        if ADS_ServicePoints.getInspectionPointOffset(vehicle, id) == nil then return false end
+        local value = ADS_ServicePoints.getVisualPointCondition(vehicle, id, false)
+        if id == "radiator" or id == "airIntake" then
+            return rememberFields(vehicle, "exterior", id, {clogging = value}, verbal)
+        end
+        local field = id == "airFilter" and "clogging" or id == "battery" and "health" or "level"
+        return rememberFields(vehicle, "consumables", id, {[field] = value}, verbal)
+    end
+    if pointId == "" then
+        for _, id in ipairs(ADS_ServicePoints.DRAIN_KEYS) do changed = rememberPoint(id) or changed end
+        for _, id in ipairs(ADS_ServicePoints.INSPECTION_POINT_KEYS) do changed = rememberPoint(id) or changed end
+    elseif not pointId:find("^finding:") then
+        changed = rememberPoint(pointId)
+    end
+    if pointId == "" or pointId:find("^finding:") then
+        local seen = {}
+        for _, finding in ipairs(ADS_ServicePoints.getVisualFindings(vehicle)) do
+            if pointId == "" or pointId == "finding:" .. finding.componentId then
+                seen[finding.componentId] = true
+                changed = rememberFields(vehicle, "components", finding.componentId,
+                    {visualFinding = finding.textKey}, verbal) or changed
+            end
+        end
+        for _, previous in pairs(vehicle.spec_AdvancedDamageSystem.inspectionKnowledge or {}) do
+            if previous.field == "visualFinding" and previous.value ~= false and not seen[previous.id]
+                and (pointId == "" or pointId == "finding:" .. previous.id) then
+                changed = rememberFields(vehicle, "components", previous.id, {visualFinding = false}, verbal) or changed
+            end
+        end
+    end
+    if changed then M.raiseDirty(vehicle) end
+    return changed
+end
+
+function M.getRecordedPointSource(vehicle, id)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local knowledge = spec ~= nil and spec.inspectionKnowledge or nil
+    if knowledge == nil then return nil end
+    local fields = {"level", "quality", "health", "clogging"}
+    local source = nil
+    for _, field in ipairs(fields) do
+        local observation = knowledge[getKnowledgeKey("consumables", id, field)]
+        if observation ~= nil and isNewerSource(observation.source, source) then source = observation.source end
+    end
+    return source
+end
+
+local function mergeKnowledge(spec, consumables, components, exterior, breakdowns, coverage, fullCoverage)
+    local removals = {}
+    for _, observation in pairs(spec.inspectionKnowledge or {}) do
+        local domain, id, field = observation.domain, observation.id, observation.field
+        local source, value = observation.source, observation.value
+        if source.entry == nil and source.entryId ~= nil and source.entryId > 0 and spec.maintenanceLog ~= nil then
+            local entry = spec.maintenanceLog[source.entryId]
+            if entry ~= nil and entry.id == source.entryId then source.entry = entry end
+        end
+        local records = (domain == "consumables" and consumables) or (domain == "components" and components)
+            or (domain == "exterior" and exterior)
+        if records then
+            local record = records[id] or createConfirmedRecord()
+            records[id] = record
+            updateConfirmedRecord(record, source, {[field] = value}, true)
+        elseif domain == "coverage" and isNewerSource(source, coverage[id] or fullCoverage, true) then
+            coverage[id] = source
+            for faultId, fault in pairs(breakdowns) do
+                if fault.breakdown.componentId == id and isNewerSource(source, fault.source, true) then
+                    breakdowns[faultId] = nil
+                end
+            end
+            for faultId, fault in pairs(ADS_Utils.deserializeBreakdowns(value)) do
+                breakdowns[faultId] = {breakdown = fault, source = source, present = true}
+            end
+        elseif domain == "breakdowns" then
+            removals[id] = source
+        end
+    end
+    for id, removal in pairs(removals) do
+        if breakdowns[id] ~= nil and isNewerSource(removal, breakdowns[id].source) then breakdowns[id] = nil end
+    end
+end
+
 -- A supplied entry list describes a historical record; live symptoms must
 -- never be added to it, even when the vehicle has changed since that visit.
 local function buildConfirmedData(vehicle, logEntries)
@@ -5515,7 +5861,8 @@ local function buildConfirmedData(vehicle, logEntries)
         items = {
             breakdowns = {},
             consumables = {},
-            components = {}
+            components = {},
+            exterior = {}
         },
         legacyBreakdowns = {},
         legacyConsumables = {},
@@ -5554,6 +5901,7 @@ local function buildConfirmedData(vehicle, logEntries)
                         entry,
                         M.CONFIRMED_SOURCE_KINDS.INSPECTION
                     )
+                    source.origin = isBaseline and "initial" or (snapshot.scope ~= nil and "zone" or "order")
                     local snapshotLevel = tonumber(snapshot.level) or source.level
                     source.level = source.level > 0
                         and math.min(source.level, snapshotLevel) or snapshotLevel
@@ -5650,6 +5998,37 @@ local function buildConfirmedData(vehicle, logEntries)
         end
     end
 
+    local exterior = report.items.exterior
+    if logEntries == nil then
+        -- The old out-of-band snapshot has no date. Use it only to fill missing fields.
+        local fallback = report.latestInspection == nil and deserializeInspectionSnapshot(spec.lastInspectionSnapshot) or nil
+        if fallback ~= nil and fallback.scope == nil then
+            local source = createConfirmedSource(nil, M.CONFIRMED_SOURCE_KINDS.INSPECTION)
+            source.level = fallback.level
+            if condition == nil and fallback.condition ~= nil then condition, conditionSource = fallback.condition, source end
+            if service == nil and fallback.service ~= nil then service, serviceSource = fallback.service, source end
+            for _, pair in ipairs({{consumables, fallback.consumables}, {components, fallback.components}}) do
+                for id, fields in pairs(pair[2] or {}) do
+                    local record = pair[1][id] or createConfirmedRecord()
+                    pair[1][id] = record
+                    for field, value in pairs(fields) do
+                        if record.sources[field] == nil then updateConfirmedRecord(record, source, {[field] = value}, true) end
+                    end
+                end
+            end
+        end
+        mergeKnowledge(spec, consumables, components, exterior, breakdowns, coverage, fullCoverage)
+        local knowledge = spec.inspectionKnowledge or {}
+        local observedCondition = knowledge[getKnowledgeKey("vehicle", "vehicle", "condition")]
+        local observedService = knowledge[getKnowledgeKey("vehicle", "vehicle", "service")]
+        if observedCondition ~= nil and isNewerSource(observedCondition.source, conditionSource) then
+            condition, conditionSource = observedCondition.value, observedCondition.source
+        end
+        if observedService ~= nil and isNewerSource(observedService.source, serviceSource) then
+            service, serviceSource = observedService.value, observedService.source
+        end
+    end
+
     -- Faults visible on the vehicle right now are player knowledge even when
     -- they appeared after the last inspection. Hidden faults are intentionally
     -- not promoted into the report.
@@ -5670,6 +6049,7 @@ local function buildConfirmedData(vehicle, logEntries)
 
     local currentOperatingHours = report.currentOperatingHours
     local recheckHours = report.recheckHours
+    local staleObservations = 0
     local function resolveFreshness(source)
         return M.getConfirmedSourceFreshness(
             source,
@@ -5683,12 +6063,40 @@ local function buildConfirmedData(vehicle, logEntries)
         report.items.breakdowns[breakdownId] = record
         report.legacyBreakdowns[breakdownId] = record.breakdown
     end
+    for _, record in pairs(exterior) do
+        record.freshness = resolveFreshness(record.lastSource)
+        if record.freshness.stale then staleObservations = staleObservations + 1 end
+    end
+    -- Only measured readings can make a consumable row outdated. Bookkeeping
+    -- fields (tier index and similar) keep an old source but are never shown as
+    -- observations, so they must not overrule a fresh pre-shift reading.
+    local measuredConsumableFields = {level = true, quality = true, clogging = true, health = true, charge = true}
+    -- A row is judged by the readings it actually shows. The pre-shift check
+    -- refreshes only these; secondary fields (battery charge, leftovers of an
+    -- old snapshot) keep their own old source and must not overrule it.
+    local primaryConsumableFields = {
+        motorOil = {level = true, quality = true},
+        coolant = {level = true, quality = true},
+        transmissionHydraulicOil = {level = true, quality = true},
+        hydraulicOil = {level = true, quality = true},
+        airFilter = {clogging = true},
+        battery = {health = true}
+    }
     for consumableId, record in pairs(consumables) do
         record.freshness = resolveFreshness(record.lastSource)
         record.stale = false
-        for _, source in pairs(record.sources) do
-            if resolveFreshness(source).stale then
+        local judged = primaryConsumableFields[consumableId] or measuredConsumableFields
+        -- A low fluid level hides the quality class from the pre-shift check, so
+        -- quality keeps its old source. A fresh pre-shift level reading then
+        -- stands for the row instead of the unobserved quality.
+        local levelSource = record.sources.level
+        local freshPreShiftLevel = levelSource ~= nil and levelSource.origin == "preShift"
+            and not resolveFreshness(levelSource).stale
+        for field, source in pairs(record.sources) do
+            if judged[field] and not (field == "quality" and freshPreShiftLevel)
+                and resolveFreshness(source).stale then
                 record.stale = true
+                staleObservations = staleObservations + 1
                 break
             end
         end
@@ -5701,6 +6109,7 @@ local function buildConfirmedData(vehicle, logEntries)
         for _, source in pairs(record.sources) do
             if resolveFreshness(source).stale then
                 record.stale = true
+                staleObservations = staleObservations + 1
                 break
             end
         end
@@ -5714,6 +6123,7 @@ local function buildConfirmedData(vehicle, logEntries)
         report.items.components[componentId] = record
         report.legacyComponents[componentId] = record.fields
     end
+    report.fieldFreshness = staleObservations
     report.coverage = {components = coverage, full = fullCoverage}
     for _, source in pairs(coverage) do
         source.freshness = source.freshness or resolveFreshness(source)
@@ -5723,6 +6133,7 @@ local function buildConfirmedData(vehicle, logEntries)
     end
 
     if report.hasInspection
+        or next(exterior) ~= nil
         or next(report.legacyBreakdowns) ~= nil
         or next(report.legacyConsumables) ~= nil
         or next(report.legacyComponents) ~= nil
@@ -5894,6 +6305,7 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
                     or entry.conditionData.batteryHealth) or nil
         end
         entry.isVisible = true
+        rememberCompletedEntry(vehicle, entry)
         if vehicle.isServer and ADS_LogEntrySyncEvent ~= nil then
             ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
         end
@@ -6345,7 +6757,7 @@ end
 
 -- The log record a zone scan extends: the last record, if it is a zone
 -- inspection of this depth on the same day with no operating hours since.
-local function getOpenZoneInspectionEntry(vehicle, inspectionLevel, zones)
+local function getLegacyOpenZoneInspectionEntry(vehicle, inspectionLevel, zones)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local log = spec ~= nil and spec.maintenanceLog or {}
     local entry = log[#log]
@@ -6376,8 +6788,29 @@ local function getOpenZoneInspectionEntry(vehicle, inspectionLevel, zones)
     return entry, snapshot
 end
 
+local function getZoneSweepKey(vehicle)
+    local env = g_currentMission ~= nil and g_currentMission.environment or nil
+    if env == nil or env.currentPeriod == nil or env.currentYear == nil then return "" end
+    local log = vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
+    return string.format("%s:%.4f:%d", ADS_Utils.serializeDate({day = env.currentDayInPeriod or 1,
+        month = env.currentPeriod, year = env.currentYear}), getServiceCounterOperatingHours(vehicle), #log)
+end
+
+local function getPendingZoneInspection(vehicle, inspectionLevel, zones)
+    local payload = vehicle.spec_AdvancedDamageSystem.pendingZoneInspection or ""
+    local key, snapshot = payload:match("^([^/]+)/(.*)$")
+    if snapshot ~= nil and key == getZoneSweepKey(vehicle) then
+        local result = deserializeInspectionSnapshot(snapshot)
+        if result ~= nil and result.level == inspectionLevel then return result end
+        return nil
+    end
+    -- Legacy partial rows are read as starting progress only, never updated.
+    local _, legacy = getLegacyOpenZoneInspectionEntry(vehicle, inspectionLevel, zones)
+    return legacy
+end
+
 function M.getOpenZoneInspectionScope(vehicle, inspectionLevel)
-    local _, snapshot = getOpenZoneInspectionEntry(vehicle, inspectionLevel)
+    local snapshot = getPendingZoneInspection(vehicle, inspectionLevel)
     return snapshot ~= nil and snapshot.scope or nil
 end
 
@@ -6411,8 +6844,8 @@ local function mergeZoneSnapshot(previous, result)
 end
 
 --- Server: records the scan of a zone. count: how many of its components
---- (in reveal order) were finished; nil for all of them. Returns the log
---- record, or nil when the scan cannot run.
+--- (in reveal order) were finished; nil for all of them. Returns true for
+--- an unfinished sweep, the log entry on completion, or nil if blocked.
 function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
     if vehicle == nil or not vehicle.isServer or getInspectionType(inspectionLevel) == nil then
         return nil
@@ -6430,63 +6863,55 @@ function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
     if count <= 0 then
         return nil
     end
+    local previous = getPendingZoneInspection(vehicle, inspectionLevel, zones)
     local scope = {}
     for i = 1, count do
         scope[zone.components[i].id] = true
     end
     local result = createInspectionResult(vehicle, inspectionLevel, scope)
-    local entry, previous = getOpenZoneInspectionEntry(vehicle, inspectionLevel, zones)
-    if previous ~= nil then
-        result = mergeZoneSnapshot(previous, result)
-    else
-        entry = M.addEntryToMaintenanceLog(
-            vehicle,
-            AdvancedDamageSystem.STATUS.INSPECTION,
-            getInspectionType(inspectionLevel),
-            "NONE",
-            false,
-            0,
-            true,
-            {
-                procedureType = M.PROCEDURE_TYPES.INSPECTION,
-                inspectionLevel = inspectionLevel
-            }
-        )
-        if entry == nil then
-            return nil
-        end
-        entry.location = AdvancedDamageSystem.WORKSHOP.PLAYER
+    local source = createObservationSource(vehicle, "zone", inspectionLevel)
+    rememberInspection(vehicle, result, source)
+    if previous ~= nil then result = mergeZoneSnapshot(previous, result) end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    result.performanceMeasured = coversAllInspectionZones(zones, result.scope)
+    if not result.performanceMeasured then
+        spec.pendingZoneInspection = getZoneSweepKey(vehicle) .. "/" .. serializeInspectionSnapshot(result)
+        M.raiseDirty(vehicle)
+        return true
     end
 
-    result.performanceMeasured = coversAllInspectionZones(zones, result.scope)
+    spec.pendingZoneInspection = ""
+    local entry = M.addEntryToMaintenanceLog(vehicle, AdvancedDamageSystem.STATUS.INSPECTION,
+        getInspectionType(inspectionLevel), "NONE", false, 0, true,
+        {procedureType = M.PROCEDURE_TYPES.INSPECTION, inspectionLevel = inspectionLevel,
+            location = AdvancedDamageSystem.WORKSHOP.PLAYER})
     local conditionData = entry.conditionData
     conditionData.activeBreakdowns = result.breakdowns
     conditionData.components = result.components or {}
-    conditionData.consumables = {}
-    if result.performanceMeasured then
-        local spec = vehicle.spec_AdvancedDamageSystem
-        -- The generic log record may have been created at the first zone.
-        -- Store performance and consumable readings once every zone is scanned.
-        if previous ~= nil then
-            conditionData.activeEffects = ADS_VehiclePerformance.createEffectSnapshot(vehicle)
-            conditionData.activeIndicators = ADS_Utils.shallowCopy(spec.activeIndicators)
-        end
-        local inspectedConsumables = getInspectedConsumables(vehicle, spec.consumables)
-        result.consumables = inspectedConsumables
-        conditionData.consumables = inspectedConsumables
-        local battery = conditionData.consumables.battery
-        conditionData.batterySoc = battery ~= nil and battery.charge or nil
-        conditionData.batteryHealth = battery ~= nil and battery.health or nil
+    -- Preserve the existing completed-zone result: even a visual sweep
+    -- records all consumables, along with the current performance snapshot.
+    local inspectedConsumables = getInspectedConsumables(vehicle, spec.consumables)
+    result.consumables = inspectedConsumables
+    conditionData.consumables = inspectedConsumables
+    local battery = inspectedConsumables.battery
+    conditionData.batterySoc = battery ~= nil and battery.charge or nil
+    conditionData.batteryHealth = battery ~= nil and battery.health or nil
+    -- A sweep of every zone examined the whole machine, so it confirms the
+    -- vehicle-wide condition and service with the same depth rule as a
+    -- workshop inspection.
+    if inspectionLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
+        result.condition = vehicle:getConditionLevel()
+        result.service = getServiceStateValue(vehicle)
     end
     entry.inspectionSnapshot = serializeInspectionSnapshot(result)
     entry.isVisible = true
-    if ADS_LogEntrySyncEvent ~= nil then
-        if previous ~= nil then
-            ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
-        else
-            ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
-        end
+    local completion = createObservationSource(vehicle, "zone", inspectionLevel, nil, entry)
+    for id, fields in pairs(inspectedConsumables) do
+        rememberFields(vehicle, "consumables", id, fields, completion)
     end
+    rememberFields(vehicle, "vehicle", "vehicle", {condition = result.condition, service = result.service}, completion)
+    M.raiseDirty(vehicle)
+    if ADS_LogEntrySyncEvent ~= nil then ADS_LogEntrySyncEvent.sendToClients(vehicle, entry) end
     return entry
 end
 
@@ -8139,6 +8564,7 @@ function M.recordManualService(vehicle, procedureType, targetId, tier, price, li
     end
     entry.conditionData, entry.inspectionLevel, entry.inspectionSnapshot = nil, nil, nil
     captureManualServiceResult(vehicle, entry)
+    rememberCompletedEntry(vehicle, entry)
     if not deferSync then M.syncManualServiceEntry(vehicle, entry) end
     return entry
 end

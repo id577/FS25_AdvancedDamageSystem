@@ -11,7 +11,8 @@ local M = ADS_VehicleProfile
 -- Automatic dust references exclude hitch/tool branches and hidden designs;
 -- visible grille geometry takes precedence over rotating fan pivots.
 -- Exhaust fuel classification uses catalog declarations before native engine
--- consumers. Native DIESEL is provisional: it can also represent petrol.
+-- consumers. Native DIESEL is provisional and can also represent petrol.
+-- RED_DIESEL is reported by the Red Diesel mod for converted farm machinery.
 -- Implements without the ADS specialization resolve the same catalog (with
 -- variants) into a transient cache on the object; ADS_Hydraulic reads them.
 -- Player setup (ADS_VehicleSetup) is the topmost layer: per-model values an
@@ -131,7 +132,7 @@ local function enum(...)
     return values
 end
 
-local ENGINE_FUEL_TYPES = {DIESEL = "diesel", PETROL = "petrol", GASOLINE = "petrol",
+local ENGINE_FUEL_TYPES = {DIESEL = "diesel", RED_DIESEL = "diesel", PETROL = "petrol", GASOLINE = "petrol",
     METHANE = "methane", ELECTRICCHARGE = "electric"}
 
 local FEATURE_RULES = {
@@ -2150,8 +2151,45 @@ end
 --                  WORK EQUIPMENT PROFILE
 -- ==========================================================
 
--- A derived profile, not saved state: server and clients use the same exact
--- type/category rules. Attachment capabilities never install these parts.
+-- Optional built-in tractor loaders are identified from live joints after the
+-- selected configuration has loaded. Hidden tools can remain in every trim;
+-- only a FRONTLOADER tool coupling on this tractor proves its own loader exists.
+-- ATTACHABLEFRONTLOADER is just a bracket for a separately attached loader.
+local BUILT_IN_LOADER_AXIS_ICONS = {
+    AXIS_FRONTLOADER_ARM = "CRANE_ARM1_ROTATE_X",
+    AXIS_FRONTLOADER_TOOL = "CRANE_ARM2_ROTATE_TOOL"
+}
+
+local function getBuiltInLoaderToolIcons(vehicle, capabilities)
+    local icons = {}
+    local vehicleType = capabilities ~= nil and (capabilities.resolvedVehicleType or capabilities.baseVehicleType)
+    if vehicle == nil or vehicle.spec_motorized == nil
+        or (vehicleType ~= "tractor" and vehicleType ~= "tractorReverseDriving") then return icons end
+    local loaderType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_FRONTLOADER or nil
+    if loaderType == nil then return icons end
+    local joints = (vehicle.spec_attacherJoints or {}).attacherJoints or {}
+    local loaderJoints = {}
+    for _, joint in ipairs(joints) do
+        if joint.jointType == loaderType then loaderJoints[joint] = true end
+    end
+    if next(loaderJoints) == nil then return icons end
+    local controlIcons = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_CONTROL_ICONS or {}
+    for _, tool in ipairs((vehicle.spec_cylindered or {}).movingTools or {}) do
+        local icon = BUILT_IN_LOADER_AXIS_ICONS[tool.axis] or tool.axisActionIcon
+        if controlIcons[icon] == true and (tool.rotSpeed ~= nil or tool.transSpeed ~= nil or tool.animSpeed ~= nil) then
+            for _, joint in ipairs(tool.attacherJoints or {}) do
+                if loaderJoints[joint] then
+                    icons[tool] = icon
+                    break
+                end
+            end
+        end
+    end
+    return icons
+end
+
+-- A derived profile, not saved state: both peers use the same type/category
+-- rules and configured hardware. Attached implements never install these parts.
 function M.detectHasWorkEquipment(vehicle, capabilities)
     if vehicle == nil or vehicle.spec_motorized == nil then
         return resolveHardwareFeature(vehicle, "equipment.hasWorkEquipment", false, "notMotorized", false)
@@ -2170,6 +2208,9 @@ function M.detectHasWorkEquipment(vehicle, capabilities)
         return M.resolveFeature(vehicle, "equipment.hasWorkEquipment", false, "forkliftMast")
     end
 
+    if next(getBuiltInLoaderToolIcons(vehicle, capabilities)) ~= nil then
+        return M.resolveFeature(vehicle, "equipment.hasWorkEquipment", true, "builtInLoader")
+    end
     local config = ADS_Config.COMPONENTS.WORK_EQUIPMENT
     local vehicleType = capabilities.resolvedVehicleType or capabilities.baseVehicleType or ""
     if config.VEHICLE_TYPES[vehicleType] == true then
@@ -2228,14 +2269,16 @@ function M.getHydraulicToolScopes(vehicle)
     local ads = vehicle.spec_AdvancedDamageSystem
     local capabilities = ads ~= nil and ads.adsVehicleCapabilities or nil
     local hasWorkEquipment = capabilities ~= nil and capabilities.hasWorkEquipment == true
+    local builtInLoader = capabilities ~= nil and capabilities.hasWorkEquipmentSource == "builtInLoader"
     local cache = cylindered.adsHydraulicToolScopes
     if cache ~= nil and cache.movingTools == tools and cache.attacherJoints == joints
         and cache.toolCount == #tools and cache.jointCount == #joints
-        and cache.hasWorkEquipment == hasWorkEquipment then
+        and cache.hasWorkEquipment == hasWorkEquipment and cache.builtInLoader == builtInLoader then
         return cache.scopes
     end
 
     local scopes, hitchNodes, excluded, icons = {}, {}, {}, {}
+    local builtInIcons = hasWorkEquipment and getBuiltInLoaderToolIcons(vehicle, capabilities) or {}
     local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
     local function addHitchNode(node)
         if node ~= nil and node ~= 0 then
@@ -2277,8 +2320,12 @@ function M.getHydraulicToolScopes(vehicle)
             end
             excluded[tool] = (config.WORK_EQUIPMENT_EXCLUDED_TOOL_NODES or {})[nodeName] == true
                 or (groupName ~= nil and (config.WORK_EQUIPMENT_CONTROL_GROUPS or {})[groupName] ~= true)
+            icon = builtInIcons[tool] or icon
             icons[tool] = icon
-            if not excluded[tool] and (config.WORK_EQUIPMENT_CONTROL_ICONS or {})[icon] == true then
+            -- A newly detected tractor loader does not turn unrelated tractor
+            -- controls into work equipment just because they reuse a crane icon.
+            if not excluded[tool] and (config.WORK_EQUIPMENT_CONTROL_ICONS or {})[icon] == true
+                and (not builtInLoader or builtInIcons[tool] ~= nil) then
                 scopes[tool] = "workEquipment"
             end
         end
@@ -2317,7 +2364,7 @@ function M.getHydraulicToolScopes(vehicle)
     cylindered.adsHydraulicToolScopes = {
         movingTools = tools, attacherJoints = joints,
         toolCount = #tools, jointCount = #joints,
-        hasWorkEquipment = hasWorkEquipment, scopes = scopes,
+        hasWorkEquipment = hasWorkEquipment, builtInLoader = builtInLoader, scopes = scopes,
         liftTools = liftTools, contactTools = contactTools
     }
     return scopes

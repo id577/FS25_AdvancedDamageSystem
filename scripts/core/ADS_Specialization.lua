@@ -1,6 +1,7 @@
 -- ==========================================================
 --                  ADVANCED DAMAGE SYSTEM
 -- ==========================================================
+-- Maintenance state includes the persistent shared vehicle observations.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -1693,7 +1694,6 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
 
     self:updateVehicleStateSnapshot(dt)
     ADS_Thermal.syncVanillaMotorTemperature(self)
-    ADS_Consumables.updatePreShiftInspectionCache(self)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
 
     local updateDelay = ADS_Config.SPECIALIZATION.UPDATE_DELAY
@@ -1706,6 +1706,9 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     spec.onUpdateTimer = spec.onUpdateTimer % updateDelay
     local updateDt = updateDelay
 
+    if self.isClient and ADS_ServicePointHud ~= nil then
+        ADS_ServicePointHud.updatePreShiftInspectionCache(self)
+    end
     if spec.radiatorFanDust ~= nil then ADS_Consumables.updateRadiatorFanDust(self) end
     if spec.radiatorFanAudio ~= nil then ADS_Consumables.updateRadiatorFanAudio(self) end
     if self.isClient then ADS_Consumables.updateCoolingFanAudio(self, updateDt) end

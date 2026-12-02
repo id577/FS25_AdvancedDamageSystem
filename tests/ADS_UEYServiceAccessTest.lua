@@ -378,7 +378,6 @@ local function beginInspection()
     g_time = g_time + 1000
     PlayerInputComponent.update(player.inputComponent, 100)
     callbacks.inspection(0)
-    vehicle.spec_AdvancedDamageSystem.fieldInspection.cacheValid = false
     g_currentDt = 100
     for _ = 1, 6 do callbacks.inspection(1) end
     equal(vehicle.spec_AdvancedDamageSystem.fieldInspection.isActive, true, "inspection started through input")

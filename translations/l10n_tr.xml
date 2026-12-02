@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Radyatör ve hava girişinin tıkanma hızını ayarlar. Varsayılan 5 saatlik yağ aralığında kuru hasat sırasında referans: %100’de radyatörün %50 tıkanması yaklaşık 2–2,5 saat, %200’de yaklaşık 1–1,2 saat sürer. Gerçek hız; zemin yüzeyine, aktif işe, hava durumuna, fan hızına ve motor yüküne bağlıdır."/>
         <text name="ads_lubricationDryingSpeed_label" text="Gres Tüketim Hızı"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Motor çalışırken dört yağlama noktasındaki gres tüketimini ayarlar. %200 ayarında gres yarı süre, %50 ayarında iki kat süre dayanır. Motor kapalıyken gres kaybı oyun içi takvime göre hesaplanır."/>
-        <text name="ads_fieldInspectionDuration_label" text="Denetim Süresi"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi saha denetiminin ne kadar süreceğini, gerçek saniye cinsinden belirler."/>
+        <text name="ads_fieldInspectionDuration_label" text="Kontrol noktası başına süre"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi kontrolde tek bir noktaya ayrılan süre. Otomatik kontrolün süresi, kontrol edilecek kalan nokta sayısına bağlıdır."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Anında"/>
         <text name="ads_preShiftInspectionCache_label" text="Vardiya öncesi Denetim Önbelleği"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Tamamlanan bir vardiya öncesi denetimden sonra aynı aracın tekrar denetlenmesi yalnızca 1 saniye sürer. Önbellek, motor çalıştırıldığında veya 15 dakika sonra sıfırlanır."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Vardiya öncesi kontrol tekrarlandığında durumu değişmeyen noktalar atlanır. Motor çalıştırıldığında veya 15 dakika sonra önbellek temizlenir."/>
         <text name="ads_ws_header_title" text="Servis"/>
         <text name="ads_settings_section_gameplay" text="Oynanış ve Denge"/>
         <text name="ads_exhaustSmoke_label" text="Duman Efektleri"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Akü kutup başlarını bağla"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Akü kutup başları ayrılmış."/>
         <text name="ads_battery_terminals_remove_external_power" text="Önce takviye kablolarını veya şarj cihazını ayır."/>
+        <text name="ads_battery_terminals_status_connected" text="Akü kutup başları şu anda bağlı"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Akü kutup başları ayrılmış"/>
         <text name="ads_ws_header_status_overline" text="Durum"/>
         <text name="ads_ws_header_status_open" text="Açık"/>
         <text name="ads_ws_header_status_closed" text="Kapalı"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Akü sağlığı ve elektrik güvenilirliği normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Yağlama yetersiz. Bakım yağlama seviyesini geri getirir ve bileşen aşınmasını azaltır."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="Yağlama noktasında şu anda yeterli yağlayıcı var."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="Sarf malzemesi denetlenmedi. Durum verisi mevcut değil."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Vardiya öncesi kontrol"/>
+        <text name="ads_ws_detail_dipstick_level" text="Yağ çubuğundaki seviye"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="Normal aralıkta"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Üst sınırın üzerinde"/>
+        <text name="ads_ws_detail_source_preshift" text="Vardiya öncesi kontrol · %s önce"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Bu değer için gözlem yok. Vardiya öncesi kontrol yapın veya inceleme talep edin."/>
         <text name="ads_ws_detail_consumable_absent_description" text="Sarf malzemesi takılı değil. İşlevini geri kazandırmak için bir yedek takın."/>
         <text name="ads_ws_package_heading" text="Servis paketleri"/>
         <text name="ads_ws_package_add_set" text="Set ekle"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="ŞİMDİ"/>
         <text name="ads_ws_overview_data_ago" text="%s önce"/>
         <text name="ads_ws_inspection_button" text="Denetim"/>
-        <text name="ads_ws_self_inspection_help" text="Kendi başınıza muayene bu pencerede değil, aracın yanında yapılır.&#10;&#10;1. Motoru durdurun ve darbeli anahtarı elinize alın.&#10;2. Araç işaretçisine nişan alın: darbeli anahtar çarkı açılır.&#10;3. Muayene derinliğini seçin (Sol tık): &quot;Görsel&quot;, &quot;Standart&quot; veya &quot;Kapsamlı Arıza Tespiti&quot;. &quot;Kapsamlı Arıza Tespiti&quot; için kendi atölyenizde bir teşhis tezgâhı gerekir.&#10;4. Araç üzerinde muayene noktaları ve parça bölgeleri belirir. Bir bölgeye nişan alıp Sol tık yapın: parçaları sırayla kontrol edilir. Her sonuç hemen kaydedilir, bu yüzden uzaklaşıp daha sonra devam edebilirsiniz.&#10;5. Sıvılar, filtreler, akü ve yağlama noktaları, vardiya öncesi elle muayenede olduğu gibi kendi noktalarında kontrol edilir.&#10;&#10;Tüm bölgeleri aynı derinlikte kontrol ettiğinde, genel bakış bayi incelemesiyle aynı performans ölçümlerini gösterir."/>
-        <text name="ads_ws_data_warning" text="Dikkat! Veriler %s önce onaylandı. Güncellemek için denetimi tekrarlayın."/>
+        <text name="ads_ws_self_inspection_help" text="Kendi başınıza muayene bu pencerede değil, aracın yanında yapılır.&#10;&#10;1. Motoru durdurun ve darbeli anahtarı elinize alın.&#10;2. Araç işaretçisine nişan alın: darbeli anahtar çarkı açılır.&#10;3. Muayene derinliğini seçin (Sol tık): &quot;Görsel&quot;, &quot;Standart&quot; veya &quot;Kapsamlı Arıza Tespiti&quot;. &quot;Kapsamlı Arıza Tespiti&quot; için kendi atölyenizde bir teşhis tezgâhı gerekir.&#10;4. Araç üzerinde muayene noktaları ve parça bölgeleri belirir. Bir bölgeye nişan alıp Sol tık yapın: parçaları sırayla kontrol edilir. Her sonuç hemen kaydedilir, bu yüzden uzaklaşıp daha sonra devam edebilirsiniz.&#10;5. Sıvılar, filtreler, akü ve yağlama noktaları, vardiya öncesi elle muayenede olduğu gibi kendi noktalarında kontrol edilir.&#10;&#10;Tüm bölgeleri aynı derinlikte kontrol ettiğinde, genel bakış bayi incelemesiyle aynı performans ölçümlerini gösterir.&#10;Kısmi kontrollerin sonuçları saklanır. Günlüğe ancak tüm bölgeler kontrol edilince kayıt eklenir."/>
+        <text name="ads_ws_data_warning" text="Veriler kısmen veya tamamen güncel olmayabilir. Son tam denetim %s önce yapıldı. Güncellemek için denetimi tekrarlayın."/>
         <text name="ads_ws_status_overline" text="Veri durumu"/>
         <text name="ads_ws_status_outdated_title" text="Veriler güncel değil"/>
         <text name="ads_ws_status_outdated_description" text="Araç denetimini tekrarlayın"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Otomatik vardiya öncesi muayene"/>
         <text name="ads_inspection_manual" text="Manuel vardiya öncesi muayene"/>
         <text name="ads_inspection_preshift" text="Vardiya Öncesi İnceleme"/>
-        <text name="ads_inspection_point_unchanged" text="Zaten kontrol edildi, değişiklik yok"/>
+        <text name="ads_inspection_point_unchanged" text="Zaten kontrol edildi — yeni bulgu yok"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Soğutma ve alternatör"/>
         <text name="ads_inspection_zone_transmission" text="Şanzıman"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Kiralık Araç"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
         <text name="ads_tutorial_needs_repair_title" text="Araç Arızası"/>
-        <text name="ads_tutorial_needs_repair_message" text="Görünüşe göre %s’nizde bir sorun var. Parçalarından biri arızalanmış olabilir.&#10;&#10;Mutlaka bir servise gidip denetim yaptırın. Onarımı ertelemeyin: arıza ilerleyecek, onarım maliyetleri artacaktır. Çok beklerseniz parça kullanılamaz hale gelir ve pahalı bir değişim gerekir."/>
+        <text name="ads_tutorial_needs_repair_message" text="Görünüşe göre %s’nizde bir sorun var. Parçalarından biri arızalanmış olabilir.&#10;&#10;Parçaları darbeli anahtarla kontrol edin veya atölyede inceleme yaptırın. Onarımı ertelemeyin: arıza ilerleyecek, onarım maliyetleri artacaktır. Çok beklerseniz parça kullanılamaz hale gelir ve pahalı bir değişim gerekir."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Bekleme Süresi ve Depolama"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Bu arada, her araç bileşeninin aktif ve pasif durumlar için kendi aşınma kuralları vardır. Motor çalışırken bile, hangi bileşenlerin kullanımda olduğuna bağlı olarak farklı parçalar farklı oranlarda aşınır.&#10;&#10;Bazı parçalar, örneğin kablolar, motor kapalıyken bile yıpranır. İyi haber: makineyi motor kapalıyken kapalı bir alanda saklamak bu aşınmayı da önler."/>
         <text name="ads_tutorial_service_interval_title" text="Bakım aralığı"/>
@@ -2999,6 +3007,14 @@
         <text name="ads_minigame_action_scan" text="Noktayı kontrol et"/>
         <text name="ads_ws_order_empty" text="Henüz bir şey eklenmedi"/>
         <text name="ads_ws_order_empty_self_service" text="Self-servis modunda iş emri kullanılamaz. Tüm işlemleri darbeli anahtar ve diğer aletlerle doğrudan araç üzerinde yapın."/>
+        <text name="ads_settings_section_performance" text="Performans"/>
+        <text name="ads_mainUpdateDelay_label" text="Ana güncelleme döngüsü"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="ADS araç durumu hesaplamaları arasındaki süre. Daha düşük bir değer, daha sık ve akıcı güncellemeler ile yük ve çalışma koşullarındaki değişikliklere daha hızlı tepki sağlar.&#10;&#10;Daha yüksek bir değer hesaplama sıklığını ve sistem yükünü azaltır, ancak tepkileri daha az hassas yapar. Oyun yavaşlıyorsa aralığı artırmayı deneyin.&#10;&#10;Varsayılan: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Pasif güncelleme döngüsü"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Hareketsiz ve çalışmayan araçların güncelleme aralığı. Bu araçlar genellikle sık hesaplama gerektirmez: aralığı 10 saniyeye kadar artırmak normal oynanışı pek etkilemez; durumları yalnızca daha seyrek hesaplanır.&#10;&#10;Çok sayıda aracınız varsa sistem yükünü azaltmak için bu değeri rahatça artırabilirsiniz. Çalışan araçlar ana döngüyü kullanmaya devam eder.&#10;&#10;Pasif döngüyü kapatmak tüm araçları ana döngüye geçirir ve hesaplama sıklığını artırır. Varsayılan: 2 sn."/>
+        <text name="ads_updateDelay_disabled" text="Kapalı"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d sn"/>
     </texts>
 </l10n>
 

@@ -112,6 +112,7 @@ streamReadBool = function() return read("bool") end
 streamReadFloat32 = function() return read("float") end
 dofile("scripts/events/ADS_SettingsSyncEvent.lua")
 local defaults = ADS_SettingsSyncEvent.captureDefaultConfig()
+equal(defaults.fieldInspectionDuration, 1000)
 equal(defaults.ownWorkshopManagement, true)
 equal(defaults.ownWorkshopContractorStaff, true)
 equal(defaults.ownWorkshopSalary, 1)
@@ -121,11 +122,13 @@ config.MANAGEMENT_ENABLED = false
 config.CONTRACTOR_STAFF_ENABLED = false
 equal(ADS_Config.getDefaultSettingValue("MAINTENANCE.EVACUATION.INSTANT"), false)
 ADS_Config.MAINTENANCE.EVACUATION.INSTANT = true
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS = 1500
 local event = ADS_SettingsSyncEvent.new()
 event:writeStream(1)
 local received = ADS_SettingsSyncEvent.emptyNew()
 received:readStream(1, nil)
 equal(cursor, #stream)
+equal(received.fieldInspectionDuration, 1500)
 equal(received.instantEvacuation, true)
 equal(received.ownWorkshopManagement, false)
 equal(received.ownWorkshopContractorStaff, false)
@@ -158,6 +161,8 @@ ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
 equal(ADS_Config.saveToXMLFile(), true)
 equal(xmlValues["advancedDamageSystem.MANUAL_DRAIN_ENABLED"], false)
 equal(xmlValues["advancedDamageSystem.INSTANT_EVACUATION"], true)
+equal(xmlValues["advancedDamageSystem.PRESHIFT_INSPECTION_POINT_MS"], 1500)
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS = 1000
 ADS_Config.MAINTENANCE.EVACUATION.INSTANT = false
 ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
 config.MANAGEMENT_ENABLED = true
@@ -168,6 +173,7 @@ config.UPGRADE_TIME_MULTIPLIER = 3
 ADS_Config.loadFromXMLFile()
 equal(ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED, false)
 equal(ADS_Config.MAINTENANCE.EVACUATION.INSTANT, true)
+equal(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS, 1500)
 equal(config.MANAGEMENT_ENABLED, false)
 equal(config.CONTRACTOR_STAFF_ENABLED, false)
 equal(config.SALARY_MULTIPLIER, 0)
@@ -182,20 +188,33 @@ ADS_Config._loaded = false
 xmlValues["advancedDamageSystem.MANUAL_DRAIN_ENABLED"] = nil
 ADS_Config.MAINTENANCE.EVACUATION.INSTANT = ADS_Config.getDefaultSettingValue("MAINTENANCE.EVACUATION.INSTANT")
 xmlValues["advancedDamageSystem.INSTANT_EVACUATION"] = nil
+xmlValues["advancedDamageSystem.PRESHIFT_INSPECTION_POINT_MS"] = nil
+xmlValues["advancedDamageSystem.VISUAL_INSPECTION_DURATION"] = 3000
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS =
+    ADS_Config.getDefaultSettingValue("CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS")
 ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = ADS_Config.getDefaultSettingValue("USED_FLUIDS.MANUAL_DRAIN_ENABLED")
 ADS_Config.loadFromXMLFile()
 equal(ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED, true)
 equal(ADS_Config.MAINTENANCE.EVACUATION.INSTANT, false)
+equal(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS, 1000)
 equal(config.MANAGEMENT_ENABLED, true)
 equal(config.CONTRACTOR_STAFF_ENABLED, true)
 equal(config.SALARY_MULTIPLIER, 1)
 equal(config.EQUIPMENT_PRICE_MULTIPLIER, 1)
 equal(config.UPGRADE_TIME_MULTIPLIER, 1)
 
-g_i18n = {getText = function(_, key) return key end}
+g_i18n = {
+    getText = function(_, key) return key end,
+    formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value) end
+}
 dofile("gui/pages/ADS_SettingsPage.lua")
 ADS_SettingsPage.steps = {}
 ADS_SettingsPage:generateAllSteps()
+local pointSteps = ADS_SettingsPage.steps.fieldInspectionDuration
+equal(table.concat(pointSteps.values, ","), "100,500,1000,1500,2000,3000,4000,5000")
+equal(pointSteps.texts[1], "ads_fieldInspectionDuration_instant")
+equal(pointSteps.texts[2], "0.5 s")
+equal(pointSteps.texts[4], "1.5 s")
 for _, name in ipairs({"ownWorkshopSalary", "ownWorkshopEquipmentPrice", "ownWorkshopUpgradeDuration"}) do
     local steps = ADS_SettingsPage.steps[name]
     equal(#steps.values, 31)

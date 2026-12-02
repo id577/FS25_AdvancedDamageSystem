@@ -253,25 +253,10 @@ vehicle._hours = 12
 componentState.radiator.resource = 0.3
 componentState.cylinderPistonCranktrain.resource = 0.5
 
-local zoneEntry = M.applyInspectionZone(vehicle, "engineFront", LEVELS.CONSUMABLES, 1)
-assertEqual(#fullLog, 2, "a zone scan adds a record")
-assertEqual(zoneEntry.type, AdvancedDamageSystem.STATUS.INSPECTION, "the record is an inspection")
-assertEqual(zoneEntry.isVisible, true, "the record is listed in the log")
-assertEqual(zoneEntry.conditionData.components.radiator ~= nil, true, "the record keeps its scope reading")
-assertEqual(zoneEntry.conditionData.components.cylinderPistonCranktrain, nil,
-    "the record keeps no reading outside its scope")
-assertEqual(next(zoneEntry.conditionData.consumables), nil, "the record keeps no consumable reading")
-assertEqual(zoneEntry.location, AdvancedDamageSystem.WORKSHOP.PLAYER, "the player did the zone scan")
-assertEqual(M.isZoneInspectionEntry(zoneEntry), true, "the record is a zone inspection")
-assertEqual(M.isZoneInspectionEntry(fullEntry), false, "a workshop record is not")
-local snapshot = M.getInspectionSnapshotFromLogEntry(vehicle, zoneEntry)
-assertEqual(snapshot.scope.radiator, true, "the finished component is in the scope")
-assertEqual(snapshot.scope.thermostat, nil, "an unfinished component is not")
-assertEqual(snapshot.consumables, nil, "a zone does not read the consumables")
-assertEqual(snapshot.condition, nil, "a zone does not read the vehicle condition")
-assertEqual(snapshot.components.radiator.resource, 0.3, "the zone reads its component")
-assertEqual(snapshot.components.cylinderPistonCranktrain, nil, "the zone reads only its scope")
-assertEqual(snapshot.components.radiator.stress, nil, "the standard depth does not read the load")
+local partial = M.applyInspectionZone(vehicle, "engineFront", LEVELS.CONSUMABLES, 1)
+assertEqual(partial, true, "a partial scan succeeds")
+assertEqual(#fullLog, 1, "a partial scan adds no history row")
+assertEqual(M.isZoneInspectionEntry(fullEntry), false, "a workshop record is not a zone inspection")
 
 local report = M.getConfirmedData(vehicle)
 assertEqual(report.latestInspection.entry, fullEntry, "a zone scan is not the latest inspection of the vehicle")
@@ -280,7 +265,7 @@ assertEqual(report.items.breakdowns.CRANKTRAIN_FAILURE ~= nil, true, "faults out
 assertEqual(report.items.components.radiator.fields.resource, 0.3, "the zone reading is confirmed")
 assertEqual(report.items.components.cylinderPistonCranktrain.fields.resource, 0.9,
     "components outside the scope keep the earlier reading")
-assertEqual(M.getConfirmedComponentCoverage(report, "radiator").entry, zoneEntry, "the zone covers its component")
+assertEqual(M.getConfirmedComponentCoverage(report, "radiator").origin, "zone", "the zone covers its component")
 assertEqual(M.getConfirmedComponentCoverage(report, "thermostat").entry, fullEntry,
     "an unfinished component keeps the full inspection coverage")
 assertEqual(M.getConfirmedComponentStatus(report, "radiator"), M.COMPONENT_STATUS.ATTENTION,
@@ -289,32 +274,32 @@ assertEqual(M.getConfirmedComponentStatus(report, "radiator"), M.COMPONENT_STATU
 assertEqual(report.latestPerformanceInspection.entry, fullEntry, "a partial zone keeps the older performance readings")
 assertEqual(M.getOpenZoneInspectionScope(vehicle, LEVELS.CONSUMABLES).radiator, true, "the pending scope includes the scanned component")
 assertEqual(M.getOpenZoneInspectionScope(vehicle, LEVELS.COMPONENTS), nil, "another depth starts with an empty scope")
+local sweepValues = {}
+local sweepXML = {
+    setValue = function(_, key, value) sweepValues[key] = value end,
+    getValue = function(_, key, default) if sweepValues[key] == nil then return default end return sweepValues[key] end
+}
+M.saveState(vehicle, sweepXML, "vehicle")
+local resumed = makeVehicle()
+resumed._hours = vehicle._hours
+resumed.spec_AdvancedDamageSystem.maintenanceLog = {fullEntry}
+M.loadState(resumed, sweepXML, "vehicle")
+assertEqual(M.getOpenZoneInspectionScope(resumed, LEVELS.CONSUMABLES).radiator, true, "unfinished progress reloads")
+assertEqual(M.getConfirmedData(resumed).items.components.radiator.fields.resource, 0.3, "unfinished reading reloads")
+assertEqual(#resumed.spec_AdvancedDamageSystem.maintenanceLog, 1, "reloading adds no visit")
 
--- The log window shows the zone record without whole-vehicle readings.
+-- The scan needs no history entry until all zones have been checked.
 Class = Class or function(members) return {__index = members} end
 MessageDialog = MessageDialog or {}
 g_currentModDirectory = g_currentModDirectory or ""
-zoneEntry.conditionData.activeEffects = {ENGINE_TORQUE_MODIFIER = {value = -0.3}}
-zoneEntry.conditionData.batterySoc, zoneEntry.conditionData.batteryHealth = 0.4, 0.5
 dofile("gui/dialogs/ADS_MaintenanceLogDialog.lua")
-local resolved = ADS_MaintenanceLogDialog.resolveHistoricalEntry(vehicle, zoneEntry)
-assertEqual(resolved.conditionData.activeEffects, nil, "a zone record shows no vehicle performance")
-assertEqual(resolved.conditionData.batterySoc, nil, "a zone record shows no battery charge")
-assertEqual(resolved.conditionData.components.radiator ~= nil, true, "a zone record shows its component")
-local resolvedScope = M.getInspectionSnapshotFromLogEntry(vehicle, zoneEntry).scope
-for componentId in pairs(resolved.conditionData.components) do
-    assertEqual(resolvedScope[componentId], true, "a zone record shows nothing outside its scope: " .. componentId)
-end
-local resolvedFull = ADS_MaintenanceLogDialog.resolveHistoricalEntry(vehicle, fullEntry)
-assertEqual(resolvedFull.conditionData.activeEffects ~= nil, true, "a full record keeps its performance")
-
--- The next zone at the same depth while the vehicle stands extends the record.
-local merged = M.applyInspectionZone(vehicle, "engineFront", LEVELS.CONSUMABLES)
-assertEqual(merged, zoneEntry, "the same depth while standing extends the record")
-assertEqual(#fullLog, 2, "no new record")
-local engineEntry = M.applyInspectionZone(vehicle, "engine", LEVELS.CONSUMABLES)
-assertEqual(engineEntry, zoneEntry, "another zone extends it too")
-snapshot = M.getInspectionSnapshotFromLogEntry(vehicle, zoneEntry)
+assertEqual(M.applyInspectionZone(vehicle, "engineFront", LEVELS.CONSUMABLES), true, "another node is retained")
+assertEqual(#fullLog, 1, "no new record before completion")
+local zoneEntry = M.applyInspectionZone(vehicle, "engine", LEVELS.CONSUMABLES)
+assertEqual(zoneEntry, fullLog[2], "the last zone adds one record")
+assertEqual(zoneEntry.location, AdvancedDamageSystem.WORKSHOP.PLAYER, "the player did the zone scan")
+assertEqual(M.isZoneInspectionEntry(zoneEntry), true, "a completed sweep is recorded as a zone inspection")
+local snapshot = M.getInspectionSnapshotFromLogEntry(vehicle, zoneEntry)
 assertEqual(snapshot.scope.thermostat and snapshot.scope.starterMotor and snapshot.scope.radiator, true,
     "the merged scope holds every scanned component")
 assertEqual(snapshot.breakdowns.CRANKTRAIN_FAILURE ~= nil, true, "the engine zone finds its fault")
@@ -331,11 +316,12 @@ assertEqual(M.getConfirmedComponentStatus(report, "cylinderPistonCranktrain"), M
 -- The record's own report treats the zone as that visit's inspection.
 local logReport = M.getConfirmedLogData(vehicle, zoneEntry)
 assertEqual(logReport.level, LEVELS.CONSUMABLES, "the log report has the zone depth")
-assertEqual(logReport.condition, nil, "the log report has no vehicle condition")
+assertEqual(logReport.condition, vehicle:getConditionLevel(), "a complete sweep confirms the vehicle condition")
+assertEqual(report.conditionStale, false, "a complete sweep clears the outdated condition mark")
 
 -- A different depth or operating hours start a new record.
 local visualEntry = M.applyInspectionZone(vehicle, "engineFront", LEVELS.BREAKDOWNS)
-assertEqual(visualEntry ~= zoneEntry and #fullLog == 3, true, "another depth starts a new record")
+assertEqual(visualEntry == true and #fullLog == 2, true, "another depth starts a new sweep without a record")
 report = M.getConfirmedData(vehicle)
 assertEqual(report.items.components.radiator.fields.resource, 0.3,
     "a visual zone keeps the earlier standard reading")
@@ -345,7 +331,7 @@ assertEqual(M.getConfirmedComponentCoverage(report, "radiator").level, LEVELS.BR
     "the visual zone is the latest look at the component")
 vehicle._hours = 13
 local laterEntry = M.applyInspectionZone(vehicle, "engineFront", LEVELS.BREAKDOWNS)
-assertEqual(laterEntry ~= visualEntry and #fullLog == 4, true, "operating hours start a new record")
+assertEqual(laterEntry == true and #fullLog == 2, true, "operating hours start a new sweep without a record")
 
 -- A full inspection afterwards covers everything again.
 local _, againResult = handler.apply(vehicle, nil, {inspectionLevel = LEVELS.CONSUMABLES})
@@ -405,7 +391,8 @@ for _, level in ipairs({LEVELS.BREAKDOWNS, LEVELS.CONSUMABLES, LEVELS.COMPONENTS
     target.spec_AdvancedDamageSystem.batterySoc = 0.45
     target.spec_AdvancedDamageSystem.consumables.battery.health = 0.6
     local completed = M.applyInspectionZone(target, "engine", level)
-    assertEqual(completed, first, "the last zone updates the first log entry")
+    assertEqual(first, true, "the first zone succeeded without a log entry")
+    assertEqual(completed, target.spec_AdvancedDamageSystem.maintenanceLog[1], "the last zone adds one log entry")
     assertEqual(M.getConfirmedData(target).latestPerformanceInspection.entry, completed, "manual performance is available")
     assertEqual(M.getConfirmedData(target).items.consumables.battery ~= nil, true, "completed zone scan confirms consumables")
     assertEqual(M.getConfirmedData(target).items.consumables.battery.stale, false, "completed zone scan refreshes consumable freshness")

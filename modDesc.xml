@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.12.2.2</version>
+    <version>0.13.0.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,14 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.13.0.0:
+- Added initial support for tillage implements (plows, subsoilers, cultivators, disc harrows, and rollers), including individual working components, operating and shock wear factors (stone impacts, soil-entry shock, working-speed overrun, turning in soil, wet or frozen soil, hard-surface drag, and transport vibration), and wear/failure effects.
+- Added Performance settings to configure the main simulation update cycle (100–1000 ms) and the passive parked-vehicle cycle (1–10 s or Off).
+- Improved pre-shift and workshop inspections: pre-shift readings are now shared with the farm, shown in the workshop, and clear outdated fluid and battery marks; impact-wrench zone scans save progress incrementally while logging history and confirming overall condition upon a full sweep; automatic pre-shift duration scales with remaining unchecked points; and approximate 5-segment bars now match full-diagnostics color thresholds.
+- Fixed multiplayer issues: connected clients can now install parts manually from the radial menu, and the field service station locker and tools remain available after transport.
+- Fixed hydraulic flow at partial joystick input and detection of optional built-in tractor loaders (recognized only when the matching configuration is installed).
+- Fixed fuel level, consumption, fuel-system wear, and AI worker fuel purchases for vehicles using red diesel from The CMM Farmer's Red Diesel mod.
 
 Changelog 0.12.2.2:
 - Own workshop settings (with a storekeeper) now include a "Storage first" parts mode (use stock first and automatically buy missing parts) and an "Install used parts" policy (No / Any / Above 50% / Above 80%).
@@ -276,6 +284,14 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.0.0:
+- Erste Unterstützung für Bodenbearbeitungsgeräte (Pflüge, Tiefenlockerer, Grubber, Scheibeneggen und Walzen) hinzugefügt, einschließlich einzelner Arbeitskomponenten, Betriebs- und Stoßverschleißfaktoren (Steinschläge, Bodeneintrittsstöße, überhöhte Arbeitsgeschwindigkeit, Wenden im Boden, nasser oder gefrorener Boden, Schleifen auf hartem Untergrund und Transportvibrationen) sowie Verschleiß- und Ausfallauswirkungen.
+- Leistungseinstellungen hinzugefügt, um den Hauptzyklus der Simulation (100–1000 ms) und den passiven Zyklus für geparkte Fahrzeuge (1–10 s oder Aus) anzupassen.
+- Inspektionen vor Schichtbeginn und in der Werkstatt verbessert: Ergebnisse der Kontrolle vor Schichtbeginn werden mit dem Hof geteilt, in der Werkstatt angezeigt und entfernen Veraltet-Markierungen bei Flüssigkeiten und Batterie; Zonenprüfungen mit dem Schlagschrauber speichern den Fortschritt laufend und erzeugen erst nach einer vollständigen Prüfung einen Protokolleintrag samt Bestätigung des Gesamtzustands; die Dauer der automatischen Kontrolle richtet sich nach den noch ungeprüften Punkten; und ungefähre 5-Segment-Balken entsprechen nun den Farbschwellen der vollständigen Diagnose.
+- Mehrspielerfehler behoben: Verbundene Spieler können Ersatzteile nun manuell über das Radialmenü einbauen, und das Staufach sowie die Werkzeuge der Feldservicestation bleiben nach dem Transport verfügbar.
+- Hydraulikdurchfluss bei teilweiser Joystickbetätigung sowie die Erkennung optionaler integrierter Traktor-Frontlader korrigiert (werden nur bei verbauter passender Konfiguration erkannt).
+- Tankstand, Verbrauch, Verschleiß des Kraftstoffsystems und Kraftstoffkauf durch Helfer für Fahrzeuge mit rotem Diesel aus der Mod Red Diesel von The CMM Farmer korrigiert.
+
 Changelog 0.12.2.2:
 - Die Einstellungen der eigenen Werkstatt (mit Lagerist) bieten jetzt den Modus „Zuerst aus dem Lager“ (aus dem Lager nehmen und fehlende Teile automatisch zukaufen) sowie die Regel „Gebrauchtteile einbauen“ (Nein / Alle / Über 50 % / Über 80 %).
 - Bauteilreparaturen erfordern nun mindestens 40 % Restlebensdauer (darunter ist ein Austausch nötig), und die Toleranzzone im Reparatur-Minispiel verengt sich von 25 % auf 10 % für den letzten Defekt. Das Reparatur-Radialmenü nennt jetzt den genauen Sperrgrund, und geprüfte Sektoren sowie Zonenmarker nutzen die 5-stufige Farbskala der Ressourcenbalken.
@@ -532,6 +548,14 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.13.0.0:
+- Ajout de la prise en charge initiale des outils de travail du sol (charrues, décompacteurs, cultivateurs, déchaumeurs à disques et rouleaux), incluant les composants de travail individuels, les facteurs d’usure en service et par chocs (impacts de pierres, choc à l’entrée dans le sol, dépassement de la vitesse de travail, demi-tours dans le sol, sol humide ou gelé, frottement sur surface dure et vibrations en transport) ainsi que les effets d’usure et de panne.
+- Ajout des paramètres de performances pour régler le cycle principal de simulation (100–1000 ms) et le cycle passif des véhicules à l’arrêt (1–10 s ou désactivé).
+- Amélioration des inspections avant prise de poste et à l’atelier : les relevés avant prise de poste sont partagés avec la ferme, affichés à l’atelier et effacent la mention « périmé » des fluides et de la batterie ; les contrôles de zones à la clé à chocs enregistrent l’avancement au fur et à mesure tout en ajoutant une entrée d’historique et en confirmant l’état général lors d’un tour complet ; la durée de l’inspection automatique s’adapte aux points restant à vérifier ; et les barres approximatives à 5 segments correspondent désormais aux seuils de couleur du diagnostic complet.
+- Corrections en multijoueur : les joueurs connectés peuvent désormais monter manuellement les pièces depuis le menu radial, et le coffre ainsi que les outils de la station de service mobile restent accessibles après transport.
+- Correction du débit hydraulique avec une commande partielle du joystick et de la détection des chargeurs intégrés en option sur les tracteurs (reconnus uniquement lorsque la configuration correspondante est installée).
+- Correction du niveau de carburant, de la consommation, de l’usure du circuit de carburant et de l’achat de carburant par les ouvriers pour les véhicules utilisant le gazole rouge du mod Red Diesel de The CMM Farmer.
 
 Changelog 0.12.2.2:
 - Les paramètres de l’atelier personnel (avec magasinier) incluent désormais le mode « D’abord du stock » (prendre en stock et acheter automatiquement ce qui manque) et la règle « Monter des pièces d’occasion » (Non / Toutes / Plus de 50 % / Plus de 80 %).

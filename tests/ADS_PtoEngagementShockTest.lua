@@ -386,4 +386,28 @@ check(not root.spec_AdvancedDamageSystem.hasConnectedPto, "internal drive has no
 check(root.spec_AdvancedDamageSystem.isPtoActive, "self-propelled machine retains its internal drive activity")
 near(ADS_Factors.getEventCount(root, "ptoEngagementShock"), 1, "internal drive still receives engagement wear")
 
+do
+    g_currentMission = {time = 10000}
+    local peakRoot = rootVehicle(1)
+    check(ADS_Factors.recordPtoEngagement(peakRoot, 1), "full PTO shock queued")
+    tick(peakRoot)
+    local resource = peakRoot.spec_AdvancedDamageSystem.components.ptoClutch.resource
+    g_currentMission.time = 10250
+    tick(peakRoot)
+    local intensity, held = ADS_Factors.getDisplayIntensity(peakRoot, "ptoEngagementShock")
+    near(intensity, 1, "PTO peak remains visible after event frame")
+    check(held, "PTO peak is marked as display only")
+    near(ADS_Factors.get(peakRoot, "ptoEngagementShock"), 0, "PTO simulation intensity already zero")
+    near(peakRoot.spec_AdvancedDamageSystem.components.ptoClutch.resource, resource, "PTO display peak adds no wear")
+    local displayEntry
+    for _, entry in ipairs(ADS_Factors.getDisplayEntries(peakRoot)) do
+        if entry.id == "ptoEngagementShock" then displayEntry = entry end
+    end
+    check(displayEntry.isEvent and displayEntry.isPeakHold, "PTO display entries expose event peak metadata")
+    g_currentMission.time = 12999
+    near(ADS_Factors.getDisplayIntensity(peakRoot, "ptoEngagementShock"), 1, "PTO peak lasts the full hold window")
+    g_currentMission.time = 13000
+    near(ADS_Factors.getDisplayIntensity(peakRoot, "ptoEngagementShock"), 0, "PTO peak expires at three seconds")
+end
+
 print(string.format("ADS_PtoEngagementShockTest: %d assertions passed", assertions))

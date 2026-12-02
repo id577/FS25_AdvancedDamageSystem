@@ -988,7 +988,16 @@ function M:onRegistered()
 end
 
 function M:onUpdate()
-    if self.isClient then ADS_MobileCharger.updateStationCables(self) end
+    if not self.isClient then return end
+    ADS_MobileCharger.updateStationCables(self)
+
+    -- Finish smoothing the client's speed after the final position interpolation.
+    -- Otherwise a stationary skid can keep a speed that blocks all interactions.
+    if not self.isServer and self.synchronizePosition
+        and math.abs(self:getLastSpeed()) > ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH
+        and not self.networkTimeInterpolator:isInterpolating() then
+        self:raiseActive()
+    end
 end
 
 function M:onDelete()

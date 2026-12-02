@@ -113,7 +113,7 @@ local defaultParts = {}
 for part in string.gmatch(defaultPayload .. "|", "(.-)|") do
     defaultParts[#defaultParts + 1] = part
 end
-assertEqual(#defaultParts, 36, "maintenance log field count")
+assertEqual(#defaultParts, 38, "maintenance log field count")
 assertEqual(defaultParts[34], "false", "manual service wire default")
 assertEqual(defaultParts[35], "0", "manual fluid volume wire default")
 assertEqual(defaultParts[36], "-1", "unset manual timestamp wire default")
@@ -332,7 +332,10 @@ g_server = {
     end
 }
 g_messageCenter = { publish = function() end }
-g_i18n = { getText = function(_, key) return key end }
+g_i18n = {
+    getText = function(_, key) return key end,
+    formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value) end
+}
 ADS_Audio = { play = function() end, playRandom = function() end, play2D = function() end }
 local settingsSideEffectCalls = 0
 dofile("gui/pages/ADS_SettingsPage.lua")
@@ -413,7 +416,7 @@ ADS_Config = {
     },
     CONSUMABLES = {
         CLOGGING_SPEED = 1.4,
-        VISUAL_INSPECTION_DURATION = 7000,
+        PRESHIFT_INSPECTION_POINT_MS = 1500,
         PRESHIFT_INSPECTION_CACHE_ENABLED = true
     },
     TUTORIAL = { MODE = true },
@@ -445,6 +448,7 @@ ADS_VehiclePerformance = {
 ADS_Factors = { recordEvent = function() end }
 
 dofile("scripts/events/ADS_LogEntrySyncEvent.lua")
+dofile("scripts/events/ADS_PreShiftInspectionEvent.lua")
 dofile("scripts/events/ADS_SettingsSyncEvent.lua")
 dofile("scripts/events/ADS_ConsoleCommandEvent.lua")
 dofile("scripts/events/ADS_EffectSyncEvent.lua")
@@ -501,6 +505,8 @@ assertEventRoundTrip(
     serverConnection,
     "log event stream symmetry"
 )
+assertEventRoundTrip(ADS_PreShiftInspectionEvent.new(vehicle, "motorOil"), ADS_PreShiftInspectionEvent,
+    serverConnection, "pre-shift point request symmetry")
 assertEventRoundTrip(ADS_SettingsSyncEvent.new(), ADS_SettingsSyncEvent, serverConnection, "settings stream symmetry")
 assertEventRoundTrip(
     ADS_ConsoleCommandEvent.new("setCondition", "0.5", nil, vehicle),

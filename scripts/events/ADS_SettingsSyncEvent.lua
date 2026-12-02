@@ -51,7 +51,7 @@ local SETTINGS_SCHEMA = {
     { "idleCurrentA", "float", { "ELECTRICAL", "IDLE_CURRENT_A" } },
     { "cloggingSpeed", "float", { "CONSUMABLES", "CLOGGING_SPEED" } },
     { "lubricationDryingSpeed", "float", { "CONSUMABLES", "LUBRICATION_DRYING_SPEED" } },
-    { "fieldInspectionDuration", "float", { "CONSUMABLES", "VISUAL_INSPECTION_DURATION" } },
+    { "fieldInspectionDuration", "float", { "CONSUMABLES", "PRESHIFT_INSPECTION_POINT_MS" } },
     { "preShiftInspectionCache", "bool", { "CONSUMABLES", "PRESHIFT_INSPECTION_CACHE_ENABLED" } },
     { "ownWorkshopManagement", "bool", { "MAINTENANCE", "OWN_WORKSHOP", "MANAGEMENT_ENABLED" } },
     { "ownWorkshopSalary", "float", { "MAINTENANCE", "OWN_WORKSHOP", "SALARY_MULTIPLIER" } },
@@ -66,7 +66,9 @@ local SETTINGS_SCHEMA = {
     { "ownWorkshopContractorStaff", "bool", { "MAINTENANCE", "OWN_WORKSHOP", "CONTRACTOR_STAFF_ENABLED" } },
     { "manualDrainEnabled", "bool", { "USED_FLUIDS", "MANUAL_DRAIN_ENABLED" } },
     { "puddleFadeSpeed", "float", { "SERVICE_POINTS", "FIELD_DRAIN", "PUDDLE_FADE_SPEED" } },
-    { "instantEvacuation", "bool", { "MAINTENANCE", "EVACUATION", "INSTANT" } }
+    { "instantEvacuation", "bool", { "MAINTENANCE", "EVACUATION", "INSTANT" } },
+    { "mainUpdateDelay", "float", { "MAIN", "UPDATE_DELAY" } },
+    { "inactiveUpdateDelay", "float", { "MAIN", "INACTIVE_UPDATE_DELAY" } }
 }
 
 local STREAM_WRITERS = {
@@ -124,6 +126,9 @@ function ADS_SettingsSyncEvent.applyConfigValues(values)
 
     for _, definition in ipairs(SETTINGS_SCHEMA) do
         local value = values[definition[1]]
+        if definition[3][1] == "MAIN" then
+            value = ADS_Config.normalizeSimulationUpdateDelay(definition[3][2], value)
+        end
         if definition[3][2] == "EXHAUST_SMOKE" and definition[2] == "float" then
             value = ADS_Config.normalizeExhaustSmokeSetting(definition[3][3], value)
         end

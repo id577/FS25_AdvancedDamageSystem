@@ -2682,7 +2682,7 @@ function ADS_Hud:drawDashboard()
             activeData and activeData.breakdownSoundSeverity)
 
         local displayColor = self:applyIndicatorBlink(hudIndicatorId, targetColor)
-        if displayColor == colors.WARNING or displayColor == colors.CRITICAL then
+        if not isStarting and (displayColor == colors.WARNING or displayColor == colors.CRITICAL) then
             hotReadingColors[hudIndicatorId] = displayColor
         end
         local isBlinkOff = displayColor == colors.DEFAULT and targetColor ~= colors.DEFAULT
@@ -2809,8 +2809,9 @@ function ADS_Hud:drawDashboard()
             reading.indicator = indicator
             local activeColor
             if reading.name == "hydraulicTemperature" then
-                activeColor = isStarting and colors.WARNING or not isMotorOff and colors[temperatureState] or nil
-                reading.color = (activeColor == colors.WARNING or activeColor == colors.CRITICAL) and activeColor or white
+                activeColor = not isMotorOff and colors[temperatureState] or nil
+                reading.color = not isStarting and (activeColor == colors.WARNING or activeColor == colors.CRITICAL)
+                    and activeColor or white
             else
                 activeColor = not isMotorOff and reading.warning and ADS_Hud.COLOR_HINT_WARNING or nil
                 reading.color = activeColor or white

@@ -1422,18 +1422,20 @@ function M.reinitializeAllVehicles()
     local skippedCount = 0
 
     for _, vehicle in pairs(ADS_Main.vehicles) do
-        local callOk, wasReinitialized, _, reason = pcall(M.reinitializeVehicle, vehicle)
-        if callOk and wasReinitialized then
-            reinitializedCount = reinitializedCount + 1
-        elseif callOk and reason == "BUSY" then
-            busyCount = busyCount + 1
-        else
-            skippedCount = skippedCount + 1
-            if not callOk then
-                print(string.format(
-                    "ADS Error: Failed to reinitialize a fleet vehicle: %s",
-                    tostring(wasReinitialized)
-                ))
+        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
+            local callOk, wasReinitialized, _, reason = pcall(M.reinitializeVehicle, vehicle)
+            if callOk and wasReinitialized then
+                reinitializedCount = reinitializedCount + 1
+            elseif callOk and reason == "BUSY" then
+                busyCount = busyCount + 1
+            else
+                skippedCount = skippedCount + 1
+                if not callOk then
+                    print(string.format(
+                        "ADS Error: Failed to reinitialize a fleet vehicle: %s",
+                        tostring(wasReinitialized)
+                    ))
+                end
             end
         end
     end

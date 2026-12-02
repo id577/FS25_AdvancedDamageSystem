@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="라디에이터와 공기 흡입구의 막힘 속도를 조절합니다. 기본 5시간 오일 교환 주기 기준 건조한 수확 작업 참고치: 100%에서 라디에이터 50% 막힘까지 약 2~2.5시간, 200%에서는 약 1~1.2시간이 걸립니다. 실제 속도는 노면, 작업 종류, 날씨, 냉각 팬 속도 및 엔진 부하에 따라 달라집니다."/>
         <text name="ads_lubricationDryingSpeed_label" text="그리스 소모 속도"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="엔진이 작동하는 동안 네 지점의 그리스 소모 속도를 조절합니다. 200%에서는 그리스가 절반의 시간 동안, 50%에서는 두 배의 시간 동안 유지됩니다. 엔진이 꺼져 있을 때는 게임 내 달력에 따라 그리스가 줄어듭니다."/>
-        <text name="ads_fieldInspectionDuration_label" text="점검 소요 시간"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="작업 시작 전 현장 점검에 걸리는 시간을 실제 초 단위로 설정합니다."/>
+        <text name="ads_fieldInspectionDuration_label" text="점검 지점당 소요 시간"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="작업 시작 전 점검에서 지점 하나를 확인하는 데 걸리는 시간입니다. 자동 점검의 소요 시간은 남은 점검 지점 수에 따라 달라집니다."/>
+        <text name="ads_fieldInspectionDuration_instant" text="즉시"/>
         <text name="ads_preShiftInspectionCache_label" text="근무 전 점검 캐시"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="근무 전 점검을 마친 뒤 같은 차량을 다시 점검하면 1초밖에 걸리지 않습니다. 엔진을 시동하거나 15분이 지나면 캐시가 초기화됩니다."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="작업 시작 전 점검을 반복하면 상태가 바뀌지 않은 지점은 건너뜁니다. 엔진을 시동하거나 15분이 지나면 캐시가 초기화됩니다."/>
         <text name="ads_ws_header_title" text="정비소"/>
         <text name="ads_settings_section_gameplay" text="게임플레이 및 밸런스"/>
         <text name="ads_exhaustSmoke_label" text="연기 효과"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="배터리 단자 연결"/>
         <text name="ads_battery_terminals_disconnected_warning" text="배터리 단자가 분리되어 있습니다."/>
         <text name="ads_battery_terminals_remove_external_power" text="먼저 점프 케이블이나 충전기를 분리하세요."/>
+        <text name="ads_battery_terminals_status_connected" text="현재 배터리 단자가 연결되어 있습니다"/>
+        <text name="ads_battery_terminals_status_disconnected" text="배터리 단자가 분리되어 있습니다"/>
         <text name="ads_ws_header_status_overline" text="상태"/>
         <text name="ads_ws_header_status_open" text="영업 중"/>
         <text name="ads_ws_header_status_closed" text="닫힘"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="배터리 상태와 전기 신뢰성이 정상입니다."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="윤활이 부족합니다. 정비로 윤활 수준이 회복되고 구성품 마모가 줄어듭니다."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="현재 윤활 지점에 충분한 윤활유가 있습니다."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="소모품이 점검되지 않았습니다. 상태 데이터를 사용할 수 없습니다."/>
+        <text name="ads_ws_detail_source_preshift_short" text="작업 전 점검"/>
+        <text name="ads_ws_detail_dipstick_level" text="딥스틱 수위"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="정상 범위"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="최대선 초과"/>
+        <text name="ads_ws_detail_source_preshift" text="작업 전 점검 · %s 전"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="이 항목의 점검 결과가 없습니다. 작업 전 점검을 하거나 정비소에 점검을 의뢰하세요."/>
         <text name="ads_ws_detail_consumable_absent_description" text="소모품이 장착되어 있지 않습니다. 기능을 회복하려면 교체품을 장착하세요."/>
         <text name="ads_ws_package_heading" text="서비스 패키지"/>
         <text name="ads_ws_package_add_set" text="세트 추가"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="지금"/>
         <text name="ads_ws_overview_data_ago" text="%s 전"/>
         <text name="ads_ws_inspection_button" text="점검"/>
-        <text name="ads_ws_self_inspection_help" text="직접 점검은 이 창이 아니라 차량 옆에서 진행합니다.&#10;&#10;1. 엔진을 끄고 임팩트 렌치를 손에 듭니다.&#10;2. 차량 마커를 조준하면 임팩트 렌치 휠이 펼쳐집니다.&#10;3. 점검 깊이를 선택합니다(좌클릭): &quot;육안&quot;, &quot;표준&quot; 또는 &quot;전체 정밀 검사&quot;. &quot;전체 정밀 검사&quot;에는 자체 정비소의 진단 벤치가 필요합니다.&#10;4. 차량에 점검 포인트와 부품 구역이 나타납니다. 구역을 조준하고 좌클릭하면 해당 부품을 차례로 점검합니다. 각 결과는 즉시 저장되므로 자리를 떠났다가 나중에 이어서 할 수 있습니다.&#10;5. 오일류, 필터, 배터리, 그리스 포인트는 수동 작업 전 점검과 마찬가지로 각자의 포인트에서 확인합니다.&#10;&#10;모든 구역을 같은 깊이로 점검하면 개요에 딜러 점검과 동일한 성능 측정값이 표시됩니다."/>
-        <text name="ads_ws_data_warning" text="주의! 데이터는 %s 전에 확인되었습니다. 점검을 다시 실행하여 갱신하세요."/>
+        <text name="ads_ws_self_inspection_help" text="직접 점검은 이 창이 아니라 차량 옆에서 진행합니다.&#10;&#10;1. 엔진을 끄고 임팩트 렌치를 손에 듭니다.&#10;2. 차량 마커를 조준하면 임팩트 렌치 휠이 펼쳐집니다.&#10;3. 점검 깊이를 선택합니다(좌클릭): &quot;육안&quot;, &quot;표준&quot; 또는 &quot;전체 정밀 검사&quot;. &quot;전체 정밀 검사&quot;에는 자체 정비소의 진단 벤치가 필요합니다.&#10;4. 차량에 점검 포인트와 부품 구역이 나타납니다. 구역을 조준하고 좌클릭하면 해당 부품을 차례로 점검합니다. 각 결과는 즉시 저장되므로 자리를 떠났다가 나중에 이어서 할 수 있습니다.&#10;5. 오일류, 필터, 배터리, 그리스 포인트는 수동 작업 전 점검과 마찬가지로 각자의 포인트에서 확인합니다.&#10;&#10;모든 구역을 같은 깊이로 점검하면 개요에 딜러 점검과 동일한 성능 측정값이 표시됩니다.&#10;부분 점검 결과도 저장됩니다. 모든 구역을 점검해야 정비 기록이 추가됩니다."/>
+        <text name="ads_ws_data_warning" text="데이터가 일부 또는 전부 오래되었을 수 있습니다. 마지막 전체 점검은 %s 전이었습니다. 점검을 다시 실행하여 갱신하세요."/>
         <text name="ads_ws_status_overline" text="데이터 상태"/>
         <text name="ads_ws_status_outdated_title" text="데이터가 오래됨"/>
         <text name="ads_ws_status_outdated_description" text="차량 점검을 다시 실행하세요"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="자동 운행 전 점검"/>
         <text name="ads_inspection_manual" text="수동 운행 전 점검"/>
         <text name="ads_inspection_preshift" text="작업 전 점검"/>
-        <text name="ads_inspection_point_unchanged" text="이미 점검함, 변경 사항 없음"/>
+        <text name="ads_inspection_point_unchanged" text="이미 점검함 — 새 결과 없음"/>
         <text name="ads_inspection_zone_engine" text="엔진"/>
         <text name="ads_inspection_zone_engineFront" text="냉각 및 발전기"/>
         <text name="ads_inspection_zone_transmission" text="변속기"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="리스 차량"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: 오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
         <text name="ads_tutorial_needs_repair_title" text="차량 이상"/>
-        <text name="ads_tutorial_needs_repair_message" text="%s 차량에 뭔가 문제가 있는 것 같습니다. 부품 하나가 고장 났을 수 있습니다.&#10;&#10;반드시 정비소를 방문해 점검을 받으세요. 수리를 미루지 마세요. 문제가 계속 진행되고 수리 비용도 올라갑니다. 너무 오래 기다리면 부품을 사용할 수 없게 되어 비싼 교체가 필요합니다."/>
+        <text name="ads_tutorial_needs_repair_message" text="%s 차량에 뭔가 문제가 있는 것 같습니다. 부품 하나가 고장 났을 수 있습니다.&#10;&#10;임팩트 렌치로 부품을 점검하거나 정비소에 점검을 의뢰하세요. 수리를 미루지 마세요. 문제가 계속 진행되고 수리 비용도 올라갑니다. 너무 오래 기다리면 부품을 사용할 수 없게 되어 비싼 교체가 필요합니다."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="공회전과 보관"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="참고로 차량의 각 구성품에는 능동 상태와 수동 상태에 대한 고유한 마모 규칙이 있습니다. 엔진이 돌아가는 상태에서도 어떤 구성품을 사용하느냐에 따라 부품의 마모 속도가 달라집니다.&#10;&#10;배선 같은 일부 부품은 엔진이 꺼져 있어도 열화됩니다. 좋은 소식은 엔진을 끈 채 차량을 실내에 보관하면 이런 마모도 피할 수 있다는 것입니다."/>
         <text name="ads_tutorial_service_interval_title" text="정비 주기"/>
@@ -2999,6 +3007,14 @@
         <text name="ads_minigame_action_scan" text="지점 점검"/>
         <text name="ads_ws_order_empty" text="아직 추가된 항목이 없습니다"/>
         <text name="ads_ws_order_empty_self_service" text="셀프 정비 모드에서는 작업 지시서를 사용할 수 없습니다. 임팩트 렌치와 다른 공구를 사용해 장비에서 직접 모든 작업을 진행하세요."/>
+        <text name="ads_settings_section_performance" text="성능"/>
+        <text name="ads_mainUpdateDelay_label" text="기본 업데이트 주기"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="ADS가 차량 상태를 계산하는 간격입니다. 값이 작으면 계산 결과가 더 자주 부드럽게 갱신되며 부하와 작업 조건 변화에 더 빠르게 반응합니다.&#10;&#10;값이 크면 계산 빈도가 줄어 시스템 부하가 낮아지지만 반응의 정밀도는 떨어집니다. 게임이 느려지면 간격을 늘려 보세요.&#10;&#10;기본값: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="비활성 차량 업데이트 주기"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="작업하지 않고 정차한 비활성 차량의 업데이트 간격입니다. 이런 차량은 보통 잦은 계산이 필요하지 않아 간격을 최대 10초까지 늘려도 일반적인 플레이에는 영향이 거의 없습니다. 상태 계산이 더 드물게 이루어질 뿐입니다.&#10;&#10;차량이 많다면 이 값을 부담 없이 늘려 시스템 부하를 줄일 수 있습니다. 작업 중인 차량은 계속 기본 주기를 사용합니다.&#10;&#10;비활성 주기를 끄면 모든 차량이 기본 주기를 사용하여 계산 빈도가 높아집니다. 기본값: 2초."/>
+        <text name="ads_updateDelay_disabled" text="끄기"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d초"/>
     </texts>
 </l10n>
 

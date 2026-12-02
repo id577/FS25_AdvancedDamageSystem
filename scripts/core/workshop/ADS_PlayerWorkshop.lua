@@ -3857,11 +3857,12 @@ function M.getHandWorkOption(vehicle, componentId, procedureType, report, invent
         return option
     end
     if procedureType == types.INSTALL_COMPONENT then
-        local partsOk, partsReason = M.checkOrderParts(vehicle, {descriptor}, inventory)
+        local partsOk, partsReason, allocation = M.checkOrderParts(vehicle, {descriptor}, inventory)
         if not partsOk then
             option.reason = ADS_Workshop.formatReason(partsReason)
             return option
         end
+        descriptor.partBox = allocation[1].boxes[1]
     end
     local valid, errorCode = ADS_Maintenance.validateWorkOrderProcedure(vehicle, descriptor, workshopType)
     if not valid then

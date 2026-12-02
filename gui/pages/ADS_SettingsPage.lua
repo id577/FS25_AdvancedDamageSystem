@@ -238,6 +238,8 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_aiWorkerRefusal"},
     {"ads_warningMessages"},
     {"ads_debugMode"},
+    {"ads_mainUpdateDelay"},
+    {"ads_inactiveUpdateDelay"},
     {"ads_exhaustSmoke"},
     {"ads_smokeSettings", "exhaustSmoke"},
     {"ads_simplifiedService"},
@@ -868,6 +870,27 @@ function M:initializeSettingsPageControls(targetPage)
     )
 
     -- ----------------------------------------------------------
+    --                         PERFORMANCE
+    -- ----------------------------------------------------------
+
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_performance"))
+
+    page.ads_mainUpdateDelay = M:addMultiTextOption(
+        page,
+        "onMainUpdateDelayChanged",
+        M.steps.mainUpdateDelay.texts,
+        g_i18n:getText("ads_mainUpdateDelay_label"),
+        g_i18n:getText("ads_mainUpdateDelay_tooltip")
+    )
+    page.ads_inactiveUpdateDelay = M:addMultiTextOption(
+        page,
+        "onInactiveUpdateDelayChanged",
+        M.steps.inactiveUpdateDelay.texts,
+        g_i18n:getText("ads_inactiveUpdateDelay_label"),
+        g_i18n:getText("ads_inactiveUpdateDelay_tooltip")
+    )
+
+    -- ----------------------------------------------------------
     --                         HUD
     -- ----------------------------------------------------------
 
@@ -990,6 +1013,9 @@ function M:updateADSSettings(currentPage)
     local steps = M.steps
     local pending = M.pendingConfig or buildPendingConfigFromAdsConfig()
     local tutorialOption = currentPage.ads_tutorialMode
+
+    setIndex(currentPage.ads_mainUpdateDelay, steps.mainUpdateDelay.values, pending.mainUpdateDelay)
+    setIndex(currentPage.ads_inactiveUpdateDelay, steps.inactiveUpdateDelay.values, pending.inactiveUpdateDelay)
 
     setIndex(currentPage.ads_systemStressRate, steps.systemStressRate.values, pending.systemStressGlobalMultiplier)
     setIndex(currentPage.ads_batteryCapacity, steps.batteryCapacity.values, pending.batteryUsableCapacityFactor)
@@ -1345,6 +1371,14 @@ function M:onPuddleFadeSpeedChanged(state)
     setPendingValue("puddleFadeSpeed", M.steps.puddleFadeSpeed.values[state])
 end
 
+function M:onMainUpdateDelayChanged(state)
+    setPendingValue("mainUpdateDelay", M.steps.mainUpdateDelay.values[state])
+end
+
+function M:onInactiveUpdateDelayChanged(state)
+    setPendingValue("inactiveUpdateDelay", M.steps.inactiveUpdateDelay.values[state])
+end
+
 function M:onFieldInspectionDurationChanged(state)
     setPendingValue("fieldInspectionDuration", M.steps.fieldInspectionDuration.values[state])
 end
@@ -1611,6 +1645,21 @@ end
 function M:generateAllSteps()
     if self.steps.generated then return end
 
+    for _, setting in ipairs({
+        {"mainUpdateDelay", "UPDATE_DELAY"},
+        {"inactiveUpdateDelay", "INACTIVE_UPDATE_DELAY"}
+    }) do
+        local definition = ADS_Config.MAIN[setting[2] .. "_TUNING"]
+        self.steps[setting[1]] = createSteps(definition.min,
+            (definition.max - definition.min) / definition.step + 1, definition.step, function(value)
+                if value == 0 then return g_i18n:getText("ads_updateDelay_disabled") end
+                if setting[2] == "INACTIVE_UPDATE_DELAY" then
+                    return string.format(g_i18n:getText("ads_updateDelay_seconds"), value / 1000)
+                end
+                return string.format(g_i18n:getText("ads_updateDelay_milliseconds"), value)
+            end)
+    end
+
     do
         -- Wear speed as a percentage of the base rate (100% == 5 base hours,
         -- the former default service interval). The bounds match the legacy
@@ -1781,9 +1830,16 @@ function M:generateAllSteps()
         self.steps.puddleFadeSpeed = data
     end
 
-    self.steps.fieldInspectionDuration = createSteps(1000, 30, 1000, function(v)
-        return string.format("%d s", v / 1000)
-    end)
+    do
+        local values = ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_OPTIONS_MS
+        local texts = {g_i18n:getText("ads_fieldInspectionDuration_instant")}
+        for index = 2, #values do
+            local seconds = values[index] / 1000
+            local decimals = seconds % 1 == 0 and 0 or 1
+            texts[index] = g_i18n:formatNumber(seconds, decimals) .. " s"
+        end
+        self.steps.fieldInspectionDuration = {values = values, texts = texts}
+    end
 
     self.steps.aiWorkerTargetStress = {
         values = {0.4, 0.3, 0.2, 0.1},

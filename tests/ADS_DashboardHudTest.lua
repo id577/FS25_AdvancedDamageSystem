@@ -553,6 +553,18 @@ end
 g_time, motorState = 10000, 2; draw()
 assert(statusText.text == "GENERAL" and wasRendered(hud.indicators.warning.icon), "startup tests GENERAL instead of oil")
 assert(hud.dashboardStartupProgress == 0, "startup begins with empty rings")
+local warningColor = ADS_VehiclePerformance.COLORS.WARNING
+local savedVoltage = spec.systemVoltageV
+spec.systemVoltageV = 11.5; draw()
+for _, index in ipairs({2, 3, 5}) do
+    for channel = 1, 4 do
+        assert(texts[index].color[channel] == 1, "temperature digits stay white during the ignition check")
+    end
+end
+for channel = 1, 4 do
+    assert(texts[4].color[channel] == warningColor[channel], "low battery voltage stays orange during the ignition check")
+end
+spec.systemVoltageV = savedVoltage
 g_time, motorState = 10000 + ADS_Hud.DASHBOARD_ARC.startupSweepDuration * 0.5, 3; draw()
 assert(math.abs(hud.dashboardStartupProgress - 0.5) < 0.000001, "startup sweep reaches half scale at half its duration")
 for _, id in ipairs({"hydraulicFlow", "hydraulicPressure"}) do

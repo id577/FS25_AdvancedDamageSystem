@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Ajusta a velocidade de obstrução do radiador e da admissão de ar. Referência durante colheita seca com o intervalo padrão de óleo de 5 h: a 100%, 50% de obstrução no radiador leva cerca de 2–2,5 h; a 200%, cerca de 1–1,2 h. A taxa real depende da superfície, trabalho ativo, clima, velocidade da ventoinha e carga do motor."/>
         <text name="ads_lubricationDryingSpeed_label" text="Velocidade de Consumo da Massa Lubrificante"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Ajusta o consumo de massa lubrificante nos quatro pontos com o motor ligado. A 200%, a massa dura metade do tempo; a 50%, o dobro. Com o motor desligado, a perda de massa segue o calendário do jogo."/>
-        <text name="ads_fieldInspectionDuration_label" text="Duração da Inspeção"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Define quanto tempo demora uma inspeção de campo antes do turno, em segundos reais."/>
+        <text name="ads_fieldInspectionDuration_label" text="Tempo por ponto de inspeção"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Tempo para verificar cada ponto na inspeção antes do turno. A duração da inspeção automática depende do número de pontos ainda por verificar."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Instantâneo"/>
         <text name="ads_preShiftInspectionCache_label" text="Cache da Inspeção Pré-Turno"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Depois de concluir uma inspeção pré-turno, repeti-la no mesmo veículo demora apenas 1 segundo. A cache é reposta quando o motor arranca ou após 15 minutos."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Uma nova inspeção antes do turno ignora os pontos cujo estado não mudou. A cache é limpa ao ligar o motor ou após 15 minutos."/>
         <text name="ads_ws_header_title" text="Oficina"/>
         <text name="ads_settings_section_gameplay" text="Jogabilidade e Equilíbrio"/>
         <text name="ads_exhaustSmoke_label" text="Efeitos de fumo"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Ligar os terminais da bateria"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Os terminais da bateria estão desligados."/>
         <text name="ads_battery_terminals_remove_external_power" text="Desligue primeiro os cabos de ligação ou o carregador."/>
+        <text name="ads_battery_terminals_status_connected" text="Os terminais da bateria estão ligados neste momento"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Os terminais da bateria estão desligados"/>
         <text name="ads_ws_header_status_overline" text="Estado"/>
         <text name="ads_ws_header_status_open" text="Aberto"/>
         <text name="ads_ws_header_status_closed" text="Fechado"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="O estado da bateria e a fiabilidade elétrica são normais."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="A lubrificação é insuficiente. O serviço repõe o nível de lubrificação e reduz o desgaste do componente."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="O ponto de lubrificação tem atualmente nível suficiente de lubrificante."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="O consumível não foi inspecionado. Os dados de estado não estão disponíveis."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Inspeção antes do turno"/>
+        <text name="ads_ws_detail_dipstick_level" text="Nível na vareta"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="Dentro do intervalo"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Acima do máximo"/>
+        <text name="ads_ws_detail_source_preshift" text="Inspeção antes do turno · há %s"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Não existem dados para esta leitura. Faça uma inspeção antes do turno ou solicite uma inspeção."/>
         <text name="ads_ws_detail_consumable_absent_description" text="O consumível não está instalado. Instale um substituto para repor a função."/>
         <text name="ads_ws_package_heading" text="Pacotes de serviço"/>
         <text name="ads_ws_package_add_set" text="Adicionar conjunto"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="AGORA"/>
         <text name="ads_ws_overview_data_ago" text="há %s"/>
         <text name="ads_ws_inspection_button" text="Inspeção"/>
-        <text name="ads_ws_self_inspection_help" text="A inspeção por conta própria faz-se junto ao veículo, não nesta janela.&#10;&#10;1. Desligue o motor e pegue na chave de impacto.&#10;2. Aponte para o marcador do veículo: a roda da chave de impacto abre-se.&#10;3. Escolha a profundidade da inspeção (Botão esq.): &quot;Visual&quot;, &quot;Padrão&quot; ou &quot;Diagnóstico completo&quot;. O &quot;Diagnóstico completo&quot; exige uma bancada de diagnóstico na sua própria oficina.&#10;4. Surgem no veículo pontos de inspeção e zonas de componentes. Aponte para uma zona e prima Botão esq.: os seus componentes são verificados um a um. Cada resultado é guardado de imediato, por isso pode afastar-se e continuar mais tarde.&#10;5. Fluidos, filtros, bateria e pontos de lubrificação verificam-se nos próprios pontos, como na inspeção manual antes do turno.&#10;&#10;Depois de verificar todas as zonas com a mesma profundidade, a visão geral mostra os mesmos dados de desempenho de uma inspeção no concessionário."/>
-        <text name="ads_ws_data_warning" text="Atenção! Os dados foram confirmados há %s. Repita a inspeção para os atualizar."/>
+        <text name="ads_ws_self_inspection_help" text="A inspeção por conta própria faz-se junto ao veículo, não nesta janela.&#10;&#10;1. Desligue o motor e pegue na chave de impacto.&#10;2. Aponte para o marcador do veículo: a roda da chave de impacto abre-se.&#10;3. Escolha a profundidade da inspeção (Botão esq.): &quot;Visual&quot;, &quot;Padrão&quot; ou &quot;Diagnóstico completo&quot;. O &quot;Diagnóstico completo&quot; exige uma bancada de diagnóstico na sua própria oficina.&#10;4. Surgem no veículo pontos de inspeção e zonas de componentes. Aponte para uma zona e prima Botão esq.: os seus componentes são verificados um a um. Cada resultado é guardado de imediato, por isso pode afastar-se e continuar mais tarde.&#10;5. Fluidos, filtros, bateria e pontos de lubrificação verificam-se nos próprios pontos, como na inspeção manual antes do turno.&#10;&#10;Depois de verificar todas as zonas com a mesma profundidade, a visão geral mostra os mesmos dados de desempenho de uma inspeção no concessionário.&#10;As verificações parciais guardam os resultados. Só a verificação de todas as zonas cria um registo."/>
+        <text name="ads_ws_data_warning" text="Os dados podem estar desatualizados, em parte ou totalmente. A última inspeção completa foi há %s. Repita a inspeção para os atualizar."/>
         <text name="ads_ws_status_overline" text="Estado dos dados"/>
         <text name="ads_ws_status_outdated_title" text="Dados desatualizados"/>
         <text name="ads_ws_status_outdated_description" text="Repita a inspeção do veículo"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Inspeção automática antes do turno"/>
         <text name="ads_inspection_manual" text="Inspeção manual antes do turno"/>
         <text name="ads_inspection_preshift" text="Inspeção Pré-Turno"/>
-        <text name="ads_inspection_point_unchanged" text="Já verificado, nada mudou"/>
+        <text name="ads_inspection_point_unchanged" text="Já verificado — sem nova leitura"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Arrefecimento e alternador"/>
         <text name="ads_inspection_zone_transmission" text="Transmissão"/>
@@ -1849,7 +1857,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Veículo em locação financeira"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Esforço significativo por falta de óleo ou massa lubrificante ou filtros obstruídos pode excluir a avaria relacionada da garantia e exigir reparação preventiva ou substituição ao preço normal do concessionário na devolução do leasing. Defeitos de fabrico têm prioridade. A manutenção correta pelo proprietário é válida. Uma reparação completa ou substituição inicia um novo período de avaliação; só a manutenção dos consumíveis não apaga o esforço anterior."/>
         <text name="ads_tutorial_needs_repair_title" text="Falha no veículo"/>
-        <text name="ads_tutorial_needs_repair_message" text="Parece que há algo de errado com o seu %s. Uma das peças pode ter falhado.&#10;&#10;Passe numa oficina e faça uma inspeção. Não adie as reparações: a falha irá progredir e o custo da reparação vai aumentar. Se esperar demasiado tempo, a peça ficará inservível e será necessária uma substituição dispendiosa."/>
+        <text name="ads_tutorial_needs_repair_message" text="Parece que há algo de errado com o seu %s. Uma das peças pode ter falhado.&#10;&#10;Verifique os componentes com a chave de impacto ou solicite uma inspeção na oficina. Não adie as reparações: a falha irá progredir e o custo da reparação vai aumentar. Se esperar demasiado tempo, a peça ficará inservível e será necessária uma substituição dispendiosa."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti e tempo parado"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Aliás, cada componente do veículo tem as suas próprias regras de desgaste para os estados ativo e passivo. Mesmo com o motor a trabalhar, as diferentes peças desgastam-se a ritmos diferentes conforme os componentes em uso.&#10;&#10;Algumas peças, como o cabeamento, degradam-se mesmo com o motor desligado. A boa notícia é que guardar a máquina sob cobertura com o motor desligado também evita este desgaste."/>
         <text name="ads_tutorial_service_interval_title" text="Intervalo de manutenção"/>
@@ -2998,6 +3006,14 @@
         <text name="ads_minigame_action_scan" text="Inspecionar ponto"/>
         <text name="ads_ws_order_empty" text="Ainda nada adicionado"/>
         <text name="ads_ws_order_empty_self_service" text="As ordens de serviço não estão disponíveis em autoatendimento. Realize todos os procedimentos diretamente no veículo com a chave de impacto e outras ferramentas."/>
+        <text name="ads_settings_section_performance" text="Desempenho"/>
+        <text name="ads_mainUpdateDelay_label" text="Ciclo principal de atualização"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Intervalo entre os cálculos do estado dos veículos pelo ADS. Um valor menor oferece atualizações mais frequentes e suaves e respostas mais rápidas às mudanças de carga e condições de trabalho.&#10;&#10;Um valor maior reduz a frequência dos cálculos e a carga do sistema, mas torna as reações menos precisas. Se o jogo estiver lento, experimente aumentar o intervalo.&#10;&#10;Padrão: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Ciclo passivo de atualização"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Intervalo de atualização dos veículos inativos parados. Em geral, eles não precisam de cálculos frequentes: aumentar o intervalo até 10 segundos quase não afeta o jogo normal; o estado é simplesmente recalculado com menos frequência.&#10;&#10;Se você tem muitos veículos, pode aumentar este valor com tranquilidade para reduzir a carga do sistema. Os veículos em trabalho continuam usando o ciclo principal.&#10;&#10;Desativar o ciclo passivo faz todos os veículos usarem o principal, aumentando a frequência dos cálculos. Padrão: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Desativado"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>
 

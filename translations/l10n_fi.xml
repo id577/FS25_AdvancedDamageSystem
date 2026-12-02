@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Säätää jäähdyttimen ja ilmanoton tukkeutumisnopeutta. Viitearvo kuivassa puintityössä oletusarvoisella 5 tunnin öljynvaihtovälillä: 100 %:lla jäähdyttimen 50 % tukkeutuminen kestää noin 2–2,5 h ja 200 %:lla noin 1–1,2 h. Todellinen nopeus riippuu alustasta, työstä, säästä, tuulettimen nopeudesta ja moottorin kuormituksesta."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rasvan Kulumisnopeus"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Säätää rasvan kulumista kaikissa neljässä kohteessa moottorin käydessä. Asetuksella 200 % rasva kestää puolet ajasta ja asetuksella 50 % kaksi kertaa pidempään. Moottorin ollessa sammutettuna rasvan häviäminen seuraa pelin kalenteria."/>
-        <text name="ads_fieldInspectionDuration_label" text="Tarkastuksen Kesto"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Määrittää, kuinka kauan vuoron aloitustarkastus kestää reaaliajassa sekunteina."/>
+        <text name="ads_fieldInspectionDuration_label" text="Aika tarkastuskohdetta kohti"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Yhden kohteen tarkastusaika vuoron aloitustarkastuksessa. Automaattisen tarkastuksen kesto riippuu jäljellä olevien kohteiden määrästä."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Heti"/>
         <text name="ads_preShiftInspectionCache_label" text="Vuoroa Edeltävän Tarkastuksen Välimuisti"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Kun vuoroa edeltävä tarkastus on valmis, saman ajoneuvon uusi tarkastus kestää vain 1 sekunnin. Välimuisti nollautuu, kun moottori käynnistetään tai 15 minuutin kuluttua."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Uusintatarkastus ohittaa kohteet, joiden kunto ei ole muuttunut. Välimuisti tyhjenee, kun moottori käynnistetään tai 15 minuuttia on kulunut."/>
         <text name="ads_ws_header_title" text="Korjaamo"/>
         <text name="ads_settings_section_gameplay" text="Pelattavuus ja tasapaino"/>
         <text name="ads_exhaustSmoke_label" text="Savutehosteet"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Kytke akun navat"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Akun navat on irrotettu."/>
         <text name="ads_battery_terminals_remove_external_power" text="Irrota ensin käynnistyskaapelit tai laturi."/>
+        <text name="ads_battery_terminals_status_connected" text="Akun navat ovat tällä hetkellä kytkettynä"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Akun navat on irrotettu"/>
         <text name="ads_ws_header_status_overline" text="Tila"/>
         <text name="ads_ws_header_status_open" text="Avoinna"/>
         <text name="ads_ws_header_status_closed" text="Kiinni"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Akun kunto ja sähkölaitteiston luotettavuus ovat normaalit."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Voitelu on riittämätön. Huolto palauttaa voitelun tason ja vähentää komponentin kulumista."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="Voitelupisteessä on tällä hetkellä riittävästi voiteluainetta."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="Kuluvaa tarviketta ei ole tarkastettu. Kunnon tietoja ei ole saatavilla."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Vuoroa edeltävä tarkastus"/>
+        <text name="ads_ws_detail_dipstick_level" text="Mittatikun lukema"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="Sallitulla alueella"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Yli enimmäisrajan"/>
+        <text name="ads_ws_detail_source_preshift" text="Vuoroa edeltävä tarkastus · %s sitten"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Tästä lukemasta ei ole tietoa. Tee vuoroa edeltävä tarkastus tai tilaa tarkastus."/>
         <text name="ads_ws_detail_consumable_absent_description" text="Kuluvaa tarviketta ei ole asennettu. Asenna vaihtoosa palauttaaksesi sen toiminnan."/>
         <text name="ads_ws_package_heading" text="Huoltopaketit"/>
         <text name="ads_ws_package_add_set" text="Lisää sarja"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="NYT"/>
         <text name="ads_ws_overview_data_ago" text="%s sitten"/>
         <text name="ads_ws_inspection_button" text="Tarkastus"/>
-        <text name="ads_ws_self_inspection_help" text="Omatoiminen tarkastus tehdään koneen luona, ei tässä ikkunassa.&#10;&#10;1. Sammuta moottori ja ota iskuväännin käteen.&#10;2. Tähtää koneen merkkiin: iskuvääntimen valikkokehä avautuu.&#10;3. Valitse tarkastuksen syvyys (Hiiren vasen): &quot;Visuaalinen&quot;, &quot;Standardi&quot; tai &quot;Täysi vikadiagnoosi&quot;. &quot;Täysi vikadiagnoosi&quot; vaatii diagnostiikkapenkin omassa korjaamossa.&#10;4. Koneeseen ilmestyy tarkastuspisteitä ja osa-alueita. Tähtää alueeseen ja paina Hiiren vasen: sen osat tarkastetaan yksi kerrallaan. Jokainen tulos tallentuu heti, joten voit poistua ja jatkaa myöhemmin.&#10;5. Nesteet, suodattimet, akku ja voitelukohdat tarkastetaan omissa pisteissään, kuten käsin tehtävässä vuoroa edeltävässä tarkastuksessa.&#10;&#10;Kun kaikki alueet on tarkastettu samalla tarkkuustasolla, yleiskatsaus näyttää samat suorituskykytiedot kuin jälleenmyyjän tarkastus."/>
-        <text name="ads_ws_data_warning" text="Huomio! Tiedot vahvistettiin %s sitten. Toista tarkastus päivittääksesi ne."/>
+        <text name="ads_ws_self_inspection_help" text="Omatoiminen tarkastus tehdään koneen luona, ei tässä ikkunassa.&#10;&#10;1. Sammuta moottori ja ota iskuväännin käteen.&#10;2. Tähtää koneen merkkiin: iskuvääntimen valikkokehä avautuu.&#10;3. Valitse tarkastuksen syvyys (Hiiren vasen): &quot;Visuaalinen&quot;, &quot;Standardi&quot; tai &quot;Täysi vikadiagnoosi&quot;. &quot;Täysi vikadiagnoosi&quot; vaatii diagnostiikkapenkin omassa korjaamossa.&#10;4. Koneeseen ilmestyy tarkastuspisteitä ja osa-alueita. Tähtää alueeseen ja paina Hiiren vasen: sen osat tarkastetaan yksi kerrallaan. Jokainen tulos tallentuu heti, joten voit poistua ja jatkaa myöhemmin.&#10;5. Nesteet, suodattimet, akku ja voitelukohdat tarkastetaan omissa pisteissään, kuten käsin tehtävässä vuoroa edeltävässä tarkastuksessa.&#10;&#10;Kun kaikki alueet on tarkastettu samalla tarkkuustasolla, yleiskatsaus näyttää samat suorituskykytiedot kuin jälleenmyyjän tarkastus.&#10;Osatarkastusten tulokset tallentuvat. Lokimerkintä syntyy vasta, kun kaikki alueet on tarkastettu."/>
+        <text name="ads_ws_data_warning" text="Tiedot voivat olla osittain tai kokonaan vanhentuneita. Viimeisin täydellinen tarkastus tehtiin %s sitten. Toista tarkastus päivittääksesi ne."/>
         <text name="ads_ws_status_overline" text="Tietojen tila"/>
         <text name="ads_ws_status_outdated_title" text="Tiedot vanhentuneet"/>
         <text name="ads_ws_status_outdated_description" text="Toista ajoneuvon tarkastus"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Automaattinen tarkastus ennen työvuoroa"/>
         <text name="ads_inspection_manual" text="Manuaalinen tarkastus ennen työvuoroa"/>
         <text name="ads_inspection_preshift" text="Käyttöönottotarkastus"/>
-        <text name="ads_inspection_point_unchanged" text="Jo tarkastettu, ei muutoksia"/>
+        <text name="ads_inspection_point_unchanged" text="Jo tarkastettu – ei uutta lukemaa"/>
         <text name="ads_inspection_zone_engine" text="Moottori"/>
         <text name="ads_inspection_zone_engineFront" text="Jäähdytys ja laturi"/>
         <text name="ads_inspection_zone_transmission" text="Voimansiirto"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Operatiivinen leasing-ajoneuvo"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa."/>
         <text name="ads_tutorial_needs_repair_title" text="Ajoneuvon vika"/>
-        <text name="ads_tutorial_needs_repair_message" text="Näyttää siltä, että %s:ssä on jotain vialla. Yksi sen osista on saattanut vikaantua.&#10;&#10;Muista vierailla korjaamossa ja suorittaa tarkastus. Älä lykkää korjausta: vika pahenee ja korjauskustannukset kasvavat. Jos odotat liian kauan, osa muuttuu käyttökelvottomaksi ja edellyttää kalliin vaihdon."/>
+        <text name="ads_tutorial_needs_repair_message" text="Näyttää siltä, että %s:ssä on jotain vialla. Yksi sen osista on saattanut vikaantua.&#10;&#10;Tarkasta osat mutterinvääntimellä tai tilaa tarkastus korjaamolta. Älä lykkää korjausta: vika pahenee ja korjauskustannukset kasvavat. Jos odotat liian kauan, osa muuttuu käyttökelvottomaksi ja edellyttää kalliin vaihdon."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Käyttämättömyysaika ja varastointi"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Muuten, jokaisella ajoneuvon komponentilla on omat kulussääntönsä aktiiviselle ja passiiviselle tilalle. Jopa käyvän moottorin aikana eri osat kuluvat eri tahtia sen mukaan, mitä komponentteja juuri käytetään.&#10;&#10;Jotkut osat, kuten johdotus, huonontuvat moottorin ollessa sammutettunakin. Hyvä uutinen on, että koneen varastointi katoksen alla ja moottori sammutettuna estää myös tämän kuluman."/>
         <text name="ads_tutorial_service_interval_title" text="Huoltoväli"/>
@@ -2999,6 +3007,14 @@
         <text name="ads_minigame_action_scan" text="Tarkista piste"/>
         <text name="ads_ws_order_empty" text="Mitään ei ole vielä lisätty"/>
         <text name="ads_ws_order_empty_self_service" text="Työtilaukset eivät ole käytettävissä itsepalvelussa. Tee kaikki työt suoraan koneen luona iskevällä mutterinvääntimellä ja muilla työkaluilla."/>
+        <text name="ads_settings_section_performance" text="Suorituskyky"/>
+        <text name="ads_mainUpdateDelay_label" text="Päivityksen pääjakso"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="ADS:n ajoneuvon kuntolaskelmien välinen aika. Pienempi arvo antaa tiheämmät ja tasaisemmat päivitykset sekä nopeamman reagoinnin kuormituksen ja työolojen muutoksiin.&#10;&#10;Suurempi arvo vähentää laskentatiheyttä ja järjestelmän kuormitusta, mutta reaktiot ovat epätarkempia. Jos peli hidastelee, kokeile pidempää väliä.&#10;&#10;Oletus: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Passiivinen päivitysjakso"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Paikallaan olevien passiivisten ajoneuvojen päivitysväli. Ne eivät yleensä tarvitse tiheitä laskelmia: välin kasvattaminen 10 sekuntiin vaikuttaa tavalliseen pelaamiseen vain vähän; kunto lasketaan vain harvemmin.&#10;&#10;Jos ajoneuvoja on paljon, voit huoletta kasvattaa arvoa vähentääksesi järjestelmän kuormitusta. Työssä olevat ajoneuvot käyttävät edelleen pääjaksoa.&#10;&#10;Passiivisen jakson poistaminen käytöstä siirtää kaikki ajoneuvot pääjaksoon ja lisää laskentatiheyttä. Oletus: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Pois"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>
 

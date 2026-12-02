@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Регулирует скорость засорения радиатора и воздухозаборника. Ориентир при стандартном интервале масла 5 ч во время сухой уборки урожая: при 100% засорение радиатора до 50% занимает около 2–2,5 ч, при 200% — около 1–1,2 ч. Фактическая скорость зависит от поверхности, вида работы, погоды, скорости вентилятора и нагрузки двигателя."/>
         <text name="ads_lubricationDryingSpeed_label" text="Скорость расхода смазки"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Регулирует расход смазки во всех четырёх точках при работающем двигателе. При 200% смазки хватает на половину времени, при 50% — вдвое дольше. При заглушённом двигателе смазка теряется по игровому календарю."/>
-        <text name="ads_fieldInspectionDuration_label" text="Длительность Осмотра"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Задает длительность предсменного осмотра техники в реальных секундах."/>
+        <text name="ads_fieldInspectionDuration_label" text="Время осмотра одной точки"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Время проверки одной точки при предсменном осмотре. Длительность автоматического осмотра зависит от числа точек, которые ещё нужно проверить."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Мгновенно"/>
         <text name="ads_preShiftInspectionCache_label" text="Кэш Предсменного Осмотра"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="После завершенного предсменного осмотра повторный осмотр этой же техники занимает всего 1 секунду. Кэш сбрасывается при запуске двигателя или через 15 минут."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Повторный предсменный осмотр пропускает точки, состояние которых не изменилось. Кэш сбрасывается при запуске двигателя или через 15 минут."/>
         <text name="ads_ws_header_title" text="Мастерская"/>
         <text name="ads_settings_section_gameplay" text="Игровой процесс и баланс"/>
         <text name="ads_exhaustSmoke_label" text="Эффекты дыма"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Подключить клеммы аккумулятора"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Клеммы аккумулятора отсоединены."/>
         <text name="ads_battery_terminals_remove_external_power" text="Сначала отсоедините пусковые провода или зарядное устройство."/>
+        <text name="ads_battery_terminals_status_connected" text="Сейчас клеммы подключены к аккумулятору"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Клеммы отключены от аккумулятора"/>
         <text name="ads_ws_header_status_overline" text="Статус"/>
         <text name="ads_ws_header_status_open" text="Открыто"/>
         <text name="ads_ws_header_status_closed" text="Закрыто"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Состояние аккумулятора и надёжность электросистемы в норме."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Уровень смазки недостаточен. Обслуживание восстановит смазку и снизит износ компонентов."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="В точке смазки сейчас достаточно смазочного материала."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="Расходный материал не осмотрен. Данные о его состоянии недоступны."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Предсменный осмотр"/>
+        <text name="ads_ws_detail_dipstick_level" text="Уровень по щупу"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="В пределах нормы"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Выше максимума"/>
+        <text name="ads_ws_detail_source_preshift" text="Предсменный осмотр · %s назад"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Для этого показания нет данных. Проведите предсменный осмотр или закажите диагностику."/>
         <text name="ads_ws_detail_consumable_absent_description" text="Расходник отсутствует. Установите новый, чтобы восстановить работу."/>
         <text name="ads_ws_package_heading" text="Пакеты ТО"/>
         <text name="ads_ws_package_add_set" text="Добавить набор"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="СЕЙЧАС"/>
         <text name="ads_ws_overview_data_ago" text="%s назад"/>
         <text name="ads_ws_inspection_button" text="Осмотр"/>
-        <text name="ads_ws_self_inspection_help" text="Осмотр своими руками проводится у техники, а не в этом окне.&#10;&#10;1. Заглушите двигатель и возьмите в руки гайковёрт.&#10;2. Наведитесь на маркер техники — раскроется колесо гайковёрта.&#10;3. Выберите глубину осмотра (ЛКМ): «Визуальный», «Стандартный» или «Полная дефектовка». Для полной дефектовки нужен диагностический стенд в своей мастерской.&#10;4. На технике появятся точки осмотра и зоны узлов. Наведитесь на зону и нажмите ЛКМ: её узлы проверяются по очереди. Результат каждого узла сохраняется сразу, поэтому можно отойти и потом продолжить.&#10;5. Жидкости, фильтры, аккумулятор и точки смазки проверяются в своих точках, так же как при ручном предсменном осмотре.&#10;&#10;После проверки всех зон на одной глубине в «Обзоре» появится тот же набор характеристик, что и после осмотра у дилера."/>
-        <text name="ads_ws_data_warning" text="Внимание! Данные были подтверждены %s назад. Проведите повторный осмотр, чтобы актуализировать их."/>
+        <text name="ads_ws_self_inspection_help" text="Осмотр своими руками проводится у техники, а не в этом окне.&#10;&#10;1. Заглушите двигатель и возьмите в руки гайковёрт.&#10;2. Наведитесь на маркер техники — раскроется колесо гайковёрта.&#10;3. Выберите глубину осмотра (ЛКМ): «Визуальный», «Стандартный» или «Полная дефектовка». Для полной дефектовки нужен диагностический стенд в своей мастерской.&#10;4. На технике появятся точки осмотра и зоны узлов. Наведитесь на зону и нажмите ЛКМ: её узлы проверяются по очереди. Результат каждого узла сохраняется сразу, поэтому можно отойти и потом продолжить.&#10;5. Жидкости, фильтры, аккумулятор и точки смазки проверяются в своих точках, так же как при ручном предсменном осмотре.&#10;&#10;После проверки всех зон на одной глубине в «Обзоре» появится тот же набор характеристик, что и после осмотра у дилера.&#10;Частичный осмотр сохраняет показания. Запись в журнале появляется только после проверки всех зон."/>
+        <text name="ads_ws_data_warning" text="Возможно, данные устарели частично или полностью. Последний полноценный осмотр был %s назад. Повторите осмотр, чтобы обновить их."/>
         <text name="ads_ws_status_overline" text="Статус данных"/>
         <text name="ads_ws_status_outdated_title" text="Данные устарели"/>
         <text name="ads_ws_status_outdated_description" text="Требуется повторный осмотр техники"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Автоматический предсменный осмотр"/>
         <text name="ads_inspection_manual" text="Ручной предсменный осмотр"/>
         <text name="ads_inspection_preshift" text="Предсменный осмотр"/>
-        <text name="ads_inspection_point_unchanged" text="Уже осмотрено, изменений нет"/>
+        <text name="ads_inspection_point_unchanged" text="Уже осмотрено — новых показаний нет"/>
         <text name="ads_inspection_zone_engine" text="Двигатель"/>
         <text name="ads_inspection_zone_engineFront" text="Охлаждение и генератор"/>
         <text name="ads_inspection_zone_transmission" text="Трансмиссия"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Техника в лизинг"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Существенный стресс из-за недостатка масла или смазки либо засорения фильтров может исключить связанную поломку из гарантии и потребовать превентивного ремонта или замены по обычной дилерской цене при возврате лизинга. Заводские дефекты имеют приоритет. Правильное самостоятельное обслуживание допустимо. Полноценный ремонт или замена детали начинает новый период оценки; обслуживание расходников само по себе историю стресса не стирает."/>
         <text name="ads_tutorial_needs_repair_title" text="Неисправность техники"/>
-        <text name="ads_tutorial_needs_repair_message" text="Похоже, с вашим %s что-то не так. Возможно, одна из деталей техники дала сбой.&#10;&#10;Обязательно посетите мастерскую и проведите осмотр. Не откладывайте ремонт: поломка будет прогрессировать, а стоимость ремонта расти. Если затянуть слишком надолго, деталь станет непригодной и потребуется дорогостоящая замена."/>
+        <text name="ads_tutorial_needs_repair_message" text="Похоже, с вашим %s что-то не так. Возможно, одна из деталей техники дала сбой.&#10;&#10;Проверьте узлы гайковёртом или закажите осмотр в мастерской. Не откладывайте ремонт: поломка будет прогрессировать, а стоимость ремонта расти. Если затянуть слишком надолго, деталь станет непригодной и потребуется дорогостоящая замена."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Простой и хранение"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Кстати, у каждой детали техники свои правила износа в активном и пассивном состоянии. Даже при работающем двигателе разные детали изнашиваются с разной скоростью в зависимости от того, какие узлы задействованы в данный момент.&#10;&#10;Некоторые детали, например проводка, деградируют даже при заглушённом двигателе. Хорошая новость: хранение техники под крышей с заглушенным двигателем тоже предотвращает такой износ."/>
         <text name="ads_tutorial_service_interval_title" text="Интервал ТО"/>
@@ -2999,6 +3007,28 @@
         <text name="ads_minigame_action_scan" text="Осмотреть точку"/>
         <text name="ads_ws_order_empty" text="Ничего не добавлено"/>
         <text name="ads_ws_order_empty_self_service" text="Заказ-наряд недоступен в режиме самообслуживания. Выполняйте все работы прямо на технике гайковёртом и другими инструментами."/>
+        <text name="ads_spec_system_implement_tillage" text="Почвообрабатывающее орудие"/>
+        <text name="ads_component_assembly_implement_working_tools" text="Рабочие органы"/>
+        <text name="ads_component_assembly_implement_hydraulics" text="Гидравлика"/>
+        <text name="ads_component_assembly_implement_chassis" text="Рама и ходовая часть"/>
+        <text name="ads_component_plow_shares" text="Лемехи и отвалы"/>
+        <text name="ads_component_subsoiler_shanks" text="Стойки и долота глубокорыхлителя"/>
+        <text name="ads_component_cultivator_tines" text="Стойки и лапы культиватора"/>
+        <text name="ads_component_harrow_discs" text="Диски бороны"/>
+        <text name="ads_component_roller_drums" text="Барабаны и кольца катка"/>
+        <text name="ads_component_implement_tool_bearings" text="Подшипники рабочих органов"/>
+        <text name="ads_component_implement_hydraulic_cylinders" text="Гидроцилиндры"/>
+        <text name="ads_component_implement_hydraulic_hoses" text="Гидрошланги и магистрали"/>
+        <text name="ads_component_implement_frame" text="Рама и сцепное устройство"/>
+        <text name="ads_component_implement_running_gear" text="Ходовая тележка и ступицы"/>
+        <text name="ads_settings_section_performance" text="Производительность"/>
+        <text name="ads_mainUpdateDelay_label" text="Основной цикл обновления"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Интервал между пересчётами состояния техники в ADS. Меньшее значение даёт более частое и плавное обновление расчётов и более быструю реакцию на изменения нагрузки и условий работы.&#10;&#10;Большее значение делает вычисления реже и снижает нагрузку на систему, но реакции становятся менее точными. Если игра тормозит, попробуйте увеличить интервал.&#10;&#10;По умолчанию: 250 мс."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Пассивный цикл обновления"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Интервал обновления неактивной техники, стоящей без работы. Для неё высокая частота расчётов обычно не нужна: увеличение интервала до 10 секунд практически не влияет на обычный игровой процесс — состояние просто пересчитывается реже.&#10;&#10;Если у вас много техники, можно смело увеличить это значение, чтобы снизить нагрузку на систему. Работающая техника продолжит обновляться в основном цикле.&#10;&#10;При отключении пассивного цикла вся техника использует основной цикл, что увеличивает частоту вычислений. По умолчанию: 2 с."/>
+        <text name="ads_updateDelay_disabled" text="Отключён"/>
+        <text name="ads_updateDelay_milliseconds" text="%d мс"/>
+        <text name="ads_updateDelay_seconds" text="%d с"/>
     </texts>
 </l10n>
 

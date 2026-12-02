@@ -881,11 +881,32 @@ near(H.getHeldLoadRatio(loaderTractor), 1, 0.0001, "an overloaded boom holds its
 equal(H.getState(loaderTractor).flowRatios.cylinders, 0, "stalled arm does not move")
 H.update(loaderTractor, 200)
 equal(H.getState(loaderTractor).consumers[1].isStalled, true, "held command keeps the frozen arm stalled")
+near(H.getState(loaderTractor).consumers[1].demand, armConsumer.demand, 0.001,
+    "a stalled arm keeps its held-command demand without measured movement")
 equal(H.getState(loaderTractor).flowRatios.cylinders, 0, "frozen arm stays frozen")
 armTool.move = -1
 H.update(loaderTractor, 200)
 check(H.getState(loaderTractor).flowRatios.cylinders > 0, "opposite command releases the arm")
 armTool.move = 0
+
+-- Attached loader arms use the same proportional lever demand as an own boom.
+do
+    arm.payload = 0
+    armTool.curRot = {0, 0, 0}
+    H.update(loaderTractor, 200)
+    armTool.move, armTool.node.y, armTool.curRot[1] = 1, 1.4, 0.1
+    H.update(loaderTractor, 200)
+    local fullDemand = H.getState(loaderTractor).consumers[1].demand
+    for _, lever in ipairs({0.1, 0.25, 0.5}) do
+        armTool.move = lever
+        armTool.node.y = armTool.node.y + 0.1 * lever
+        armTool.curRot[1] = armTool.curRot[1] + 0.1 * lever
+        H.update(loaderTractor, 200)
+        near(H.getState(loaderTractor).consumers[1].demand, fullDemand * lever, 0.001,
+            "attached loader flow follows partial lever " .. lever)
+    end
+    armTool.move = 0
+end
 
 -- Animated functions: tipping body, hook lift, small hydraulic animations.
 local AN = C.ANIMATED
@@ -1234,7 +1255,32 @@ H.update(tele, 200)
 equal(boomConsumer().isActive, true, "tilting the forks draws oil without any height change")
 local tiltDemand = boomConsumer().demand
 near(tiltDemand, H.getState(tele).pump.boomFlow * C.TOOL_FLOW_SHARE, 0.01, "one tool takes its share of the boom flow")
-boomTool.move, boomTool.curRot[1], tiltTool.curRot[1] = 1, 0.1, 0.4
+-- Partial inputs must change demand, delivered flow and instrument readings.
+do
+    for _, lever in ipairs({0.1, 0.25, 0.5, 1}) do
+        tiltTool.move = lever
+        tiltTool.curRot[1] = tiltTool.curRot[1] + lever * 0.1
+        H.update(tele, 200)
+        near(boomConsumer().demand, tiltDemand * lever, 0.001, "own tool demand follows lever " .. lever)
+        near(boomConsumer().delivered, tiltDemand * lever, 0.001, "own tool receives proportional flow")
+        local _, flow = H.getReadings(tele)
+        near(flow, H.getState(tele).pumpFlow, 0.05, "instrument shows current pump delivery")
+    end
+    for _, lever in ipairs({-0.1, -0.5, -1}) do
+        boomTool.move, tiltTool.move = lever, 0
+        boomTool.curRot[1] = boomTool.curRot[1] + lever * 0.1
+        boomTool.node.y = boomTool.node.y + lever * 0.1
+        H.update(tele, 200)
+        equal(boomConsumer().direction, "down", "partial reverse input lowers the boom")
+        near(boomConsumer().returnFlow, tiltDemand * -lever, 0.001, "lowering return flow follows lever")
+    end
+    boomTool.move, tiltTool.move = 0.25, 0.5
+    boomTool.curRot[1], tiltTool.curRot[1] = 0.1, 0.4
+    H.update(tele, 200)
+    near(boomConsumer().demand, tiltDemand * 0.75, 0.001, "simultaneous partial levers add their demand")
+end
+boomTool.move, tiltTool.move = 1, 1
+boomTool.curRot[1], tiltTool.curRot[1] = 0.2, 0.5
 H.update(tele, 200)
 near(boomConsumer().demand, H.getState(tele).pump.boomFlow, 0.01, "two tools together take the whole boom flow")
 local nominalBoom = H.getState(tele).pump.boomFlow

@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Passt die Verschmutzungsgeschwindigkeit von Kühler und Lufteinlass an. Richtwert bei trockener Ernte mit dem Standard-Ölintervall von 5 h: bei 100 % dauert 50 % Kühlerverschmutzung etwa 2–2,5 h, bei 200 % etwa 1–1,2 h. Die tatsächliche Rate hängt von Untergrund, Arbeit, Wetter, Lüfterdrehzahl und Motorlast ab."/>
         <text name="ads_lubricationDryingSpeed_label" text="Schmierfettverbrauch"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Regelt den Schmierfettverbrauch an allen vier Stellen bei laufendem Motor. Bei 200 % hält das Fett halb so lange, bei 50 % doppelt so lange. Bei abgestelltem Motor richtet sich der Fettverlust nach dem Spielkalender."/>
-        <text name="ads_fieldInspectionDuration_label" text="Dauer Der Inspektion"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Legt fest, wie lange eine Feldinspektion vor Schichtbeginn in Echtzeitsekunden dauert."/>
+        <text name="ads_fieldInspectionDuration_label" text="Zeit pro Prüfpunkt"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Zeit für einen Prüfpunkt bei der Inspektion vor Schichtbeginn. Die Dauer der automatischen Inspektion hängt von der Anzahl der noch zu prüfenden Punkte ab."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Sofort"/>
         <text name="ads_preShiftInspectionCache_label" text="Cache Der Vorschichtprüfung"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Nach einer abgeschlossenen Vorschichtprüfung dauert die erneute Prüfung desselben Fahrzeugs nur 1 Sekunde. Der Cache wird zurückgesetzt, wenn der Motor gestartet wird, oder nach 15 Minuten."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Bei erneuter Inspektion vor Schichtbeginn werden Prüfpunkte mit unverändertem Zustand übersprungen. Der Cache wird beim Motorstart oder nach 15 Minuten geleert."/>
         <text name="ads_ws_header_title" text="Werkstatt"/>
         <text name="ads_settings_section_gameplay" text="Gameplay und Balance"/>
         <text name="ads_exhaustSmoke_label" text="Raucheffekte"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Batterieklemmen anschließen"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Die Batterieklemmen sind getrennt."/>
         <text name="ads_battery_terminals_remove_external_power" text="Entfernen Sie zuerst die Starthilfekabel oder das Ladegerät."/>
+        <text name="ads_battery_terminals_status_connected" text="Die Batterieklemmen sind derzeit angeschlossen"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Die Batterieklemmen sind getrennt"/>
         <text name="ads_ws_header_status_overline" text="Status"/>
         <text name="ads_ws_header_status_open" text="Geöffnet"/>
         <text name="ads_ws_header_status_closed" text="Geschlossen"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Batteriezustand und Elektrozuverlässigkeit sind normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Die Schmierung ist unzureichend. Der Service stellt den Schmierstand wieder her und senkt den Komponentenverschleiß."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="Der Schmierpunkt hat derzeit einen ausreichenden Schmierstoffstand."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="Das Verbrauchsmaterial wurde nicht geprüft. Zustandsdaten sind nicht verfügbar."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Kontrolle vor Schichtbeginn"/>
+        <text name="ads_ws_detail_dipstick_level" text="Stand am Peilstab"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="Im Sollbereich"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Über Maximum"/>
+        <text name="ads_ws_detail_source_preshift" text="Kontrolle vor Schichtbeginn · vor %s"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Für diesen Wert liegt kein Befund vor. Führen Sie eine Kontrolle vor Schichtbeginn durch oder beauftragen Sie eine Inspektion."/>
         <text name="ads_ws_detail_consumable_absent_description" text="Das Verbrauchsmaterial ist nicht eingebaut. Bauen Sie einen Ersatz ein, um die Funktion wiederherzustellen."/>
         <text name="ads_ws_package_heading" text="Servicepakete"/>
         <text name="ads_ws_package_add_set" text="Satz hinzufügen"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="JETZT"/>
         <text name="ads_ws_overview_data_ago" text="vor %s"/>
         <text name="ads_ws_inspection_button" text="Inspektion"/>
-        <text name="ads_ws_self_inspection_help" text="Die Inspektion in Eigenregie findet am Fahrzeug statt, nicht in diesem Fenster.&#10;&#10;1. Stelle den Motor ab und nimm den Schlagschrauber in die Hand.&#10;2. Ziele auf die Fahrzeugmarkierung: Das Rad des Schlagschraubers klappt auf.&#10;3. Wähle die Inspektionstiefe (LMT): „Visuell“, „Standard“ oder „Komplettdiagnose“. Für „Komplettdiagnose“ wird ein Diagnosestand in der eigenen Werkstatt benötigt.&#10;4. Am Fahrzeug erscheinen Inspektionspunkte und Baugruppenzonen. Ziele auf eine Zone und drücke LMT: Ihre Baugruppen werden nacheinander geprüft. Jedes Ergebnis wird sofort gespeichert, du kannst also weggehen und später weitermachen.&#10;5. Flüssigkeiten, Filter, Batterie und Schmierstellen werden an ihren eigenen Punkten geprüft, wie bei der manuellen Inspektion vor Schichtbeginn.&#10;&#10;Nach der Prüfung aller Zonen mit derselben Prüftiefe zeigt die Übersicht dieselben Leistungswerte wie eine Inspektion beim Händler."/>
-        <text name="ads_ws_data_warning" text="Achtung! Die Daten wurden zuletzt vor %s bestätigt. Wiederholen Sie die Inspektion, um sie zu aktualisieren."/>
+        <text name="ads_ws_self_inspection_help" text="Die Inspektion in Eigenregie findet am Fahrzeug statt, nicht in diesem Fenster.&#10;&#10;1. Stelle den Motor ab und nimm den Schlagschrauber in die Hand.&#10;2. Ziele auf die Fahrzeugmarkierung: Das Rad des Schlagschraubers klappt auf.&#10;3. Wähle die Inspektionstiefe (LMT): „Visuell“, „Standard“ oder „Komplettdiagnose“. Für „Komplettdiagnose“ wird ein Diagnosestand in der eigenen Werkstatt benötigt.&#10;4. Am Fahrzeug erscheinen Inspektionspunkte und Baugruppenzonen. Ziele auf eine Zone und drücke LMT: Ihre Baugruppen werden nacheinander geprüft. Jedes Ergebnis wird sofort gespeichert, du kannst also weggehen und später weitermachen.&#10;5. Flüssigkeiten, Filter, Batterie und Schmierstellen werden an ihren eigenen Punkten geprüft, wie bei der manuellen Inspektion vor Schichtbeginn.&#10;&#10;Nach der Prüfung aller Zonen mit derselben Prüftiefe zeigt die Übersicht dieselben Leistungswerte wie eine Inspektion beim Händler.&#10;Teilprüfungen speichern die Befunde. Erst die Prüfung aller Zonen erzeugt einen Protokolleintrag."/>
+        <text name="ads_ws_data_warning" text="Die Daten sind möglicherweise teilweise oder ganz veraltet. Die letzte vollständige Inspektion war vor %s. Wiederholen Sie die Inspektion, um sie zu aktualisieren."/>
         <text name="ads_ws_status_overline" text="Datenstatus"/>
         <text name="ads_ws_status_outdated_title" text="Daten veraltet"/>
         <text name="ads_ws_status_outdated_description" text="Fahrzeuginspektion wiederholen"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Automatische Prüfung vor Schichtbeginn"/>
         <text name="ads_inspection_manual" text="Manuelle Prüfung vor Schichtbeginn"/>
         <text name="ads_inspection_preshift" text="Vorschichtprüfung"/>
-        <text name="ads_inspection_point_unchanged" text="Bereits geprüft, keine Veränderung"/>
+        <text name="ads_inspection_point_unchanged" text="Bereits geprüft – kein neuer Befund"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Kühlung und Lichtmaschine"/>
         <text name="ads_inspection_zone_transmission" text="Getriebe"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Leasingfahrzeug"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung."/>
         <text name="ads_tutorial_needs_repair_title" text="Fahrzeugstörung"/>
-        <text name="ads_tutorial_needs_repair_message" text="Mit Ihrem %s stimmt offenbar etwas nicht. Möglicherweise ist eines der Bauteile ausgefallen.&#10;&#10;Besuchen Sie unbedingt eine Werkstatt und führen Sie eine Inspektion durch. Verschieben Sie die Reparatur nicht: Der Defekt wird fortschreiten, und die Reparaturkosten steigen. Warten Sie zu lange, wird das Teil unbrauchbar und einen teuren Wechsel erfordern."/>
+        <text name="ads_tutorial_needs_repair_message" text="Mit Ihrem %s stimmt offenbar etwas nicht. Möglicherweise ist eines der Bauteile ausgefallen.&#10;&#10;Prüfe die Bauteile mit dem Schlagschrauber oder beauftrage eine Werkstatt mit der Inspektion. Verschieben Sie die Reparatur nicht: Der Defekt wird fortschreiten, und die Reparaturkosten steigen. Warten Sie zu lange, wird das Teil unbrauchbar und einen teuren Wechsel erfordern."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Leerlauf und Standzeit"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Übrigens hat jede Fahrzeugkomponente eigene Verschleißregeln für den aktiven und den passiven Zustand. Selbst bei laufendem Motor verschleißen verschiedene Teile unterschiedlich schnell, je nachdem, welche Komponenten gerade genutzt werden.&#10;&#10;Einige Teile, etwa die Verkabelung, altern auch bei abgestelltem Motor. Die gute Nachricht: Wenn Sie die Maschine unter Dach abstellen und den Motor ausschalten, vermeiden Sie auch diesen Verschleiß."/>
         <text name="ads_tutorial_service_interval_title" text="Wartungsintervall"/>
@@ -2999,6 +3007,14 @@
         <text name="ads_minigame_action_scan" text="Punkt prüfen"/>
         <text name="ads_ws_order_empty" text="Noch nichts hinzugefügt"/>
         <text name="ads_ws_order_empty_self_service" text="Arbeitsaufträge sind im Selbstservice nicht verfügbar. Führen Sie alle Arbeiten mit dem Schlagschrauber und anderen Werkzeugen direkt am Fahrzeug durch."/>
+        <text name="ads_settings_section_performance" text="Leistung"/>
+        <text name="ads_mainUpdateDelay_label" text="Hauptaktualisierungszyklus"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Zeit zwischen den Berechnungen des Fahrzeugzustands durch ADS. Ein kleinerer Wert sorgt für häufigere, gleichmäßigere Aktualisierungen und schnellere Reaktionen auf Last- und Betriebsänderungen.&#10;&#10;Ein größerer Wert verringert die Berechnungshäufigkeit und die Systemlast, macht Reaktionen aber ungenauer. Bei Leistungsproblemen kann ein längeres Intervall helfen.&#10;&#10;Standard: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Passiver Aktualisierungszyklus"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Aktualisierungsintervall für abgestellte, inaktive Fahrzeuge. Häufige Berechnungen sind hier meist unnötig: Eine Erhöhung auf bis zu 10 Sekunden wirkt sich kaum auf das normale Spiel aus; der Zustand wird lediglich seltener berechnet.&#10;&#10;Bei vielen Fahrzeugen kann dieser Wert bedenkenlos erhöht werden, um das System zu entlasten. Arbeitende Fahrzeuge nutzen weiterhin den Hauptzyklus.&#10;&#10;Bei ausgeschaltetem passivem Zyklus nutzen alle Fahrzeuge den Hauptzyklus, wodurch häufiger gerechnet wird. Standard: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Aus"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>
 

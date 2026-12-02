@@ -866,10 +866,12 @@ local function addCylinderConsumer(context, row, object, parent)
             strokeFlow(totalKg / 1000 * C.IMPLEMENT_CYLINDER_LITERS_PER_TONNE, nil))
     end
     -- One tool at full lever takes TOOL_FLOW_SHARE of the arm's flow; several
-    -- together up to all of it. A stalled arm asks with its held command.
+    -- together up to all of it. Partial levers scale the moving demand; a
+    -- stalled arm keeps its full-lever fallback without measured movement.
     local stalled = direction == M.DIRECTIONS.UP and leverShare <= 0 and command ~= nil
     if leverShare > 0 or stalled then
-        consumer.demand = consumer.demand * math.min(math.max(leverShare, 1) * C.TOOL_FLOW_SHARE, 1)
+        local flowShare = stalled and 1 or leverShare
+        consumer.demand = consumer.demand * math.min(flowShare * C.TOOL_FLOW_SHARE, 1)
     end
     applyLoadPressure(consumer, pump, loadKg, capacityKg)
     consumer.loweringSpeed = math.min(leverShare, 1)

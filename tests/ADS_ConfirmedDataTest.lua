@@ -494,13 +494,13 @@ assertEqual(
 )
 assertEqual(
     visualReport.items.consumables.motorOil.fields.level,
-    0.6,
-    "visual inspection does not overwrite measured consumable values"
+    0.1,
+    "visual workshop inspection confirms the current fluid level"
 )
 assertEqual(
     visualReport.items.consumables.motorOil.sources.level.level,
-    M.INSPECTION_LEVELS.COMPONENTS,
-    "kept consumable keeps its original inspection level"
+    M.INSPECTION_LEVELS.BREAKDOWNS,
+    "the fluid reading keeps its own source"
 )
 assertNil(
     visualReport.items.breakdowns.RADIATOR_FAILURE,

@@ -72,7 +72,15 @@ M.ACTIVITY_MODES = {
     HITCH_ACTIVE = "hitchActive",
     BRAKING = "braking",
     STEERING_ACTIVE = "steeringActive",
-    VEHICLE_MOVING_OR_STEERING = "vehicleMovingOrSteering"
+    VEHICLE_MOVING_OR_STEERING = "vehicleMovingOrSteering",
+    IMPLEMENT_WORK_CONTACT = "implementWorkContact",
+    IMPLEMENT_HYDRAULIC_MOTION = "implementHydraulicMotion",
+    IMPLEMENT_TRANSPORT = "implementTransport",
+    IMPLEMENT_MOVING = "implementMoving",
+    IMPLEMENT_ACTIVE = "implementActive",
+    IMPLEMENT_IDLE = "implementIdle",
+    IMPLEMENT_GROUND_ENGAGEMENT = "implementGroundEngagement",
+    IMPLEMENT_WORK_OR_TRANSPORT = "implementWorkOrTransport"
 }
 
 M.WEAR_BEHAVIORS = {
@@ -114,7 +122,17 @@ M.APPLICABILITY = {
     THREE_POINT_HITCH = "threePointHitch",
     BRAKES = "brakes",
     STEERING = "steering",
-    FRONT_DRIVEN_AXLE = "frontDrivenAxle"
+    FRONT_DRIVEN_AXLE = "frontDrivenAxle",
+    IMPLEMENT_TILLAGE = "implementTillage",
+    IMPLEMENT_PLOW = "implementPlow",
+    IMPLEMENT_SUBSOILER = "implementSubsoiler",
+    IMPLEMENT_CULTIVATOR = "implementCultivator",
+    IMPLEMENT_DISC_HARROW = "implementDiscHarrow",
+    IMPLEMENT_ROLLER = "implementRoller",
+    IMPLEMENT_ROTATING_SOIL_BEARINGS = "implementRotatingSoilBearings",
+    IMPLEMENT_HYDRAULIC_CYLINDERS = "implementHydraulicCylinders",
+    IMPLEMENT_HYDRAULIC_LINES = "implementHydraulicLines",
+    IMPLEMENT_RUNNING_GEAR = "implementRunningGear"
 }
 
 M.STATE_VERSION = 9
@@ -462,6 +480,50 @@ local function isEngineIdle(vehicle)
     return speed <= speedThreshold and motorLoad < loadThreshold
 end
 
+local function getComponentSpec(vehicle)
+    if vehicle == nil then
+        return nil, nil
+    end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        return vehicle.spec_AdvancedDamageSystem, "motorized"
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return vehicle.spec_AdvancedDamageSystemImplement, "implement"
+    end
+    return nil, nil
+end
+
+local function isVehicleExcluded(vehicle, domain)
+    if vehicle == nil then
+        return true
+    end
+    if domain == "implement" then
+        return vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() == true
+    end
+    return vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() == true
+end
+
+local function getImplementCapabilities(vehicle)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem ~= nil then
+        return nil
+    end
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    if spec == nil or type(spec.implementCapabilities) ~= "table" then
+        return nil
+    end
+    return spec.implementCapabilities
+end
+
+local function getActiveImplementOperatingState(vehicle)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystemImplement == nil then
+        return nil
+    end
+    if vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() then
+        return nil
+    end
+    return vehicle.spec_AdvancedDamageSystemImplement.operatingState
+end
+
 M.ACTIVITY_RULES = {
     [M.ACTIVITY_MODES.ALWAYS] = function()
         return true
@@ -618,6 +680,55 @@ M.ACTIVITY_RULES = {
     [M.ACTIVITY_MODES.VEHICLE_MOVING_OR_STEERING] = function(vehicle)
         return M.ACTIVITY_RULES[M.ACTIVITY_MODES.VEHICLE_MOVING](vehicle)
             or M.ACTIVITY_RULES[M.ACTIVITY_MODES.STEERING_ACTIVE](vehicle)
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_WORK_CONTACT] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        return state ~= nil and state.hasWorkContact == true
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_MOTION] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        return state ~= nil and state.hasHydraulicMotion == true
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        local modes = AdvancedDamageSystemImplement ~= nil and AdvancedDamageSystemImplement.OPERATING_MODES or nil
+        local expected = modes ~= nil and modes.TRANSPORT or "TRANSPORT"
+        return state ~= nil and state.operatingMode == expected
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_MOVING] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        return state ~= nil and state.isMoving == true
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_ACTIVE] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        local wearModes = AdvancedDamageSystemImplement ~= nil and AdvancedDamageSystemImplement.WEAR_MODES or nil
+        local expected = wearModes ~= nil and wearModes.ACTIVE or "active"
+        return state ~= nil and state.componentWearMode == expected
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_IDLE] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        local wearModes = AdvancedDamageSystemImplement ~= nil and AdvancedDamageSystemImplement.WEAR_MODES or nil
+        local expected = wearModes ~= nil and wearModes.IDLE or "idle"
+        return state ~= nil and state.componentWearMode == expected
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        if state == nil then
+            return false
+        end
+        local modes = AdvancedDamageSystemImplement ~= nil and AdvancedDamageSystemImplement.OPERATING_MODES or nil
+        local workContactMode = modes ~= nil and modes.WORK_CONTACT or "WORK_CONTACT"
+        return state.operatingMode == workContactMode or state.hasHardSurfaceContact == true
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_WORK_OR_TRANSPORT] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        if state == nil then
+            return false
+        end
+        local modes = AdvancedDamageSystemImplement ~= nil and AdvancedDamageSystemImplement.OPERATING_MODES or nil
+        local workContactMode = modes ~= nil and modes.WORK_CONTACT or "WORK_CONTACT"
+        local transportMode = modes ~= nil and modes.TRANSPORT or "TRANSPORT"
+        return state.operatingMode == workContactMode or state.operatingMode == transportMode
     end
 }
 
@@ -631,11 +742,12 @@ local function assembly(id, name, applicability, components)
     }
 end
 
-local function system(id, name, applicability, assemblies)
+local function system(id, name, applicability, assemblies, domain)
     return {
         type = M.NODE_TYPES.SYSTEM,
         id = id,
         name = name,
+        domain = domain or "motorized",
         applicability = applicability or M.APPLICABILITY.ALWAYS,
         assemblies = assemblies or {}
     }
@@ -857,6 +969,46 @@ M.APPLICABILITY_RULES = {
             ))
             or (hasCategory ~= nil and hasCategory(capabilities, "tractorsS", "tractorsM", "tractorsL"))
         )
+    end,
+    [M.APPLICABILITY.IMPLEMENT_TILLAGE] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none"
+    end,
+    [M.APPLICABILITY.IMPLEMENT_PLOW] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.tillageProfile == "plow"
+    end,
+    [M.APPLICABILITY.IMPLEMENT_SUBSOILER] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.tillageProfile == "subsoiler"
+    end,
+    [M.APPLICABILITY.IMPLEMENT_CULTIVATOR] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.tillageProfile == "cultivator"
+    end,
+    [M.APPLICABILITY.IMPLEMENT_DISC_HARROW] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.tillageProfile == "discHarrow"
+    end,
+    [M.APPLICABILITY.IMPLEMENT_ROLLER] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.tillageProfile == "roller"
+    end,
+    [M.APPLICABILITY.IMPLEMENT_ROTATING_SOIL_BEARINGS] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.hasRotatingSoilBearings == true
+    end,
+    [M.APPLICABILITY.IMPLEMENT_HYDRAULIC_CYLINDERS] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.hasHydraulicCylinders == true
+    end,
+    [M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and (caps.hasHydraulicLines == true or caps.hasHydraulicCylinders == true)
+    end,
+    [M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.hasTransportChassis == true
     end
 }
 
@@ -3103,11 +3255,380 @@ M.REGISTRY = {
                     extraWearEffects = {{id = "HARVEST_WORK_SPEED_MODIFIER", curve = "quadratic",
                         startProgress = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_WEAR_EFFECT.START_PROGRESS,
                         applicability = M.APPLICABILITY.DIRECT_HARVEST_CONVEYOR,
-                        parameters = {value = {
-                            min = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_WEAR_EFFECT.MIN_VALUE,
-                            max = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_WEAR_EFFECT.MAX_VALUE}}}}})
+                        parameters = {
+                            value = {
+                                min = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_WEAR_EFFECT.MIN_VALUE,
+                                max = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_WEAR_EFFECT.MAX_VALUE}}}}})
         })
-    })
+    }),
+    system("implementTillage", "ads_spec_system_implement_tillage", M.APPLICABILITY.IMPLEMENT_TILLAGE, {
+        assembly("implementWorkingTools", "ads_component_assembly_implement_working_tools", M.APPLICABILITY.IMPLEMENT_TILLAGE, {
+            component({
+                id = "plowShares",
+                name = "ads_component_plow_shares",
+                icon = "images/icons/service/components/plowShares.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_PLOW,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.05,
+                applyFactorsInIdle = true,
+                passiveWear = 0.03,
+                nominalLife = 0.30,
+                stressMultiplier = 6.0,
+                wearFactors = {
+                    implementHardSurfaceDrag = 25.0,
+                    implementFrozenSoil = 3.5,
+                    implementTurnInSoil = 2.8,
+                    implementWorkOverspeed = 1.8,
+                    implementWetSoil = 0.6,
+                    implementVibration = 0.3
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.0005, stress = 0.0050 },
+                    implementEntryShock = { resourceLoss = 0.00025, stress = 0.0026 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = { "welding" }, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    diagnosticDifficulty = 0.10,
+                    laborHours = { repair = 1.0, replacement = 1.5 },
+                    priceRatio = 0.20,
+                    usedInInitialHistory = true,
+                    serviceClass = "field",
+                    requiredEquipmentLevel = { repair = 1, replacement = 1 }
+                }
+            }),
+            component({
+                id = "subsoilerShanks",
+                name = "ads_component_subsoiler_shanks",
+                icon = "images/icons/service/components/subsoilerShanks.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_SUBSOILER,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.05,
+                applyFactorsInIdle = true,
+                passiveWear = 0.03,
+                nominalLife = 0.40,
+                stressMultiplier = 6.5,
+                wearFactors = {
+                    implementHardSurfaceDrag = 20.0,
+                    implementFrozenSoil = 4.2,
+                    implementTurnInSoil = 3.8,
+                    implementWorkOverspeed = 2.0,
+                    implementWetSoil = 0.5,
+                    implementVibration = 0.3
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.0006, stress = 0.0065 },
+                    implementEntryShock = { resourceLoss = 0.00035, stress = 0.0038 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = { "welding" }, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    diagnosticDifficulty = 0.10,
+                    laborHours = { repair = 1.0, replacement = 1.5 },
+                    priceRatio = 0.22,
+                    usedInInitialHistory = true,
+                    serviceClass = "field",
+                    requiredEquipmentLevel = { repair = 1, replacement = 1 }
+                }
+            }),
+            component({
+                id = "cultivatorTines",
+                name = "ads_component_cultivator_tines",
+                icon = "images/icons/service/components/cultivatorTines.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_CULTIVATOR,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.05,
+                applyFactorsInIdle = true,
+                passiveWear = 0.03,
+                nominalLife = 0.35,
+                stressMultiplier = 6.0,
+                wearFactors = {
+                    implementHardSurfaceDrag = 22.0,
+                    implementFrozenSoil = 3.2,
+                    implementTurnInSoil = 2.4,
+                    implementWorkOverspeed = 2.4,
+                    implementWetSoil = 0.7,
+                    implementVibration = 0.4
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.00045, stress = 0.0045 },
+                    implementEntryShock = { resourceLoss = 0.00022, stress = 0.0024 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = { "welding" }, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    diagnosticDifficulty = 0.10,
+                    laborHours = { repair = 1.2, replacement = 1.8 },
+                    priceRatio = 0.20,
+                    usedInInitialHistory = true,
+                    serviceClass = "field",
+                    requiredEquipmentLevel = { repair = 1, replacement = 1 }
+                }
+            }),
+            component({
+                id = "harrowDiscs",
+                name = "ads_component_harrow_discs",
+                icon = "images/icons/service/components/harrowDiscs.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_DISC_HARROW,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.05,
+                applyFactorsInIdle = true,
+                passiveWear = 0.03,
+                nominalLife = 0.50,
+                stressMultiplier = 6.0,
+                wearFactors = {
+                    implementHardSurfaceDrag = 18.0,
+                    implementFrozenSoil = 3.4,
+                    implementTurnInSoil = 3.0,
+                    implementWorkOverspeed = 2.2,
+                    implementWetSoil = 0.6,
+                    implementVibration = 0.35
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.0005, stress = 0.0055 },
+                    implementEntryShock = { resourceLoss = 0.00020, stress = 0.0022 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = { "welding" }, replacement = { "lightCrane" } },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    diagnosticDifficulty = 0.10,
+                    laborHours = { repair = 1.4, replacement = 2.4 },
+                    priceRatio = 0.22,
+                    usedInInitialHistory = true,
+                    serviceClass = "field",
+                    requiredEquipmentLevel = { repair = 1, replacement = 1 }
+                }
+            }),
+            component({
+                id = "rollerDrums",
+                name = "ads_component_roller_drums",
+                icon = "images/icons/service/components/rollerDrums.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_ROLLER,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.05,
+                applyFactorsInIdle = true,
+                passiveWear = 0.03,
+                nominalLife = 0.80,
+                stressMultiplier = 6.0,
+                wearFactors = {
+                    implementHardSurfaceDrag = 14.0,
+                    implementFrozenSoil = 3.0,
+                    implementTurnInSoil = 2.0,
+                    implementWorkOverspeed = 1.8,
+                    implementWetSoil = 0.4,
+                    implementVibration = 0.6
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.00035, stress = 0.0040 },
+                    implementEntryShock = { resourceLoss = 0.00012, stress = 0.0014 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = { "welding" }, replacement = { "lightCrane" } },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    diagnosticDifficulty = 0.10,
+                    laborHours = { repair = 1.5, replacement = 2.5 },
+                    priceRatio = 0.24,
+                    usedInInitialHistory = true,
+                    serviceClass = "field",
+                    requiredEquipmentLevel = { repair = 1, replacement = 1 }
+                }
+            }),
+            component({
+                id = "implementToolBearings",
+                name = "ads_component_implement_tool_bearings",
+                icon = "images/icons/service/components/implementToolBearings.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_ROTATING_SOIL_BEARINGS,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.05,
+                applyFactorsInIdle = true,
+                passiveWear = 0.02,
+                nominalLife = 0.65,
+                stressMultiplier = 9.0,
+                wearFactors = {
+                    implementHardSurfaceDrag = 8.0,
+                    implementTurnInSoil = 3.8,
+                    implementWorkOverspeed = 2.2,
+                    implementVibration = 0.8
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.00035, stress = 0.0055 },
+                    implementEntryShock = { resourceLoss = 0.00015, stress = 0.0025 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = { "machining" }, replacement = { "machining" } },
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    diagnosticDifficulty = 0.25,
+                    laborHours = { repair = 1.5, replacement = 2.5 },
+                    priceRatio = 0.14,
+                    usedInInitialHistory = true,
+                    serviceClass = "shop",
+                    requiredEquipmentLevel = { repair = 2, replacement = 2 }
+                }
+            })
+        }),
+        assembly("implementHydraulics", "ads_component_assembly_implement_hydraulics", M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES, {
+            component({
+                id = "implementHydraulicCylinders",
+                name = "ads_component_implement_hydraulic_cylinders",
+                icon = "images/icons/service/components/implementHydraulicCylinders.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_HYDRAULIC_CYLINDERS,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_MOTION,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_OR_TRANSPORT,
+                idleWear = 0.10,
+                applyFactorsInIdle = true,
+                passiveWear = 0.03,
+                nominalLife = 0.60,
+                stressMultiplier = 10.0,
+                wearFactors = {
+                    implementVibration = 3.0
+                },
+                eventWearFactors = {},
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = { "machining" }, replacement = { "lightCrane" } },
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    diagnosticDifficulty = 0.25,
+                    laborHours = { repair = 1.5, replacement = 1.2 },
+                    priceRatio = 0.14,
+                    usedInInitialHistory = false,
+                    serviceClass = "shop",
+                    requiredEquipmentLevel = { repair = 2, replacement = 1 }
+                }
+            }),
+            component({
+                id = "implementHydraulicHoses",
+                name = "ads_component_implement_hydraulic_hoses",
+                icon = "images/icons/service/components/implementHydraulicHoses.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_MOTION,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_OR_TRANSPORT,
+                idleWear = 0.12,
+                applyFactorsInIdle = true,
+                passiveWear = 0.08,
+                nominalLife = 0.55,
+                stressMultiplier = 10.0,
+                wearFactors = {
+                    implementVibration = 4.5
+                },
+                eventWearFactors = {},
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = {}, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    diagnosticDifficulty = 0.20,
+                    laborHours = { repair = 0.6, replacement = 1.0 },
+                    priceRatio = 0.08,
+                    usedInInitialHistory = true,
+                    serviceClass = "field",
+                    requiredEquipmentLevel = { repair = 1, replacement = 1 }
+                }
+            })
+        })
+        --[=[ Deferred until frame and running-gear mechanics are designed consistently across motorized vehicles and implements.
+        ,
+        assembly("implementChassis", "ads_component_assembly_implement_chassis", M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR, {
+            component({
+                id = "implementFrame",
+                name = "ads_component_implement_frame",
+                icon = "images/icons/service/components/implementFrame.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_TILLAGE,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_CONTACT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.18,
+                applyFactorsInIdle = true,
+                passiveWear = 0.0,
+                nominalLife = 2.00,
+                stressMultiplier = 18.0,
+                wearFactors = {
+                    implementTurnInSoil = 4.0,
+                    implementVibration = 2.6,
+                    implementWorkOverspeed = 2.0,
+                    implementHardSurfaceDrag = 2.2,
+                    implementFrozenSoil = 1.4
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.0012, stress = 0.0150 },
+                    implementEntryShock = { resourceLoss = 0.0018, stress = 0.0240 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = { "welding" }, replacement = { "heavyCrane", "welding" } },
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    laborHours = { repair = 2.5, replacement = 5.0 },
+                    priceRatio = 0.30,
+                    usedInInitialHistory = false,
+                    serviceClass = "shop",
+                    requiredEquipmentLevel = { repair = 2, replacement = 2 }
+                }
+            }),
+            component({
+                id = "implementRunningGear",
+                name = "ads_component_implement_running_gear",
+                icon = "images/icons/service/components/implementRunningGear.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_CONTACT,
+                idleWear = 0.35,
+                applyFactorsInIdle = true,
+                passiveWear = 0.0,
+                nominalLife = 1.30,
+                stressMultiplier = 16.0,
+                wearFactors = {
+                    implementVibration = 4.2,
+                    implementHardSurfaceDrag = 3.0,
+                    implementTurnInSoil = 2.4,
+                    implementWetSoil = 1.6,
+                    implementWorkOverspeed = 1.5
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.0008, stress = 0.0100 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = {
+                    requires = { repair = { "lightCrane" }, replacement = { "lightCrane", "machining" } },
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    laborHours = { repair = 1.5, replacement = 3.0 },
+                    priceRatio = 0.16,
+                    usedInInitialHistory = true,
+                    serviceClass = "shop",
+                    requiredEquipmentLevel = { repair = 2, replacement = 2 }
+                }
+            })
+        })
+        --]=]
+    }, "implement")
 }
 
 -- ==========================================================
@@ -3185,7 +3706,7 @@ indexRegistry()
 -- An explicit snapshot lets migration calculate condition before filling
 -- missing components, using the same price weights as the normal cache.
 function M.recalculateSystemResources(vehicle, components)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, domain = getComponentSpec(vehicle)
     if spec == nil then
         return {}
     end
@@ -3198,39 +3719,41 @@ function M.recalculateSystemResources(vehicle, components)
     local overallComponentCount = 0
 
     for _, systemDefinition in ipairs(M.REGISTRY) do
-        local weightedResource = 0.0
-        local totalPriceRatio = 0.0
-        local resourceSum = 0.0
-        local componentCount = 0
+        if (systemDefinition.domain or "motorized") == domain then
+            local weightedResource = 0.0
+            local totalPriceRatio = 0.0
+            local resourceSum = 0.0
+            local componentCount = 0
 
-        for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
-            for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
-                local state = components[componentDefinition.id]
-                if state ~= nil then
-                    local resource = state.installed == false and 0.0
-                        or sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
-                    local priceRatio = math.max(
-                        tonumber(componentDefinition.workshop.priceRatio) or 0.0,
-                        0.0
-                    )
+            for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
+                for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
+                    local state = components[componentDefinition.id]
+                    if state ~= nil then
+                        local resource = state.installed == false and 0.0
+                            or sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+                        local priceRatio = math.max(
+                            tonumber(componentDefinition.workshop.priceRatio) or 0.0,
+                            0.0
+                        )
 
-                    weightedResource = weightedResource + resource * priceRatio
-                    totalPriceRatio = totalPriceRatio + priceRatio
-                    resourceSum = resourceSum + resource
-                    componentCount = componentCount + 1
-                    overallWeightedResource = overallWeightedResource + resource * priceRatio
-                    overallPriceRatio = overallPriceRatio + priceRatio
-                    overallResourceSum = overallResourceSum + resource
-                    overallComponentCount = overallComponentCount + 1
+                        weightedResource = weightedResource + resource * priceRatio
+                        totalPriceRatio = totalPriceRatio + priceRatio
+                        resourceSum = resourceSum + resource
+                        componentCount = componentCount + 1
+                        overallWeightedResource = overallWeightedResource + resource * priceRatio
+                        overallPriceRatio = overallPriceRatio + priceRatio
+                        overallResourceSum = overallResourceSum + resource
+                        overallComponentCount = overallComponentCount + 1
+                    end
                 end
             end
-        end
 
-        if componentCount > 0 then
-            if totalPriceRatio > 0 then
-                resources[systemDefinition.id] = weightedResource / totalPriceRatio
-            else
-                resources[systemDefinition.id] = resourceSum / componentCount
+            if componentCount > 0 then
+                if totalPriceRatio > 0 then
+                    resources[systemDefinition.id] = weightedResource / totalPriceRatio
+                else
+                    resources[systemDefinition.id] = resourceSum / componentCount
+                end
             end
         end
     end
@@ -3247,7 +3770,7 @@ function M.recalculateSystemResources(vehicle, components)
 end
 
 function M.updateConditionLevel(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil then
         return 1.0
     end
@@ -3381,12 +3904,13 @@ local function reconcileApplicableState(vehicle, loadedState)
         end
     end
 
+    local spec = getComponentSpec(vehicle)
     local initialResource
     if #missingDefinitions > 0 and next(nextState) ~= nil then
         -- Take one snapshot before inserting any new part; otherwise each
         -- default resource would inflate the average for the next component.
         M.recalculateSystemResources(vehicle, nextState)
-        initialResource = vehicle.spec_AdvancedDamageSystem.conditionLevel
+        initialResource = spec ~= nil and spec.conditionLevel or 1.0
     end
     -- A nonempty save can contain only components no longer applicable to
     -- this vehicle. With no usable condition, fall back to operating hours.
@@ -3407,7 +3931,7 @@ local function reconcileApplicableState(vehicle, loadedState)
 end
 
 local function computeStateHash(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil then
         return ""
     end
@@ -3415,7 +3939,7 @@ local function computeStateHash(vehicle)
 end
 
 function M.initializeState(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil then
         return
     end
@@ -3428,7 +3952,7 @@ function M.initializeState(vehicle)
 end
 
 function M.initializeFromOperatingHours(vehicle, operatingHours)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, domain = getComponentSpec(vehicle)
     if spec == nil then
         return false
     end
@@ -3448,7 +3972,7 @@ function M.initializeFromOperatingHours(vehicle, operatingHours)
     spec.components = initializedState
     -- Component wear feeds resolved effects (e.g. BRAKE_FORCE_MODIFIER), so a
     -- regenerated component state must not be served from the stale cache.
-    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+    if domain == "motorized" and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
     end
     M.recalculateSystemResources(vehicle)
@@ -3461,7 +3985,7 @@ end
 --- A transient ownership history supplies correlated use and replacement
 --- choices. Only installed state is persisted, never fictitious repair logs.
 function M.initializeFromHistory(vehicle, history)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil or not vehicle.isServer or history == nil then return false end
     local config = ADS_Config.VEHICLE_INITIALIZATION
     local states = {}
@@ -3507,7 +4031,8 @@ function M.initializeFromHistory(vehicle, history)
     spec.componentStateVersion = M.STATE_VERSION
     spec.componentSimulationTime = 0
     spec._hasLoadedComponentState = true
-    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+    local _, domain = getComponentSpec(vehicle)
+    if domain == "motorized" and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
     end
     M.recalculateSystemResources(vehicle)
@@ -3516,7 +4041,7 @@ function M.initializeFromHistory(vehicle, history)
 end
 
 function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitude)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, domain = getComponentSpec(vehicle)
     if spec == nil then
         return false
     end
@@ -3601,7 +4126,7 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
     spec.components = initializedState
     -- Component wear feeds resolved effects (e.g. BRAKE_FORCE_MODIFIER), so a
     -- regenerated component state must not be served from the stale cache.
-    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+    if domain == "motorized" and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
     end
     M.recalculateSystemResources(vehicle)
@@ -3700,9 +4225,9 @@ end
 -- A component that stopped being applicable (e.g. steering on a crawler loaded
 -- from an older save) must not leave its failure behind: nothing could repair it.
 local function pruneOrphanedComponentFailures(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, domain = getComponentSpec(vehicle)
     local registry = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.ConditionRegistry or nil
-    if spec == nil or registry == nil or type(spec.activeBreakdowns) ~= "table" then
+    if spec == nil or domain ~= "motorized" or registry == nil or type(spec.activeBreakdowns) ~= "table" then
         return
     end
 
@@ -3720,7 +4245,7 @@ local function pruneOrphanedComponentFailures(vehicle)
 end
 
 function M.finalizeLoadedState(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil then
         return
     end
@@ -3741,7 +4266,7 @@ end
 --- current condition (as for a savegame from before they existed), parts that
 --- no longer apply leave with their failures. Returns whether anything changed.
 function M.reconcileInstalledComponents(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil or not vehicle.isServer or type(spec.components) ~= "table" then
         return false
     end
@@ -3759,7 +4284,7 @@ function M.registerSavegameSchema(schema, baseKey)
 end
 
 function M.saveState(vehicle, xmlFile, key)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil then
         return
     end
@@ -3769,7 +4294,7 @@ function M.saveState(vehicle, xmlFile, key)
 end
 
 function M.loadState(vehicle, xmlFile, key)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil then
         return
     end
@@ -3929,7 +4454,10 @@ end
 
 local function getComponentFailures(vehicle, definition)
     local failures = {}
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec, domain = getComponentSpec(vehicle)
+    if spec == nil or domain ~= "motorized" or ADS_VehiclePerformance == nil then
+        return failures
+    end
     for failureMode, breakdown in pairs(spec.activeBreakdowns or {}) do
         if type(breakdown) == "table" then
             local componentId = breakdown.componentId
@@ -4055,6 +4583,8 @@ local function addOperationalStress(state, factorId, stress, maintenanceFactors)
 end
 
 local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService, options, maintenanceFactors)
+    local spec, domain = getComponentSpec(vehicle)
+    local usePerformance = domain == "motorized" and ADS_VehiclePerformance ~= nil
     -- Old saves and external failures may not have passed the addition hook.
     -- Capture before this step generates any post-failure stress.
     local componentFailures = getComponentFailures(vehicle, definition)
@@ -4062,7 +4592,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         M.recordMaintenanceFailure(vehicle, definition.id)
     end
     local reliabilityDivider = math.max(
-        tonumber(vehicle.spec_AdvancedDamageSystem.reliability) or 1.0,
+        tonumber(spec ~= nil and spec.reliability) or 1.0,
         0.001
     )
     local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
@@ -4081,7 +4611,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     -- One per-component multiplier scales every wear source of this component.
     -- Active-failure progression is a separate mechanism and stays untouched.
     local wearRateScale = 1.0
-    if ADS_VehiclePerformance ~= nil
+    if usePerformance
         and ADS_VehiclePerformance.resolveEffectForComponent ~= nil then
         wearRateScale = tonumber(ADS_VehiclePerformance.resolveEffectForComponent(
             vehicle,
@@ -4104,12 +4634,14 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local isEventBased = definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT
     local inactive = options ~= nil and options.inactive == true
     local eventCount = isEventBased and not isUnderService and not inactive
+        and ADS_Factors ~= nil and ADS_Factors.getEventCount ~= nil
         and ADS_Factors.getEventCount(vehicle, definition.wearEvent)
         or 0
     local isActive = false
     local isIdle = false
+    local isUnderRoof = (spec ~= nil and spec.isUnderRoof == true) or (options ~= nil and options.isUnderRoof == true)
     local isPassive = inactive and not isUnderService
-        and ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true and options.isUnderRoof ~= true
+        and ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true and not isUnderRoof
 
     if not isUnderService and not inactive then
         if isEventBased then
@@ -4119,7 +4651,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             if eventCount > 0 or M.isComponentActive(vehicle, definition) then
                 isActive = true
             elseif ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true
-                and vehicle.spec_AdvancedDamageSystem.isUnderRoof ~= true then
+                and not isUnderRoof then
                 isPassive = true
             end
         else
@@ -4128,7 +4660,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             isPassive = not isActive
                 and not isIdle
                 and ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true
-                and vehicle.spec_AdvancedDamageSystem.isUnderRoof ~= true
+                and not isUnderRoof
         end
     end
     local factorWearRate = 0.0
@@ -4140,14 +4672,14 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         -- the tier and the age of the oil scale their load, heat and cold
         -- factors (ADS_Consumables.getOilStressProfile).
         local oilStressScales, oilStressAging = nil, 1.0
-        local lubricatingOilKey = getLubricatingOilKey(vehicle, definition)
+        local lubricatingOilKey = domain == "motorized" and getLubricatingOilKey(vehicle, definition) or nil
         if lubricatingOilKey ~= nil
             and ADS_Consumables ~= nil
             and ADS_Consumables.getOilStressProfile ~= nil then
             oilStressScales, oilStressAging = ADS_Consumables.getOilStressProfile(vehicle, lubricatingOilKey)
         end
         for factorId, multiplier in pairs(definition.wearFactors or {}) do
-            local intensity = ADS_Factors.get(vehicle, factorId)
+            local intensity = ADS_Factors ~= nil and ADS_Factors.get ~= nil and ADS_Factors.get(vehicle, factorId) or 0
             local factorRate = math.max(tonumber(intensity) or 0, 0)
                 * math.max(tonumber(multiplier) or 0, 0)
             local oilStressScale = oilStressScales ~= nil and tonumber(oilStressScales[factorId]) or nil
@@ -4202,7 +4734,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     -- Event impacts supplement time wear without converting the component to
     -- an event-only lifecycle. Each component consumes a frame impact once.
     local eventResourceLoss, eventStressToAdd = 0, 0
-    if ADS_Factors.consumeEventImpact ~= nil then
+    if ADS_Factors ~= nil and ADS_Factors.consumeEventImpact ~= nil then
         for eventId, impact in pairs(definition.eventWearFactors or {}) do
             local intensity = ADS_Factors.consumeEventImpact(vehicle, eventId, definition.id)
             if not isUnderService then
@@ -4318,32 +4850,34 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local failureTriggered = false
     local failureProgressed = false
     local affectedFailureId = nil
-    if state.resource <= 0 then
-        local resolvedEffectsChanged
-        local lifecycleChanged
-        failureProgressed, affectedFailureId, resolvedEffectsChanged, lifecycleChanged = forceMaximumComponentFailure(
-            vehicle,
-            definition,
-            componentFailures
-        )
-        breakdownEffectsChanged = breakdownEffectsChanged or resolvedEffectsChanged == true
-        breakdownLifecycleChanged = breakdownLifecycleChanged or lifecycleChanged == true
-        for _, failure in ipairs(getComponentFailures(vehicle, definition)) do
-            failure.state.breakdownProgress = 1.0
+    if usePerformance and #(definition.failureModes or {}) > 0 then
+        if state.resource <= 0 then
+            local resolvedEffectsChanged
+            local lifecycleChanged
+            failureProgressed, affectedFailureId, resolvedEffectsChanged, lifecycleChanged = forceMaximumComponentFailure(
+                vehicle,
+                definition,
+                componentFailures
+            )
+            breakdownEffectsChanged = breakdownEffectsChanged or resolvedEffectsChanged == true
+            breakdownLifecycleChanged = breakdownLifecycleChanged or lifecycleChanged == true
+            for _, failure in ipairs(getComponentFailures(vehicle, definition)) do
+                failure.state.breakdownProgress = 1.0
+            end
+            if failureProgressed then
+                ADS_VehiclePerformance.raiseDirty(vehicle)
+            end
+        elseif state.stress >= effectiveResource and not hasFailure then
+            state.stress = effectiveResource
+            failureTriggered, affectedFailureId = triggerComponentFailure(vehicle, definition)
+            breakdownEffectsChanged = breakdownEffectsChanged or failureTriggered
+            breakdownLifecycleChanged = breakdownLifecycleChanged or failureTriggered
         end
-        if failureProgressed then
-            ADS_VehiclePerformance.raiseDirty(vehicle)
-        end
-    elseif state.stress >= effectiveResource and not hasFailure then
-        state.stress = effectiveResource
-        failureTriggered, affectedFailureId = triggerComponentFailure(vehicle, definition)
-        breakdownEffectsChanged = breakdownEffectsChanged or failureTriggered
-        breakdownLifecycleChanged = breakdownLifecycleChanged or failureTriggered
     end
 
     local wearEffectsChanged = false
     local wearLifecycleChanged = false
-    if ADS_VehiclePerformance ~= nil and #definition.wearEffects > 0 then
+    if usePerformance and #definition.wearEffects > 0 then
         local previousWearProgress = 1.0 - previousResource
         local currentWearProgress = 1.0 - state.resource
         wearEffectsChanged = ADS_VehiclePerformance.didResolvedEffectBucketChange(
@@ -4404,8 +4938,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
 end
 
 function M.update(vehicle, dt, options)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or not vehicle.isServer or vehicle:getIsADSExcluded() then
+    local spec, domain = getComponentSpec(vehicle)
+    if spec == nil or not vehicle.isServer or isVehicleExcluded(vehicle, domain) then
         return false
     end
 
@@ -4416,15 +4950,19 @@ function M.update(vehicle, dt, options)
 
     spec.componentSimulationTime = math.max(tonumber(spec.componentSimulationTime) or 0, 0) + dtHours
     spec.componentDebug = {}
-    local isUnderService = not (options ~= nil and options.inactive == true)
+    local isUnderService = domain == "motorized"
+        and not (options ~= nil and options.inactive == true)
         and vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
 
     local resolvedEffectsChanged = false
     local lifecycleChanged = false
-    local maintenanceFactors = not isUnderService and ADS_Consumables ~= nil
+    local usePerformance = domain == "motorized" and ADS_VehiclePerformance ~= nil
+    local maintenanceFactors = domain == "motorized" and not isUnderService and ADS_Consumables ~= nil
         and ADS_Consumables.getMaintenanceStressFactors ~= nil
         and ADS_Consumables.getMaintenanceStressFactors(vehicle) or nil
-    ADS_VehiclePerformance.beginEffectUpdateBatch(vehicle)
+    if usePerformance and ADS_VehiclePerformance.beginEffectUpdateBatch ~= nil then
+        ADS_VehiclePerformance.beginEffectUpdateBatch(vehicle)
+    end
     for componentId, state in pairs(spec.components or {}) do
         local definition = M.COMPONENTS_BY_ID[componentId]
         if definition ~= nil then
@@ -4447,11 +4985,13 @@ function M.update(vehicle, dt, options)
             end
         end
     end
-    ADS_VehiclePerformance.endEffectUpdateBatch(vehicle, resolvedEffectsChanged, lifecycleChanged)
+    if usePerformance and ADS_VehiclePerformance.endEffectUpdateBatch ~= nil then
+        ADS_VehiclePerformance.endEffectUpdateBatch(vehicle, resolvedEffectsChanged, lifecycleChanged)
+    end
 
     M.recalculateSystemResources(vehicle)
     M.markDirty(vehicle)
-    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.markDirty ~= nil then
+    if usePerformance and ADS_VehiclePerformance.markDirty ~= nil then
         ADS_VehiclePerformance.markDirty(vehicle)
     end
 
@@ -4463,14 +5003,14 @@ end
 -- ==========================================================
 
 function M.initializeSyncState(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec ~= nil then
         spec._lastSyncComponentsHash = computeStateHash(vehicle)
     end
 end
 
 function M.raiseDirty(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if vehicle == nil or not vehicle.isServer or spec == nil
         or spec.adsDirtyFlag_components == nil then
         return false
@@ -4481,7 +5021,7 @@ function M.raiseDirty(vehicle)
 end
 
 function M.markDirty(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if vehicle == nil or not vehicle.isServer or spec == nil
         or spec.adsDirtyFlag_components == nil then
         return false
@@ -4493,13 +5033,19 @@ function M.markDirty(vehicle)
 end
 
 function M.writeStream(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = getComponentSpec(vehicle)
+    if spec == nil then
+        return
+    end
     streamWriteUInt8(streamId, M.STATE_VERSION)
     streamWriteString(streamId, serializeState(spec.components))
 end
 
 function M.readStream(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = getComponentSpec(vehicle)
+    if spec == nil then
+        return
+    end
     spec.componentStateVersion = streamReadUInt8(streamId)
     spec.components = deserializeState(streamReadString(streamId), spec.componentStateVersion)
     spec._hasLoadedComponentState = true
@@ -4507,8 +5053,11 @@ function M.readStream(vehicle, streamId)
 end
 
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_components) ~= 0) then
+    local spec = getComponentSpec(vehicle)
+    if spec == nil then
+        return
+    end
+    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_components or 0) ~= 0) then
         M.writeStream(vehicle, streamId)
     end
 end
@@ -4516,10 +5065,15 @@ end
 function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
         M.readStream(vehicle, streamId)
-        if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
-            ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+        local _, domain = getComponentSpec(vehicle)
+        if domain == "motorized" then
+            if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+                ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+            end
+            if vehicle.reconcileEffectLifecycle ~= nil then
+                vehicle:reconcileEffectLifecycle()
+            end
         end
-        vehicle:reconcileEffectLifecycle()
     end
 end
 
@@ -4553,7 +5107,7 @@ function M.getComponentNominalLifeCycles(componentId)
 end
 
 function M.getComponentState(vehicle, componentId)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     return spec ~= nil and spec.components ~= nil and spec.components[componentId] or nil
 end
 
@@ -4646,7 +5200,7 @@ function M.getComponentBreakdownProgress(vehicle, componentId)
     end
 
     local maximumProgress = 0.0
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     for _, breakdown in pairs(spec ~= nil and spec.activeBreakdowns or {}) do
         if type(breakdown) == "table" and breakdown.componentId == componentId then
             maximumProgress = math.max(
@@ -5004,9 +5558,10 @@ function M.getComponentResourceState(vehicle, componentId)
 end
 
 function M.createComponentSnapshot(vehicle)
+    local spec = getComponentSpec(vehicle)
     local snapshot = {}
     for componentId, state in pairs(
-        vehicle ~= nil and vehicle.spec_AdvancedDamageSystem.components or {}
+        spec ~= nil and spec.components or {}
     ) do
         snapshot[componentId] = {
             resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0),
@@ -5031,7 +5586,7 @@ function M.isComponentInstalled(vehicle, componentId)
 end
 
 function M.getFirstDismantledComponent(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil or type(spec.components) ~= "table" then
         return nil
     end
@@ -5062,7 +5617,7 @@ function M.getComponentEfficiency(vehicle, componentId)
 end
 
 function M.getComponentSystemResource(vehicle, systemId)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil or systemId == nil then
         return nil
     end
@@ -5075,7 +5630,7 @@ function M.getComponentSystemResource(vehicle, systemId)
 end
 
 function M.getSystemComponentCount(vehicle, systemId)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil or type(spec.components) ~= "table" or systemId == nil then
         return 0
     end
@@ -5096,7 +5651,7 @@ function M.hasComponentSystem(vehicle, systemId)
 end
 
 function M.getConditionLevel(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getComponentSpec(vehicle)
     if spec == nil then
         return 1.0
     end
@@ -5347,13 +5902,16 @@ end
 
 function M.getApplicableComponents(vehicle)
     local result = {}
+    local _, vehicleDomain = getComponentSpec(vehicle)
     for _, systemDefinition in ipairs(M.REGISTRY) do
-        if M.isApplicable(vehicle, systemDefinition.applicability) then
+        local systemDomain = systemDefinition.domain or "motorized"
+        if (vehicleDomain == nil or systemDomain == vehicleDomain)
+            and M.isApplicable(vehicle, systemDefinition.applicability) then
             for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
                 if M.isApplicable(vehicle, assemblyDefinition.applicability) then
                     for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
                         local applicable = M.isApplicable(vehicle, componentDefinition.applicability)
-                        if ADS_VehicleProfile.resolveComponentPresence ~= nil then
+                        if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.resolveComponentPresence ~= nil then
                             applicable = ADS_VehicleProfile.resolveComponentPresence(vehicle, componentDefinition.id, applicable)
                         end
                         if applicable then table.insert(result, componentDefinition) end

@@ -191,6 +191,45 @@ position.player[3] = 20
 assert(not Skid.transferHolderTool(station, player, 1, true))
 position.player[3] = 0
 
+-- A stopped remote pallet needs more Vehicle:update calls to settle its smoothed speed.
+do
+    local wasActive, interpolating = false, true
+    local previousRaiseActive, previousCharger = station.raiseActive, ADS_MobileCharger
+    ADS_MobileCharger = {updateStationCables = noop}
+    station.isServer, station.synchronizePosition = false, true
+    station.networkTimeInterpolator = {isInterpolating = function() return interpolating end}
+    station.raiseActive = function() wasActive = true end
+    position.skidLockerInteractionLeft = {0.5, 0, 0}
+    position.skidLockerInteractionRight = {-0.5, 0, 0}
+    speed = 5
+    Skid.onUpdate(station)
+    assert(not wasActive, "native interpolation already keeps a moving station active")
+    assert(Skid.getNearStorage(player) == nil, "the locker stays closed above the speed limit")
+
+    local limit = ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH
+    interpolating = false
+    while speed > limit do
+        wasActive = false
+        Skid.onUpdate(station)
+        assert(wasActive, "keep updating while the client's stopped station still looks too fast")
+        speed = speed * 0.9 -- Vehicle:updateVehicleSpeed with zero movement.
+    end
+    wasActive = false
+    Skid.onUpdate(station)
+    assert(not wasActive, "the client can stop updating once the station is usable")
+    g_time = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
+    local _, resumedPoint = Skid.getHolderPoints(player)
+    assert(resumedPoint ~= nil and resumedPoint.holder == motor, "tool access returns without moving the station")
+    assert(Skid.getNearStorage(player) == station, "locker access returns without moving the station")
+
+    station.isServer, speed = true, 5
+    Skid.onUpdate(station)
+    assert(not wasActive, "the host uses native server physics updates")
+    speed, station.synchronizePosition, station.networkTimeInterpolator = 0, nil, nil
+    position.skidLockerInteractionLeft, position.skidLockerInteractionRight = nil, nil
+    station.raiseActive, ADS_MobileCharger = previousRaiseActive, previousCharger
+end
+
 -- Exercise the registered primary action in both empty and occupied hands.
 PlayerInputComponent = {update = noop, registerActionEvents = noop, registerGlobalPlayerActionEvents = noop}
 InputAction = {ACTIVATE_HANDTOOL = "click"}

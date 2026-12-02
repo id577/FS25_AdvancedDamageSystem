@@ -508,8 +508,10 @@ ADS_Config = {
 
     MAIN = {
         UPDATE_DELAY = 250,
-        -- Only the main simulation slows down; snapshots and effects retain their timers.
+        UPDATE_DELAY_TUNING = {min = 100, max = 1000, step = 50},
+        -- Zero disables the slow mode; snapshots and effects retain their timers.
         INACTIVE_UPDATE_DELAY = 2000,
+        INACTIVE_UPDATE_DELAY_TUNING = {min = 0, max = 10000, step = 1000},
         INACTIVE_AFTER = 30000,
         -- Enter/leave reactivates resting physics: small speed spikes are not activity.
         INACTIVE_SPEED_THRESHOLD = 0.5, -- km/h; engine/work signals still wake immediately.
@@ -536,6 +538,18 @@ ADS_Config = {
     SPECIALIZATION = {
         UPDATE_DELAY = 100,
         ENABLE_WARNING_MESSAGES = true
+    },
+
+-- ==========================================================
+--                        IMPLEMENT
+-- ==========================================================
+
+    IMPLEMENT = {
+        MOVING_SPEED_THRESHOLD = 0.5,
+        WORK_PROCESSING_WINDOW_MS = 350,
+        HYDRAULIC_EVENT_WINDOW_MS = 450,
+        DEBUG_DETACHED_RANGE_M = 25,
+        DEBUG_DETACHED_MAX_COUNT = 3
     },
 
 -- ==========================================================
@@ -1264,6 +1278,71 @@ ADS_Config = {
             FULL_EFFECT_LEVEL = 0.00
         },
         MAX_INTENSITY = 1.0,
+        EVENT_PEAK_HOLD_MS = 3000,
+
+        IMPLEMENT_STONE_IMPACT = {
+            ENABLED = true,
+            SMALL_WEIGHT = 0.25,
+            MEDIUM_WEIGHT = 0.60,
+            LARGE_WEIGHT = 1.00,
+            FULL_EFFECT_SPEED_KMH = 15.0,
+            HIT_COOLDOWN_MS = 1000,
+            CONTINUOUS_HIT_DISTANCE_M = 5.0
+        },
+
+        IMPLEMENT_TURN_IN_SOIL = {
+            ENABLED = true,
+            SAFE_CURVATURE_DEG_PER_M = 1.6,
+            FULL_EFFECT_CURVATURE_DEG_PER_M = 6.0,
+            OFFSET_ASYMMETRY_THRESHOLD_M = 0.35,
+            WITH_FURROW_MULTIPLIER = 0.80,
+            AGAINST_FURROW_MULTIPLIER = 1.25,
+            MIN_SPEED_SCALE = 0.70,
+            FULL_SPEED_KMH = 12.0,
+            DEPTH_MULTIPLIERS = {
+                subsoiler = 1.25,
+                plow = 1.15,
+                deep = 1.00,
+                shallow = 0.75,
+                none = 1.00
+            }
+        },
+
+        IMPLEMENT_ENTRY_SHOCK = {
+            ENABLED = true,
+            SAFE_SPEED_RATIO = 0.50,
+            FULL_EFFECT_SPEED_RATIO = 1.00,
+            DEFAULT_REFERENCE_SPEED_KMH = 12.0,
+            REENTRY_COOLDOWN_MS = 1500
+        },
+
+        IMPLEMENT_WORK_OVERSPEED = {
+            ENABLED = true,
+            SPEED_RATIO_THRESHOLD = 1.05,
+            FULL_EFFECT_SPEED_RATIO = 1.50
+        },
+
+        IMPLEMENT_WET_SOIL = {
+            ENABLED = true,
+            WETNESS_THRESHOLD = 0.20,
+            FULL_EFFECT_WETNESS = 1.00
+        },
+
+        IMPLEMENT_FROZEN_SOIL = {
+            ENABLED = true,
+            TEMP_THRESHOLD = 0.0,
+            FULL_EFFECT_TEMP = -6.0
+        },
+
+        IMPLEMENT_HARD_SURFACE_DRAG = {
+            ENABLED = true,
+            MIN_SPEED_KMH = 1.0,
+            FULL_EFFECT_SPEED_KMH = 10.0
+        },
+
+        IMPLEMENT_VIBRATION = {
+            ENABLED = true
+        },
 
         ENGINE_LUBRICATION_DEFICIT = {
             LUBRICATION_THRESHOLD = 0.5
@@ -1821,6 +1900,28 @@ ADS_Config = {
         -- paint wear rate by this fraction, so value 1.0 means paint degrades
         -- ten times slower (multiplier 0.1).
         PAINT_WEAR_REDUCTION = 0.9,
+
+        IMPLEMENT_EFFECTS = {
+            MIN_SPEED_LIMIT_FACTOR = 0.20,
+            WORK_AREA_SKIP = {
+                DEFAULT_MODE = 0,
+                DEFAULT_POS = 0.5,
+                DEFAULT_PERIOD_MS = 1400,
+                DEFAULT_DURATION_MS = 450,
+                MIN_SEGMENT_FRACTION = 0.02,
+                FULL_SKIP_THRESHOLD = 0.99,
+                COMBINED_STRIP_SCALE = 0.50,
+                COMBINED_STRIP_MIN = 0.05,
+                COMBINED_STRIP_MAX = 0.85
+            },
+            SIDE_PULL = {
+                DEFAULT_MAX_RATIO = 0.45,
+                MIN_SPEED_KMH = 0.5,
+                SPEED_RAMP_KMH = 5.0,
+                FALLBACK_FORCE_PER_TON_KN = 6.0,
+                FALLBACK_MIN_FORCE_KN = 10.0
+            }
+        },
 
         -- Independent exhaust puffs: presentation and engine response share
         -- one production effect. Lifespan is seconds; size/rate are multipliers.
@@ -3001,13 +3102,11 @@ ADS_Config = {
                 }
             }
         },
-        VISUAL_INSPECTION_DURATION = 7500,
+        PRESHIFT_INSPECTION_POINT_MS = 1000,
+        PRESHIFT_INSPECTION_POINT_OPTIONS_MS = {100, 500, 1000, 1500, 2000, 3000, 4000, 5000},
 
-        -- A completed field inspection is cached per vehicle on the client.
-        -- Repeating it before the timeout and without an engine start takes
-        -- PRESHIFT_INSPECTION_CACHE_DURATION instead of the full duration.
+        -- Unchanged inspection results can be reused until the timeout or an engine start.
         PRESHIFT_INSPECTION_CACHE_ENABLED = true,
-        PRESHIFT_INSPECTION_CACHE_DURATION = 1000,
         PRESHIFT_INSPECTION_CACHE_TIMEOUT = 15 * 60 * 1000
     },
 
@@ -5867,8 +5966,21 @@ function ADS_Config.normalizeExhaustSmokeSetting(key, value)
         * stepsPerUnit + 0.5) / stepsPerUnit
 end
 
+function ADS_Config.normalizeSimulationUpdateDelay(key, value)
+    local definition = ADS_Config.MAIN[key .. "_TUNING"]
+    local default = ADS_Config.getDefaultSettingValue("MAIN." .. key)
+    value = tonumber(value) or default
+    if value ~= value or value == math.huge or value == -math.huge then value = default end
+    return definition.min + math.floor((math.clamp(value, definition.min, definition.max)
+        - definition.min) / definition.step + 0.5) * definition.step
+end
+
 local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "VER", valueType = "float", getValue = function() return ADS_Config.VER end },
+    { xmlKey = "MAIN_UPDATE_DELAY", valueType = "float", configPath = "MAIN.UPDATE_DELAY",
+        normalize = function(value) return ADS_Config.normalizeSimulationUpdateDelay("UPDATE_DELAY", value) end },
+    { xmlKey = "INACTIVE_UPDATE_DELAY", valueType = "float", configPath = "MAIN.INACTIVE_UPDATE_DELAY",
+        normalize = function(value) return ADS_Config.normalizeSimulationUpdateDelay("INACTIVE_UPDATE_DELAY", value) end },
     { xmlKey = "MAINTENANCE_INTERVAL", valueType = "float",
         configPath = "MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER",
         -- The on-disk format stays the legacy interval hours (5 == 100% wear),
@@ -5931,9 +6043,8 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "LUBRICATION_DRYING_SPEED", valueType = "float", configPath = "CONSUMABLES.LUBRICATION_DRYING_SPEED" },
     { xmlKey = "PUDDLE_FADE_SPEED", valueType = "float", configPath = "SERVICE_POINTS.FIELD_DRAIN.PUDDLE_FADE_SPEED",
         normalize = function(value) return math.clamp(value, 0, 10) end },
-    -- Saved files hold the former 6000 ms default; carry them to the current default.
-    { xmlKey = "VISUAL_INSPECTION_DURATION", valueType = "float", configPath = "CONSUMABLES.VISUAL_INSPECTION_DURATION",
-        normalize = function(value) return value == 6000 and 7500 or value end },
+    -- The old total-duration setting has no per-point equivalent.
+    { xmlKey = "PRESHIFT_INSPECTION_POINT_MS", valueType = "float", configPath = "CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS" },
     { xmlKey = "PRESHIFT_INSPECTION_CACHE", valueType = "bool", configPath = "CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED" },
     { xmlKey = "RAYCAST_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.RAYCAST_DISTANCE", aliases = { "JUMPER_CABLES_RAYCAST_DISTANCE" } },
     { xmlKey = "JUMPER_CABLES_MAX_CONNECTION_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.JUMPER_CABLES_MAX_CONNECTION_DISTANCE" },

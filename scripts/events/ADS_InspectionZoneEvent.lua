@@ -3,8 +3,8 @@
 -- an inspection zone (ADS_Maintenance, FIELD ZONE INSPECTION). count: how many
 -- of the zone's components, in reveal order, the scan finished. The server
 -- checks the farm, the wrench in the player's hands and the distance, then
--- records the scan; the log record reaches the clients through
--- ADS_LogEntrySyncEvent.
+-- records each finished node. The knowledge stream synchronizes partial
+-- results; only the completed sweep uses ADS_LogEntrySyncEvent.
 
 ADS_InspectionZoneEvent = {}
 local ADS_InspectionZoneEvent_mt = Class(ADS_InspectionZoneEvent, Event)

@@ -1,0 +1,1388 @@
+-- ==========================================================
+--                  ADS IMPLEMENT STATE
+-- ==========================================================
+-- Owns capability detection, hitch context, hydraulic latches,
+-- operating state sampling, and root inactivity checks for
+-- non-motorized implements.
+-- Soil-contact transitions queue entry shocks; lifting or a long contact
+-- loss rearms them, while brief gaps leave the current entry consumed.
+
+ADS_ImplementState = ADS_ImplementState or {}
+local M = ADS_ImplementState
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+M.OPERATING_MODES = {
+    WORK_CONTACT = "WORK_CONTACT",
+    HYDRAULIC_MOTION = "HYDRAULIC_MOTION",
+    TRANSPORT = "TRANSPORT",
+    STATIC = "STATIC"
+}
+
+M.WEAR_MODES = {
+    ACTIVE = "active",
+    IDLE = "idle",
+    PASSIVE = "passive"
+}
+
+M.TILLAGE_DEPTH_MODES = {
+    NONE = "none",
+    SHALLOW = "shallow",
+    DEEP = "deep",
+    PLOW = "plow",
+    SUBSOILER = "subsoiler"
+}
+
+M.TILLAGE_PROFILES = {
+    NONE = "none",
+    PLOW = "plow",
+    SUBSOILER = "subsoiler",
+    DISC_HARROW = "discHarrow",
+    CULTIVATOR = "cultivator",
+    ROLLER = "roller"
+}
+
+local cachedGroundTypeSource
+local cachedGroundTypeNames
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+function M.getSimulationTime()
+    return (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
+end
+
+local function getImplementConfig()
+    return ADS_Config ~= nil and ADS_Config.IMPLEMENT or nil
+end
+
+local function getMovingSpeedThreshold()
+    local config = getImplementConfig()
+    return tonumber(config ~= nil and config.MOVING_SPEED_THRESHOLD or nil) or 0.5
+end
+
+local function getWorkProcessingWindowMs()
+    local config = getImplementConfig()
+    return tonumber(config ~= nil and config.WORK_PROCESSING_WINDOW_MS or nil) or 350
+end
+
+local function getHydraulicEventWindowMs()
+    local config = getImplementConfig()
+    return tonumber(config ~= nil and config.HYDRAULIC_EVENT_WINDOW_MS or nil) or 450
+end
+
+local function sanitizeFiniteNumber(value, defaultValue)
+    local result = tonumber(value)
+    if result == nil or result ~= result or result == math.huge or result == -math.huge then
+        return tonumber(defaultValue) or 0
+    end
+    return result
+end
+
+local function getFieldGroundTypeNames()
+    if FieldGroundType == nil then
+        return nil
+    end
+    if cachedGroundTypeSource ~= FieldGroundType or cachedGroundTypeNames == nil then
+        local names = {}
+        for key, value in pairs(FieldGroundType) do
+            if type(key) == "string" and type(value) == "number" then
+                names[value] = key
+            end
+        end
+        cachedGroundTypeSource = FieldGroundType
+        cachedGroundTypeNames = names
+    end
+    return cachedGroundTypeNames
+end
+
+local function getGroundTypeName(groundType)
+    local numericType = math.floor(sanitizeFiniteNumber(groundType, 0))
+    if numericType <= 0 then
+        return "NONE"
+    end
+    local names = getFieldGroundTypeNames()
+    if names ~= nil and names[numericType] ~= nil then
+        return names[numericType]
+    end
+    return tostring(numericType)
+end
+
+local function isValidNode(node)
+    return node ~= nil and node ~= 0
+end
+
+local function resolveDirectionNode(vehicle)
+    if vehicle == nil then
+        return nil
+    end
+    if vehicle.spec_plow ~= nil and isValidNode(vehicle.spec_plow.directionNode) then
+        return vehicle.spec_plow.directionNode
+    end
+    if vehicle.spec_cultivator ~= nil and isValidNode(vehicle.spec_cultivator.directionNode) then
+        return vehicle.spec_cultivator.directionNode
+    end
+    if vehicle.spec_roller ~= nil and isValidNode(vehicle.spec_roller.directionNode) then
+        return vehicle.spec_roller.directionNode
+    end
+    if vehicle.components ~= nil and vehicle.components[1] ~= nil and isValidNode(vehicle.components[1].node) then
+        return vehicle.components[1].node
+    end
+    if isValidNode(vehicle.rootNode) then
+        return vehicle.rootNode
+    end
+    return nil
+end
+
+local function sampleGroundTypeAtPos(x, y, z)
+    if x == nil or y == nil or z == nil then
+        return 0
+    end
+
+    if FSDensityMapUtil ~= nil and FSDensityMapUtil.getFieldDataAtWorldPosition ~= nil then
+        local _, _, rawGroundType = FSDensityMapUtil.getFieldDataAtWorldPosition(x, y, z)
+        local groundType = math.floor(sanitizeFiniteNumber(rawGroundType, 0))
+        if groundType > 0 then
+            return groundType
+        end
+    end
+
+    local mission = g_currentMission
+    if mission ~= nil and mission.fieldGroundSystem ~= nil
+        and mission.fieldGroundSystem.getDensityMapData ~= nil
+        and FieldDensityMap ~= nil and FieldDensityMap.GROUND_TYPE ~= nil
+        and getDensityAtWorldPos ~= nil then
+        local mapId, firstCh, numCh = mission.fieldGroundSystem:getDensityMapData(FieldDensityMap.GROUND_TYPE)
+        if mapId ~= nil and mapId ~= 0 then
+            firstCh = sanitizeFiniteNumber(firstCh, 0)
+            numCh = math.max(math.floor(sanitizeFiniteNumber(numCh, 4)), 1)
+            local bits = sanitizeFiniteNumber(getDensityAtWorldPos(mapId, x, y, z), 0)
+            local value = math.floor(bits / (2 ^ firstCh)) % (2 ^ numCh)
+            if FieldGroundType ~= nil and FieldGroundType.getTypeByValue ~= nil then
+                return math.floor(sanitizeFiniteNumber(FieldGroundType.getTypeByValue(value), 0))
+            end
+            return math.floor(value)
+        end
+    end
+
+    return 0
+end
+
+-- ==========================================================
+--                       STATE LIFECYCLE
+-- ==========================================================
+
+function M.initializeState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil then
+        return
+    end
+
+    spec.lastHydraulicMotionTime = nil
+    spec.lastHydraulicMotionSource = nil
+    spec.lastFoldAnimTime = nil
+    spec.lastHeadingYaw = nil
+    spec.lastHeadingSampleTime = nil
+    spec.wasInWorkContact = false
+    spec.lastWorkContactTime = nil
+    spec.sawLiftedSinceContact = true
+    spec.wasOnStone = false
+    spec.lastStoneHitTime = nil
+    spec.stoneContactDistanceM = 0
+    spec.lastStoneSampleTime = nil
+    spec.hitchContext = {
+        rootVehicle = nil,
+        isAttached = false,
+        isLowered = false,
+        workAreaActive = false
+    }
+    spec.operatingState = {
+        operatingMode = M.OPERATING_MODES.STATIC,
+        componentWearMode = M.WEAR_MODES.PASSIVE,
+        speedKmh = 0,
+        isMoving = false,
+        hasWorkContact = false,
+        workContactSource = nil,
+        isOnFieldSoil = false,
+        hasHardSurfaceContact = false,
+        surfaceType = "none",
+        hasHydraulicMotion = false,
+        hydraulicMotionSource = nil,
+        rawSpeedLimitKmh = 0,
+        speedRatio = 0,
+        tillageDepthMode = M.TILLAGE_DEPTH_MODES.NONE,
+        maxForce = 0,
+        powerMultiplier = 0,
+        effectiveDraftForce = 0,
+        groundType = 0,
+        groundTypeName = "NONE",
+        groundWetness = 0,
+        ambientTemperature = nil,
+        stoneLevel = 0,
+        stoneMask = false,
+        stonesEnabled = false,
+        yawRateDegPerSec = 0,
+        signedYawRateDegPerSec = 0,
+        turnCurvatureDegPerM = 0,
+        turnRadiusM = 0,
+        workAreaOffsetX = 0,
+        turnDirectionRelation = "sym",
+        isPtoActive = false,
+        lastEntrySpeedKmh = 0
+    }
+    spec.implementCapabilities = {
+        hasWorkAreas = false,
+        hasFoldable = false,
+        hasOwnWheels = false,
+        hasPtoInput = false,
+        hasHydraulicLines = false,
+        hasHydraulicCylinders = false,
+        isTrailed = false,
+        hasSoilTools = false,
+        isStonePicker = false,
+        tillageProfile = M.TILLAGE_PROFILES.NONE,
+        hasRotatingSoilBearings = false,
+        hasTransportChassis = false
+    }
+end
+
+function M.resetOperatingState(spec)
+    if spec == nil then
+        return
+    end
+
+    spec.lastHydraulicMotionTime = nil
+    spec.lastHydraulicMotionSource = nil
+    spec.lastHeadingYaw = nil
+    spec.lastHeadingSampleTime = nil
+    spec.wasInWorkContact = false
+    spec.lastWorkContactTime = nil
+    spec.sawLiftedSinceContact = true
+    spec.wasOnStone = false
+    spec.lastStoneHitTime = nil
+    spec.stoneContactDistanceM = 0
+    spec.lastStoneSampleTime = nil
+    if spec.operatingState ~= nil then
+        local state = spec.operatingState
+        state.operatingMode = M.OPERATING_MODES.STATIC
+        state.componentWearMode = M.WEAR_MODES.PASSIVE
+        state.speedKmh = 0
+        state.isMoving = false
+        state.hasWorkContact = false
+        state.workContactSource = nil
+        state.isOnFieldSoil = false
+        state.hasHardSurfaceContact = false
+        state.surfaceType = "none"
+        state.hasHydraulicMotion = false
+        state.hydraulicMotionSource = nil
+        state.rawSpeedLimitKmh = 0
+        state.speedRatio = 0
+        state.tillageDepthMode = M.TILLAGE_DEPTH_MODES.NONE
+        state.maxForce = 0
+        state.powerMultiplier = 0
+        state.effectiveDraftForce = 0
+        state.groundType = 0
+        state.groundTypeName = "NONE"
+        state.groundWetness = 0
+        state.ambientTemperature = nil
+        state.stoneLevel = 0
+        state.stoneMask = false
+        state.stonesEnabled = false
+        state.yawRateDegPerSec = 0
+        state.signedYawRateDegPerSec = 0
+        state.turnCurvatureDegPerM = 0
+        state.turnRadiusM = 0
+        state.workAreaOffsetX = 0
+        state.turnDirectionRelation = "sym"
+        state.isPtoActive = false
+        state.lastEntrySpeedKmh = 0
+    end
+end
+
+function M.resetHitchContext(spec)
+    if spec == nil then
+        return
+    end
+
+    if spec.hitchContext ~= nil then
+        local context = spec.hitchContext
+        context.rootVehicle = nil
+        context.isAttached = false
+        context.isLowered = false
+        context.workAreaActive = false
+    end
+
+    M.resetOperatingState(spec)
+end
+
+-- ==========================================================
+--                    CAPABILITY DETECTION
+-- ==========================================================
+
+local function isTrailedJoint(joint, hasOwnWheels)
+    if joint == nil or AttacherJoints == nil then
+        return false
+    end
+
+    local jointType = joint.jointType
+    if jointType == nil then
+        return false
+    end
+
+    if (AttacherJoints.JOINTTYPE_TRAILER ~= nil and jointType == AttacherJoints.JOINTTYPE_TRAILER)
+        or (AttacherJoints.JOINTTYPE_TRAILERLOW ~= nil and jointType == AttacherJoints.JOINTTYPE_TRAILERLOW)
+        or (AttacherJoints.JOINTTYPE_TRAILERCAR ~= nil and jointType == AttacherJoints.JOINTTYPE_TRAILERCAR)
+        or (AttacherJoints.JOINTTYPE_SEMITRAILER ~= nil and jointType == AttacherJoints.JOINTTYPE_SEMITRAILER)
+        or (AttacherJoints.JOINTTYPE_SEMITRAILERHOOK ~= nil and jointType == AttacherJoints.JOINTTYPE_SEMITRAILERHOOK)
+        or (AttacherJoints.JOINTTYPE_SEMITRAILERCAR ~= nil and jointType == AttacherJoints.JOINTTYPE_SEMITRAILERCAR) then
+        return true
+    end
+
+    return AttacherJoints.JOINTTYPE_IMPLEMENT ~= nil
+        and jointType == AttacherJoints.JOINTTYPE_IMPLEMENT
+        and joint.topReferenceNode == nil
+        and hasOwnWheels == true
+end
+
+local function hasTrailedJoint(attachable, hasOwnWheels)
+    if attachable == nil or AttacherJoints == nil then
+        return false
+    end
+
+    if isTrailedJoint(attachable.attacherJoint, hasOwnWheels) then
+        return true
+    end
+
+    -- A detached implement has no active joint; inspect its configured inputs.
+    if attachable.inputAttacherJoints ~= nil then
+        for _, joint in ipairs(attachable.inputAttacherJoints) do
+            if isTrailedJoint(joint, hasOwnWheels) then
+                return true
+            end
+        end
+    end
+
+    return false
+end
+
+local function getVehicleStoreMetadata(vehicle)
+    if vehicle == nil then
+        return "", "", ""
+    end
+
+    local storeItem = ADS_VehicleProfile ~= nil
+        and ADS_VehicleProfile.getVehicleStoreItem ~= nil
+        and ADS_VehicleProfile.getVehicleStoreItem(vehicle)
+        or nil
+    if storeItem == nil and g_storeManager ~= nil and g_storeManager.getItemByXMLFilename ~= nil and vehicle.configFileName ~= nil then
+        storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    end
+
+    local category = storeItem ~= nil and storeItem.categoryName ~= nil and string.upper(tostring(storeItem.categoryName)) or ""
+    local typeName = vehicle.typeName ~= nil and string.lower(tostring(vehicle.typeName)) or ""
+    local configName = vehicle.configFileName ~= nil and string.lower(tostring(vehicle.configFileName)) or ""
+    return category, typeName, configName
+end
+
+local function detectTillageProfile(vehicle, hasRollerWorkArea)
+    if vehicle == nil then
+        return M.TILLAGE_PROFILES.NONE
+    end
+
+    local category, typeName, configName = getVehicleStoreMetadata(vehicle)
+
+    -- Rollers (cambridge/cultipacker/grass rollers) are checked before generic soil tools
+    -- when spec_roller or ROLLER category is present without primary plow/cultivator specs.
+    if vehicle.spec_roller ~= nil or hasRollerWorkArea == true or category == "ROLLERS" or category == "ROLLER" then
+        if vehicle.spec_plow == nil and vehicle.spec_cultivator == nil and vehicle.spec_powerHarrow == nil then
+            return M.TILLAGE_PROFILES.ROLLER
+        end
+    end
+
+    -- Check plow before cultivator so PlowPacker classifies as plow.
+    if vehicle.spec_plow ~= nil or category == "PLOWS" or category == "PLOW" then
+        return M.TILLAGE_PROFILES.PLOW
+    end
+
+    local cultivator = vehicle.spec_cultivator
+    if (cultivator ~= nil and cultivator.isSubsoiler == true)
+        or category == "SUBSOILERS" or category == "SUBSOILER"
+        or typeName:find("subsoiler", 1, true) ~= nil then
+        return M.TILLAGE_PROFILES.SUBSOILER
+    end
+
+    if category == "DISCHARROWS" or category == "DISCHARROW"
+        or typeName:find("discharrow", 1, true) ~= nil
+        or configName:find("discharrow", 1, true) ~= nil
+        or configName:find("terradisc", 1, true) ~= nil
+        or configName:find("rubin", 1, true) ~= nil
+        or configName:find("carrier", 1, true) ~= nil
+        or configName:find("catros", 1, true) ~= nil then
+        if cultivator ~= nil or vehicle.spec_workArea ~= nil then
+            return M.TILLAGE_PROFILES.DISC_HARROW
+        end
+    end
+
+    if cultivator ~= nil
+        or vehicle.spec_powerHarrow ~= nil
+        or vehicle.spec_ridgeFormer ~= nil
+        or vehicle.spec_weeder ~= nil
+        or category == "CULTIVATORS"
+        or category == "POWERHARROWS"
+        or category == "SPADERS"
+        or category == "WEEDERS" then
+        if category == "" and cultivator ~= nil and cultivator.useDeepMode == false
+            and (typeName:find("disc", 1, true) ~= nil or configName:find("disc", 1, true) ~= nil) then
+            return M.TILLAGE_PROFILES.DISC_HARROW
+        end
+        return M.TILLAGE_PROFILES.CULTIVATOR
+    end
+
+    if vehicle.spec_roller ~= nil or hasRollerWorkArea == true then
+        return M.TILLAGE_PROFILES.ROLLER
+    end
+
+    return M.TILLAGE_PROFILES.NONE
+end
+
+function M.detectCapabilities(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or spec.implementCapabilities == nil then
+        return
+    end
+
+    local capabilities = spec.implementCapabilities
+
+    local hasWorkAreas = false
+    local hasSoilWorkArea = false
+    local hasStonePickerWorkArea = false
+    local hasRollerWorkArea = false
+    local workArea = vehicle.spec_workArea
+    if workArea ~= nil and workArea.workAreas ~= nil then
+        for _, area in ipairs(workArea.workAreas) do
+            if WorkAreaType == nil or area.type ~= WorkAreaType.AUXILIARY then
+                hasWorkAreas = true
+                if WorkAreaType ~= nil then
+                    if (WorkAreaType.PLOW ~= nil and area.type == WorkAreaType.PLOW)
+                        or (WorkAreaType.PLOW_SHARE ~= nil and area.type == WorkAreaType.PLOW_SHARE)
+                        or (WorkAreaType.CULTIVATOR ~= nil and area.type == WorkAreaType.CULTIVATOR)
+                        or (WorkAreaType.SOWINGMACHINE ~= nil and area.type == WorkAreaType.SOWINGMACHINE)
+                        or (WorkAreaType.WEEDER ~= nil and area.type == WorkAreaType.WEEDER)
+                        or (WorkAreaType.RIDGEMAKER ~= nil and area.type == WorkAreaType.RIDGEMAKER) then
+                        hasSoilWorkArea = true
+                    elseif WorkAreaType.ROLLER ~= nil and area.type == WorkAreaType.ROLLER then
+                        hasRollerWorkArea = true
+                        hasSoilWorkArea = true
+                    elseif WorkAreaType.STONEPICKER ~= nil and area.type == WorkAreaType.STONEPICKER then
+                        hasStonePickerWorkArea = true
+                    end
+                end
+            end
+        end
+    end
+    capabilities.hasWorkAreas = hasWorkAreas
+    capabilities.tillageProfile = detectTillageProfile(vehicle, hasRollerWorkArea)
+    capabilities.hasSoilTools = vehicle.spec_plow ~= nil
+        or vehicle.spec_cultivator ~= nil
+        or vehicle.spec_powerHarrow ~= nil
+        or vehicle.spec_roller ~= nil
+        or vehicle.spec_ridgeFormer ~= nil
+        or vehicle.spec_sowingMachine ~= nil
+        or vehicle.spec_weeder ~= nil
+        or hasSoilWorkArea
+        or capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE
+    capabilities.isStonePicker = vehicle.spec_stonePicker ~= nil or hasStonePickerWorkArea
+
+    local foldable = vehicle.spec_foldable
+    capabilities.hasFoldable = foldable ~= nil
+        and (foldable.hasFoldingParts == true or (foldable.foldingParts ~= nil and #foldable.foldingParts > 0))
+
+    local hasOwnWheels = false
+    local wheels = vehicle.spec_wheels
+    if wheels ~= nil and wheels.wheels ~= nil then
+        for _, wheel in ipairs(wheels.wheels) do
+            if (wheel.visualWheels ~= nil and #wheel.visualWheels > 0)
+                or (wheel.visualWheels == nil and (
+                    (wheel.physics ~= nil and (tonumber(wheel.physics.radius) or 0) >= 0.15)
+                    or (tonumber(wheel.radius) or 0) >= 0.15
+                )) then
+                hasOwnWheels = true
+                break
+            end
+        end
+    end
+    capabilities.hasOwnWheels = hasOwnWheels
+
+    local powerTakeOffs = vehicle.spec_powerTakeOffs
+    capabilities.hasPtoInput = powerTakeOffs ~= nil
+        and powerTakeOffs.inputPowerTakeOffs ~= nil
+        and #powerTakeOffs.inputPowerTakeOffs > 0
+
+    local hasHydraulicLines = false
+    local connectionHoses = vehicle.spec_connectionHoses
+    if connectionHoses ~= nil and connectionHoses.hoseNodes ~= nil then
+        for _, hose in ipairs(connectionHoses.hoseNodes) do
+            if hose.type == "hydraulicIn" or hose.type == "hydraulicOut" then
+                hasHydraulicLines = true
+                break
+            end
+        end
+    end
+    capabilities.hasHydraulicLines = hasHydraulicLines
+
+    local plow = vehicle.spec_plow
+    local trailer = vehicle.spec_trailer
+    local hasHydraulicActuator = capabilities.hasFoldable
+        or (plow ~= nil and plow.rotationPart ~= nil and plow.rotationPart.turnAnimation ~= nil)
+        or (trailer ~= nil and trailer.tipSides ~= nil and #trailer.tipSides > 0)
+
+    local hasCylinderTranslatingPart = false
+    local hasHydraulicSoundActuator = false
+    local cylindered = vehicle.spec_cylindered
+    if cylindered ~= nil then
+        if cylindered.movingParts ~= nil then
+            for _, part in ipairs(cylindered.movingParts) do
+                if part.translatingParts ~= nil and #part.translatingParts > 0 then
+                    hasCylinderTranslatingPart = true
+                end
+                if part.playSound == true then
+                    hasHydraulicSoundActuator = true
+                end
+            end
+        end
+        if not hasHydraulicSoundActuator and cylindered.movingTools ~= nil then
+            for _, tool in ipairs(cylindered.movingTools) do
+                if tool.playSound == true then
+                    hasHydraulicSoundActuator = true
+                    break
+                end
+            end
+        end
+    end
+
+    capabilities.hasHydraulicCylinders = hasHydraulicActuator
+        or hasHydraulicSoundActuator
+        or (capabilities.hasHydraulicLines and hasCylinderTranslatingPart)
+
+    capabilities.isTrailed = hasTrailedJoint(vehicle.spec_attachable, capabilities.hasOwnWheels)
+    capabilities.hasRotatingSoilBearings = capabilities.tillageProfile == M.TILLAGE_PROFILES.DISC_HARROW
+        or capabilities.tillageProfile == M.TILLAGE_PROFILES.ROLLER
+        or vehicle.spec_powerHarrow ~= nil
+    capabilities.hasTransportChassis = capabilities.hasOwnWheels == true and capabilities.isTrailed == true
+end
+
+function M.onPostLoad(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil then
+        return
+    end
+
+    M.detectCapabilities(vehicle)
+    if vehicle.spec_foldable ~= nil and type(vehicle.spec_foldable.foldAnimTime) == "number" then
+        spec.lastFoldAnimTime = vehicle.spec_foldable.foldAnimTime
+    end
+end
+
+-- ==========================================================
+--                 HITCH CONTEXT AND EVENTS
+-- ==========================================================
+
+function M.onMovingToolChanged(vehicle, tool, speed, dt)
+    if vehicle == nil or vehicle.isServer ~= true then
+        return
+    end
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    if spec == nil or spec.isExcludedByPlayer then
+        return
+    end
+    if spec.implementCapabilities == nil or spec.implementCapabilities.hasHydraulicCylinders ~= true then
+        return
+    end
+    if tool == nil or tool.isEasyControlTarget == true then
+        return
+    end
+    local cyl = vehicle.spec_cylindered
+    if cyl ~= nil and cyl.adsPassiveToolMotion == true then
+        return
+    end
+    if speed == 0 or (dt == 0 and speed ~= nil) then
+        return
+    end
+    local isConfirmedActuator = (tool.rotSpeed ~= nil and tool.rotationAxis ~= nil)
+        or (tool.transSpeed ~= nil and tool.translationAxis ~= nil)
+        or tool.animName ~= nil
+    if not isConfirmedActuator then
+        return
+    end
+
+    spec.lastHydraulicMotionTime = M.getSimulationTime()
+    spec.lastHydraulicMotionSource = "movingTool"
+end
+
+function M.onFoldTimeChanged(vehicle, foldAnimTime)
+    if vehicle == nil or vehicle.isServer ~= true then
+        return
+    end
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    if spec == nil or spec.isExcludedByPlayer then
+        return
+    end
+    if spec.implementCapabilities == nil
+        or spec.implementCapabilities.hasHydraulicCylinders ~= true
+        or spec.implementCapabilities.hasFoldable ~= true then
+        return
+    end
+    if type(foldAnimTime) ~= "number" then
+        return
+    end
+    if spec.lastFoldAnimTime == nil then
+        spec.lastFoldAnimTime = foldAnimTime
+        return
+    end
+    if math.abs(foldAnimTime - spec.lastFoldAnimTime) > 0.0001 then
+        spec.lastHydraulicMotionTime = M.getSimulationTime()
+        spec.lastHydraulicMotionSource = "fold"
+    end
+    spec.lastFoldAnimTime = foldAnimTime
+end
+
+function M.updateHitchContext(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or spec.hitchContext == nil then
+        return
+    end
+
+    local context = spec.hitchContext
+    local attacher = vehicle.getAttacherVehicle ~= nil and vehicle:getAttacherVehicle() or nil
+    local root = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or nil
+    local isAttached = attacher ~= nil or (root ~= nil and root ~= vehicle)
+
+    context.isAttached = isAttached
+    context.rootVehicle = (isAttached and root ~= nil and root ~= vehicle and root.spec_motorized ~= nil) and root or nil
+
+    if not isAttached then
+        context.isLowered = false
+    elseif vehicle.getIsImplementChainLowered ~= nil then
+        context.isLowered = vehicle:getIsImplementChainLowered(false) == true
+    elseif vehicle.getIsLowered ~= nil then
+        context.isLowered = vehicle:getIsLowered(false) == true
+    else
+        context.isLowered = false
+    end
+
+    context.workAreaActive = false
+    local workArea = vehicle.spec_workArea
+    if workArea == nil or workArea.workAreas == nil then
+        return
+    end
+
+    for _, area in ipairs(workArea.workAreas) do
+        if WorkAreaType == nil or area.type ~= WorkAreaType.AUXILIARY then
+            -- An active/eligible work area does not prove ground contact.
+            local isAreaActive = vehicle.getIsWorkAreaActive ~= nil and vehicle:getIsWorkAreaActive(area) == true
+            local isAreaProcessing = vehicle.getIsWorkAreaProcessing ~= nil
+                and area.lastProcessingTime ~= nil and area.lastProcessingTime > 0
+                and vehicle:getIsWorkAreaProcessing(area) == true
+            if isAreaActive or isAreaProcessing then
+                context.workAreaActive = true
+                break
+            end
+        end
+    end
+end
+
+-- ==========================================================
+--                       OPERATING STATE
+-- ==========================================================
+
+local function getImplementSpeedKmh(vehicle, isAttached)
+    if not isAttached and vehicle.rootNode ~= nil and getIsSleeping ~= nil and getIsSleeping(vehicle.rootNode) == true then
+        return 0
+    end
+    if vehicle.getLastSpeed ~= nil then
+        return math.abs(tonumber(vehicle:getLastSpeed(true)) or 0)
+    end
+    return 0
+end
+
+local function getAreaFieldSoilContact(vehicle, area)
+    if FSDensityMapUtil ~= nil and FSDensityMapUtil.getFieldDataAtWorldPosition ~= nil
+        and getWorldTranslation ~= nil and area ~= nil
+        and area.groundReferenceNode ~= nil and area.groundReferenceNode.node ~= nil then
+        local x, y, z = getWorldTranslation(area.groundReferenceNode.node)
+        local isOnField, _, groundType = FSDensityMapUtil.getFieldDataAtWorldPosition(x, y, z)
+        return isOnField == true or (tonumber(groundType) or 0) ~= 0
+    end
+    if vehicle.isOnField == true then
+        return true
+    end
+    if vehicle.getIsOnField ~= nil then
+        return vehicle:getIsOnField() == true
+    end
+    return false
+end
+
+local function classifyOffFieldSurface(vehicle, area)
+    local wheels = vehicle ~= nil and vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or nil
+    if wheels ~= nil and WheelContactType ~= nil and WheelContactType.OBJECT ~= nil then
+        for _, wheel in ipairs(wheels) do
+            local physics = wheel ~= nil and wheel.physics or nil
+            if physics ~= nil and physics.contact == WheelContactType.OBJECT then
+                return "paved"
+            end
+        end
+    end
+
+    local x, y, z = nil, nil, nil
+    if getWorldTranslation ~= nil then
+        local targetNode = (area ~= nil and area.groundReferenceNode ~= nil and isValidNode(area.groundReferenceNode.node)
+            and area.groundReferenceNode.node)
+            or (isValidNode(vehicle ~= nil and vehicle.rootNode or nil) and vehicle.rootNode or nil)
+        if targetNode ~= nil then
+            x, y, z = getWorldTranslation(targetNode)
+        end
+    end
+    if x == nil or g_terrainNode == nil or getTerrainAttributesAtWorldPos == nil then
+        return "none"
+    end
+
+    local _, _, _, depth = getTerrainAttributesAtWorldPos(g_terrainNode, x, y, z, true, true, true, true, false)
+    local resolvedDepth = tonumber(depth)
+    if resolvedDepth == nil or resolvedDepth ~= resolvedDepth or resolvedDepth == math.huge or resolvedDepth == -math.huge then
+        return "none"
+    end
+
+    local cloggingConfig = ADS_Config ~= nil and ADS_Config.VEHICLE_STATE ~= nil
+        and ADS_Config.VEHICLE_STATE.CLOGGING_SOURCES or nil
+    local pavedMaxDepth = sanitizeFiniteNumber(cloggingConfig ~= nil and cloggingConfig.TERRAIN_PAVED_MAX_DEPTH or nil, 0.1)
+    local softMinDepth = sanitizeFiniteNumber(cloggingConfig ~= nil and cloggingConfig.TERRAIN_SOFT_MIN_DEPTH or nil, 0.8)
+    if resolvedDepth < pavedMaxDepth then
+        return "paved"
+    elseif resolvedDepth > softMinDepth then
+        return "softTerrain"
+    end
+    return "hardTerrain"
+end
+
+local function detectWorkContact(vehicle, spec, isAttached, isMoving, now)
+    if spec.implementCapabilities == nil or spec.implementCapabilities.hasWorkAreas ~= true
+        or not isAttached or not isMoving then
+        return false, nil, false, nil, false, "none"
+    end
+
+    local workArea = vehicle.spec_workArea
+    if workArea == nil or workArea.workAreas == nil then
+        return false, nil, false, nil, false, "none"
+    end
+
+    local processingWindowMs = getWorkProcessingWindowMs()
+    local fallbackProcessing = nil
+    local hasPavedContact = false
+    local fallbackSurfaceType = nil
+    for _, area in ipairs(workArea.workAreas) do
+        if (WorkAreaType == nil or area.type ~= WorkAreaType.AUXILIARY)
+            and area.requiresGroundContact ~= false then
+            local isAreaActive = vehicle.getIsWorkAreaActive ~= nil and vehicle:getIsWorkAreaActive(area) == true
+            local hasProcessingStamp = area.lastProcessingTime ~= nil and area.lastProcessingTime > 0
+            local isRecentlyProcessed = hasProcessingStamp and (
+                (now >= area.lastProcessingTime and (now - area.lastProcessingTime) <= processingWindowMs)
+                or (vehicle.getIsWorkAreaProcessing ~= nil and vehicle:getIsWorkAreaProcessing(area) == true)
+            )
+            if isAreaActive or isRecentlyProcessed then
+                local onField = getAreaFieldSoilContact(vehicle, area)
+                if onField == true then
+                    if isRecentlyProcessed then
+                        return true, "processing", true, area, false, "field"
+                    end
+                    if isAreaActive then
+                        return true, "fieldSoil", true, area, false, "field"
+                    end
+                else
+                    local surfaceType = classifyOffFieldSurface(vehicle, area)
+                    if surfaceType == "paved" then
+                        hasPavedContact = true
+                    elseif isRecentlyProcessed and fallbackProcessing == nil then
+                        fallbackProcessing = { area = area, surfaceType = surfaceType }
+                    elseif fallbackSurfaceType == nil then
+                        fallbackSurfaceType = surfaceType
+                    end
+                end
+            end
+        end
+    end
+
+    if fallbackProcessing ~= nil then
+        return true, "processing", false, fallbackProcessing.area, false, fallbackProcessing.surfaceType
+    end
+    if hasPavedContact then
+        return false, nil, false, nil, true, "paved"
+    end
+    return false, nil, false, nil, false, fallbackSurfaceType or "none"
+end
+
+local function detectHydraulicMotion(vehicle, spec, now)
+    if spec.implementCapabilities == nil or spec.implementCapabilities.hasHydraulicCylinders ~= true then
+        return false, nil
+    end
+
+    if spec.implementCapabilities.hasFoldable == true and vehicle.spec_foldable ~= nil then
+        local foldable = vehicle.spec_foldable
+        for _, part in ipairs(foldable.foldingParts or {}) do
+            if part.animationName ~= nil and vehicle.getIsAnimationPlaying ~= nil
+                and vehicle:getIsAnimationPlaying(part.animationName) == true then
+                return true, "fold"
+            end
+            if part.animCharSet ~= nil and part.animCharSet ~= 0
+                and math.abs(tonumber(foldable.foldMoveDirection) or 0) > 0.1 then
+                return true, "fold"
+            end
+        end
+    end
+
+    local plow = vehicle.spec_plow
+    if plow ~= nil and plow.rotationPart ~= nil and plow.rotationPart.turnAnimation ~= nil
+        and vehicle.getIsAnimationPlaying ~= nil
+        and vehicle:getIsAnimationPlaying(plow.rotationPart.turnAnimation) == true then
+        return true, "plow"
+    end
+
+    if vehicle.spec_trailer ~= nil and Trailer ~= nil then
+        local tipState = vehicle.getTipState ~= nil and vehicle:getTipState() or vehicle.spec_trailer.tipState
+        if (Trailer.TIPSTATE_OPENING ~= nil and tipState == Trailer.TIPSTATE_OPENING)
+            or (Trailer.TIPSTATE_CLOSING ~= nil and tipState == Trailer.TIPSTATE_CLOSING) then
+            return true, "trailer"
+        end
+    end
+
+    if vehicle.spec_attachable ~= nil and vehicle.spec_attachable.lowerAnimation ~= nil
+        and vehicle.getIsAnimationPlaying ~= nil
+        and vehicle:getIsAnimationPlaying(vehicle.spec_attachable.lowerAnimation) == true then
+        return true, "lowerAnim"
+    end
+
+    if ADS_Hydraulic ~= nil and ADS_Hydraulic.getHydraulicAnimations ~= nil
+        and vehicle.getIsAnimationPlaying ~= nil then
+        for animName in pairs(ADS_Hydraulic.getHydraulicAnimations(vehicle) or {}) do
+            if vehicle:getIsAnimationPlaying(animName) == true then
+                return true, "hydraulicAnim"
+            end
+        end
+    end
+
+    if spec.lastHydraulicMotionTime ~= nil and now >= spec.lastHydraulicMotionTime
+        and (now - spec.lastHydraulicMotionTime) <= getHydraulicEventWindowMs() then
+        return true, spec.lastHydraulicMotionSource or "movingTool"
+    end
+
+    return false, nil
+end
+
+local function getTillageDepthMode(vehicle)
+    -- Check plow before cultivator so PlowPacker classifies as plow.
+    if vehicle.spec_plow ~= nil then
+        return M.TILLAGE_DEPTH_MODES.PLOW
+    end
+    local cultivator = vehicle.spec_cultivator
+    if cultivator ~= nil then
+        if cultivator.isSubsoiler == true then
+            return M.TILLAGE_DEPTH_MODES.SUBSOILER
+        end
+        if cultivator.useDeepMode ~= false then
+            return M.TILLAGE_DEPTH_MODES.DEEP
+        end
+        return M.TILLAGE_DEPTH_MODES.SHALLOW
+    end
+    return M.TILLAGE_DEPTH_MODES.NONE
+end
+
+local function sampleStoneAtPos(stoneMapId, firstCh, numCh, minVal, maxVal, maskVal, x, y, z)
+    if x == nil or y == nil or z == nil then
+        return 0, false
+    end
+
+    local bits = sanitizeFiniteNumber(getDensityAtWorldPos(stoneMapId, x, y, z), 0)
+    local raw = math.floor(bits / (2 ^ firstCh)) % (2 ^ numCh)
+
+    if raw >= minVal and raw <= maxVal then
+        return raw - minVal + 1, true
+    elseif raw == maskVal then
+        return 0, true
+    end
+
+    return 0, false
+end
+
+local function sampleLeadingEdgeStones(activeWorkArea, dirNode, wx, wy, wz, stoneSystem)
+    if stoneSystem == nil or stoneSystem.getDensityMapData == nil or getDensityAtWorldPos == nil then
+        return 0, false
+    end
+
+    local stoneMapId, firstCh, numCh = stoneSystem:getDensityMapData()
+    if stoneMapId == nil or stoneMapId == 0 then
+        return 0, false
+    end
+
+    firstCh = sanitizeFiniteNumber(firstCh, 0)
+    numCh = math.max(math.floor(sanitizeFiniteNumber(numCh, 3)), 1)
+
+    local minVal, maxVal = 2, 4
+    if stoneSystem.getMinMaxValues ~= nil then
+        local sMin, sMax = stoneSystem:getMinMaxValues()
+        minVal = sanitizeFiniteNumber(sMin, minVal)
+        maxVal = sanitizeFiniteNumber(sMax, maxVal)
+    end
+
+    local maskVal = 1
+    if stoneSystem.getMaskValue ~= nil then
+        maskVal = sanitizeFiniteNumber(stoneSystem:getMaskValue(), maskVal)
+    end
+
+    local fx, fz = 0, 0
+    if isValidNode(dirNode) and localDirectionToWorld ~= nil then
+        local dx, _, dz = localDirectionToWorld(dirNode, 0, 0, 1)
+        if dx ~= nil and dz ~= nil then
+            local len = math.sqrt(dx * dx + dz * dz)
+            if len > 0.0001 then
+                fx = dx / len
+                fz = dz / len
+            end
+        end
+    end
+
+    local stoneLevel = 0
+    local stoneMask = false
+
+    if activeWorkArea ~= nil
+        and isValidNode(activeWorkArea.start)
+        and isValidNode(activeWorkArea.width)
+        and isValidNode(activeWorkArea.height)
+        and getWorldTranslation ~= nil then
+        local sx, sy, sz = getWorldTranslation(activeWorkArea.start)
+        local wx2, wy2, wz2 = getWorldTranslation(activeWorkArea.width)
+        local hx, hy, hz = getWorldTranslation(activeWorkArea.height)
+
+        local ax, ay, az, bx, by, bz
+        if (hx - sx) * fx + (hz - sz) * fz > 0 then
+            ax, ay, az = hx, hy, hz
+            bx, by, bz = hx + (wx2 - sx), hy + (wy2 - sy), hz + (wz2 - sz)
+        else
+            ax, ay, az = sx, sy, sz
+            bx, by, bz = wx2, wy2, wz2
+        end
+
+        local leadOffset = 0.5
+        for _, t in ipairs({0, 0.5, 1.0}) do
+            local px = ax + (bx - ax) * t + fx * leadOffset
+            local py = ay + (by - ay) * t
+            local pz = az + (bz - az) * t + fz * leadOffset
+            local lvl, hasMask = sampleStoneAtPos(stoneMapId, firstCh, numCh, minVal, maxVal, maskVal, px, py, pz)
+            stoneLevel = math.max(stoneLevel, lvl)
+            stoneMask = stoneMask or hasMask
+        end
+    elseif isValidNode(dirNode) and localToWorld ~= nil then
+        local lx, ly, lz = localToWorld(dirNode, 0, 0, 1.0)
+        stoneLevel, stoneMask = sampleStoneAtPos(stoneMapId, firstCh, numCh, minVal, maxVal, maskVal, lx, ly, lz)
+    elseif wx ~= nil then
+        stoneLevel, stoneMask = sampleStoneAtPos(stoneMapId, firstCh, numCh, minVal, maxVal, maskVal, wx, wy, wz)
+    end
+
+    return stoneLevel, stoneMask
+end
+
+local function sampleWorkAreaLateralOffsetX(vehicle, activeWorkArea, dirNode)
+    if not isValidNode(dirNode) or getWorldTranslation == nil or worldToLocal == nil then
+        return 0
+    end
+
+    local nonPlowShareAreas = {}
+    local allValidAreas = {}
+    local workArea = vehicle ~= nil and vehicle.spec_workArea or nil
+    if workArea ~= nil and workArea.workAreas ~= nil then
+        for _, area in ipairs(workArea.workAreas) do
+            if area ~= nil
+                and (WorkAreaType == nil or area.type ~= WorkAreaType.AUXILIARY)
+                and area.requiresGroundContact ~= false
+                and isValidNode(area.start)
+                and isValidNode(area.width)
+                and isValidNode(area.height) then
+                table.insert(allValidAreas, area)
+                if WorkAreaType == nil or area.type ~= WorkAreaType.PLOW_SHARE then
+                    table.insert(nonPlowShareAreas, area)
+                end
+            end
+        end
+    end
+
+    local targetAreas = #nonPlowShareAreas > 0 and nonPlowShareAreas or allValidAreas
+    if #targetAreas == 0
+        and activeWorkArea ~= nil
+        and isValidNode(activeWorkArea.start)
+        and isValidNode(activeWorkArea.width)
+        and isValidNode(activeWorkArea.height) then
+        targetAreas = { activeWorkArea }
+    end
+
+    local sumX = 0
+    local count = 0
+    for _, area in ipairs(targetAreas) do
+        local wx2, wy2, wz2 = getWorldTranslation(area.width)
+        local hx, hy, hz = getWorldTranslation(area.height)
+        if wx2 ~= nil and hx ~= nil then
+            local midX = (wx2 + hx) * 0.5
+            local midY = (wy2 + hy) * 0.5
+            local midZ = (wz2 + hz) * 0.5
+            local lx = worldToLocal(dirNode, midX, midY, midZ)
+            if lx ~= nil then
+                sumX = sumX + sanitizeFiniteNumber(lx, 0)
+                count = count + 1
+            end
+        end
+    end
+
+    if count == 0 then
+        return 0
+    end
+    return sumX / count
+end
+
+local function sampleWorkContactEnvironment(vehicle, spec, activeWorkArea, now, speedKmh)
+    local wx, wy, wz = nil, nil, nil
+    if getWorldTranslation ~= nil then
+        local refNode = (activeWorkArea ~= nil
+            and activeWorkArea.groundReferenceNode ~= nil
+            and isValidNode(activeWorkArea.groundReferenceNode.node)
+            and activeWorkArea.groundReferenceNode.node)
+            or (isValidNode(vehicle.rootNode) and vehicle.rootNode or nil)
+        if refNode ~= nil then
+            wx, wy, wz = getWorldTranslation(refNode)
+        end
+    end
+
+    local dirNode = resolveDirectionNode(vehicle)
+
+    -- Sample slightly ahead of the implement when possible for pre-tillage ground type.
+    local groundType = 0
+    if dirNode ~= nil and localToWorld ~= nil then
+        local lx, ly, lz = localToWorld(dirNode, 0, 0, 1.0)
+        groundType = sampleGroundTypeAtPos(lx, ly, lz)
+    end
+    if groundType == 0 and wx ~= nil then
+        groundType = sampleGroundTypeAtPos(wx, wy, wz)
+    end
+    local groundTypeName = getGroundTypeName(groundType)
+
+    local groundWetness = 0
+    local ambientTemperature = nil
+    local weather = g_currentMission ~= nil
+        and g_currentMission.environment ~= nil
+        and g_currentMission.environment.weather
+        or nil
+    if weather ~= nil and weather.getGroundWetness ~= nil then
+        groundWetness = math.clamp(sanitizeFiniteNumber(weather:getGroundWetness(), 0), 0, 1)
+    end
+    if weather ~= nil and weather.getCurrentTemperature ~= nil then
+        local rawTemp = tonumber(weather:getCurrentTemperature())
+        if rawTemp ~= nil and rawTemp == rawTemp and rawTemp ~= math.huge and rawTemp ~= -math.huge then
+            ambientTemperature = rawTemp
+        end
+    end
+
+    local stonesEnabled = g_currentMission ~= nil
+        and g_currentMission.missionInfo ~= nil
+        and g_currentMission.missionInfo.stonesEnabled == true
+        and g_currentMission.stoneSystem ~= nil
+        and (g_currentMission.stoneSystem.getMapHasStones == nil
+            or g_currentMission.stoneSystem:getMapHasStones() == true)
+
+    local stoneLevel = 0
+    local stoneMask = false
+    if stonesEnabled and getDensityAtWorldPos ~= nil
+        and g_currentMission.stoneSystem.getDensityMapData ~= nil then
+        stoneLevel, stoneMask = sampleLeadingEdgeStones(
+            activeWorkArea,
+            dirNode,
+            wx,
+            wy,
+            wz,
+            g_currentMission.stoneSystem
+        )
+    end
+
+    local yawRateDegPerSec = 0
+    local signedYawRateDegPerSec = 0
+    if dirNode ~= nil and localDirectionToWorld ~= nil then
+        local dx, _, dz = localDirectionToWorld(dirNode, 0, 0, 1)
+        local yaw = math.atan2(dx, dz)
+        if spec.lastHeadingYaw ~= nil and spec.lastHeadingSampleTime ~= nil and now > spec.lastHeadingSampleTime then
+            local dtSec = (now - spec.lastHeadingSampleTime) / 1000
+            if dtSec > 0 and dtSec <= 2.0 then
+                local diff = (yaw - spec.lastHeadingYaw + math.pi) % (2 * math.pi) - math.pi
+                signedYawRateDegPerSec = math.deg(diff) / dtSec
+                yawRateDegPerSec = math.abs(signedYawRateDegPerSec)
+            end
+        end
+        spec.lastHeadingYaw = yaw
+        spec.lastHeadingSampleTime = now
+    else
+        spec.lastHeadingYaw = nil
+        spec.lastHeadingSampleTime = nil
+    end
+
+    local turnCurvatureDegPerM = 0
+    local turnRadiusM = 0
+    local speedMps = sanitizeFiniteNumber(speedKmh, 0) / 3.6
+    if speedMps > 0.1 then
+        turnCurvatureDegPerM = yawRateDegPerSec / speedMps
+        turnRadiusM = turnCurvatureDegPerM > 0.05 and (57.2957795 / turnCurvatureDegPerM) or 0
+    end
+
+    local workAreaOffsetX = sampleWorkAreaLateralOffsetX(vehicle, activeWorkArea, dirNode)
+    local turnConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil and ADS_Config.FACTORS.IMPLEMENT_TURN_IN_SOIL or nil
+    local offsetThreshold = sanitizeFiniteNumber(
+        turnConfig ~= nil and turnConfig.OFFSET_ASYMMETRY_THRESHOLD_M or nil,
+        0.35
+    )
+    local turnDirectionRelation = "sym"
+    if math.abs(workAreaOffsetX) >= offsetThreshold and math.abs(signedYawRateDegPerSec) > 0.05 then
+        turnDirectionRelation = (signedYawRateDegPerSec * workAreaOffsetX > 0) and "with" or "against"
+    end
+
+    return groundType, groundTypeName, groundWetness, ambientTemperature, stonesEnabled, stoneLevel, stoneMask,
+        yawRateDegPerSec, signedYawRateDegPerSec, turnCurvatureDegPerM, turnRadiusM,
+        workAreaOffsetX, turnDirectionRelation
+end
+
+local function getIsPtoActive(vehicle, spec, isAttached)
+    if spec.implementCapabilities == nil or spec.implementCapabilities.hasPtoInput ~= true or not isAttached then
+        return false
+    end
+    if vehicle.getDoConsumePtoPower ~= nil then
+        return vehicle:getDoConsumePtoPower() == true
+    end
+    if vehicle.getIsTurnedOn ~= nil then
+        return vehicle:getIsTurnedOn() == true
+    end
+    return false
+end
+
+function M.updateOperatingState(vehicle, now)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if vehicle == nil or spec == nil or spec.operatingState == nil then
+        return
+    end
+
+    now = now or M.getSimulationTime()
+    local isAttached = spec.hitchContext ~= nil and spec.hitchContext.isAttached == true
+    local speedKmh = getImplementSpeedKmh(vehicle, isAttached)
+    local isMoving = speedKmh > getMovingSpeedThreshold()
+    local hasWorkContact, workContactSource, isOnFieldSoil, activeWorkArea, hasHardSurfaceContact, surfaceType =
+        detectWorkContact(vehicle, spec, isAttached, isMoving, now)
+    local hasHydraulicMotion, hydraulicMotionSource = detectHydraulicMotion(vehicle, spec, now)
+
+    local operatingMode = M.OPERATING_MODES.STATIC
+    local componentWearMode = M.WEAR_MODES.PASSIVE
+    if hasWorkContact then
+        operatingMode = M.OPERATING_MODES.WORK_CONTACT
+        componentWearMode = M.WEAR_MODES.ACTIVE
+    elseif hasHydraulicMotion then
+        operatingMode = M.OPERATING_MODES.HYDRAULIC_MOTION
+        componentWearMode = M.WEAR_MODES.ACTIVE
+    elseif hasHardSurfaceContact then
+        operatingMode = M.OPERATING_MODES.TRANSPORT
+        componentWearMode = M.WEAR_MODES.ACTIVE
+    elseif isMoving then
+        operatingMode = M.OPERATING_MODES.TRANSPORT
+        componentWearMode = M.WEAR_MODES.IDLE
+    end
+
+    local rawLimit
+    if vehicle.getRawSpeedLimit ~= nil then
+        rawLimit = tonumber(vehicle:getRawSpeedLimit())
+    else
+        rawLimit = tonumber(vehicle.speedLimit)
+    end
+    local rawSpeedLimitKmh = 0
+    if rawLimit ~= nil and rawLimit == rawLimit and rawLimit ~= math.huge and rawLimit ~= -math.huge and rawLimit > 0 then
+        rawSpeedLimitKmh = rawLimit
+    end
+    local speedRatio = rawSpeedLimitKmh > 0.1 and (speedKmh / rawSpeedLimitKmh) or 0
+
+    local pc = vehicle.spec_powerConsumer
+    local maxForce = pc ~= nil and math.max(sanitizeFiniteNumber(pc.maxForce, 0), 0) or 0
+    local powerMultiplier = (isAttached and vehicle.getPowerMultiplier ~= nil)
+        and math.clamp(sanitizeFiniteNumber(vehicle:getPowerMultiplier(), 0), 0, 1)
+        or 0
+    local effectiveDraftForce = maxForce * powerMultiplier
+
+    local groundType = 0
+    local groundTypeName = "NONE"
+    local groundWetness = 0
+    local ambientTemperature = nil
+    local stonesEnabled = false
+    local stoneLevel = 0
+    local stoneMask = false
+    local yawRateDegPerSec = 0
+    local signedYawRateDegPerSec = 0
+    local turnCurvatureDegPerM = 0
+    local turnRadiusM = 0
+    local workAreaOffsetX = 0
+    local turnDirectionRelation = "sym"
+
+    if hasWorkContact == true then
+        groundType, groundTypeName, groundWetness, ambientTemperature, stonesEnabled, stoneLevel, stoneMask,
+            yawRateDegPerSec, signedYawRateDegPerSec, turnCurvatureDegPerM, turnRadiusM,
+            workAreaOffsetX, turnDirectionRelation =
+            sampleWorkContactEnvironment(vehicle, spec, activeWorkArea, now, speedKmh)
+    else
+        spec.lastHeadingYaw = nil
+        spec.lastHeadingSampleTime = nil
+    end
+
+    local state = spec.operatingState
+    state.operatingMode = operatingMode
+    state.componentWearMode = componentWearMode
+    state.speedKmh = speedKmh
+    state.isMoving = isMoving
+    state.hasWorkContact = hasWorkContact
+    state.workContactSource = workContactSource
+    state.isOnFieldSoil = isOnFieldSoil
+    state.hasHardSurfaceContact = hasHardSurfaceContact == true
+    state.surfaceType = surfaceType or "none"
+    state.hasHydraulicMotion = hasHydraulicMotion
+    state.hydraulicMotionSource = hydraulicMotionSource
+    state.rawSpeedLimitKmh = rawSpeedLimitKmh
+    state.speedRatio = speedRatio
+    state.tillageDepthMode = getTillageDepthMode(vehicle)
+    state.maxForce = maxForce
+    state.powerMultiplier = powerMultiplier
+    state.effectiveDraftForce = effectiveDraftForce
+    state.groundType = groundType
+    state.groundTypeName = groundTypeName
+    state.groundWetness = groundWetness
+    state.ambientTemperature = ambientTemperature
+    state.stonesEnabled = stonesEnabled
+    state.stoneLevel = stoneLevel
+    state.stoneMask = stoneMask
+    state.yawRateDegPerSec = yawRateDegPerSec
+    state.signedYawRateDegPerSec = signedYawRateDegPerSec
+    state.turnCurvatureDegPerM = turnCurvatureDegPerM
+    state.turnRadiusM = turnRadiusM
+    state.workAreaOffsetX = workAreaOffsetX
+    state.turnDirectionRelation = turnDirectionRelation
+    state.isPtoActive = getIsPtoActive(vehicle, spec, isAttached)
+
+    local hasSoilTools = spec.implementCapabilities ~= nil and spec.implementCapabilities.hasSoilTools == true
+    local isStonePicker = spec.implementCapabilities ~= nil and spec.implementCapabilities.isStonePicker == true
+
+    if hasWorkContact == true and hasSoilTools then
+        if spec.wasInWorkContact ~= true then
+            local entryConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+                and ADS_Config.FACTORS.IMPLEMENT_ENTRY_SHOCK or nil
+            local cooldownMs = math.max(sanitizeFiniteNumber(
+                entryConfig ~= nil and entryConfig.REENTRY_COOLDOWN_MS or nil,
+                1500
+            ), 0)
+            local wasOutLongEnough = spec.lastWorkContactTime == nil
+                or (now - spec.lastWorkContactTime) >= cooldownMs
+            if spec.sawLiftedSinceContact == true or wasOutLongEnough then
+                state.lastEntrySpeedKmh = speedKmh
+                if vehicle.isServer == true and ADS_Factors ~= nil and ADS_Factors.recordImplementEntryShock ~= nil then
+                    ADS_Factors.recordImplementEntryShock(vehicle, speedKmh, rawSpeedLimitKmh, now)
+                end
+            end
+            spec.sawLiftedSinceContact = false
+        end
+        spec.wasInWorkContact = true
+        spec.lastWorkContactTime = now
+    else
+        spec.wasInWorkContact = false
+        if spec.hitchContext == nil or spec.hitchContext.isAttached ~= true or spec.hitchContext.isLowered ~= true then
+            spec.sawLiftedSinceContact = true
+        end
+    end
+
+    state.lastEntrySpeedKmh = tonumber(state.lastEntrySpeedKmh) or 0
+
+    if hasWorkContact == true and not isStonePicker and stonesEnabled == true and stoneLevel > 0 then
+        if spec.wasOnStone == true and spec.lastStoneSampleTime ~= nil and now > spec.lastStoneSampleTime then
+            local dtSec = math.min((now - spec.lastStoneSampleTime) / 1000, 2.0)
+            spec.stoneContactDistanceM = (tonumber(spec.stoneContactDistanceM) or 0) + (speedKmh / 3.6) * dtSec
+        end
+
+        local stoneConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+            and ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT or nil
+        local cooldownMs = math.max(sanitizeFiniteNumber(
+            stoneConfig ~= nil and stoneConfig.HIT_COOLDOWN_MS or nil,
+            1000
+        ), 0)
+        local continuousDistanceM = math.max(sanitizeFiniteNumber(
+            stoneConfig ~= nil and stoneConfig.CONTINUOUS_HIT_DISTANCE_M or nil,
+            5.0
+        ), 0)
+        local cooldownElapsed = spec.lastStoneHitTime == nil or (now - spec.lastStoneHitTime) >= cooldownMs
+        local isFreshStoneEntry = spec.wasOnStone ~= true
+        if cooldownElapsed and (isFreshStoneEntry or (tonumber(spec.stoneContactDistanceM) or 0) >= continuousDistanceM) then
+            if vehicle.isServer == true and ADS_Factors ~= nil and ADS_Factors.recordImplementStoneImpact ~= nil then
+                if ADS_Factors.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now) == true then
+                    spec.lastStoneHitTime = now
+                    spec.stoneContactDistanceM = 0
+                end
+            end
+        end
+        spec.wasOnStone = true
+        spec.lastStoneSampleTime = now
+    else
+        spec.wasOnStone = false
+        spec.stoneContactDistanceM = 0
+        spec.lastStoneSampleTime = nil
+    end
+end
+
+-- ==========================================================
+--                   SIMULATION INACTIVITY
+-- ==========================================================
+
+function M.isRootVehicleInactive(rootVehicle)
+    if rootVehicle == nil then
+        return true
+    end
+    if rootVehicle.spec_AdvancedDamageSystem ~= nil
+        and ADS_VehicleState ~= nil
+        and ADS_VehicleState.getIsSimulationInactive ~= nil then
+        return ADS_VehicleState.getIsSimulationInactive(rootVehicle) == true
+    end
+    local motorOff = MotorState ~= nil and MotorState.OFF ~= nil
+        and rootVehicle.getMotorState ~= nil and rootVehicle:getMotorState() == MotorState.OFF
+    if not motorOff then
+        return false
+    end
+    if rootVehicle.getIsMotorStarted ~= nil and rootVehicle:getIsMotorStarted() == true then
+        return false
+    end
+    if rootVehicle.getIsAIActive ~= nil and rootVehicle:getIsAIActive() == true then
+        return false
+    end
+    if rootVehicle.getIsTurnedOn ~= nil and rootVehicle:getIsTurnedOn() == true then
+        return false
+    end
+    return true
+end
+
+function M.isSimulationInactive(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil then
+        return true
+    end
+    local operatingState = spec.operatingState
+    if operatingState == nil or operatingState.operatingMode ~= M.OPERATING_MODES.STATIC then
+        return false
+    end
+    local context = spec.hitchContext
+    if context == nil or context.isAttached ~= true then
+        return true
+    end
+    return M.isRootVehicleInactive(context.rootVehicle)
+end

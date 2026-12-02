@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Past de vervuilingssnelheid van radiateur en luchtinlaat aan. Richtlijn tijdens droog oogsten bij het standaard olie-interval van 5 uur: bij 100% duurt 50% radiateurvervuiling ongeveer 2–2,5 uur; bij 200% ongeveer 1–1,2 uur. De werkelijke snelheid hangt af van ondergrond, actief werk, weer, ventilatorsnelheid en motorbelasting."/>
         <text name="ads_lubricationDryingSpeed_label" text="Smeervetverbruik"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Regelt het vetverbruik op alle vier de punten bij draaiende motor. Bij 200% gaat het vet half zo lang mee, bij 50% twee keer zo lang. Met uitgeschakelde motor volgt het vetverlies de spelkalender."/>
-        <text name="ads_fieldInspectionDuration_label" text="Inspectieduur"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Bepaalt hoe lang een inspectie vóór de dienst duurt, in echte seconden."/>
+        <text name="ads_fieldInspectionDuration_label" text="Tijd per inspectiepunt"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Tijd voor één punt tijdens de inspectie vóór de dienst. De duur van de automatische inspectie hangt af van het aantal punten dat nog gecontroleerd moet worden."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Direct"/>
         <text name="ads_preShiftInspectionCache_label" text="Cache Inspectie Vóór Dienst"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Na een voltooide inspectie vóór de dienst duurt een herhaling op hetzelfde voertuig slechts 1 seconde. De cache wordt gewist wanneer de motor wordt gestart of na 15 minuten."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Bij een herhaalde inspectie vóór de dienst worden punten met een ongewijzigde toestand overgeslagen. De cache wordt gewist bij het starten van de motor of na 15 minuten."/>
         <text name="ads_ws_header_title" text="Werkplaats"/>
         <text name="ads_settings_section_gameplay" text="Gameplay en balans"/>
         <text name="ads_exhaustSmoke_label" text="Rookeffecten"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Accuklemmen aansluiten"/>
         <text name="ads_battery_terminals_disconnected_warning" text="De accuklemmen zijn losgekoppeld."/>
         <text name="ads_battery_terminals_remove_external_power" text="Koppel eerst de startkabels of de lader los."/>
+        <text name="ads_battery_terminals_status_connected" text="De accuklemmen zijn momenteel aangesloten"/>
+        <text name="ads_battery_terminals_status_disconnected" text="De accuklemmen zijn losgekoppeld"/>
         <text name="ads_ws_header_status_overline" text="Status"/>
         <text name="ads_ws_header_status_open" text="Open"/>
         <text name="ads_ws_header_status_closed" text="Gesloten"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Accuconditie en elektrische betrouwbaarheid zijn normaal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="De smering is onvoldoende. Onderhoud herstelt het smeerniveau en vermindert slijtage van onderdelen."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="Het smeerpunt heeft momenteel voldoende smeermiddel."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="Het verbruiksmiddel is niet geïnspecteerd. Gegevens over de staat zijn niet beschikbaar."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Controle vóór de dienst"/>
+        <text name="ads_ws_detail_dipstick_level" text="Peil op de peilstok"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="Binnen bereik"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Boven maximum"/>
+        <text name="ads_ws_detail_source_preshift" text="Controle vóór de dienst · %s geleden"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Geen meting voor deze waarde. Doe een controle vóór de dienst of bestel een inspectie."/>
         <text name="ads_ws_detail_consumable_absent_description" text="Het verbruiksmiddel is niet geplaatst. Plaats een vervanging om de functie te herstellen."/>
         <text name="ads_ws_package_heading" text="Onderhoudspakketten"/>
         <text name="ads_ws_package_add_set" text="Set toevoegen"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="NU"/>
         <text name="ads_ws_overview_data_ago" text="%s geleden"/>
         <text name="ads_ws_inspection_button" text="Inspectie"/>
-        <text name="ads_ws_self_inspection_help" text="Een inspectie op eigen hand doe je bij het voertuig, niet in dit venster.&#10;&#10;1. Zet de motor af en neem de slagmoersleutel in je handen.&#10;2. Richt op de voertuigmarkering: het wiel van de slagmoersleutel klapt open.&#10;3. Kies de inspectiediepte (LMB): &quot;Visueel&quot;, &quot;Standaard&quot; of &quot;Volledige defectoscopie&quot;. Voor &quot;Volledige defectoscopie&quot; is een diagnosebank in je eigen werkplaats nodig.&#10;4. Op het voertuig verschijnen inspectiepunten en onderdeelzones. Richt op een zone en druk op LMB: de onderdelen worden een voor een gecontroleerd. Elk resultaat wordt direct opgeslagen, dus je kunt weglopen en later verdergaan.&#10;5. Vloeistoffen, filters, de accu en smeerpunten controleer je op hun eigen punten, zoals bij de handmatige inspectie voor de dienst.&#10;&#10;Nadat je alle zones met dezelfde diepgang hebt gecontroleerd, toont het overzicht dezelfde prestatiegegevens als bij een inspectie door de dealer."/>
-        <text name="ads_ws_data_warning" text="Let op! De gegevens zijn %s geleden voor het laatst bevestigd. Herhaal de inspectie om ze bij te werken."/>
+        <text name="ads_ws_self_inspection_help" text="Een inspectie op eigen hand doe je bij het voertuig, niet in dit venster.&#10;&#10;1. Zet de motor af en neem de slagmoersleutel in je handen.&#10;2. Richt op de voertuigmarkering: het wiel van de slagmoersleutel klapt open.&#10;3. Kies de inspectiediepte (LMB): &quot;Visueel&quot;, &quot;Standaard&quot; of &quot;Volledige defectoscopie&quot;. Voor &quot;Volledige defectoscopie&quot; is een diagnosebank in je eigen werkplaats nodig.&#10;4. Op het voertuig verschijnen inspectiepunten en onderdeelzones. Richt op een zone en druk op LMB: de onderdelen worden een voor een gecontroleerd. Elk resultaat wordt direct opgeslagen, dus je kunt weglopen en later verdergaan.&#10;5. Vloeistoffen, filters, de accu en smeerpunten controleer je op hun eigen punten, zoals bij de handmatige inspectie voor de dienst.&#10;&#10;Nadat je alle zones met dezelfde diepgang hebt gecontroleerd, toont het overzicht dezelfde prestatiegegevens als bij een inspectie door de dealer.&#10;Deelcontroles bewaren hun bevindingen. Pas na controle van alle zones wordt een logboekregel toegevoegd."/>
+        <text name="ads_ws_data_warning" text="De gegevens zijn mogelijk deels of geheel verouderd. De laatste volledige inspectie was %s geleden. Herhaal de inspectie om ze bij te werken."/>
         <text name="ads_ws_status_overline" text="Gegevensstatus"/>
         <text name="ads_ws_status_outdated_title" text="Gegevens verouderd"/>
         <text name="ads_ws_status_outdated_description" text="Herhaal de voertuiginspectie"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Automatische inspectie vóór dienst"/>
         <text name="ads_inspection_manual" text="Handmatige inspectie vóór dienst"/>
         <text name="ads_inspection_preshift" text="Inspectie vóór dienst"/>
-        <text name="ads_inspection_point_unchanged" text="Al gecontroleerd, niets veranderd"/>
+        <text name="ads_inspection_point_unchanged" text="Al gecontroleerd — geen nieuwe meting"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Koeling en dynamo"/>
         <text name="ads_inspection_zone_transmission" text="Transmissie"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Leasevoertuig"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet."/>
         <text name="ads_tutorial_needs_repair_title" text="Voertuigstoring"/>
-        <text name="ads_tutorial_needs_repair_message" text="Het lijkt erop dat er iets mis is met je %s. Mogelijk is een van de onderdelen kapot.&#10;&#10;Ga zeker naar een werkplaats en laat een inspectie uitvoeren. Stel reparaties niet uit: de storing verergert en de reparatiekosten stijgen. Wacht je te lang, dan wordt het onderdeel onbruikbaar en is een dure vervanging nodig."/>
+        <text name="ads_tutorial_needs_repair_message" text="Het lijkt erop dat er iets mis is met je %s. Mogelijk is een van de onderdelen kapot.&#10;&#10;Controleer de onderdelen met de slagmoersleutel of bestel een inspectie bij de werkplaats. Stel reparaties niet uit: de storing verergert en de reparatiekosten stijgen. Wacht je te lang, dan wordt het onderdeel onbruikbaar en is een dure vervanging nodig."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Stilstand en stalling"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Trouwens, elk onderdeel van een voertuig heeft eigen slijtageregels voor actieve en passieve toestand. Zelfs met draaiende motor slijten verschillende onderdelen met verschillende snelheid, afhankelijk van welke onderdelen op dat moment worden gebruikt.&#10;&#10;Sommige onderdelen, zoals de bedrading, verslechteren zelfs als de motor uit staat. Het goede nieuws: de machine overdekt stallen met de motor uit voorkomt ook deze slijtage."/>
         <text name="ads_tutorial_service_interval_title" text="Onderhoudsinterval"/>
@@ -2999,5 +3007,13 @@
         <text name="ads_minigame_action_scan" text="Punt inspecteren"/>
         <text name="ads_ws_order_empty" text="Nog niets toegevoegd"/>
         <text name="ads_ws_order_empty_self_service" text="Werkorders zijn niet beschikbaar bij zelfservice. Voer alle werkzaamheden rechtstreeks op het voertuig uit met de slagmoersleutel en andere gereedschappen."/>
+        <text name="ads_settings_section_performance" text="Prestaties"/>
+        <text name="ads_mainUpdateDelay_label" text="Hoofdcyclus voor updates"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Tijd tussen de berekeningen van de voertuigconditie door ADS. Een lagere waarde zorgt voor vaker bijgewerkte, vloeiendere berekeningen en snellere reacties op veranderingen in belasting en werkomstandigheden.&#10;&#10;Een hogere waarde verlaagt de berekeningsfrequentie en de systeembelasting, maar maakt reacties minder nauwkeurig. Verhoog het interval als het spel traag draait.&#10;&#10;Standaard: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Passieve updatecyclus"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Update-interval voor stilstaande, inactieve voertuigen. Daarvoor zijn frequente berekeningen meestal onnodig: verhogen tot 10 seconden heeft weinig invloed op normaal spelen; de conditie wordt alleen minder vaak berekend.&#10;&#10;Bij veel voertuigen kun je deze waarde gerust verhogen om het systeem te ontlasten. Werkende voertuigen blijven de hoofdcyclus gebruiken.&#10;&#10;Als de passieve cyclus uitstaat, gebruiken alle voertuigen de hoofdcyclus en wordt er vaker gerekend. Standaard: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Uit"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>

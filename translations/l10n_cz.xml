@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Upravuje rychlost zanášení chladiče a sání vzduchu. Orientační údaj při suché sklizni s výchozím intervalem oleje 5 h: při 100 % trvá 50 % zanesení chladiče asi 2–2,5 h, při 200 % asi 1–1,2 h. Skutečná rychlost závisí na povrchu, druhu práce, počasí, otáčkách ventilátoru a zatížení motoru."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rychlost Úbytku Maziva"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Upravuje úbytek maziva ve všech čtyřech bodech při běžícím motoru. Při 200 % mazivo vydrží polovinu času, při 50 % dvojnásobek. Při vypnutém motoru se úbytek řídí herním kalendářem."/>
-        <text name="ads_fieldInspectionDuration_label" text="Doba Trvání Prohlídky"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Nastavuje, jak dlouho trvá předsměnová kontrola v terénu (v reálných sekundách)."/>
+        <text name="ads_fieldInspectionDuration_label" text="Čas na jeden kontrolní bod"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Doba kontroly jednoho bodu při předsměnové kontrole. Doba automatické kontroly závisí na počtu bodů, které zbývá zkontrolovat."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Okamžitě"/>
         <text name="ads_preShiftInspectionCache_label" text="Mezipaměť Předsměnové Prohlídky"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Po dokončení předsměnové prohlídky trvá opakovaná prohlídka stejného vozidla jen 1 sekundu. Mezipaměť se resetuje při nastartování motoru nebo po 15 minutách."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Opakovaná předsměnová kontrola přeskočí body, jejichž stav se nezměnil. Mezipaměť se vymaže při nastartování motoru nebo po 15 minutách."/>
         <text name="ads_ws_header_title" text="Dílna"/>
         <text name="ads_settings_section_gameplay" text="Hratelnost a vyvážení"/>
         <text name="ads_exhaustSmoke_label" text="Kouřové efekty"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Připojit svorky baterie"/>
         <text name="ads_battery_terminals_disconnected_warning" text="Svorky baterie jsou odpojené."/>
         <text name="ads_battery_terminals_remove_external_power" text="Nejprve odpojte startovací kabely nebo nabíječku."/>
+        <text name="ads_battery_terminals_status_connected" text="Svorky baterie jsou momentálně připojené"/>
+        <text name="ads_battery_terminals_status_disconnected" text="Svorky baterie jsou odpojené"/>
         <text name="ads_ws_header_status_overline" text="Stav"/>
         <text name="ads_ws_header_status_open" text="Otevřeno"/>
         <text name="ads_ws_header_status_closed" text="Zavřeno"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Kondice baterie i spolehlivost elektroinstalace jsou v pořádku."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Mazání je nedostatečné. Servis obnoví hladinu maziva a sníží opotřebení komponentu."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="Mazací bod má v současnosti dostatečnou hladinu maziva."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="Spotřební materiál nebyl prohlédnut. Data o stavu nejsou k dispozici."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Kontrola před směnou"/>
+        <text name="ads_ws_detail_dipstick_level" text="Hladina na měrce"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="V normě"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Nad maximem"/>
+        <text name="ads_ws_detail_source_preshift" text="Kontrola před směnou · před %s"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Pro tento údaj není výsledek. Proveďte kontrolu před směnou nebo objednejte prohlídku."/>
         <text name="ads_ws_detail_consumable_absent_description" text="Spotřební materiál není nainstalován. Pro obnovu funkce nainstalujte náhradu."/>
         <text name="ads_ws_package_heading" text="Servisní balíčky"/>
         <text name="ads_ws_package_add_set" text="Přidat sadu"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="NYNÍ"/>
         <text name="ads_ws_overview_data_ago" text="před %s"/>
         <text name="ads_ws_inspection_button" text="Prohlídka"/>
-        <text name="ads_ws_self_inspection_help" text="Prohlídka svépomocí se provádí u stroje, ne v tomto okně.&#10;&#10;1. Vypněte motor a vezměte do ruky rázový utahovák.&#10;2. Zamiřte na značku stroje: rozbalí se kolo rázového utahováku.&#10;3. Zvolte hloubku prohlídky (LTM): „Vizuální“, „Standardní“ nebo „Úplná defektoskopie“. Pro „Úplná defektoskopie“ je potřeba diagnostický stav ve vlastní dílně.&#10;4. Na stroji se objeví body prohlídky a zóny dílů. Zamiřte na zónu a stiskněte LTM: její díly se kontrolují postupně. Každý výsledek se uloží hned, takže můžete odejít a pokračovat později.&#10;5. Kapaliny, filtry, baterie a mazací body se kontrolují ve vlastních bodech, stejně jako při ruční prohlídce před směnou.&#10;&#10;Po kontrole všech zón ve stejné hloubce se v přehledu zobrazí stejné provozní údaje jako po prohlídce u prodejce."/>
-        <text name="ads_ws_data_warning" text="Pozor! Data byla naposledy potvrzena před %s. Opakujte prohlídku pro jejich aktualizaci."/>
+        <text name="ads_ws_self_inspection_help" text="Prohlídka svépomocí se provádí u stroje, ne v tomto okně.&#10;&#10;1. Vypněte motor a vezměte do ruky rázový utahovák.&#10;2. Zamiřte na značku stroje: rozbalí se kolo rázového utahováku.&#10;3. Zvolte hloubku prohlídky (LTM): „Vizuální“, „Standardní“ nebo „Úplná defektoskopie“. Pro „Úplná defektoskopie“ je potřeba diagnostický stav ve vlastní dílně.&#10;4. Na stroji se objeví body prohlídky a zóny dílů. Zamiřte na zónu a stiskněte LTM: její díly se kontrolují postupně. Každý výsledek se uloží hned, takže můžete odejít a pokračovat později.&#10;5. Kapaliny, filtry, baterie a mazací body se kontrolují ve vlastních bodech, stejně jako při ruční prohlídce před směnou.&#10;&#10;Po kontrole všech zón ve stejné hloubce se v přehledu zobrazí stejné provozní údaje jako po prohlídce u prodejce.&#10;Dílčí kontroly ukládají zjištění. Záznam v deníku vznikne až po kontrole všech zón."/>
+        <text name="ads_ws_data_warning" text="Data mohou být zastaralá, částečně nebo úplně. Poslední úplná prohlídka proběhla před %s. Opakujte prohlídku pro jejich aktualizaci."/>
         <text name="ads_ws_status_overline" text="Stav dat"/>
         <text name="ads_ws_status_outdated_title" text="Data jsou zastaralá"/>
         <text name="ads_ws_status_outdated_description" text="Opakujte prohlídku vozidla"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Automatická prohlídka před směnou"/>
         <text name="ads_inspection_manual" text="Ruční prohlídka před směnou"/>
         <text name="ads_inspection_preshift" text="Předsměnová kontrola"/>
-        <text name="ads_inspection_point_unchanged" text="Již zkontrolováno, beze změny"/>
+        <text name="ads_inspection_point_unchanged" text="Již zkontrolováno – žádný nový výsledek"/>
         <text name="ads_inspection_zone_engine" text="Motor"/>
         <text name="ads_inspection_zone_engineFront" text="Chlazení a alternátor"/>
         <text name="ads_inspection_zone_transmission" text="Převodovka"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Vozidlo z operativního leasingu"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Výrazné zatížení nedostatkem oleje či maziva nebo ucpanými filtry může vyloučit související poruchu ze záruky a vyžadovat preventivní opravu či výměnu za běžnou cenu prodejce při vrácení leasingu. Výrobní vady mají přednost. Správná vlastní údržba je platná. Řádná oprava či výměna zahájí nové období hodnocení; samotná údržba spotřebních dílů nesmaže historii zatížení."/>
         <text name="ads_tutorial_needs_repair_title" text="Závada na vozidle"/>
-        <text name="ads_tutorial_needs_repair_message" text="Zdá se, že s vaším vozidlem %s není něco v pořádku. Jedna z jeho částí zřejmě selhala.&#10;&#10;Určitě navštivte dílnu a proveďte prohlídku. Opravu neodkládejte: závada se bude zhoršovat a náklady na opravu porostou. Pokud budete otálet příliš dlouho, díl se stane nepoužitelným a bude nutná nákladná výměna."/>
+        <text name="ads_tutorial_needs_repair_message" text="Zdá se, že s vaším vozidlem %s není něco v pořádku. Jedna z jeho částí zřejmě selhala.&#10;&#10;Zkontrolujte součásti rázovým utahovákem nebo objednejte prohlídku v servisu. Opravu neodkládejte: závada se bude zhoršovat a náklady na opravu porostou. Pokud budete otálet příliš dlouho, díl se stane nepoužitelným a bude nutná nákladná výměna."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Volnoběh a parkování"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Mimochodem, každý komponent vozidla má vlastní pravidla opotřebení pro aktivní a pasivní stav. I při běžícím motoru se různé díly opotřebovávají různě rychle podle toho, které komponenty se zrovna používají.&#10;&#10;Některé díly, například kabeláž, degradují i při vypnutém motoru. Dobrá zpráva je, že když stroj zaparkujete pod střechou a s vypnutým motorem, vyhnete se i tomuto opotřebení."/>
         <text name="ads_tutorial_service_interval_title" text="Servisní interval"/>
@@ -2999,6 +3007,14 @@
         <text name="ads_minigame_action_scan" text="Zkontrolovat bod"/>
         <text name="ads_ws_order_empty" text="Zatím nic nepřidáno"/>
         <text name="ads_ws_order_empty_self_service" text="Zakázky nejsou v samoobslužném režimu dostupné. Všechny úkony provádějte přímo na stroji rázovým utahovákem a dalšími nástroji."/>
+        <text name="ads_settings_section_performance" text="Výkon"/>
+        <text name="ads_mainUpdateDelay_label" text="Hlavní cyklus aktualizace"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Interval mezi výpočty stavu vozidel v ADS. Nižší hodnota přináší častější a plynulejší aktualizace a rychlejší reakce na změny zatížení a pracovních podmínek.&#10;&#10;Vyšší hodnota snižuje četnost výpočtů a zatížení systému, ale reakce jsou méně přesné. Pokud se hra zpomaluje, zkuste interval zvýšit.&#10;&#10;Výchozí: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Pasivní cyklus aktualizace"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Interval aktualizace neaktivních, odstavených vozidel. Časté výpočty obvykle nepotřebují: zvýšení intervalu až na 10 sekund má malý vliv na běžné hraní; stav se pouze přepočítává méně často.&#10;&#10;Při velkém počtu vozidel můžete hodnotu bez obav zvýšit a snížit tak zatížení systému. Pracující vozidla nadále používají hlavní cyklus.&#10;&#10;Vypnutí pasivního cyklu přepne všechna vozidla na hlavní cyklus a zvýší četnost výpočtů. Výchozí: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Vypnuto"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>
 

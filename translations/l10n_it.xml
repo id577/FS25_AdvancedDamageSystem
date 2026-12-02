@@ -370,10 +370,11 @@
         <text name="ads_cloggingSpeed_tooltip" text="Regola la velocità di intasamento di radiatore e presa d’aria. Riferimento durante la raccolta a secco con l’intervallo olio predefinito di 5 h: al 100 %, raggiungere il 50 % sul radiatore richiede circa 2–2,5 h; al 200 %, circa 1–1,2 h. La velocità effettiva dipende da superficie, lavoro attivo, meteo, velocità della ventola e carico del motore."/>
         <text name="ads_lubricationDryingSpeed_label" text="Velocità di Consumo del Grasso"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Regola il consumo di grasso nei quattro punti a motore acceso. Al 200% il grasso dura la metà, al 50% il doppio. A motore spento, la perdita di grasso segue il calendario di gioco."/>
-        <text name="ads_fieldInspectionDuration_label" text="Durata Ispezione"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Imposta quanto dura un'ispezione sul campo pre-turno, in secondi reali."/>
+        <text name="ads_fieldInspectionDuration_label" text="Tempo per punto di ispezione"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Tempo dedicato a ciascun punto nell’ispezione prima del turno. La durata dell’ispezione automatica dipende dal numero di punti ancora da controllare."/>
+        <text name="ads_fieldInspectionDuration_instant" text="Istantaneo"/>
         <text name="ads_preShiftInspectionCache_label" text="Cache Ispezione Pre-Turno"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Dopo aver completato un'ispezione pre-turno, ripeterla sullo stesso veicolo richiede solo 1 secondo. La cache viene azzerata all'avvio del motore o dopo 15 minuti."/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Ripetendo l’ispezione prima del turno si saltano i punti il cui stato non è cambiato. La cache si svuota all’avvio del motore o dopo 15 minuti."/>
         <text name="ads_ws_header_title" text="Officina"/>
         <text name="ads_settings_section_gameplay" text="Giocabilità e bilanciamento"/>
         <text name="ads_exhaustSmoke_label" text="Effetti fumo"/>
@@ -537,6 +538,8 @@
         <text name="ads_battery_terminals_connect" text="Collega i morsetti della batteria"/>
         <text name="ads_battery_terminals_disconnected_warning" text="I morsetti della batteria sono scollegati."/>
         <text name="ads_battery_terminals_remove_external_power" text="Scollega prima i cavi di avviamento o il caricabatteria."/>
+        <text name="ads_battery_terminals_status_connected" text="I morsetti della batteria sono attualmente collegati"/>
+        <text name="ads_battery_terminals_status_disconnected" text="I morsetti della batteria sono scollegati"/>
         <text name="ads_ws_header_status_overline" text="Stato"/>
         <text name="ads_ws_header_status_open" text="Aperta"/>
         <text name="ads_ws_header_status_closed" text="Chiusa"/>
@@ -1227,7 +1230,12 @@
         <text name="ads_ws_detail_battery_normal_description" text="Lo stato della batteria e l'affidabilità elettrica sono normali."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="La lubrificazione è insufficiente. La manutenzione ripristina il livello di lubrificazione e riduce l'usura dei componenti."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="Il punto di lubrificazione dispone attualmente di una quantità sufficiente di lubrificante."/>
-        <text name="ads_ws_detail_consumable_unknown_description" text="Il materiale di consumo non è stato ispezionato. I dati sulle condizioni non sono disponibili."/>
+        <text name="ads_ws_detail_source_preshift_short" text="Controllo prima del turno"/>
+        <text name="ads_ws_detail_dipstick_level" text="Livello sull’astina"/>
+        <text name="ads_ws_detail_dipstick_in_range" text="Nell’intervallo"/>
+        <text name="ads_ws_detail_dipstick_above_maximum" text="Sopra il massimo"/>
+        <text name="ads_ws_detail_source_preshift" text="Controllo prima del turno · %s fa"/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Nessun dato per questo valore. Effettua un controllo prima del turno oppure richiedi un’ispezione."/>
         <text name="ads_ws_detail_consumable_absent_description" text="Il materiale di consumo non è installato. Installa un ricambio per ripristinarne la funzione."/>
         <text name="ads_ws_package_heading" text="Pacchetti manutenzione"/>
         <text name="ads_ws_package_add_set" text="Aggiungi pacchetto"/>
@@ -1266,8 +1274,8 @@
         <text name="ads_ws_overview_data_now" text="ORA"/>
         <text name="ads_ws_overview_data_ago" text="%s fa"/>
         <text name="ads_ws_inspection_button" text="Ispezione"/>
-        <text name="ads_ws_self_inspection_help" text="L'ispezione fai da te si esegue presso il veicolo, non in questa finestra.&#10;&#10;1. Spegni il motore e prendi in mano l'avvitatore a impulsi.&#10;2. Mira al marcatore del veicolo: si apre la ruota dell'avvitatore.&#10;3. Scegli la profondità dell'ispezione (Clic sinistro): &quot;Visiva&quot;, &quot;Standard&quot; o &quot;Diagnostica completa&quot;. La &quot;Diagnostica completa&quot; richiede un banco diagnostico nella tua officina.&#10;4. Sul veicolo compaiono punti di ispezione e zone dei componenti. Mira a una zona e premi Clic sinistro: i suoi componenti vengono controllati uno alla volta. Ogni risultato viene salvato subito, quindi puoi allontanarti e continuare più tardi.&#10;5. Fluidi, filtri, batteria e punti di ingrassaggio si controllano nei loro punti, come nell'ispezione manuale prima del turno.&#10;&#10;Dopo aver controllato tutte le zone con lo stesso livello di approfondimento, il riepilogo mostra gli stessi dati sulle prestazioni di un’ispezione presso il concessionario."/>
-        <text name="ads_ws_data_warning" text="Attenzione! I dati sono stati confermati l'ultima volta %s fa. Ripeti l'ispezione per aggiornarli."/>
+        <text name="ads_ws_self_inspection_help" text="L'ispezione fai da te si esegue presso il veicolo, non in questa finestra.&#10;&#10;1. Spegni il motore e prendi in mano l'avvitatore a impulsi.&#10;2. Mira al marcatore del veicolo: si apre la ruota dell'avvitatore.&#10;3. Scegli la profondità dell'ispezione (Clic sinistro): &quot;Visiva&quot;, &quot;Standard&quot; o &quot;Diagnostica completa&quot;. La &quot;Diagnostica completa&quot; richiede un banco diagnostico nella tua officina.&#10;4. Sul veicolo compaiono punti di ispezione e zone dei componenti. Mira a una zona e premi Clic sinistro: i suoi componenti vengono controllati uno alla volta. Ogni risultato viene salvato subito, quindi puoi allontanarti e continuare più tardi.&#10;5. Fluidi, filtri, batteria e punti di ingrassaggio si controllano nei loro punti, come nell'ispezione manuale prima del turno.&#10;&#10;Dopo aver controllato tutte le zone con lo stesso livello di approfondimento, il riepilogo mostra gli stessi dati sulle prestazioni di un’ispezione presso il concessionario.&#10;I controlli parziali salvano i risultati. Solo il controllo di tutte le zone aggiunge una voce al registro."/>
+        <text name="ads_ws_data_warning" text="I dati potrebbero essere obsoleti, in parte o del tutto. L'ultima ispezione completa risale a %s fa. Ripeti l'ispezione per aggiornarli."/>
         <text name="ads_ws_status_overline" text="Stato dati"/>
         <text name="ads_ws_status_outdated_title" text="Dati non aggiornati"/>
         <text name="ads_ws_status_outdated_description" text="Ripeti l'ispezione del veicolo"/>
@@ -1473,7 +1481,7 @@
         <text name="ads_inspection_automatic" text="Ispezione automatica pre-turno"/>
         <text name="ads_inspection_manual" text="Ispezione manuale pre-turno"/>
         <text name="ads_inspection_preshift" text="Ispezione pre-turno"/>
-        <text name="ads_inspection_point_unchanged" text="Già controllato, nessun cambiamento"/>
+        <text name="ads_inspection_point_unchanged" text="Già controllato: nessun nuovo dato"/>
         <text name="ads_inspection_zone_engine" text="Motore"/>
         <text name="ads_inspection_zone_engineFront" text="Raffreddamento e alternatore"/>
         <text name="ads_inspection_zone_transmission" text="Trasmissione"/>
@@ -1850,7 +1858,7 @@
         <text name="ads_tutorial_leased_vehicle_title" text="Veicolo in leasing"/>
         <text name="ads_tutorial_leased_vehicle_message" text="%s: Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato."/>
         <text name="ads_tutorial_needs_repair_title" text="Guasto del veicolo"/>
-        <text name="ads_tutorial_needs_repair_message" text="Sembra che qualcosa non vada nel tuo %s. Una delle sue parti potrebbe essersi guastata.&#10;&#10;Assicurati di andare in officina e fare un&apos;ispezione. Non rimandare le riparazioni: il guasto progredirà e il costo della riparazione aumenterà. Se aspetti troppo a lungo, la parte diventerà inutilizzabile e servirà una sostituzione costosa."/>
+        <text name="ads_tutorial_needs_repair_message" text="Sembra che qualcosa non vada nel tuo %s. Una delle sue parti potrebbe essersi guastata.&#10;&#10;Controlla i componenti con l’avvitatore a impulsi oppure richiedi un’ispezione in officina. Non rimandare le riparazioni: il guasto progredirà e il costo della riparazione aumenterà. Se aspetti troppo a lungo, la parte diventerà inutilizzabile e servirà una sostituzione costosa."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Minimo e fermo macchina"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="A proposito, ogni componente del veicolo ha le proprie regole di usura per lo stato attivo e passivo. Anche a motore acceso, le diverse parti si consumano a velocità diverse a seconda dei componenti in uso in quel momento.&#10;&#10;Alcune parti, come i cablaggi, si deteriorano anche a motore spento. La buona notizia è che ricoverare la macchina al coperto con il motore spento evita anche questa usura."/>
         <text name="ads_tutorial_service_interval_title" text="Intervallo di manutenzione"/>
@@ -2999,6 +3007,14 @@
         <text name="ads_minigame_action_scan" text="Ispeziona punto"/>
         <text name="ads_ws_order_empty" text="Nessuna voce aggiunta"/>
         <text name="ads_ws_order_empty_self_service" text="Gli ordini di lavoro non sono disponibili in modalità fai-da-te. Esegui tutti gli interventi direttamente sul veicolo con la chiave a impulsi e gli altri strumenti."/>
+        <text name="ads_settings_section_performance" text="Prestazioni"/>
+        <text name="ads_mainUpdateDelay_label" text="Ciclo principale di aggiornamento"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Intervallo tra i calcoli dello stato dei veicoli in ADS. Un valore inferiore offre aggiornamenti più frequenti e fluidi e reazioni più rapide ai cambiamenti di carico e delle condizioni di lavoro.&#10;&#10;Un valore superiore riduce la frequenza dei calcoli e il carico sul sistema, ma rende le reazioni meno precise. Se il gioco rallenta, prova ad aumentare l’intervallo.&#10;&#10;Predefinito: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Ciclo passivo di aggiornamento"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Intervallo di aggiornamento dei veicoli inattivi fermi. In genere non richiedono calcoli frequenti: aumentare l’intervallo fino a 10 secondi influisce poco sul gioco normale; il loro stato viene semplicemente ricalcolato meno spesso.&#10;&#10;Se hai molti veicoli, puoi aumentare tranquillamente questo valore per ridurre il carico sul sistema. I veicoli al lavoro continuano a usare il ciclo principale.&#10;&#10;Disattivando il ciclo passivo, tutti i veicoli usano quello principale e i calcoli diventano più frequenti. Predefinito: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Disattivato"/>
+        <text name="ads_updateDelay_milliseconds" text="%d ms"/>
+        <text name="ads_updateDelay_seconds" text="%d s"/>
     </texts>
 </l10n>
 
