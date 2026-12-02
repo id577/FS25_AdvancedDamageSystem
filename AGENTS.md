@@ -1,8 +1,8 @@
-# Instructions for AI Agents
+# Instructions for Contributors and AI Agents
 
-These rules apply to every agent working on this mod (Codex, Claude and others). Claude reads them through `CLAUDE.md`, which imports this file. Keep this file tracked in git: cloud sessions only see what is committed.
+These rules apply to everyone working on this mod — human contributors and AI coding agents alike (Codex, Claude, Antigravity, Cursor, and others). Claude Code loads these rules automatically via `CLAUDE.md`, which imports this file.
 
-Before making changes, review neighboring files and follow the existing architecture and style. The goal of the project is not only working code, but also a clear, modular mod that is easy to extend and maintain.
+Before making changes, review neighboring files and follow the existing architecture and visual style. The goal of the project is not only working code, but also a clear, cohesive, modular mod that is easy to extend and maintain.
 
 ## Mod Philosophy
 
@@ -18,7 +18,7 @@ A simplification is acceptable as long as it does not produce absurd behavior or
 
 A mechanic must form a complete cycle: how a condition arises, its signs, its consequences, ways to address it, and the resulting outcome. Adding a failure is insufficient if the player has no meaningful way to detect and resolve it.
 
-Comparable objects and actions must follow a consistent approach. If replacing parts of one class uses an established system, new parts in that class must use the same system. Differences are justified by the machine's design or working conditions. Players should be able to apply what they have learned to similar tasks.
+Comparable objects, actions, and interfaces must follow a consistent approach. If replacing parts of one class uses an established system, new parts in that class must use the same system. Differences are justified by the machine's design or working conditions. Players should be able to apply what they have learned to similar tasks.
 
 ### 3. Interconnected mechanics
 
@@ -50,29 +50,38 @@ Natural wear is acceptable even under proper operation, but careful use must not
 
 Players must be able to recognize that their decisions affect a machine's service life and reliability, and maintenance and repairs must remain meaningful throughout its use.
 
-## Autonomy, Communication, and Verification
+## Repository Workflow and Scope
 
-- Infer routine details from the request, repository, and prior context, then carry authorized work through implementation and verification. Ask a focused question only when the answer would materially change the result or when new authority is required.
-- Before asking a question, complete all safe, reversible, and clearly authorized work that makes the remaining decision concrete and reviewable. Do not stop at a plan when the user requested a change.
-- Keep changes within the authorized task. When fixing a bug, preserve behavior outside the fix; do not also change balance, failure probabilities, service prices or durations, diagnostic visibility, or default settings. If an additional behavior change is necessary and is not already authorized, explain why and obtain approval before implementing it. Routine implementation details remain the agent's responsibility.
-- Keep progress reports and final responses concise and lead with the outcome. Use plain language and only enough technical detail for the user to evaluate the work.
-- Match verification effort to risk. Run focused checks for the changed area first; broaden or repeat them only after new changes, failures, or unresolved concerns. Do not add tests that merely reproduce the implementation of a reversible, low-impact change.
-- Objective checks for this mod include Lua syntax where a compatible checker is available, XML well-formedness, Lua/XML GUI element consistency, loader and `modDesc.xml` registrations, l10n key coverage, affected reference searches, and strict read/write symmetry for saved or networked state. Static and automated checks do not establish in-game behavior; apply the runtime verification requirements in "Data and Verification" below.
+- Target Pull Requests at the **`dev`** branch. The `main` branch is a clean release branch containing only runtime mod files.
+- Keep game directories (`effects/`, `gui/`, `images/`, `objects/`, `scripts/`, `sounds/`, `translations/`, `xml/`) strictly limited to runtime formats (`.lua`, `.xml`, `.dds`, `.png`, `.i3d`, `.shapes`, `.ogg`). Never commit source `.blend`/`.mp3`/`.txt` mapping dumps, backups, or process reports.
+- Keep changes focused on the intended task. When fixing a bug, preserve behavior outside the fix: do not silently alter balance, failure probabilities, service prices or durations, diagnostic visibility, or default settings unless explicitly requested and justified.
+- Temporary scripts and probes go into `tmp/` (gitignored) and must not be committed. Permanent checks belong in `tests/`.
+- Module header comments are the primary documentation of a subsystem; keep them current whenever behavior changes.
 
 ## Project Layout
 
 - `scripts/ADS_Main.lua` loads shared code, GUI and events; `scripts/core/ADS_Specialization.lua` loads the core modules. Keep both as loaders and coordinators.
-- `scripts/core/` holds the gameplay subsystems. A subsystem that grows into several modules gets its own folder, for example `scripts/core/workshop/`.
+- `scripts/ADS_Config.lua` holds balance values and toggles; `scripts/ADS_Utils.lua` holds truly generic helpers; `scripts/ADS_ConsoleCommands.lua` holds all console commands; `scripts/ADS_UsedVehicles.lua` owns used-vehicle history, appraisal hooks, and seller registrations.
+- `scripts/core/` holds the gameplay subsystems:
+  - `ADS_Components.lua` — per-component resource, stress, failures, and valuation.
+  - `ADS_Consumables.lua` — fluids, filters, clogging, grease, and replacement tracking (always use `getHydraulicOilKey` when accessing hydraulic oil so shared UTTO and separate HVLP circuits stay consistent).
+  - `ADS_Factors.lua` — continuous and event-based wear/stress factors.
+  - `ADS_Thermal.lua`, `ADS_Hydraulic.lua`, `ADS_Electrical.lua` — physical thermal, hydraulic, and electrical simulations.
+  - `ADS_VehicleProfile.lua` and `scripts/core/catalog/` — static construction profiles by vehicle/category, overridable via `ADS_VehicleSetup.lua`.
+  - `ADS_VehiclePerformance.lua` — active wear and breakdown effects.
+  - `ADS_ServicePoints.lua`, `ADS_FieldDrain.lua`, `ADS_FieldFilters.lua`, `ADS_ParkedLeaks.lua`, `ADS_Puddles.lua` — interactive hands-on inspection, draining, filter service, and leak stains.
+  - `ADS_Maintenance.lua` — maintenance rules and service execution; `ADS_AIWorker.lua` — hired-worker, Courseplay, and AutoDrive integration.
 - `scripts/events/` network events, `scripts/items/` placeable items and hand tools, `scripts/input/` input handling.
-- `gui/dialogs/`, `gui/pages/`, `gui/hud/`, `gui/elements/`, `gui/profiles/`: GUI. The dialogs of one subsystem share a folder, for example `gui/dialogs/workshop/`.
-- `ADS_Config.lua` holds balance values and toggles, `ADS_Utils.lua` truly generic helpers.
+- `gui/dialogs/`, `gui/pages/`, `gui/hud/`, `gui/elements/`, `gui/profiles/` — GUI. Dialogs of one subsystem share a folder, for example `gui/dialogs/workshop/`.
+- `translations/` — 16 `l10n_*.xml` localization files; `tests/` — automated Lua 5.1 and Python test suite.
 
 ### Workshop subsystem
 
 - `scripts/core/workshop/ADS_Workshop.lua` is the workshop API: workshop types, parameters, modifiers, access rules, quote adjusters, order charges and options, schedule, progress rules, start delays, badges and lifecycle events.
 - `scripts/core/workshop/ADS_WorkshopState.lua` holds mission-level workshop state (global, farm or vehicle scope) with one shared serializer for the savegame and the network, plus player actions.
-- One file per workshop type holds that type's mechanics, built on the API only: `ADS_DealerWorkshop.lua` (warranty `ADS_Warranty`, seasonal queue `ADS_DealerQueue`), `ADS_MobileWorkshop.lua`, `ADS_OwnWorkshop.lua`. A new mechanic of a type goes into that type's file; a new workshop type gets a new file.
-- `gui/dialogs/workshop/` holds the workshop window (`ADS_WorkshopDialog` with the own-workshop management page `ADS_WorkshopManagePage`), the work order confirmation and the inspection setup dialogs.
+- One file per workshop type holds that type's mechanics, built on the API only: `ADS_DealerWorkshop.lua` (warranty `ADS_Warranty`, seasonal queue `ADS_DealerQueue`), `ADS_MobileWorkshop.lua`, `ADS_OwnWorkshop.lua`, `ADS_PlayerWorkshop.lua`. A new mechanic of a type goes into that type's file; a new workshop type gets a new file.
+- `ADS_Evacuation.lua` handles paid vehicle transport; `ADS_RepairContracts.lua` provides the repair-contract integration API.
+- `gui/dialogs/workshop/` holds the workshop window (`ADS_WorkshopDialog` with `ADS_WorkshopManagePage`), work-order confirmation, inspection setup, evacuation, workshop type, and service-partner dialogs.
 
 ## Architecture
 
@@ -83,47 +92,63 @@ Players must be able to recognize that their decisions affect a machine's servic
 - Do not duplicate calculations and rules across the GUI, events and core: there must be a single source of truth.
 - When adding or moving a file, update the loader `source(...)`, GUI `loadGui` paths, test `dofile` paths and path comments, and preserve dependency order: a module must be loaded before its first use.
 
-## Timers and Runtime Performance
+### GUI and Visual Style
 
-- Follow the existing timer-based update architecture. Avoid calculations every frame whenever the required behavior can be maintained with periodic updates, cached results or event-driven invalidation. Choose the lowest update frequency that preserves responsiveness and correctness.
-- Extend the update cycle that already owns the subsystem before adding a new timer. `ADS_Main.update` distributes vehicles across frames and calls each vehicle's `adsUpdate` every `ADS_Config.MAIN.UPDATE_DELAY` (currently 250 ms) for wear, consumables, battery and thermal simulation. Preserve this distribution instead of processing the entire fleet in one frame.
-- `ADS_VehicleState.updateVehicleStateSnapshot` separates state calculations into three timers configured by `VEHICLE_STATE.UPDATE_DELAY_ONE/TWO/THREE` (currently 50/200/500 ms). Put new state calculations in the appropriate frequency group and reuse the cached snapshot in consumers.
-- Runtime states and active effects use the specialization timer in `AdvancedDamageSystem:onUpdate`, configured by `SPECIALIZATION.UPDATE_DELAY` (currently 100 ms). Keep periodic effect evaluation in this cycle; do not move it into per-frame callbacks by default.
-- Keep timer intervals in `ADS_Config.lua`. Preserve the owning cycle's time-step semantics and remainder handling so rates and durations remain correct; do not pass only the current frame's `dt` to a calculation that runs periodically.
-- Keep per-frame paths lightweight: timer accumulation, necessary input/physics hooks and smooth presentation. Run expensive scans, aggregation and derived-state calculations behind timers or on relevant changes, and skip work for excluded vehicles or inactive subsystems when appropriate. If a new calculation genuinely requires every-frame execution, explain the timing requirement in a nearby comment.
+- When designing or extending any user interface (dialogs, menu pages, HUD widgets, tooltips, or radial menus), strictly follow the existing visual style of ADS menus so the entire mod looks and feels unified.
+- Reuse existing profiles in `gui/profiles/` (`guiProfiles.xml`, `adsItemTradeProfiles.xml`), layout patterns, spacing, typography, color scales (including the 5-step condition/quality bar palette), badges/chips, and icon style rather than introducing mismatched one-off styling.
+- Before creating a new dialog or screen, inspect existing screens in `gui/dialogs/` and `gui/pages/` and match their header, footer, button, list-row, and tooltip structure.
+- Always verify consistency between `.lua`/`.xml` pairs, element IDs, profile names, image paths, and registrations in `modDesc.xml` or loaders.
 
-## Working Files and Reports
+## FS25 Runtime, Timers, and Performance
 
-The mod folder is the product. Do not leave process artifacts in it.
-
-- Report the outcome, decisions, checks and remaining risks in the reply, not in files. Do not write stage reports, review notes, base-commit files, spec copies or copies of old source files into the repository or into `claude/`.
-- Temporary scripts and probes go into `tmp/` and are deleted before finishing unless the user asks to keep them. Permanent checks belong in `tests/`.
-- Keep `AGENTS.md`, `CLAUDE.md`, permanent tests, and their runner and dependency instructions in git so that teammates can reproduce the checks from a fresh clone. Do not rely on ignored local files for required instructions or verification.
-- The module headers are the primary documentation of a subsystem; keep them current when behavior changes. Extra long-lived notes are one file per subsystem in `claude/` (for example `claude/workshop-architecture.md`, mirrored in the project docs), updated in place rather than supplemented with new files. `claude/` is not tracked in git, so cloud sessions do not see it.
-- A task that runs in stages keeps one working note at most and deletes it when the task is done.
+- **Lua 5.1 only:** FS25 runs Lua 5.1. Do not use Lua 5.2+ syntax or standard library features (`goto`, `//` floor division, native bitwise operators `&`/`|`, etc.). Load mod files via `source(modDirectory .. "...")`, never `require`.
+- **Dedicated server safety:** Server-side simulation must run safely when `g_dedicatedServer ~= nil`. Never access client-only HUD, rendering, audio playback, input, or local player state from server logic.
+- **Timer-based updates:** Avoid per-frame calculations whenever periodic updates, cached snapshots, or event-driven invalidation preserve responsiveness and correctness.
+- Extend the update cycle that already owns the subsystem before adding a new timer:
+  - `ADS_Main.update` distributes vehicles across frames and runs `adsUpdate` on a user-configurable interval (`ADS_Config.MAIN.UPDATE_DELAY`, default 250 ms) for active vehicles, plus a slower passive parked cycle (`ADS_Config.MAIN.INACTIVE_UPDATE_DELAY`) for inactive vehicles. Preserve this distribution instead of processing the entire fleet in one frame.
+  - `ADS_VehicleState.updateVehicleStateSnapshot` separates state calculations into three timers (`VEHICLE_STATE.UPDATE_DELAY_ONE/TWO/THREE`, 50/200/500 ms). Put new state calculations in the appropriate group and reuse the cached snapshot in consumers.
+  - Runtime states and active effects use the specialization timer in `AdvancedDamageSystem:onUpdate` (`SPECIALIZATION.UPDATE_DELAY`, 100 ms). Keep periodic effect evaluation in this cycle rather than moving it into per-frame callbacks.
+- Keep timer intervals in `ADS_Config.lua`. Because main and passive intervals are configurable, always use the cycle's actual elapsed `dt` and preserve remainder handling — never assume a hardcoded tick length or pass only a single frame's `dt` to a periodic calculation.
+- Keep per-frame paths lightweight: timer accumulation, necessary input/physics hooks, and smooth presentation. Skip work for excluded vehicles or inactive subsystems, and document any calculation that genuinely requires every-frame execution in a nearby comment.
 
 ## Lua and Formatting
 
 - For regular modules, preserve the `ADS_<Feature> = ADS_<Feature> or {}` and `local M = ADS_<Feature>` pattern. Keep internal functions and data `local`, and expose only the necessary API through `M`.
-- Follow the existing naming conventions: `camelCase` for functions and variables, `UPPER_SNAKE_CASE` for constants, and the `ADS_` prefix for global mod entities.
+- Follow existing naming conventions: `camelCase` for functions and variables, `UPPER_SNAKE_CASE` for constants, and the `ADS_` prefix for global mod entities.
 - Prefer small functions, early returns, and explicit `nil` checks. Do not create implicit global variables.
-- Preserve the file's visual sections. Format major sections using the existing `=` template and nested subsections using the `-` template; write headings in uppercase English and align them as in neighboring code.
+- Preserve visual sections: major sections use the `=` banner template, nested subsections use the `-` banner template, with uppercase English headings aligned as in neighboring code.
 - Comments should explain intent, constraints, or non-obvious reasoning rather than restating the code. For temporary compromises, use a specific `TODO` with context.
 - Do not mix a large refactor with a small functional change, and do not reformat unrelated parts of a file.
 
 ## State, Networking, and Compatibility
 
 - The server remains the source of truth: the client sends a request, the server validates permissions and data, changes the state, and synchronizes the result.
-- Carry every new persistent or networked field through its entire lifecycle: default value, schema, save/load, and stream/update stream. The order and types used for writing and reading must be strictly symmetrical.
-- After a server-side change to synchronized state, correctly raise the dirty flag or send the designated event.
-- Preserve compatibility with existing savegames, public names, and the network protocol unless the task explicitly requires changing them. Load new data with safe default values.
+- Carry every new persistent or networked field through its entire lifecycle: default value, schema, save/load, and stream/update stream. Write and read order and types must be strictly symmetrical.
+- After a server-side change to synchronized state, raise the dirty flag or send the designated event.
+- Preserve backward compatibility with existing savegames, public names, and the network protocol unless explicitly changing them. Load new fields with safe defaults.
+- **Public APIs and external integrations:** Keep public symbols and contracts backward-compatible in `ADS_Workshop` / `ADS_WorkshopState`, `ADS_RepairContracts` (*The Contractor*), `ADS_UsedVehicles.registerSeller` (*Used Equipment Yards*), and `<advancedDamageSystem>` vehicle XML overrides used by vehicle modders.
 
-## Data and Verification
+## Localization, Changelog, and Tooltips
 
 - Put balance values and toggles in `ADS_Config.lua`; put user-facing text in `l10n` keys rather than hardcoding interface strings.
-- After every completed player-facing feature, fix, or balance change, update the changelog in `modDesc.xml` without waiting for a separate request. Keep all existing description languages in sync and use the current version section; do not bump the version unless requested. Always shorten and consolidate the affected entries, remove duplicates and superseded details, and retain only the main player-visible changes. Do not log internal refactors, temporary steps, or unverified claims.
-- Whenever mechanics, balance, operating conditions, diagnostics, failures or effects change, check the related UI tooltips and tutorial hints from `ADS_Tutorial` (including their localization keys) against the final behavior. Proactively propose updates for any affected explanations that are no longer accurate, and include this review in verification.
-- When changing the GUI, verify consistency between the `.lua`/`.xml` pair, element names, profiles, image paths, and registrations in `modDesc.xml` or loaders.
-- Changes to player-facing UI or interactions require an in-game check of the affected flow. Changes to synchronization require a multiplayer check with a server and a connected client, including a dedicated server when dedicated-server behavior is affected. Changes to persistent state require loading a copy of an existing savegame, saving it, and reloading it to check compatibility and retained values; do not overwrite the user's original save for testing.
-- Run relevant automated checks before runtime checks. A passing syntax check or mocked test is not proof of correct rendering, in-game interaction, savegame compatibility, or multiplayer behavior. Report automated and runtime results separately. If a required check is unavailable, state exactly what remains unverified and provide the steps needed to verify it; do not claim that part is verified.
-- Before finishing, check affected references and save/network symmetry, review the diff, and make sure no unrelated user files were changed. If there are no automated tests, state that honestly and list the checks performed.
+- Maintain `l10n` keys across all 16 files in `translations/l10n_*.xml` (`en`, `de`, `fr`, `ru`, `pl`, `es`, `it`, `cz`, `pt`, `br`, `nl`, `hu`, `fi`, `tr`, `uk`, `kr`) so no missing-key placeholders appear (use English fallback text if a translation is not yet available).
+- After every completed player-facing feature, fix, or balance change, update the changelog in `modDesc.xml` across all existing description languages (`en`, `de`, `fr`) in the current version section. Do not bump the version unless requested. Keep entries concise and player-visible; do not log internal refactors or unverified claims.
+- Whenever mechanics, balance, operating conditions, diagnostics, failures, or effects change, check related UI tooltips and `ADS_Tutorial` hints (and their `l10n` keys) against the final behavior and update outdated explanations.
+
+## Testing and Verification
+
+### Automated Test Suite
+
+- **Dependencies:** `python -m pip install lupa numpy Pillow`
+- **Run specific tests:** `python tests/run_tests.py ADS_WorkshopAPITest.lua` (runs each Lua test in an isolated real Lua 5.1 runtime and Python tests in separate processes).
+- **Important note on full runs:** Two integration tests (`ADS_DamageBarSelectionTest.lua` and `ADS_HydraulicScopesTest.lua`) depend on local game/mod reference sources under `1_other_data/` that are not distributed in this repository. An unfiltered `python tests/run_tests.py` run will fail on those two tests on a fresh clone — this is expected. Do not delete, skip silently, or stub out those tests; run targeted tests for your changed area instead.
+
+### Verification Standards
+
+- Match verification effort to risk. Run focused automated tests for the changed area first; do not add redundant tests that merely mirror a trivial reversible change.
+- Static and automated checks include Lua 5.1 syntax, XML well-formedness, GUI `.lua`/`.xml` consistency, loader and `modDesc.xml` registrations, `l10n` key coverage, affected reference searches, and strict save/network read-write symmetry.
+- Automated checks do not prove in-game behavior:
+  - Player-facing UI or interaction changes require an in-game check of the affected flow.
+  - Synchronization changes require a multiplayer test with a server and connected client (including a dedicated server when dedicated-server behavior is affected).
+  - Persistent-state changes require loading a copy of an existing savegame, saving it, and reloading it to verify compatibility and retained values (never overwrite an original user save for testing).
+- Report automated and runtime verification results separately, and state clearly anything that remains unverified along with how to verify it.
