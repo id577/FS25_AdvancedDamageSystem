@@ -1,6 +1,0 @@
-        <i3dMapping id="airFilterBox" node="0>"/>
-        <i3dMapping id="vis" node="0>0"/>
-        <i3dMapping id="airFilterBox_vis" node="0>0|0"/>
-        <i3dMapping id="labels" node="0>0|1"/>
-        <i3dMapping id="airFilterBox_label_back" node="0>0|1|0"/>
-        <i3dMapping id="airFilterBox_label_front" node="0>0|1|1"/>
