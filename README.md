@@ -26,8 +26,7 @@ The `dev` branch includes architectural and design guidelines ([`AGENTS.md`](htt
 
 </td>
 <td width="35%" align="center" valign="top">
-<img width="256" height="256" alt="icon_ads" src="https://github.com/user-attachments/assets/ac09c1b1-daa3-4026-b312-b09156d9a03e" />
-</td>
+<img width="512" height="512" alt="icon_ads" src="https://github.com/user-attachments/assets/b8b3fb18-47ee-425e-9710-974711911543" />
 </tr>
 </table>
 
@@ -79,6 +78,17 @@ If you do not want to read the full guide below right away, but still want to pl
 - **Multiplayer & Flexible Configuration:** Full multiplayer support (including dedicated servers and farm-to-farm service partners), built-in tutorial hints, and extensive settings for balance, simplified servicing, and performance.
 
 *…More details on every mechanic can be found in the guide below.*
+
+# Screenshots
+
+<img width="2547" height="1391" alt="x1" src="https://github.com/user-attachments/assets/f58d5dbc-5650-4b1e-8af1-0bf2e01bcddc" />
+<img width="3840" height="2160" alt="20261111220937_1" src="https://github.com/user-attachments/assets/a391295b-6cc1-444f-83e7-693c59e0de15" />
+<img width="2085" height="1395" alt="Снимок экрана 2026-11-26 213007" src="https://github.com/user-attachments/assets/9595f20f-077f-42f3-9ae2-c8ef1d1a129e" />
+<img width="1004" height="664" alt="x4" src="https://github.com/user-attachments/assets/3edcbc27-210d-4a76-a344-1b3ea07dd8c6" />
+<img width="3840" height="2160" alt="fsScreen_2026_11_20_16_23_08 (1)" src="https://github.com/user-attachments/assets/2f833f66-a39b-4ee7-9ef8-3a8791d20431" />
+
+
+
 
 # Mod Guide
 
