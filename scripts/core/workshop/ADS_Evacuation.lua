@@ -1,7 +1,7 @@
 ADS_Evacuation = ADS_Evacuation or {}
 local M = ADS_Evacuation
 
--- Paid transport of an existing vehicle. Scheduled orders keep the quoted
+-- Paid transport of an existing vehicle or detached tillage implement. Orders keep the quoted
 -- destination, payment and due time in the shared workshop state. Only the
 -- server may create, complete or refund them.
 
@@ -38,7 +38,8 @@ local SITE_OFFSETS = {
 
 function M.canOffer(vehicle, farmId)
     return vehicle ~= nil and farmId ~= nil and farmId > 0 and not vehicle.isDeleted
-        and vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_motorized ~= nil
+        and ((vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_motorized ~= nil)
+            or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)))
         and vehicle.rootNode ~= nil and vehicle.rootNode ~= 0 and vehicle.size ~= nil
         and vehicle:getOwnerFarmId() == farmId
         and (ADS_UsedVehicles == nil or not ADS_UsedVehicles.isVehicleForSale(vehicle))
@@ -59,7 +60,8 @@ local function getRequestBlockReason(vehicle, player, farmId, connection)
 end
 
 local function getMoveBlockReason(vehicle)
-    if vehicle:getIsInUse() or vehicle:getIsMotorStarted() or vehicle:getLastSpeed() > 1
+    if vehicle:getIsInUse() or (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted())
+        or vehicle:getLastSpeed() > 1
         or ADS_PlayerWorkshop.hasActiveWork(vehicle)
         or (ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle)) then
         return "busy"

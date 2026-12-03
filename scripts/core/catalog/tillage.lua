@@ -56,6 +56,14 @@ vehicles["basegame:data/vehicles/horsch/cultro12TC/cultro12TC.xml"] = {
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
 }
 
+-- Knoche EcoCultivator 300: the rear roller arm pivots on the rigid frame.
+vehicles["basegame:data/vehicles/knoche/ecoCultivator300/ecoCultivator300.xml"] = {
+    features = {
+        servicePoints = {implementJointLubricationNode = "backArm"}
+    },
+    references = {"GIANTS vehicle XML/I3D: backArm supports the rear roller and its hydraulic cylinder"}
+}
+
 -- Väderstad NZ Extreme 1425 cultivator.
 vehicles["basegame:data/vehicles/vaderstad/nzExtreme1425/nzExtreme1425.xml"] = {
     features = {

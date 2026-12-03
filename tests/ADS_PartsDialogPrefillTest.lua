@@ -13,6 +13,7 @@ local catalog = {
     {componentId = "oilFilter", prices = {OEM = 20, AFTERMARKET = 10, PREMIUM = 30}}
 }
 ADS_PartsShop = {TIERS = {"AFTERMARKET", "OEM", "PREMIUM"},
+    supportsVehicle = function(vehicle) return vehicle.spec_AdvancedDamageSystem ~= nil end,
     getMaxOrderUnits = function() return 5 end,
     DELIVERY = {STORE = 1, VEHICLE = 2, WORKSHOP = 3}, DELIVERY_MAX_UNITS = 6,
     ERRORS = {DELIVERY_TOO_LARGE = "deliveryTooLarge"},

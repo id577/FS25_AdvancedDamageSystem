@@ -333,3 +333,20 @@ client.result:writeStream(stream, client)
 ADS_EvacuationResultEvent.emptyNew():readStream(stream, server)
 equal(g_currentMission.warning, "Payment refunded. ads_evacuation_vehicleUnavailable",
     "removed vehicle still notifies the paying farm")
+
+-- The same server order moves a detached tillage implement without a motor.
+dofile("scripts/core/ADS_ImplementState.lua")
+vehicle.spec_AdvancedDamageSystem, vehicle.spec_motorized, vehicle.getIsMotorStarted = nil, nil, nil
+vehicle.spec_AdvancedDamageSystemImplement = {implementCapabilities = {tillageProfile = "plow"}}
+vehicle.getAttacherVehicle = function() return attached and vehicle or nil end
+g_currentMission.vehicleSystem.getVehicleByUniqueId = function(_, id) return id == vehicle.uniqueId and vehicle or nil end
+attached = true
+equal(request(true, ownWorkshop, workshopPrice), "attached", "must detach the plow first")
+attached = false
+equal(request(true, ownWorkshop, workshopPrice), "scheduled", "detached plow can be scheduled")
+local replica = {uniqueId = "clientOnlyId", spec_AdvancedDamageSystemImplement = {serverUniqueId = vehicle.uniqueId}}
+assert(ADS_Evacuation.getPending(replica) ~= nil, "client resolves the order by the implement server ID")
+gameHour = gameHour + config.DELAY_HOURS
+ADS_Evacuation.processServer()
+equal(location, 2000, "plow arrives at the workshop")
+equal(money, 1000 - workshopPrice, "plow transport uses the quoted price")

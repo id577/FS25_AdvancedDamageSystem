@@ -14,6 +14,12 @@ The mod includes a temperature model for key systems, advanced battery and alter
 
 Changelog 0.13.0.0:
 - Added initial support for tillage implements (plows, subsoilers, cultivators, disc harrows, and rollers), including individual working components, operating and shock wear factors (stone impacts, soil-entry shock, working-speed overrun, turning in soil, wet or frozen soil, hard-surface drag, and transport vibration), and wear/failure effects.
+- Added in-world grease points for frame joints and working bearings on applicable tillage implements, with dedicated front pivot positions on large reversible plows.
+- Added the ads_spawn console command to cycle through shop models, display service points and remove temporary test vehicles.
+- Looking at nearby equipment shows all applicable on-screen interaction points, including at the far end. Its points remain visible while you stay near the equipment.
+- Folding implements prefer low, central joints for greasing. Added a grease point at the Knoche EcoCultivator 300 rear roller arm pivot.
+- Added a grease point for the rear hitch pivot on the Agrisem Combiplow Gold.
+- Tillage implements now have a main service point with a plow icon and a radial menu for evacuation and ordering parts. The pre-shift inspection and mobile service sectors are reserved for later support.
 - Added Performance settings to configure the main simulation update cycle (100–1000 ms) and the passive parked-vehicle cycle (1–10 s or Off).
 - Improved pre-shift and workshop inspections: pre-shift readings are now shared with the farm, shown in the workshop, and clear outdated fluid and battery marks; impact-wrench zone scans save progress incrementally while logging history and confirming overall condition upon a full sweep; automatic pre-shift duration scales with remaining unchecked points; and approximate 5-segment bars now match full-diagnostics color thresholds.
 - Fixed multiplayer issues: connected clients can now install parts manually from the radial menu, and the field service station locker and tools remain available after transport.
@@ -288,6 +294,12 @@ Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batt
 
 Changelog 0.13.0.0:
 - Erste Unterstützung für Bodenbearbeitungsgeräte (Pflüge, Tiefenlockerer, Grubber, Scheibeneggen und Walzen) hinzugefügt, einschließlich einzelner Arbeitskomponenten, Betriebs- und Stoßverschleißfaktoren (Steinschläge, Bodeneintrittsstöße, überhöhte Arbeitsgeschwindigkeit, Wenden im Boden, nasser oder gefrorener Boden, Schleifen auf hartem Untergrund und Transportvibrationen) sowie Verschleiß- und Ausfallauswirkungen.
+- Schmierpunkte für Rahmengelenke und Arbeitslager an geeigneten Bodenbearbeitungsgeräten hinzugefügt, mit gezielt platzierten Punkten am vorderen Drehgelenk großer Drehpflüge.
+- Den Konsolenbefehl ads_spawn hinzugefügt, um Shopmodelle nacheinander zu laden, Servicepunkte anzuzeigen und temporäre Testfahrzeuge zu entfernen.
+- Beim Blick auf eine nahe Maschine erscheinen alle passenden Interaktionspunkte im Bild, auch am anderen Ende. Solange man in der Nähe bleibt, bleiben ihre Punkte sichtbar.
+- Bei Klappgeräten liegen die Schmierpunkte der Gelenke bevorzugt niedrig am Mittelrahmen. Am Knoche EcoCultivator 300 kam ein Schmierpunkt am Gelenk des hinteren Walzenarms hinzu.
+- Schmierpunkt am Gelenk des Heckkrafthebers des Agrisem Combiplow Gold hinzugefügt.
+- Bodenbearbeitungsgeräte haben jetzt einen Hauptservicepunkt mit Pflugsymbol und Radialmenü für Bergung und Ersatzteilbestellung. Vorschicht-Inspektion und mobiler Service folgen später.
 - Leistungseinstellungen hinzugefügt, um den Hauptzyklus der Simulation (100–1000 ms) und den passiven Zyklus für geparkte Fahrzeuge (1–10 s oder Aus) anzupassen.
 - Inspektionen vor Schichtbeginn und in der Werkstatt verbessert: Ergebnisse der Kontrolle vor Schichtbeginn werden mit dem Hof geteilt, in der Werkstatt angezeigt und entfernen Veraltet-Markierungen bei Flüssigkeiten und Batterie; Zonenprüfungen mit dem Schlagschrauber speichern den Fortschritt laufend und erzeugen erst nach einer vollständigen Prüfung einen Protokolleintrag samt Bestätigung des Gesamtzustands; die Dauer der automatischen Kontrolle richtet sich nach den noch ungeprüften Punkten; und ungefähre 5-Segment-Balken entsprechen nun den Farbschwellen der vollständigen Diagnose.
 - Mehrspielerfehler behoben: Verbundene Spieler können Ersatzteile nun manuell über das Radialmenü einbauen, und das Staufach sowie die Werkzeuge der Feldservicestation bleiben nach dem Transport verfügbar.
@@ -555,6 +567,12 @@ Le mod comprend un modèle thermique pour les systèmes clés, une simulation av
 
 Changelog 0.13.0.0:
 - Ajout de la prise en charge initiale des outils de travail du sol (charrues, décompacteurs, cultivateurs, déchaumeurs à disques et rouleaux), incluant les composants de travail individuels, les facteurs d’usure en service et par chocs (impacts de pierres, choc à l’entrée dans le sol, dépassement de la vitesse de travail, demi-tours dans le sol, sol humide ou gelé, frottement sur surface dure et vibrations en transport) ainsi que les effets d’usure et de panne.
+- Ajout de points de graissage dans le monde pour les outils de travail du sol concernés, notamment au niveau de l’articulation avant des grandes charrues réversibles.
+- Ajout de la commande de console ads_spawn pour charger les modèles du magasin un par un, afficher les points d’entretien et retirer les véhicules de test temporaires.
+- Regarder une machine proche affiche tous ses points d’interaction disponibles à l’écran, même à l’autre bout. Ils restent visibles tant que vous restez à proximité.
+- Sur les outils repliables, le graissage privilégie les articulations basses du châssis central. Ajout d’un point de graissage au pivot du bras du rouleau arrière du Knoche EcoCultivator 300.
+- Ajout d’un point de graissage au pivot de l’attelage arrière de l’Agrisem Combiplow Gold.
+- Les outils de travail du sol disposent désormais d’un point principal avec une icône de charrue et un menu radial pour l’évacuation et la commande de pièces. L’inspection avant prise de poste et le service mobile seront disponibles ultérieurement.
 - Ajout des paramètres de performances pour régler le cycle principal de simulation (100–1000 ms) et le cycle passif des véhicules à l’arrêt (1–10 s ou désactivé).
 - Amélioration des inspections avant prise de poste et à l’atelier : les relevés avant prise de poste sont partagés avec la ferme, affichés à l’atelier et effacent la mention « périmé » des fluides et de la batterie ; les contrôles de zones à la clé à chocs enregistrent l’avancement au fur et à mesure tout en ajoutant une entrée d’historique et en confirmant l’état général lors d’un tour complet ; la durée de l’inspection automatique s’adapte aux points restant à vérifier ; et les barres approximatives à 5 segments correspondent désormais aux seuils de couleur du diagnostic complet.
 - Corrections en multijoueur : les joueurs connectés peuvent désormais monter manuellement les pièces depuis le menu radial, et le coffre ainsi que les outils de la station de service mobile restent accessibles après transport.

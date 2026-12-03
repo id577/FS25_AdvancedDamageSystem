@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Schmierleitung anschließen"/>
         <text name="ads_grease_gun_no_vehicle" text="Kein Fahrzeug in Schmierreichweite"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s benötigt keine Schmierung"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Rahmengelenke abschmieren"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Arbeitslager abschmieren"/>
         <text name="ads_hint_lubricate_front_axle" text="Vorderachse und Lenkung abschmieren"/>
         <text name="ads_hint_lubricate_hitch" text="Dreipunkt und Gelenkwelle abschmieren"/>
         <text name="ads_hint_lubricate_loader" text="Ausleger abschmieren"/>
         <text name="ads_hint_lubricate_work_unit" text="Arbeitsaggregat abschmieren"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Ausleger und Arbeitsaggregat abschmieren"/>
+        <text name="ads_grease_activity_implement_joints" text="Rahmengelenke werden abgeschmiert"/>
+        <text name="ads_grease_activity_implement_bearings" text="Arbeitslager werden abgeschmiert"/>
         <text name="ads_grease_activity_front_axle" text="Abschmieren: Vorderachse und Lenkung"/>
         <text name="ads_grease_activity_hitch" text="Abschmieren: Dreipunkt und Gelenkwelle"/>
         <text name="ads_grease_activity_loader" text="Abschmieren: Ausleger"/>
         <text name="ads_grease_activity_work_unit" text="Abschmieren: Arbeitsaggregat"/>
         <text name="ads_grease_activity_loader_work_unit" text="Abschmieren: Ausleger und Arbeitsaggregat"/>
+        <text name="ads_lubrication_point_implement_joints" text="Rahmengelenke"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Arbeitslager"/>
         <text name="ads_lubrication_point_front_axle" text="Vorderachse und Lenkung"/>
         <text name="ads_lubrication_point_hitch" text="Dreipunkt und Gelenkwelle"/>
         <text name="ads_lubrication_point_loader" text="Ausleger"/>

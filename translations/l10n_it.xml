@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Collegamento del tubo di ingrassaggio"/>
         <text name="ads_grease_gun_no_vehicle" text="Nessun veicolo nel raggio di ingrassaggio"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s non richiede ingrassaggio"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Ingrassare gli snodi del telaio"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Ingrassare i cuscinetti degli organi di lavoro"/>
         <text name="ads_hint_lubricate_front_axle" text="Grassa l&apos;assale anteriore e lo sterzo"/>
         <text name="ads_hint_lubricate_hitch" text="Grassa l&apos;attacco e l&apos;albero della presa di forza"/>
         <text name="ads_hint_lubricate_loader" text="Grassa il braccio"/>
         <text name="ads_hint_lubricate_work_unit" text="Grassa l&apos;attrezzo di lavoro"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Grassa il braccio e l&apos;attrezzo di lavoro"/>
+        <text name="ads_grease_activity_implement_joints" text="Ingrassaggio degli snodi del telaio"/>
+        <text name="ads_grease_activity_implement_bearings" text="Ingrassaggio dei cuscinetti degli organi di lavoro"/>
         <text name="ads_grease_activity_front_axle" text="Grassaggio dell&apos;assale anteriore e dello sterzo"/>
         <text name="ads_grease_activity_hitch" text="Grassaggio dell&apos;attacco e dell&apos;albero della presa di forza"/>
         <text name="ads_grease_activity_loader" text="Grassaggio del braccio"/>
         <text name="ads_grease_activity_work_unit" text="Grassaggio dell&apos;attrezzo di lavoro"/>
         <text name="ads_grease_activity_loader_work_unit" text="Grassaggio del braccio e dell&apos;attrezzo di lavoro"/>
+        <text name="ads_lubrication_point_implement_joints" text="Snodi del telaio"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Cuscinetti degli organi di lavoro"/>
         <text name="ads_lubrication_point_front_axle" text="Assale anteriore e sterzo"/>
         <text name="ads_lubrication_point_hitch" text="Attacco e albero della presa di forza"/>
         <text name="ads_lubrication_point_loader" text="Braccio"/>

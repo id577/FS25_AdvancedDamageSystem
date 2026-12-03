@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Připojování hadice maznice"/>
         <text name="ads_grease_gun_no_vehicle" text="V dosahu mazání není žádné vozidlo"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s nevyžaduje mazání"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Namazat klouby rámu"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Namazat ložiska pracovních orgánů"/>
         <text name="ads_hint_lubricate_front_axle" text="Namazat přední nápravu a řízení"/>
         <text name="ads_hint_lubricate_hitch" text="Namazat závěs a kardan vývodového hřídele"/>
         <text name="ads_hint_lubricate_loader" text="Namazat rameno"/>
         <text name="ads_hint_lubricate_work_unit" text="Namazat pracovní ústrojí"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Namazat rameno a pracovní ústrojí"/>
+        <text name="ads_grease_activity_implement_joints" text="Mazání kloubů rámu"/>
+        <text name="ads_grease_activity_implement_bearings" text="Mazání ložisek pracovních orgánů"/>
         <text name="ads_grease_activity_front_axle" text="Mazání přední nápravy a řízení"/>
         <text name="ads_grease_activity_hitch" text="Mazání závěsu a kardanu vývodového hřídele"/>
         <text name="ads_grease_activity_loader" text="Mazání ramene"/>
         <text name="ads_grease_activity_work_unit" text="Mazání pracovního ústrojí"/>
         <text name="ads_grease_activity_loader_work_unit" text="Mazání ramene a pracovního ústrojí"/>
+        <text name="ads_lubrication_point_implement_joints" text="Klouby rámu"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Ložiska pracovních orgánů"/>
         <text name="ads_lubrication_point_front_axle" text="Přední náprava a řízení"/>
         <text name="ads_lubrication_point_hitch" text="Závěs a kardan vývodového hřídele"/>
         <text name="ads_lubrication_point_loader" text="Rameno"/>

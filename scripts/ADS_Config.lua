@@ -10,13 +10,18 @@ ADS_Config = {
         LOOK_INTERVAL_MS = 50,
         OCCLUSION_INTERVAL_MS = 100,
         NEARBY_LOOK_INTERVAL_MS = 200,
-        DISPLAY_DISTANCE = 3.5, -- m to point; inspection measures from vehicle bounds
-        -- Manual inspection: points stay visible farther away, and the mode holds its vehicle
-        -- while the player is within MANUAL_KEEP_DISTANCE of the body, wherever they look.
-        MANUAL_DISPLAY_DISTANCE = 6.0, -- m to point
-        MANUAL_KEEP_DISTANCE = 8.0, -- m from vehicle bounds
+        DISPLAY_DISTANCE = 3.5, -- m to select a vehicle or stay near its bounds
+        MANUAL_KEEP_DISTANCE = 8.0, -- m from the selected vehicle's bounds with an inspection mode open
         USE_DISTANCE = 2.5, -- m from individual service points
         INSPECTION_USE_DISTANCE = 1.5, -- horizontal meters from vehicle bounds
+        IMPLEMENT_GREASE = {
+            -- Small visual clearance from the named pin or shaft, in metres.
+            HINGE_SIDE_OFFSET = 0.065,
+            BEARING_REAR_OFFSET = 0.04,
+            MARKER_HEIGHT_OFFSET = 0.07,
+            MAX_HEIGHT_ABOVE_GROUND = 1.35,
+            MIN_HINGE_ROTATION = math.rad(10)
+        },
         EXTERIOR_ACCESS = {
             MIN_DEPTH = 1.5, -- resolve points at least this far inside the estimated side
             USE_DISTANCE = 1.5, -- horizontal reach from the local surface

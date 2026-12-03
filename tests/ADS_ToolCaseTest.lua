@@ -2,6 +2,7 @@
 g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
 HandToolHands = {onDraw = function(hands) hands.spec_hands.crosshair:render() end}
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/items/ADS_VehicleToolBox.lua")

@@ -674,7 +674,7 @@ function M.getVehicleKey(vehicle)
     if vehicle == nil then
         return nil
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement
     if spec ~= nil and spec.serverUniqueId ~= nil then
         return spec.serverUniqueId
     end

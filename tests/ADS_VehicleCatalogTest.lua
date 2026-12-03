@@ -75,9 +75,9 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
         if group == "servicePoints" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
             for point in pairs(entry.features.servicePoints) do
-                local coordinates = M.getObjectCatalogValue(object, "servicePoints." .. point)
-                equal(type(coordinates), point:match("Hose$") and "boolean" or "table",
-                    "service point declaration: " .. identity .. " " .. point)
+                local value = M.getObjectCatalogValue(object, "servicePoints." .. point)
+                local expectedType = point:match("Hose$") and "boolean" or point:match("Node$") and "string" or "table"
+                equal(type(value), expectedType, "service point declaration: " .. identity .. " " .. point)
             end
         elseif group == "engine" or group == "equipment" then
             local object = {configFileName = identity:gsub("^basegame:", "")}

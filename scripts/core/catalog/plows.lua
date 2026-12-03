@@ -27,7 +27,8 @@ vehicles["basegame:data/vehicles/agromasz/pov5xl/pov5xl.xml"] = {
 -- Pöttinger Servo T 6000 P semi-mounted reversible plow: turnover, width, transport lock.
 vehicles["basegame:data/vehicles/poettinger/servoT6000Plus/servoT6000Plus.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 60}
+        hydraulics = {strokeFlowLpm = 60},
+        servicePoints = {implementJointLubricationNode = "armRotateFrontPartJoint"}
     },
     references = {"Claude estimate: strokeFlowLpm (furrow count and frame size)"}
 }
@@ -35,7 +36,8 @@ vehicles["basegame:data/vehicles/poettinger/servoT6000Plus/servoT6000Plus.xml"] 
 -- Lemken Titan 18 semi-mounted plow, wide frame: turnover, width, transport axle.
 vehicles["basegame:data/vehicles/lemken/titan18/titan18.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 65}
+        hydraulics = {strokeFlowLpm = 65},
+        servicePoints = {implementJointLubricationNode = "mainArm"}
     },
     references = {"Claude estimate: strokeFlowLpm (furrow count and frame size)"}
 }
@@ -43,17 +45,22 @@ vehicles["basegame:data/vehicles/lemken/titan18/titan18.xml"] = {
 -- Kverneland PW 100-12 semi-mounted plow, 12 furrows: turnover, width, transport.
 vehicles["basegame:data/vehicles/kverneland/pw10012/pw10012.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 75}
+        hydraulics = {strokeFlowLpm = 75},
+        servicePoints = {implementJointLubricationNode = "componentJointArm"}
     },
     references = {"Claude estimate: strokeFlowLpm (furrow count and frame size)"}
 }
 
--- Agrisem Combiplow Gold subsoiler: lift and depth.
+-- Agrisem Combiplow Gold subsoiler: rigid frame with an articulated rear hitch.
 vehicles["basegame:data/vehicles/agrisem/combiplow/combiplow.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 30}
+        hydraulics = {strokeFlowLpm = 30},
+        servicePoints = {implementJointLubricationNode = "attacherJointBackArmBottom"}
     },
-    references = {"Claude estimate: strokeFlowLpm (furrow count and frame size)"}
+    references = {
+        "Claude estimate: strokeFlowLpm (furrow count and frame size)",
+        "AGRISEM Combiplow Gold rear hitch and GIANTS XML/I3D lower arm pivot"
+    }
 }
 
 -- Agrisem Disc-O-Vigne V vineyard tool: lateral shift + lift.

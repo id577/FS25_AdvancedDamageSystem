@@ -1,6 +1,6 @@
--- Grease gun on lubrication points: the HUD shows the four lubrication points with the
--- gun in hand, names the aimed one, marks a full point and hands the aimed point to the
--- gun. The points' geometry gate and the server reach check live in ADS_ServicePoints.
+-- Grease gun on lubrication points: the HUD shows the nearby machine's points
+-- with the gun in hand, names the aimed point and passes reachable targets to
+-- the gun. Point geometry and server reach are owned by ADS_ServicePoints.
 -- Run: python tests/run_tests.py ADS_GreaseGunPointsTest.lua
 g_currentModDirectory, g_currentModName, g_time, g_screenAspectRatio = "", "ADS_TEST", 0, 16/9
 dofile("scripts/ADS_Config.lua")
@@ -104,10 +104,11 @@ getNearClip = function() return 0.1 end
 local aimX = 0
 project = function(x) return 0.5 + x * 0.2 - aimX, 0.5 end
 raycastAll = function() end
-local labels = {}
-Overlay = {new = function()
+local labels, renderedIcons = {}, {}
+Overlay = {new = function(path)
     return {setUVs = function() end, setDimension = function() end, setPosition = function() end,
-        setRotation = function() end, setColor = function() end, delete = function() end, render = function() end}
+        setRotation = function() end, setColor = function() end, delete = function() end,
+        render = function() renderedIcons[path] = true end}
 end}
 GuiUtils = {getUVs = function(value) return value end}
 RenderText = {ALIGN_CENTER = 1, ALIGN_LEFT = 0}
@@ -168,4 +169,57 @@ assert(H.getGreaseTarget(gun) == nil, "points beyond hand reach are not targets"
 -- Putting the gun away leaves grease mode.
 H.update(player, nil, true)
 assert(H.getGreaseTarget(gun) == nil)
+-- Tillage implements are targetable directly and through empty space near a marker.
+vehicle.spec_AdvancedDamageSystem = nil
+vehicle.spec_AdvancedDamageSystemImplement = {}
+geometry = {
+    implementJointLubrication = {0, 0.8, 1},
+    implementBearingLubrication = {0.6, 0.8, 1}
+}
+names.implementJointLubrication = "implement_joints"
+names.implementBearingLubrication = "implement_bearings"
+getWorldTranslation = function(node) if node == 2 then return 0, 0.8, 2.5 end; return 0, 1.6, 2.5 end
+tick()
+greaseVehicle, greaseKey = H.getGreaseTarget(gun)
+assert(greaseVehicle == vehicle and greaseKey == "implementJointLubrication")
+assert(select(3, H.getFocus()) == "ads_hint_lubricate_implement_joints")
+H.clear()
+g_currentMission.vehicleSystem.vehicles = {vehicle}
+RaycastUtil.raycastClosest = function() return nil end
+aimX = 0.6 * 0.2
+tick()
+greaseVehicle, greaseKey = H.getGreaseTarget(gun)
+assert(greaseVehicle == vehicle and greaseKey == "implementBearingLubrication")
+assert(select(3, H.getFocus()) == "ads_hint_lubricate_implement_bearings")
+
+-- Look at one end of a long implement. The opposite point stays visible
+-- beyond the previous per-point cutoff, but it does not become actionable.
+local jointIcon = "images/icons/service/consumables/implementJointLubrication.dds"
+local bearingIcon = "images/icons/service/consumables/implementBearingLubrication.dds"
+local playerZ = 2.5
+vehicle.size.length, vehicle.size.lengthOffset = 14, -4
+getWorldTranslation = function(node) if node == 2 then return 0, 0.8, playerZ end; return 0, 1.6, playerZ end
+worldToLocal = function(node, x, y, z) if node == 1 then return x, y, z end; return 0, 0, -1 end
+geometry.implementBearingLubrication[3] = -8
+RaycastUtil.raycastClosest = function() return 1 end
+aimX = 0
+tick()
+renderedIcons = {}
+H.draw()
+assert(renderedIcons[jointIcon] and renderedIcons[bearingIcon], "all framed points on the looked-at implement draw")
+
+-- Aiming toward the distant marker through a gap retains the nearby implement.
+RaycastUtil.raycastClosest = function() return nil end
+aimX = 0.6 * 0.2
+tick()
+renderedIcons = {}
+H.draw()
+assert(renderedIcons[bearingIcon], "a distant marker stays visible while standing near the implement")
+assert(H.getGreaseTarget(gun) == nil, "display range never extends the grease gun's reach")
+
+playerZ = 3 + ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE + 1
+tick()
+renderedIcons = {}
+H.draw()
+assert(not renderedIcons[jointIcon] and not renderedIcons[bearingIcon], "looking toward an anchor cannot retain a distant implement")
 print("ADS_GreaseGunPointsTest: PASS")

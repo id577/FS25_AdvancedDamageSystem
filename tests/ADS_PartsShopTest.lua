@@ -431,3 +431,26 @@ print("ADS_PartsShop: catalog, order and purchase passed")
     print("ADS_PartsShop: delivery passed")
 end)()
 
+-- An implement lists and prices its applicable components through the same
+-- server catalog. A submitted engine filter can never enter that order.
+dofile("scripts/core/ADS_ImplementState.lua")
+local implement = {configFileName = "tractor.xml",
+    spec_AdvancedDamageSystemImplement = {implementCapabilities = {tillageProfile = "cultivator"}}}
+local tine = {id = "cultivatorTines", name = "ads_component_cultivator_tines", workshop = {priceRatio = 0.01}}
+definitions[#definitions + 1] = tine
+ADS_Components.getApplicableComponents = function(subject)
+    assert(subject == implement)
+    return {tine}
+end
+local implementCatalog = M.getCatalog(implement)
+equal(#implementCatalog, 1, "an implement only lists its own component")
+equal(implementCatalog[1].componentId, "cultivatorTines", "wear part visible in the parts menu")
+local order = {{componentId = "cultivatorTines", tier = "OEM", count = 1}}
+local total = M.quoteOrder(implement, order)
+equal(total, implementCatalog[1].prices.OEM, "server re-quotes the implement part")
+equal(M.purchase(implement, order, 1, total), true, "implement part can be purchased")
+equal(spawned[#spawned].vehicle, implement, "box belongs to the implement model")
+local price, reason = M.quoteOrder(implement, {{componentId = "oilFilter", tier = "OEM", count = 1}})
+equal(price, nil, "engine consumable cannot be ordered for the implement")
+equal(reason, M.ERRORS.INVALID, "invalid engine part rejected")
+

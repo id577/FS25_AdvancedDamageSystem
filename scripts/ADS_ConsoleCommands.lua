@@ -3846,6 +3846,248 @@ function AdvancedDamageSystem.ConsoleCommands:cableTest(rawArgs, ...)
     print(string.format("ADS: test %s cable created (%.1f m). ads_cableTest off removes it.", kind, self.testCable.length))
 end
 
+-- ==========================================================
+--                    TEST VEHICLE SPAWNING
+-- ==========================================================
+
+local SPAWN_USAGE = "ADS: Usage: ads_spawn <category|model|xml path> | ads_spawn next | ads_spawn list [category] | ads_spawn clear"
+
+local function findSpawnItems(query)
+    local categories, categoryItems, exactItems, nameItems = {}, {}, {}, {}
+    for _, item in pairs(g_storeManager:getItems()) do
+        if StoreItemUtil.getIsVehicle(item) and item.showInStore and not item.isBundleItem
+            and item.bundleInfo == nil and g_storeManager:getIsItemUnlocked(item) then
+            local inCategory = false
+            for _, categoryName in ipairs(item.categoryNames or {}) do
+                local category = string.lower(categoryName)
+                categories[category] = true
+                inCategory = inCategory or query == category
+            end
+
+            local brand = g_brandManager:getBrandByIndex(item.brandIndex)
+            local model = item.name or item.xmlFilename
+            local label = brand ~= nil and string.format("%s %s", brand.title or brand.name, model) or model
+            local name, filename = string.lower(label), string.lower(item.xmlFilename)
+            local entry = {item = item, label = label, name = name}
+            if inCategory then
+                table.insert(categoryItems, entry)
+            elseif query == name or query == string.lower(model) or query == filename then
+                table.insert(exactItems, entry)
+            elseif name:find(query, 1, true) or filename:find(query, 1, true) then
+                table.insert(nameItems, entry)
+            end
+        end
+    end
+
+    local items = #categoryItems > 0 and categoryItems or (#exactItems > 0 and exactItems or nameItems)
+    table.sort(items, function(a, b)
+        if a.name == b.name then return a.item.xmlFilename < b.item.xmlFilename end
+        return a.name < b.name
+    end)
+    return items, #categoryItems > 0, categories
+end
+
+local function isSpawnVehicleLive(vehicle)
+    return vehicle ~= nil and not vehicle.isDeleted and not vehicle.markedForDeletion
+end
+
+local function isSpawnVehicleInUse(vehicle)
+    return (vehicle.getAttacherVehicle ~= nil and vehicle:getAttacherVehicle() ~= nil)
+        or (vehicle.getAttachedImplements ~= nil and next(vehicle:getAttachedImplements()) ~= nil)
+        or (vehicle.getIsControlled ~= nil and vehicle:getIsControlled())
+        or (vehicle.getIsEntered ~= nil and vehicle:getIsEntered())
+        or vehicle:getIsInUse()
+end
+
+local function removeSpawnVehicle(vehicle)
+    if isSpawnVehicleLive(vehicle) then
+        -- Native deletion is deferred. Free the space for the next machine immediately.
+        vehicle:removeFromPhysics()
+        vehicle:delete()
+    end
+end
+
+local function getTestSpawnPose(player, item)
+    local x, _, z = player:getPosition()
+    local dx, dz = player:getCurrentFacingDirection()
+    local distance = math.max(12, (item.size and item.size.length or 0) * 0.5 + 4)
+    return {x = x + dx * distance, z = z + dz * distance, yaw = MathUtil.getYRotationFromDirection(-dx, -dz)}
+end
+
+local function isTestSpawnPoseFree(mission, pose, size, previous, spawned)
+    local mask = bit32.bor(CollisionFlag.STATIC_OBJECT, CollisionFlag.BUILDING, CollisionFlag.VEHICLE,
+        CollisionFlag.TRAFFIC_VEHICLE, CollisionFlag.DYNAMIC_OBJECT, CollisionFlag.TREE, CollisionFlag.PLAYER,
+        CollisionFlag.WATER)
+    local halfHeight = math.max((size.height or 3) * 0.5, 0.5)
+    local ground = getTerrainHeightAtWorldPos(g_terrainNode, pose.x, 0, pose.z)
+    local probe = {}
+    function probe:onHit(node)
+        if node == 0 or getHasTrigger(node) then return true end
+        local parent = node
+        while parent ~= 0 do
+            local object = mission:getNodeObject(parent)
+            if object ~= nil then
+                if object == previous or object == spawned then return true end
+                break
+            end
+            parent = getParent(parent)
+        end
+        self.blocked = true
+        return false
+    end
+    overlapBox(pose.x, ground + halfHeight + 0.2, pose.z, 0, pose.yaw, 0,
+        (size.width or 3) * 0.5 + 0.2, halfHeight, (size.length or 6) * 0.5 + 0.2,
+        "onHit", probe, mask, true, true, true, true)
+    return not probe.blocked
+end
+
+local function startTestVehicleLoad(mission, state, player, entry, pose, sequence, index)
+    local previous = sequence ~= nil and sequence.vehicle or nil
+    if isSpawnVehicleLive(previous) and isSpawnVehicleInUse(previous) then
+        print("ADS: Detach or leave the previous test vehicle first.")
+        return
+    end
+    if not isTestSpawnPoseFree(mission, pose, entry.item.size or {}, previous) then
+        print("ADS: Spawn area is blocked. Clear the area or start the category again from an open spot.")
+        return
+    end
+
+    local data = VehicleLoadingData.new()
+    data:setStoreItem(entry.item)
+    data:setOwnerFarmId(player.farmId)
+    data:setIsSaved(false)
+    data:setIgnoreShopOffset(true)
+    data:setPosition(pose.x, nil, pose.z)
+    data:setRotation(0, pose.yaw, 0)
+
+    state.loading = true
+    if sequence ~= nil then state.sequence = sequence end
+    data:load(function(_, vehicles, loadingState)
+        state.loading = false
+        if g_currentMission ~= mission then return end
+
+        local vehicle = vehicles[1]
+        if loadingState ~= VehicleLoadingState.OK or not isSpawnVehicleLive(vehicle) then
+            for _, loaded in ipairs(vehicles) do removeSpawnVehicle(loaded) end
+            if sequence ~= nil then sequence.index = index end
+            print(string.format("ADS: Could not load %s (%s).", entry.label, entry.item.xmlFilename))
+            return
+        end
+        if (isSpawnVehicleLive(previous) and isSpawnVehicleInUse(previous))
+            or not isTestSpawnPoseFree(mission, pose, vehicle.size or entry.item.size or {}, previous, vehicle) then
+            removeSpawnVehicle(vehicle)
+            print("ADS: Spawn canceled. Free the area and detach or leave the previous test vehicle, then retry.")
+            return
+        end
+
+        removeSpawnVehicle(previous)
+        if previous ~= nil then state.vehicles[previous] = nil end
+        state.vehicles[vehicle] = true
+        if sequence ~= nil then
+            sequence.vehicle, sequence.index = vehicle, index
+            print(string.format("ADS: %d/%d - %s", index, #sequence.items, entry.label))
+        else
+            print("ADS: Spawned " .. entry.label)
+        end
+        ADS_ServicePoints.setDebugDraw(vehicle, true)
+    end)
+end
+
+function AdvancedDamageSystem.ConsoleCommands:spawnTestVehicle(rawArgs, ...)
+    local args = parseArguments(rawArgs, ...)
+    local action = string.lower(args[1] or "")
+    local query = string.lower(table.concat(args, " ", action == "list" and 2 or 1))
+    query = query:gsub('^"(.*)"$', "%1")
+    if action == "help" or (query == "" and action ~= "list") then
+        print(SPAWN_USAGE)
+        return
+    end
+
+    if g_storeManager == nil then
+        print("ADS: Load a map to use ads_spawn.")
+        return
+    end
+
+    if action == "list" then
+        local items, _, categories = findSpawnItems(query)
+        if query == "" then
+            local names = {}
+            for category in pairs(categories) do table.insert(names, category) end
+            table.sort(names)
+            print("ADS shop categories: " .. table.concat(names, ", "))
+        else
+            print(string.format("ADS: %d shop models matching %s.", #items, query))
+            for _, entry in ipairs(items) do print(entry.label .. " | " .. entry.item.xmlFilename) end
+        end
+        return
+    end
+
+    local mission, player = g_currentMission, g_localPlayer
+    if mission == nil or not mission:getIsServer() or player == nil or (player.farmId or 0) <= 0 then
+        print("ADS: Spawning and clearing test vehicles requires a local host player on a farm.")
+        return
+    end
+
+    local state = mission.adsTestVehicleSpawn
+    if state == nil then
+        state = {vehicles = setmetatable({}, {__mode = "k"})}
+        mission.adsTestVehicleSpawn = state
+    end
+    if state.loading then
+        print("ADS: A test vehicle is still loading. Retry when loading finishes.")
+        return
+    end
+
+    if action == "clear" then
+        local removed, inUse = 0, 0
+        for vehicle in pairs(state.vehicles) do
+            if isSpawnVehicleLive(vehicle) and isSpawnVehicleInUse(vehicle) then
+                inUse = inUse + 1
+            else
+                if isSpawnVehicleLive(vehicle) then
+                    removeSpawnVehicle(vehicle)
+                    removed = removed + 1
+                end
+                state.vehicles[vehicle] = nil
+            end
+        end
+        state.sequence = nil
+        print(string.format("ADS: Removed %d test vehicles. Still attached or in use: %d.", removed, inUse))
+        return
+    end
+
+    if action == "next" then
+        local sequence = state.sequence
+        if sequence == nil then
+            print("ADS: Start a shop category first, e.g. ads_spawn cultivators.")
+        elseif sequence.index >= #sequence.items then
+            print("ADS: End of category. Use ads_spawn clear or start another category.")
+        else
+            local index = sequence.index + 1
+            startTestVehicleLoad(mission, state, player, sequence.items[index], sequence.pose, sequence, index)
+        end
+        return
+    end
+
+    local items, isCategory = findSpawnItems(query)
+    if #items == 0 then
+        print("ADS: No shop category or model matches " .. query .. ". Try ads_spawn list.")
+    elseif not isCategory and #items > 1 then
+        print("ADS: More than one shop model matches. Use the full name or XML path:")
+        for _, entry in ipairs(items) do print(entry.label .. " | " .. entry.item.xmlFilename) end
+    elseif player:getIsInVehicle() then
+        print("ADS: Stand on foot and face an open area to place a test vehicle.")
+    else
+        local pose = getTestSpawnPose(player, items[1].item)
+        local sequence
+        if isCategory then
+            sequence = {items = items, pose = pose, index = 0,
+                vehicle = state.sequence ~= nil and state.sequence.vehicle or nil}
+        end
+        startTestVehicleLoad(mission, state, player, items[1], pose, sequence, 1)
+    end
+end
+
 -- Vehicle the player sits in, else the nearest ADS vehicle within maxDistance.
 local function findInspectionPointsVehicle(maxDistance)
     local mission = g_currentMission
@@ -4124,6 +4366,7 @@ addConsoleCommand("ads_usedFluids", "Waste drums: spawns a pallet beside you, fi
 addConsoleCommand("ads_handoverInfo", "Logs nearby parts/waste handover state and mass on this client or host. Usage: ads_handoverInfo [radius]", "handoverInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_vehicleToolBox", "Tool box of the current or nearest vehicle: slots, stored items, what you hold and why it is refused; drop puts everything beside the vehicle. Usage: ads_vehicleToolBox [info|drop]", "vehicleToolBox", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_inspectionZones", "Impact wrench inspection zones of the current or nearest vehicle: components, scan times, depth availability and confirmed status; draw shows the zone points; scan records a zone at once (host). Usage: ads_inspectionZones [info|draw on|draw off|scan <zoneId|all> [1|2|3] [componentCount]]", "inspectionZones", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_spawn", "Spawns temporary shop vehicles for testing and shows their service points. " .. SPAWN_USAGE, "spawnTestVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_inspectionPoints", "Lists where the manual inspection points sit (source, coordinates, shifts) or draws them as gizmos. Usage: ads_inspectionPoints [info|draw on|draw off]", "inspectionPoints", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)

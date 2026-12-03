@@ -51,6 +51,13 @@ local cachedGroundTypeNames
 --                         HELPERS
 -- ==========================================================
 
+function M.isSupportedTillageImplement(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    local capabilities = spec ~= nil and spec.implementCapabilities or nil
+    return capabilities ~= nil and not vehicle.isDeleted and not spec.isExcludedByPlayer
+        and capabilities.tillageProfile ~= nil and capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE
+end
+
 function M.getSimulationTime()
     return (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
 end

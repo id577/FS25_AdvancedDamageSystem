@@ -168,27 +168,29 @@ assert(leads.outlets.pos == "skidCablesStart" and leads.outlets.neg == "skidCabl
 ADS_VehicleToolBox = {MAX_SLOTS = 16}
 assert(Skid.getStorageSlotCount() == 12)
 assert(Skid.getMaterialLiters(station) == 100, "material allocation excludes diesel")
-assert(Skid.getGunPoint(motorGun, false) == nil, "a station gun cannot refill stations")
+assert(Skid.getGunPoint(motorGun, station) == nil, "a station gun cannot refill stations")
 
 assert(not motor.activatable:getIsActivatable(), "stations do not use the native R action")
-local _, takePoint = Skid.getHolderPoints(player)
+local _, takePoint = Skid.getHolderPoints(player, station)
 assert(takePoint.holder == motor and takePoint.title == "Take " .. motorGun.typeDesc)
 Skid.activateHolderPoint(player, takePoint)
 assert(held == motorGun and motor:getHandTool() == nil)
 assert(Skid.transferHolderTool(station, player, 1, true) == false, "a stale take request cannot return a tool")
 assert(Skid.transferHolderTool(station, player, 2, false) == false, "the other holder rejects the gun")
-local _, returnPoint = Skid.getHolderPoints(player)
+local _, returnPoint = Skid.getHolderPoints(player, station)
 assert(returnPoint.holder == motor and returnPoint.title == "Return " .. motorGun.typeDesc)
 Skid.activateHolderPoint(player, returnPoint)
 assert(held == nil and motor:getHandTool() == motorGun)
 speed = 1
-local _, movingPoint = Skid.getHolderPoints(player)
+local _, movingPoint = Skid.getHolderPoints(player, station)
 assert(movingPoint == nil and not Skid.transferHolderTool(station, player, 1, true))
 speed, access = 0, false
 assert(not Skid.transferHolderTool(station, player, 1, true))
 access = true
 position.player[3] = 20
 assert(not Skid.transferHolderTool(station, player, 1, true))
+local distantPoints, distantFocus = Skid.getHolderPoints(player, station)
+assert(#distantPoints == 8 and distantFocus == nil, "holders and switch have display positions outside action reach")
 position.player[3] = 0
 
 -- A stopped remote pallet needs more Vehicle:update calls to settle its smoothed speed.
@@ -218,7 +220,7 @@ do
     Skid.onUpdate(station)
     assert(not wasActive, "the client can stop updating once the station is usable")
     g_time = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
-    local _, resumedPoint = Skid.getHolderPoints(player)
+    local _, resumedPoint = Skid.getHolderPoints(player, station)
     assert(resumedPoint ~= nil and resumedPoint.holder == motor, "tool access returns without moving the station")
     assert(Skid.getNearStorage(player) == station, "locker access returns without moving the station")
 
@@ -240,7 +242,7 @@ HandTool = {
     registerActionEvents = noop
 }
 ADS_ServicePointHud = {
-    getSkidHolderPoints = Skid.getHolderPoints,
+    getSkidHolderPoints = function(p) return Skid.getHolderPoints(p, station) end,
     getCaseChoice = noop,
     getFocus = noop
 }
@@ -338,8 +340,8 @@ g_currentMission.vehicleSystem = {vehicles = {tractor, station}}
 local feedback
 Oil.showGunFeedback = function(reason) feedback = reason end
 assert(Skid.transferHolderTool(station, player, 5, true))
-local dieselPoint = Skid.getDieselPoint(dieselGun, true)
-assert(dieselPoint.vehicle == tractor and not dieselPoint.exterior and dieselPoint.y == position.filler[2],
+local dieselPoint = Skid.getDieselPoint(dieselGun, tractor)
+assert(dieselPoint.vehicle == tractor and dieselPoint.aimed and not dieselPoint.exterior and dieselPoint.y == position.filler[2],
     "a reachable native filler keeps its original position")
 assert(not Oil.startGunPourServer(player, dieselGun, station), "cannot fuel the supplying station")
 running = true
@@ -398,7 +400,7 @@ assert(not Oil.startGunPourServer(player, dieselGun, tractor) and feedback == Oi
     "red diesel is rejected by a regular diesel engine")
 engineFuel = redDiesel
 g_time = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
-local redPoint = Skid.getDieselPoint(dieselGun, true)
+local redPoint = Skid.getDieselPoint(dieselGun, tractor)
 assert(redPoint.vehicle == tractor and redPoint.fillType == redDiesel, "red-only tractors expose a refueling point")
 assert(Oil.startGunPourServer(player, dieselGun, tractor))
 Oil.updateGunPourServer(dieselGun, 1000)
@@ -427,21 +429,59 @@ do
     player.targeter = {getLastLookRay = function() return position.player[1], geometry.MAX_HEIGHT, fillerZ, -1, 0, 0 end}
     fillTypes[5] = redDiesel
     g_time = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
-    local point = Skid.getDieselPoint(dieselGun, true)
-    assert(point ~= nil and point.vehicle == combine and point.exterior,
+    local point = Skid.getDieselPoint(dieselGun, combine)
+    assert(point ~= nil and point.vehicle == combine and point.exterior and point.aimed,
         "a high filler has an aimed refueling point reachable from the ground")
     assert(math.abs(point.x - edge - geometry.MARKER_CLEARANCE) < 1e-6 and point.y == geometry.MAX_HEIGHT)
     ADS_ServicePoints.resetGeometryCache(combine)
     assert(Skid.getDieselFillInfo(combine, player, redDiesel) == 2, "outside reach validates the original fuel unit")
     position.player[1] = edge + 1.51
-    assert(Skid.getDieselPoint(dieselGun, false) == nil, "the cached target expires past the outside reach")
+    point = Skid.getDieselPoint(dieselGun, combine)
+    assert(point ~= nil and not point.aimed, "the fuel marker remains available for display past the outside reach")
     assert(Skid.getDieselFillInfo(combine, player, redDiesel) == nil, "the server uses the same outside reach")
     position.player[1] = -edge - 0.5
-    assert(Skid.getDieselPoint(dieselGun, false) == nil, "the opposite side does not get a fuel marker")
+    assert(not Skid.getDieselPoint(dieselGun, combine).aimed,
+        "the opposite side does not get focus at the fuel marker")
     position.player[1], fuel = edge + 1.49, 50
-    assert(Skid.getDieselPoint(dieselGun, false) ~= nil, "a full tank still has a refueling marker")
+    assert(Skid.getDieselPoint(dieselGun, combine) ~= nil, "a full tank still has a refueling marker")
     local _, fullReason = Skid.getDieselFillInfo(combine, player, redDiesel)
     assert(fullReason == Oil.GUN_FEEDBACK.ALREADY_MAX)
+
+    local oldHud, oldLookup, oldTransform = ADS_ServicePointHud, g_currentMission.getNodeObject, worldToLocal
+    local oldHeld = held
+    ADS_ServicePointHud = nil
+    dofile("gui/hud/ADS_ServicePointHud.lua")
+    local hud = ADS_ServicePointHud
+    held = dieselGun
+    local direct, screenX = combine.rootNode, 0.5
+    position.camera = {edge + 1.5, 1.6, fillerZ}
+    g_cameraManager = {getActiveCamera = function() return "camera" end}
+    g_screenAspectRatio = 16/9
+    getNearClip = function() return 0.1 end
+    project = function() return screenX, 0.5, 0.5 end
+    worldToLocal = function(node, x, y, z)
+        if node == "camera" then return x, y, -1 end
+        return oldTransform(node, x, y, z)
+    end
+    RaycastUtil = {raycastClosest = function() return direct end}
+    CollisionFlag.STATIC_OBJECT, CollisionFlag.BUILDING, CollisionFlag.TERRAIN = 2, 4, 8
+    CollisionFlag.TREE, CollisionFlag.VEHICLE = 16, 32
+    raycastAll = noop
+    player.getLookRay = function() return player.targeter:getLastLookRay() end
+    g_currentMission.getNodeObject = function(_, node) if node == combine.rootNode then return combine end end
+    assert(hud.getPourTarget(dieselGun) == combine, "the selected fuel point can be used from its reachable side")
+    direct, screenX = nil, 0.8
+    g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+    assert(hud.getSkidGunPoint(dieselGun, false).vehicle == combine,
+        "an on-screen fuel point stays visible after the reticle leaves its machine")
+    position.player[1], screenX = edge + 1.51, 0.5
+    assert(hud.getSkidGunPoint(dieselGun, false) ~= nil and hud.getPourTarget(dieselGun) == nil,
+        "the visible filler cannot start a pour from outside reach")
+    position.player[1] = edge + ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE + 1
+    g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+    assert(hud.getSkidGunPoint(dieselGun, false) == nil, "leaving the selected machine hides the filler")
+    held = oldHeld
+    ADS_ServicePointHud, g_currentMission.getNodeObject, worldToLocal = oldHud, oldLookup, oldTransform
 
     position.player, player.targeter = originalPlayer, originalTargeter
     g_currentMission.vehicleSystem.vehicles = originalVehicles

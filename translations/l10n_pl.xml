@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Podłączanie przewodu smarownicy"/>
         <text name="ads_grease_gun_no_vehicle" text="Nie wykryto pojazdu w strefie smarowania"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s nie wymaga czynności smarowania"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Nasmaruj przeguby ramy"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Nasmaruj łożyska elementów roboczych"/>
         <text name="ads_hint_lubricate_front_axle" text="Nasmaruj przednią oś i układ kierowniczy"/>
         <text name="ads_hint_lubricate_hitch" text="Nasmaruj TUZ i wał WOM"/>
         <text name="ads_hint_lubricate_loader" text="Nasmaruj wysięgnik"/>
         <text name="ads_hint_lubricate_work_unit" text="Nasmaruj zespół roboczy"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Nasmaruj wysięgnik i zespół roboczy"/>
+        <text name="ads_grease_activity_implement_joints" text="Smarowanie przegubów ramy"/>
+        <text name="ads_grease_activity_implement_bearings" text="Smarowanie łożysk elementów roboczych"/>
         <text name="ads_grease_activity_front_axle" text="Smarowanie przedniej osi i układu kierowniczego"/>
         <text name="ads_grease_activity_hitch" text="Smarowanie TUZ i wału WOM"/>
         <text name="ads_grease_activity_loader" text="Smarowanie wysięgnika"/>
         <text name="ads_grease_activity_work_unit" text="Smarowanie zespołu roboczego"/>
         <text name="ads_grease_activity_loader_work_unit" text="Smarowanie wysięgnika i zespołu roboczego"/>
+        <text name="ads_lubrication_point_implement_joints" text="Przeguby ramy"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Łożyska elementów roboczych"/>
         <text name="ads_lubrication_point_front_axle" text="Przednia oś i układ kierowniczy"/>
         <text name="ads_lubrication_point_hitch" text="TUZ i wał WOM"/>
         <text name="ads_lubrication_point_loader" text="Wysięgnik"/>

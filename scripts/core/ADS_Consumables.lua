@@ -6039,7 +6039,9 @@ local LUBRICATION_POINT_NAMES = {
     chassisLubrication = "front_axle",
     hitchLubrication = "hitch",
     loaderLubrication = "loader",
-    workUnitLubrication = "work_unit"
+    workUnitLubrication = "work_unit",
+    implementJointLubrication = "implement_joints",
+    implementBearingLubrication = "implement_bearings"
 }
 local COMBINED_SIDE_POINT_NAME = "loader_work_unit"
 
@@ -6308,8 +6310,11 @@ local GREASE_PURE_SHARE = 0.9999
 
 --- Whether a stroke of grease of the given type changes the points: one of
 --- them is not full, or still holds other grease (fresh grease then pushes
---- the old out).
+--- the old out). Tillage points always permit a service stroke at full level.
 function M.canAcceptGrease(vehicle, keys, greaseType)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return keys ~= nil and #keys == 1 and ADS_ServicePoints.getLubricationPointOffset(vehicle, keys[1]) ~= nil
+    end
     for _, consumableKey in ipairs(keys or {}) do
         local state = M.getConsumableState(vehicle, consumableKey)
         if state ~= nil and M.LUBRICATION_KEYS[consumableKey] == true then

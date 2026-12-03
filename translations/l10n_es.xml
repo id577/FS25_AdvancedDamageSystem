@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Conectando la manguera de engrase"/>
         <text name="ads_grease_gun_no_vehicle" text="No hay vehículo en el rango de lubricación"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s no requiere lubricación"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Engrasar las articulaciones del bastidor"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Engrasar los rodamientos de los elementos de trabajo"/>
         <text name="ads_hint_lubricate_front_axle" text="Engrasar eje delantero y dirección"/>
         <text name="ads_hint_lubricate_hitch" text="Engrasar enganche y cardán de la TDF"/>
         <text name="ads_hint_lubricate_loader" text="Engrasar brazo"/>
         <text name="ads_hint_lubricate_work_unit" text="Engrasar conjunto de trabajo"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Engrasar brazo y conjunto de trabajo"/>
+        <text name="ads_grease_activity_implement_joints" text="Engrasando las articulaciones del bastidor"/>
+        <text name="ads_grease_activity_implement_bearings" text="Engrasando los rodamientos de los elementos de trabajo"/>
         <text name="ads_grease_activity_front_axle" text="Engrasado del eje delantero y la dirección"/>
         <text name="ads_grease_activity_hitch" text="Engrasado del enganche y el cardán de la TDF"/>
         <text name="ads_grease_activity_loader" text="Engrasado del brazo"/>
         <text name="ads_grease_activity_work_unit" text="Engrasado del conjunto de trabajo"/>
         <text name="ads_grease_activity_loader_work_unit" text="Engrasado del brazo y el conjunto de trabajo"/>
+        <text name="ads_lubrication_point_implement_joints" text="Articulaciones del bastidor"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Rodamientos de los elementos de trabajo"/>
         <text name="ads_lubrication_point_front_axle" text="Eje delantero y dirección"/>
         <text name="ads_lubrication_point_hitch" text="Enganche y cardán de la TDF"/>
         <text name="ads_lubrication_point_loader" text="Brazo"/>

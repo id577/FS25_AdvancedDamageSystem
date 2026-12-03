@@ -35,7 +35,7 @@ local M = ADS_PartsShop
 --     spots use nearby solid floors and precise obstacle geometry so empty
 --     workshop interiors remain usable under a roof.
 --
--- Two ways in. From a vehicle (pre-shift inspection) the vehicle decides
+-- Two ways in. From a vehicle or tillage implement the equipment decides
 -- which parts are listed and the size grades. From the vehicle shop there is
 -- no vehicle yet: the shop's preview vehicle lists the parts on the client,
 -- and the server, which has no preview, accepts any part of the registry for
@@ -108,6 +108,10 @@ end
 
 local function hasADS(vehicle)
     return vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
+end
+
+function M.supportsVehicle(vehicle)
+    return hasADS(vehicle) or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle))
 end
 
 --- Maximum number of parts in one order.
@@ -306,6 +310,9 @@ function M.getResaleInfo(object)
 end
 
 local function isConsumableApplicable(vehicle, partId)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil and not hasADS(vehicle) then
+        return false
+    end
     if not hasADS(vehicle) then
         return true
     end
@@ -350,7 +357,7 @@ end
 --- vehicle only decides applicability and grades (it may be a shop preview).
 function M.getCatalog(vehicle, modelTarget)
     local catalog = {}
-    local target = hasADS(vehicle) and (modelTarget or M.getModelTarget(vehicle)) or nil
+    local target = M.supportsVehicle(vehicle) and (modelTarget or M.getModelTarget(vehicle)) or nil
     if target == nil then
         return catalog
     end
@@ -406,7 +413,7 @@ function M.quoteOrder(vehicle, items, modelTarget)
         return nil, M.ERRORS.EMPTY
     end
     local catalog = nil
-    if hasADS(vehicle) then
+    if M.supportsVehicle(vehicle) then
         catalog = {}
         for _, entry in ipairs(M.getCatalog(vehicle, modelTarget)) do
             catalog[entry.componentId] = entry

@@ -1,7 +1,9 @@
 -- ==========================================================
 --                     SERVICE POINT HUD
 -- ==========================================================
--- Periodic look checks select one vehicle by its body or projected service points.
+-- Periodic look checks select a vehicle by its body or projected service points and
+-- retain it within its body range. Applicable points share that range for display.
+-- Focus and actions use each point's reach, including special exterior access.
 -- Projection and aim follow the camera each frame. The case wheel uses the
 -- same projected markers and keeps the camera in control during selection.
 -- A held modifier plus R toggles bare-hand points; inspection reuses the player inspection lifecycle.
@@ -25,7 +27,7 @@
 -- Local audio follows open/hover/accepted-action transitions, never draw calls.
 -- Accepted inspection choices reverse the wheel; running work keeps its chosen
 -- icon, moving it from the sector into the central progress marker.
--- Central inspection reach/display distances use vehicle bounds, keeping the
+-- Central inspection reach uses vehicle bounds, keeping the
 -- same access around large bodies without extending hands-on service reach.
 -- Own self-propelled vehicles also offer the vehicle tool box (ADS_VehicleToolBox):
 -- the vehicle wheel folds and the box wheel unfolds in its place, one sector per
@@ -53,8 +55,7 @@
 -- Nearby grease cartridges and boxes show markers; the aimed point carries reload progress.
 -- Empty hands can take one item from a loaded pallet or cartridge box via its world pickup point.
 -- Canisters and the oil dispenser show the inspection point for the fluid they carry.
--- The grease gun in hand shows the lubrication points (the manual-inspection ones). The
--- gun's own held action greases the aimed point (getGreaseTarget); the HUD only aims.
+-- The grease gun shows the selected machine's lubrication points and uses its own held action.
 -- The shop blow gun in hand shows the air outlet of machines with service air; its own click
 -- connects there (handleAirGunClick), and the connected machine's outlet opens a two-sector
 -- wheel: disconnect and put into the tool box, or only disconnect. Machines with service air
@@ -213,11 +214,13 @@ local points = {
     hitchLubrication = {title = "ads_inspection_lubrication_hitch", inspectionPoint = true},
     loaderLubrication = {title = "ads_inspection_lubrication_loader", inspectionPoint = true},
     workUnitLubrication = {title = "ads_inspection_lubrication_work_unit", inspectionPoint = true},
+    implementJointLubrication = {},
+    implementBearingLubrication = {},
     -- The machine's compressed-air outlet for the shop blow gun (ADS_ServicePoints.getAirSupplyOffset).
     airSupply = {title = "ads_air_supply_point", icon = "images/icons/service/radial/airBlower.dds"}
 }
 for key, point in pairs(points) do point.key = key end
-local vehicle, focus, previewPoint, serviceTool, nextLook, nextNearbyLook
+local vehicle, focus, previewPoint, serviceTool, nextLook
 local pointKeys, usingRatchet, usingPart, usingGrease, pourFluidKey, inspectionHeadY
 -- Vehicle air gun (adsHandTools.isVehicleAirGun): the outlet point connects the gun; on the
 -- machine it is connected to, the point opens a wheel to disconnect, or disconnect and store.
@@ -671,6 +674,13 @@ end
 
 M.evacuationOption = {label = "ads_ws_evacuation", icon = WHEEL_ICON_DIRECTORY .. "evacuation.dds",
     action = "evacuation"}
+M.implementInspectionOptions = {
+    -- These actions need implement-specific inspection and work orders.
+    {label = inspectionOptions[1].label, icon = inspectionOptions[1].icon, disabled = true},
+    M.evacuationOption,
+    inspectionOptions[5],
+    {label = inspectionOptions[3].label, icon = inspectionOptions[3].icon, disabled = true}
+}
 M.extraInspectionOptions = {}
 function M.getVehicleInspectionOptions(options)
     local hoses = ADS_DrainHose ~= nil and ADS_DrainHose.hasHoses(vehicle)
@@ -698,6 +708,7 @@ end
 
 local function getInspectionOptions()
     if wrench.tool ~= nil then return wrench.options end
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then return M.implementInspectionOptions end
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return inspectionOptionsForSale end
     if not hasToolBox(vehicle) then return M.getVehicleInspectionOptions(inspectionOptionsWithoutBox) end
     return M.getVehicleInspectionOptions(airGun.hasServiceAir(vehicle) and airGun.inspectionOptions or inspectionOptions)
@@ -771,29 +782,77 @@ local function isOccluded(vehicle, cx, cy, cz, x, y, z, exterior, mask)
     return probe.blocked
 end
 
-local function getDisplayDistance(target)
-    local config = ADS_Config.SERVICE_POINTS
-    if serviceTool == nil and target ~= nil and target == manualInspectionVehicle then
-        return config.MANUAL_DISPLAY_DISTANCE or config.DISPLAY_DISTANCE
+local pointLook = {service = {}, store = {}, holder = {}, filler = {}}
+
+function pointLook.project(camera, x, y, z)
+    if camera ~= nil then
+        local _, _, depth = worldToLocal(camera, x, y, z)
+        if depth >= -getNearClip(camera) then return end
     end
-    return config.DISPLAY_DISTANCE
+    local sx, sy, screenDepth = project(x, y, z)
+    if sx > 0 and sx < 1 and sy > 0 and sy < 1
+        and (screenDepth == nil or (screenDepth >= 0 and screenDepth <= 1)) then
+        return sx, sy
+    end
 end
 
-local function projectAnchor(target, offset, camera, px, py, pz, isInspection)
+function pointLook.markerAim(target, camera, x, y, z, bestAim, exterior)
+    local sx, sy = pointLook.project(camera, x, y, z)
+    if sx == nil then return end
+    local aim = ((0.5 - sx) * g_screenAspectRatio)^2 + (0.5 - sy)^2
+    if aim >= bestAim then return end
+    local cx, cy, cz = getWorldTranslation(camera)
+    if not isOccluded(target, cx, cy, cz, x, y, z, exterior) then return aim end
+end
+
+function pointLook.isNearby(target, px, py, pz, range)
+    if target == nil or target.isDeleted or target.isDeleting or target.rootNode == 0 then return false end
+    local distance = ADS_Utils.getDistanceToVehicleBounds(target, px, py, pz)
+    return distance ~= nil and distance <= range
+end
+
+-- A body hit wins. Markers can acquire a target through a gap, and a nearby
+-- current target remains selected while the player turns toward its points.
+function pointLook.select(look, player, camera, canUse, getAim, aimRadius, keepDistance, lookDistance)
+    local config = ADS_Config.SERVICE_POINTS
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    local direct = getLookObject(player, lookDistance or config.DISPLAY_DISTANCE)
+    if direct ~= nil and not direct.isDeleted and not direct.isDeleting and direct.rootNode ~= nil and direct.rootNode ~= 0
+        and (lookDistance == nil or pointLook.isNearby(direct, px, py, pz, config.DISPLAY_DISTANCE))
+        and canUse(direct, player) then
+        look.target = direct
+        return direct
+    end
+
+    local current = look.target
+    if not pointLook.isNearby(current, px, py, pz, keepDistance or config.DISPLAY_DISTANCE)
+        or not canUse(current, player) then
+        current = nil
+    end
+    if g_time < (look.nextNearby or 0) then
+        look.target = current
+        return current
+    end
+    look.nextNearby = g_time + config.NEARBY_LOOK_INTERVAL_MS
+    local best, bestAim = current, aimRadius^2
+    if current ~= nil then bestAim = getAim(current, player, camera, bestAim) or bestAim end
+    local vehicleSystem = g_currentMission.vehicleSystem
+    for _, candidate in pairs(vehicleSystem ~= nil and vehicleSystem.vehicles or {}) do
+        if candidate ~= current and pointLook.isNearby(candidate, px, py, pz, config.DISPLAY_DISTANCE)
+            and canUse(candidate, player) then
+            local aim = getAim(candidate, player, camera, bestAim)
+            if aim ~= nil then best, bestAim = candidate, aim end
+        end
+    end
+    look.target = best
+    return best
+end
+
+local function getAnchorPosition(target, offset, isInspection)
     local x, y, z = ADS_ServicePoints.getOffsetPosition(target, offset)
     -- Camera-relative presentation must follow slopes and crouching each frame.
     if isInspection then y = math.min(y, inspectionHeadY) end
-    -- The central inspection marker may be several meters inside a large body.
-    -- Measure horizontally from the body: head-height presentation must not consume reach.
-    local horizontalDistance = isInspection and ADS_Utils.getDistanceToVehicleBounds(target, px, py, pz) or nil
-    local distance = horizontalDistance
-        or math.sqrt((x - px)^2 + (y - py)^2 + (z - pz)^2)
-    if distance > getDisplayDistance(target) then return end
-
-    local _, _, depth = worldToLocal(camera, x, y, z)
-    if depth >= -getNearClip(camera) then return end
-    local sx, sy = project(x, y, z)
-    if sx > 0 and sx < 1 and sy > 0 and sy < 1 then return sx, sy, distance, x, y, z end
+    return x, y, z
 end
 
 local function canTarget(target, player)
@@ -801,12 +860,17 @@ local function canTarget(target, player)
         local spec = ADS_DrainHose.getSpec(M.heldDrainHose)
         return spec ~= nil and target == spec.vehicle and ADS_ServicePoints.canAccess(target, player)
     end
-    if serviceTool == nil then return ADS_ServicePoints.canInspect(target, player) end
+    if serviceTool == nil then
+        if wrench.tool ~= nil then return ADS_ServicePoints.canInspect(target, player) end
+        return ADS_ServicePoints.canOpenVehicleMenu(target, player)
+    end
     if pourFluidKey ~= nil then
         return target ~= nil and target.spec_AdvancedDamageSystem ~= nil
             and ADS_Workshop.canUseServiceTools(target, player)
     end
-    return target ~= nil and target.spec_AdvancedDamageSystem ~= nil and ADS_ServicePoints.canAccess(target, player)
+    return target ~= nil and (target.spec_AdvancedDamageSystem ~= nil
+        or (usingGrease and target.spec_AdvancedDamageSystemImplement ~= nil))
+        and ADS_ServicePoints.canAccess(target, player)
 end
 
 local function getPointOffset(target, key)
@@ -861,7 +925,12 @@ local function getPointBlockKey(target, player, key)
         if dismantleMode and key ~= "inspection" then
             return ADS_ConsumablePack.getDismantlePointBlockKey(player, target, key)
         end
-        if not ADS_ServicePoints.canInspect(target, player) then return "ads_service_point_unavailable" end
+        if not canTarget(target, player) then return "ads_service_point_unavailable" end
+        if target.spec_AdvancedDamageSystemImplement ~= nil then
+            local option = getInspectionOptions()[inspectionWheel.choice]
+            if option ~= nil and option.disabled then return "ads_own_setting_not_implemented" end
+            return nil
+        end
         if key == "inspection" and M.setupWheel.vehicle == target then
             if M.setupWheel.back or M.setupWheel.choice == nil then return nil end
             local setupOption = M.getSetupWheelOptions(target)[M.setupWheel.choice]
@@ -919,65 +988,44 @@ local function getProgress()
     return ADS_FieldFilters.getProgress()
 end
 
-local function getVisibleAnchorAim(target, player, camera, px, py, pz, bestAim)
-    if not canTarget(target, player) then return nil end
+function pointLook.getKeys(target)
+    -- A different vehicle starts in the main mode; manual and repair points
+    -- belong to the vehicle whose mode is open.
+    if serviceTool == nil and M.heldDrainHose == nil and target ~= vehicle then
+        return ADS_ServicePoints.HAND_KEYS
+    end
+    return pointKeys
+end
+
+function pointLook.canUseService(target, player)
+    if not canTarget(target, player) then return false end
+    for _, key in ipairs(pointLook.getKeys(target)) do
+        if getPointOffset(target, key) ~= nil then return true end
+    end
+    return false
+end
+
+local function getVisibleAnchorAim(target, _, camera, bestAim)
     local match
-    for _, key in ipairs(pointKeys) do
+    for _, key in ipairs(pointLook.getKeys(target)) do
         local offset = getPointOffset(target, key)
         if offset ~= nil then
-            local sx, sy, _, x, y, z = projectAnchor(target, offset, camera, px, py, pz, key == "inspection")
-            if sx ~= nil then
-                local aim = ((0.5 - sx) * g_screenAspectRatio)^2 + (0.5 - sy)^2
-                if aim < bestAim then
-                    local cx, cy, cz = getWorldTranslation(camera)
-                    if not isOccluded(target, cx, cy, cz, x, y, z, offset.exteriorSide ~= nil) then
-                        match, bestAim = aim, aim
-                    end
-                end
-            end
+            local x, y, z = getAnchorPosition(target, offset, key == "inspection")
+            local aim = pointLook.markerAim(target, camera, x, y, z, bestAim, offset.exteriorSide ~= nil)
+            if aim ~= nil then match, bestAim = aim, aim end
         end
     end
     return match
 end
 
-local function findTarget(player, camera, config, px, py, pz)
-    local direct = getLookObject(player, config.DISPLAY_DISTANCE)
-    -- Manual inspection holds its vehicle while the player stays near the body, wherever
-    -- they look; only looking straight at another inspectable vehicle switches.
-    if serviceTool == nil and vehicle ~= nil and vehicle == manualInspectionVehicle and not vehicle.isDeleted
-        and canTarget(vehicle, player) and (direct == nil or direct == vehicle or not canTarget(direct, player)) then
-        local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz)
-        if distance ~= nil and distance <= (config.MANUAL_KEEP_DISTANCE or config.DISPLAY_DISTANCE) then return vehicle end
-    end
-    if canTarget(direct, player) then
-        for _, key in ipairs(pointKeys) do
-            if getPointOffset(direct, key) ~= nil then return direct end
-        end
-    end
-
-    -- The front hitch, ground, or empty space can be under the cursor even
-    -- when it is visibly over a service marker. Keep the current vehicle in
-    -- that case; scan the nearby fleet only when acquiring a fallback target.
-    local bestAim = config.VEHICLE_AIM_RADIUS^2
-    if getVisibleAnchorAim(vehicle, player, camera, px, py, pz, bestAim) ~= nil then return vehicle end
-    if nextNearbyLook ~= nil and g_time < nextNearbyLook then return nil end
-    nextNearbyLook = g_time + config.NEARBY_LOOK_INTERVAL_MS
-
-    local best
-    local vehicleSystem = g_currentMission.vehicleSystem
-    for _, candidate in pairs(vehicleSystem ~= nil and vehicleSystem.vehicles or {}) do
-        if candidate ~= vehicle and candidate.spec_AdvancedDamageSystem ~= nil and not candidate.isDeleted then
-            local distance = ADS_Utils.getDistanceToVehicleBounds(candidate, px, py, pz)
-            if distance ~= nil and distance <= config.DISPLAY_DISTANCE then
-                local aim = getVisibleAnchorAim(candidate, player, camera, px, py, pz, bestAim)
-                if aim ~= nil then best, bestAim = candidate, aim end
-            end
-        end
-    end
-    return best
+local function findTarget(player, camera, config)
+    pointLook.service.target = vehicle
+    local keepDistance = serviceTool == nil and vehicle == manualInspectionVehicle and config.MANUAL_KEEP_DISTANCE or nil
+    return pointLook.select(pointLook.service, player, camera, pointLook.canUseService, getVisibleAnchorAim,
+        config.VEHICLE_AIM_RADIUS, keepDistance)
 end
 
-local function updateLook(player, held, camera, px, py, pz, config, pourKey)
+local function updateLook(player, held, camera, config, pourKey)
     if serviceTool ~= held or pourFluidKey ~= pourKey then
         M.clear()
         serviceTool = held
@@ -1014,7 +1062,7 @@ local function updateLook(player, held, camera, px, py, pz, config, pourKey)
         end
     end
     nextLook = g_time + config.LOOK_INTERVAL_MS
-    local target = findTarget(player, camera, config, px, py, pz)
+    local target = findTarget(player, camera, config)
     if target ~= vehicle then
         manualInspectionVehicle = nil
         dismantleMode = false
@@ -1034,8 +1082,9 @@ local function updateLook(player, held, camera, px, py, pz, config, pourKey)
         end
         vehicle = target
         focus = nil
+        wrench.zonePoint = nil
         pointPulseStartedAt = nil
-        for _, point in pairs(points) do point.nextProbe = 0 end
+        for _, point in pairs(points) do point.nextProbe, point.visible = 0, false end
     end
     if vehicle ~= nil then
         for _, key in ipairs(pointKeys) do
@@ -1060,7 +1109,8 @@ function M.clear(clearPickup)
         end
     end
     previewPoint = nil
-    vehicle, focus, serviceTool, nextLook, nextNearbyLook = nil, nil, nil, nil, nil
+    vehicle, focus, serviceTool, nextLook = nil, nil, nil, nil
+    pointLook.service = {}
     pointKeys, usingRatchet, usingPart, usingGrease, pourFluidKey = nil, nil, nil, nil, nil
     airGun.using = nil
     airGun.aim = {}
@@ -1068,7 +1118,7 @@ function M.clear(clearPickup)
     manualInspectionVehicle = nil
     dismantleMode = false
     clearFluidInspections()
-    wrench.tool, wrench.level, wrench.repair, wrench.component = nil, nil, nil, nil
+    wrench.tool, wrench.level, wrench.repair, wrench.component, wrench.zonePoint = nil, nil, nil, nil, nil
     wrench.pendingRepair, wrench.wasActiveRepair, wrench.flashVehicle = nil, nil, nil
     wrench.boltPulseStartedAt = nil
     wrench.autoDismantlePill = nil
@@ -1163,12 +1213,19 @@ end
 
 local function getCaseProjection(case, player)
     local marker = ADS_ToolCase.getMarker(case, player)
-    if marker == nil then return end
-    local x, y, z = getWorldTranslation(marker)
-    local sx, sy, depth = project(x, y, z)
-    if sx > 0 and sx < 1 and sy > 0 and sy < 1 and depth >= 0 and depth <= 1 then
-        return sx, sy, x, y, z
+    local reachable = marker ~= nil
+    if marker == nil and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(case) then
+        marker = ADS_FieldServiceSkid.getStorageDisplayMarker(case, player)
     end
+    if marker == nil then return end
+    local camera
+    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(case) then
+        camera = g_cameraManager:getActiveCamera()
+        if camera == nil or camera == 0 then return end
+    end
+    local x, y, z = getWorldTranslation(marker)
+    local sx, sy = pointLook.project(camera, x, y, z)
+    if sx ~= nil then return sx, sy, x, y, z, reachable end
 end
 
 local function getCaseAim(sx, sy)
@@ -1440,7 +1497,7 @@ function wrench.updateSections(allowFocus)
     end
     if wrench.component ~= nil and wrench.updateRepairMenu() then return end
     local openPoint = wrench.zonePoint
-    if openPoint ~= nil and openPoint.visible and not openPoint.exteriorOutOfReach and openPoint ~= focus then
+    if openPoint ~= nil and openPoint.visible and openPoint.withinReach and openPoint ~= focus then
         local dx, dy = getCaseAim(openPoint.x, openPoint.y)
         if dx * dx + dy * dy <= (CASE_WHEEL_DIAMETER * CASE_SECTOR_OUTER)^2 then
             focus = openPoint
@@ -1542,7 +1599,7 @@ end
 function wrench.updateRepairMenu()
     local menu = wrench.component
     local point = menu.point
-    if not point.visible or point.exteriorOutOfReach or vehicle == nil or vehicle ~= manualInspectionVehicle or not wrench.repair
+    if not point.visible or not point.withinReach or vehicle == nil or vehicle ~= manualInspectionVehicle or not wrench.repair
         or ADS_PlayerWorkshop.isLocalWorking() then
         wrench.component = nil
         return false
@@ -2134,7 +2191,7 @@ end
 function M.updateSetupWheel(player, point)
     if M.setupWheel.vehicle == nil then return end
     if M.setupWheel.vehicle ~= vehicle or M.setupWheel.player ~= player or vehicle == nil or vehicle.isDeleted
-        or not point.visible then
+        or not point.visible or not point.withinReach then
         M.setupWheel = {}
         return
     end
@@ -2200,7 +2257,7 @@ end
 local function updateBoxWheel(player, point)
     if boxWheel.vehicle == nil then return end
     if boxWheel.vehicle ~= vehicle or boxWheel.player ~= player or vehicle == nil or vehicle.isDeleted
-        or not point.visible then
+        or not point.visible or not point.withinReach then
         boxWheel = {}
         return
     end
@@ -2251,54 +2308,44 @@ end
 
 local function projectStoreAnchor(target, player, camera)
     local x, y, z = getStoreAnchor(target, player)
-    if x == nil then return nil end
-    local _, _, depth = worldToLocal(camera, x, y, z)
-    if depth >= -getNearClip(camera) then return nil end
-    local sx, sy = project(x, y, z)
-    if sx > 0 and sx < 1 and sy > 0 and sy < 1 then return sx, sy, x, y, z end
+    if x == nil then return end
+    local sx, sy = pointLook.project(camera, x, y, z)
+    if sx ~= nil then return sx, sy, x, y, z end
 end
 
-local function canStoreInto(candidate, player, px, py, pz)
+function pointLook.canStoreInto(candidate, player)
     if not hasToolBox(candidate) then return false end
-    local distance = ADS_Utils.getDistanceToVehicleBounds(candidate, px, py, pz)
-    return distance ~= nil and distance <= ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE
+    local _, text = ADS_VehicleToolBox.getStoreChoice(candidate, player)
+    return text ~= nil
 end
 
-local function findStoreTarget(player, camera, canUse, farmId)
-    local px, py, pz = getWorldTranslation(player.rootNode)
-    local direct = getLookObject(player, ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE + 2)
-    if direct ~= nil and canUse(direct, player, px, py, pz, farmId) then return direct end
-    local best, bestAim = nil, getBoxConfig().MARKER_AIM_RADIUS ^ 2
-    local vehicleSystem = g_currentMission.vehicleSystem
-    for _, candidate in pairs(vehicleSystem ~= nil and vehicleSystem.vehicles or {}) do
-        if candidate.spec_motorized ~= nil and not candidate.isDeleted and canUse(candidate, player, px, py, pz, farmId) then
-            local sx, sy = projectStoreAnchor(candidate, player, camera)
-            if sx ~= nil then
-                local aim = ((0.5 - sx) * g_screenAspectRatio) ^ 2 + (0.5 - sy) ^ 2
-                if aim < bestAim then best, bestAim = candidate, aim end
-            end
-        end
-    end
-    return best
+function pointLook.storeAim(candidate, player, camera, bestAim)
+    local x, y, z = getStoreAnchor(candidate, player)
+    if x ~= nil then return pointLook.markerAim(candidate, camera, x, y, z, bestAim) end
+end
+
+function pointLook.canCancelEvacuation(candidate)
+    return ADS_Evacuation.canCancel(candidate, g_currentMission:getFarmId())
 end
 
 M.evacuationLook = {}
 function M.getCancelEvacuationTarget(player, camera)
-    if ADS_Evacuation == nil or not ADS_Evacuation.hasPending() then return nil end
-    local look = M.evacuationLook
-    local farmId = g_currentMission:getFarmId()
-    if look.player ~= player or g_time >= (look.nextLook or 0) then
-        look.player = player
-        look.nextLook = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
-        look.target = findStoreTarget(player, camera, M.canCancelEvacuationAt, farmId)
+    if ADS_Evacuation == nil or not ADS_Evacuation.hasPending() then
+        M.evacuationLook.target = nil
+        return nil
     end
-    if ADS_Evacuation.canCancel(look.target, farmId) then return look.target end
-end
-
-function M.canCancelEvacuationAt(candidate, _, px, py, pz, farmId)
-    if not ADS_Evacuation.canCancel(candidate, farmId) then return false end
-    local distance = ADS_Utils.getDistanceToVehicleBounds(candidate, px, py, pz)
-    return distance ~= nil and distance <= ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE
+    local look = M.evacuationLook
+    if look.player ~= player then
+        look = {player = player}
+        M.evacuationLook = look
+    end
+    local config = ADS_Config.SERVICE_POINTS
+    if g_time >= (look.nextLook or 0) then
+        look.nextLook = g_time + config.LOOK_INTERVAL_MS
+        pointLook.select(look, player, camera, pointLook.canCancelEvacuation, pointLook.storeAim,
+            getBoxConfig().MARKER_AIM_RADIUS, nil, config.DISPLAY_DISTANCE + 2)
+    end
+    if look.target ~= nil and pointLook.canCancelEvacuation(look.target) then return look.target end
 end
 
 local function updateStoreMarker(player)
@@ -2325,6 +2372,7 @@ local function updateStoreMarker(player)
         if mode == nil or boxTransfer ~= nil then
             local needsRelease = storeMarker.needsRelease
             storeMarker = {needsRelease = needsRelease}
+            pointLook.store = {}
             return
         end
     end
@@ -2387,9 +2435,11 @@ local function updateStoreMarker(player)
             storeMarker.warning = nil
             storeMarker.halfWidth, storeMarker.height = nil, nil
         end
+        if pointLook.store.player ~= player then pointLook.store = {player = player} end
         if g_time >= (storeMarker.nextLook or 0) then
-            storeMarker.nextLook = g_time + config.NEARBY_LOOK_INTERVAL_MS
-            local target = findStoreTarget(player, camera, canStoreInto)
+            storeMarker.nextLook = g_time + config.LOOK_INTERVAL_MS
+            local target = pointLook.select(pointLook.store, player, camera, pointLook.canStoreInto, pointLook.storeAim,
+                getBoxConfig().MARKER_AIM_RADIUS, nil, config.DISPLAY_DISTANCE + 2)
             if target ~= storeMarker.target then storeMarker.nextProbe = 0 end
             storeMarker.target = target
             if target ~= nil then
@@ -2426,7 +2476,13 @@ local function updateStoreMarker(player)
     end
     if not aimed then storeMarker.needsRelease = false end
     storeMarker.x, storeMarker.y, storeMarker.visible = sx, sy, true
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    local useDistance = storeMarker.cancelEvacuation and config.DISPLAY_DISTANCE or config.INSPECTION_USE_DISTANCE
+    if storeMarker.autoInspect and storeMarker.autoMode == "auto" and wrench.tool ~= nil then
+        useDistance = ADS_PlayerWorkshop.getWorkZone()
+    end
     storeMarker.focused = aimed and not storeMarker.needsRelease
+        and pointLook.isNearby(target, px, py, pz, useDistance)
     local hoverKind = storeMarker.cancelEvacuation and "cancelEvacuation" or storeMarker.cancelWork and "cancel"
         or (storeMarker.showCart and "cart") or (storeMarker.autoInspect and (storeMarker.autoMode or "auto") or "store")
     updateMenuHover(storeMarker, target, storeMarker.focused and hoverKind or nil)
@@ -2540,11 +2596,49 @@ local function selectBoxChoice(player)
     end
 end
 
+function pointLook.canUseSkid(station, player)
+    return ADS_FieldServiceSkid.getStorageDisplayMarker(station, player) ~= nil
+end
+
+function pointLook.skidAim(station, player, camera, bestAim)
+    local best
+    local marker = ADS_FieldServiceSkid.getStorageDisplayMarker(station, player)
+    if marker ~= nil then
+        local x, y, z = getWorldTranslation(marker)
+        best = pointLook.markerAim(station, camera, x, y, z, bestAim)
+        bestAim = best or bestAim
+    end
+    local mounts = ADS_FieldServiceSkid.getHolderPoints(player, station)
+    for _, point in ipairs(mounts or {}) do
+        local aim = pointLook.markerAim(station, camera, point.x, point.y, point.z, bestAim)
+        if aim ~= nil then best, bestAim = aim, aim end
+    end
+    return best
+end
+
+function pointLook.getSkidTarget(player)
+    if ADS_FieldServiceSkid == nil or player.rootNode == nil or player.rootNode == 0 then return nil end
+    local camera = g_cameraManager:getActiveCamera()
+    if camera == nil or camera == 0 then return nil end
+    local look = pointLook.holder
+    if look.player ~= player then
+        look = {player = player}
+        pointLook.holder = look
+    end
+    local config = ADS_Config.SERVICE_POINTS
+    if g_time >= (look.nextLook or 0) then
+        look.nextLook = g_time + config.LOOK_INTERVAL_MS
+        pointLook.select(look, player, camera, pointLook.canUseSkid, pointLook.skidAim, config.VEHICLE_AIM_RADIUS)
+    end
+    return look.target
+end
+
 function M.updateCase(player)
     if ADS_ToolCase == nil or player == nil or not player.isControlled or player:getIsInVehicle()
         or g_gui:getIsGuiVisible() then
         M.clearCase()
         storeMarker = {}
+        pointLook.store, pointLook.holder = {}, {}
         return
     end
     if ADS_VehicleToolBox ~= nil then updateStoreMarker(player) end
@@ -2554,13 +2648,15 @@ function M.updateCase(player)
     local awaiting = pendingTransfer ~= nil and pendingTransfer.target == caseWheel.target
     local returning = held ~= nil and (caseWheel.returnAction ~= nil or caseWheel.options ~= nil)
     local retaining = caseWheel.player == player and (animating or awaiting or returning)
-    local target = retaining and caseWheel.target or ADS_ToolCase.getAimedCase(player)
-    local sx, sy, x, y, z = getCaseProjection(target, player)
+    local skid = pointLook.getSkidTarget(player)
+    local target = retaining and caseWheel.target or ADS_ToolCase.getAimedCase(player, true) or skid
+    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(target) and target ~= skid then target = skid end
+    local sx, sy, x, y, z, reachable = getCaseProjection(target, player)
     if retaining and not animating and sx ~= nil then
         local dx, dy = getCaseAim(sx, sy)
         if dx * dx + dy * dy > (CASE_WHEEL_DIAMETER * 0.55)^2 then
-            target = ADS_ToolCase.getAimedCase(player)
-            sx, sy, x, y, z = getCaseProjection(target, player)
+            target = ADS_ToolCase.getAimedCase(player, true) or skid
+            sx, sy, x, y, z, reachable = getCaseProjection(target, player)
         end
     end
     if sx == nil then
@@ -2583,7 +2679,7 @@ function M.updateCase(player)
     else
         aimedAtMarker = radius <= STYLE.getCaseMarkerDiameter(target) * 0.5
     end
-    local canExpand = held == nil and pendingTransfer == nil
+    local canExpand = reachable and held == nil and pendingTransfer == nil
         and (aimedAtMarker or (caseWheel.expanded == true and radius <= CASE_WHEEL_DIAMETER * 0.55))
     setCaseExpanded(canExpand)
 
@@ -2607,7 +2703,8 @@ function M.updateCase(player)
         caseWheel.options = ADS_ToolCase.getMenuOptions(target, player)
     end
     local progress = getCaseProgress()
-    caseWheel.returnFocused = progress == 0 and aimedAtMarker and caseWheel.returnAction ~= nil and pendingTransfer == nil
+    caseWheel.returnFocused = reachable and progress == 0 and aimedAtMarker
+        and caseWheel.returnAction ~= nil and pendingTransfer == nil
     if canExpand and not wasExpanded and caseWheel.options ~= nil and #caseWheel.options > 0 then
         playMenuSound("open")
     end
@@ -2682,44 +2779,51 @@ function M.selectCaseChoice(player)
     updatePendingTransfer(player)
 end
 
-local function projectPoint(point, camera, px, py, pz)
+function pointLook.isWithinReach(point, px, py, pz)
     local config = ADS_Config.SERVICE_POINTS
-    point.visible = false
-    point.exteriorOutOfReach = false
+    local offset, reach = point.offset, point.drainOffset
+    if offset.exteriorSide ~= nil then
+        return ADS_ServicePoints.isDrainWithinReach(vehicle, reach or offset, px, py, pz)
+    end
+    if pourFluidKey ~= nil then return point.distance <= config.FLUID_ACCESS.POUR_DISTANCE end
+    if serviceTool ~= nil then
+        return ADS_ServicePoints.isDrainWithinReach(vehicle, reach or offset, px, py, pz)
+    end
+    local useDistance = point.key == "inspection" and config.INSPECTION_USE_DISTANCE or config.USE_DISTANCE
+    if point.distance <= useDistance then return true end
+    -- Visual tractor checks can be aimed at the part from a reachable side position.
+    return reach ~= nil and reach.exteriorSide ~= nil
+        and ADS_ServicePoints.isDrainWithinReach(vehicle, reach, px, py, pz)
+end
+
+local function projectPoint(point, camera, px, py, pz, checkReach)
+    local config = ADS_Config.SERVICE_POINTS
+    point.visible, point.withinReach = false, false
     local offset = point.offset
     if vehicle == nil or vehicle.isDeleted or offset == nil then return end
-    local sx, sy, distance, x, y, z = projectAnchor(vehicle, offset, camera, px, py, pz, point.key == "inspection")
+    local x, y, z = getAnchorPosition(vehicle, offset, point.key == "inspection")
+    local sx, sy = pointLook.project(camera, x, y, z)
     if sx == nil then return end
 
-    local aimX, aimY = (0.5 - sx) * g_screenAspectRatio, 0.5 - sy
-    local aim = aimX^2 + aimY^2
-    local exterior = offset.exteriorSide ~= nil
-    if g_time >= point.nextProbe then
+    if g_time >= (point.nextProbe or 0) then
         local cx, cy, cz = getWorldTranslation(camera)
-        point.occluded = isOccluded(vehicle, cx, cy, cz, x, y, z, exterior)
+        point.occluded = isOccluded(vehicle, cx, cy, cz, x, y, z, offset.exteriorSide ~= nil)
         point.nextProbe = g_time + config.OCCLUSION_INTERVAL_MS
     end
     if point.occluded then return end
 
-    local fade = math.max(0, 1 - distance / getDisplayDistance(vehicle))
-    point.x, point.y, point.fade = sx, sy, fade
-    point.visible = true
-    point.distance = distance
-    if exterior and (point == wrench.zonePoint or aim <= config.AIM_RADIUS^2) then
-        point.exteriorOutOfReach = not ADS_ServicePoints.isDrainWithinReach(vehicle, point.drainOffset or offset, px, py, pz)
+    point.x, point.y, point.visible = sx, sy, true
+    local aimX, aimY = (0.5 - sx) * g_screenAspectRatio, 0.5 - sy
+    local aim = aimX^2 + aimY^2
+    local aimed = aim <= config.AIM_RADIUS^2
+    if aimed or checkReach or point.key == "inspection" or point == wrench.zonePoint then
+        -- The centre is a vehicle-wide menu. Its reach is measured from the
+        -- body, so the eye-height adjustment does not consume interaction range.
+        point.distance = (point.key == "inspection" and ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz))
+            or math.sqrt((x - px)^2 + (y - py)^2 + (z - pz)^2)
+        point.withinReach = pointLook.isWithinReach(point, px, py, pz)
+        if aimed and point.withinReach then return aim end
     end
-    if aim > config.AIM_RADIUS^2 then return end
-    if exterior then return not point.exteriorOutOfReach and aim or nil end
-    if pourFluidKey ~= nil then
-        if distance <= config.FLUID_ACCESS.POUR_DISTANCE then return aim end
-    elseif serviceTool == nil then
-        if distance <= (point.key == "inspection" and config.INSPECTION_USE_DISTANCE or config.USE_DISTANCE) then return aim end
-        -- Visual tractor checks can be aimed at the part from a reachable side position.
-        local reach = point.drainOffset
-        if reach ~= nil and reach.exteriorSide ~= nil and ADS_ServicePoints.isDrainWithinReach(vehicle, reach, px, py, pz) then
-            return aim
-        end
-    elseif ADS_ServicePoints.isDrainWithinReach(vehicle, point.drainOffset, px, py, pz) then return aim end
 end
 
 function M.getPartInstallTarget(handTool)
@@ -2731,14 +2835,38 @@ function M.getPartInstallTarget(handTool)
     if projectPoint(point, camera, getWorldTranslation(player.rootNode)) ~= nil then return vehicle end
 end
 
+function pointLook.getFillerPoint(target, gun)
+    return ADS_FieldServiceSkid.getGunPoint(gun, target) or ADS_FieldServiceSkid.getDieselPoint(gun, target)
+end
+
 function M.getSkidGunPoint(handTool, aimOnly)
-    if ADS_FieldServiceSkid == nil then return nil end
-    local point = ADS_FieldServiceSkid.getGunPoint(handTool, aimOnly)
-        or ADS_FieldServiceSkid.getDieselPoint(handTool, aimOnly)
-    if point == nil then return nil end
-    local target = point.station or point.vehicle
+    if ADS_FieldServiceSkid == nil or ADS_OilBarrels == nil or not ADS_OilBarrels.isGun(handTool) then return nil end
+    local player = handTool:getCarryingPlayer()
+    if player == nil or player.rootNode == nil or player.rootNode == 0 or player:getIsInVehicle()
+        or player:getHeldHandTool() ~= handTool then return nil end
     local camera = g_cameraManager:getActiveCamera()
     if camera == nil or camera == 0 then return nil end
+    local look = pointLook.filler
+    if look.tool ~= handTool or look.player ~= player then
+        look = {tool = handTool, player = player}
+        pointLook.filler = look
+    end
+    local config = ADS_Config.SERVICE_POINTS
+    if g_time >= (look.nextLook or 0) then
+        look.nextLook = g_time + config.LOOK_INTERVAL_MS
+        pointLook.select(look, player, camera,
+            function(target) return pointLook.getFillerPoint(target, handTool) ~= nil end,
+            function(target, _, _, bestAim)
+                local point = pointLook.getFillerPoint(target, handTool)
+                return pointLook.markerAim(target, camera, point.x, point.y, point.z, bestAim, point.exterior)
+            end, config.VEHICLE_AIM_RADIUS)
+    end
+    if look.target == nil then return nil end
+    local target = look.target
+    local point = pointLook.getFillerPoint(target, handTool)
+    if point == nil or (aimOnly and not point.aimed) then return nil end
+    point.sx, point.sy = pointLook.project(camera, point.x, point.y, point.z)
+    if point.sx == nil then return nil end
     M.skidGunProbe = M.skidGunProbe or {}
     local skidGunProbe = M.skidGunProbe
     if skidGunProbe.target ~= target or skidGunProbe.fillType ~= point.fillType
@@ -2746,7 +2874,7 @@ function M.getSkidGunPoint(handTool, aimOnly)
         local cx, cy, cz = getWorldTranslation(camera)
         skidGunProbe.occluded = isOccluded(target, cx, cy, cz, point.x, point.y, point.z, point.exterior)
         skidGunProbe.target, skidGunProbe.fillType = target, point.fillType
-        skidGunProbe.nextProbe = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
+        skidGunProbe.nextProbe = g_time + config.OCCLUSION_INTERVAL_MS
     end
     if not skidGunProbe.occluded then return point end
 end
@@ -2888,7 +3016,12 @@ function M.update(player, held, allowFocus, pourKey)
                 end
                 point.nextBlockCheck = g_time + config.OCCLUSION_INTERVAL_MS
             end
-            projectPoint(point, camera, px, py, pz)
+            local keepDistance = vehicle == manualInspectionVehicle and config.MANUAL_KEEP_DISTANCE or config.DISPLAY_DISTANCE
+            if pointLook.isNearby(vehicle, px, py, pz, keepDistance) then
+                projectPoint(point, camera, px, py, pz)
+            else
+                point.visible = false
+            end
             return
         end
     end
@@ -2909,7 +3042,7 @@ function M.update(player, held, allowFocus, pourKey)
             nextLook = nil
         end
     end
-    updateLook(player, held, camera, px, py, pz, config, pourKey)
+    updateLook(player, held, camera, config, pourKey)
     if pointKeys == nil then return end
     local previousFocus = focus
     local previousChoice = inspectionWheel.choice
@@ -2918,7 +3051,7 @@ function M.update(player, held, allowFocus, pourKey)
     local hideZones = wrench.hasActiveRepair()
     for _, key in ipairs(pointKeys) do
         local point = points[key]
-        local aim = projectPoint(point, camera, px, py, pz)
+        local aim = projectPoint(point, camera, px, py, pz, hideZones and point.zone)
         if aim ~= nil and allowFocus and not (hideZones and point.zone)
             and (aim < bestAim or (aim == bestAim and point.distance < focus.distance)) then
             focus, bestAim = point, aim
@@ -2973,7 +3106,7 @@ function M.update(player, held, allowFocus, pourKey)
             inspectionWheel.needsRelease = false
         end
         local expand = not inspectionWheel.needsRelease and boxWheel.vehicle == nil and M.setupWheel.vehicle == nil
-            and allowFocus and point.visible and point.distance <= config.INSPECTION_USE_DISTANCE
+            and allowFocus and point.visible and point.withinReach
             and (radius <= STYLE.MAIN_DIAMETER * STYLE.MAIN_RING_SCALE * 0.5
                 or (inspectionWheel.expanded and radius <= CASE_WHEEL_DIAMETER * 0.55))
         if expand ~= inspectionWheel.expanded then
@@ -3431,6 +3564,9 @@ local function getPathIcon(path)
 end
 
 local function getIcon(point)
+    if point == points.inspection and vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return getPathIcon("images/icons/vehicles/tillagePlow.dds")
+    end
     if point.caseTile ~= nil then return getCaseIcon(point.caseTile) end
     if point.overlay == nil then
         point.overlay = Overlay.new(modDirectory .. (point.icon or (ICON_DIRECTORY .. point.key .. ".dds")), 0, 0, 0, 0)
@@ -3807,7 +3943,7 @@ local function drawManualInspection(point, label)
 end
 
 local function getMarkerDiameter(point, selected)
-    local diameter = point.key == "inspection" and STYLE.MAIN_DIAMETER or 0.025 + 0.014 * point.fade
+    local diameter = point.key == "inspection" and STYLE.MAIN_DIAMETER or 0.039
     return selected and diameter * STYLE.FOCUS_SCALE or diameter
 end
 
@@ -4107,8 +4243,9 @@ local function drawMarker(point, pulse, pulseStartedAt)
             drawSector(point.x, point.y, CASE_WHEEL_DIAMETER * scale, count, i,
                 inspectionWheel.choice == i, progress)
             if not (previewPoint == point and inspectionWheel.selectedChoice == i) then
-            drawCentered(getIcon(option), point.x + offset.x * CASE_WHEEL_RADIUS * scale / g_screenAspectRatio,
-                point.y + offset.y * CASE_WHEEL_RADIUS * scale, 0.044 * scale, CREAM, detailAlpha)
+                local alpha = option.disabled and detailAlpha * STYLE.EMPTY_SLOT_ICON_ALPHA or detailAlpha
+                drawCentered(getIcon(option), point.x + offset.x * CASE_WHEEL_RADIUS * scale / g_screenAspectRatio,
+                    point.y + offset.y * CASE_WHEEL_RADIUS * scale, 0.044 * scale, CREAM, alpha)
             end
         end
         drawHub(point.x, point.y, progress)
@@ -4125,7 +4262,7 @@ local function drawMarker(point, pulse, pulseStartedAt)
     local selected = point == focus or (point.skidFiller and point.aimed)
     local accent = selected and MARKER_ACCENT_AIMED or MARKER_ACCENT
     local fill = selected and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND
-    local alpha = selected and 1 or 0.90 + 0.08 * point.fade
+    local alpha = selected and 1 or 0.98
     local iconColor = CREAM
     local icon = point.skidFiller and getPathIcon(point.icon or "images/icons/workshop/workshop_fluid_top_up.dds") or getIcon(point)
     local iconAlpha = alpha
@@ -4250,7 +4387,7 @@ function wrench.drawZone(point, selected)
         drawProgressRing(point.x, point.y, diameter, repairProgress, accent, 1)
         return
     end
-    local alpha = selected and 1 or 0.90 + 0.08 * point.fade
+    local alpha = selected and 1 or 0.98
     local inspectionMode = wrench.level ~= nil
     local zoneGreyed = (inspectionMode and point.pending ~= false) or (not inspectionMode and point.allStale == true)
     local accent, fill, iconColor
@@ -4531,7 +4668,7 @@ function wrench.updateDismantleBolts()
             end
         end
     end
-    if activePoint == nil then
+    if activePoint == nil or not activePoint.withinReach then
         pill.visible, pill.focused = false, false
         if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then ADS_PlayerWorkshop.setMiniGameSeatAimed(false) end
         ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
@@ -5168,13 +5305,11 @@ local function getOutlinePulse(startedAt)
 end
 
 function M.drawSkidGunPoint(point)
-    local x, y, depth = project(point.x, point.y, point.z)
-    if x <= 0 or x >= 1 or y <= 0 or y >= 1 or depth < 0 or depth > 1 then return end
     ensureMarkerOverlays()
-    -- Vehicle targeting can clear while the gun is aimed at a standalone skid.
+    -- The filler can stay in view when the main HUD has no service target.
     M.skidFillerPulseStartedAt = M.skidFillerPulseStartedAt or g_time
     drawMarker({
-        x = x, y = y, fade = math.max(0, 1 - point.distance / ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE),
+        x = point.sx, y = point.sy,
         skidFiller = true, aimed = point.aimed, fillType = point.fillType,
         icon = point.vehicle ~= nil and "images/icons/hud/hud_fuel_level.dds" or nil,
         title = point.vehicle ~= nil and "ads_skid_gun_refuel" or nil
@@ -5184,14 +5319,17 @@ end
 function M.getSkidHolderPoints(player)
     if ADS_FieldServiceSkid == nil or (g_gui ~= nil and g_gui:getIsGuiVisible())
         or M.getOpenCase(player) ~= nil or isBoxWheelShown() or M.isSetupWheelShown() then return nil end
-    return ADS_FieldServiceSkid.getHolderPoints(player)
+    return ADS_FieldServiceSkid.getHolderPoints(player, pointLook.getSkidTarget(player))
 end
 
 function M.drawSkidHolderPoints(player)
     local mounts, selected = M.getSkidHolderPoints(player)
-    for _, mount in ipairs(mounts or {}) do
-        local x, y, depth = project(mount.x, mount.y, mount.z)
-        if x > 0 and x < 1 and y > 0 and y < 1 and depth >= 0 and depth <= 1 then
+    if mounts == nil then return end
+    local camera = g_cameraManager:getActiveCamera()
+    if camera == nil or camera == 0 then return end
+    for _, mount in ipairs(mounts) do
+        local x, y = pointLook.project(camera, mount.x, mount.y, mount.z)
+        if x ~= nil then
             ensureMarkerOverlays()
             local focused = mount == selected
             local diameter = focused and STYLE.SKID_MARKER_DIAMETER * STYLE.FOCUS_SCALE or STYLE.SKID_MARKER_DIAMETER
@@ -5238,7 +5376,10 @@ end
 local function getVisiblePoints(player, held)
     -- The held wrench works the marker and points as bare hands do.
     if held ~= nil and (held == wrench.tool or held == M.heldDrainHose) then held = nil end
-    local showCase = caseWheel.player == player and ADS_ToolCase.getMarker(caseWheel.target, player) ~= nil
+    local case = caseWheel.target
+    local showCase = caseWheel.player == player and case ~= nil and not case.isDeleted
+        and (ADS_ToolCase.getMarker(case, player) ~= nil
+            or (ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.getStorageDisplayMarker(case, player) ~= nil))
     local showDrain = vehicle ~= nil and not vehicle.isDeleted and held == serviceTool and pointKeys ~= nil
     local showStore = storeMarker.visible == true and storeMarker.player == player
     return showCase, showDrain, showStore
@@ -5339,6 +5480,7 @@ end
 
 function M.delete()
     M.evacuationLook = {}
+    pointLook.store, pointLook.holder, pointLook.filler = {}, {}, {}
     wrench.cartReturn = nil
     M.clear()
     M.skidFillerPulseStartedAt, M.skidGunProbe = nil, nil
@@ -5366,6 +5508,9 @@ function M.delete()
     end
     for _, option in ipairs(inspectionOptions) do
         if option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
+    end
+    for _, option in ipairs(M.implementInspectionOptions) do
+        if option.disabled and option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
     end
     if M.evacuationOption.overlay ~= nil then
         M.evacuationOption.overlay:delete()

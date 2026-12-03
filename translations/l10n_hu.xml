@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Zsírzótömlő csatlakoztatása"/>
         <text name="ads_grease_gun_no_vehicle" text="Nincs jármű kenési hatótávban"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s nem igényel kenést"/>
+        <text name="ads_hint_lubricate_implement_joints" text="A vázcsuklók zsírzása"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="A művelőelemek csapágyainak zsírzása"/>
         <text name="ads_hint_lubricate_front_axle" text="Az első tengely és a kormányzás zsírzása"/>
         <text name="ads_hint_lubricate_hitch" text="A függesztés és a TLT-tengely zsírzása"/>
         <text name="ads_hint_lubricate_loader" text="A kar zsírzása"/>
         <text name="ads_hint_lubricate_work_unit" text="A munkagép zsírzása"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="A kar és a munkagép zsírzása"/>
+        <text name="ads_grease_activity_implement_joints" text="Vázcsuklók zsírzása folyamatban"/>
+        <text name="ads_grease_activity_implement_bearings" text="Művelőelemek csapágyainak zsírzása folyamatban"/>
         <text name="ads_grease_activity_front_axle" text="Az első tengely és a kormányzás zsírzása"/>
         <text name="ads_grease_activity_hitch" text="A függesztés és a TLT-tengely zsírzása"/>
         <text name="ads_grease_activity_loader" text="A kar zsírzása"/>
         <text name="ads_grease_activity_work_unit" text="A munkagép zsírzása"/>
         <text name="ads_grease_activity_loader_work_unit" text="A kar és a munkagép zsírzása"/>
+        <text name="ads_lubrication_point_implement_joints" text="Vázcsuklók"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Művelőelemek csapágyai"/>
         <text name="ads_lubrication_point_front_axle" text="Első tengely és kormányzás"/>
         <text name="ads_lubrication_point_hitch" text="Függesztés és TLT-tengely"/>
         <text name="ads_lubrication_point_loader" text="Kar"/>

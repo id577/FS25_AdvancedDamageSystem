@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Rasvaletkun liittäminen"/>
         <text name="ads_grease_gun_no_vehicle" text="Ei ajoneuvoa voitelualueella"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s ei tarvitse voitelua"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Rasvaa rungon nivelet"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Rasvaa työelinten laakerit"/>
         <text name="ads_hint_lubricate_front_axle" text="Rasvaa etuakseli ja ohjaus"/>
         <text name="ads_hint_lubricate_hitch" text="Rasvaa kiinnitys ja voimanottoakseli"/>
         <text name="ads_hint_lubricate_loader" text="Rasvaa puomi"/>
         <text name="ads_hint_lubricate_work_unit" text="Rasvaa työkone"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Rasvaa puomi ja työkone"/>
+        <text name="ads_grease_activity_implement_joints" text="Rungon nivelten rasvaus"/>
+        <text name="ads_grease_activity_implement_bearings" text="Työelinten laakerien rasvaus"/>
         <text name="ads_grease_activity_front_axle" text="Etuakselin ja ohjauksen rasvaus"/>
         <text name="ads_grease_activity_hitch" text="Kiinnityksen ja voimanottoakselin rasvaus"/>
         <text name="ads_grease_activity_loader" text="Puomin rasvaus"/>
         <text name="ads_grease_activity_work_unit" text="Työkoneen rasvaus"/>
         <text name="ads_grease_activity_loader_work_unit" text="Puomin ja työkoneen rasvaus"/>
+        <text name="ads_lubrication_point_implement_joints" text="Rungon nivelet"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Työelinten laakerit"/>
         <text name="ads_lubrication_point_front_axle" text="Etuakseli ja ohjaus"/>
         <text name="ads_lubrication_point_hitch" text="Kiinnitys ja voimanottoakseli"/>
         <text name="ads_lubrication_point_loader" text="Puomi"/>

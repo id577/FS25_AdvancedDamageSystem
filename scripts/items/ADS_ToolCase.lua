@@ -278,10 +278,10 @@ end
 
 --- The case the player aims at, else a field service station whose locker
 --- marker is within reach (the HUD then checks the aim at that marker).
-function M.getAimedCase(player)
+function M.getAimedCase(player, skipStation)
     if player == nil or not player.isControlled or player.targeter == nil or g_currentMission == nil then return nil end
     local case = getTargetedCase(player)
-    if case == nil and ADS_FieldServiceSkid ~= nil then
+    if case == nil and not skipStation and ADS_FieldServiceSkid ~= nil then
         case = ADS_FieldServiceSkid.getNearStorage(player)
     end
     return case

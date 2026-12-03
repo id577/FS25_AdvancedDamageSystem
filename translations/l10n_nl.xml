@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Smeerslang aansluiten"/>
         <text name="ads_grease_gun_no_vehicle" text="Geen voertuig binnen smeerbereik"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s hoeft niet gesmeerd te worden"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Framescharnieren smeren"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Lagers van werkorganen smeren"/>
         <text name="ads_hint_lubricate_front_axle" text="Vooras en besturing invetten"/>
         <text name="ads_hint_lubricate_hitch" text="Hefinrichting en aftakas invetten"/>
         <text name="ads_hint_lubricate_loader" text="Laderarm invetten"/>
         <text name="ads_hint_lubricate_work_unit" text="Werkeenheid invetten"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Laderarm en werkeenheid invetten"/>
+        <text name="ads_grease_activity_implement_joints" text="Framescharnieren worden gesmeerd"/>
+        <text name="ads_grease_activity_implement_bearings" text="Lagers van werkorganen worden gesmeerd"/>
         <text name="ads_grease_activity_front_axle" text="Vooras en besturing invetten"/>
         <text name="ads_grease_activity_hitch" text="Hefinrichting en aftakas invetten"/>
         <text name="ads_grease_activity_loader" text="Laderarm invetten"/>
         <text name="ads_grease_activity_work_unit" text="Werkeenheid invetten"/>
         <text name="ads_grease_activity_loader_work_unit" text="Laderarm en werkeenheid invetten"/>
+        <text name="ads_lubrication_point_implement_joints" text="Framescharnieren"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Lagers van werkorganen"/>
         <text name="ads_lubrication_point_front_axle" text="Vooras en besturing"/>
         <text name="ads_lubrication_point_hitch" text="Hefinrichting en aftakas"/>
         <text name="ads_lubrication_point_loader" text="Laderarm"/>

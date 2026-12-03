@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Connecting grease hose"/>
         <text name="ads_grease_gun_no_vehicle" text="No vehicle in lubrication range"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s does not require lubrication"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Grease frame joints"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Grease working bearings"/>
         <text name="ads_hint_lubricate_front_axle" text="Grease front axle and steering"/>
         <text name="ads_hint_lubricate_hitch" text="Grease hitch and PTO shaft"/>
         <text name="ads_hint_lubricate_loader" text="Grease boom"/>
         <text name="ads_hint_lubricate_work_unit" text="Grease work unit"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Grease boom and work unit"/>
+        <text name="ads_grease_activity_implement_joints" text="Greasing frame joints"/>
+        <text name="ads_grease_activity_implement_bearings" text="Greasing working bearings"/>
         <text name="ads_grease_activity_front_axle" text="Greasing front axle and steering"/>
         <text name="ads_grease_activity_hitch" text="Greasing hitch and PTO shaft"/>
         <text name="ads_grease_activity_loader" text="Greasing boom"/>
         <text name="ads_grease_activity_work_unit" text="Greasing work unit"/>
         <text name="ads_grease_activity_loader_work_unit" text="Greasing boom and work unit"/>
+        <text name="ads_lubrication_point_implement_joints" text="Frame joints"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Working bearings"/>
         <text name="ads_lubrication_point_front_axle" text="Front axle and steering"/>
         <text name="ads_lubrication_point_hitch" text="Hitch and PTO shaft"/>
         <text name="ads_lubrication_point_loader" text="Boom"/>

@@ -11,6 +11,8 @@
 -- High or buried vehicle fillers get a reachable aim point from ADS_ServicePoints.
 -- Native spawned holders own all tethered tools. ADS supplies the aim points
 -- and validates transfers before invoking the native possession methods.
+-- The HUD selects a nearby station or fuel recipient. Marker geometry is available
+-- for display outside action reach; the point's aim and server checks still require reach.
 -- The side switch toggles the session's work lights through a server request.
 
 ADS_FieldServiceSkid = ADS_FieldServiceSkid or {}
@@ -28,7 +30,6 @@ local SERVICE_TANK_COUNT = 4
 local TANK_DISPLAYS = {"skidDisplayMotorOil", "skidDisplayUtto", "skidDisplayHydraulic", "skidDisplayCoolant"}
 local MIN_TRANSFER = 0.001
 local stations = {}
-local gunCandidates = {stations = {}}
 local driver = {}
 local toolMounts = {
     {type = "ADSSKIDGUN_MOTOROIL", outlet = "skidHoseMotorOil", stowedHose = "skidStowedHoseMotorOil", tank = 1,
@@ -52,10 +53,7 @@ local mountsByType = {}
 for index, mount in ipairs(toolMounts) do
     mountsByType[mount.type] = index
 end
-local holderCandidates, lightCandidates = {}, {}
-local nextHolderScan = 0
 local pendingEquip
-local dieselCandidates = {vehicles = {}}
 
 local function canUse(station, player, index, tolerance)
     local spec = station[SPEC]
@@ -168,6 +166,22 @@ local function getDistanceToNode(player, node)
     return MathUtil.vector3Length(px - x, py - y, pz - z), x, y, z
 end
 
+-- Show one locker anchor, using the accessible side first and the nearer
+-- side while the player is still approaching.
+function M.getStorageDisplayMarker(station, player)
+    if not M.canUseSupply(station, player) then return nil end
+    local marker = M.getStorageMarker(station, player)
+    if marker ~= nil then return marker end
+    local closest
+    for _, side in ipairs(station[SPEC].lockers) do
+        local distance = getDistanceToNode(player, side.node)
+        if distance ~= nil and (closest == nil or distance < closest) then
+            marker, closest = side.node, distance
+        end
+    end
+    return marker
+end
+
 local function getAimOffset(player, x, y, z)
     if player.targeter == nil then return math.huge end
     local ox, oy, oz, dx, dy, dz = player.targeter:getLastLookRay()
@@ -178,10 +192,10 @@ local function getAimOffset(player, x, y, z)
     return MathUtil.vector3Length(vx - along * dx, vy - along * dy, vz - along * dz)
 end
 
-local function getHolderAction(holder, player)
+local function getHolderAction(holder, player, forDisplay)
     if not M.canUseSupply(holder.parent, player) or player:getAreHandsHoldingObject() then return nil end
     local distance, x, y, z = getDistanceToNode(player, holder.holderNode)
-    if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH then return nil end
+    if distance == nil or (not forDisplay and distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH) then return nil end
     local tool = holder:getSpawnedHandTool()
     if tool == nil or tool.isDeleted then return nil end
     local held = player:getHeldHandTool()
@@ -215,7 +229,7 @@ function M.transferHolderTool(station, player, index, take)
 end
 
 local function getHolderPoint(holder, player)
-    local tool, take, distance, x, y, z, connected = getHolderAction(holder, player)
+    local tool, take, distance, x, y, z, connected = getHolderAction(holder, player, true)
     if tool == nil then return nil end
     local activatable = holder.activatable
     local offset = getAimOffset(player, x, y, z)
@@ -227,15 +241,16 @@ local function getHolderPoint(holder, player)
     return {
         holder = holder, take = take, connected = connected,
         distance = distance, x = x, y = y, z = z,
-        aimOffset = offset, aimed = offset <= ADS_Config.FIELD_SERVICE_SKID.HOLDER_AIM_RADIUS,
+        aimOffset = offset, aimed = offset <= ADS_Config.FIELD_SERVICE_SKID.HOLDER_AIM_RADIUS
+            and distance <= ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
         title = title,
     }
 end
 
-local function getLightSwitchPosition(station, player)
+local function getLightSwitchPosition(station, player, forDisplay)
     if not M.canUseSupply(station, player) or player:getAreHandsHoldingObject() then return nil end
     local distance, x, y, z = getDistanceToNode(player, station[SPEC].lightSwitch)
-    if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH then return nil end
+    if distance == nil or (not forDisplay and distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH) then return nil end
     return distance, x, y, z
 end
 
@@ -266,13 +281,13 @@ function M.setWorkLightsServer(station, player, on)
 end
 
 local function getLightSwitchPoint(station, player, limits)
-    local distance, x, y, z = getLightSwitchPosition(station, player)
+    local distance, x, y, z = getLightSwitchPosition(station, player, true)
     if distance == nil then return nil end
     local offset = getAimOffset(player, x, y, z)
     local on = station[SPEC].workLightsOn
     return {
         station = station, lightOn = on, distance = distance, x = x, y = y, z = z,
-        aimOffset = offset, aimed = offset <= limits.HOLDER_AIM_RADIUS,
+        aimOffset = offset, aimed = offset <= limits.HOLDER_AIM_RADIUS and distance <= limits.LOCKER_REACH,
         icon = "images/icons/service/fieldServiceSkid/workLights.dds",
         title = g_i18n:getText(on and "ads_skid_lights_off" or "ads_skid_lights_on"),
     }
@@ -280,6 +295,7 @@ end
 
 function M.activateHolderPoint(player, point)
     if point.station ~= nil then
+        if getLightSwitchPosition(point.station, player) == nil then return end
         local on = not point.lightOn
         if point.station.isServer then
             M.setWorkLightsServer(point.station, player, on)
@@ -318,28 +334,10 @@ function M.updateHolderEquip()
     end
 end
 
-function M.getHolderPoints(player)
-    if player == nil or player.rootNode == nil or player:getIsInVehicle() or player:getAreHandsHoldingObject() then return nil end
-    local limits = ADS_Config.FIELD_SERVICE_SKID
-    if g_time >= nextHolderScan then
-        nextHolderScan = g_time + limits.BARREL_SCAN_MS
-        holderCandidates, lightCandidates = {}, {}
-        for station in pairs(stations) do
-            if M.canUseSupply(station, player) then
-                if getLightSwitchPosition(station, player) ~= nil then
-                    lightCandidates[#lightCandidates + 1] = station
-                end
-                for _, holder in pairs(station[SPEC].toolHolders) do
-                    local distance = getDistanceToNode(player, holder.holderNode)
-                    if distance ~= nil and distance <= limits.LOCKER_REACH then
-                        holderCandidates[#holderCandidates + 1] = holder
-                    end
-                end
-            end
-        end
-    end
+function M.getHolderPoints(player, station)
+    if not M.canUseSupply(station, player) or player:getAreHandsHoldingObject() then return nil end
     local points, best = {}, nil
-    for _, holder in ipairs(holderCandidates) do
+    for _, holder in pairs(station[SPEC].toolHolders) do
         local point = getHolderPoint(holder, player)
         if point ~= nil then
             point.icon = toolMounts[mountsByType[holder.holderType]].icon
@@ -347,12 +345,10 @@ function M.getHolderPoints(player)
             points[#points + 1] = point
         end
     end
-    for _, station in ipairs(lightCandidates) do
-        local point = getLightSwitchPoint(station, player, limits)
-        if point ~= nil then
-            if point.aimed and (best == nil or point.aimOffset < best.aimOffset) then best = point end
-            points[#points + 1] = point
-        end
+    local light = getLightSwitchPoint(station, player, ADS_Config.FIELD_SERVICE_SKID)
+    if light ~= nil then
+        if light.aimed and (best == nil or light.aimOffset < best.aimOffset) then best = light end
+        points[#points + 1] = light
     end
     return points, best
 end
@@ -661,56 +657,27 @@ end
 --                         OIL GUN
 -- ==========================================================
 
-local function getGunPosition(station, index, player)
-    if not canFill(station, player) or player:getIsInVehicle() then return nil end
-    local node = station[SPEC].fillers[index]
-    if node == nil or node == 0 or player.rootNode == nil or player.rootNode == 0 then return nil end
-    local x, y, z = getWorldTranslation(node)
-    local px, py, pz = getWorldTranslation(player.rootNode)
-    local distance = MathUtil.vector3Length(px - x, py - y, pz - z)
-    if distance <= ADS_Config.FIELD_SERVICE_SKID.FILL_REACH then return x, y, z, distance end
+local function getGunPosition(station, index, player, forDisplay)
+    if not M.canUseSupply(station, player) then return nil end
+    local distance, x, y, z = getDistanceToNode(player, station[SPEC].fillers[index])
+    if distance ~= nil and (forDisplay or distance <= ADS_Config.FIELD_SERVICE_SKID.FILL_REACH) then
+        return x, y, z, distance
+    end
 end
 
-function M.getGunPoint(gun, aimOnly)
-    if not ADS_OilBarrels.isGun(gun) or M.getToolSupply(gun) ~= nil then return nil end
+function M.getGunPoint(gun, station)
+    if not M.isStation(station) or not ADS_OilBarrels.isGun(gun) or M.getToolSupply(gun) ~= nil then return nil end
     local player = gun:getCarryingPlayer()
-    if player == nil or player.targeter == nil or player:getIsInVehicle() then return nil end
     local trolley = ADS_OilBarrels.getGunTrolley(gun)
     local fillType, liters, fluid = ADS_OilBarrels.getTrolleyFluid(trolley)
     if fluid == nil or liters < MIN_TRANSFER then return nil end
-    local ox, oy, oz, dx, dy, dz = player.targeter:getLastLookRay()
-    if ox == nil or dx == nil then return nil end
-
-    local cache = gunCandidates
+    local index = getServiceTank(station, fillType)
+    if index == nil then return nil end
+    local x, y, z, distance = getGunPosition(station, index, player, true)
+    if x == nil then return nil end
     local limits = ADS_Config.FIELD_SERVICE_SKID
-    if cache.gun ~= gun or cache.fillType ~= fillType or g_time >= (cache.nextScan or 0) then
-        cache.gun, cache.fillType, cache.nextScan = gun, fillType, g_time + limits.BARREL_SCAN_MS
-        cache.stations = {}
-        for station in pairs(stations) do
-            if M.isStation(station) then
-                local index = getServiceTank(station, fillType)
-                if index ~= nil and getGunPosition(station, index, player) ~= nil then
-                    cache.stations[station] = index
-                end
-            end
-        end
-    end
-    local best, bestScore
-    for station, index in pairs(cache.stations) do
-        local x, y, z, distance = getGunPosition(station, index, player)
-        if x ~= nil then
-            local vx, vy, vz = x - ox, y - oy, z - oz
-            local along = vx * dx + vy * dy + vz * dz
-            local offset = MathUtil.vector3Length(vx - along * dx, vy - along * dy, vz - along * dz)
-            local aimed = along >= 0 and offset <= limits.FILL_AIM_RADIUS
-            local score = aimed and offset or (limits.FILL_REACH + distance)
-            if (aimed or not aimOnly) and (bestScore == nil or score < bestScore) then
-                best, bestScore = {station = station, x = x, y = y, z = z, distance = distance, aimed = aimed,
-                    fillType = fillType}, score
-            end
-        end
-    end
-    return best
+    local aimed = distance <= limits.FILL_REACH and getAimOffset(player, x, y, z) <= limits.FILL_AIM_RADIUS
+    return {station = station, x = x, y = y, z = z, aimed = aimed, fillType = fillType}
 end
 
 function M.getDieselTank(vehicle)
@@ -729,71 +696,41 @@ function M.getDieselTank(vehicle)
 end
 
 -- Both the client and server validate the same aim point, independent of the tank node.
-local function getReachableDieselPosition(vehicle, player, offset)
+local function getDieselPosition(vehicle, player, offset)
     if offset == nil or player == nil or player.rootNode == nil or player.rootNode == 0 then return end
     local x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, offset)
     local px, py, pz = getWorldTranslation(player.rootNode)
-    local distance = MathUtil.vector3Length(px - x, py - y, pz - z)
+    local reachable
     if offset.exteriorSide ~= nil then
-        if not ADS_ServicePoints.isExteriorWithinReach(vehicle, offset, px, py, pz) then return end
-    elseif distance > ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_REACH then
-        return
+        reachable = ADS_ServicePoints.isExteriorWithinReach(vehicle, offset, px, py, pz)
+    else
+        local distance = MathUtil.vector3Length(px - x, py - y, pz - z)
+        reachable = distance <= ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_REACH
     end
-    return distance, x, y, z
+    return x, y, z, reachable
 end
 
-function M.getDieselPoint(gun, aimOnly)
+function M.getDieselPoint(gun, vehicle)
     local station, _, tank, diesel = M.getToolSupply(gun)
     if not diesel or tank == nil then return nil end
     local player = gun:getCarryingPlayer()
-    if player == nil or player.rootNode == nil or player.rootNode == 0
-        or player.targeter == nil or player:getIsInVehicle() then return nil end
-    local limits = ADS_Config.FIELD_SERVICE_SKID
-    local cache = dieselCandidates
-    if cache.gun ~= gun or g_time >= (cache.nextScan or 0) then
-        cache.gun, cache.nextScan = gun, g_time + limits.BARREL_SCAN_MS
-        cache.vehicles = {}
-        local px, py, pz = getWorldTranslation(player.rootNode)
-        for _, vehicle in pairs(g_currentMission.vehicleSystem.vehicles) do
-            local _, node = M.getDieselTank(vehicle)
-            if node ~= nil then
-                local x, y, z = getWorldTranslation(node)
-                local nearby = MathUtil.vector3Length(px - x, py - y, pz - z) <= limits.DIESEL_FILL_REACH
-                -- Avoid resolving exterior geometry for the rest of the fleet.
-                if not nearby and vehicle.size ~= nil and vehicle.size.width ~= nil then
-                    local bodyDistance = ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz)
-                    nearby = bodyDistance ~= nil and bodyDistance <= limits.DIESEL_FILL_REACH
-                end
-                if nearby and g_currentMission.accessHandler:canPlayerAccess(vehicle, player) then
-                    cache.vehicles[vehicle] = ADS_ServicePoints.getFuelInteractionOffset(vehicle, node)
-                end
-            end
-        end
-    end
-    local fillType = station:getFillUnitFillType(tank)
-    local best, bestScore
-    for vehicle, offset in pairs(cache.vehicles) do
-        if not vehicle.isDeleted and not vehicle.isDeleting then
-            local distance, x, y, z = getReachableDieselPosition(vehicle, player, offset)
-            if distance ~= nil then
-                local aimOffset = getAimOffset(player, x, y, z)
-                local aimed = aimOffset <= limits.DIESEL_FILL_AIM_RADIUS
-                local score = aimed and aimOffset or limits.DIESEL_FILL_REACH + distance
-                if (aimed or not aimOnly) and (bestScore == nil or score < bestScore) then
-                    best, bestScore = {vehicle = vehicle, x = x, y = y, z = z, distance = distance,
-                        aimed = aimed, fillType = fillType, exterior = offset.exteriorSide ~= nil}, score
-                end
-            end
-        end
-    end
-    return best
+    if player == nil or player:getIsInVehicle() then return nil end
+    local _, node = M.getDieselTank(vehicle)
+    if node == nil or not g_currentMission.accessHandler:canPlayerAccess(vehicle, player) then return nil end
+    local offset = ADS_ServicePoints.getFuelInteractionOffset(vehicle, node)
+    local x, y, z, reachable = getDieselPosition(vehicle, player, offset)
+    if x == nil then return nil end
+    local aimed = reachable and getAimOffset(player, x, y, z) <= ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_AIM_RADIUS
+    return {vehicle = vehicle, x = x, y = y, z = z, aimed = aimed,
+        fillType = station:getFillUnitFillType(tank), exterior = offset.exteriorSide ~= nil}
 end
 
 function M.getDieselFillInfo(vehicle, player, fillType)
     local feedback = ADS_OilBarrels.GUN_FEEDBACK
     local index, node, requiredFuel = M.getDieselTank(vehicle)
     local offset = node ~= nil and ADS_ServicePoints.getFuelInteractionOffset(vehicle, node) or nil
-    if getReachableDieselPosition(vehicle, player, offset) == nil or player:getIsInVehicle() then
+    local _, _, _, reachable = getDieselPosition(vehicle, player, offset)
+    if not reachable or player:getIsInVehicle() then
         return nil, feedback.NO_VEHICLE
     end
     if not g_currentMission.accessHandler:canPlayerAccess(vehicle, player)
@@ -984,7 +921,6 @@ function M:onRegistered()
         end
     end
     stations[self] = true
-    gunCandidates.nextScan, nextHolderScan = 0, 0
 end
 
 function M:onUpdate()
@@ -1002,8 +938,6 @@ end
 
 function M:onDelete()
     stations[self] = nil
-    gunCandidates.stations[self] = nil
-    holderCandidates, lightCandidates, nextHolderScan = {}, {}, 0
     ADS_MobileCharger.removeCables(self, self[SPEC].chargerLeads)
     if self.isClient and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
     -- Stored items are put beside the skid (sold, reset or removed).

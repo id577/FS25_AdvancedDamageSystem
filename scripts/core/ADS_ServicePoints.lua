@@ -3,6 +3,7 @@
 -- ==========================================================
 -- Shared geometry and access rules for inspection, drain and filter interactions.
 -- The same visual readings serve the local inspection and the authoritative record.
+-- Test-spawned implements draw the same component-local points used by the grease gun.
 -- Fluid access points for checking and filling sit higher and nearer the side of
 -- the same service bay. Drain reach and outlets use their own geometry.
 -- The inspection marker uses the vehicle's bounds center, including size offsets.
@@ -63,6 +64,10 @@
 -- side of the machine. On tractors with inferred axle geometry, visual checks keep
 -- their marker at the service bay and can also use the side anchor for reach.
 -- The underlying service geometry still defines spill and outlet positions.
+-- Tillage grease markers use exact I3D mappings when available, otherwise
+-- folding/turnover pivots and ground-driven working organs. Folding points
+-- prefer reachable pivots on the central frame. Offsets follow the support
+-- rather than the rotating part itself.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
@@ -70,8 +75,9 @@ local RATCHET_TYPE = (g_currentModName or "") .. ".adsRatchet"
 M.MOTOR_OIL = "motorOil"
 M.DRAIN_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"}
 M.HAND_KEYS = {"inspection"}
--- The four lubrication units are also the points a grease-gun mode will show.
-M.LUBRICATION_POINT_KEYS = {"chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication"}
+-- The grease gun uses these keys across powered vehicles and tillage implements.
+M.LUBRICATION_POINT_KEYS = {"chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication",
+    "implementJointLubrication", "implementBearingLubrication"}
 M.INSPECTION_POINT_KEYS = {"airFilter", "battery", "radiator", "airIntake",
     "chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication"}
 -- Cooling and intake rows exist only where the machine needs blow-out cleaning,
@@ -1798,6 +1804,17 @@ function M.canInspect(vehicle, player)
         or access:canPlayerAccess(vehicle, player)
 end
 
+-- The main radial point is also the entry to implement services. The manual
+-- inspection workflow still uses canInspect, as it requires the powered spec.
+function M.canOpenVehicleMenu(vehicle, player)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem == nil
+        and ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
+        return (ADS_Evacuation == nil or ADS_Evacuation.getPending(vehicle) == nil)
+            and M.canAccess(vehicle, player)
+    end
+    return M.canInspect(vehicle, player)
+end
+
 function M.getInspectionOffset(vehicle)
     local marker = ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints.inspectionMarker")
     if marker ~= nil then return marker, marker end
@@ -2096,7 +2113,7 @@ function M.getInspectionPointOffset(vehicle, key, forInspection)
     end
 end
 
--- Grease gun: the same lubrication points as manual inspection, on machines that need greasing.
+-- Grease gun: shared inspection points on powered machines and dedicated anchors on implements.
 local lubricationPointKeys = {}
 for _, key in ipairs(M.LUBRICATION_POINT_KEYS) do lubricationPointKeys[key] = true end
 
@@ -2104,7 +2121,202 @@ function M.isLubricationPointKey(key)
     return lubricationPointKeys[key] == true
 end
 
+local implementGreaseMappings = {
+    implementJointLubrication = "adsGreaseFrameJoints",
+    implementBearingLubrication = "adsGreaseToolBearings"
+}
+local implementGreasePoints = setmetatable({}, {__mode = "k"})
+
+local function getImplementAnimationPivot(vehicle, animationNames, preferCentral)
+    local animated = vehicle.spec_animatedVehicle
+    if animated == nil or animated.animations == nil then return nil end
+
+    local config = ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE
+    local rotations, moving, translating = {}, {}, {}
+    local function recordRotation(node, x, y, z)
+        if node == nil or node == 0 then return end
+        local swing = math.max(math.abs(x), math.abs(y), math.abs(z))
+        if swing > 0 then moving[node] = true end
+        if swing >= config.MIN_HINGE_ROTATION then
+            -- Wing hinges and turnover axes usually rotate around Z.
+            rotations[node] = math.max(rotations[node] or 0, swing + math.abs(z))
+        end
+    end
+    for _, animationName in ipairs(animationNames) do
+        local animation = animated.animations[animationName]
+        if animation ~= nil then
+            for _, part in ipairs(animation.parts or {}) do
+                for _, value in ipairs(part.animationValues or {}) do
+                    if value.name == "rotation" and value.startValue ~= nil and value.endValue ~= nil then
+                        local first, last = value.startValue, value.endValue
+                        recordRotation(value.node, last[1] - first[1], last[2] - first[2], last[3] - first[3])
+                    elseif value.name == "translation" and value.node ~= nil then
+                        moving[value.node], translating[value.node] = true, true
+                    end
+                end
+            end
+            for node, curve in pairs(animation.curvesByNode or {}) do
+                if curve.hasTranslation then moving[node], translating[node] = true, true end
+                if curve.hasRotation then
+                    local first = curve.keyframes[1]
+                    for _, last in ipairs(curve.keyframes) do
+                        recordRotation(node, last.rx - first.rx, last.ry - first.ry, last.rz - first.rz)
+                    end
+                end
+            end
+        end
+    end
+
+    local root = vehicle.rootNode
+    local limits = preferCentral and getPointLimits(vehicle) or nil
+    local bestNode, bestRank, bestScore, bestName
+    local function consider(node, score)
+        if node == root then return end
+        local name = getName(node):lower()
+        if name:find("wheel", 1, true) or name:find("hydraulic", 1, true) or name:find("lock", 1, true)
+            or name:find("marker", 1, true) or name:find("foliage", 1, true) then return end
+
+        local stable = not translating[node]
+        local parent = getParent(node)
+        while parent ~= 0 and parent ~= root do
+            -- A separate animation driver group can be far from the visible frame.
+            if getName(parent):lower() == "animations" then return end
+            stable = stable and not moving[parent]
+            parent = getParent(parent)
+        end
+
+        local rank = 0
+        -- Secondary physics components can also move while folding. Only
+        -- compare measured positions on the central, stationary hierarchy so
+        -- the selected hinge doesn't depend on the pose at first use.
+        if limits ~= nil and stable and parent == root then
+            local x, y = localToLocal(node, root, 0, 0, 0)
+            rank = y + config.MARKER_HEIGHT_OFFSET <= limits.bottomY + config.MAX_HEIGHT_ABOVE_GROUND and 2 or 1
+            -- Symmetrical hinges should tie despite transform rounding.
+            local lateralDistance = math.floor(math.abs(x - limits.centerX) * 10 + 0.5) * 0.1
+            score = score / (1 + lateralDistance / math.max(limits.width, 1))
+        end
+        if bestRank == nil or rank > bestRank
+            or (rank == bestRank and (score > bestScore or (score == bestScore and name < bestName))) then
+            bestNode, bestRank, bestScore, bestName = node, rank, score, name
+        end
+    end
+    for node, score in pairs(rotations) do consider(node, score) end
+    return bestNode
+end
+
+local function getImplementHingeOffset(vehicle, capabilities)
+    local plow = vehicle.spec_plow
+    local turn = plow ~= nil and plow.rotationPart ~= nil and plow.rotationPart.turnAnimation or nil
+    local foldable = vehicle.spec_foldable
+    local catalogNode = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getObjectCatalogValue ~= nil
+        and ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints.implementJointLubricationNode") or nil
+    local mapping = catalogNode ~= nil and vehicle.i3dMappings ~= nil and vehicle.i3dMappings[catalogNode] or nil
+    local pivot = mapping ~= nil and mapping.nodeId ~= 0 and mapping.nodeId or nil
+    if pivot == nil and turn ~= nil then pivot = getImplementAnimationPivot(vehicle, {turn}, false) end
+    if pivot == nil and capabilities.hasFoldable then
+        local foldingAnimations = {}
+        for _, part in ipairs(foldable ~= nil and foldable.foldingParts or {}) do
+            if part.animationName ~= nil then foldingAnimations[#foldingAnimations + 1] = part.animationName end
+        end
+        pivot = getImplementAnimationPivot(vehicle, foldingAnimations, true)
+    end
+
+    if pivot == nil and turn ~= nil then
+        local attachable = vehicle.spec_attachable
+        local joint = attachable ~= nil and attachable.inputAttacherJoints ~= nil and attachable.inputAttacherJoints[1] or nil
+        pivot = joint ~= nil and joint.node ~= 0 and joint.node or nil
+    end
+
+    local config = ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE
+    if pivot == nil then
+        if turn == nil and not capabilities.hasFoldable then return nil end
+        local limits = getPointLimits(vehicle)
+        local z = turn ~= nil and limits.maxZ or limits.centerZ
+        return {limits.centerX, limits.bottomY + math.min(limits.height * 0.6,
+            config.MAX_HEIGHT_ABOVE_GROUND), z}
+    end
+    local x, y, z = getTranslation(pivot)
+    local side = x < 0 and -1 or 1
+    return {x + side * config.HINGE_SIDE_OFFSET, y + config.MARKER_HEIGHT_OFFSET, z, node = getParent(pivot)}
+end
+
+local function getImplementBearingOffset(vehicle, profile)
+    local rotating = vehicle.spec_speedRotatingParts
+    local mappings = vehicle.i3dMappings or {}
+    local rollerNodes, discNodes = {}, {}
+    local isCatros = (vehicle.configFileName or ""):lower():find("catros", 1, true) ~= nil
+    for name, mapping in pairs(mappings) do
+        name = name:lower()
+        if mapping.nodeId ~= nil then
+            rollerNodes[mapping.nodeId] = rollerNodes[mapping.nodeId] or name:find("roll", 1, true) ~= nil
+                or name:find("packer", 1, true) ~= nil
+            discNodes[mapping.nodeId] = discNodes[mapping.nodeId] or name:find("disc", 1, true) ~= nil
+        end
+    end
+
+    local root = vehicle.rootNode
+    local config = ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE
+    local limits = getPointLimits(vehicle)
+    local best, bestPriority
+    for _, part in ipairs(rotating ~= nil and rotating.speedRotatingParts or {}) do
+        local node = part.repr or part.shaderNode
+        if node ~= nil and node ~= 0 and node ~= root then
+            local name = getName(node):lower()
+            local roller = rollerNodes[node] or name:find("roll", 1, true) or name:find("packer", 1, true)
+            local disc = not isCatros and (discNodes[node] or name:find("disc", 1, true))
+            local priority = roller and 2 or disc and 1 or 0
+            local visible = priority > 0
+            local ancestor = node
+            while visible and ancestor ~= 0 and ancestor ~= root do
+                visible = getVisibility(ancestor)
+                ancestor = getParent(ancestor)
+            end
+            -- Keep tied candidates in XML order so both peers choose the
+            -- same section even if their first use occurs in different poses.
+            if visible and (bestPriority == nil or priority > bestPriority) then
+                best, bestPriority = node, priority
+            end
+        end
+    end
+    if best == nil then
+        if profile ~= "roller" then return nil end
+        return {limits.centerX + limits.width * 0.35, limits.bottomY + math.min(limits.height * 0.55,
+            config.MAX_HEIGHT_ABOVE_GROUND), limits.minZ}
+    end
+
+    local x, y, z = getTranslation(best)
+    return {x, y + config.MARKER_HEIGHT_OFFSET, z - config.BEARING_REAR_OFFSET, node = getParent(best)}
+end
+
+local function getImplementGreaseOffset(vehicle, key)
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    local capabilities = spec.implementCapabilities
+    if implementGreaseMappings[key] == nil or spec.isExcludedByPlayer or capabilities == nil
+        or capabilities.tillageProfile == nil or capabilities.tillageProfile == "none"
+        or vehicle.rootNode == nil or vehicle.rootNode == 0 then return nil end
+
+    local offsets = implementGreasePoints[vehicle]
+    if offsets == nil then
+        offsets = {}
+        for pointKey, mappingKey in pairs(implementGreaseMappings) do
+            local mapping = vehicle.i3dMappings ~= nil and vehicle.i3dMappings[mappingKey] or nil
+            local node = mapping ~= nil and mapping.nodeId or nil
+            if node ~= nil and node ~= 0 then offsets[pointKey] = {0, 0, 0, node = node} end
+        end
+        offsets.implementJointLubrication = offsets.implementJointLubrication
+            or getImplementHingeOffset(vehicle, capabilities)
+        offsets.implementBearingLubrication = offsets.implementBearingLubrication
+            or getImplementBearingOffset(vehicle, capabilities.tillageProfile)
+        implementGreasePoints[vehicle] = offsets
+    end
+    return offsets[key], offsets[key]
+end
+
 function M.getLubricationPointOffset(vehicle, key)
+    if vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return getImplementGreaseOffset(vehicle, key)
+    end
     if not lubricationPointKeys[key] or not isPointVehicleReady(vehicle)
         or AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") ~= true then
         return nil
@@ -2520,6 +2732,21 @@ end
 function M.drawDebugPoints()
     local vehicle = debugVehicle
     if vehicle == nil then return end
+    if vehicle.isDeleted or vehicle.markedForDeletion then
+        debugVehicle = nil
+        return
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
+            local marker = M.getInspectionOffset(vehicle)
+            drawPointGizmo(vehicle, marker, "inspection")
+        end
+        for key in pairs(implementGreaseMappings) do
+            local marker = M.getLubricationPointOffset(vehicle, key)
+            if marker ~= nil then drawPointGizmo(vehicle, marker, key) end
+        end
+        return
+    end
     if not isPointVehicleReady(vehicle) then
         debugVehicle = nil
         return

@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Приєднання шланга шприца"/>
         <text name="ads_grease_gun_no_vehicle" text="У зоні доступу немає техніки для змащування"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s не потребує змащування"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Змастити шарніри рами"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Змастити підшипники робочих органів"/>
         <text name="ads_hint_lubricate_front_axle" text="Змастити передній міст і рульове"/>
         <text name="ads_hint_lubricate_hitch" text="Змастити навіску і кардан"/>
         <text name="ads_hint_lubricate_loader" text="Змастити стрілу"/>
         <text name="ads_hint_lubricate_work_unit" text="Змастити робочий агрегат"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Змастити стрілу і робочий агрегат"/>
+        <text name="ads_grease_activity_implement_joints" text="Змащування шарнірів рами"/>
+        <text name="ads_grease_activity_implement_bearings" text="Змащування підшипників робочих органів"/>
         <text name="ads_grease_activity_front_axle" text="Змащення переднього моста і рульового"/>
         <text name="ads_grease_activity_hitch" text="Змащення навіски і кардана"/>
         <text name="ads_grease_activity_loader" text="Змащення стріли"/>
         <text name="ads_grease_activity_work_unit" text="Змащення робочого агрегату"/>
         <text name="ads_grease_activity_loader_work_unit" text="Змащення стріли і робочого агрегату"/>
+        <text name="ads_lubrication_point_implement_joints" text="Шарніри рами"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Підшипники робочих органів"/>
         <text name="ads_lubrication_point_front_axle" text="Передній міст і рульове"/>
         <text name="ads_lubrication_point_hitch" text="Навіска і кардан"/>
         <text name="ads_lubrication_point_loader" text="Стріла"/>

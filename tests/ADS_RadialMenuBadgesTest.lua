@@ -340,6 +340,7 @@ ADS_PlayerWorkshop = {
 ADS_ServicePoints = {
     HAND_KEYS = {"inspection"},
     canInspect = function() return true end,
+    canOpenVehicleMenu = function() return true end,
     getInspectionOffset = function() return {0, 1, 0} end,
     getInspectionZoneOffset = function() return {0, 1, 0.5} end,
     getInspectionPointOffset = function() return nil end,

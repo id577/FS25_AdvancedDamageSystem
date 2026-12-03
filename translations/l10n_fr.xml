@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="Branchement du flexible de graissage"/>
         <text name="ads_grease_gun_no_vehicle" text="Aucun véhicule à portée de lubrification"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s ne nécessite pas de lubrification"/>
+        <text name="ads_hint_lubricate_implement_joints" text="Graisser les articulations du châssis"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="Graisser les roulements des organes de travail"/>
         <text name="ads_hint_lubricate_front_axle" text="Graisser l&apos;essieu avant et la direction"/>
         <text name="ads_hint_lubricate_hitch" text="Graisser l&apos;attelage et le cardan de la prise de force"/>
         <text name="ads_hint_lubricate_loader" text="Graisser la flèche"/>
         <text name="ads_hint_lubricate_work_unit" text="Graisser l&apos;outil de travail"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Graisser la flèche et l&apos;outil de travail"/>
+        <text name="ads_grease_activity_implement_joints" text="Graissage des articulations du châssis"/>
+        <text name="ads_grease_activity_implement_bearings" text="Graissage des roulements des organes de travail"/>
         <text name="ads_grease_activity_front_axle" text="Graissage de l&apos;essieu avant et de la direction"/>
         <text name="ads_grease_activity_hitch" text="Graissage de l&apos;attelage et du cardan de la prise de force"/>
         <text name="ads_grease_activity_loader" text="Graissage de la flèche"/>
         <text name="ads_grease_activity_work_unit" text="Graissage de l&apos;outil de travail"/>
         <text name="ads_grease_activity_loader_work_unit" text="Graissage de la flèche et de l&apos;outil de travail"/>
+        <text name="ads_lubrication_point_implement_joints" text="Articulations du châssis"/>
+        <text name="ads_lubrication_point_implement_bearings" text="Roulements des organes de travail"/>
         <text name="ads_lubrication_point_front_axle" text="Essieu avant et direction"/>
         <text name="ads_lubrication_point_hitch" text="Attelage et cardan de la prise de force"/>
         <text name="ads_lubrication_point_loader" text="Flèche"/>

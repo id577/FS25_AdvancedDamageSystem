@@ -140,7 +140,7 @@ local function getBuyerFarmId(connection, vehicle, isShop)
     if connection:getIsServer() then
         return nil
     end
-    if not isShop and (vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil
+    if not isShop and (vehicle == nil or vehicle.isDeleted or not ADS_PartsShop.supportsVehicle(vehicle)
         or (vehicle.getIsSynchronized ~= nil and not vehicle:getIsSynchronized())) then
         return nil
     end

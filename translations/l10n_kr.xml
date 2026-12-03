@@ -2167,16 +2167,22 @@
         <text name="ads_grease_gun_connecting" text="그리스 호스 연결 중"/>
         <text name="ads_grease_gun_no_vehicle" text="주입 범위 내에 차량이 없습니다"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s은(는) 윤활이 필요하지 않습니다"/>
+        <text name="ads_hint_lubricate_implement_joints" text="프레임 관절에 그리스 주입"/>
+        <text name="ads_hint_lubricate_implement_bearings" text="작업부 베어링에 그리스 주입"/>
         <text name="ads_hint_lubricate_front_axle" text="전륜 및 조향에 그리스 주입"/>
         <text name="ads_hint_lubricate_hitch" text="링크와 PTO 샤프트에 그리스 주입"/>
         <text name="ads_hint_lubricate_loader" text="붐에 그리스 주입"/>
         <text name="ads_hint_lubricate_work_unit" text="작업 장치에 그리스 주입"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="붐과 작업 장치에 그리스 주입"/>
+        <text name="ads_grease_activity_implement_joints" text="프레임 관절에 그리스 주입 중"/>
+        <text name="ads_grease_activity_implement_bearings" text="작업부 베어링에 그리스 주입 중"/>
         <text name="ads_grease_activity_front_axle" text="전륜 및 조향 그리스 주입"/>
         <text name="ads_grease_activity_hitch" text="링크와 PTO 샤프트 그리스 주입"/>
         <text name="ads_grease_activity_loader" text="붐 그리스 주입"/>
         <text name="ads_grease_activity_work_unit" text="작업 장치 그리스 주입"/>
         <text name="ads_grease_activity_loader_work_unit" text="붐과 작업 장치 그리스 주입"/>
+        <text name="ads_lubrication_point_implement_joints" text="프레임 관절"/>
+        <text name="ads_lubrication_point_implement_bearings" text="작업부 베어링"/>
         <text name="ads_lubrication_point_front_axle" text="전륜 및 조향"/>
         <text name="ads_lubrication_point_hitch" text="링크와 PTO 샤프트"/>
         <text name="ads_lubrication_point_loader" text="붐"/>

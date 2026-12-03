@@ -352,7 +352,7 @@ function ADS_PartsDialog.new(target, customMt)
 end
 
 local function open(vehicle, shopTarget, name, requestedParts, repairCart)
-    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil or ADS_PartsShop == nil then
+    if vehicle == nil or vehicle.isDeleted or ADS_PartsShop == nil or not ADS_PartsShop.supportsVehicle(vehicle) then
         return false
     end
     if getInstance() == nil then

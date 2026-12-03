@@ -878,6 +878,91 @@ assert(ADS_ServicePointHud.getPourTarget(canister) == vehicle, "retargeting the 
 playerZ = playerZ + ADS_Config.SERVICE_POINTS.FLUID_ACCESS.POUR_DISTANCE
 assert(ADS_ServicePointHud.getPourTarget(canister) == nil, "looking at a filler from too far away cannot start a pour")
 
+-- Selection uses the machine bounds, while a ratchet action still needs its own plug.
+do
+    local hud = ADS_ServicePointHud
+    local oldRay, oldLookup, oldProject = RaycastUtil.raycastClosest, g_currentMission.getNodeObject, project
+    local oldVehicles, oldSize = g_currentMission.vehicleSystem.vehicles, vehicle.size
+    local oldCanAccess, oldOffset = ADS_ServicePoints.canAccess, ADS_ServicePoints.getDrainInteractionOffset
+    local oldBlock, oldStart = ADS_ServicePoints.getDrainBlockKey, ADS_PlayerWorkshop.startDrainRatchet
+    local ratchet = {typeName = "ADS_TEST.adsRatchet"}
+    local other = {rootNode = 4, spec_AdvancedDamageSystem = {}, size = {width = 2, length = 2}}
+    local direct, screenOffset, startCount = vehicle.rootNode, 0, 0
+    local front, rear, otherPlug = {0, 0.8, 3}, {1, 0.8, -8}, {-1, 0.8, 3}
+    local originalTransform = worldToLocal
+    worldToLocal = function(node, x, y, z)
+        if node == other.rootNode then return x + 3, y, z - 3 end
+        return originalTransform(node, x, y, z)
+    end
+    vehicle.size = {width = 2, length = 14, lengthOffset = -3}
+    g_currentMission.vehicleSystem.vehicles = {vehicle, other}
+    g_currentMission.getNodeObject = function(_, node) return node == vehicle.rootNode and vehicle or other end
+    RaycastUtil.raycastClosest = function() return direct end
+    project = function(x) return 0.5 + x * 0.18 + screenOffset, 0.5, 0.5 end
+    ADS_ServicePoints.canAccess = function(target) return target.authorized ~= false end
+    ADS_ServicePoints.getDrainInteractionOffset = function(target, key)
+        local offset
+        if key == "motorOil" then offset = target == vehicle and front or otherPlug
+        elseif key == "coolant" and target == vehicle then offset = rear end
+        return offset, offset
+    end
+    ADS_ServicePoints.getDrainBlockKey = function() end
+    ADS_PlayerWorkshop.startDrainRatchet = function() startCount = startCount + 1; return false end
+
+    local function drawRatchet()
+        g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+        hud.update(player, ratchet, true)
+        rendered = {}
+        hud.draw()
+    end
+    hud.clear()
+    player.currentHandTool = ratchet
+    playerX, playerY, playerZ = 0, 0.8, 3.5
+    drawRatchet()
+    assert(findRendered("consumables/motorOil.dds") and findRendered("consumables/coolant.dds"),
+        "both framed drain plugs draw while selecting a long machine at its front")
+    assert(hud.getFocus() == vehicle, "the near plug is actionable")
+    hud.startAction(player)
+    assert(startCount == 1)
+
+    direct, screenOffset = nil, 0.27
+    drawRatchet()
+    assert(findRendered("consumables/motorOil.dds") and findRendered("consumables/coolant.dds")
+        and hud.getFocus() == nil, "the points stay in view when the player aims at empty space")
+    screenOffset = -0.18
+    drawRatchet()
+    assert(findRendered("consumables/coolant.dds") and hud.getFocus() == nil,
+        "an aimed distant plug has a marker but no focus")
+    hud.startAction(player)
+    assert(startCount == 1, "an aimed distant plug cannot start the tool")
+
+    direct, screenOffset = other.rootNode, 0.18
+    other.authorized = false
+    drawRatchet()
+    assert(findRendered("consumables/coolant.dds"), "another machine without access cannot take priority")
+    other.authorized = true
+    drawRatchet()
+    assert(hud.getFocus() == other and not findRendered("consumables/coolant.dds"),
+        "looking at another eligible machine takes priority over a retained target")
+
+    hud.clear()
+    direct, screenOffset = nil, 0
+    drawRatchet()
+    assert(hud.getFocus() == vehicle, "aiming through a gap at the plug can acquire a nearby machine")
+    playerZ = 9
+    drawRatchet()
+    assert(not findRendered("consumables/motorOil.dds") and not findRendered("consumables/coolant.dds"),
+        "the old machine loses its markers after the player leaves its bounds range")
+
+    hud.clear()
+    RaycastUtil.raycastClosest, g_currentMission.getNodeObject, project = oldRay, oldLookup, oldProject
+    g_currentMission.vehicleSystem.vehicles, vehicle.size = oldVehicles, oldSize
+    ADS_ServicePoints.canAccess, ADS_ServicePoints.getDrainInteractionOffset = oldCanAccess, oldOffset
+    ADS_ServicePoints.getDrainBlockKey, ADS_PlayerWorkshop.startDrainRatchet = oldBlock, oldStart
+    worldToLocal = originalTransform
+    player.currentHandTool = canister
+end
+
 -- A component zone cannot take focus through the open wheel of another zone.
 do
     local impactWrench = {}
@@ -1131,5 +1216,71 @@ do
     player.currentHandTool = canister
     hud.updatePickupPoints(player)
     assert(not hud.takeAtPickupPoint(player), "held tools keep their own primary input")
+end
+-- A supported implement has one main point and four sectors. Two actions
+-- open their existing dialogs while unfinished sectors keep their labels.
+do
+    dofile("scripts/core/ADS_ImplementState.lua")
+    local hud = ADS_ServicePointHud
+    hud.clear(true)
+    if not hud.getHandsEnabled() then hud.toggleHands() end
+    player.currentHandTool, player.farmId = hands, 1
+    playerX, playerY, playerZ = 0, 0.8, 1
+    vehicle.spec_AdvancedDamageSystem = nil
+    vehicle.spec_AdvancedDamageSystemImplement = {implementCapabilities = {tillageProfile = "plow"}}
+    vehicle.getCurrentStatus = nil
+    vehicle.getOwnerFarmId = function() return 1 end
+    g_currentMission = {getNodeObject = function() return vehicle end, vehicleSystem = {vehicles = {vehicle}}}
+    RaycastUtil.raycastClosest = function() return 1 end
+    project = function() return aimX, aimY end
+    raycastAll = function() end
+    ADS_Workshop = {hasServicePartner = function() return false end}
+    local destination, partsVehicle
+    ADS_Evacuation = {getPending = function() return nil end, hasPending = function() return false end}
+    ADS_EvacuationDialog = {show = function(target) destination = target end}
+    ADS_PartsDialog = {show = function(target) partsVehicle = target end}
+    ADS_WorkshopDialog = {show = function() error("implement work orders are not active") end}
+    assert(not ADS_ServicePoints.canInspect(vehicle, player), "the separate manual inspection entry remains powered-only")
+
+    local function step()
+        g_time = g_time + 500
+        hud.update(player, nil, true)
+    end
+    aimX, aimY = 0.65, 0.5
+    step()
+    rendered = {}
+    hud.draw()
+    assert(findRendered("vehicles/tillagePlow.dds"), "main point uses its own plow icon")
+
+    local function openWheel()
+        aimX, aimY = 0.5, 0.5
+        step()
+        step()
+    end
+    local labels = {"ads_inspection_preshift", "ads_ws_evacuation", "ads_parts_button",
+        "ads_inspection_call_mobile_service"}
+    openWheel()
+    for index, expected in ipairs(labels) do
+        aimAtChoice(index, #labels)
+        step()
+        local subject, block, label = hud.getFocus()
+        assert(subject == vehicle and label == expected, "implement sector " .. index)
+        if index == 1 or index == 4 then
+            assert(block == "ads_own_setting_not_implemented", "unfinished sector is disabled")
+            hud.startAction(player)
+        else
+            assert(block == nil, "available service sector")
+        end
+    end
+    assert(destination == nil and partsVehicle == nil, "unfinished sectors launch no work")
+    aimAtChoice(2, 4)
+    step()
+    hud.startAction(player)
+    assert(destination == vehicle, "evacuation opens for the implement")
+    openWheel()
+    aimAtChoice(3, 4)
+    step()
+    hud.startAction(player)
+    assert(partsVehicle == vehicle, "parts open for the implement")
 end
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

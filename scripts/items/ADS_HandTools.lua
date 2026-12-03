@@ -2294,6 +2294,7 @@ end
 -- at GREASE_USE.STROKE_INTERVAL_MS intervals from the gun
 -- into that one point and streams the new level. The server checks the reach
 -- to the point itself; grease rules come from ADS_Consumables (addGrease).
+-- Tillage points stay full until wear is modeled, and accept one stroke per use.
 -- The physical gun (greaseGunItem.xml) holds its grease as a fill unit in
 -- grams, one grease fill type per quality tier; it is bought
 -- empty and loaded from a cartridge (greaseCartridge.xml) or from a box of
@@ -2640,7 +2641,8 @@ local function getGreaseUseTarget(handTool, targetVehicle, key, connection)
     end
 
     local vehicle = targetVehicle
-    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or vehicle.isDeleted or (vehicle.spec_AdvancedDamageSystem == nil
+        and vehicle.spec_AdvancedDamageSystemImplement == nil) then
         return nil
     end
 
@@ -2649,7 +2651,8 @@ local function getGreaseUseTarget(handTool, targetVehicle, key, connection)
         return nil
     end
 
-    if not canUseServiceTools(vehicle, player) then
+    if not canUseServiceTools(vehicle, player)
+        or (vehicle.spec_AdvancedDamageSystemImplement ~= nil and not ADS_ServicePoints.canAccess(vehicle, player)) then
         return nil
     end
 
@@ -2706,7 +2709,9 @@ function M:applyGreaseServer(targetVehicle, key, connection)
     local pointGrams = ADS_Consumables.getLubricationPointGrams ~= nil
         and ADS_Consumables.getLubricationPointGrams(vehicle, key) or nil
     local strokeGrams = math.min(M.getGreaseStrokeGrams(pointGrams), gunGrams)
-    local usedGrams, level = ADS_Consumables.addGrease(vehicle, keys, strokeGrams, tier)
+    local implement = vehicle.spec_AdvancedDamageSystemImplement ~= nil
+    local usedGrams, level = strokeGrams, 1
+    if not implement then usedGrams, level = ADS_Consumables.addGrease(vehicle, keys, strokeGrams, tier) end
     if usedGrams <= 0 then
         return false
     end
@@ -2720,11 +2725,13 @@ function M:applyGreaseServer(targetVehicle, key, connection)
 
     spec.greaseLevel = level
     spec.greaseStrokeCount = ((spec.greaseStrokeCount or 0) + 1) % 256
-    for _, key in ipairs(keys) do
-        ADS_Maintenance.recordManualService(vehicle,
-            ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, key, tier, 0)
+    if not implement then
+        for _, pointKey in ipairs(keys) do
+            ADS_Maintenance.recordManualService(vehicle,
+                ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, pointKey, tier, 0)
+        end
+        ADS_Consumables.raiseDirty(vehicle)
     end
-    ADS_Consumables.raiseDirty(vehicle)
     self:raiseDirtyFlags(spec.dirtyFlag)
 
     -- The host has no stream to read: it reacts to its own stroke here.
@@ -2824,6 +2831,10 @@ local function updateGreaseUseServer(handTool, dt)
             M.setGreaseGunActiveServer(handTool, false)
             return
         end
+        if use.vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+            M.setGreaseGunActiveServer(handTool, false)
+            return
+        end
         use.nextStroke = use.nextStroke + cfg.STROKE_INTERVAL_MS
     end
 end
@@ -2884,8 +2895,11 @@ onGreaseStroke = function(handTool, strokeCount)
 
     spec.greaseLevelBeforeStroke = spec.greaseLastShownLevel
     spec.greaseLastShownLevel = spec.greaseLevel
-    spec.greaseDisplayUntil = (g_time or 0) + GREASE_DISPLAY_MS
-    -- A completed point needs no message: its HUD label turns to "fully greased".
+    local target = spec.greaseTargetVehicle
+    -- Keep the single-stroke feedback visible through the automatic disconnect.
+    local displayMs = target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil
+        and ADS_Config.HAND_TOOLS.GREASE_USE.DISCONNECT_MS or GREASE_DISPLAY_MS
+    spec.greaseDisplayUntil = (g_time or 0) + displayMs
 end
 
 --- Owner client, once per reload the server confirmed.
@@ -3108,7 +3122,8 @@ end
 local function getGreaseNoPointReason(vehicle)
     local reasons = ADS_Consumables.GREASE_BLOCK_REASONS
     vehicle = normalizeConnectedVehicle(vehicle)
-    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or vehicle.isDeleted or (vehicle.spec_AdvancedDamageSystem == nil
+        and vehicle.spec_AdvancedDamageSystemImplement == nil) then
         return reasons.NO_VEHICLE, nil
     end
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
@@ -3116,6 +3131,12 @@ local function getGreaseNoPointReason(vehicle)
     end
     if isContractWorkLocked(vehicle) then
         return reasons.CONTRACT_LOCKED, vehicle
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        for _, key in ipairs(ADS_ServicePoints.LUBRICATION_POINT_KEYS) do
+            if ADS_ServicePoints.getLubricationPointOffset(vehicle, key) ~= nil then return nil, vehicle end
+        end
+        return reasons.NOT_REQUIRED, vehicle
     end
     if AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") ~= true then
         return reasons.NOT_REQUIRED, vehicle
@@ -3163,7 +3184,7 @@ local function requestGreaseUse(handTool)
         return
     end
     local keys = { key }
-    -- A full point says so in its own HUD label; the click only answers with "denied".
+    -- A powered vehicle's full point shows its own HUD feedback.
     if not ADS_Consumables.canAcceptGrease(target, keys, tier) then
         if ADS_ServicePointHud.playDenied ~= nil then ADS_ServicePointHud.playDenied() end
         return
@@ -3321,14 +3342,15 @@ function M.getLocalGreaseDisplay()
         return nil
     end
 
-    local level = spec.greaseLevel or 0
     local vehicle = spec.greaseTargetVehicle
+    local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+    local level = implement and 1 or spec.greaseLevel or 0
     local pointGrams, shares = 0, nil
     if vehicle ~= nil and not vehicle.isDeleted and spec.greaseKeys ~= nil then
         for _, key in ipairs(spec.greaseKeys) do
             pointGrams = pointGrams + ADS_Consumables.getLubricationPointGrams(vehicle, key)
         end
-        shares = ADS_Consumables.getGreaseShares(vehicle, spec.greaseKeys)
+        if not implement then shares = ADS_Consumables.getGreaseShares(vehicle, spec.greaseKeys) end
     end
 
     local levelBefore = spec.greaseLevelBeforeStroke
