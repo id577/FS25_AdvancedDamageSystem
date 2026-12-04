@@ -811,6 +811,18 @@ ADS_Config = {
 -- ==========================================================
 
     COMPONENTS = {
+        COLLISION = {
+            RESOURCE_BUDGET = 0.45,
+            MAX_FAULT_CHANCE = 0.90,
+            MAX_FAULT_PROGRESS = 0.60,
+            ZONES = {
+                FRONT = {frontDriveAxle = 1, steeringMechanism = 1, radiator = 0.5, coolingFanDrive = 0.5},
+                REAR = {threePointHitch = 1, hitchLiftCylinders = 0.35, ptoClutch = 0.25},
+                SIDE = {brakeMechanisms = 1, steeringMechanism = 1, frontDriveAxle = 0.5,
+                    workEquipmentHydraulicCylinders = 0.35}
+            }
+        },
+
         -- Garage valuation; the game's dealer-delivery multiplier is applied
         -- by the sale flow, not here. Installed materials retain only a share
         -- of their list price, so replacing a part does not refund its labor.

@@ -39,6 +39,7 @@ local M = ADS_Components
 -- oil consumption; the corresponding failures select their own smoke profiles.
 -- Turbo wear contributes oil-burning and boost-loss smoke through the shared
 -- maximum-intensity policy, replacing its legacy native exhaust recoloring.
+-- External impacts use installed motorized components and ordinary component/fault sync.
 -- Injector wear likewise uses the shared dark-smoke renderer from its existing
 -- wear threshold; poor-ignition white smoke requires a separate modeled cause.
 
@@ -5970,6 +5971,111 @@ function M.getApplicableComponents(vehicle)
             end
         end
     end
+    return result
+end
+
+
+-- ==========================================================
+--                   EXTERNAL COLLISION DAMAGE
+-- ==========================================================
+
+--- Server-side API for collision detectors. Severity is a finite number in
+--- [0, 1], where 0 has no effect and 1 requests the maximum modeled impact.
+--- FRONT, REAR and SIDE are relative to the affected motorized vehicle.
+--- Returns a detached report, or nil and a reason for a rejected request.
+function M.applyCollisionImpact(vehicle, impact)
+    local spec, domain = getComponentSpec(vehicle)
+    if domain ~= "motorized" or type(spec.components) ~= "table"
+        or vehicle.isDeleted or vehicle.isDeleting or isVehicleExcluded(vehicle, domain) then
+        return nil, "unsupportedVehicle"
+    end
+    if vehicle.isServer ~= true then
+        return nil, "serverOnly"
+    end
+
+    local config = ADS_Config.COMPONENTS.COLLISION
+    local zone = type(impact) == "table" and impact.zone or nil
+    local profile = type(zone) == "string" and config.ZONES[zone] or nil
+    local severity = type(impact) == "table" and impact.severity or nil
+    if not profile or type(severity) ~= "number" or severity ~= severity
+        or severity < 0 or severity > 1 then
+        return nil, "invalidImpact"
+    end
+
+    local result = {applied = false, components = {}, faults = {}}
+    if severity == 0 then return result end
+
+    local candidates, totalWeight = {}, 0
+    for _, definition in ipairs(M.ORDERED_COMPONENTS) do
+        local state = spec.components[definition.id]
+        local weight = profile[definition.id]
+        if state ~= nil and state.installed ~= false and weight ~= nil then
+            candidates[#candidates + 1] = {definition = definition, state = state, weight = weight}
+            totalWeight = totalWeight + weight
+        end
+    end
+
+    local performance = ADS_VehiclePerformance
+    local faultCandidates, faultWeight = {}, 0
+    for _, candidate in ipairs(candidates) do
+        local definition = candidate.definition
+        local state = candidate.state
+        local before = state.resource
+        local after = math.max(before - severity * config.RESOURCE_BUDGET * candidate.weight / totalWeight, 0)
+        if after < before then
+            state.resource = after
+            result.components[#result.components + 1] = {
+                id = definition.id, resourceBefore = before, resourceAfter = after
+            }
+        end
+        for _, id in ipairs(definition.failureModes or {}) do
+            local fault = performance.ConditionRegistry[id]
+            if fault ~= nil and fault.componentId == definition.id
+                and performance.isFailureRandomlyTriggerable(fault)
+                and performance.isEntryApplicable(vehicle, fault) then
+                faultWeight = faultWeight + candidate.weight
+                faultCandidates[#faultCandidates + 1] = {id = id, limit = faultWeight}
+                break
+            end
+        end
+    end
+
+    if #result.components > 0 then
+        M.recalculateSystemResources(vehicle)
+        M.raiseDirty(vehicle)
+        performance.invalidateResolvedEffects(vehicle)
+        vehicle:reconcileEffectLifecycle()
+    end
+
+    if faultWeight > 0 and math.random() < severity * severity * config.MAX_FAULT_CHANCE then
+        local pick = math.random() * faultWeight
+        local id = faultCandidates[#faultCandidates].id
+        for _, candidate in ipairs(faultCandidates) do
+            if pick < candidate.limit then
+                id = candidate.id
+                break
+            end
+        end
+
+        local progress = severity * config.MAX_FAULT_PROGRESS
+        local active = performance.getActiveBreakdowns(vehicle)[id]
+        local before = active ~= nil and active.breakdownProgress or nil
+        local changed
+        if before ~= nil then
+            changed = performance.setBreakdownProgress(vehicle, id, math.min(before + progress, 1), true)
+        else
+            changed = performance.addBreakdown(vehicle, id, {breakdownProgress = progress})
+        end
+        if changed then
+            result.faults[1] = {
+                id = id, change = before ~= nil and "advanced" or "added",
+                progressBefore = before,
+                progressAfter = performance.getActiveBreakdowns(vehicle)[id].breakdownProgress
+            }
+        end
+    end
+
+    result.applied = #result.components > 0 or #result.faults > 0
     return result
 end
 
