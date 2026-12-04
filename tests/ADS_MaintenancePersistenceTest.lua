@@ -50,6 +50,9 @@ local registered = {}
 M.registerSavegameSchema({ register = function(_, kind, key) registered[key] = kind end }, "vehicle")
 equal(registered["vehicle#workshopType"], "string", "workshop registered")
 equal(registered["vehicle.maintenanceLog.entry(?)#id"], "int", "log header registered")
+equal(registered["vehicle#nextWorkshopReceiptSequence"], "int", "receipt cursor registered")
+equal(registered["vehicle.maintenanceLog.entry(?)#stockCost"], "float", "recorded stock cost registered")
+equal(registered["vehicle.workshopSettlements.entry(?)#refundAmount"], "float", "refund registered")
 equal(registered["vehicle.maintenanceLog.entry(?)#servicedConsumables"], "string", "manual result registered")
 
 local original = vehicle()
@@ -85,7 +88,8 @@ spec.workOrder = {
     procedures = {{ id = 1, type = M.PROCEDURE_TYPES.INSPECTION, price = 100,
         duration = 90000, remainingTime = 45000, status = M.PROCEDURE_STATUS.RUNNING }},
     completedProcedures = {}, paidAmount = 100, hold = { labelKey = "hold", untilHours = 20, explicit = true },
-    guestCustomerFarmId = 2, guestProviderFarmId = 1, guestSiteKey = "workshop.xml:0.0:1.0:2.0"
+    guestCustomerFarmId = 2, guestProviderFarmId = 1, guestSiteKey = "workshop.xml:0.0:1.0:2.0",
+    receiptPayerFarmId = 2
 }
 M.saveState(original, xml, "vehicle")
 restored = vehicle()
@@ -95,6 +99,7 @@ equal(restored.spec_AdvancedDamageSystem.currentState, "inspection", "active ord
 equal(restored.spec_AdvancedDamageSystem.maintenanceTimer, 45000, "active order remaining duration")
 equal(restored.spec_AdvancedDamageSystem.workOrder.hold.explicit, true, "active order hold retained")
 equal(restored.spec_AdvancedDamageSystem.workOrder.guestCustomerFarmId, 2, "guest payer survives XML")
+equal(restored.spec_AdvancedDamageSystem.workOrder.receiptPayerFarmId, 2, "receipt payer survives XML")
 equal(restored.spec_AdvancedDamageSystem.workOrder.guestProviderFarmId, 1, "guest provider survives XML")
 equal(restored.spec_AdvancedDamageSystem.workOrder.guestSiteKey, spec.workOrder.guestSiteKey, "guest workshop survives XML")
 
@@ -180,6 +185,8 @@ ADS_Components = {raiseDirty = function() return false end}
 ADS_VehiclePerformance = {raiseDirty = function() return false end}
 restored.isServer = true
 restored.getOwnerFarmId = function() return 3 end
+-- Receipt evidence is server save data, so restore it through XML after the stream tests.
+M.loadState(restored, xml, "vehicle")
 local order = restored.spec_AdvancedDamageSystem.workOrder
 order.procedures[1].price = 40
 order.procedures[1].paid = true
@@ -192,4 +199,52 @@ equal(balances[2], 40, "refund reaches original customer")
 equal(balances[3], 0, "new owner has no claim to old prepayment")
 equal(M.cancelWorkOrder(restored), false, "settled order cannot be cancelled again")
 equal(balances[1], 35, "no double payment")
+local receipts, recent = M.getWorkshopReceipts(restored, 0)
+equal(#receipts, 1, "only the final settlement was recorded")
+equal(receipts[1].kind, "settlement", "order settlement kind")
+equal(receipts[1].status, M.WORK_ORDER_STATUS.CANCELLED, "recorded outcome")
+equal(receipts[1].payerFarmId, 2, "original customer is recorded")
+equal(receipts[1].netCashAmount, 60, "customer cash retained")
+equal(receipts[1].refundAmount, 40, "actual refund recorded")
+equal(receipts[1].orderChargeAmount, 0, "settlement exists without a separate charge row")
+equal(recent, 1, "cursor reflects the settlement")
+equal(#M.getWorkshopReceipts(restored, recent), 0, "same cursor never replays a settlement")
+equal(M.getWorkshopReceipts(restored, "bad"), nil, "invalid cursor rejected")
+
+local restoredSpec = restored.spec_AdvancedDamageSystem
+restoredSpec.maintenanceLog = {
+    {id = 1, type = "inspection", procedureType = "inspection", workOrderId = 8,
+        price = 0, isCompleted = true, conditionData = {},
+        inspectionSnapshot = "2|3|-1|-1|||"},
+    {id = 2, type = "repair", procedureType = "replaceComponent", workOrderId = 8,
+        receiptSequence = 2, targetId = "a", optionTwo = "OEM",
+        price = 12, cashAmount = 0, stockCost = 12, isCompleted = true, conditionData = {}}
+}
+restoredSpec.nextWorkshopReceiptSequence = 3
+restoredSpec.workOrder = nil -- Only history may carry the closed order now.
+values = {}
+M.saveState(restored, xml, "vehicle")
+M.saveLog(restored, xml, "vehicle")
+local reloaded = vehicle()
+M.loadState(reloaded, xml, "vehicle")
+M.loadLog(reloaded, xml, "vehicle")
+equal(M.getWorkshopReceipts(reloaded), nil, "client cannot access the server receipt history")
+reloaded.isServer = true
+local history, latest = M.getWorkshopReceipts(reloaded)
+equal(#history, 3, "legacy and new evidence survive XML")
+equal(history[1].sequence, nil, "legacy receipt has no durable sequence")
+equal(history[1].cashAmount, nil, "legacy missing cash stays unknown")
+equal(history[1].inspection.level, 3, "persisted inspection is decoded")
+equal(history[1].inspection.components, nil, "unmeasured components stay unknown")
+equal(history[2].workOrderId, 7, "old settlement survives order replacement")
+equal(history[3].cashAmount, 0, "zero cash amount survives XML")
+equal(history[3].stockCost, 12, "stock cost is distinct")
+equal(history[3].targetId, "a", "repair target survives XML")
+equal(latest, 2, "receipt cursor survives XML")
+history[3].stockCost = 999
+equal(M.getWorkshopReceipts(reloaded, 1)[1].stockCost, 12, "records are detached")
+M.resetLog(reloaded)
+local emptyHistory, afterReset = M.getWorkshopReceipts(reloaded)
+equal(#emptyHistory, 0, "reset drops historical evidence")
+equal(afterReset, latest, "log reset preserves the receipt cursor")
 print("ADS maintenance persistence tests passed")
