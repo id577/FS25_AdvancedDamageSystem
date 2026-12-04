@@ -180,7 +180,10 @@ FarmManager = {SPECTATOR_FARM_ID = 0}
 g_farmManager = {getFarmById = function(_, id)
     return {changeBalance = function(_, amount) balances[id] = balances[id] + amount end}
 end}
-g_currentMission = {getIsServer = function() return true end}
+g_currentMission = {
+    getIsServer = function() return true end,
+    environment = {currentDayInPeriod = 2, currentPeriod = 3, currentYear = 4}
+}
 ADS_Components = {raiseDirty = function() return false end}
 ADS_VehiclePerformance = {raiseDirty = function() return false end}
 restored.isServer = true
@@ -237,6 +240,7 @@ equal(history[1].cashAmount, nil, "legacy missing cash stays unknown")
 equal(history[1].inspection.level, 3, "persisted inspection is decoded")
 equal(history[1].inspection.components, nil, "unmeasured components stay unknown")
 equal(history[2].workOrderId, 7, "old settlement survives order replacement")
+equal(history[2].date.month, 3, "settlement can be attributed to its original farm period")
 equal(history[3].cashAmount, 0, "zero cash amount survives XML")
 equal(history[3].stockCost, 12, "stock cost is distinct")
 equal(history[3].targetId, "a", "repair target survives XML")

@@ -637,7 +637,10 @@ local SETTLEMENT_FIELDS = {
     {name = "payerFarmId", valueType = "INT"},
     {name = "status", valueType = "STRING"},
     {name = "netCashAmount", valueType = "FLOAT"},
-    {name = "refundAmount", valueType = "FLOAT"}
+    {name = "refundAmount", valueType = "FLOAT"},
+    {name = "date", valueType = "STRING",
+        encodeXML = function(value) return ADS_Utils.serializeDate(value) end,
+        decodeXML = function(value) return value ~= nil and ADS_Utils.deserializeDate(value) or nil end}
 }
 
 local function nextReceiptSequence(spec)
@@ -649,7 +652,9 @@ end
 local function writeOptionalEvidence(record, xmlFile, key, fields)
     for _, field in ipairs(fields) do
         if record[field.name] ~= nil then
-            xmlFile:setValue(key .. "#" .. field.name, record[field.name])
+            local value = record[field.name]
+            xmlFile:setValue(key .. "#" .. field.name,
+                field.encodeXML ~= nil and field.encodeXML(value) or value)
         end
     end
 end
@@ -3922,7 +3927,12 @@ local function finishWorkOrderLifecycle(vehicle, status, refundAmount)
                 payerFarmId = workOrder.receiptPayerFarmId,
                 status = status,
                 netCashAmount = workOrder.paidAmount,
-                refundAmount = refundAmount or 0
+                refundAmount = refundAmount or 0,
+                date = g_currentMission.environment ~= nil and {
+                    day = g_currentMission.environment.currentDayInPeriod or 1,
+                    month = g_currentMission.environment.currentPeriod,
+                    year = g_currentMission.environment.currentYear
+                } or nil
             })
         end
         workOrder.status = status
