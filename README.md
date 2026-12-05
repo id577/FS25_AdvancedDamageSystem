@@ -6,6 +6,10 @@ A machine's reliability depends directly on how you operate and care for it. Loa
 
 ADS is built around **depth without mandatory tedium**: you choose how hands-on you want to be. Perform daily pre-shift inspections, grease moving parts, blow out radiators, change fluids and filters, jump-start batteries, or diagnose and repair components yourself with physical tools — or leave the work to a dealer, mobile, or farm workshop, planning around real service times, parts quality, and budget.
 
+See all the new ADS features in action in the latest showcase.
+
+[![Watch the Advanced Damage System showcase on YouTube](https://i.ytimg.com/vi/QdEzOHx8uJY/hqdefault.jpg)](https://www.youtube.com/watch?v=QdEzOHx8uJY)
+
 ## Open Source & Community-Driven Development
 
 Advanced Damage System is an open-source project released under the **GNU GPLv3** license.
