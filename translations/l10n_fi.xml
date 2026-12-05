@@ -2352,6 +2352,7 @@
         <text name="ads_breakdown_at_progress_message" text="käynnissä"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Moottorin kaapelisarja: liittimien syöpymää tai eristysvaurio havaittu."/>
         <text name="ads_inspection_finding_coolant_pump" text="Jäähdytysnestepumppu: jäähdytysnesteen jälkiä vuotokohdasta havaittu."/>
+        <text name="ads_inspection_finding_implement_frame_crack" text="Rungossa näkyy halkeama."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Hydrauliletkut: öljykalvo liittimissä ja pikaliittimissä."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Hydrauliletkut: haljennut ulkokerros, letkusta tippuu öljyä."/>
         <text name="ads_inspection_finding_turbocharger" text="Turboahdin: öljyvuoto imuyhteydestä havaittu."/>

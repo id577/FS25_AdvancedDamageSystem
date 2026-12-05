@@ -2352,6 +2352,7 @@
         <text name="ads_breakdown_at_progress_message" text="em andamento"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Chicote de fios do motor: corrosão de conectores ou dano no isolamento detectado."/>
         <text name="ads_inspection_finding_coolant_pump" text="Bomba do refrigerante: resíduos de refrigerante detectados no orifício de exsudação."/>
+        <text name="ads_inspection_finding_implement_frame_crack" text="Há uma trinca visível no chassi."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Mangueiras hidráulicas: película de óleo nas conexões e engates."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Mangueiras hidráulicas: capa externa rachada, óleo pingando de uma mangueira."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbocompressor: vazamento de óleo detectado na conexão de admissão."/>

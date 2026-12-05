@@ -2352,6 +2352,7 @@
         <text name="ads_breakdown_at_progress_message" text="триває"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Коса електропроводки двигуна: виявлено корозію з'єднувачів або пошкодження ізоляції."/>
         <text name="ads_inspection_finding_coolant_pump" text="Водяний насос: виявлено сліди антифризу біля контрольного отвору."/>
+        <text name="ads_inspection_finding_implement_frame_crack" text="На рамі видно тріщину."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Гідравлічні шланги: масляний наліт на фітингах і муфтах."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Гідравлічні шланги: розтріскане обплетення, зі шланга капає олива."/>
         <text name="ads_inspection_finding_turbocharger" text="Турбокомпресор: виявлено сліди оливи біля впускного з'єднання."/>

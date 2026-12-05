@@ -1444,4 +1444,247 @@ equal(loops[#loops].options.active, false, "the whine stops with the engine")
 end
 ADS_Audio = nil
 
+-- ----------------------------------------------------------
+--                      AUTO-THROTTLE
+-- ----------------------------------------------------------
+
+(function()
+local AT = C.AUTO_THROTTLE
+local atTractor = makeTractor("data/vehicles/fendt/vario700/vario700.xml", 237, 7.98)
+equal(H.resolvePump(atTractor).autoThrottle, "none", "default autoThrottle is none")
+check(H.setOverride(atTractor, "autoThrottle", "proportional"), "proportional autoThrottle override accepted")
+equal(H.resolvePump(atTractor).autoThrottle, "proportional", "proportional override wins")
+check(H.setOverride(atTractor, "autoThrottle", "stepped"), "stepped autoThrottle override accepted")
+equal(H.resolvePump(atTractor).autoThrottle, "stepped", "stepped override wins")
+check(H.setOverride(atTractor, "autoThrottle", "none"), "none autoThrottle override accepted")
+equal(H.resolvePump(atTractor).autoThrottle, "none", "none override wins")
+check(not H.setOverride(atTractor, "autoThrottle", "turbo"), "invalid autoThrottle mode rejected")
+H.clearOverrides(atTractor)
+equal(H.resolvePump(atTractor).autoThrottle, "none", "autoThrottle override cleared")
+
+local propPump = {maxFlow = 165, ratedRpm = 2200, autoThrottle = "proportional"}
+local stepPump = {maxFlow = 165, ratedRpm = 2200, autoThrottle = "stepped"}
+local limits = {minRpm = 800, maxRpm = 2200, rpmLimit = 2200}
+
+local rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "lift", isActive = true, demand = 4}}}, limits)
+equal(rpm, 0, "work demand below MIN_WORK_DEMAND_LPM does not boost")
+equal(info.reason, "idle", "below threshold reports idle")
+
+rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "lift", isActive = true, demand = 30}}}, limits)
+equal(rpm, 0, "idle RPM already covers small work demand")
+equal(info.reason, "idle_sufficient", "sufficient idle flow reports idle_sufficient")
+
+local expectedPropRpm = (80 * AT.FLOW_MARGIN / (165 * (1 - C.VOLUMETRIC.BASE_LEAKAGE))) * 2200
+rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "cylinders", isActive = true, demand = 80}}}, limits)
+near(rpm, expectedPropRpm, 0.01, "proportional mode computes flow-matched target RPM")
+equal(info.active, true, "proportional mode active")
+equal(info.reason, "demand", "proportional mode reason")
+
+rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "cylinders", isActive = true, demand = 200}}}, limits)
+near(rpm, 2200 * AT.MAX_RPM_RATIO, 0.01, "proportional target caps at MAX_RPM_RATIO * ratedRpm")
+
+rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "cylinders", isActive = true, demand = 200}}},
+    {minRpm = 800, maxRpm = 2200, rpmLimit = 1500})
+near(rpm, 1500, 0.01, "target respects motor.rpmLimit")
+
+rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "steering", isPriority = true, isActive = true, demand = 35}}}, limits)
+equal(rpm, 0, "steering alone does not trigger auto-throttle")
+
+local expectedWithSteering = ((60 + 25) * AT.FLOW_MARGIN / (165 * (1 - C.VOLUMETRIC.BASE_LEAKAGE))) * 2200
+rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {
+        {functionId = "steering", isPriority = true, isActive = true, demand = 25},
+        {functionId = "cylinders", isActive = true, demand = 60}
+    }}, limits)
+near(rpm, expectedWithSteering, 0.01, "steering + active work adds to totalDemand")
+
+rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "lift", isActive = true, isStalled = true, demand = 80}}}, limits)
+equal(rpm, 0, "stalled consumer against relief does not trigger boost")
+
+rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 12, dryness = 0,
+    consumers = {{functionId = "cylinders", isActive = true, demand = 140}}}, limits)
+near(rpm, 2200 * AT.COLD_MAX_RPM_RATIO, 0.01, "cold oil limits target RPM to COLD_MAX_RPM_RATIO")
+equal(info.reason, "cold_limited", "cold cap reason reported")
+
+rpm, info = H.computeAutoThrottleTarget(propPump, {isRunning = true, viscosityRatio = 1, dryness = 0.5,
+    consumers = {{functionId = "cylinders", isActive = true, demand = 80}}}, limits)
+equal(rpm, 0, "dry tank inhibits auto-throttle")
+equal(info.reason, "dry_tank", "dry tank reason reported")
+
+rpm, info = H.computeAutoThrottleTarget(stepPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "lift", isActive = true, demand = 6}}}, limits,
+    {transmissionType = "manual", speedKmh = 0, isNeutralOrClutched = false})
+equal(rpm, 0, "stepped mode ignores demand below STEPPED_MIN_DEMAND_LPM")
+
+rpm, info = H.computeAutoThrottleTarget(stepPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "lift", isActive = true, demand = 25}}}, limits,
+    {transmissionType = "manual", speedKmh = 0, isNeutralOrClutched = false})
+near(rpm, 2200 * AT.STEPPED_RPM_RATIO, 0.01, "stepped mode sets STEPPED_RPM_RATIO when stationary")
+equal(info.reason, "stepped", "stepped reason reported")
+
+rpm, info = H.computeAutoThrottleTarget(stepPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "lift", isActive = true, demand = 25}}}, limits,
+    {transmissionType = "manual", speedKmh = 5, isNeutralOrClutched = false})
+equal(rpm, 0, "stepped mode inhibits while moving in manual gear")
+equal(info.reason, "moving_manual", "moving manual reason reported")
+
+rpm = H.computeAutoThrottleTarget(stepPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "lift", isActive = true, demand = 25}}}, limits,
+    {transmissionType = "manual", speedKmh = 5, isNeutralOrClutched = true})
+near(rpm, 2200 * AT.STEPPED_RPM_RATIO, 0.01, "stepped mode allows boost when clutched/neutral")
+
+rpm = H.computeAutoThrottleTarget(stepPump, {isRunning = true, viscosityRatio = 1, dryness = 0,
+    consumers = {{functionId = "lift", isActive = true, demand = 25}}}, limits,
+    {transmissionType = "variable", speedKmh = 8, isNeutralOrClutched = false})
+near(rpm, 2200 * AT.STEPPED_RPM_RATIO, 0.01, "stepped mode allows boost on CVT while moving")
+
+-- Motor hooks, smooth ramp, hold timer, and closed-loop flow improvement
+local setLastRpmCalls = 0
+Utils = {
+    overwrittenFunction = function(oldFunc, newFunc)
+        return function(self, ...)
+            return newFunc(self, oldFunc, ...)
+        end
+    end
+}
+MotorState = {OFF = 0, STARTING = 1, ON = 2}
+VehicleMotor = {
+    getRequiredMotorRpmRange = function(self)
+        return self.minRpm, self.maxRpm
+    end,
+    setLastRpm = function(self, lastRpm)
+        setLastRpmCalls = setLastRpmCalls + 1
+        self.lastRealMotorRpm = lastRpm
+        self.lastMotorRpm = lastRpm
+    end,
+    update = function(self, _dt)
+        self:setLastRpm(self.rawPhysicsRpm)
+        self.equalizedMotorRpm = self.lastRealMotorRpm
+    end
+}
+H._motorHooksInstalled = false
+H.installMotorHooks()
+
+local closedLoop = makeTractor("data/vehicles/test/autothrottle.xml", 120, 5.0)
+local boomTool = makeImplement("data/vehicles/test/folder.xml", 1.5, {
+    folding = true,
+    spec_foldable = {foldingParts = {{animationName = "fold"}}},
+    getIsAnimationPlaying = function(self) return self.folding end
+})
+attach(closedLoop, boomTool, {isHead = false})
+H.setOverride(closedLoop, "pumpType", "loadSensing")
+H.setOverride(closedLoop, "pumpFlowLpm", 120)
+H.setOverride(closedLoop, "ratedRpm", 2200)
+H.setOverride(boomTool, "strokeFlowLpm", 80)
+
+local clMotor = closedLoop.motor
+clMotor.vehicle = closedLoop
+clMotor.minRpm = 800
+clMotor.maxRpm = 2200
+clMotor.rpmLimit = 2200
+clMotor.rawPhysicsRpm = 800
+clMotor.lastMotorRpm = 800
+clMotor.equalizedMotorRpm = 800
+clMotor.getLastModulatedMotorRpm = function(self) return self.lastMotorRpm end
+closedLoop.getMotorState = function() return MotorState.ON end
+closedLoop.getLastSpeed = function() return 0 end
+closedLoop.raiseActive = function(self) self.activeRaised = (self.activeRaised or 0) + 1 end
+for key, fn in pairs(VehicleMotor) do clMotor[key] = fn end
+
+-- With autoThrottle off at idle (800 RPM), the fold stroke is starved.
+H.update(closedLoop, 200)
+local idleRatio = H.getFlowRatio(closedLoop, "fold")
+check(idleRatio < 0.7, "idle RPM starves high-demand fold flow before auto-throttle")
+
+-- Enable proportional auto-throttle and tick motor + hydraulic updates.
+H.setOverride(closedLoop, "autoThrottle", "proportional")
+H.update(closedLoop, 200)
+local targetInfo = H.getAutoThrottleState(closedLoop)
+check(targetInfo.requestedRpm > 1400, "auto-throttle computes elevated target RPM")
+
+setLastRpmCalls = 0
+clMotor:update(100)
+equal(setLastRpmCalls, 1, "VehicleMotor:update invokes setLastRpm exactly once")
+check(clMotor.lastMotorRpm > 800 and clMotor.lastMotorRpm < targetInfo.requestedRpm,
+    "ramp up is smooth rather than instantaneous")
+local reqMin, reqMax = clMotor:getRequiredMotorRpmRange()
+near(reqMin, clMotor.lastMotorRpm, 0.01, "getRequiredMotorRpmRange reflects ramped boost RPM")
+equal(reqMax, 2200, "getRequiredMotorRpmRange preserves maxRpm")
+near(clMotor.equalizedMotorRpm, clMotor.lastMotorRpm, 0.01, "equalizedMotorRpm matches boosted RPM")
+
+for _ = 1, 20 do
+    clMotor:update(100)
+    H.update(closedLoop, 200)
+end
+near(H.getAutoThrottleRpm(closedLoop), targetInfo.requestedRpm, 1.0, "boost reaches target RPM")
+near(H.getFlowRatio(closedLoop, "fold"), 1.0, 0.01, "boosted RPM restores full fold flow ratio")
+
+-- Stop demand: hold timer maintains RPM during HOLD_SECONDS, then ramps down smoothly.
+boomTool.folding = false
+H.update(closedLoop, 200)
+local heldRpm = H.getAutoThrottleRpm(closedLoop)
+for _ = 1, 10 do clMotor:update(100) end
+near(H.getAutoThrottleRpm(closedLoop), heldRpm, 1.0, "RPM holds during HOLD_SECONDS after demand ends")
+for _ = 1, 15 do clMotor:update(100) end
+check(H.getAutoThrottleRpm(closedLoop) < heldRpm and H.getAutoThrottleRpm(closedLoop) > 800,
+    "RPM ramps down smoothly after hold expires")
+for _ = 1, 30 do clMotor:update(100) end
+equal(H.getAutoThrottleRpm(closedLoop), 0, "boost returns to 0 at idle")
+
+-- Engine stop or switching to none clears active boost immediately.
+boomTool.folding = true
+H.update(closedLoop, 200)
+clMotor:update(500)
+check(H.getAutoThrottleRpm(closedLoop) > 800, "boost active before engine stop")
+closedLoop.motorStarted = false
+clMotor:update(100)
+equal(H.getAutoThrottleRpm(closedLoop), 0, "engine stop clears boost immediately")
+
+closedLoop.motorStarted = true
+H.update(closedLoop, 200)
+clMotor:update(500)
+check(H.getAutoThrottleRpm(closedLoop) > 800, "boost active before disabling mode")
+H.setOverride(closedLoop, "autoThrottle", "none")
+H.update(closedLoop, 200)
+equal(H.getAutoThrottleRpm(closedLoop), 0, "switching autoThrottle to none clears boost immediately")
+
+H.clearOverrides(closedLoop)
+H.clearOverrides(boomTool)
+Utils = nil
+MotorState = nil
+VehicleMotor = nil
+
+-- Folding & plow animation mapping: exposed via getAnimationFunction without
+-- duplicating tipping/auxiliary consumers in getHydraulicAnimations.
+local plowFolder = makeImplement("data/vehicles/test/plowFolder.xml", 2.0, {
+    spec_foldable = {foldingParts = {{animationName = "foldPlow", animCharSet = 0}}},
+    spec_plow = {rotationPart = {turnAnimation = "turnPlow"}}
+})
+equal(H.getAnimationFunction(plowFolder, "foldPlow"), "fold", "folding animation maps to fold")
+equal(H.getAnimationFunction(plowFolder, "turnPlow"), "plowRotation", "plow turn animation maps to plowRotation")
+local auxOnly = H.getHydraulicAnimations(plowFolder)
+equal(auxOnly.foldPlow, nil, "fold animation is excluded from getHydraulicAnimations")
+equal(auxOnly.turnPlow, nil, "plow turn animation is excluded from getHydraulicAnimations")
+
+-- Skeletal i3d folding track (animCharSet ~= 0) activates fold consumer while foldMoveDirection ~= 0.
+local charSetTractor = makeTractor("data/vehicles/test/charSetTractor.xml", 100, 5.0)
+local charSetImpl = makeImplement("data/vehicles/test/charSetImpl.xml", 2.0, {
+    spec_foldable = {foldMoveDirection = 1, foldingParts = {{animCharSet = 7}}}
+})
+attach(charSetTractor, charSetImpl, {isHead = false})
+H.update(charSetTractor, 200)
+local activeFold = false
+for _, consumer in ipairs(H.getState(charSetTractor).consumers) do
+    if consumer.functionId == "fold" and consumer.isActive ~= false then activeFold = true end
+end
+equal(activeFold, true, "animCharSet folding track activates fold consumer")
+end)()
+
 print(string.format("ADS_HydraulicTest: PASS (%d checks)", checks))

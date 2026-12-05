@@ -3004,14 +3004,14 @@ end
 -- ==========================================================
 
 function M.isUnderRoofRaycastCallback(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement
     if spec ~= nil then
         spec.roofRaycastHit = true
     end
 end
 
 function M.isUnderRoof(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement
     if spec == nil then
         return false
     end
@@ -3042,7 +3042,6 @@ function M.isUnderRoof(vehicle)
         return false
     end
 
-    local x, y, z = getWorldTranslation(node)
     local mission = g_currentMission
     local now = (mission ~= nil and mission.time) or g_time or 0
     local raycastInterval = tonumber(ADS_Config.VEHICLE_STATE.ROOF_RAYCAST_INTERVAL) or 5000
@@ -3058,6 +3057,7 @@ function M.isUnderRoof(vehicle)
         spec.roofLastRaycastTime = now
         spec.roofRaycastHit = false
 
+        local x, y, z = getWorldTranslation(node)
         local roofMask = CollisionFlag.STATIC_OBJECT + CollisionFlag.BUILDING
         raycastClosest(
             x,

@@ -8,6 +8,7 @@ dofile("scripts/core/catalog/tillage.lua")
 dofile("scripts/core/ADS_VehicleProfile.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/core/ADS_Consumables.lua")
+dofile("scripts/core/ADS_ImplementState.lua")
 
 local SP = ADS_ServicePoints
 local JOINT, BEARING = "implementJointLubrication", "implementBearingLubrication"
@@ -100,12 +101,21 @@ assert(rearHitch ~= nil and rearHitch.node == 1 and rearHitch[3] == nodes[8].z,
 assert(SP.getLubricationPointOffset(combiplow, BEARING) == nil)
 
 local eco = implement("cultivator", false, "data/vehicles/knoche/ecoCultivator300/ecoCultivator300.xml")
+eco.spec_cultivator = {useDeepMode = true}
 eco.i3dMappings = {backArm = {nodeId = 8}}
 eco.spec_speedRotatingParts = {speedRotatingParts = {{repr = 4}}}
 local ecoPivot = SP.getLubricationPointOffset(eco, JOINT)
 assert(ecoPivot ~= nil and ecoPivot.node == 1 and ecoPivot[3] == nodes[8].z,
     "the rigid Knoche frame has a serviceable rear roller arm pivot")
 assert(SP.getLubricationPointOffset(eco, BEARING) ~= nil, "the Knoche still has its working bearing point")
+local ecoCaps = eco.spec_AdvancedDamageSystemImplement.implementCapabilities
+ADS_ImplementState.detectCapabilities(eco)
+assert(ecoCaps.hasRotatingSoilBearings, "the same rear roller enables the component on the Knoche")
+nodes[3].hidden = true
+assert(ADS_ImplementState.findBearingGreaseNode(eco, true) == nil, "the hidden roller is not a marker candidate")
+ADS_ImplementState.detectCapabilities(eco)
+assert(ecoCaps.hasRotatingSoilBearings, "pose visibility does not remove the component")
+nodes[3].hidden = nil
 
 local cultivator = implement("cultivator", true)
 cultivator.spec_foldable = {foldingParts = {{animationName = "foldingOuter"}, {animationName = "foldingInner"}}}
@@ -132,6 +142,16 @@ assert(joint.node == 1 and joint[1] > 1 and joint[1] < 1.1 and joint[2] < 0.9,
 assert(bearing.node == 3 and bearing[2] > 0 and bearing[2] < 0.1 and bearing[3] > -0.1,
     "visible roller wins over disc and hidden roller, with small visual clearance")
 local x, y, z = SP.getOffsetPosition(cultivator, bearing)
+assert(SP.getInspectionPointOffset(cultivator, BEARING) == bearing, "inspection reuses the visible grease marker")
+assert(SP.getVisualPointCondition(cultivator, BEARING) == "ads_inspection_status_lubricated")
+assert(SP.getVisualPointCondition(rigid, BEARING) == nil, "rigid implement has no bearing reading")
+local finding = assert(SP.getFindingOffset(cultivator, "cultivatorTines"), "supported implement has a finding marker")
+local fx, fy, fz = SP.getOffsetPosition(cultivator, finding)
+local separation = ADS_Config.SERVICE_POINTS.POINT_MIN_SEPARATION
+assert((fx - x)^2 + (fy - y)^2 + (fz - z)^2 >= separation^2,
+    "finding marker leaves room for the grease inspection point")
+assert(SP.getFindingOffset(implement("none", false), "cultivatorTines") == nil,
+    "unsupported implements do not acquire inspection findings")
 nodes[2].x = nodes[2].x + 1
 local movedX = SP.getOffsetPosition(cultivator, bearing)
 assert(movedX == x + 1, "the point moves with its support")
@@ -149,6 +169,27 @@ assert(SP.getLubricationPointOffset(disc, BEARING) ~= nil)
 local catros = implement("discHarrow", false, "data/vehicles/amazone/catrosXL/catrosXL.xml")
 catros.spec_speedRotatingParts = disc.spec_speedRotatingParts
 assert(SP.getLubricationPointOffset(catros, BEARING) == nil, "sealed Catros disc hubs are skipped")
+catros.spec_cultivator = {}
+ADS_ImplementState.detectCapabilities(catros)
+assert(catros.spec_AdvancedDamageSystemImplement.implementCapabilities.hasRotatingSoilBearings,
+    "sealed Catros disc hubs still have a wear component")
+
+local disabled = implement("cultivator", false)
+disabled.i3dMappings = {adsGreaseToolBearings = {nodeId = 3}}
+local resolvePresence = ADS_VehicleProfile.resolveComponentPresence
+ADS_VehicleProfile.resolveComponentPresence = function(vehicle, id, applicable)
+    if vehicle == disabled and id == "implementToolBearings" then return false end
+    return resolvePresence(vehicle, id, applicable)
+end
+assert(SP.getLubricationPointOffset(disabled, BEARING) == nil, "component opt-out also suppresses its marker")
+ADS_VehicleProfile.resolveComponentPresence = resolvePresence
+local invalid = implement("cultivator", false)
+invalid.i3dMappings = {adsGreaseToolBearings = {nodeId = 9999}}
+local originalEntityExists = entityExists
+entityExists = function(node) return nodes[node] ~= nil end
+assert(SP.getLubricationPointOffset(invalid, BEARING) == nil, "invalid mapping cannot create a grease point")
+entityExists = originalEntityExists
+
 local custom = implement("roller", false)
 custom.i3dMappings = {adsGreaseToolBearings = {nodeId = 3}}
 assert(SP.getLubricationPointOffset(custom, BEARING).node == 3, "explicit mapping takes priority")

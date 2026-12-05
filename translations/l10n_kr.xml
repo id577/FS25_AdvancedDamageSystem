@@ -2352,6 +2352,7 @@
         <text name="ads_breakdown_at_progress_message" text="진행 중"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="엔진 배선 하니스: 커넥터 부식 또는 절연 손상이 감지되었습니다."/>
         <text name="ads_inspection_finding_coolant_pump" text="냉각수 펌프: 배출구에서 냉각수 잔여물이 감지되었습니다."/>
+        <text name="ads_inspection_finding_implement_frame_crack" text="프레임에 균열이 보입니다."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="유압 호스: 피팅과 커플러에 오일 막이 있습니다."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="유압 호스: 외피 균열, 호스에서 오일이 떨어집니다."/>
         <text name="ads_inspection_finding_turbocharger" text="터보차저: 흡기 연결부에서 오일 침투가 감지되었습니다."/>

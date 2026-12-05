@@ -2352,6 +2352,7 @@
         <text name="ads_breakdown_at_progress_message" text="folyamatban"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Motor kábelkötege: csatlakozókorrózió vagy szigeteléskár észlelve."/>
         <text name="ads_inspection_finding_coolant_pump" text="Hűtőfolyadék-szivattyú: hűtőfolyadék-maradvány észlelve a szivárgónyílásnál."/>
+        <text name="ads_inspection_finding_implement_frame_crack" text="Repedés látható a vázon."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Hidraulikatömlők: olajfilm a csatlakozókon és gyorscsatlakozókon."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Hidraulikatömlők: berepedt külső réteg, egy tömlőből olaj csöpög."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbófeltöltő: olajszivárgás észlelve a szívócsatlakozásnál."/>

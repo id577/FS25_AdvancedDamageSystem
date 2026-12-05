@@ -62,7 +62,8 @@ g_localPlayer, g_currentMission = player, {getNodeObject = function() return veh
 ADS_VehicleProfile = {getCatalogValue = function() return nil end}
 ADS_Consumables = {
     isConsumableApplicable = function(_, key) return key ~= "hydraulicOil" end,
-    getConsumableNameKey = function(_, _, key) return key end
+    getConsumableNameKey = function(_, _, key) return key end,
+    getFieldVisualInspection = function(target) return target.spec_AdvancedDamageSystem.fieldInspection end
 }
 ADS_VehicleProfile.getFluidCapacityFamily = function() return "other" end
 AdvancedDamageSystem = {hasStoreCategory = function() return false end, getVehicleCapabilities = function() return {} end}
@@ -972,6 +973,9 @@ do
     }
     ADS_PlayerWorkshop.isImpactWrench = function(tool) return tool == impactWrench end
     ADS_Maintenance = {
+        isServiceTargetRunning = function(target)
+            return target.getIsMotorStarted ~= nil and target:getIsMotorStarted() == true
+        end,
         getInspectionZones = function() return zones end,
         getInspectionZoneBlock = function() end,
         getConfirmedData = function() return {} end,
@@ -1217,8 +1221,8 @@ do
     hud.updatePickupPoints(player)
     assert(not hud.takeAtPickupPoint(player), "held tools keep their own primary input")
 end
--- A supported implement has one main point and four sectors. Two actions
--- open their existing dialogs while unfinished sectors keep their labels.
+-- A supported implement uses the same manual and automatic pre-shift flow
+-- while the mobile-service sector stays disabled.
 do
     dofile("scripts/core/ADS_ImplementState.lua")
     local hud = ADS_ServicePointHud
@@ -1228,19 +1232,28 @@ do
     playerX, playerY, playerZ = 0, 0.8, 1
     vehicle.spec_AdvancedDamageSystem = nil
     vehicle.spec_AdvancedDamageSystemImplement = {implementCapabilities = {tillageProfile = "plow"}}
-    vehicle.getCurrentStatus = nil
+    vehicle.getCurrentStatus, vehicle.startFieldVisualInspectionProcess = nil, nil
     vehicle.getOwnerFarmId = function() return 1 end
     g_currentMission = {getNodeObject = function() return vehicle end, vehicleSystem = {vehicles = {vehicle}}}
     RaycastUtil.raycastClosest = function() return 1 end
     project = function() return aimX, aimY end
     raycastAll = function() end
     ADS_Workshop = {hasServicePartner = function() return false end}
-    local destination, partsVehicle
+    local destination, partsVehicle, inspectedVehicle
     ADS_Evacuation = {getPending = function() return nil end, hasPending = function() return false end}
+    local implementReports, completed = 0, 0
+    ADS_InspectionDialog.show = function(target)
+        assert(target == vehicle)
+        inspectedVehicle, implementReports = target, implementReports + 1
+    end
+    ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport", send = function(target, token)
+        assert(target == vehicle and token == "implementReport", "implements submit only a completed inspection")
+        completed = completed + 1
+    end}
     ADS_EvacuationDialog = {show = function(target) destination = target end}
     ADS_PartsDialog = {show = function(target) partsVehicle = target end}
-    ADS_WorkshopDialog = {show = function() error("implement work orders are not active") end}
-    assert(not ADS_ServicePoints.canInspect(vehicle, player), "the separate manual inspection entry remains powered-only")
+    ADS_WorkshopDialog = {show = function() error("bare-hand radial action should not open a workshop") end}
+    assert(ADS_ServicePoints.canInspect(vehicle, player), "the owner can enter implement wrench inspection")
 
     local function step()
         g_time = g_time + 500
@@ -1265,14 +1278,20 @@ do
         step()
         local subject, block, label = hud.getFocus()
         assert(subject == vehicle and label == expected, "implement sector " .. index)
-        if index == 1 or index == 4 then
+        if index == 4 then
             assert(block == "ads_own_setting_not_implemented", "unfinished sector is disabled")
             hud.startAction(player)
         else
             assert(block == nil, "available service sector")
         end
     end
-    assert(destination == nil and partsVehicle == nil, "unfinished sectors launch no work")
+    assert(destination == nil and partsVehicle == nil and inspectedVehicle == nil, "disabled sector launches no action")
+    aimAtChoice(1, 4)
+    step()
+    hud.startAction(player)
+    assert(inspectedVehicle == nil, "pre-shift sector enters scanning before the report")
+    hud.clear()
+    openWheel()
     aimAtChoice(2, 4)
     step()
     hud.startAction(player)
@@ -1282,5 +1301,144 @@ do
     step()
     hud.startAction(player)
     assert(partsVehicle == vehicle, "parts open for the implement")
+
+    dofile("scripts/core/ADS_Consumables.lua")
+    ADS_Audio.play, ADS_Audio.stop = function() return true end, function() end
+    local find = ADS_ServicePoints.getVisualFindings
+    local fault = false
+    ADS_ServicePoints.getVisualFindings = function(target)
+        if target == vehicle and fault then
+            return {{componentId = "plowShares", textKey = "ads_ws_component_status_fault"}}
+        end
+        return find(target)
+    end
+    ADS_ServicePoints.getLubricationPointOffset = function(_, key)
+        if key == "implementJointLubrication" then return {0.6, 0.9, 0} end
+        if key == "implementBearingLubrication" then return {-0.6, 0.9, 0} end
+    end
+    ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS = 100
+    ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_TIMEOUT = 60000
+    ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = true
+    g_currentMission.time = 0
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 2, "implement has only its applicable grease checks")
+
+    hud.clear()
+    openWheel()
+    aimAtChoice(1, 4)
+    step()
+    hud.startAction(player)
+    project = function(x)
+        if x == 0.6 then return 0.5, 0.5 end
+        return 0.8, 0.8
+    end
+    step()
+    assert(select(3, hud.getFocus()) == "ads_lubrication_point_implement_joints",
+        "the first grease point can be inspected with bare hands")
+    hud.startAction(player)
+    step()
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 1 and completed == 0,
+        "an individual check is cached without completing the inspection")
+    assert(select(2, hud.getFocus()) == "ads_inspection_point_unchanged", "an unchanged result is not scanned again")
+
+    -- Real R input on a partially cached report scans only the second point.
+    project = function() return 0.5, 0.5 end
+    aimed = true
+    for _ = 1, 4 do tick() end
+    key(Input.KEY_r, true)
+    for _ = 1, 8 do tick() end
+    key(Input.KEY_r, false)
+    assert(implementReports == 1 and completed == 1, "holding R completes the remaining point and opens the report")
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 0, "both readings are cached")
+
+    hud.clear()
+    assert(hud.startPreShiftAutoInspect(vehicle, player), "an unchanged cached inspection opens on demand")
+    assert(implementReports == 2 and completed == 1, "reopening the cached report does not scan again")
+    fault = true
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 1, "a new visible finding requires a check despite the grease cache")
+    fault = false
+
+    g_currentMission.time = 60001
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 2, "implement inspection cache expires on mission time")
+    hud.clear()
+    hud.toggleHands()
+    tick()
+    assert(not hud.getHandsEnabled(), "hidden mode selected")
+    key(Input.KEY_r, true)
+    for _ = 1, 8 do tick() end
+    key(Input.KEY_r, false)
+    assert(implementReports == 3 and completed == 2,
+        "holding R with hidden points completes the timed inspection and opens the report")
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 0, "hidden inspection repopulates the same cache")
+    key(Input.KEY_r, true)
+    for _ = 1, 8 do tick() end
+    key(Input.KEY_r, false)
+    assert(implementReports == 4 and completed == 2, "hidden cached report reopens without another inspection")
+
+    hud.toggleHands()
+    hud.clear()
+    project = function() return aimX, aimY end
+    openWheel()
+    aimAtChoice(1, 4)
+    step()
+    hud.startAction(player)
+    aimX, aimY = 0.5, 0.586
+    step(); step()
+    ADS_ToolCase = {getAimedCase = function() return nil end, getMarker = function() return nil end}
+    hud.updateCase(player)
+    rendered = {}
+    hud.draw()
+    assert(findRendered("radial/workshopOverview.dds"), "completed scan offers the View report button")
+    assert(hud.getCaseChoice(player) == "ads_wrench_view_report", "View report pill is actionable")
+    hud.selectCaseChoice(player)
+    assert(implementReports == 5 and completed == 2, "View report opens the cached report without rescanning")
+    ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = false
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 2, "disabling the cache counts every implement point again")
+
+    -- Full manual scan with cache disabled finishes on the last point and opens the report without resending.
+    hud.clear()
+    project = function() return aimX, aimY end
+    openWheel()
+    aimAtChoice(1, 4)
+    step()
+    hud.startAction(player)
+    project = function(x)
+        if x == 0.6 then return 0.5, 0.5 end
+        return 0.8, 0.8
+    end
+    step()
+    hud.startAction(player)
+    step()
+    assert(completed == 2, "first manual point does not finish the implement inspection")
+    project = function(x)
+        if x == -0.6 then return 0.5, 0.5 end
+        return 0.8, 0.8
+    end
+    step()
+    hud.startAction(player)
+    step()
+    assert(completed == 3, "finishing the last manual point submits the implement inspection")
+    project = function() return aimX, aimY end
+    aimX, aimY = 0.5, 0.586
+    step(); step()
+    hud.updateCase(player)
+    assert(hud.getCaseChoice(player) == "ads_wrench_view_report", "completed manual scan offers View report")
+    hud.selectCaseChoice(player)
+    assert(implementReports == 6 and completed == 3, "View report after manual completion sends no duplicate event")
+
+    -- Zero-point implement offers View report immediately and submits on opening it.
+    ADS_ServicePoints.getLubricationPointOffset = function() return nil end
+    fault = false
+    hud.clear()
+    project = function() return aimX, aimY end
+    openWheel()
+    aimAtChoice(1, 4)
+    step()
+    hud.startAction(player)
+    aimX, aimY = 0.5, 0.586
+    step(); step()
+    hud.updateCase(player)
+    assert(hud.getCaseChoice(player) == "ads_wrench_view_report", "zero-point implement immediately offers View report")
+    hud.selectCaseChoice(player)
+    assert(implementReports == 7 and completed == 4, "opening zero-point View report submits the inspection")
 end
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

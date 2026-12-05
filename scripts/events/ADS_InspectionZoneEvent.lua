@@ -73,7 +73,7 @@ function ADS_InspectionZoneEvent:run(connection)
     end
     local vehicle = self.vehicle
     if vehicle == nil or vehicle.isDeleted or not vehicle:getIsSynchronized()
-        or vehicle.spec_AdvancedDamageSystem == nil then
+        or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return
     end
     local mission = g_currentMission

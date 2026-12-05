@@ -184,6 +184,8 @@ local CONSUMABLE_CATALOG = {
     {id = "chassisLubrication", nameKey = "ads_ws_consumable_chassis_lubrication", name = "Chassis lubrication", fluid = true, sectionId = "lubrication"},
     {id = "loaderLubrication", nameKey = "ads_ws_consumable_loader_lubrication", name = "Loader lubrication", fluid = true, sectionId = "lubrication"},
     {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication", name = "Hitch and PTO driveshaft lubrication", fluid = true, sectionId = "lubrication"},
+    {id = "implementJointLubrication", nameKey = "ads_lubrication_point_implement_joints", name = "Frame joints", fluid = true, sectionId = "lubrication"},
+    {id = "implementBearingLubrication", nameKey = "ads_lubrication_point_implement_bearings", name = "Working bearings", fluid = true, sectionId = "lubrication"},
     {id = "battery", nameKey = "ads_ws_consumable_battery", name = "Battery", sectionId = "other"}
 }
 
@@ -2030,7 +2032,8 @@ function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint, options)
         ADS_WorkshopDialog.register()
     end
 
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+    if ADS_Maintenance.getVehicleSpec(vehicle) == nil
+        or (vehicle.spec_AdvancedDamageSystemImplement ~= nil and vehicle:getIsADSExcluded()) then
         return
     end
 
@@ -2232,6 +2235,7 @@ function ADS_WorkshopDialog:updateScreen()
     self.vehicleInfoContainer:setVisible(not self.managementOnly)
     self.managementInfoContainer:setVisible(self.managementOnly == true)
     self.serviceIntervalButton:setVisible(not self.managementOnly and not isCallOut(self)
+        and self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil
         and not ADS_Workshop.hasServicePartner(self.vehicle, g_currentMission:getFarmId()))
     self.showLogButton:setVisible(not self.managementOnly)
     self.actionButtonBox:invalidateLayout()
@@ -2345,7 +2349,7 @@ function ADS_WorkshopDialog:updateScreen()
         end
     end
 
-    local reliability = self.vehicle.spec_AdvancedDamageSystem.reliability or 1
+    local reliability = ADS_Maintenance.getVehicleSpec(self.vehicle).reliability or 1
     local reliabilityText = ADS_Utils.formatReliability(reliability)
     local reliabilityColor = {
         ADS_Utils.getValueColor(reliability, 1.2, 1.1, 1.0, 0.9, false)
@@ -2370,9 +2374,10 @@ function ADS_WorkshopDialog:updateScreen()
             ADS_Utils.formatVehicleDate(self.vehicle:getLastInspectionDate())
         )
     end
-    self.serviceIntervalValueElement:setText(ADS_Utils.formatServiceInterval(self.vehicle))
+    self.serviceIntervalValueElement:setText(self.vehicle.spec_AdvancedDamageSystem ~= nil
+        and ADS_Utils.formatServiceInterval(self.vehicle) or "-")
 
-    local maintainability = self.vehicle.spec_AdvancedDamageSystem.maintainability or 1
+    local maintainability = ADS_Maintenance.getVehicleSpec(self.vehicle).maintainability or 1
     local maintainabilityText = ADS_Utils.formatMaintainability(maintainability)
     local maintainabilityColor = {
         ADS_Utils.getValueColor(maintainability, 1.2, 1.1, 1.0, 0.9, false)
@@ -2402,10 +2407,10 @@ function ADS_WorkshopDialog:updateScreen()
 end
 
 function ADS_WorkshopDialog:updateServiceProgressText()
-    if self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystem == nil then
+    if self.vehicle == nil or ADS_Maintenance.getVehicleSpec(self.vehicle) == nil then
         return
     end
-    local spec = self.vehicle.spec_AdvancedDamageSystem
+    local spec = ADS_Maintenance.getVehicleSpec(self.vehicle)
     local workOrder = getRunningWorkOrder(self.vehicle)
     if workOrder ~= nil then
         local total = math.max(tonumber(spec.pendingProgressTotalTime) or 0, 1)
@@ -2556,7 +2561,7 @@ function ADS_WorkshopDialog:buildServiceData()
     local inspectionReport = getInspectionReport(self.vehicle)
     self.confirmedData = inspectionReport
     self.lastInspectionStale = inspectionReport.inspectionStale == true
-    local spec = self.vehicle.spec_AdvancedDamageSystem
+    local spec = ADS_Maintenance.getVehicleSpec(self.vehicle)
     self.lastKnowledgeRevision = spec ~= nil and spec.inspectionKnowledgeRevision or nil
     self.lastFieldFreshness = inspectionReport.fieldFreshness
     local confirmedItems = inspectionReport.items or {}
@@ -2593,10 +2598,7 @@ function ADS_WorkshopDialog:buildServiceData()
             and consumableRecord.fields or nil
         local condition = getConsumableCondition(consumableState)
         local isLubrication = definition.sectionId == "lubrication"
-        local liveConsumable = self.vehicle ~= nil
-            and self.vehicle.spec_AdvancedDamageSystem ~= nil
-            and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
-            and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
+        local liveConsumable = ADS_Consumables.getConsumableState(self.vehicle, definition.id)
         local isDismantled = liveConsumable ~= nil and liveConsumable.installed == false
         local consumableKind = ADS_Consumables.getConsumableKind(definition.id)
         local recommendation, consumableStatusKind = ADS_Maintenance.getConsumableRecommendation(
@@ -4831,7 +4833,7 @@ function ADS_WorkshopDialog:updateHeaderTime()
     local runningWorkOrder = getRunningWorkOrder(self.vehicle)
     local _, selectedHours, _, selectedTotals = getSelectedOrderTotals(self)
     local durationMs = runningWorkOrder ~= nil
-        and math.max(tonumber(self.vehicle.spec_AdvancedDamageSystem.maintenanceTimer) or 0, 0)
+        and math.max(tonumber(ADS_Maintenance.getVehicleSpec(self.vehicle).maintenanceTimer) or 0, 0)
         or selectedHours * 3600000
     local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
         self.vehicle,
@@ -5129,7 +5131,7 @@ function ADS_WorkshopDialog:onOpen()
         and #(workOrder.completedProcedures or {}) or 0
     self.lastObservedPendingCount = workOrder ~= nil
         and #(workOrder.procedures or {}) or 0
-    local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
+    local spec = self.vehicle ~= nil and ADS_Maintenance.getVehicleSpec(self.vehicle) or nil
     self.lastObservedStatus = self.vehicle ~= nil
         and self.vehicle:getCurrentStatus() or nil
     self.lastObservedLogCount = spec ~= nil
@@ -5676,7 +5678,8 @@ function ADS_WorkshopDialog:updateInspectionState()
     setElementBoundsPx(self.overviewList, 20, 20, 770, overviewListHeight)
     setElementBoundsPx(self.repairList, 20, 20, 770, sideListHeight)
     -- Without service packages the maintenance list takes their space.
-    local showPackages = ADS_Workshop.offersServicePackages(getWorkshopContext(self))
+    local showPackages = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil
+        and ADS_Workshop.offersServicePackages(getWorkshopContext(self))
     setElementBoundsPx(self.maintenanceList, 20, 20, 770,
         showPackages and (warningText ~= nil and 310 or 351) or sideListHeight)
     setElementBoundsPx(self.servicePackagesContainer, 20,
@@ -5885,8 +5888,8 @@ function ADS_WorkshopDialog:update(dt)
         if self.vehicle ~= nil then
             local inspectionReport = getInspectionReport(self.vehicle)
             local inspectionStale = inspectionReport.inspectionStale == true
-            local knowledgeRevision = self.vehicle.spec_AdvancedDamageSystem ~= nil
-                and self.vehicle.spec_AdvancedDamageSystem.inspectionKnowledgeRevision or nil
+            local knowledgeRevision = ADS_Maintenance.getVehicleSpec(self.vehicle) ~= nil
+                and ADS_Maintenance.getVehicleSpec(self.vehicle).inspectionKnowledgeRevision or nil
             if inspectionStale ~= self.lastInspectionStale or knowledgeRevision ~= self.lastKnowledgeRevision
                 or inspectionReport.fieldFreshness ~= self.lastFieldFreshness then
                 self.inspectionComplete = false
@@ -5928,7 +5931,7 @@ function ADS_WorkshopDialog:update(dt)
     local runningWorkOrder = getRunningWorkOrder(self.vehicle)
     local workOrderStatus = workOrder ~= nil and workOrder.status or nil
     local completedCount = workOrder ~= nil and #(workOrder.completedProcedures or {}) or 0
-    local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
+    local spec = self.vehicle ~= nil and ADS_Maintenance.getVehicleSpec(self.vehicle) or nil
     local currentStatus = self.vehicle ~= nil
         and self.vehicle:getCurrentStatus() or nil
     local logCount = spec ~= nil and #(spec.maintenanceLog or {}) or 0
@@ -6342,7 +6345,7 @@ function ADS_WorkshopDialog:refreshOrderSummary()
     if runningWorkOrder ~= nil then
         totalPrice = tonumber(runningWorkOrder.totalPrice) or totalPrice
         totalHours = math.max(tonumber(
-            self.vehicle.spec_AdvancedDamageSystem.maintenanceTimer
+            ADS_Maintenance.getVehicleSpec(self.vehicle).maintenanceTimer
         ) or 0, 0) / 3600000
     end
 
@@ -6880,14 +6883,14 @@ function ADS_WorkshopDialog:onClickServiceInterval()
 end
 
 function ADS_WorkshopDialog:onClickShowLog()
-    if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
+    if self.vehicle ~= nil and ADS_Maintenance.getVehicleSpec(self.vehicle) ~= nil then
         ADS_MaintenanceLogDialog.show(self.vehicle)
     end
 end
 
 function ADS_WorkshopDialog:onClickPreShiftInspection()
     local vehicle = self.vehicle
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil
+    if vehicle == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil
         or ADS_PlayerWorkshop == nil
         or not ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self))
         or self.inspectionInProgress then

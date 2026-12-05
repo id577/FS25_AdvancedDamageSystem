@@ -811,6 +811,31 @@ ADS_Config = {
 -- ==========================================================
 
     COMPONENTS = {
+        IMPLEMENT_FRAME = {
+            NOMINAL_LIFE = 3.0,
+            STRESS_MULTIPLIER = 8.0,
+            PASSIVE_WEAR = 0.02,
+            WEAR_FACTORS = {
+                implementTurnInSoil = 0.90,
+                implementVibration = 0.06,
+                implementWorkOverspeed = 0.15
+            },
+            EVENT_WEAR_FACTORS = {
+                implementStoneImpact = { resourceLoss = 0.00015, stress = 0.0030 },
+                implementEntryShock = { resourceLoss = 0.00030, stress = 0.0080 }
+            },
+            DEFORMATION_START_PROGRESS = 0.80,
+            DEFORMATION_MAX_STRIP = 0.18,
+            CRACK_MAX_SPEED_REDUCTION = 0.60,
+            -- Preserve the existing crack progression after retuning frame wear.
+            CRACK_ACCELERATION_FACTORS = {
+                implementTurnInSoil = 4.0,
+                implementVibration = 2.6,
+                implementWorkOverspeed = 2.0,
+                implementHardSurfaceDrag = 2.2,
+                implementFrozenSoil = 1.4
+            }
+        },
         COLLISION = {
             RESOURCE_BUDGET = 0.45,
             MAX_FAULT_CHANCE = 0.90,
@@ -1761,6 +1786,131 @@ ADS_Config = {
             PORSCHEDIESEL = {0.70, 1.30},
             OLIVER = {0.85, 1.25},
             ALLISCHALMERS = {0.85, 1.25},
+
+            -- Base-game attachable equipment, keyed by the brand in the vehicle shop XML.
+            -- Pairs are {reliability, maintainability}. Estimates use wear and overload
+            -- protection, access to service points, replaceable parts and parts support.
+            -- Use 1.00 when the available evidence gives no basis for an adjustment.
+            ABI = {1.00, 1.00},
+            AGRISEM = {1.05, 1.10}, -- Combiplow shear-bolt protection and replaceable points
+            AGROMASZ = {1.00, 1.10},
+            ALBUTT = {1.00, 1.00},
+            ALPEGO = {1.05, 1.05},
+            AMAZONE = {1.10, 1.10}, -- Cenio overload protection and C-Mix share system
+            AMITYTECH = {1.00, 1.00},
+            ANDERSONGROUP = {1.00, 1.05},
+            ANNABURGER = {1.00, 1.00},
+            ARCUSIN = {1.00, 1.00},
+            BEDNAR = {1.10, 1.05}, -- Swifterdisc sealed disc bearings and parts diagrams
+            BERGMANN = {1.00, 1.05},
+            BERTHOUD = {1.00, 1.05},
+            BOMECH = {1.00, 1.05},
+            BRANDT = {1.00, 1.00},
+            BRANTNER = {1.00, 1.00},
+            BREDAL = {1.00, 1.00},
+            CAPELLO = {1.05, 1.05},
+            CONVEYALL = {1.00, 1.00},
+            DALBO = {1.10, 1.05}, -- MaxiRoll replaceable rings and documented ring warranty
+            DAMCON = {1.00, 1.00},
+            DEMCO = {1.00, 1.00},
+            DEWULF = {1.00, 1.00},
+            EINBOECK = {1.05, 1.10},
+            ELHO = {1.00, 1.00},
+            ELMERSMFG = {1.00, 1.00},
+            FARESIN = {1.00, 1.00},
+            FARMAX = {1.00, 1.00},
+            FARMET = {1.05, 1.05},
+            FARMTECH = {1.00, 1.00},
+            FLIEGL = {1.00, 1.10},
+            FUHRMANN = {1.00, 1.00},
+            GERINGHOFF = {1.05, 1.05},
+            GESSNER = {1.00, 1.00},
+            GOEWEIL = {1.10, 1.00}, -- G-1 F125 reinforced rollers and combined baling/wrapping assemblies
+            GORENC = {1.00, 1.00},
+            GREATPLAINS = {1.00, 1.10},
+            GRIMME = {1.05, 1.00},
+            HARDI = {1.00, 1.05},
+            HAUER = {1.05, 1.05},
+            HAWE = {1.00, 1.00},
+            HEIZOMAT = {1.00, 1.00},
+            HOLARAS = {1.00, 1.00},
+            HORSCH = {1.15, 1.05}, -- Tiger MT TerraGrip overload protection and interchangeable points
+            JMMANUFACTURING = {1.00, 1.00},
+            KAWECO = {1.00, 1.00},
+            KEMPER = {1.00, 1.05},
+            KINGSTON = {1.00, 1.00},
+            KINZE = {1.00, 1.05},
+            KNOCHE = {1.00, 1.05},
+            KOCKERLING = {1.00, 1.05},
+            KOLLER = {1.00, 1.00},
+            KOTTE = {1.00, 1.00},
+            KRAMPE = {1.00, 1.05},
+            KROEGER = {1.00, 1.00},
+            KRONETRAILER = {1.00, 1.00},
+            KUHN = {1.10, 1.10}, -- GMD heat-treated discs, FAST-FIT knives and MyKUHN parts diagrams
+            KVERNELAND = {1.15, 1.10}, -- Heat-treated plough steel and Quick-Fit shares
+            LACOTEC = {1.00, 1.00},
+            LEMKEN = {1.15, 1.10}, -- Koralin overload protection and Juwel replaceable plough bodies
+            LODEKING = {1.00, 1.00},
+            MACDON = {1.10, 1.05},
+            MAGSI = {1.00, 1.00},
+            MCCORMACK = {1.00, 1.00},
+            MZURI = {1.00, 1.00},
+            NARDI = {1.00, 1.00},
+            NOVAG = {1.00, 0.95}, -- T-ForcePlus integrated pneumatic, hydraulic and control systems
+            OXBO = {1.00, 1.00},
+            PALADIN = {1.00, 1.00},
+            PFANZELT = {1.00, 1.00},
+            PITTSTRAILERS = {1.00, 1.00},
+            POETTINGER = {1.10, 1.10}, -- TERRADISC protected bearings and online spare parts catalogue
+            PRINOTH = {1.00, 1.00},
+            PROVITIS = {1.00, 1.00},
+            QUICKE = {1.00, 1.05},
+            REITER = {1.00, 1.00},
+            RIEDLER = {1.00, 1.00},
+            RISUTEC = {1.00, 1.00},
+            RUDOLPH = {1.00, 1.00},
+            SALEK = {1.00, 1.05},
+            SAMASZ = {1.05, 1.10},
+            SAMSONAGRO = {1.00, 1.00},
+            SCHUITEMAKER = {1.00, 1.05},
+            SCHWARZMUELLER = {1.00, 1.00},
+            SILOKING = {1.00, 1.00},
+            SIP = {1.00, 1.00},
+            SOLA = {1.00, 1.00},
+            STEMA = {1.00, 1.00},
+            STREUMASTER = {1.00, 1.00},
+            SUMMERSMFG = {1.05, 1.10},
+            TAJFUN = {1.00, 1.00},
+            TENWINKEL = {1.00, 1.00},
+            THUNDERCREEK = {1.00, 1.00},
+            TMCCANCELA = {1.00, 1.00},
+            TREFFLER = {1.05, 1.05},
+            TT = {1.00, 1.00},
+            UNIA = {1.00, 1.05},
+            VAEDERSTAD = {1.15, 1.10}, -- Carrier disc breakage warranty and QuickChange points
+            VERMEER = {1.05, 1.10}, -- TM1410 Quick-Clip blades and Quick-Change shear rings
+            WALKABOUT = {1.00, 1.00},
+            WESTTECH = {1.00, 1.00},
+            WIFO = {1.00, 1.00},
+            WILSON = {1.00, 1.00},
+            ZUNHAMMER = {1.00, 1.05},
+
+            -- Attachable equipment in the installed official packs. Brand keys follow
+            -- GIANTS' equipment lists and the corresponding game brand assets.
+            AGRISPREAD = {1.00, 1.00},
+            BRESSELUNDLADE = {1.00, 1.00},
+            BUNNING = {1.05, 1.00},
+            DAMMANN = {1.00, 1.00},
+            EVERSAGRO = {1.00, 1.00},
+            GEA = {1.00, 1.00},
+            MONOSEM = {1.00, 1.05},
+            SALFORD = {1.05, 1.05},
+            SCHOUTEN = {1.00, 1.00},
+            SKYAGRICULTURE = {1.00, 1.00},
+            TROUTRIVER = {1.00, 1.00},
+            VREDO = {1.00, 1.05},
+
             LIZARD = {1.00, 1.00},
             GIANTS = {1.00, 1.00},
             NONE = {1.00, 1.00}
@@ -3785,7 +3935,16 @@ ADS_Config = {
                     {id = "harvest", icon = "threshingSeparationUnit",
                         assemblies = {"harvestDriveAssembly", "harvestProcessing", "harvestUnloading"},
                         anchors = {{"workUnitLubrication", 0.40, 0}, {"airIntake", -0.40, 0},
-                            {"motorOil", 0.50, -0.80}}}
+                            {"motorOil", 0.50, -0.80}}},
+                    {id = "implementWorkingTools", icon = "harrowDiscs", label = "ads_component_assembly_implement_working_tools",
+                        assemblies = {"implementWorkingTools"},
+                        anchors = {{"implementBearingLubrication", 0.25, 0}, {"inspection", 0.45, -0.65}}},
+                    {id = "implementHydraulics", icon = "implementHydraulicCylinders", label = "ads_component_assembly_implement_hydraulics",
+                        assemblies = {"implementHydraulics"},
+                        anchors = {{"implementJointLubrication", 0.30, 0}, {"inspection", 0.40, 0.40}}},
+                    {id = "implementChassis", icon = "implementFrame", label = "ads_component_assembly_implement_chassis",
+                        assemblies = {"implementChassis"},
+                        anchors = {{"implementJointLubrication", 0.25, 0.25}, {"inspection", 0.15, 0}}}
                 }
             }
         },
@@ -4046,6 +4205,16 @@ ADS_Config = {
             -- the Original fallback without a vehicle. Excluded from the
             -- minimum workshop-supplies charge.
             LUBRICATION = {
+                implementJointLubrication = {
+                    SERVICE_CLASS = "basic",
+                    MATERIAL_PRICE = 2,
+                    LABOR_HOURS = 0.20
+                },
+                implementBearingLubrication = {
+                    SERVICE_CLASS = "basic",
+                    MATERIAL_PRICE = 2,
+                    LABOR_HOURS = 0.20
+                },
                 hitchLubrication = {
                     SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 1,
@@ -4699,6 +4868,29 @@ ADS_Config = {
                 MOTOR_MIN_SPEED_FACTOR = 0.20,
                 -- Ratios are synchronized to clients in steps of 1 / STEPS.
                 STEPS = 20
+            },
+            -- Automatic engine RPM boost under hydraulic work demand (ADS_Hydraulic).
+            -- "proportional" scales RPM to meet total active demand; "stepped" lifts
+            -- to a fixed working shelf when stationary or decoupled from gears.
+            AUTO_THROTTLE = {
+                ENABLED = true,
+                -- Flow headroom multiplier over active demand in proportional mode.
+                FLOW_MARGIN = 1.10,
+                -- Maximum boost target as a fraction of the pump's rated RPM.
+                MAX_RPM_RATIO = 0.85,
+                -- Minimum active work flow (l/min) that triggers proportional boost.
+                MIN_WORK_DEMAND_LPM = 6.0,
+                -- Fixed RPM shelf (fraction of rated RPM) and threshold in stepped mode.
+                STEPPED_RPM_RATIO = 0.68,
+                STEPPED_MIN_DEMAND_LPM = 8.0,
+                -- Maximum ground speed (km/h) where stepped mode may boost in gear on manual/manual_powershift.
+                STATIONARY_MAX_KMH = 1.5,
+                -- Cold thick oil limits the boost ceiling to avoid pump cavitation.
+                COLD_MAX_RPM_RATIO = 0.50,
+                -- Hold time (seconds) after demand stops before ramping back to idle.
+                HOLD_SECONDS = 2.0,
+                RAMP_UP_RPM_PER_SEC = 1400,
+                RAMP_DOWN_RPM_PER_SEC = 800
             }
         }
     },
@@ -5065,6 +5257,7 @@ ADS_Config = {
 
     OIL_DRAIN_CART = {
         USE_DISTANCE = 2.6,
+        GUN_EQUIP_TIMEOUT_MS = 2000,
         INPUT_HOLD_MS = 600,
         PUMP_AIM_DISTANCE = 2.5,
         PUMP_PLAYER_DISTANCE = 3.5,
@@ -5463,6 +5656,9 @@ ADS_Config = {
             hydraulicOil = 2.5,
             coolant = 2.5
         },
+        -- Switching away from a tethered oil gun/hose leaves it carried but not
+        -- held; return it to its holder after this delay (ms).
+        OIL_GUN_RETURN_UNHELD_MS = 300,
         -- Client pour pose: lower the nozzle around the grip (degrees),
         -- lift/reach in first person (metres), with a subtle pump pulse.
         OIL_GUN_POUR_ANIMATION = {

@@ -2352,6 +2352,7 @@
         <text name="ads_breakdown_at_progress_message" text="en cours"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Faisceau de câbles moteur : corrosion des connecteurs ou dommage à l&apos;isolant détecté."/>
         <text name="ads_inspection_finding_coolant_pump" text="Pompe de refroidissement : résidus de liquide détectés à l&apos;orifice de suintement."/>
+        <text name="ads_inspection_finding_implement_frame_crack" text="Une fissure est visible sur le châssis."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Flexibles hydrauliques : film d&apos;huile sur les raccords et coupleurs."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Flexibles hydrauliques : gaine fissurée, de l&apos;huile goutte d&apos;un flexible."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbocompresseur : suintement d&apos;huile détecté à la liaison d&apos;admission."/>

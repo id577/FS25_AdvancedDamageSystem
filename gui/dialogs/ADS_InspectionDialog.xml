@@ -22,7 +22,7 @@
                 </BoxLayout>
             </GuiElement>
 
-            <GuiElement profile="adsWsVehicleInfoContainer">
+            <GuiElement profile="adsWsVehicleInfoContainer" id="vehicleInfoContainer">
                 <ThreePartBitmap profile="adsWsInfoProfileFrame" id="infoFrame"/>
                 <Bitmap profile="adsWsVehicleImageBg" id="vehicleImageBg"/>
                 <Bitmap profile="adsWsVehicleImage" id="vehicleImageElement"/>
@@ -31,9 +31,9 @@
                 <Text profile="adsVehicleWarrantyBadgeText" id="vehicleWarrantyBadgeText" text="" visible="false"/>
                 <RoundCorner profile="adsVehicleWarrantyBadge" id="vehicleLeasingBadge" visible="false"/>
                 <Text profile="adsVehicleWarrantyBadgeText" id="vehicleLeasingBadgeText" text="" visible="false"/>
-                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 142px"/>
-                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 108px"/>
-                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 74px"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" id="summarySeparatorTop" position="390px 142px"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" id="summarySeparatorMiddle" position="390px 108px"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" id="summarySeparatorBottom" position="390px 74px"/>
 
                 <BoxLayout profile="adsWsVehicleColumnLeft">
                     <GuiElement profile="adsWsVehicleRow" id="summaryValueRow">
@@ -194,8 +194,8 @@
                     </GuiElement>
                     <GuiElement profile="adsInspectionWsSection" id="lubricationSectionElement">
                         <Bitmap profile="adsInspectionWsSectionIcon" id="lubricationIconElement" position="20px 113px" imageSize="64 64"/>
-                        <Text profile="adsInspectionWsSectionTitle" position="54px 112px" text="$l10n_ads_inspection_section_lubrication"/>
-                        <Bitmap profile="adsInspectionWsSectionLine" position="20px 102px"/>
+                        <Text profile="adsInspectionWsSectionTitle" id="lubricationTitleElement" position="54px 112px" text="$l10n_ads_inspection_section_lubrication"/>
+                        <Bitmap profile="adsInspectionWsSectionLine" id="lubricationLineElement" position="20px 102px"/>
                         <SmoothList profile="adsInspectionWsList" id="lubricationList" position="20px 18px" size="650px 79px">
                             <ListItem profile="adsInspectionWsListItem" name="lubricationRowTemplate" size="650px 37px">
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
@@ -203,6 +203,11 @@
                                 <RoundCorner profile="ads_tierBadge" name="tierBadge" position="55px 12.5px" visible="false"/>
                                 <Text profile="ads_tierBadgeText" name="tierBadgeText" position="55px 12.5px" visible="false"/>
                                 <Text profile="adsInspectionWsStatusValue" position="275px 0px" size="355px 37px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
+                            </ListItem>
+                            <ListItem profile="adsInspectionWsListItem" name="implementLubricationRowTemplate" size="995px 37px">
+                                <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
+                                <Text profile="adsInspectionWsCell" position="55px 0px" size="420px 37px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                                <Text profile="adsInspectionWsStatusValue" position="495px 0px" size="480px 37px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
                             </ListItem>
                         </SmoothList>
                     </GuiElement>
@@ -220,6 +225,11 @@
                                 <RoundCorner profile="adsInspectionWsRowSurface"/>
                                 <Bitmap profile="adsInspectionWsFindingIcon" name="findingIcon"/>
                                 <Text profile="adsInspectionWsFindingText" position="55px 0px" size="1275px 37px" name="findingText" textLayoutMode="scrolling"/>
+                            </ListItem>
+                            <ListItem profile="adsInspectionWsListItem" name="implementFindingsRowTemplate" size="995px 37px">
+                                <RoundCorner profile="adsInspectionWsRowSurface"/>
+                                <Bitmap profile="adsInspectionWsFindingIcon" name="findingIcon"/>
+                                <Text profile="adsInspectionWsFindingText" position="55px 0px" size="920px 37px" name="findingText" textLayoutMode="scrolling"/>
                             </ListItem>
                         </SmoothList>
                     </GuiElement>

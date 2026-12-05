@@ -70,6 +70,9 @@
 -- Data: console override -> catalog (ADS_VehicleCatalog, also for implements)
 -- -> vehicle XML (vehicle.advancedDamageSystem.hydraulics#field) -> estimate.
 -- Hydraulic motors have no estimate: without data their flow is zero.
+-- Auto-throttle: optional server-side engine RPM boost under working hydraulic
+-- demand ("none", "proportional", "stepped"), smoothly ramped and capped when
+-- oil is cold, dry, or a stepped manual tractor is moving in gear.
 -- All state is transient, never saved. Speed ratios, warning flags and the
 -- pump's current delivery/pressure readings are synchronized to clients.
 -- Instrument warning flags compare those readings with nominal load-sensing
@@ -84,6 +87,7 @@ local M = ADS_Hydraulic
 -- ==========================================================
 
 M.PUMP_TYPES = {GEAR = "gear", LOAD_SENSING = "loadSensing"}
+M.AUTO_THROTTLE_MODES = {NONE = "none", PROPORTIONAL = "proportional", STEPPED = "stepped"}
 M.FUNCTIONS = {LIFT = "lift", FOLD = "fold", TURNOVER = "plowRotation", CYLINDERS = "cylinders",
     MOTOR = "motor", STEERING = "steering", TIPPING = "tipping", AUXILIARY = "auxiliary"}
 M.DIRECTIONS = {UP = "up", DOWN = "down", NEUTRAL = "neutral"}
@@ -126,6 +130,10 @@ local function isValidValue(field, value)
         return type(value) == "boolean"
     elseif field == "pumpType" then
         return value == M.PUMP_TYPES.GEAR or value == M.PUMP_TYPES.LOAD_SENSING
+    elseif field == "autoThrottle" then
+        return value == M.AUTO_THROTTLE_MODES.NONE
+            or value == M.AUTO_THROTTLE_MODES.PROPORTIONAL
+            or value == M.AUTO_THROTTLE_MODES.STEPPED
     end
     return false
 end
@@ -329,6 +337,10 @@ local function estimatePumpFlow(vehicle, horsepower)
     return number(flow, 0, C.FLOW_MIN_LPM, C.FLOW_MAX_LPM)
 end
 
+function M.resolveAutoThrottleMode(vehicle)
+    return resolve(vehicle, "autoThrottle", M.AUTO_THROTTLE_MODES.NONE)
+end
+
 function M.resolvePump(vehicle)
     local C = config()
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
@@ -339,6 +351,7 @@ function M.resolvePump(vehicle)
 
     pump.type, sources.type = resolve(vehicle, "pumpType",
         horsepower >= C.LOAD_SENSING_MIN_HP and M.PUMP_TYPES.LOAD_SENSING or M.PUMP_TYPES.GEAR)
+    pump.autoThrottle, sources.autoThrottle = M.resolveAutoThrottleMode(vehicle)
     pump.maxFlow, sources.maxFlow = resolve(vehicle, "pumpFlowLpm", estimatePumpFlow(vehicle, horsepower))
     pump.relief, sources.relief = resolve(vehicle, "reliefPressureBar", C.RELIEF_PRESSURE_BAR[pump.type])
     pump.ratedRpm, sources.ratedRpm = resolve(vehicle, "ratedRpm",
@@ -904,7 +917,9 @@ local function addFoldAndTurnoverConsumers(context, row, object)
     if #parts > 0 then
         local moving = false
         for _, part in ipairs(parts) do
-            moving = moving or (part.animationName ~= nil and object.getIsAnimationPlaying ~= nil
+            local charSetMoving = part.animCharSet ~= nil and part.animCharSet ~= 0
+                and math.abs(number(fold.foldMoveDirection, 0)) > 0.1
+            moving = moving or charSetMoving or (part.animationName ~= nil and object.getIsAnimationPlaying ~= nil
                 and object:getIsAnimationPlaying(part.animationName) == true)
         end
         addImplementStrokeConsumer(context, row, object, M.FUNCTIONS.FOLD,
@@ -1007,11 +1022,28 @@ function M.getHydraulicAnimations(object)
     return map
 end
 
--- Flow function (tipping / auxiliary) of an animation, nil when it is not hydraulic.
+-- Flow function (tipping / auxiliary / fold / plowRotation) of an animation,
+-- nil when it is not hydraulic. Cached separately from getHydraulicAnimations
+-- so folding and plow turnover do not create duplicate animation consumers.
 function M.getAnimationFunction(object, animationName)
-    local kind = M.getHydraulicAnimations(object)[animationName]
-    if kind == nil then return nil end
-    return kind == "tipping" and M.FUNCTIONS.TIPPING or M.FUNCTIONS.AUXILIARY
+    if object == nil or type(animationName) ~= "string" or animationName == "" then return nil end
+    local functions = object.adsHydraulicAnimationFunctions
+    if functions == nil then
+        functions = {}
+        for name, kind in pairs(M.getHydraulicAnimations(object)) do
+            functions[name] = kind == "tipping" and M.FUNCTIONS.TIPPING or M.FUNCTIONS.AUXILIARY
+        end
+        local fold = object.spec_foldable
+        for _, part in ipairs(fold ~= nil and fold.foldingParts or {}) do
+            addAnimation(functions, part.animationName, M.FUNCTIONS.FOLD)
+        end
+        local rotationPart = object.spec_plow ~= nil and object.spec_plow.rotationPart or nil
+        if rotationPart ~= nil then
+            addAnimation(functions, rotationPart.turnAnimation, M.FUNCTIONS.TURNOVER)
+        end
+        object.adsHydraulicAnimationFunctions = functions
+    end
+    return functions[animationName]
 end
 
 local function getFillRatio(object)
@@ -2012,11 +2044,311 @@ function M.getFlowWarning(vehicle)
     return nil
 end
 
+-- ==========================================================
+--                       AUTO-THROTTLE
+-- ==========================================================
+
+local function isAutoThrottleMotorOn(vehicle)
+    if vehicle == nil or vehicle.getIsMotorStarted == nil or vehicle:getIsMotorStarted() ~= true then
+        return false
+    end
+    if vehicle.getMotorState ~= nil and MotorState ~= nil and MotorState.ON ~= nil then
+        return vehicle:getMotorState() == MotorState.ON
+    end
+    return true
+end
+
+local function isManualTransmissionType(transmissionType)
+    return transmissionType == "manual" or transmissionType == "manual_powershift"
+end
+
+-- Pure target RPM calculation from the solved hydraulic circuit, motor limits
+-- and vehicle context. Returns targetRpm (0 when idle suffices or inhibited)
+-- and a diagnostic table.
+function M.computeAutoThrottleTarget(pump, state, motorLimits, context)
+    local C = config()
+    local AT = C.AUTO_THROTTLE or {}
+    local mode = (pump ~= nil and pump.autoThrottle) or M.AUTO_THROTTLE_MODES.NONE
+    local info = {
+        mode = mode,
+        active = false,
+        reason = "disabled",
+        workDemand = 0,
+        totalDemand = 0,
+        maxAllowedRpm = 0,
+        coldCapRpm = 0,
+        targetRpm = 0
+    }
+    if AT.ENABLED ~= true or mode == M.AUTO_THROTTLE_MODES.NONE then
+        return 0, info
+    end
+    if state == nil or state.isRunning ~= true then
+        info.reason = "engine_off"
+        return 0, info
+    end
+    if number(state.dryness, 0, 0, 1) >= 0.5 then
+        info.reason = "dry_tank"
+        return 0, info
+    end
+
+    local workDemand, priorityDemand = 0, 0
+    for _, consumer in ipairs(state.consumers or {}) do
+        if consumer.isActive ~= false and not consumer.isStalled
+            and not consumer.isBlocked and not consumer.isDisabled then
+            local demand = number(consumer.demand, 0, 0)
+            if consumer.isPriority == true then
+                priorityDemand = priorityDemand + demand
+            else
+                workDemand = workDemand + demand
+            end
+        end
+    end
+    info.workDemand = workDemand
+    info.totalDemand = workDemand + priorityDemand
+
+    context = context or {}
+    if mode == M.AUTO_THROTTLE_MODES.STEPPED
+        and isManualTransmissionType(context.transmissionType)
+        and context.isNeutralOrClutched ~= true
+        and number(context.speedKmh, 0, 0) > number(AT.STATIONARY_MAX_KMH, 1.5, 0) then
+        info.reason = "moving_manual"
+        return 0, info
+    end
+
+    motorLimits = motorLimits or {}
+    local ratedRpm = number(pump ~= nil and pump.ratedRpm, 2200, 1)
+    local minRpm = number(motorLimits.minRpm, 800, 0)
+    local maxRpm = number(motorLimits.maxRpm, ratedRpm, minRpm)
+    local rpmLimit = math.min(maxRpm, number(motorLimits.rpmLimit, maxRpm, minRpm))
+    local maxRatio = number(AT.MAX_RPM_RATIO, 0.85, 0.1, 1.1)
+    local coldRatio = number(AT.COLD_MAX_RPM_RATIO, 0.50, 0.1, maxRatio)
+    local COLD = C.OIL.COLD
+    local coldSpan = math.max(COLD.MIN_FILL_VISCOSITY_RATIO - COLD.FULL_FILL_VISCOSITY_RATIO, 0.001)
+    local coldThickness = number((number(state.viscosityRatio, 1) - COLD.FULL_FILL_VISCOSITY_RATIO) / coldSpan, 0, 0, 1)
+    local coldCapRpm = ratedRpm * (maxRatio - (maxRatio - coldRatio) * coldThickness)
+    local maxAllowedRpm = math.min(ratedRpm * maxRatio, coldCapRpm, rpmLimit)
+    info.coldCapRpm = coldCapRpm
+    info.maxAllowedRpm = maxAllowedRpm
+
+    if mode == M.AUTO_THROTTLE_MODES.PROPORTIONAL then
+        if workDemand < number(AT.MIN_WORK_DEMAND_LPM, 6.0, 0) then
+            info.reason = "idle"
+            return 0, info
+        end
+        local baseLeakage = number(C.VOLUMETRIC.BASE_LEAKAGE, 0.05, 0, 0.5)
+        local effectiveRatedFlow = math.max(number(pump ~= nil and pump.maxFlow, 0, 0) * (1 - baseLeakage), 1)
+        local desiredRpm = (info.totalDemand * number(AT.FLOW_MARGIN, 1.10, 1) / effectiveRatedFlow) * ratedRpm
+        local targetRpm = math.min(desiredRpm, maxAllowedRpm)
+        if targetRpm <= minRpm + 1 then
+            info.reason = "idle_sufficient"
+            return 0, info
+        end
+        info.active = true
+        info.targetRpm = targetRpm
+        info.reason = (coldThickness > 0 and desiredRpm > coldCapRpm + 1) and "cold_limited" or "demand"
+        return targetRpm, info
+    end
+
+    if workDemand < number(AT.STEPPED_MIN_DEMAND_LPM, 8.0, 0) then
+        info.reason = "idle"
+        return 0, info
+    end
+    local desiredRpm = ratedRpm * number(AT.STEPPED_RPM_RATIO, 0.68, 0.1, 1.0)
+    local targetRpm = math.min(desiredRpm, maxAllowedRpm)
+    if targetRpm <= minRpm + 1 then
+        info.reason = "idle_sufficient"
+        return 0, info
+    end
+    info.active = true
+    info.targetRpm = targetRpm
+    info.reason = (coldThickness > 0 and desiredRpm > coldCapRpm + 1) and "cold_limited" or "stepped"
+    return targetRpm, info
+end
+
+local function updateAutoThrottleSnapshot(vehicle, spec, pump, state, motor, isRunning)
+    local AT = config().AUTO_THROTTLE or {}
+    local motorStateOk = isRunning and isAutoThrottleMotorOn(vehicle)
+    local motorLimits = {
+        minRpm = motor ~= nil and number(motor.minRpm, 800, 0) or 800,
+        maxRpm = motor ~= nil and number(motor.maxRpm, pump.ratedRpm, 1) or pump.ratedRpm,
+        rpmLimit = motor ~= nil and number(motor.rpmLimit, math.huge, 1) or math.huge
+    }
+    local transmissionType = nil
+    if pump.autoThrottle == M.AUTO_THROTTLE_MODES.STEPPED
+        and ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getTransmissionType ~= nil
+        and VehicleMotor ~= nil then
+        transmissionType = ADS_VehicleProfile.getTransmissionType(vehicle)
+    end
+    local speedKmh = vehicle.getLastSpeed ~= nil and number(vehicle:getLastSpeed(), 0, 0) or 0
+    local isNeutralOrClutched = motor ~= nil
+        and ((motor.getIsInNeutral ~= nil and motor:getIsInNeutral() == true)
+            or (motor.getManualClutchPedal ~= nil and number(motor:getManualClutchPedal(), 0, 0) > 0.5))
+    local targetRpm, info = M.computeAutoThrottleTarget(pump, motorStateOk and state or nil, motorLimits, {
+        transmissionType = transmissionType,
+        speedKmh = speedKmh,
+        isNeutralOrClutched = isNeutralOrClutched
+    })
+    state.autoThrottle = info
+
+    local at = spec.hydraulicAutoThrottle
+    if at == nil then
+        at = {holdSeconds = 0, heldRpm = 0, targetRpm = 0, currentRpm = 0}
+        spec.hydraulicAutoThrottle = at
+    end
+    at.mode = info.mode
+    at.source = pump.sources ~= nil and pump.sources.autoThrottle or "estimate"
+    at.reason = info.reason
+    at.workDemand = info.workDemand
+    at.totalDemand = info.totalDemand
+    at.maxAllowedRpm = info.maxAllowedRpm
+    at.coldCapRpm = info.coldCapRpm
+    at.requestedRpm = targetRpm
+
+    if not motorStateOk or info.mode == M.AUTO_THROTTLE_MODES.NONE then
+        at.holdSeconds, at.heldRpm, at.targetRpm, at.currentRpm = 0, 0, 0, 0
+    elseif info.reason == "dry_tank" or info.reason == "moving_manual" then
+        at.holdSeconds, at.heldRpm, at.targetRpm = 0, 0, 0
+    elseif targetRpm > 0 then
+        at.targetRpm = targetRpm
+        at.heldRpm = targetRpm
+        at.holdSeconds = number(AT.HOLD_SECONDS, 2.0, 0)
+    end
+end
+
+-- Per-frame smooth RPM ramp on the server (called from VehicleMotor.update).
+-- Returns the active boost RPM floor (> 0) or 0 when inactive.
+function M.updateAutoThrottleRpm(vehicle, motor, dt)
+    if vehicle == nil or vehicle.isServer ~= true or motor == nil then
+        return 0
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local at = spec ~= nil and spec.hydraulicAutoThrottle or nil
+    if at == nil or at.mode == nil or at.mode == M.AUTO_THROTTLE_MODES.NONE then
+        return 0
+    end
+    if not isAutoThrottleMotorOn(vehicle) then
+        at.currentRpm, at.targetRpm, at.heldRpm, at.holdSeconds = 0, 0, 0, 0
+        return 0
+    end
+
+    local AT = config().AUTO_THROTTLE or {}
+    local minRpm = number(motor.minRpm, 800, 0)
+    local maxRpm = math.min(number(motor.maxRpm, 2200, minRpm), number(motor.rpmLimit, math.huge, minRpm))
+    local seconds = number(dt, 0, 0) / 1000
+
+    if (at.requestedRpm or 0) > minRpm then
+        at.targetRpm = math.min(at.requestedRpm, maxRpm)
+    elseif (at.holdSeconds or 0) > 0 and (at.heldRpm or 0) > minRpm then
+        at.holdSeconds = math.max(at.holdSeconds - seconds, 0)
+        at.targetRpm = math.min(at.heldRpm, maxRpm)
+        if at.holdSeconds <= 0 then
+            at.heldRpm = 0
+            at.targetRpm = 0
+        end
+    else
+        at.targetRpm = 0
+    end
+
+    local desired = at.targetRpm > minRpm and at.targetRpm or minRpm
+    if (at.currentRpm or 0) < minRpm then
+        at.currentRpm = minRpm
+    end
+    if desired > at.currentRpm then
+        local currentMotorRpm = math.min(number(motor.lastMotorRpm, minRpm, minRpm, maxRpm), desired)
+        local startRpm = math.max(at.currentRpm, currentMotorRpm)
+        at.currentRpm = math.min(startRpm + number(AT.RAMP_UP_RPM_PER_SEC, 1400, 1) * seconds, desired)
+    elseif desired < at.currentRpm then
+        at.currentRpm = math.max(at.currentRpm - number(AT.RAMP_DOWN_RPM_PER_SEC, 800, 1) * seconds, desired)
+    end
+
+    if at.currentRpm <= minRpm + 0.5 and at.targetRpm <= minRpm then
+        at.currentRpm = 0
+        return 0
+    end
+    if vehicle.raiseActive ~= nil then
+        vehicle:raiseActive()
+    end
+    return at.currentRpm
+end
+
+function M.getAutoThrottleRpm(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local at = spec ~= nil and spec.hydraulicAutoThrottle or nil
+    if at == nil or at.mode == nil or at.mode == M.AUTO_THROTTLE_MODES.NONE then
+        return 0
+    end
+    return number(at.currentRpm, 0, 0)
+end
+
+function M.getAutoThrottleState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and spec.hydraulicAutoThrottle or nil
+end
+
+function M.installMotorHooks()
+    if M._motorHooksInstalled or VehicleMotor == nil or Utils == nil or Utils.overwrittenFunction == nil then
+        return
+    end
+    if VehicleMotor.getRequiredMotorRpmRange ~= nil then
+        VehicleMotor.getRequiredMotorRpmRange = Utils.overwrittenFunction(
+            VehicleMotor.getRequiredMotorRpmRange,
+            function(self, superFunc)
+                local minRpm, maxRpm = superFunc(self)
+                local vehicle = self.vehicle
+                if vehicle ~= nil and vehicle.isServer == true then
+                    local boostRpm = M.getAutoThrottleRpm(vehicle)
+                    if boostRpm > 0 then
+                        local clampedMax = maxRpm or number(self.maxRpm, boostRpm, 0)
+                        local target = math.min(boostRpm, clampedMax)
+                        if target > (minRpm or 0) then
+                            minRpm = target
+                        end
+                    end
+                end
+                return minRpm, maxRpm
+            end
+        )
+    end
+    if VehicleMotor.setLastRpm ~= nil then
+        VehicleMotor.setLastRpm = Utils.overwrittenFunction(
+            VehicleMotor.setLastRpm,
+            function(self, superFunc, lastRpm)
+                local boostRpm = self.adsHydraulicAutoThrottleRpm
+                if boostRpm ~= nil and boostRpm > 0 and self.vehicle ~= nil and self.vehicle.isServer == true then
+                    local clamped = math.min(boostRpm, number(self.maxRpm, boostRpm, 0))
+                    lastRpm = math.max(number(lastRpm, 0, 0), clamped)
+                end
+                return superFunc(self, lastRpm)
+            end
+        )
+    end
+    if VehicleMotor.update ~= nil then
+        VehicleMotor.update = Utils.overwrittenFunction(
+            VehicleMotor.update,
+            function(self, superFunc, dt)
+                local vehicle = self.vehicle
+                local boostRpm = (vehicle ~= nil and vehicle.isServer == true)
+                    and M.updateAutoThrottleRpm(vehicle, self, dt) or 0
+                local previousBoost = self.adsHydraulicAutoThrottleRpm
+                self.adsHydraulicAutoThrottleRpm = boostRpm > 0 and boostRpm or nil
+                superFunc(self, dt)
+                self.adsHydraulicAutoThrottleRpm = previousBoost
+                if boostRpm > 0 and vehicle ~= nil and vehicle.isServer == true then
+                    local clamped = math.min(boostRpm, number(self.maxRpm, boostRpm, 0))
+                    self.equalizedMotorRpm = math.max(number(self.equalizedMotorRpm, 0, 0), clamped)
+                end
+            end
+        )
+    end
+    M._motorHooksInstalled = true
+end
+
 function M.update(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then return end
     if not M.isAvailable(vehicle) then
         spec.hydraulicState = nil
+        spec.hydraulicAutoThrottle = nil
         updateReadings(vehicle, nil)
         if spec.hydraulicSteering ~= nil then
             spec.hydraulicSteering.maxRate, spec.hydraulicSteering.wanted, spec.hydraulicSteering.time = nil, 0, 0
@@ -2065,6 +2397,7 @@ function M.update(vehicle, dt)
         oilLevel = oilLevel, oilQuality = oilQuality, oilOverfill = oilOverfill,
         filterClogging = filterClogging})
     state.pump, state.isRunning, state.hasOwnOilTemperature = pump, isRunning, hasOwnOil
+    updateAutoThrottleSnapshot(vehicle, spec, pump, state, motor, isRunning)
 
     state.steering = context.steering or {fullFlow = pump.steeringFlow, rate = 0}
     state.steering.maxRate, state.steering.mode = getSteeringLimit(context.steering, isRunning)

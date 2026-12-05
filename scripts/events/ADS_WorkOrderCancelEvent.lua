@@ -24,14 +24,14 @@ end
 
 local function canManageVehicle(connection, vehicle)
     if connection:getIsServer() or vehicle == nil or not vehicle:getIsSynchronized()
-        or vehicle.spec_AdvancedDamageSystem == nil then
+        or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return false
     end
     local userId = g_currentMission.userManager:getUserIdByConnection(connection)
     local farm = g_farmManager:getFarmByUserId(userId)
     -- The farm the order serves: the owner, or the customer of an inspection
     -- of a listed UEY vehicle (the yard itself is the spectator farm).
-    local order = vehicle.spec_AdvancedDamageSystem.workOrder
+    local order = ADS_Maintenance.getVehicleSpec(vehicle).workOrder
     return farm ~= nil and farm.farmId ~= FarmManager.SPECTATOR_FARM_ID
         and (farm.farmId == ADS_Workshop.getServiceFarmId(vehicle, order)
             or (order ~= nil and order.mechanicFarmId == farm.farmId

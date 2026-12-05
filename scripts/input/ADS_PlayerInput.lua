@@ -198,7 +198,7 @@ local function adsGetInspectionVehicleFromTargeter(player)
         return nil
     end
 
-    if not ADS_ServicePoints.canInspect(object, player) then return nil end
+    if not ADS_ServicePoints.canOpenVehicleMenu(object, player) then return nil end
 
     return object
 end
@@ -209,8 +209,12 @@ end
 
 function M.startInspection(vehicle)
     if adsActiveInspectionVehicle ~= nil or adsSelfRepairPreparation ~= nil then return false end
-    if vehicle == nil or vehicle.startFieldVisualInspectionProcess == nil then return false end
-    if vehicle:startFieldVisualInspectionProcess() then
+    if vehicle == nil then return false end
+    local start = vehicle.startFieldVisualInspectionProcess
+    if start == nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        start = ADS_Consumables.startFieldVisualInspectionProcess
+    end
+    if start ~= nil and start(vehicle) then
         adsActiveInspectionVehicle = vehicle
         return true
     end
@@ -219,7 +223,7 @@ end
 
 function M.getInspectionProgress(vehicle)
     if vehicle == nil or vehicle ~= adsActiveInspectionVehicle then return nil end
-    local inspection = vehicle.spec_AdvancedDamageSystem.fieldInspection
+    local inspection = ADS_Consumables.getFieldVisualInspection(vehicle)
     if inspection ~= nil and inspection.isActive then
         return inspection.elapsedTime / math.max(inspection.duration, 1)
     end
@@ -288,9 +292,7 @@ end
 
 local function adsCancelActiveInspection(reasonText)
     local vehicle = adsActiveInspectionVehicle
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
-        ADS_Consumables.cancelFieldVisualInspection(vehicle)
-    end
+    if vehicle ~= nil then ADS_Consumables.cancelFieldVisualInspection(vehicle) end
 
     adsActiveInspectionVehicle = nil
     ADS_Hud.clearFieldInspectionActivity()
@@ -304,7 +306,7 @@ end
 
 local function adsCompleteActiveInspection()
     local vehicle = adsActiveInspectionVehicle
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or vehicle.isDeleted then
         adsCancelActiveInspection()
         return
     end
@@ -326,12 +328,12 @@ end
 
 local function adsUpdateActiveInspection(inputComponent, dt)
     local vehicle = adsActiveInspectionVehicle
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or vehicle.isDeleted then
+        adsCancelActiveInspection()
         return
     end
 
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local inspection = spec.fieldInspection
+    local inspection = ADS_Consumables.getFieldVisualInspection(vehicle)
     local player = inputComponent.player
 
     if inspection == nil or not inspection.isActive then

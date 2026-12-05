@@ -596,7 +596,7 @@ M.SERVICE_PARTNERS_MODULE = "servicePartners"
 function M.hasServicePartner(vehicle, farmId)
     local owner = vehicle ~= nil and vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
     if owner == nil or owner <= 0 or farmId == nil or farmId <= 0 or owner == farmId
-        or vehicle.spec_AdvancedDamageSystem == nil
+        or ADS_Maintenance.getVehicleSpec(vehicle) == nil
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
         or ADS_WorkshopState == nil
         or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
@@ -1351,7 +1351,7 @@ M.registerRule("maintainability", {priority = 30, check = function(ctx, vehicle,
     local category = requirements ~= nil and requirements.category or nil
     local minimum = tonumber(M.getValue(ctx, "minMaintainability", category)) or 0
     if minimum > 0 then
-        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local spec = ADS_Maintenance.getVehicleSpec(vehicle)
         local maintainability = tonumber(spec ~= nil and spec.maintainability) or 1
         if maintainability < minimum then
             local levelKey = ADS_Utils ~= nil
@@ -1379,7 +1379,7 @@ M.registerRule("serviceLimits", {priority = 40, check = function(ctx, vehicle, p
     end
     local minimum = tonumber(limit)
     if minimum ~= nil then
-        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local spec = ADS_Maintenance.getVehicleSpec(vehicle)
         local maintainability = tonumber(spec ~= nil and spec.maintainability) or 1
         if maintainability < minimum then
             local levelKey = ADS_Utils ~= nil
@@ -1412,6 +1412,7 @@ local REASON_RESTRICTION_KEYS = {
 --- Localizes an access error and formats its simple arguments. An argument
 --- prefixed with "$l10n_" is itself resolved as a localization key first.
 function M.formatReason(reasonCode, reasonArgs)
+    if reasonCode == "vehicleMoving" then return g_i18n:getText("ads_vehicle_toolbox_moving") end
     if reasonCode == nil or reasonCode == "" then
         return ""
     end
@@ -2479,9 +2480,8 @@ function M.getSiteType(placeable, point)
 end
 
 local function hasRunningWorkshopOrder(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local order = spec ~= nil and spec.workOrder or nil
-    return order ~= nil and ADS_Maintenance ~= nil
+    local order = ADS_Maintenance ~= nil and ADS_Maintenance.getWorkOrder(vehicle) or nil
+    return order ~= nil
         and order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
 end
 
@@ -2508,7 +2508,7 @@ end
 
 --- Both UI and server validation use the same ownership and location rules.
 function M.checkSiteTypeChange(vehicle, siteKey, farmId)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil
+    if vehicle == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil
         or vehicle.getOwnerFarmId == nil or vehicle:getOwnerFarmId() ~= farmId then
         return false, "permissionDenied"
     end

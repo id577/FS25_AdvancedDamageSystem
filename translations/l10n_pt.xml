@@ -2351,6 +2351,7 @@
         <text name="ads_breakdown_at_progress_message" text="em andamento"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Faisceio de cabos do motor: corrosão de conectores ou dano no isolamento detetado."/>
         <text name="ads_inspection_finding_coolant_pump" text="Bomba do líquido de refrigeração: resíduos de líquido detetados no orifício de exsudação."/>
+        <text name="ads_inspection_finding_implement_frame_crack" text="É visível uma fissura no quadro."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Tubos hidráulicos: película de óleo nas uniões e engates."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Tubos hidráulicos: camada exterior rachada, óleo a pingar de um tubo."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbocompressor: fuga de óleo detetada na ligação de admissão."/>

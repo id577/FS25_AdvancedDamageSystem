@@ -183,7 +183,7 @@ end
 -- or any farm for an inspection of a listed UEY vehicle (its customer).
 local function getRequestFarmId(connection, vehicle, workshopType)
     if connection:getIsServer() or vehicle == nil or not vehicle:getIsSynchronized()
-        or vehicle.spec_AdvancedDamageSystem == nil then
+        or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return nil
     end
     local userId = g_currentMission.userManager:getUserIdByConnection(connection)

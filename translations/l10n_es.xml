@@ -2352,6 +2352,7 @@
         <text name="ads_breakdown_at_progress_message" text="en curso"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Arnés de cables del motor: se detectó corrosión de conectores o daño en el aislamiento."/>
         <text name="ads_inspection_finding_coolant_pump" text="Bomba del refrigerante: se detectaron restos de refrigerante en el orificio de exudación."/>
+        <text name="ads_inspection_finding_implement_frame_crack" text="Se ve una grieta en el bastidor."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Mangueras hidráulicas: película de aceite en racores y acoplamientos."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Mangueras hidráulicas: capa exterior agrietada, gotea aceite de una manguera."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbocompresor: se detectó fuga de aceite en la conexión de admisión."/>

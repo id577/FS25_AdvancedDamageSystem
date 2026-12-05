@@ -29,7 +29,7 @@ end
 
 
 local function applyEntry(vehicle, serializedEntry, replaceLog, updateEntry)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     if replaceLog then
         spec.maintenanceLog = {}
         spec.lastLogEntry = nil
@@ -113,7 +113,7 @@ function ADS_LogEntrySyncEvent:run(connection)
     end
 
     local vehicle = self.vehicle
-    if vehicle == nil or not vehicle:getIsSynchronized() or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or not vehicle:getIsSynchronized() or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return
     end
 

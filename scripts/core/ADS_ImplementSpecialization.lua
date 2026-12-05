@@ -3,7 +3,11 @@
 -- ==========================================================
 -- Coordinates registration, persistence, network sync, and scheduled
 -- simulation for non-motorized implements using ADS_ImplementState
--- and ADS_Factors.
+-- and ADS_Factors. Supported tillage profiles share workshop orders and
+-- history with motorized equipment. Parked tillage implements use the shared roof probe
+-- from their own position to determine whether passive wear applies.
+-- A cracked frame limits working speed and the carrier's
+-- transport speed through the native implement speed query.
 
 if ADS_ImplementState == nil and source ~= nil then
     source((g_currentModDirectory or "") .. "scripts/core/ADS_ImplementState.lua")
@@ -292,6 +296,9 @@ function M.initSpecialization()
     if ADS_Components ~= nil and ADS_Components.registerSavegameSchema ~= nil then
         ADS_Components.registerSavegameSchema(schema, key)
     end
+    if ADS_Maintenance ~= nil then
+        ADS_Maintenance.registerSavegameSchema(schema, key)
+    end
     registeredSavegameSchema = schema
 end
 
@@ -315,6 +322,19 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "adsImplementUpdate", M.adsImplementUpdate)
     SpecializationUtil.registerFunction(vehicleType, "setADSImplementPlayerExcluded", M.setADSImplementPlayerExcluded)
     SpecializationUtil.registerFunction(vehicleType, "getIsADSImplementExcluded", M.getIsADSImplementExcluded)
+    SpecializationUtil.registerFunction(vehicleType, "getIsADSExcluded", M.getIsADSExcluded)
+    if ADS_Maintenance ~= nil then
+        ADS_Maintenance.registerFunctions(vehicleType, true)
+    end
+    if ADS_Components ~= nil then
+        ADS_Components.registerWorkshopFunctions(vehicleType)
+    end
+    if ADS_Consumables ~= nil then
+        SpecializationUtil.registerFunction(vehicleType, "lubricateADSPoint", ADS_Consumables.lubricatePoint)
+    end
+    if ADS_VehicleState ~= nil then
+        SpecializationUtil.registerFunction(vehicleType, "isUnderRoofRaycastCallback", ADS_VehicleState.isUnderRoofRaycastCallback)
+    end
     if ADS_VehiclePerformance ~= nil then
         SpecializationUtil.registerFunction(vehicleType, "addBreakdown", ADS_VehiclePerformance.addBreakdown)
         SpecializationUtil.registerFunction(vehicleType, "removeBreakdown", ADS_VehiclePerformance.removeBreakdown)
@@ -630,6 +650,18 @@ function M:onPostLoad(savegame)
     end
 
     ADS_ImplementState.onPostLoad(self)
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
+        ADS_Maintenance.initializeState(self)
+        if self.isServer then
+            spec.adsDirtyFlag_maintenance = self:getNextDirtyFlag()
+            if savegame ~= nil and not savegame.resetVehicles then
+                local key = savegame.key .. SAVE_SECTION
+                ADS_Maintenance.loadState(self, savegame.xmlFile, key)
+                ADS_Maintenance.loadLog(self, savegame.xmlFile, key)
+            end
+            ADS_Maintenance.initializeSyncState(self)
+        end
+    end
     if ADS_Components ~= nil then
         if savegame ~= nil and self.isServer and not savegame.resetVehicles and ADS_Components.loadState ~= nil then
             ADS_Components.loadState(self, savegame.xmlFile, savegame.key .. SAVE_SECTION)
@@ -771,10 +803,10 @@ function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState)
         ADS_Factors.updateImplement(self, dt, isInactive)
     end
     if ADS_Components ~= nil and ADS_Components.update ~= nil then
-        ADS_Components.update(self, dt, {
-            inactive = isInactive == true,
-            isUnderRoof = false
-        })
+        ADS_Components.update(self, dt, { inactive = isInactive == true })
+    end
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
+        ADS_Maintenance.processWorkOrder(self, dt)
     end
 end
 
@@ -835,6 +867,10 @@ function M.updateScheduledSimulation(vehicle, initialDt)
     ADS_ImplementState.updateHitchContext(vehicle)
     ADS_ImplementState.updateOperatingState(vehicle, now)
     local inactive = ADS_ImplementState.isSimulationInactive(vehicle)
+        and (ADS_Maintenance == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil
+            or not ADS_Maintenance.isUnderService(vehicle))
+    local isUnderRoof = ADS_VehicleState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)
+        and ADS_VehicleState.isUnderRoof(vehicle)
     local calendarTime = getLubricationCalendarTime()
     local config = ADS_Config.MAIN
     local slowDelay = math.max(tonumber(config.INACTIVE_UPDATE_DELAY) or 2000, config.UPDATE_DELAY)
@@ -852,10 +888,9 @@ function M.updateScheduledSimulation(vehicle, initialDt)
             slow = resumeInactive,
             slowDelay = slowDelay,
             nextInactiveTime = resumeInactive and now + math.random() * slowDelay or nil,
-            -- Implements have no roof detection or weather-dependent wear in Phase 1.
-            isUnderRoof = false,
             weather = getParkedWeather(now)
         }
+        spec.isUnderRoof = isUnderRoof
         spec.adsUpdateSchedule = schedule
         spec.adsUpdateInactiveOnLoad = false
         spec.isSimulationInactive = resumeInactive
@@ -863,20 +898,22 @@ function M.updateScheduledSimulation(vehicle, initialDt)
         return
     end
 
+    local weather = schedule.weather
+    if inactive then
+        weather = getParkedWeather(now)
+    end
+    if schedule.slow and (not inactive or spec.isUnderRoof ~= isUnderRoof or schedule.weather ~= weather) then
+        -- Flush time before the last sample using the previous shelter state.
+        runImplementSimulation(vehicle, schedule, schedule.lastSampleTime, true, schedule.lastSampleCalendarTime)
+    end
+    spec.isUnderRoof = isUnderRoof
+    schedule.weather = weather
+
     if not inactive then
-        if schedule.slow then
-            -- Time before the last sample still belongs to the parked interval.
-            runImplementSimulation(vehicle, schedule, schedule.lastSampleTime, true, schedule.lastSampleCalendarTime)
-        end
         schedule.inactiveSince, schedule.slow, schedule.nextInactiveTime = nil, false, nil
         runImplementSimulation(vehicle, schedule, now, false, calendarTime)
     else
         schedule.inactiveSince = schedule.inactiveSince or now
-        local weather = getParkedWeather(now)
-        if schedule.slow and schedule.weather ~= weather then
-            runImplementSimulation(vehicle, schedule, schedule.lastSampleTime, true, schedule.lastSampleCalendarTime)
-        end
-        schedule.weather = weather
 
         local canSlow = slowDelay > config.UPDATE_DELAY and now - schedule.inactiveSince >= inactiveAfter
         if not schedule.slow or not canSlow then
@@ -934,6 +971,10 @@ function M:saveToXMLFile(xmlFile, key, usedModNames)
     if ADS_Components ~= nil and ADS_Components.saveState ~= nil then
         ADS_Components.saveState(self, xmlFile, saveKey)
     end
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
+        ADS_Maintenance.saveState(self, xmlFile, saveKey)
+        ADS_Maintenance.saveLog(self, xmlFile, saveKey)
+    end
 end
 
 -- ==========================================================
@@ -958,6 +999,10 @@ function M:onWriteStream(streamId, connection)
             ADS_VehiclePerformance.initializeSyncState(self)
         end
     end
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
+        ADS_Maintenance.writeStream(self, streamId)
+        ADS_Maintenance.writeLogStream(self, streamId)
+    end
 end
 
 function M:onReadStream(streamId, connection)
@@ -975,6 +1020,10 @@ function M:onReadStream(streamId, connection)
     if ADS_VehiclePerformance ~= nil
         and (ADS_VehiclePerformance.deserializeImplementState ~= nil or ADS_VehiclePerformance.deserializeDebugEffects ~= nil) then
         deserializeImplementPerformanceState(self, streamReadString(streamId))
+    end
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
+        ADS_Maintenance.readStream(self, streamId)
+        ADS_Maintenance.readLogStream(self, streamId)
     end
     if spec.isExcludedByPlayer then
         resetExcludedImplementState(self, spec)
@@ -1007,6 +1056,9 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
             end
         end
     end
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
+        ADS_Maintenance.writeUpdateStream(self, streamId, dirtyMask)
+    end
 end
 
 function M:onReadUpdateStream(streamId, timestamp, connection)
@@ -1036,6 +1088,9 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
             deserializeImplementPerformanceState(self, serialized)
         end
     end
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
+        ADS_Maintenance.readUpdateStream(self, streamId)
+    end
 end
 
 function M:setADSImplementPlayerExcluded(excluded)
@@ -1049,6 +1104,9 @@ function M:setADSImplementPlayerExcluded(excluded)
         return false
     end
 
+    if isExcluded and ADS_Maintenance ~= nil and ADS_Maintenance.getWorkOrder(self) ~= nil then
+        ADS_Maintenance.cancelWorkOrder(self)
+    end
     spec.isExcludedByPlayer = isExcluded
     spec.isSimulationInactive = false
     spec.adsUpdateSchedule = nil
@@ -1062,6 +1120,10 @@ function M:setADSImplementPlayerExcluded(excluded)
         self:raiseDirtyFlags(spec.dirtyFlag)
     end
     return true
+end
+
+function M:getIsADSExcluded()
+    return not ADS_ImplementState.isSupportedTillageImplement(self)
 end
 
 function M:getIsADSImplementExcluded()
@@ -1126,7 +1188,8 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
     end
 
     local spec = self.spec_AdvancedDamageSystemImplement
-    if (self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded())
+    local excluded = self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded()
+    if excluded
         or not doCheckSpeedLimit
         or speedLimit == nil
         or speedLimit == math.huge
@@ -1138,6 +1201,18 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
                 baseLimitKmh = (speedLimit ~= nil and speedLimit ~= math.huge) and speedLimit or 0,
                 appliedLimitKmh = (speedLimit ~= nil and speedLimit ~= math.huge) and speedLimit or 0
             }
+        end
+        if not excluded and not doCheckSpeedLimit and onlyIfWorking == true then
+            local transport = resolveImplementEffect(self, "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER")
+            if transport ~= nil and transport.value < 0 then
+                local root = self.getRootVehicle ~= nil and self:getRootVehicle() or nil
+                local motor = root ~= nil and root ~= self and root.getMotor ~= nil and root:getMotor() or nil
+                local maxSpeed = motor ~= nil and motor.getMaximumForwardSpeed ~= nil and motor:getMaximumForwardSpeed() or 0
+                if maxSpeed > 0 then
+                    local nativeLimit = speedLimit ~= nil and speedLimit > 0 and speedLimit or math.huge
+                    return math.min(nativeLimit, maxSpeed * 3.6 * (1 + transport.value)), true
+                end
+            end
         end
         return speedLimit, doCheckSpeedLimit
     end
@@ -1175,6 +1250,11 @@ function M:processSoilWorkArea(superFunc, workArea, dt)
     local spec = self.spec_AdvancedDamageSystemImplement
     if spec == nil or workArea == nil or (self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded()) then
         return superFunc(self, workArea, dt)
+    end
+
+    if (self.isUnderService ~= nil and self:isUnderService())
+        or (ADS_Components ~= nil and ADS_Components.hasDismantledComponent(self)) then
+        return 0, 0
     end
 
     local effect = resolveImplementEffect(self, "IMPLEMENT_WORK_AREA_SKIP")

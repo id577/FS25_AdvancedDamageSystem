@@ -3,7 +3,8 @@
 -- ==========================================================
 -- Owns capability detection, hitch context, hydraulic latches,
 -- operating state sampling, and root inactivity checks for
--- non-motorized implements.
+-- non-motorized implements. Working bearing detection shares its physical
+-- nodes with the grease marker and stays independent of the current pose.
 -- Soil-contact transitions queue entry shocks; lifting or a long contact
 -- loss rearms them, while brief gaps leave the current entry consumed.
 
@@ -459,6 +460,66 @@ local function detectTillageProfile(vehicle, hasRollerWorkArea)
     return M.TILLAGE_PROFILES.NONE
 end
 
+local function getBearingNodePriority(name, allowDiscs)
+    name = name:lower()
+    if name:find("roll", 1, true) or name:find("packer", 1, true) then return 2 end
+    if allowDiscs and name:find("disc", 1, true) then return 1 end
+    return 0
+end
+
+local function isBearingNodeValid(node)
+    return isValidNode(node) and (entityExists == nil or entityExists(node))
+end
+
+local function isBearingNodeVisible(node, root)
+    while isValidNode(node) and node ~= root do
+        if not getVisibility(node) then return false end
+        node = getParent(node)
+    end
+    return true
+end
+
+-- Authored grease nodes take priority. Inferred nodes are registered working
+-- tools, independent of temporary visibility for component/save applicability.
+-- Marker placement alone needs the visible candidates in the current pose.
+function M.findBearingGreaseNode(vehicle, visibleOnly)
+    local root = vehicle ~= nil and vehicle.rootNode or nil
+    if not isBearingNodeValid(root) then return nil end
+
+    local mappings = vehicle.i3dMappings or {}
+    local mapping = mappings.adsGreaseToolBearings
+    local authoredNode = mapping ~= nil and mapping.nodeId or nil
+    if isBearingNodeValid(authoredNode) then return authoredNode, true end
+
+    local rotating = vehicle.spec_speedRotatingParts
+    local parts = rotating ~= nil and rotating.speedRotatingParts or nil
+    if parts == nil or #parts == 0 then return nil end
+
+    -- Catros disc hubs are sealed. A rear roller can still have a grease point.
+    local allowDiscs = not (vehicle.configFileName or ""):lower():find("catros", 1, true)
+    local priorities = {}
+    for name, entry in pairs(mappings) do
+        local node = entry.nodeId
+        local priority = getBearingNodePriority(name, allowDiscs)
+        if priority > 0 and isValidNode(node) then
+            priorities[node] = math.max(priorities[node] or 0, priority)
+        end
+    end
+
+    local bestNode, bestPriority = nil, 0
+    for _, part in ipairs(parts) do
+        local node = isBearingNodeValid(part.repr) and part.repr or part.shaderNode
+        if node ~= root and isBearingNodeValid(node) then
+            local priority = math.max(priorities[node] or 0, getBearingNodePriority(getName(node) or "", allowDiscs))
+            -- Keep tied candidates in XML order.
+            if priority > bestPriority and (not visibleOnly or isBearingNodeVisible(node, root)) then
+                bestNode, bestPriority = node, priority
+            end
+        end
+    end
+    return bestNode
+end
+
 function M.detectCapabilities(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil or spec.implementCapabilities == nil then
@@ -582,6 +643,7 @@ function M.detectCapabilities(vehicle)
     capabilities.hasRotatingSoilBearings = capabilities.tillageProfile == M.TILLAGE_PROFILES.DISC_HARROW
         or capabilities.tillageProfile == M.TILLAGE_PROFILES.ROLLER
         or vehicle.spec_powerHarrow ~= nil
+        or (capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE and M.findBearingGreaseNode(vehicle) ~= nil)
     capabilities.hasTransportChassis = capabilities.hasOwnWheels == true and capabilities.isTrailed == true
 end
 

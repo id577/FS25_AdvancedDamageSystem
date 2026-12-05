@@ -342,6 +342,8 @@ local function makeImplement(opts)
         spec_attachable = opts.spec_attachable,
         spec_stonePicker = opts.spec_stonePicker,
         spec_sowingMachine = opts.spec_sowingMachine,
+        spec_speedRotatingParts = opts.spec_speedRotatingParts,
+        i3dMappings = opts.i3dMappings,
         spec_AdvancedDamageSystemImplement = {},
         getNextDirtyFlag = function()
             local flag = nextFlag
@@ -419,10 +421,10 @@ equal(plowCaps.tillageProfile, ADS_ImplementState.TILLAGE_PROFILES.PLOW, "mounte
 equal(plowCaps.hasRotatingSoilBearings, false, "plow has no rotating soil bearings")
 equal(plowCaps.hasTransportChassis, false, "3-point plow has no transport chassis")
 local plowComps = ADS_Components.getApplicableComponents(mountedPlow)
-equal(#plowComps, 3, "mounted reversible plow has 3 components (plowShares, cylinders, hoses)")
+equal(#plowComps, 4, "mounted reversible plow has shares, hydraulics and a frame")
 check(hasKey(plowComps, "plowShares") and hasKey(plowComps, "implementHydraulicCylinders")
-    and hasKey(plowComps, "implementHydraulicHoses") and not hasKey(plowComps, "implementFrame"),
-    "mounted plow component IDs (implementFrame deferred)")
+    and hasKey(plowComps, "implementHydraulicHoses") and hasKey(plowComps, "implementFrame"),
+    "mounted plow has a frame even without transport chassis")
 check(not hasKey(plowComps, "implementToolBearings") and not hasKey(plowComps, "implementRunningGear"),
     "mounted plow excludes bearings and running gear")
 
@@ -440,11 +442,11 @@ equal(discCaps.tillageProfile, ADS_ImplementState.TILLAGE_PROFILES.DISC_HARROW, 
 equal(discCaps.hasRotatingSoilBearings, true, "disc harrow has rotating soil bearings")
 equal(discCaps.hasTransportChassis, true, "trailed wheeled disc harrow has transport chassis")
 local discComps = ADS_Components.getApplicableComponents(trailedDisc)
-equal(#discComps, 4, "trailed disc harrow has 4 active components (running gear and frame deferred)")
+equal(#discComps, 5, "trailed disc harrow has five components including its frame")
 check(hasKey(discComps, "harrowDiscs") and hasKey(discComps, "implementToolBearings")
     and hasKey(discComps, "implementHydraulicCylinders") and hasKey(discComps, "implementHydraulicHoses")
-    and not hasKey(discComps, "implementRunningGear"),
-    "trailed disc harrow includes discs, bearings, cylinders, hoses")
+    and hasKey(discComps, "implementFrame") and not hasKey(discComps, "implementRunningGear"),
+    "trailed disc harrow includes discs, bearings, cylinders, hoses and frame")
 
 local rigidSubsoiler = makeImplement({
     uniqueId = "imp_sub",
@@ -454,8 +456,8 @@ local rigidSubsoiler = makeImplement({
 })
 local subComps = ADS_Components.getApplicableComponents(rigidSubsoiler)
 equal(rigidSubsoiler.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile, "subsoiler", "subsoiler profile")
-equal(#subComps, 1, "rigid non-hydraulic subsoiler has only subsoilerShanks (implementFrame deferred)")
-check(hasKey(subComps, "subsoilerShanks") and not hasKey(subComps, "implementFrame"), "rigid subsoiler component IDs")
+equal(#subComps, 2, "rigid non-hydraulic subsoiler has shanks and a frame")
+check(hasKey(subComps, "subsoilerShanks") and hasKey(subComps, "implementFrame"), "rigid subsoiler component IDs")
 
 local trailedCult = makeImplement({
     uniqueId = "imp_cult",
@@ -467,9 +469,9 @@ local trailedCult = makeImplement({
     spec_attachable = { inputAttacherJoints = { { jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, topReferenceNode = nil } } }
 })
 local cultComps = ADS_Components.getApplicableComponents(trailedCult)
-equal(#cultComps, 3, "trailed cultivator has 3 active components (no tool bearings, chassis deferred)")
+equal(#cultComps, 4, "trailed cultivator has four components including its frame")
 check(hasKey(cultComps, "cultivatorTines") and hasKey(cultComps, "implementHydraulicCylinders")
-    and hasKey(cultComps, "implementHydraulicHoses")
+    and hasKey(cultComps, "implementHydraulicHoses") and hasKey(cultComps, "implementFrame")
     and not hasKey(cultComps, "implementToolBearings") and not hasKey(cultComps, "implementRunningGear"),
     "cultivator components")
 
@@ -485,9 +487,9 @@ local trailedRoller = makeImplement({
 })
 local rollerComps = ADS_Components.getApplicableComponents(trailedRoller)
 equal(trailedRoller.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile, "roller", "roller profile")
-equal(#rollerComps, 4, "trailed folding roller has 4 active components including rollerDrums and tool bearings")
+equal(#rollerComps, 5, "trailed folding roller has five components including its frame")
 check(hasKey(rollerComps, "rollerDrums") and hasKey(rollerComps, "implementToolBearings")
-    and not hasKey(rollerComps, "implementRunningGear"), "roller components")
+    and hasKey(rollerComps, "implementFrame") and not hasKey(rollerComps, "implementRunningGear"), "roller components")
 
 local powerHarrow = makeImplement({
     uniqueId = "imp_ph",
@@ -630,6 +632,8 @@ near(prevHoseRes - hoseState.resource, 1 / (100 * 0.55), "hoses lose nominal act
 local staticDiscBefore = discState.resource
 local staticCylBefore = cylState.resource
 local staticHoseBefore = hoseState.resource
+local frameState = ADS_Components.getComponentState(workDisc, "implementFrame")
+local staticFrameBefore = frameState.resource
 workDisc.spec_AdvancedDamageSystemImplement.operatingState.hasHydraulicMotion = false
 workDisc.spec_AdvancedDamageSystemImplement.operatingState.operatingMode = AdvancedDamageSystemImplement.OPERATING_MODES.STATIC
 workDisc.spec_AdvancedDamageSystemImplement.operatingState.componentWearMode = AdvancedDamageSystemImplement.WEAR_MODES.PASSIVE
@@ -637,6 +641,78 @@ ADS_Components.update(workDisc, 3600000, { inactive = true, isUnderRoof = false 
 near(staticDiscBefore - discState.resource, 0.03 / (100 * 0.50), "harrowDiscs accrue 0.03 passive wear while parked", 0.0001)
 near(staticCylBefore - cylState.resource, 0.03 / (100 * 0.60), "implementHydraulicCylinders accrues 0.03 passive wear while parked", 0.0001)
 near(staticHoseBefore - hoseState.resource, 0.08 / (100 * 0.55), "implementHydraulicHoses accrues 0.08 passive wear while parked", 0.0002)
+near(staticFrameBefore - frameState.resource, 0.02 / (100 * 3.0), "parked frame accrues small passive wear", 0.00001)
+
+-- Exercise the shared roof probe and the parked scheduler against real component wear.
+do
+    dofile("scripts/core/ADS_VehicleState.lua")
+    local hour = 3600000
+    local roofInterval = ADS_Config.VEHICLE_STATE.ROOF_RAYCAST_INTERVAL
+    local start = missionTime
+    local longDelay = ADS_Config.MAIN.INACTIVE_UPDATE_DELAY
+    ADS_Config.MAIN.INACTIVE_UPDATE_DELAY = 4 * hour
+
+    local parked = makeImplement({
+        uniqueId = "imp_parked_disc",
+        configFileName = "xml/trailed_disc.xml",
+        rootNode = 44,
+        spec_cultivator = { useDeepMode = false, isSubsoiler = false }
+    })
+    local parkedSpec = parked.spec_AdvancedDamageSystemImplement
+    local parkedFrame = ADS_Components.getComponentState(parked, "implementFrame")
+    local parkedDiscs = ADS_Components.getComponentState(parked, "harrowDiscs")
+    local savedFlags, savedRaycast, savedTranslation = CollisionFlag, raycastClosest, getWorldTranslation
+    local covered, raycasts = true, 0
+    CollisionFlag = { STATIC_OBJECT = 1, BUILDING = 2 }
+    getWorldTranslation = function(node)
+        if node == parked.rootNode then
+            return 15, 2, 20
+        end
+        return savedTranslation(node)
+    end
+    raycastClosest = function(x, _, z, _, dy, _, _, callback, target)
+        check(x == 15 and z == 20 and dy == 1 and target == parked, "roof probe points up from the implement")
+        raycasts = raycasts + 1
+        if covered then
+            target[callback](target)
+        end
+    end
+    parked.isUnderRoofRaycastCallback = ADS_VehicleState.isUnderRoofRaycastCallback
+    parkedSpec.adsUpdateInactiveOnLoad = true
+
+    local function sample(offset)
+        setTime(start + offset)
+        AdvancedDamageSystemImplement.updateScheduledSimulation(parked, 0)
+    end
+
+    sample(0)
+    check(parkedSpec.isUnderRoof and parkedSpec.adsUpdateSchedule.slow, "parked implement starts sheltered")
+    parkedSpec.adsUpdateSchedule.nextInactiveTime = start + 4 * hour
+    sample(hour)
+    local coveredRaycasts = raycasts
+    covered = false
+    sample(hour + 250)
+    check(parkedSpec.isUnderRoof and raycasts == coveredRaycasts, "roof detection reuses its result between probes")
+    sample(hour + roofInterval)
+    equal(parkedSpec.isUnderRoof, false, "parked implement detects the loss of shelter")
+    equal(parkedFrame.resource, 1, "queued covered time causes no frame wear")
+    equal(parkedDiscs.resource, 1, "queued covered time causes no disc wear")
+
+    sample(2 * hour + 250)
+    covered = true
+    sample(2 * hour + 250 + roofInterval)
+    equal(parkedSpec.isUnderRoof, true, "parked implement detects shelter")
+    near(1 - parkedFrame.resource, 0.02 / (100 * 3.0), "queued outdoor hour wears the frame", 0.0000001)
+    near(1 - parkedDiscs.resource, 0.03 / (100 * 0.50), "queued outdoor hour wears the discs", 0.0000001)
+    local shelteredResource = parkedFrame.resource
+    setTime(start + 3 * hour)
+    AdvancedDamageSystemImplement.flushInactiveSimulation(parked, true)
+    equal(parkedFrame.resource, shelteredResource, "covered time stays protected when flushing parked simulation")
+
+    CollisionFlag, raycastClosest, getWorldTranslation = savedFlags, savedRaycast, savedTranslation
+    ADS_Config.MAIN.INACTIVE_UPDATE_DELAY = longDelay
+    setTime(start)
+end
 
 -- 3E. Event impacts (implementStoneImpact & implementEntryShock) through ADS_Factors -> ADS_Components
 local cleanDisc = makeImplement({
@@ -700,6 +776,72 @@ local legacyCult = makeImplement({
     savegame = { xmlFile = legacyXml, key = "vehicles.vehicle(1)", resetVehicles = false }
 })
 check(ADS_Components.getComponentState(legacyCult, "cultivatorTines").resource < 1.0, "legacy save initializes worn components from operatingTime")
+
+-- A pre-existing subsoiler can acquire a bearing component from its rear
+-- packer, with no change to the save or network schema.
+do
+    local old = ADS_Components.getComponentState(rigidSubsoiler, "subsoilerShanks")
+    old.resource, old.stress = 0.63, 0.07
+    local oldSave = makeMemoryXml()
+    local key = "vehicles.vehicle(2)"
+    local parts = rigidSubsoiler.spec_AdvancedDamageSystemImplement.components
+    local oldFrame = parts.implementFrame
+    parts.implementFrame = nil
+    rigidSubsoiler:saveToXMLFile(oldSave, key .. ".AdvancedDamageSystemImplement")
+    parts.implementFrame = oldFrame
+
+    local bearingNode = 1999
+    local originalGetName = getName
+    getName = function(node)
+        if node == bearingNode then return "rearPacker" end
+        return originalGetName ~= nil and originalGetName(node) or ""
+    end
+    -- Pose visibility is never used to decide whether to load and sync the component.
+    local originalGetVisibility = getVisibility
+    getVisibility = function(node) assert(node ~= bearingNode, "visibility must stay out of component detection") end
+
+    local options = {
+        uniqueId = "imp_sub_packer",
+        configFileName = "xml/subsoiler.xml",
+        spec_cultivator = {isSubsoiler = true},
+        spec_speedRotatingParts = {speedRotatingParts = {{repr = bearingNode}}},
+        savegame = {xmlFile = oldSave, key = key, resetVehicles = false}
+    }
+    local sub = makeImplement(options)
+    local bearing = ADS_Components.getComponentState(sub, "implementToolBearings")
+    check(bearing ~= nil, "a cultivator-style implement with a packer acquires the bearing component")
+    near(bearing.resource, 0.63, "new component inherits condition from the existing save", 0.001)
+    near(ADS_Components.getComponentState(sub, "implementFrame").resource, 0.63,
+        "an older save acquires a frame at its previously recorded condition", 0.001)
+    near(ADS_Components.getComponentState(sub, "subsoilerShanks").stress, 0.07,
+        "migration preserves existing component stress", 0.001)
+    bearing.resource = 0.41
+    sub:saveToXMLFile(oldSave, key .. ".AdvancedDamageSystemImplement")
+    options.uniqueId = "imp_sub_packer_reload"
+    local reloaded = makeImplement(options)
+    near(ADS_Components.getComponentState(reloaded, "implementToolBearings").resource, 0.41,
+        "reload preserves the packer bearings' own resource", 0.001)
+
+    options.uniqueId, options.isServer, options.isClient, options.savegame = "imp_sub_packer_client", false, true, nil
+    local client = makeImplement(options)
+    local stream = makeStream()
+    reloaded:onWriteStream(stream, {})
+    client:onReadStream(stream, {})
+    equal(stream.index, #stream, "packer bearing state round-trips the existing stream")
+    near(ADS_Components.getComponentState(client, "implementToolBearings").resource, 0.41,
+        "connected client receives the retained bearing resource", 0.001)
+
+    options.uniqueId, options.isServer, options.isClient = "imp_explicit_bearings", true, false
+    options.spec_speedRotatingParts = nil
+    options.i3dMappings = {adsGreaseToolBearings = {nodeId = bearingNode}}
+    local mapped = makeImplement(options)
+    check(ADS_Components.hasComponent(mapped, "implementToolBearings"), "an authored grease node also enables the component")
+    options.uniqueId, options.configFileName = "imp_plain_seeder", "xml/seeder.xml"
+    options.spec_cultivator, options.spec_sowingMachine = nil, {}
+    local seeder = makeImplement(options)
+    check(not ADS_Components.hasComponent(seeder, "implementToolBearings"), "an authored node does not enable unsupported equipment")
+    getName, getVisibility = originalGetName, originalGetVisibility
+end
 
 -- Full stream sync (onWriteStream / onReadStream) & dirty update stream (onWriteUpdateStream / onReadUpdateStream)
 local netClient = makeImplement({

@@ -1288,6 +1288,7 @@ M.EffectRegistry = {
     -- Implement effects (domain = "implement"). Applied on non-motorized soil-working implements.
     IMPLEMENT_DRAFT_FORCE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 3, nil, nil, "implement"),
     IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -0.8, 0, nil, nil, "implement"),
+    IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -0.8, 0, nil, nil, "implement"),
     IMPLEMENT_WORK_AREA_SKIP = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1, {
         status = "IDLE",
         timer = 0,
@@ -1366,7 +1367,8 @@ local EFFECT_REGISTRY_NAMES = {
     "HYDRAULIC_HOSE_LEAKAGE_EFFECT", "HYDRAULIC_VALVE_OPENING_LOSS",
     "IMPLEMENT_DRAFT_FORCE_MODIFIER", "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
     "IMPLEMENT_WORK_AREA_SKIP", "IMPLEMENT_SIDE_PULL",
-    "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", "IMPLEMENT_HYDRAULIC_LEAK_RATE"
+    "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", "IMPLEMENT_HYDRAULIC_LEAK_RATE",
+    "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -5481,7 +5483,10 @@ do
             description = "ads_log_repair_desc_generic",
             effects = effects,
             indicators = {},
-            inspection = {}
+            -- Damage to exposed tools becomes visible once it disrupts the worked strip.
+            inspection = cfg.hiddenDamage ~= true and {
+                {startProgress = cfg.stripStart, additional = "ads_ws_component_status_fault", showComponentName = true}
+            } or {}
         }
     end
 
@@ -5542,6 +5547,7 @@ do
     -- TODO(sound): Dry/seized implement hub squeal & bearing grind under soil load during IMPLEMENT_TOOL_BEARINGS_FAILURE.
     M.ConditionRegistry.IMPLEMENT_TOOL_BEARINGS_FAILURE = soilTillageFailure({
         applicability = "implementRotatingSoilBearings",
+        hiddenDamage = true,
         draftMin = 0.15, draftMax = 0.85,
         speedMin = -0.10, speedMax = -0.50,
         stripStart = 0.25, stripMin = 0.25, stripMax = 0.55,
@@ -5629,6 +5635,30 @@ do
     }
 end
 
+do
+    local maxReduction = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.CRACK_MAX_SPEED_REDUCTION
+    M.ConditionRegistry.IMPLEMENT_FRAME_FAILURE = {
+        applicability = "implementTillage",
+        effects = {
+            {
+                id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                startProgress = 0.0,
+                curve = "quadratic",
+                continuous = true,
+                parameters = { value = { min = 0, max = -maxReduction } }
+            },
+            {
+                id = "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER",
+                startProgress = 0.0,
+                curve = "quadratic",
+                continuous = true,
+                parameters = { value = { min = 0, max = -maxReduction } }
+            }
+        },
+        inspection = {{ startProgress = 0.0, additional = "ads_inspection_finding_implement_frame_crack" }}
+    }
+end
+
 -- Legacy condition names remain readable without becoming duplicate registry
 -- entries during pairs() iteration or validation.
 setmetatable(M.ConditionRegistry, {
@@ -5699,7 +5729,8 @@ local COMPONENT_FAILURE_IDS = {
     ROLLER_DRUMS_FAILURE = "rollerDrums",
     IMPLEMENT_TOOL_BEARINGS_FAILURE = "implementToolBearings",
     IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE = "implementHydraulicCylinders",
-    IMPLEMENT_HYDRAULIC_HOSES_FAILURE = "implementHydraulicHoses"
+    IMPLEMENT_HYDRAULIC_HOSES_FAILURE = "implementHydraulicHoses",
+    IMPLEMENT_FRAME_FAILURE = "implementFrame"
 }
 
 local function markEffectsApplicable(effects, applicability)
@@ -5825,7 +5856,8 @@ local BREAKDOWN_REGISTRY_NAMES = {
     "SUBSOILER_SHANKS_FAILURE", "CULTIVATOR_TINES_FAILURE",
     "HARROW_DISCS_FAILURE", "ROLLER_DRUMS_FAILURE",
     "IMPLEMENT_TOOL_BEARINGS_FAILURE",
-    "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", "IMPLEMENT_HYDRAULIC_HOSES_FAILURE"
+    "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", "IMPLEMENT_HYDRAULIC_HOSES_FAILURE",
+    "IMPLEMENT_FRAME_FAILURE"
 }
 
 local RUNTIME_STATE_REGISTRY_NAMES = {
@@ -8093,9 +8125,9 @@ function M.updateHarvestTipperAnimationTime(vehicle, superFunc, animation, dt, s
             dt = dt * math.clamp(1 + (speed ~= nil and tonumber(speed.value) or 0), 0, 1)
         end
     end
-    -- Hydraulic animations (tipping body, covers, markers...) run at the speed the
-    -- pump flow allows. Per frame, but only a cached name lookup for other animations.
-    if ADS_Hydraulic ~= nil and M.getHydraulicAnimationSpeed ~= nil then
+    -- Hydraulic animations (tipping body, covers, markers, folding, plow turnover...)
+    -- run at the speed the pump flow allows. Skip during save/network pose restoration.
+    if not vehicle.adsRestoringAnimation and ADS_Hydraulic ~= nil and M.getHydraulicAnimationSpeed ~= nil then
         dt = dt * M.getHydraulicAnimationSpeed(vehicle, animation.name)
     end
     return superFunc(vehicle, animation, dt, stopTime)
@@ -8105,11 +8137,20 @@ local function restoreHarvestAnimation(vehicle, superFunc, ...)
     local spec = vehicle.spec_AdvancedDamageSystem
     local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
     local profile = caps ~= nil and caps.harvestProfile or nil
-    if profile == nil or (profile.unloading ~= "tipper" and profile.unloading ~= "module") then return superFunc(vehicle, ...) end
-    local previous = spec.adsHarvestRestoringAnimation
-    spec.adsHarvestRestoringAnimation = true
+    local previousRestore = vehicle.adsRestoringAnimation
+    vehicle.adsRestoringAnimation = true
+    local trackHarvest = spec ~= nil and profile ~= nil
+        and (profile.unloading == "tipper" or profile.unloading == "module")
+    local previousHarvestRestore = nil
+    if trackHarvest then
+        previousHarvestRestore = spec.adsHarvestRestoringAnimation
+        spec.adsHarvestRestoringAnimation = true
+    end
     local results = {pcall(superFunc, vehicle, ...)}
-    spec.adsHarvestRestoringAnimation = previous
+    vehicle.adsRestoringAnimation = previousRestore
+    if trackHarvest then
+        spec.adsHarvestRestoringAnimation = previousHarvestRestore
+    end
     if not results[1] then error(results[2], 0) end
     return unpack(results, 2)
 end
@@ -9783,6 +9824,22 @@ function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpee
             and ratioFactor or 1.0
     end
 
+    if vehicle.isServer == true and ADS_Hydraulic ~= nil and ADS_Hydraulic.getAutoThrottleRpm ~= nil then
+        local boostRpm = ADS_Hydraulic.getAutoThrottleRpm(vehicle)
+        if boostRpm > 0 then
+            local boostRot = boostRpm * math.pi / 30
+            local isStationaryCall = (tonumber(maxSpeed) or 0) <= 0
+                or math.abs(tonumber(acceleratorPedal) or 0) <= 0.001
+            local isCvtCall = math.abs((tonumber(minGearRatio) or 0) - (tonumber(maxGearRatio) or 0)) > 0.001
+            if isStationaryCall or isCvtCall or maxMotorRotSpeed == math.huge then
+                minMotorRotSpeed = math.max(tonumber(minMotorRotSpeed) or 0, boostRot)
+                if maxMotorRotSpeed ~= nil and maxMotorRotSpeed < minMotorRotSpeed then
+                    maxMotorRotSpeed = minMotorRotSpeed
+                end
+            end
+        end
+    end
+
     return superFunc(vehicle, acceleratorPedal, maxSpeed, maxAcceleration,
         minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
         maxClutchTorque, neededPtoTorque)
@@ -11429,14 +11486,16 @@ function M.getHydraulicAnimationSpeed(vehicle, animationName)
     local modifier = M.getHydraulicSpeedModifier(rootVehicle)
     local flowRatio = getFlowRatio(rootVehicle, functionId)
     local implementModifier = M.getImplementHydraulicSpeedModifier(vehicle)
+    local channel = functionId == ADS_Hydraulic.FUNCTIONS.FOLD and "foldable"
+        or (functionId == ADS_Hydraulic.FUNCTIONS.TURNOVER and "plowRotation" or "animation")
     if modifier == 0 and flowRatio >= 1 and implementModifier == 0 then
-        return M.combineImplementHydraulicPerformance(vehicle, 1, 0, "animation")
+        return M.combineImplementHydraulicPerformance(vehicle, 1, 0, channel)
     end
     return M.combineImplementHydraulicPerformance(
         vehicle,
         getHydraulicPerformance(modifier, flowRatio),
         implementModifier,
-        "animation"
+        channel
     )
 end
 
@@ -12655,37 +12714,48 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
 end
 
 
-function ADS_VehiclePerformance.applyHydraulicDamageToFoldable(self, superFunc, direction, moveToMiddle, noEventSend)
+do
+local function getFoldHydraulicPerformance(self)
     local rootVehicle = self:getRootVehicle()
-    local spec = self.spec_foldable
-
     local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
     local implementModifier = M.getImplementHydraulicSpeedModifier(self)
     local flowRatio = getFlowRatio(rootVehicle, "fold")
     if hydraulicModifier == 0 and flowRatio >= 1 and implementModifier == 0 then
-        M.combineImplementHydraulicPerformance(self, 1, 0, "foldable")
-        return superFunc(self, direction, moveToMiddle, noEventSend)
+        return M.combineImplementHydraulicPerformance(self, 1, 0, "foldable")
     end
-
-    local performance = M.combineImplementHydraulicPerformance(
+    return M.combineImplementHydraulicPerformance(
         self,
         getHydraulicPerformance(hydraulicModifier, flowRatio),
         implementModifier,
         "foldable"
     )
+end
 
-    for _, foldingPart in ipairs(spec.foldingParts) do
+-- AnimatedVehicle folding parts scale live per frame inside updateAnimationCurrentTime.
+-- Only skeletal i3d animation tracks (animCharSet ~= 0) still use speedScale here.
+function ADS_VehiclePerformance.applyHydraulicDamageToFoldable(self, superFunc, direction, moveToMiddle, noEventSend)
+    local spec = self.spec_foldable
+    local charSetParts = {}
+    for _, foldingPart in ipairs(spec ~= nil and spec.foldingParts or {}) do
+        if (foldingPart.animCharSet or 0) ~= 0 then
+            charSetParts[#charSetParts + 1] = foldingPart
+        end
+    end
+    if #charSetParts == 0 then
+        return superFunc(self, direction, moveToMiddle, noEventSend)
+    end
+
+    local performance = getFoldHydraulicPerformance(self)
+    for _, foldingPart in ipairs(charSetParts) do
         if foldingPart.ads_originalSpeedScale == nil then
             foldingPart.ads_originalSpeedScale = foldingPart.speedScale
         end
-
         foldingPart.speedScale = foldingPart.ads_originalSpeedScale * performance
     end
 
-
     local success, result = pcall(superFunc, self, direction, moveToMiddle, noEventSend)
 
-    for _, foldingPart in ipairs(spec.foldingParts) do
+    for _, foldingPart in ipairs(charSetParts) do
         if foldingPart.ads_originalSpeedScale ~= nil then
             foldingPart.speedScale = foldingPart.ads_originalSpeedScale
         end
@@ -12698,84 +12768,54 @@ function ADS_VehiclePerformance.applyHydraulicDamageToFoldable(self, superFunc, 
     return result
 end
 
-
-function ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(self, superFunc, rotationMax, noEventSend, turnAnimationTime)
-    local rootVehicle = self:getRootVehicle()
-    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
-    local implementModifier = M.getImplementHydraulicSpeedModifier(self)
-
-    local result = superFunc(self, rotationMax, noEventSend, turnAnimationTime)
-
-    local flowRatio = getFlowRatio(rootVehicle, "plowRotation")
-    if (hydraulicModifier ~= 0 or flowRatio < 1 or implementModifier ~= 0) and turnAnimationTime == nil then
-        local performance = M.combineImplementHydraulicPerformance(
-            self,
-            getHydraulicPerformance(hydraulicModifier, flowRatio),
-            implementModifier,
-            "plowRotation"
-        )
-        local spec = self.spec_plow
-        local turnAnimation = spec.rotationPart.turnAnimation
-
-        if turnAnimation ~= nil then
-            local direction = rotationMax and 1 or -1
-            self:setAnimationSpeed(turnAnimation, direction * performance)
-        end
-    elseif implementModifier == 0 then
-        M.combineImplementHydraulicPerformance(self, 1, 0, "plowRotation")
+-- Live per-frame speed tracking for skeletal i3d folding tracks (animCharSet ~= 0).
+function ADS_VehiclePerformance.applyHydraulicDamageToFoldableUpdate(self, superFunc, dt, ...)
+    local spec = self.spec_foldable
+    if spec == nil or math.abs(spec.foldMoveDirection or 0) <= 0.1 or setAnimTrackSpeedScale == nil then
+        return superFunc(self, dt, ...)
     end
-
-    return result
-end
-
-
-function ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(self, superFunc, noEventSend)
-    local rootVehicle = self:getRootVehicle()
-    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
-    local implementModifier = M.getImplementHydraulicSpeedModifier(self)
-
-    local result = superFunc(self, noEventSend)
-
-    local flowRatio = getFlowRatio(rootVehicle, "plowRotation")
-    if hydraulicModifier ~= 0 or flowRatio < 1 or implementModifier ~= 0 then
-        local performance = M.combineImplementHydraulicPerformance(
-            self,
-            getHydraulicPerformance(hydraulicModifier, flowRatio),
-            implementModifier,
-            "plowRotation"
-        )
-        local spec = self.spec_plow
-        local turnAnimation = spec.rotationPart.turnAnimation
-
-        if turnAnimation ~= nil then
-            local centerPosition = spec.ai.centerPosition
-            local animTime = self:getAnimationTime(turnAnimation)
-
-            if animTime ~= centerPosition then
-                if animTime < centerPosition then
-                    self:setAnimationSpeed(turnAnimation, performance)
-                else
-                    self:setAnimationSpeed(turnAnimation, -performance)
+    local hasCharSet = false
+    for _, foldingPart in ipairs(spec.foldingParts or {}) do
+        if (foldingPart.animCharSet or 0) ~= 0 then
+            hasCharSet = true
+            break
+        end
+    end
+    if hasCharSet then
+        local performance = getFoldHydraulicPerformance(self)
+        local direction = spec.foldMoveDirection
+        for _, foldingPart in ipairs(spec.foldingParts) do
+            local charSet = foldingPart.animCharSet or 0
+            if charSet ~= 0 then
+                local speedScale = nil
+                if direction > 0.1 then
+                    if not spec.moveToMiddle or spec.foldAnimTime < spec.foldMiddleAnimTime then
+                        speedScale = foldingPart.speedScale
+                    end
+                elseif direction < -0.1 then
+                    if not spec.moveToMiddle or spec.foldAnimTime > spec.foldMiddleAnimTime then
+                        speedScale = -foldingPart.speedScale
+                    end
+                end
+                if speedScale ~= nil then
+                    setAnimTrackSpeedScale(charSet, 0, speedScale * performance)
                 end
             end
         end
-    else
-        M.combineImplementHydraulicPerformance(self, 1, 0, "plowRotation")
     end
-
-    return result
+    return superFunc(self, dt, ...)
+end
 end
 
 do
     if not ADS_VehiclePerformance._hydraulicSpeedHooksInstalled then
         local hydraulicSpeedHookDefs = {
-            { objectName = "Plow", field = "setRotationMax", wrapperName = "applyHydraulicDamageToPlowRotation" },
-            { objectName = "Plow", field = "setRotationCenter", wrapperName = "applyHydraulicDamageToPlowCenterRotation" },
             { objectName = "AttacherJoints", field = "onUpdateTick", wrapperName = "applyHydraulicDamageToAttacher" },
             { objectName = "AttacherJoints", field = "setJointMoveDown", wrapperName = "setHydraulicHitchMoveDown" },
             { objectName = "Cylindered", field = "onUpdate", wrapperName = "applyHydraulicDamageToCylindered" },
             { objectName = "Cylindered", field = "getMovingToolMoveValue", wrapperName = "filterWorkEquipmentBacklashInput" },
-            { objectName = "Foldable", field = "setFoldState", wrapperName = "applyHydraulicDamageToFoldable" }
+            { objectName = "Foldable", field = "setFoldState", wrapperName = "applyHydraulicDamageToFoldable" },
+            { objectName = "Foldable", field = "onUpdate", wrapperName = "applyHydraulicDamageToFoldableUpdate" }
         }
 
         for _, def in ipairs(hydraulicSpeedHookDefs) do
@@ -14753,6 +14793,9 @@ end
 function M.registerFunctions(vehicleType)
     M.validateRegistries()
     M.installTransmissionRatioCompatibilityHooks()
+    if ADS_Hydraulic ~= nil and ADS_Hydraulic.installMotorHooks ~= nil then
+        ADS_Hydraulic.installMotorHooks()
+    end
     SpecializationUtil.registerFunction(vehicleType, "updateBreakdownSystems", M.updateBreakdownSystems)
     SpecializationUtil.registerFunction(vehicleType, "reconcileEffectLifecycle", M.reconcileEffectLifecycle)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyIndicators", M.recalculateAndApplyIndicators)

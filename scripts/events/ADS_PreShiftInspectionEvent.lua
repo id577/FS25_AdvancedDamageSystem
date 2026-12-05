@@ -1,7 +1,8 @@
 -- Client -> server: a finished pre-shift point, or an empty point ID for
--- the hidden-marker sweep. Only the server measures and stores observations.
+-- the hidden-marker sweep. Implements submit their date after a completed inspection.
+-- Only the server measures and stores observations.
 
-ADS_PreShiftInspectionEvent = {}
+ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport"}
 local ADS_PreShiftInspectionEvent_mt = Class(ADS_PreShiftInspectionEvent, Event)
 InitEventClass(ADS_PreShiftInspectionEvent, "ADS_PreShiftInspectionEvent")
 
@@ -34,19 +35,30 @@ local function apply(vehicle, pointId, player, farmId)
         or vehicle.rootNode == 0 or not vehicle:getIsSynchronized()
         or player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
         or farmId == nil or farmId == FarmManager.SPECTATOR_FARM_ID
-        or type(pointId) ~= "string" or #pointId > 96
-        or not ADS_ServicePoints.canInspect(vehicle, player) then return false end
+        or type(pointId) ~= "string" or #pointId > 96 then return false end
+
+    local implement = pointId == ADS_PreShiftInspectionEvent.IMPLEMENT_REPORT
+    if implement then
+        if vehicle.spec_AdvancedDamageSystem ~= nil or ADS_ImplementState == nil
+            or not ADS_ImplementState.isSupportedTillageImplement(vehicle)
+            or not ADS_ServicePoints.canOpenVehicleMenu(vehicle, player) then return false end
+    elseif vehicle.spec_AdvancedDamageSystem == nil or not ADS_ServicePoints.canInspect(vehicle, player) then
+        return false
+    end
     if (player.getIsInVehicle ~= nil and player:getIsInVehicle())
         or (player.getHeldHandTool ~= nil and player:getHeldHandTool() ~= nil)
         or (player.getAreHandsHoldingObject ~= nil and player:getAreHandsHoldingObject())
         or (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted())
-        or vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then return false end
+        or (vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY) then
+        return false
+    end
 
     local x, y, z = getWorldTranslation(player.rootNode)
     local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
     if distance == nil or distance > ADS_Config.SERVICE_POINTS.INSPECTION_USE_DISTANCE + DISTANCE_TOLERANCE then
         return false
     end
+    if implement then return ADS_Maintenance.recordImplementPreShiftInspection(vehicle) end
     return ADS_Maintenance.recordPreShiftInspection(vehicle, pointId)
 end
 

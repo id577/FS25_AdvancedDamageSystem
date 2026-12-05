@@ -3593,10 +3593,8 @@ M.REGISTRY = {
                     requiredEquipmentLevel = { repair = 1, replacement = 1 }
                 }
             })
-        })
-        --[=[ Deferred until frame and running-gear mechanics are designed consistently across motorized vehicles and implements.
-        ,
-        assembly("implementChassis", "ads_component_assembly_implement_chassis", M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR, {
+        }),
+        assembly("implementChassis", "ads_component_assembly_implement_chassis", M.APPLICABILITY.IMPLEMENT_TILLAGE, {
             component({
                 id = "implementFrame",
                 name = "ads_component_implement_frame",
@@ -3606,22 +3604,22 @@ M.REGISTRY = {
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleWear = 0.18,
                 applyFactorsInIdle = true,
-                passiveWear = 0.0,
-                nominalLife = 2.00,
-                stressMultiplier = 18.0,
-                wearFactors = {
-                    implementTurnInSoil = 4.0,
-                    implementVibration = 2.6,
-                    implementWorkOverspeed = 2.0,
-                    implementHardSurfaceDrag = 2.2,
-                    implementFrozenSoil = 1.4
-                },
-                eventWearFactors = {
-                    implementStoneImpact = { resourceLoss = 0.0012, stress = 0.0150 },
-                    implementEntryShock = { resourceLoss = 0.0018, stress = 0.0240 }
-                },
-                failureModes = {},
-                wearEffects = {},
+                passiveWear = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.PASSIVE_WEAR,
+                nominalLife = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.NOMINAL_LIFE,
+                stressMultiplier = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.STRESS_MULTIPLIER,
+                wearFactors = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.WEAR_FACTORS,
+                eventWearFactors = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.EVENT_WEAR_FACTORS,
+                breakdownAccelerationFactors = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.CRACK_ACCELERATION_FACTORS,
+                failureModes = { "IMPLEMENT_FRAME_FAILURE" },
+                -- A deformed frame lifts one edge out of effective ground contact.
+                wearEffects = {{
+                    id = "IMPLEMENT_WORK_AREA_SKIP",
+                    startProgress = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.DEFORMATION_START_PROGRESS,
+                    curve = "linear",
+                    continuous = true,
+                    parameters = { value = { min = 0, max = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.DEFORMATION_MAX_STRIP } },
+                    metadata = { mode = 0, pos = 1 }
+                }},
                 workshop = {
                     requires = { repair = { "welding" }, replacement = { "heavyCrane", "welding" } },
                     repairAllowed = true,
@@ -3632,7 +3630,9 @@ M.REGISTRY = {
                     serviceClass = "shop",
                     requiredEquipmentLevel = { repair = 2, replacement = 2 }
                 }
-            }),
+            })
+            --[=[ Running gear stays deferred until it has its own wear and failure effects.
+            ,
             component({
                 id = "implementRunningGear",
                 name = "ads_component_implement_running_gear",
@@ -3668,8 +3668,8 @@ M.REGISTRY = {
                     requiredEquipmentLevel = { repair = 2, replacement = 2 }
                 }
             })
+            --]=]
         })
-        --]=]
     }, "implement")
 }
 
@@ -4623,6 +4623,11 @@ local function addOperationalStress(state, factorId, stress, maintenanceFactors)
     return stress
 end
 
+local function getFactorRate(vehicle, factorId, multiplier)
+    local intensity = ADS_Factors ~= nil and ADS_Factors.get ~= nil and ADS_Factors.get(vehicle, factorId) or 0
+    return math.max(tonumber(intensity) or 0, 0) * math.max(tonumber(multiplier) or 0, 0)
+end
+
 local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService, options, maintenanceFactors)
     local spec, domain = getComponentSpec(vehicle)
     local usePerformance = ADS_VehiclePerformance ~= nil
@@ -4708,7 +4713,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local factorStressToAdd = 0.0
     local dominantFactorId = nil
     local dominantFactorRate = 0.0
-    if isActive or (isIdle and definition.applyFactorsInIdle == true) then
+    local useOperatingFactors = isActive or (isIdle and definition.applyFactorsInIdle == true)
+    if useOperatingFactors then
         -- Components lubricated by an oil take the protection of its film:
         -- the tier and the age of the oil scale their load, heat and cold
         -- factors (ADS_Consumables.getOilStressProfile).
@@ -4720,9 +4726,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             oilStressScales, oilStressAging = ADS_Consumables.getOilStressProfile(vehicle, lubricatingOilKey)
         end
         for factorId, multiplier in pairs(definition.wearFactors or {}) do
-            local intensity = ADS_Factors ~= nil and ADS_Factors.get ~= nil and ADS_Factors.get(vehicle, factorId) or 0
-            local factorRate = math.max(tonumber(intensity) or 0, 0)
-                * math.max(tonumber(multiplier) or 0, 0)
+            local factorRate = getFactorRate(vehicle, factorId, multiplier)
             local oilStressScale = oilStressScales ~= nil and tonumber(oilStressScales[factorId]) or nil
             if oilStressScale ~= nil then
                 factorRate = factorRate * math.max(oilStressScale, 0) * oilStressAging
@@ -4840,7 +4844,14 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         1.0 / math.max(sanitizeNumber(state.resource, 1.0, 0.0, 1.0), 0.0001)
     )
     if hasFailure and not isUnderService then
-        local factorAcceleration = 1.0 + factorWearRate * factorStressGlobalMultiplier
+        local breakdownFactorRate = factorWearRate
+        if useOperatingFactors and definition.breakdownAccelerationFactors ~= nil then
+            breakdownFactorRate = 0.0
+            for factorId, multiplier in pairs(definition.breakdownAccelerationFactors) do
+                breakdownFactorRate = breakdownFactorRate + getFactorRate(vehicle, factorId, multiplier)
+            end
+        end
+        local factorAcceleration = 1.0 + breakdownFactorRate * factorStressGlobalMultiplier
         local progressionDivisor = math.max(
             tonumber(ADS_Config.COMPONENTS.BREAKDOWN_PROGRESSION_DIVISOR) or 20.0,
             0.000001
@@ -4997,8 +5008,7 @@ function M.update(vehicle, dt, options)
 
     spec.componentSimulationTime = math.max(tonumber(spec.componentSimulationTime) or 0, 0) + dtHours
     spec.componentDebug = {}
-    local isUnderService = domain == "motorized"
-        and not (options ~= nil and options.inactive == true)
+    local isUnderService = not (options ~= nil and options.inactive == true)
         and vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
 
     local resolvedEffectsChanged = false
@@ -5353,6 +5363,14 @@ end
 
 --- Repairs a component. options.remainingStress is the share of the
 --- accumulated stress the repair leaves (0, the default, clears it).
+local function flushComponentSimulation(vehicle)
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        AdvancedDamageSystemImplement.flushInactiveSimulation(vehicle)
+    elseif AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
+end
+
 function M.repairComponent(vehicle, componentId, options)
     local state = M.getComponentState(vehicle, componentId)
     local definition = M.getComponentDefinition(componentId)
@@ -5367,9 +5385,7 @@ function M.repairComponent(vehicle, componentId, options)
         return false
     end
 
-    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
-        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
-    end
+    flushComponentSimulation(vehicle)
     local remainingStress = sanitizeNumber(
         type(options) == "table" and options.remainingStress or nil,
         0.0,
@@ -5383,7 +5399,7 @@ function M.repairComponent(vehicle, componentId, options)
         state.resource = math.min(sanitizeNumber(state.resource, 0.0, 0.0, 1.0) + restore, 1.0)
     end
     state.lastStressTime = sanitizeNumber(
-        vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
+        getComponentSpec(vehicle).componentSimulationTime,
         0.0,
         0.0
     )
@@ -5455,9 +5471,7 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     else
         initialState = M.createInitialPartState(normalizedType)
     end
-    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
-        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
-    end
+    flushComponentSimulation(vehicle)
     state.installed = true
     state.resource = initialState.resource
     state.stress = initialState.stress
@@ -5480,7 +5494,7 @@ function M.replaceComponent(vehicle, componentId, partType, options)
         )
     end
     state.lastStressTime = sanitizeNumber(
-        vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
+        getComponentSpec(vehicle).componentSimulationTime,
         0.0,
         0.0
     )
@@ -5521,6 +5535,7 @@ function M.dismantleComponent(vehicle, componentId)
         return false
     end
 
+    flushComponentSimulation(vehicle)
     local removedSnapshot = M.getInstalledPartSnapshot(vehicle, componentId)
 
     state.installed = false
@@ -5529,7 +5544,7 @@ function M.dismantleComponent(vehicle, componentId)
     state.defect = false
     resetMaintenanceAssessment(state)
     state.lastStressTime = sanitizeNumber(
-        vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
+        getComponentSpec(vehicle).componentSimulationTime,
         0.0,
         0.0
     )
@@ -5651,7 +5666,11 @@ function M.getFirstDismantledComponent(vehicle)
 end
 
 function M.hasDismantledComponent(vehicle)
-    return M.getFirstDismantledComponent(vehicle) ~= nil
+    local spec = getComponentSpec(vehicle)
+    for _, state in pairs(spec ~= nil and spec.components or {}) do
+        if state.installed == false then return true end
+    end
+    return false
 end
 
 function M.getComponentEfficiency(vehicle, componentId)
@@ -6083,7 +6102,16 @@ end
 --                        REGISTRATION
 -- ==========================================================
 
+function M.registerWorkshopFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "repairADSComponent", M.repairComponent)
+    SpecializationUtil.registerFunction(vehicleType, "replaceADSComponent", M.replaceComponent)
+    SpecializationUtil.registerFunction(vehicleType, "dismantleADSComponent", M.dismantleComponent)
+    SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
+    SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
+end
+
 function M.registerFunctions(vehicleType)
+    M.registerWorkshopFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getApplicableComponents", M.getApplicableComponents)
     SpecializationUtil.registerFunction(vehicleType, "getComponentState", M.getComponentState)
     SpecializationUtil.registerFunction(vehicleType, "hasADSComponent", M.hasComponent)
@@ -6092,9 +6120,6 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getComponentResourceState", M.getComponentResourceState)
     SpecializationUtil.registerFunction(vehicleType, "getComponentBreakdownProgress", M.getComponentBreakdownProgress)
     SpecializationUtil.registerFunction(vehicleType, "setComponentBreakdownProgress", M.setComponentBreakdownProgress)
-    SpecializationUtil.registerFunction(vehicleType, "repairADSComponent", M.repairComponent)
-    SpecializationUtil.registerFunction(vehicleType, "replaceADSComponent", M.replaceComponent)
-    SpecializationUtil.registerFunction(vehicleType, "dismantleADSComponent", M.dismantleComponent)
     SpecializationUtil.registerFunction(vehicleType, "isADSComponentInstalled", M.isComponentInstalled)
     SpecializationUtil.registerFunction(vehicleType, "getFirstDismantledComponent", M.getFirstDismantledComponent)
     SpecializationUtil.registerFunction(vehicleType, "hasDismantledComponent", M.hasDismantledComponent)
@@ -6103,8 +6128,6 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getComponentSystemResource", M.getComponentSystemResource)
     SpecializationUtil.registerFunction(vehicleType, "getADSSystemComponentCount", M.getSystemComponentCount)
     SpecializationUtil.registerFunction(vehicleType, "hasADSComponentSystem", M.hasComponentSystem)
-    SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
-    SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getPartsAppraisalMultiplier", M.getPartsAppraisalMultiplier)
     SpecializationUtil.registerFunction(vehicleType, "getADSAppraisal", M.getVehicleAppraisal)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentActive", M.isComponentActive)

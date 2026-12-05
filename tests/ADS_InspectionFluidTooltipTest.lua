@@ -301,7 +301,7 @@ local greaseKeys = {workUnitLubrication = true, chassisLubrication = true, loade
 local filterKeys = {airFilter = true, oilFilter = true, fuelFilter = true, transmissionHydraulicOilFilter = true}
 local buildFindings
 for index = 1, 50 do
-    local name, value = debug.getupvalue(ADS_InspectionDialog.updateScreen, index)
+    local name, value = debug.getupvalue(ADS_InspectionDialog.updateMotorizedRows, index)
     if name == nil then break end
     if name == "buildFindingsData" then buildFindings = value end
 end
@@ -2099,6 +2099,104 @@ do
     check(not workshop.fluidConditionTooltipBox.visible, "hidden cursor suppresses executor help")
     showCursor = true
     g_i18n.getText = originalGetText
+end
+
+-- The inspection dialog is reused across vehicles. Its compact widths,
+-- stacked rows and visibility must reset when a tractor is opened next.
+do
+    local compact = setmetatable({vehicle = {}, isImplement = true}, {__index = ADS_InspectionDialog})
+    for id in pairs(xmlIds) do
+        compact[id] = element(710 / 1920, 1440 / 1920)
+        compact[id].invalidateLayout = function() end
+    end
+    compact.inspectionRightPanel.size = {690 / 1920, 278 / 1080}
+    compact.inspectionRightPanel.position[2] = 102 / 1080
+    compact.inspectionLowerLayout.size[2] = 580 / 1080
+    compact.dialogElement.size[2] = 900 / 1080
+    compact.lubricationList.size[1] = 650 / 1920
+    compact.findingsList.size[1] = 1350 / 1920
+    compact.findingsRowElement.position[2] = 5 / 1080
+    compact.visualFindingsIconElement.position[2] = 58 / 1080
+    compact.visualFindingsSectionElement.size[2] = 92 / 1080
+
+    local joint = "implementJointLubrication"
+    local bearing = "implementBearingLubrication"
+    local points = {[joint] = {}, [bearing] = {}}
+    ADS_ServicePoints = {LUBRICATION_POINT_KEYS = {joint, bearing}}
+    ADS_ServicePoints.getLubricationPointOffset = function(_, key) return points[key] end
+    ADS_ServicePoints.getLubricationCondition = function(level)
+        check(level == 1, "prototype reports full grease")
+        return "ads_inspection_status_lubricated"
+    end
+    ADS_ServicePoints.getVisualFindings = function()
+        return {{componentNameKey = "ads_component_plow_shares", textKey = "ads_ws_component_status_fault"}}
+    end
+    ADS_Consumables.getLubricationPointsName = function(keys) return keys[1] end
+    ADS_Consumables.getLubricationLevel = function() return 1 end
+
+    compact:updateImplementRows()
+    check(compact:updateModeLayout(), "changing modes requests fresh row templates")
+    check(not compact:updateModeLayout(), "same mode keeps its row templates")
+    compact:updateLubricationLayout()
+    compact:updateFindingsLayout()
+    check(compact.dialogElement.size[1] == 1085 / 1920, "window ends at the original hydraulics column")
+    check(math.abs(compact.dialogElement.size[2] - 596 / 1080) < 0.0001, "compact window fits both padded report panels")
+    check(compact.inspectionRightPanel.position[1] == 10 / 1920, "grease panel aligns with findings")
+    check(compact.inspectionRightPanel.size[2] == 155 / 1080, "grease heading has room above its icon")
+    check(math.abs(compact.findingsRowElement.position[2] - 16 / 1080) < 0.0001, "findings leave room below the last row")
+    check(math.abs(compact.visualFindingsSectionElement.size[2] - 111 / 1080) < 0.0001, "findings heading has breathing room")
+    for _, list in ipairs({compact.lubricationList, compact.findingsList}) do
+        local template = compact:getCellTypeForItemInSection(list)
+        check(xml:find('name="' .. template .. '" size="995px 37px"', 1, true),
+            "compact list uses cells matching its current width")
+    end
+    check(not compact.inspectionFluidsPanel.visible and not compact.coolingAndAirSectionElement.visible
+        and not compact.vehicleSummarySpecs.visible, "compact dialog hides engine service panels and hydraulic specs")
+    check(compact.vehicleNameElement.adsWarrantyFullWidth == 645 / 1920,
+        "warranty badge layout cannot restore a name wider than the compact header")
+    check(compact.summaryMaintainabilityRow.visible and compact.summaryServiceRow.visible
+        and compact.summarySeparatorBottom.visible, "both columns retain four rows in the compact header")
+    compact.vehicle.spec_AdvancedDamageSystemImplement = {reliability = 1, maintainability = 1.15}
+    dofile("scripts/ADS_Utils.lua")
+    AdvancedDamageSystem = {STATES = {EXCELLENT = "ads_spec_state_excellent"}}
+    EconomyManager = {DIRECT_SELL_MULTIPLIER = 1}
+    g_currentMission, g_storeManager = nil, nil
+    g_i18n.formatMoney = function(_, value) return tostring(value) end
+    ADS_Components.getConditionLevel = function() return 1 end
+    ADS_Workshop.getRevision = function() return 0 end
+    ADS_Maintenance.getLastInspectionDate = function() return nil end
+    compact:updateVehicleSummary()
+    check(compact.maintainabilityValueElement.text == ADS_Utils.formatMaintainability(1.15),
+        "compact header reads maintainability from the implement")
+    check(compact.serviceIntervalValueElement.text == "-", "service interval is a placeholder for implements")
+    check(#compact.lubricationData == 2, "both detected grease points are listed")
+    check(compact.findingsData[1].text:find("ads_component_plow_shares", 1, true), "finding names the damaged working tool")
+    points = {}
+    compact:updateImplementRows()
+    check(#compact.lubricationData == 1 and compact.lubricationData[1].showCondition == false,
+        "an implement without grease points does not display a grease reading")
+    compact.isImplement = false
+    compact:updateModeLayout()
+    compact:updateFindingsLayout()
+    check(compact.dialogElement.size[1] == 1440 / 1920 and compact.dialogElement.size[2] == 900 / 1080,
+        "motorized dialog returns to the original dimensions")
+    check(compact.lubricationList.size[1] == 650 / 1920 and compact.findingsList.size[1] == 1350 / 1920,
+        "motorized list widths are restored")
+    local expectedMotorizedTemplates = {
+        {compact.technicalFluidsList, "technicalFluidsRowTemplate"},
+        {compact.filtersList, "filtersRowTemplate"},
+        {compact.coolingAndAirList, "coolingAndAirRowTemplate"},
+        {compact.lubricationList, "lubricationRowTemplate"},
+        {compact.findingsList, "findingsRowTemplate"}
+    }
+    for _, entry in ipairs(expectedMotorizedTemplates) do
+        local template = compact:getCellTypeForItemInSection(entry[1])
+        check(template == entry[2] and xml:find('name="' .. template .. '"', 1, true) ~= nil,
+            "motorized list returns its own XML template: " .. tostring(entry[2]))
+    end
+    check(compact.findingsRowElement.position[2] == 5 / 1080, "motorized findings keep the original inset")
+    check(compact.inspectionFluidsPanel.visible and compact.summaryServiceRow.visible,
+        "motorized information is visible after switching back")
 end
 
 print("ADS_InspectionFluidTooltipTest: " .. checks .. " checks passed")

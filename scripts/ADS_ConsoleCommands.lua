@@ -957,7 +957,7 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
             for name in pairs(ADS_VehicleProfile.HYDRAULIC_FIELDS) do fields[#fields + 1] = name end
             table.sort(fields)
             print(HYDRAULIC_SIM_USAGE)
-            print("Fields: " .. table.concat(fields, ", ") .. " | pumpType: gear|loadSensing")
+            print("Fields: " .. table.concat(fields, ", ") .. " | pumpType: gear|loadSensing | autoThrottle: none|proportional|stepped")
             return
         end
         print(string.format("ADS Hydraulic sim: %s = %s on %s (transient)", field, tostring(value),
@@ -999,6 +999,12 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
     print(string.format("circuit: %.1f bar | pump %.1f l/min | available %.1f | demand %.1f | delivered %.1f | relief %s %.1f s, %.1f l/min",
         state.pressure, state.pumpFlow, state.availableFlow, state.demandFlow, state.deliveredFlow,
         state.isReliefOpen and "OPEN" or "closed", state.reliefSeconds, state.reliefFlow))
+    local at = ADS_Hydraulic.getAutoThrottleState ~= nil and ADS_Hydraulic.getAutoThrottleState(vehicle) or nil
+    if at ~= nil then
+        print(string.format("auto-throttle: %s (%s) | reason %s | target %.0f rpm | current %.0f rpm | hold %.1f s",
+            tostring(at.mode or "none"), tostring(at.source or "estimate"), tostring(at.reason or "-"),
+            tonumber(at.targetRpm) or 0, tonumber(at.currentRpm) or 0, tonumber(at.holdSeconds) or 0))
+    end
     local spec = vehicle.spec_AdvancedDamageSystem
     local separate = spec.hydraulicOilTemperature ~= nil
     local dbg = spec.debugData and (separate and spec.debugData.hydraulicOilTemp or spec.debugData.transmissionTemp)
@@ -1045,6 +1051,50 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
                     or "no data: strokes estimated, motors draw nothing")))
         end
     end
+end
+
+local HYDRAULIC_AUTO_THROTTLE_USAGE = "ADS: Usage: ads_hydraulicAutoThrottle [info | on | off | proportional | stepped | reset]"
+
+function AdvancedDamageSystem.ConsoleCommands:hydraulicAutoThrottle(rawArgs, ...)
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    if not vehicle.isServer then
+        print("ADS Hydraulic auto-throttle: server-only; run the command on the host.")
+        return
+    end
+    local args = parseArguments(rawArgs, ...)
+    local action = string.lower(args[1] or "info")
+    if action == "on" or action == "proportional" then
+        ADS_Hydraulic.setOverride(vehicle, "autoThrottle", ADS_Hydraulic.AUTO_THROTTLE_MODES.PROPORTIONAL)
+    elseif action == "stepped" then
+        ADS_Hydraulic.setOverride(vehicle, "autoThrottle", ADS_Hydraulic.AUTO_THROTTLE_MODES.STEPPED)
+    elseif action == "off" or action == "none" then
+        ADS_Hydraulic.setOverride(vehicle, "autoThrottle", ADS_Hydraulic.AUTO_THROTTLE_MODES.NONE)
+    elseif action == "reset" or action == "clear" then
+        ADS_Hydraulic.setOverride(vehicle, "autoThrottle", nil)
+    elseif action ~= "info" then
+        print(HYDRAULIC_AUTO_THROTTLE_USAGE)
+        return
+    end
+
+    ADS_Hydraulic.update(vehicle, 0)
+    local state = ADS_Hydraulic.getState(vehicle)
+    local at = ADS_Hydraulic.getAutoThrottleState ~= nil and ADS_Hydraulic.getAutoThrottleState(vehicle) or nil
+    if state == nil or at == nil then
+        print("ADS Hydraulic auto-throttle: no hydraulic pump on this vehicle, or the simulation is disabled.")
+        return
+    end
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local engineRpm = motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
+        and (tonumber(motor:getLastModulatedMotorRpm()) or 0) or 0
+    print(string.format("ADS Hydraulic auto-throttle: %s | mode=%s (%s) | reason=%s",
+        vehicle:getFullName(), tostring(at.mode), tostring(at.source), tostring(at.reason)))
+    print(string.format("  rpm: engine %.0f | currentBoost %.0f | target %.0f | requested %.0f | hold %.1f s",
+        engineRpm, tonumber(at.currentRpm) or 0, tonumber(at.targetRpm) or 0,
+        tonumber(at.requestedRpm) or 0, tonumber(at.holdSeconds) or 0))
+    print(string.format("  demand: work %.1f l/min | total %.1f l/min | caps: cold %.0f rpm | max %.0f rpm",
+        tonumber(at.workDemand) or 0, tonumber(at.totalDemand) or 0,
+        tonumber(at.coldCapRpm) or 0, tonumber(at.maxAllowedRpm) or 0))
 end
 
 function AdvancedDamageSystem.ConsoleCommands:vehicleProfileInfo()
@@ -4391,6 +4441,7 @@ addConsoleCommand("ads_vehicleProfileInfo", "Prints construction features, catal
 addConsoleCommand("ads_harvestInfo", "Prints harvest profile and cached drive/crop/unloading activity on the host.", "harvestInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_hydraulicInfo", "Prints implement hydraulic strokes, their command source, the stroke guard and hydraulic heat on the host.", "hydraulicInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_hydraulicSim", "Hydraulic pump/consumer simulation on the host: data sources, circuit state, transient manual values. Usage: ads_hydraulicSim [info | set <field> <value|clear> [implementIndex] | reset]", "hydraulicSim", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_hydraulicAutoThrottle", "Transient hydraulic auto-throttle test mode on the host. Usage: ads_hydraulicAutoThrottle [info | on | off | proportional | stepped | reset]", "hydraulicAutoThrottle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_shopVehicleKeys", "Writes shop vehicle catalog keys, categories and names to ads_shopVehicleKeys.tsv in the mod folder. Usage: ads_shopVehicleKeys [category or key part]", "shopVehicleKeys", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setDirtAmount", "Sets vehicle dirt amount. Usage: ads_setDirtAmount [0.0-1.0]", "setDirtAmount", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setFuelLevel", "Sets vehicle fuel level. Usage: ads_setFuelLevel [0.0-1.0 or 0..100]", "setFuelLevel", AdvancedDamageSystem.ConsoleCommands)

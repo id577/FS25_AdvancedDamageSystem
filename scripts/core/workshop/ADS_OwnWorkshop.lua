@@ -1407,7 +1407,7 @@ end
 -- The running staff order of a vehicle and its context, or nil: the own
 -- workshop or the own mobile workshop.
 local function getStaffWorkOrder(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local workOrder = spec ~= nil and spec.workOrder or nil
     if workOrder == nil or workOrder.status ~= ADS_Maintenance.WORK_ORDER_STATUS.RUNNING then
         return nil
@@ -1433,7 +1433,7 @@ end
 -- The farm the vehicle's work serves: the owner, or the customer of an
 -- inspection of a listed UEY vehicle (ADS_Workshop.getServiceFarmId).
 local function getVehicleFarmId(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local order = spec ~= nil and spec.workOrder or nil
     if order ~= nil and (order.guestProviderFarmId or 0) > 0 then
         return order.guestProviderFarmId
@@ -1584,7 +1584,7 @@ end})
 
 -- Remaining work of a running order in hours (its hold included).
 local function getRemainingHours(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local workOrder = spec ~= nil and spec.workOrder or nil
     if workOrder == nil then
         return 0
@@ -1955,7 +1955,9 @@ function M.getGuestProvider(vehicle)
     if vehicle == nil or vehicle.isDeleted or vehicle.getOwnerFarmId == nil then
         return nil
     end
-    local order = vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_AdvancedDamageSystem.workOrder or nil
+    local spec = vehicle.spec_AdvancedDamageSystem
+        or (ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) or nil)
+    local order = spec ~= nil and spec.workOrder or nil
     if order ~= nil and (order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
         or order.status == ADS_Maintenance.WORK_ORDER_STATUS.DRAFT) then
         if (order.guestProviderFarmId or 0) > 0 then
@@ -2072,7 +2074,7 @@ function M.getOrderPartsSource(ctx, vehicle)
         return M.PARTS_SOURCES.BUY
     end
     local record = getContextRecord(ctx)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local workOrder = spec ~= nil and spec.workOrder or nil
     local key = ADS_WorkshopState.getVehicleKey(vehicle)
     local fixed = key ~= nil and record.orderParts ~= nil and record.orderParts[key] or nil

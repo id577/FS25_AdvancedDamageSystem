@@ -507,7 +507,7 @@ function M.hookRepairButton(screenInstance, vehicle)
     if screenInstance.ads_originalRepairCallback == nil and screenInstance.repairButton.onClickCallback ~= nil then
         screenInstance.ads_originalRepairCallback = screenInstance.repairButton.onClickCallback
     end
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+    if vehicle ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) ~= nil and not vehicle:getIsADSExcluded() then
         screenInstance.repairButton.onClickCallback = function()
             M.onCustomRepairClick(screenInstance)
         end

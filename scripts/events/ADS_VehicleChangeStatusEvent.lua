@@ -13,7 +13,8 @@ InitEventClass(ADS_VehicleChangeStatusEvent, "ADS_VehicleChangeStatusEvent")
 local function isValidVehicle(vehicle)
     return vehicle ~= nil
         and vehicle:getIsSynchronized()
-        and vehicle.spec_AdvancedDamageSystem ~= nil
+        and (vehicle.spec_AdvancedDamageSystem ~= nil
+            or (ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) ~= nil))
 end
 
 
@@ -122,6 +123,7 @@ end
 -- inspection of a listed UEY vehicle (stored in its work order).
 local function notifyOwner(vehicle, text)
     local spec = vehicle.spec_AdvancedDamageSystem
+        or (ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) or nil)
     if text == nil or text == "" or g_currentMission == nil
         or g_currentMission:getFarmId() ~= ADS_Workshop.getServiceFarmId(
             vehicle, spec ~= nil and spec.workOrder or nil) then

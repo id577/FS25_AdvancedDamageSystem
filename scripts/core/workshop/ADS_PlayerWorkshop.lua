@@ -144,7 +144,7 @@ end
 -- A partner brings its own equipment and parts. After submission the
 -- order carries that farm so dedicated servers and clients agree.
 local function getMechanicFarmId(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local order = spec ~= nil and spec.workOrder or nil
     if order ~= nil and (order.status == ADS_Maintenance.WORK_ORDER_STATUS.DRAFT
         or order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING) then
@@ -338,7 +338,7 @@ end
 --- server callers omit it to scan the authoritative world afresh.
 function M.scanParts(vehicle, ctx)
     local inventory = {boxes = {}, stock = {}}
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local order = spec ~= nil and spec.workOrder or nil
     local runningGuest = order ~= nil and (order.guestProviderFarmId or 0) > 0
         and (order.status == ADS_Maintenance.WORK_ORDER_STATUS.DRAFT
@@ -1172,7 +1172,7 @@ end
 --- for the wrench (the window stays reachable to cancel the work, and the
 --- vehicle stays selectable with Tab while the player works on it).
 function M.hasActiveWork(vehicle, ignoreSelfService)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     if spec == nil then
         return false
     end
@@ -1209,7 +1209,7 @@ local function getPlayerPosition(player)
 end
 
 local function canWorkOn(player, vehicle)
-    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
+    if vehicle == nil or vehicle.isDeleted or ADS_Maintenance.getVehicleSpec(vehicle) == nil
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
         return false
     end
@@ -1540,7 +1540,7 @@ end
 
 --- The running self-service order of the vehicle, or nil (both sides).
 function M.getRunningSelfServiceOrder(vehicle)
-    local spec = vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = vehicle ~= nil and not vehicle.isDeleted and ADS_Maintenance.getVehicleSpec(vehicle) or nil
     local order = spec ~= nil and spec.workOrder or nil
     if order ~= nil and order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
         and M.isSelfServiceOrder(vehicle, order) then
@@ -1664,7 +1664,7 @@ end
 --- Server: a start or stop request of a player (ADS_PlayerWorkEvent, or the
 --- player of this machine with connection nil).
 function M.onSessionRequest(vehicle, start, reason, connection)
-    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or vehicle.isDeleted or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return
     end
     local mission = g_currentMission
@@ -1674,7 +1674,7 @@ function M.onSessionRequest(vehicle, start, reason, connection)
     end
     local farm = connection ~= nil and g_farmManager:getFarmByUserId(userId) or nil
     local farmId = connection == nil and mission:getFarmId() or (farm ~= nil and farm.farmId or nil)
-    local order = vehicle.spec_AdvancedDamageSystem.workOrder
+    local order = ADS_Maintenance.getVehicleSpec(vehicle).workOrder
     if not canOperateSession(vehicle, order, farmId) then
         notifyWorker(connection, vehicle, false, M.STOP_REASONS.PLAYER)
         return
@@ -1705,7 +1705,7 @@ function M.updateServerSession(ctx, vehicle)
     if session == nil or not M.isSelfService(ctx) then
         return
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
         and not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, spec ~= nil and spec.workOrder or nil) then
         M.stopSession(vehicle, M.STOP_REASONS.FOR_SALE)
@@ -1726,7 +1726,7 @@ function M.updateServerSession(ctx, vehicle)
         M.stopSession(vehicle, M.STOP_REASONS.PLAYER)
         return
     end
-    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+    if ADS_Maintenance.isServiceTargetRunning(vehicle) then
         M.stopSession(vehicle, M.STOP_REASONS.VEHICLE)
         return
     end
@@ -1863,7 +1863,7 @@ function M.getStopReason(player, vehicle)
     if player.getIsInVehicle ~= nil and player:getIsInVehicle() then
         return M.STOP_REASONS.VEHICLE
     end
-    if vehicle ~= nil and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+    if vehicle ~= nil and ADS_Maintenance.isServiceTargetRunning(vehicle) then
         return M.STOP_REASONS.VEHICLE
     end
     local held = getHeldHandTool(player)
@@ -2505,7 +2505,7 @@ function M.onAutoDismantleState(vehicle, enabled)
 end
 
 function M.onAutoDismantleRequest(vehicle, enabled, connection)
-    if vehicle == nil or not vehicle.isServer or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or not vehicle.isServer or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return false, "invalidVehicle"
     end
     local order = M.getRunningSelfServiceOrder(vehicle)
@@ -2528,7 +2528,7 @@ function M.onAutoDismantleRequest(vehicle, enabled, connection)
         procedure.miniGameHits = 0
         procedure.miniGameLastHitAt = nil
         if refunded > 0 then
-            local spec = vehicle.spec_AdvancedDamageSystem
+            local spec = ADS_Maintenance.getVehicleSpec(vehicle)
             spec.maintenanceTimer = (tonumber(spec.maintenanceTimer) or 0) + refunded
             spec.pendingProgressElapsedTime = math.max(
                 (tonumber(spec.pendingProgressElapsedTime) or 0) - refunded,
@@ -2557,7 +2557,7 @@ function M.requestAutoDismantle(vehicle, enabled)
 end
 
 function M.onMiniGameStep(vehicle, quality, connection)
-    if vehicle == nil or not vehicle.isServer or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or not vehicle.isServer or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return false, "invalidVehicle"
     end
     local order = M.getRunningSelfServiceOrder(vehicle)
@@ -2621,7 +2621,7 @@ function M.onMiniGameStep(vehicle, quality, connection)
     local stepTime = (hits + 1 >= boltCount) and remaining or math.min(duration / boltCount, remaining)
     if stepTime > 0 then
         procedure.remainingTime = math.max(remaining - stepTime, 0)
-        local spec = vehicle.spec_AdvancedDamageSystem
+        local spec = ADS_Maintenance.getVehicleSpec(vehicle)
         spec.maintenanceTimer = math.max((tonumber(spec.maintenanceTimer) or 0) - stepTime, 0)
         spec.pendingProgressElapsedTime = math.min(
             (tonumber(spec.pendingProgressElapsedTime) or 0) + stepTime,
@@ -3603,7 +3603,7 @@ function M.releaseStaleReservations()
         local vehicleId, orderId = ADS_SparePartsBox.getReservation(box)
         if vehicleId ~= nil then
             local owner = vehiclesById[vehicleId]
-            local spec = owner ~= nil and owner.spec_AdvancedDamageSystem or nil
+            local spec = ADS_Maintenance.getVehicleSpec(owner)
             local order = spec ~= nil and spec.workOrder or nil
             if order == nil or order.id ~= orderId
                 or order.status ~= ADS_Maintenance.WORK_ORDER_STATUS.RUNNING then
@@ -3780,7 +3780,7 @@ function M.getHandWorkOption(vehicle, componentId, procedureType, report, invent
     local workshopType = AdvancedDamageSystem.WORKSHOP.PLAYER
     local descriptor = {type = procedureType, targetId = componentId}
     local option = {allowed = false, descriptor = descriptor, price = 0, hours = 0}
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     if spec == nil then
         option.reason = g_i18n:getText("ads_service_point_unavailable")
         return option

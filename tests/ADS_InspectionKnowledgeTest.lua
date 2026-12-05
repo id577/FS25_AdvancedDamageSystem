@@ -13,6 +13,7 @@ AdvancedDamageSystem = {
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/workshop/ADS_Workshop.lua")
+dofile("scripts/core/workshop/ADS_WorkshopState.lua")
 dofile("scripts/core/ADS_Maintenance.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 local M, P = ADS_Maintenance, ADS_ServicePoints
@@ -31,14 +32,14 @@ local function makeVehicle(server)
     vehicle.faults = {hidden = {isVisible = false, componentId = "motor"}}
     return vehicle
 end
-local player = {rootNode = 2, getHeldHandTool = function(self) return self.tool end}
+local player = {rootNode = 2, farmId = 2, getHeldHandTool = function(self) return self.tool end}
 local clientConnection = {getIsServer = function() return false end}
 local farm, distance, accessible = 2, 1.5, true
 FarmManager = {SPECTATOR_FARM_ID = 0}
 g_farmManager = {getFarmByUserId = function() return {farmId = farm} end}
 g_server, g_localPlayer = {}, player
 local environment = {currentDay = 4, currentDayInPeriod = 4, currentPeriod = 5, currentYear = 1, dayTime = 0}
-g_currentMission = {environment = environment, connectionsToPlayer = {[clientConnection] = player},
+g_currentMission = {environment = environment, getIsServer = function() return true end, connectionsToPlayer = {[clientConnection] = player},
     accessHandler = {canPlayerAccess = function() return accessible end}, getFarmId = function() return farm end,
     userManager = {getUserIdByConnection = function() return 1 end}}
 getWorldTranslation = function() return 0, 0, 0 end
@@ -52,6 +53,37 @@ Event = {new = function(mt) return setmetatable({}, mt) end}
 InitEventClass = function() end
 dofile("scripts/events/ADS_PreShiftInspectionEvent.lua")
 local E, vehicle = ADS_PreShiftInspectionEvent, makeVehicle(true)
+do
+    dofile("scripts/core/ADS_ImplementState.lua")
+    local implement = {
+        uniqueId = "testPlow", isServer = true, rootNode = 7,
+        spec_AdvancedDamageSystemImplement = {implementCapabilities = {tillageProfile = "plow"}},
+        getIsSynchronized = function() return true end,
+        getOwnerFarmId = function() return 2 end
+    }
+    local token = E.IMPLEMENT_REPORT
+    equal(M.getLastInspectionDate(implement), nil, "new implement has no inspection date")
+    equal(E.send(vehicle, token), false, "compact inspection token does not apply to a tractor")
+    equal(E.send(implement, ""), false, "implement does not accept a motorized inspection sweep")
+    distance = 100
+    equal(E.send(implement, token), false, "distant player cannot inspect an implement")
+    distance = 1.5
+    implement.evacuating = true
+    equal(E.send(implement, token), false, "implement scheduled for evacuation is unavailable")
+    implement.evacuating = false
+    assert(E.send(implement, token), "implement can be inspected without motorized specialization functions")
+    local date = M.getLastInspectionDate(implement)
+    equal(date.day, environment.currentDayInPeriod, "server records the game day")
+    equal(date.month, environment.currentPeriod, "server records the game period")
+    equal(date.year, environment.currentYear, "server records the game year")
+    local revision = ADS_Workshop.getRevision()
+    assert(E.send(implement, token), "reopening the report is allowed on the same day")
+    equal(ADS_Workshop.getRevision(), revision, "reopening the report on the same day sends no state update")
+    environment.currentDayInPeriod = environment.currentDayInPeriod + 1
+    assert(E.new(implement, token):run(clientConnection), "connected player can inspect through the same event")
+    equal(M.getLastInspectionDate(implement).day, date.day + 1, "new inspection replaces the previous date")
+    environment.currentDayInPeriod = date.day
+end
 local spec = vehicle.spec_AdvancedDamageSystem
 local function request(key) return E.new(vehicle, key or "motorOil"):run(clientConnection) end
 farm = 0; request(); farm = 2

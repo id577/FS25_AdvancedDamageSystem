@@ -279,6 +279,7 @@ local function makeStream()
 end
 streamWriteBool = function(stream, value)
     table.insert(stream, { t = "bool", v = value == true })
+    return value == true
 end
 streamWriteString = function(stream, value)
     table.insert(stream, { t = "string", v = tostring(value) })
@@ -315,7 +316,14 @@ local function makeXml()
             return v
         end,
         setValue = function(_, path, val) data[path] = val end,
-        hasProperty = function(_, path) return data[path] ~= nil end
+        hasProperty = function(_, path)
+            if data[path] ~= nil then return true end
+            for key in pairs(data) do
+                local nextChar = key:sub(#path + 1, #path + 1)
+                if key:sub(1, #path) == path and (nextChar == "#" or nextChar == ".") then return true end
+            end
+            return false
+        end
     }
 end
 
@@ -339,6 +347,7 @@ local function makePlow(opts)
         spec_plow = opts.spec_plow ~= false and { rotationPart = { turnAnimation = "turn" } } or nil,
         spec_cultivator = opts.spec_cultivator,
         spec_roller = opts.spec_roller,
+        spec_speedRotatingParts = opts.spec_speedRotatingParts,
         spec_powerConsumer = {
             forceNode = opts.forceNode or 10,
             forceDirNode = opts.forceDirNode or 10,
@@ -1246,6 +1255,111 @@ for _, ts in ipairs(toolSpecs) do
         ts.failureId .. " terminal full skip=1.0")
 end
 
+do
+    local rootNode = createTransformGroup("testCultivatorFrame")
+    local packerNode = createTransformGroup("rearPacker")
+    local originalGetName = getName
+    getName = function(node)
+        if node == packerNode then return "rearPacker" end
+        return originalGetName ~= nil and originalGetName(node) or ""
+    end
+    local cultivator = makePlow({
+        uniqueId = "tool_cultivator_packer",
+        rootNode = rootNode,
+        configFileName = "xml/cultivator.xml",
+        spec_plow = false,
+        spec_cultivator = {useDeepMode = true},
+        spec_speedRotatingParts = {speedRotatingParts = {{repr = packerNode}}}
+    })
+    getName = originalGetName
+    check(ADS_Components.hasComponent(cultivator, "implementToolBearings"), "mounted packer initializes bearing wear state")
+    check(cultivator:addBreakdown("IMPLEMENT_TOOL_BEARINGS_FAILURE", {breakdownProgress = 0.5}),
+        "mounted packer accepts its bearing failure")
+    local effect = ADS_VehiclePerformance.resolveEffect(cultivator, "IMPLEMENT_DRAFT_FORCE_MODIFIER")
+    check(effect ~= nil and effect.value > 0, "packer bearing failure increases the cultivator's draft")
+end
+
+-- ==========================================================
+-- 9a. FRAME DEFORMATION, CRACK AND FIELD INSPECTION
+-- ==========================================================
+
+do
+    dofile("scripts/core/ADS_ServicePoints.lua")
+    local frameTool = makePlow({uniqueId = "frame_effect_plow", baseSpeedLimit = 12})
+    local frame = ADS_Components.getComponentState(frameTool, "implementFrame")
+    local registry = ADS_VehiclePerformance
+    local config = ADS_Config.COMPONENTS.IMPLEMENT_FRAME
+    local function getDeformation(resource)
+        frame.resource = resource
+        registry.invalidateResolvedEffects(frameTool)
+        local effect = registry.resolveEffect(frameTool, "IMPLEMENT_WORK_AREA_SKIP")
+        return effect ~= nil and effect.value or 0
+    end
+    equal(getDeformation(0.201), 0, "frame deformation inactive above 20 percent remaining")
+    near(getDeformation(0.20), 0, "deformation starts from zero at 20 percent resource")
+    near(getDeformation(0.10), config.DEFORMATION_MAX_STRIP * 0.5, "advanced deformation widens the edge strip")
+    local worked, total = plowAreaWrapper(frameTool, workArea, 16)
+    check(worked > 0 and total > 0, "deformation leaves a partial working swath")
+    local deformation = frameTool.spec_AdvancedDamageSystemImplement.effectRuntime.IMPLEMENT_WORK_AREA_SKIP
+    equal(deformation.mode, 0, "frame deformation leaves a continuous strip")
+    equal(deformation.pos, 1, "deformation is at a fixed edge")
+    frame.resource = 1.0
+    registry.invalidateResolvedEffects(frameTool)
+    equal(#ADS_ServicePoints.getVisualFindings(frameTool), 0, "an intact frame has no crack observation")
+    local crack = "IMPLEMENT_FRAME_FAILURE"
+    check(frameTool:addBreakdown(crack, {breakdownProgress = 0}), "frames support the crack failure")
+    local findings = ADS_ServicePoints.getVisualFindings(frameTool)
+    equal(#findings, 1, "a new frame crack has a visible inspection finding")
+    equal(findings[1].componentId, "implementFrame", "frame crack finding belongs to the frame")
+    equal(findings[1].textKey, "ads_inspection_finding_implement_frame_crack", "frame uses its localized crack observation")
+    near(frameTool:getSpeedLimit(true), 12, "crack starts at the native working speed")
+    for _, progress in ipairs({0.25, 0.515, 1.0}) do
+        frameTool:setBreakdownProgress(crack, progress)
+        near(frameTool:getSpeedLimit(true), 12 * (1 - config.CRACK_MAX_SPEED_REDUCTION * progress^2),
+            "frame crack progressively reduces working speed on a continuous quadratic curve")
+    end
+
+    local frameSpec = frameTool.spec_AdvancedDamageSystemImplement
+    frameSpec.operatingState.hasWorkContact = true
+    frameSpec.operatingState.componentWearMode = AdvancedDamageSystemImplement.WEAR_MODES.ACTIVE
+    frameTool:setBreakdownProgress(crack, 0)
+    local savedGetFactor = ADS_Factors.get
+    ADS_Factors.get = function(_, factorId) return factorId == "implementTurnInSoil" and 1 or 0 end
+    ADS_Components.update(frameTool, 1000)
+    ADS_Factors.get = savedGetFactor
+    local wear = frameSpec.componentDebug.implementFrame
+    local baseProgressRate = ADS_Config.COMPONENTS.BREAKDOWN_PROGRESSION_DIVISOR
+        / wear.vehicleLifespan / wear.reliabilityDivider * wear.breakdownConditionRateMultiplier
+    near(wear.factorWearRate, 0.90, "turning in soil uses the reduced frame wear factor")
+    near(wear.breakdownProgressRatePerHour,
+        baseProgressRate * (1 + 4.0 * wear.factorStressGlobalMultiplier),
+        "the same turn still accelerates an existing crack at its original rate")
+
+    local carrier = {getMotor = function() return {getMaximumForwardSpeed = function() return 50 / 3.6 end} end}
+    frameTool.getRootVehicle = function() return carrier end
+    frameTool.baseDoCheckSpeedLimit, frameTool.baseSpeedLimit = false, math.huge
+    frameTool:setBreakdownProgress(crack, 0.5)
+    local limit, active = frameTool:getSpeedLimit(true)
+    near(limit, 50 * (1 - config.CRACK_MAX_SPEED_REDUCTION * 0.5^2), "raised implement caps its carrier's transport speed")
+    equal(active, true, "transport speed propagates to the carrier")
+    local saved = makeXml()
+    frameTool:saveToXMLFile(saved, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
+    local restored = makePlow({uniqueId = "frame_effect_reloaded", xmlFile = saved})
+    check(restored:hasBreakdown(crack), "save and reload preserve the frame crack")
+    local remote = makePlow({uniqueId = "frame_effect_client", isServer = false, isClient = true})
+    local stream = makeStream()
+    restored:onWriteStream(stream, {})
+    remote:onReadStream(stream, {})
+    equal(stream.index, #stream, "frame crack leaves the join stream aligned")
+    check(remote:hasBreakdown(crack), "joined client receives the frame crack")
+    near(remote:getSpeedLimit(true), 12 * (1 - config.CRACK_MAX_SPEED_REDUCTION * 0.5^2),
+        "joined client resolves the speed limit from the synced crack")
+    frameTool.getRootVehicle = function() return frameTool end
+    equal(frameTool:getSpeedLimit(true), math.huge, "detached frame cannot impose a carrier speed")
+    frameTool:removeBreakdown(crack)
+    equal(#ADS_ServicePoints.getVisualFindings(frameTool), 0, "removing the crack clears the visual finding")
+end
+
 -- ==========================================================
 -- 10. IMPLEMENT HYDRAULIC EFFECTS, CYLINDERS & HOSES
 -- ==========================================================
@@ -1315,7 +1429,7 @@ local function makeHydraulicPlow(uniqueId, name)
     hydPlow.getAnimationTime = function(self, animName)
         return self.animTimes[animName] or 0
     end
-    hydPlow.hydraulicAnims = { tipBed = "tipping", foldMarker = "auxiliary" }
+    hydPlow.hydraulicAnims = { tipBed = "tipping", foldMarker = "auxiliary", foldPlow = "fold", turnPlow = "plowRotation" }
     local plowSpecs = ADS_Components.getComponentStates and ADS_Components.getComponentState(hydPlow, "plowShares")
     if plowSpecs ~= nil then plowSpecs.resource = 1.00 end
     return hydPlow
@@ -1323,7 +1437,7 @@ end
 
 -- Configure root tractor with hydraulic mock & cylindered tools
 ADS_Hydraulic = ADS_Hydraulic or {
-    FUNCTIONS = { TIPPING = "tipping", AUXILIARY = "auxiliary" },
+    FUNCTIONS = { TIPPING = "tipping", AUXILIARY = "auxiliary", FOLD = "fold", TURNOVER = "plowRotation" },
     hasSeparateCircuit = function(v) return v.separate == true end,
     getWorkPressureRatio = function(v) return v.pressure or 0 end,
     getFlowRatio = function(v) return v.flowRatio or 1 end,
@@ -1494,14 +1608,69 @@ ADS_VehiclePerformance.applyHydraulicDamageToFoldable(hydPlow, function(self)
     observedFoldSpeed = self.spec_foldable.foldingParts[1].speedScale
     return true
 end, 1, false, false)
-near(observedFoldSpeed, 2.0 * 0.30, "Foldable scales multiplicatively: 2.0 * (0.5 * 0.6) = 0.60")
-near(hydPlow.spec_foldable.foldingParts[1].speedScale, 2.0, "Foldable restores original speedScale")
+near(observedFoldSpeed, 2.0, "AnimatedVehicle Foldable keeps speedScale unbaked (scaled live per frame)")
 
-ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(hydPlow, function() return true end, true, nil, nil)
-near(hydPlow.animSpeeds.turnPlow, 0.30, "Plow.setRotationMax scales multiplicatively to 0.30")
+-- Skeletal i3d folding tracks (animCharSet ~= 0) scale at start and track live updates in onUpdate
+local trackSpeedCalls = {}
+local originalSetAnimTrackSpeedScale = setAnimTrackSpeedScale
+setAnimTrackSpeedScale = function(charSet, track, speed)
+    trackSpeedCalls[#trackSpeedCalls + 1] = { charSet = charSet, track = track, speed = speed }
+end
+hydPlow.spec_foldable.foldingParts[1].animCharSet = 42
+hydPlow.spec_foldable.foldMoveDirection = 1
+ADS_VehiclePerformance.applyHydraulicDamageToFoldable(hydPlow, function(self)
+    observedFoldSpeed = self.spec_foldable.foldingParts[1].speedScale
+    return true
+end, 1, false, false)
+near(observedFoldSpeed, 2.0 * 0.30, "Skeletal Foldable scales multiplicatively: 2.0 * (0.5 * 0.6) = 0.60")
+near(hydPlow.spec_foldable.foldingParts[1].speedScale, 2.0, "Skeletal Foldable restores original speedScale")
+ADS_VehiclePerformance.applyHydraulicDamageToFoldableUpdate(hydPlow, noop, 16)
+near(trackSpeedCalls[#trackSpeedCalls].speed, 2.0 * 0.30, "Foldable.onUpdate tracks live speed on animCharSet")
+hydPlow.spec_foldable.foldingParts[1].animCharSet = 0
+hydPlow.spec_foldable.foldMoveDirection = 0
+setAnimTrackSpeedScale = originalSetAnimTrackSpeedScale
 
-ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(hydPlow, function() return true end, nil)
-near(hydPlow.animSpeeds.turnPlow, 0.30, "Plow.setRotationCenter scales multiplicatively to 0.30")
+near(ADS_VehiclePerformance.getHydraulicAnimationSpeed(hydPlow, "foldPlow"), 0.30,
+    "Foldable AnimatedVehicle scales multiplicatively to 0.30")
+near(ADS_VehiclePerformance.getHydraulicAnimationSpeed(hydPlow, "turnPlow"), 0.30,
+    "Plow turnover scales multiplicatively to 0.30")
+
+-- Live per-frame dt scaling tracks mid-animation flow changes and pose restores
+hydTractor.flowRatio = 0.40
+ADS_VehiclePerformance.clearDebugEffects(hydTractor)
+ADS_VehiclePerformance.clearDebugEffects(hydPlow)
+local seenAnimDt = nil
+local function captureAnimTime(_, animation, scaledDt)
+    seenAnimDt = scaledDt
+    return scaledDt, false
+end
+ADS_VehiclePerformance.updateHarvestTipperAnimationTime(hydPlow, captureAnimTime, { name = "foldPlow" }, 20, nil)
+near(seenAnimDt, 20 * 0.40, "Foldable animation starts at low idle flow (0.40)")
+-- Mid-animation flow increase (e.g. auto-throttle) accelerates next frame immediately
+hydTractor.flowRatio = 1.0
+ADS_VehiclePerformance.updateHarvestTipperAnimationTime(hydPlow, captureAnimTime, { name = "foldPlow" }, 20, nil)
+near(seenAnimDt, 20 * 1.0, "Foldable animation accelerates immediately when flow rises mid-animation")
+hydTractor.flowRatio = 0.40
+ADS_VehiclePerformance.updateHarvestTipperAnimationTime(hydPlow, captureAnimTime, { name = "turnPlow" }, 20, nil)
+near(seenAnimDt, 20 * 0.40, "Plow turnover scales at low flow (0.40)")
+hydTractor.flowRatio = 0.90
+ADS_VehiclePerformance.updateHarvestTipperAnimationTime(hydPlow, captureAnimTime, { name = "turnPlow" }, 20, nil)
+near(seenAnimDt, 20 * 0.90, "Plow turnover accelerates mid-animation when flow rises to 0.90")
+-- Stalled flow (0) pauses animation, while pose restoration (setRealAnimationTime / fixedTimeUpdate) runs full dt
+hydTractor.flowRatio = 0
+ADS_VehiclePerformance.updateHarvestTipperAnimationTime(hydPlow, captureAnimTime, { name = "turnPlow" }, 20, nil)
+near(seenAnimDt, 0, "Stalled flow (0) pauses animation without losing direction")
+ADS_VehiclePerformance.setRealHarvestAnimationTime(hydPlow, function(self)
+    ADS_VehiclePerformance.updateHarvestTipperAnimationTime(self, captureAnimTime, { name = "turnPlow" }, 20, nil)
+end)
+near(seenAnimDt, 20, "setRealAnimationTime pose restoration bypasses hydraulic speed scaling")
+ADS_VehiclePerformance.updateHarvestAnimations(hydPlow, function(self, dt, fixedTimeUpdate)
+    ADS_VehiclePerformance.updateHarvestTipperAnimationTime(self, captureAnimTime, { name = "foldPlow" }, dt, nil)
+end, 20, true)
+near(seenAnimDt, 20, "fixedTimeUpdate pose restoration bypasses hydraulic speed scaling")
+hydTractor.flowRatio = 1.0
+ADS_VehiclePerformance.setDebugEffect(hydTractor, "HYDRAULIC_SPEED_MODIFIER", { value = -0.50 })
+ADS_VehiclePerformance.setDebugEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", { value = -0.40 })
 
 local observedImplCylSpeed = nil
 ADS_VehiclePerformance.applyHydraulicDamageToCylindered(hydPlow, function(self)
@@ -1523,11 +1692,10 @@ near(ADS_VehiclePerformance.getHydraulicAnimationSpeed(hydPlow, "nonHydraulicAni
 
 -- Implement stall (-1.00) stops implement hydraulics cleanly (0.0) without stopping tractor's
 ADS_VehiclePerformance.setDebugEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", { value = -1.00 })
-ADS_VehiclePerformance.applyHydraulicDamageToFoldable(hydPlow, function(self)
-    observedFoldSpeed = self.spec_foldable.foldingParts[1].speedScale
-    return true
-end, 1, false, false)
-near(observedFoldSpeed, 0.0, "Foldable stops (0.0) when implement modifier is -1.00")
+near(ADS_VehiclePerformance.getHydraulicAnimationSpeed(hydPlow, "foldPlow"), 0.0,
+    "Foldable AnimatedVehicle stops (0.0) when implement modifier is -1.00")
+near(ADS_VehiclePerformance.getHydraulicAnimationSpeed(hydPlow, "turnPlow"), 0.0,
+    "Plow turnover stops (0.0) when implement modifier is -1.00")
 ADS_VehiclePerformance.applyHydraulicDamageToCylindered(hydTractor, function(self)
     observedTractorCylSpeed = self.spec_cylindered.movingTools[1].rotSpeed
 end, 16)
@@ -1659,8 +1827,8 @@ check(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_M
 check(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE") ~= nil,
     "hoses breakdown resolves IMPLEMENT_HYDRAULIC_LEAK_RATE")
 
--- Trigger both runtime records via foldable + UTTO update
-ADS_VehiclePerformance.applyHydraulicDamageToFoldable(hydPlow, function() return true end, 1, false, false)
+-- Trigger both runtime records via animation speed + UTTO update
+ADS_VehiclePerformance.getHydraulicAnimationSpeed(hydPlow, "foldPlow")
 ADS_Consumables.updateTransmissionHydraulicConsumables(tractor, 1000)
 
 renderedTexts = {}
@@ -1703,5 +1871,114 @@ g_localPlayer = savedLocalPlayer
 plow:onDelete()
 check(not entityExists(proxyStart) and not entityExists(proxyWidth) and not entityExists(proxyHeight),
     "onDelete destroys WorkArea proxy TransformGroups")
+
+-- Workshop orders use the same implement instance, components, save section and streams as field work.
+do
+    dofile("scripts/core/workshop/ADS_Workshop.lua")
+    dofile("scripts/core/ADS_Maintenance.lua")
+    dofile("scripts/core/ADS_Consumables.lua")
+    local maintenance = ADS_Maintenance
+    local types = maintenance.PROCEDURE_TYPES
+    AdvancedDamageSystem.INSPECTION_TYPES = { VISUAL = "visual", STANDARD = "standard", COMPLETE = "complete" }
+    AdvancedDamageSystem.STATES = {EXCELLENT = "excellent", GOOD = "good", NORMAL = "normal", BAD = "bad",
+        TERRIBLE = "terrible", UNKNOWN = "unknown"}
+    local register = SpecializationUtil.registerFunction
+    SpecializationUtil.registerFunction = function(target, name, fn) target[name] = fn end
+    local methods = {}
+    AdvancedDamageSystemImplement.registerFunctions(methods)
+    SpecializationUtil.registerFunction = register
+    local farm = {farmId = 1, money = 100000, changeBalance = function(self, amount) self.money = self.money + amount end}
+    g_farmManager.getFarmById = function(_, id) return id == farm.farmId and farm or nil end
+    g_currentMission.missionInfo.timeScale = 1
+    g_currentMission.environment.dayTime = 12 * 3600000
+    streamWriteInt32 = function(stream, value) table.insert(stream, {t = "int32", v = value}) end
+    streamReadInt32 = function(stream) return readTyped(stream, "int32") end
+    streamWriteUInt16 = function(stream, value) table.insert(stream, {t = "uint16", v = value}) end
+    streamReadUInt16 = function(stream) return readTyped(stream, "uint16") end
+
+    local tool = makePlow({uniqueId = "workshop_plow"})
+    for name, fn in pairs(methods) do tool[name] = fn end
+    tool.getPrice = function() return 18000 end
+    tool.getIsOperating = function() return false end
+    tool.getLastSpeed = function() return 0 end
+    local spec = maintenance.getVehicleSpec(tool)
+    check(spec ~= nil and spec.adsDirtyFlag_maintenance ~= nil, "supported plow initializes shared workshop state")
+    check(maintenance.getInspectionZone(tool, "implementWorkingTools") ~= nil, "wrench diagnostics expose the plowshares zone")
+    check(maintenance.getInspectionZone(tool, "implementChassis") ~= nil, "wrench diagnostics expose the frame zone")
+    local untreated = makePlow({uniqueId = "no_workshop", configFileName = "xml/non_tillage.xml", spec_plow = false})
+    equal(maintenance.getVehicleSpec(untreated), nil, "unrelated attachable has no workshop state")
+
+    local frame = ADS_Components.getComponentState(tool, "implementFrame")
+    frame.resource, frame.stress = 0.75, 0.60
+    check(tool:addBreakdown("IMPLEMENT_FRAME_FAILURE", {breakdownProgress = 0.5}), "plow starts with a cracked frame")
+    local dealer = AdvancedDamageSystem.WORKSHOP.DEALER
+    for _, category in ipairs({"SUBSOILERS", "CULTIVATORS", "DISCHARROWS", "ROLLERS"}) do
+        local filename = "xml/workshop_" .. category .. ".xml"
+        storeItemsByXml[filename] = {categoryName = category}
+        local implement = makePlow({
+            uniqueId = category, configFileName = filename, spec_plow = false,
+            spec_cultivator = category == "DISCHARROWS" and {} or nil
+        })
+        for name, fn in pairs(methods) do implement[name] = fn end
+        implement.getPrice = tool.getPrice
+        check(maintenance.quoteProcedure(implement, {
+            type = types.REPLACE_COMPONENT, targetId = "implementFrame", partType = AdvancedDamageSystem.PART_TYPES.OEM
+        }, dealer).allowed, category .. " can order component replacement")
+    end
+
+    local greaseOffset = ADS_ServicePoints.getLubricationPointOffset
+    ADS_ServicePoints.getLubricationPointOffset = function(vehicle, key)
+        if vehicle == tool and key == "implementJointLubrication" then return {0, 0, 0} end
+        return nil
+    end
+    local grease = {type = types.LUBRICATE, targetId = "implementJointLubrication", consumableQuality = "ORIGINAL"}
+    check(maintenance.quoteProcedure(tool, grease, dealer).allowed, "dealer offers the tool's modeled grease point")
+    grease.targetId = "implementBearingLubrication"
+    check(not maintenance.quoteProcedure(tool, grease, dealer).allowed, "dealer rejects an absent bearing grease point")
+    grease.targetId = "implementJointLubrication"
+    local requested = {
+        {type = types.INSPECTION, inspectionLevel = maintenance.INSPECTION_LEVELS.COMPONENTS},
+        {type = types.REPAIR_COMPONENT, targetId = "implementFrame"},
+        {type = types.REPLACE_COMPONENT, targetId = "plowShares", partType = AdvancedDamageSystem.PART_TYPES.OEM},
+        grease
+    }
+    local shares = ADS_Components.getComponentState(tool, "plowShares")
+    shares.resource = 0.12
+    local started, order = tool:submitWorkOrder(dealer, requested, false)
+    check(started, "dealer accepts inspection, welding and parts for a plow: " .. tostring(order))
+    check(farm.money < 100000, "dealer work charges the owning farm")
+    local initial = makeStream()
+    tool:onWriteStream(initial, {})
+    local remote = makePlow({uniqueId = "remote_workshop_plow", isServer = false, isClient = true})
+    remote:onReadStream(initial, {})
+    equal(initial.index, #initial, "initial implement stream includes workshop state and log")
+    equal(maintenance.getWorkOrder(remote).status, maintenance.WORK_ORDER_STATUS.RUNNING, "running order reaches a joining client")
+
+    tool.getLastSpeed = function() return 5 end
+    tool:adsImplementUpdate(1000, false)
+    equal(order.procedures[1].remainingTime, order.procedures[1].duration, "workshop pauses while the tool moves")
+    tool.getLastSpeed = function() return 0 end
+    tool:adsImplementUpdate(order.totalDuration + 1000, false)
+    equal(order.status, maintenance.WORK_ORDER_STATUS.COMPLETED, "scheduled implement tick finishes the paid order")
+    local update = makeStream()
+    tool:onWriteUpdateStream(update, s2cConn, spec.adsDirtyFlag_maintenance + spec.adsDirtyFlag_components + spec.adsDirtyFlag_effects)
+    remote:onReadUpdateStream(update, 0, c2sConn)
+    equal(update.index, #update, "implement workshop delta leaves the stream aligned")
+    equal(maintenance.getWorkOrder(remote).status, maintenance.WORK_ORDER_STATUS.COMPLETED, "completed order reaches an existing client")
+    check(not tool:hasBreakdown("IMPLEMENT_FRAME_FAILURE"), "welding resolves the frame crack")
+    equal(shares.resource, 1, "dealer replacement restores the plowshares")
+    check(maintenance.getLastInspectionDate(tool) ~= nil, "workshop inspection supplies the implement inspection date")
+    local logged = {}
+    for _, entry in ipairs(spec.maintenanceLog) do logged[entry.targetId] = entry.procedureType end
+    equal(logged.plowShares, types.REPLACE_COMPONENT, "replacement has a shared history entry")
+    equal(logged.implementJointLubrication, types.LUBRICATE, "greasing is logged")
+    ADS_ServicePoints.getLubricationPointOffset = greaseOffset
+
+    local saved = makeXml()
+    tool:saveToXMLFile(saved, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
+    local loaded = makePlow({uniqueId = "loaded_workshop_plow", xmlFile = saved})
+    equal(maintenance.getWorkOrder(loaded).status, maintenance.WORK_ORDER_STATUS.COMPLETED, "completed order survives reload")
+    equal(#maintenance.getVehicleSpec(loaded).maintenanceLog, #spec.maintenanceLog, "service history survives reload")
+end
 
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

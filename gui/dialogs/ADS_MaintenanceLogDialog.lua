@@ -27,6 +27,8 @@ local CONSUMABLE_NAMES = {
     chassisLubrication = "ads_ws_consumable_chassis_lubrication",
     loaderLubrication = "ads_ws_consumable_loader_lubrication",
     hitchLubrication = "ads_ws_consumable_hitch_lubrication",
+    implementJointLubrication = "ads_lubrication_point_implement_joints",
+    implementBearingLubrication = "ads_lubrication_point_implement_bearings",
     battery = "ads_ws_consumable_battery"
 }
 
@@ -382,7 +384,7 @@ local function getConsumableTier(vehicle, id, state)
     local tier = ADS_Consumables ~= nil and ADS_Consumables.getStateTier ~= nil
         and ADS_Consumables.getStateTier(state) or nil
     if tier ~= nil or vehicle == nil then return tier end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local liveState = spec ~= nil and spec.consumables ~= nil and spec.consumables[id] or nil
     if liveState == nil then return nil end
     return ADS_Consumables.getStateTier(liveState)
@@ -395,7 +397,7 @@ local function isSnapshotConsumableShown(vehicle, id)
     if vehicle == nil or ADS_Consumables == nil or ADS_Consumables.isConsumableApplicable == nil then
         return true
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     if spec == nil or spec.consumables == nil then return true end
     return ADS_Consumables.isConsumableApplicable(vehicle, id) == true
 end
@@ -578,8 +580,8 @@ end
 -- fields (target, procedure type, part grade, price) are already persisted.
 local function buildWorkSections(vehicle, entry)
     local recordKey = ADS_Maintenance.getLogRecordKey(entry)
-    local entries = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
-        and vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
+    local entries = spec ~= nil and spec.maintenanceLog or {}
     local items, totalCost = {}, 0
     local aggregate = {}
     local function addLineRow(line)
@@ -797,6 +799,7 @@ end
 
 function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     local data = {}
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then return data end
     local conditionData = reportEntry ~= nil and reportEntry.conditionData or {}
     local activeEffects = conditionData.activeEffects or {}
     local hasEffectSnapshot = conditionData.activeEffects ~= nil
@@ -1205,7 +1208,7 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     add({key = "ads_report_vehicle_spec_battery_charge", kind = "ratio",
         value = batterySoc ~= nil and clampUnitRatio(batterySoc) or nil,
         stdVisible = true, consumableVisible = true, group = GROUP_ELECTRICAL})
-    local vehicleSpec = vehicle.spec_AdvancedDamageSystem or {}
+    local vehicleSpec = ADS_Maintenance.getVehicleSpec(vehicle) or {}
     local batteryGrade = ADS_VehicleProfile ~= nil
         and ADS_VehicleProfile.getConsumableGrade ~= nil
         and ADS_VehicleProfile.getConsumableGrade(vehicle, "battery") or nil
@@ -1414,7 +1417,7 @@ end
 
 function M.show(vehicle)
     if M.INSTANCE == nil then M.register() end
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then return end
+    if vehicle == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil then return end
     local dialog = M.INSTANCE
     dialog.vehicle, dialog.selectedTab, dialog.selectedLogIndex = vehicle, TAB_CONSUMABLES, 1
     dialog.expandedRows = {}
@@ -1428,7 +1431,7 @@ function M:rebuildVisibleLogData()
     -- manual entries are merged by day. Planned services and migrated saves
     -- stand alone. The last entry supplies the record's timestamp and any report.
     local recordsByKey = {}
-    for _, entry in ipairs(self.vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}) do
+    for _, entry in ipairs(ADS_Maintenance.getVehicleSpec(self.vehicle).maintenanceLog or {}) do
         if isLogEntryVisible(entry) then
             local recordKey = ADS_Maintenance.getLogRecordKey(entry)
             local record = recordsByKey[recordKey]
@@ -1557,8 +1560,9 @@ function M:updateScreen()
     self.vehicleValueElement:setText(newPrice ~= nil and newPrice > 0
         and string.format("%s / %s", currentValueText, g_i18n:formatMoney(newPrice, 0, true, false))
         or currentValueText)
-    self.serviceIntervalValueElement:setText(ADS_Utils.formatServiceInterval(self.vehicle))
-    local allEntries, totalCost = self.vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}, 0
+    self.serviceIntervalValueElement:setText(self.vehicle.spec_AdvancedDamageSystem ~= nil
+        and ADS_Utils.formatServiceInterval(self.vehicle) or "-")
+    local allEntries, totalCost = ADS_Maintenance.getVehicleSpec(self.vehicle).maintenanceLog or {}, 0
     for _, entry in ipairs(allEntries) do
         totalCost = totalCost + (tonumber(entry.price) or 0)
     end

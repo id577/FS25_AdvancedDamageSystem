@@ -214,8 +214,8 @@ local points = {
     hitchLubrication = {title = "ads_inspection_lubrication_hitch", inspectionPoint = true},
     loaderLubrication = {title = "ads_inspection_lubrication_loader", inspectionPoint = true},
     workUnitLubrication = {title = "ads_inspection_lubrication_work_unit", inspectionPoint = true},
-    implementJointLubrication = {},
-    implementBearingLubrication = {},
+    implementJointLubrication = {title = "ads_lubrication_point_implement_joints", inspectionPoint = true},
+    implementBearingLubrication = {title = "ads_lubrication_point_implement_bearings", inspectionPoint = true},
     -- The machine's compressed-air outlet for the shop blow gun (ADS_ServicePoints.getAirSupplyOffset).
     airSupply = {title = "ads_air_supply_point", icon = "images/icons/service/radial/airBlower.dds"}
 }
@@ -254,7 +254,7 @@ local dismantleMode = false
 local dismantlePointKeys = {"inspection", "airFilter", "battery"}
 local fluidInspection
 
--- Fluids first, then the other inspection points (ADS_ServicePoints.INSPECTION_POINT_KEYS order).
+-- Powered vehicles check fluids first. Implements check their grease points and exterior findings.
 local manualPointKeys = {"inspection", "motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil",
     "airFilter", "battery", "radiator", "airIntake",
     "chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication"}
@@ -264,7 +264,7 @@ local manualPointKeys = {"inspection", "motorOil", "coolant", "transmissionHydra
 local currentManualKeys, findingVehicle, nextFindingRefresh = manualPointKeys, nil, 0
 
 -- Manual-point helpers in one local: this chunk is close to Lua's limit of 200 locals.
-local manualPoints = {}
+local manualPoints = {implementKeys = {"implementJointLubrication", "implementBearingLubrication"}}
 
 -- Impact wrench zone inspection state and helpers, one local for the same reason.
 -- tool: the held wrench; level: the chosen depth; scan: the running zone scan;
@@ -273,7 +273,16 @@ local wrench = {keys = {}, reportAt = 0, PARTS_ICON = WHEEL_ICON_DIRECTORY .. "p
 
 function manualPoints.buildKeys(target)
     local keys = {}
-    for _, key in ipairs(manualPointKeys) do keys[#keys + 1] = key end
+    if target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil then
+        keys[1] = "inspection"
+        for _, key in ipairs(manualPoints.implementKeys) do
+            if ADS_ServicePoints.getInspectionPointOffset(target, key, true) ~= nil then
+                keys[#keys + 1] = key
+            end
+        end
+    else
+        for _, key in ipairs(manualPointKeys) do keys[#keys + 1] = key end
+    end
     for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(target)) do
         local key = FINDING_PREFIX .. finding.componentId
         if points[key] == nil then
@@ -356,6 +365,7 @@ local function forEachManualPoint(callback)
     for _, key in ipairs(manualPointKeys) do
         if key ~= "inspection" then callback(key, points[key]) end
     end
+    for _, key in ipairs(manualPoints.implementKeys) do callback(key, points[key]) end
     for _, key in ipairs(ADS_Consumables.FIELD_FILTER_KEYS or {}) do
         if points[key] ~= nil and points[key].wrenchFilter then callback(key, points[key]) end
     end
@@ -373,10 +383,12 @@ function wrench.getKeys(target)
     end
     local keys = {}
     -- Repair mode shows the zones only, with the centre marker ("inspection") as the way back.
-    for _, key in ipairs(repair and {"inspection"} or manualPointKeys) do keys[#keys + 1] = key end
+    local implement = target.spec_AdvancedDamageSystemImplement ~= nil
+    local pointKeys = repair and {"inspection"} or (implement and manualPoints.buildKeys(target) or manualPointKeys)
+    for _, key in ipairs(pointKeys) do keys[#keys + 1] = key end
     -- The field filters: the wrench opens them. The point object is shared with the filter
     -- pliers (filter = true), whose mode reads its own fields.
-    for _, key in ipairs(not repair and ADS_Consumables.FIELD_FILTER_KEYS or {}) do
+    for _, key in ipairs(not repair and not implement and ADS_Consumables.FIELD_FILTER_KEYS or {}) do
         local point = points[key]
         if point == nil then
             point = {key = key, filter = true, nextProbe = 0, nextBlockCheck = 0}
@@ -390,7 +402,7 @@ function wrench.getKeys(target)
         local key = "zone:" .. zone.id
         local point = points[key]
         if point == nil then
-            point = {key = key, zone = true, zoneId = zone.id, title = "ads_inspection_zone_" .. zone.id,
+            point = {key = key, zone = true, zoneId = zone.id, title = zone.definition.label or "ads_inspection_zone_" .. zone.id,
                 icon = COMPONENT_ICON_DIRECTORY .. (zone.definition.icon or zone.components[1].id) .. ".dds",
                 nextProbe = 0, nextBlockCheck = 0, sections = {}}
             points[key] = point
@@ -437,12 +449,13 @@ end
 local function getManualCache(target, create)
     if target == nil or ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED == false then return nil end
     local entry = manualCache[target]
+    local now = getCacheTime()
     if entry ~= nil and ((target.getIsMotorStarted ~= nil and target:getIsMotorStarted())
-        or getCacheTime() > entry.validUntil) then
+        or now > entry.validUntil) then
         manualCache[target], entry = nil, nil
     end
     if entry == nil and create then
-        entry = {results = {}, validUntil = 0}
+        entry = {results = {}, validUntil = now}
         manualCache[target] = entry
     end
     return entry
@@ -517,19 +530,57 @@ end
 -- Runs once per completed inspection, never per frame.
 function M.revealManualPoints(target)
     if target == nil or target.isDeleted then return end
-    if ADS_PreShiftInspectionEvent ~= nil then ADS_PreShiftInspectionEvent.send(target, "") end
-    if getManualCache(target, true) == nil then return end
-    for _, key in ipairs(manualPoints.buildKeys(target)) do
-        if manualPoints.has(target, key) then
-            local result = {key = key}
-            manualPoints.read(target, points[key], result)
-            storeManualResult(target, result)
-            local entry = manualCache[target]
-            if entry ~= nil and entry.results[key] ~= nil then entry.results[key].revealedAt = g_time end
+    local implement = target.spec_AdvancedDamageSystemImplement ~= nil
+    if not implement and ADS_PreShiftInspectionEvent ~= nil then ADS_PreShiftInspectionEvent.send(target, "") end
+
+    local entry = getManualCache(target, true)
+    if entry == nil and not implement then return end
+
+    local keys = manualPoints.buildKeys(target)
+    local inspected = false
+    for _, key in ipairs(keys) do
+        local point = points[key]
+        local cached = entry ~= nil and entry.results[key] or nil
+        if manualPoints.has(target, key)
+            and (not implement or cached == nil or not manualPoints.isUnchanged(target, point, cached)) then
+            inspected = true
+            if entry ~= nil then
+                local result = {key = key}
+                manualPoints.read(target, point, result)
+                storeManualResult(target, result)
+                entry.results[key].revealedAt = g_time
+            end
         end
     end
+    if implement and (inspected or #keys == 1) then manualPoints.finishImplementInspection(target) end
     -- An open manual mode on this machine shows the results on its next look.
     if target == manualInspectionVehicle then nextLook = nil end
+end
+
+function manualPoints.finishImplementInspection(target)
+    if ADS_PreShiftInspectionEvent ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil then
+        ADS_PreShiftInspectionEvent.send(target, ADS_PreShiftInspectionEvent.IMPLEMENT_REPORT)
+    end
+end
+
+function manualPoints.submitObservation(target, key)
+    if ADS_PreShiftInspectionEvent ~= nil and target.spec_AdvancedDamageSystemImplement == nil then
+        ADS_PreShiftInspectionEvent.send(target, key)
+    end
+end
+
+function manualPoints.hasPending(target, keys)
+    for _, key in ipairs(keys) do
+        local point = points[key]
+        if point ~= nil then
+            if point.zone then
+                if point.pending ~= false then return true end
+            elseif manualPoints.has(target, key) and not manualPoints.isUnchanged(target, point) then
+                return true
+            end
+        end
+    end
+    return false
 end
 
 -- Count points for the timed inspection when the markers are hidden.
@@ -675,8 +726,7 @@ end
 M.evacuationOption = {label = "ads_ws_evacuation", icon = WHEEL_ICON_DIRECTORY .. "evacuation.dds",
     action = "evacuation"}
 M.implementInspectionOptions = {
-    -- These actions need implement-specific inspection and work orders.
-    {label = inspectionOptions[1].label, icon = inspectionOptions[1].icon, disabled = true},
+    inspectionOptions[1],
     M.evacuationOption,
     inspectionOptions[5],
     {label = inspectionOptions[3].label, icon = inspectionOptions[3].icon, disabled = true}
@@ -911,7 +961,7 @@ local function getPointOffset(target, key)
 end
 
 function wrench.getRepairModeBlock(target)
-    if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
+    if ADS_Maintenance.isServiceTargetRunning(target) then
         return "ads_part_install_engine_running"
     end
 end
@@ -926,11 +976,6 @@ local function getPointBlockKey(target, player, key)
             return ADS_ConsumablePack.getDismantlePointBlockKey(player, target, key)
         end
         if not canTarget(target, player) then return "ads_service_point_unavailable" end
-        if target.spec_AdvancedDamageSystemImplement ~= nil then
-            local option = getInspectionOptions()[inspectionWheel.choice]
-            if option ~= nil and option.disabled then return "ads_own_setting_not_implemented" end
-            return nil
-        end
         if key == "inspection" and M.setupWheel.vehicle == target then
             if M.setupWheel.back or M.setupWheel.choice == nil then return nil end
             local setupOption = M.getSetupWheelOptions(target)[M.setupWheel.choice]
@@ -947,6 +992,7 @@ local function getPointBlockKey(target, player, key)
             return nil
         end
         local option = key == "inspection" and getInspectionOptions()[inspectionWheel.choice] or nil
+        if option ~= nil and option.disabled then return "ads_own_setting_not_implemented" end
         if option ~= nil and option.action == "takeAirGun" then return airGun.getTakeBlockKey(target, player) end
         if option ~= nil and option.action == "zoneDepth" then return wrench.getDepthBlock(target, option.level) end
         if option ~= nil and option.action == "zoneRepair" then return wrench.getRepairModeBlock(target) end
@@ -955,7 +1001,9 @@ local function getPointBlockKey(target, player, key)
         if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
             return "ads_field_inspection_engine_must_be_stopped"
         end
-        if target:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then return "ads_ws_work_status_active" end
+        if target.getCurrentStatus ~= nil and target:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
+            return "ads_ws_work_status_active"
+        end
         if points[key].zone then return wrench.getZoneBlock(target, points[key]) end
         if key ~= "inspection" and target == manualInspectionVehicle and manualPoints.isUnchanged(target, points[key]) then
             return "ads_inspection_point_unchanged"
@@ -1892,7 +1940,7 @@ function wrench.buildAutoScanTasks(target)
 end
 
 function wrench.getPreShiftBlock(target, player)
-    if player ~= nil and not ADS_ServicePoints.canInspect(target, player) then
+    if player ~= nil and not ADS_ServicePoints.canOpenVehicleMenu(target, player) then
         return "ads_service_point_unavailable"
     end
     if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
@@ -1949,7 +1997,11 @@ function M.startPreShiftAutoInspect(target, player)
     if wrench.autoScan ~= nil and wrench.autoScan.vehicle == target then
         return true
     end
-    wrench.stopAutoScan()
+    if vehicle ~= target or manualInspectionVehicle ~= target then
+        clearFluidInspections()
+    else
+        wrench.stopAutoScan()
+    end
     vehicle = target
     serviceTool = nil
     manualInspectionVehicle = target
@@ -1964,8 +2016,10 @@ function M.startPreShiftAutoInspect(target, player)
         playMenuSound("select")
         return true
     end
-    -- All points are already revealed: open the pre-shift inspection report directly.
+    -- A cached inspection has nothing left to scan. An implement with no points
+    -- can also finish immediately.
     if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.show ~= nil then
+        if #pointKeys == 1 then manualPoints.finishImplementInspection(target) end
         playMenuSound("select")
         ADS_InspectionDialog.show(target)
         return true
@@ -2024,9 +2078,7 @@ function wrench.updateAutoScan(player, allowFocus)
                 playMenuSound("result")
             end
             storeManualResult(vehicle, point)
-            if auto.preShift and ADS_PreShiftInspectionEvent ~= nil then
-                ADS_PreShiftInspectionEvent.send(vehicle, point.key)
-            end
+            if auto.preShift then manualPoints.submitObservation(vehicle, point.key) end
             auto.completedMs = auto.completedMs + task.duration
             auto.index = auto.index + 1
             -- Carry frame rounding forward so it does not add time to each pre-shift point.
@@ -2058,6 +2110,7 @@ function wrench.updateAutoScan(player, allowFocus)
         end
     end
     if auto.index > #auto.tasks then
+        if auto.preShift then manualPoints.finishImplementInspection(auto.vehicle) end
         local reportVehicle = auto.openReportOnComplete and auto.preShift and auto.vehicle or nil
         wrench.stopAutoScan()
         wrench.reportAt = 0
@@ -2090,18 +2143,7 @@ function wrench.getAutoInspectTarget(player)
         return vehicle, true, nil, "stop"
     end
     local keys = wrenchInspect and (wrench.keys or {}) or (pointKeys or {})
-    local hasPending = false
-    for _, key in ipairs(keys) do
-        local point = points[key]
-        if point ~= nil and key ~= "inspection" then
-            if point.zone then
-                if point.pending ~= false then hasPending = true; break end
-            elseif manualPoints.has(vehicle, key) and not manualPoints.isUnchanged(vehicle, point) then
-                hasPending = true; break
-            end
-        end
-    end
-    if not hasPending then
+    if not manualPoints.hasPending(vehicle, keys) then
         return vehicle, true, nil, "report"
     end
     local blockKey
@@ -2144,7 +2186,7 @@ function wrench.getCancelTarget()
         return nil
     end
     local order = vehicle.getWorkOrder ~= nil and vehicle:getWorkOrder()
-        or (vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_AdvancedDamageSystem.workOrder or nil)
+        or ADS_Maintenance.getWorkOrder(vehicle)
     if order == nil or order.status ~= ADS_Maintenance.WORK_ORDER_STATUS.RUNNING then
         return nil
     end
@@ -2567,6 +2609,7 @@ local function selectBoxChoice(player)
             elseif storeMarker.autoMode == "report" then
                 if wrench.tool == nil then
                     if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.show ~= nil then
+                        if #getManualPointKeys(target) == 1 then manualPoints.finishImplementInspection(target) end
                         ADS_InspectionDialog.show(target)
                         playMenuSound("select")
                     else
@@ -3082,8 +3125,12 @@ function M.update(player, held, allowFocus, pourKey)
                 playMenuSound("result")
             end
             storeManualResult(vehicle, fluidInspection)
-            if ADS_PreShiftInspectionEvent ~= nil then ADS_PreShiftInspectionEvent.send(vehicle, fluidInspection.key) end
+            manualPoints.submitObservation(vehicle, fluidInspection.key)
             fluidInspection = nil
+            if vehicle.spec_AdvancedDamageSystemImplement ~= nil
+                and not manualPoints.hasPending(vehicle, getManualPointKeys(vehicle)) then
+                manualPoints.finishImplementInspection(vehicle)
+            end
         end
     end
     if held == nil and manualInspectionVehicle ~= nil and manualInspectionVehicle == vehicle then
@@ -5510,11 +5557,7 @@ function M.delete()
         if option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
     end
     for _, option in ipairs(M.implementInspectionOptions) do
-        if option.disabled and option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
-    end
-    if M.evacuationOption.overlay ~= nil then
-        M.evacuationOption.overlay:delete()
-        M.evacuationOption.overlay = nil
+        if option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
     end
     for _, option in ipairs({M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_VEHICLE_SETUP,
             M.SETUP_WHEEL_BATTERY_DISCONNECT, M.SETUP_WHEEL_BATTERY_CONNECT}) do

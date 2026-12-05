@@ -768,6 +768,60 @@ do
     print("ADS_PlayerWorkshop: boxed installation, substitution, staff, validation and dirty state passed")
 end
 
+-- The same wrench path accepts an implement and installs the chosen physical part.
+do
+    dofile("scripts/core/ADS_ImplementState.lua")
+    dofile("scripts/core/ADS_ImplementSpecialization.lua")
+    local maintenance = ADS_Maintenance
+    local implement = newVehicle(0, 0)
+    local spec = implement.spec_AdvancedDamageSystem
+    implement.spec_AdvancedDamageSystem, implement.spec_AdvancedDamageSystemImplement = nil, spec
+    implement.isServer, implement.uniqueId = true, "repairPlow"
+    implement.configFileName = "xml/mounted_plow.xml"
+    implement.getIsADSExcluded = function() return false end
+    implement.getActiveBreakdowns = function() return {} end
+    implement.dismantleADSComponent = ADS_Components.dismantleComponent
+    implement.replaceADSComponent = ADS_Components.replaceComponent
+    spec.implementCapabilities = {tillageProfile = ADS_ImplementState.TILLAGE_PROFILES.PLOW}
+    spec.components = {plowShares = {installed = true, resource = 0.3, stress = 0.1, partType = types.OEM}}
+    spec.componentSimulationTime, spec.activeBreakdowns = 11, {}
+    local component = spec.components.plowShares
+    local root = {getIsMotorStarted = function() return true end}
+    implement.getRootVehicle = function() return root end
+    local dismantle = {type = T.DISMANTLE_COMPONENT, targetId = "plowShares"}
+    local refusal = maintenance.quoteProcedure(implement, dismantle, PLAYER)
+    equal(refusal.reason, "engineRunning", "wrench refuses the running carrier")
+    root.getIsMotorStarted = function() return false end
+    equal(maintenance.quoteProcedure(implement, dismantle, PLAYER).allowed, true, "wrench quotes implement parts")
+
+    local spawn = P.spawnDismantledComponentBox
+    P.spawnDismantledComponentBox = function(_, _, removed)
+        equal(removed.resource, 0.3, "dismantling preserves the removed part's condition")
+    end
+    equal(maintenance.getProcedureTypeHandler(T.DISMANTLE_COMPONENT).apply(implement, {}, dismantle, ctx), true,
+        "manual dismantle takes the implement part out")
+    P.spawnDismantledComponentBox = spawn
+    equal(component.installed, false, "working component is dismantled")
+    equal(component.lastStressTime, 11, "dismantle uses the implement simulation clock")
+
+    local spare = part("plowShares", "USED", 4)
+    spare.uniqueId, spare.isServer = "plowPartBox", true
+    spare[SPEC_KEY].state.vehicleModel = implement.configFileName
+    spare[SPEC_KEY].state.resource, spare[SPEC_KEY].state.stress = 0.68, 0.11
+    local order = {id = 103, workshopType = PLAYER, status = STATUS.RUNNING, procedures = {}, completedProcedures = {}}
+    spare[SPEC_KEY].reservation = {vehicleId = implement.uniqueId, workOrderId = order.id}
+    spare.delete = function(self) self.isDeleted = true end
+    g_currentMission.vehicleSystem.vehicles = {implement, spare}
+    local install = {type = T.INSTALL_COMPONENT, targetId = "plowShares", partType = types.USED, partBoxId = spare.uniqueId}
+    order.procedures[1] = install
+    equal(maintenance.getProcedureTypeHandler(T.INSTALL_COMPONENT).apply(implement, order, install, ctx), true,
+        "manual installation accepts the reserved implement part")
+    equal(component.installed, true, "replacement is installed")
+    equal(component.resource, 0.68, "installation retains the physical part's resource")
+    W.emit(W.EVENTS.PROCEDURE_COMPLETED, ctx, implement, order, install)
+    equal(spare.isDeleted, true, "installed implement box is consumed")
+end
+
 -- Instant inspection setting: the player's inspections run at once, the
 -- rest of the order still waits for the wrench work.
 ;(function()

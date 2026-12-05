@@ -28,6 +28,8 @@ local M = ADS_OilGunHandTool
 -- The dispenser's held hose is gated by HAND_TOOLS.OIL_GUN_HOSE.ENABLED.
 -- The drain cart uses the same tool and effects. Its pump moves waste into
 -- individual purchased drums (ADS_OilDrainCart).
+-- Unequipped tethered guns return automatically to their holder on the server
+-- after HAND_TOOLS.OIL_GUN_RETURN_UNHELD_MS and cannot be dropped.
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
 
@@ -68,6 +70,41 @@ end
 local function isLocalOwner(handTool)
     local player = handTool:getCarryingPlayer()
     return player ~= nil and g_localPlayer ~= nil and player == g_localPlayer
+end
+
+function M.deferUnheldReturn(handTool, delayMs)
+    local spec = handTool ~= nil and getSpec(handTool) or nil
+    if spec == nil then
+        return
+    end
+    spec.tetheredReturnMs = -(delayMs or 0)
+    if handTool.raiseActive ~= nil then
+        handTool:raiseActive()
+    end
+end
+
+local function updateUnheldReturnServer(handTool, spec, dt)
+    if not handTool.isServer or handTool.isDeleted then
+        return
+    end
+    local tethered = handTool.spec_tethered
+    local holder = tethered ~= nil and tethered.attachedHolder or nil
+    if holder ~= nil and holder:getHandTool() == nil
+        and handTool.getIsHeld ~= nil and not handTool:getIsHeld()
+        and handTool.setHolder ~= nil
+        and (holder.getCanPickupHandTool == nil or holder:getCanPickupHandTool(handTool)) then
+        spec.tetheredReturnMs = (spec.tetheredReturnMs or 0) + (dt or 0)
+        local delay = ADS_Config ~= nil and ADS_Config.HAND_TOOLS ~= nil
+            and ADS_Config.HAND_TOOLS.OIL_GUN_RETURN_UNHELD_MS or 300
+        if spec.tetheredReturnMs >= delay then
+            spec.tetheredReturnMs = 0
+            handTool:setHolder(holder)
+        else
+            handTool:raiseActive()
+        end
+    else
+        spec.tetheredReturnMs = 0
+    end
 end
 
 -- ----------------------------------------------------------
@@ -447,6 +484,7 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.actionHintTimer = 0
     spec.actionHintText = nil
     spec.actionHintIcon = nil
+    spec.tetheredReturnMs = 0
 
     spec.hose = nil
     spec.hoseAttempted = false
@@ -547,6 +585,7 @@ end
 function M:onHeldStart()
     local spec = getSpec(self)
     spec.hoseAttempted = false
+    spec.tetheredReturnMs = 0
     if self.isClient then
         setHoseVisibility(spec.wasteVisual, true)
         if getCarryCart(self) == nil and not spec.isWastePickup then
@@ -565,10 +604,11 @@ function M:onHeldEnd()
     -- Hung back on the trolley, snapped back by the hose, or the player entered a vehicle.
     local spec = getSpec(self)
     spec.actionHintText, spec.actionNoticeText = nil, nil
+    spec.tetheredReturnMs = 0
     setHoseVisibility(spec.wasteVisual, false)
     deleteHose(self)
-    if self.isClient then
-        -- LCD off; the trolley display stays lit for a while with the last count
+    if self.isClient or self.isServer then
+        -- LCD off on client; server ticks the auto-return timer if unheld in pocket.
         self:raiseActive()
     end
     resetPourAnimation(self)
@@ -717,6 +757,7 @@ function M:onUpdate(dt)
     if self.isServer then
         if cart ~= nil or spec.isWastePickup or spec.wastePump ~= nil then ADS_OilDrainCart.updatePumpServer(self, dt)
         else ADS_OilBarrels.updateGunPourServer(self, dt) end
+        updateUnheldReturnServer(self, spec, dt)
     end
 
     updatePourSound(self)
@@ -790,6 +831,10 @@ function M.prerequisitesPresent(specializations)
     return true
 end
 
+function M:getCanBeDropped(superFunc)
+    return false
+end
+
 function M:setHolder(superFunc, holder, noEventSend)
     -- The tethered drain gun belongs to its own dock when it is not carried.
     local spec = getSpec(self)
@@ -799,17 +844,28 @@ function M:setHolder(superFunc, holder, noEventSend)
         return
     end
     local result = adsHandTools.setTetheredToolHolder(self, superFunc, holder, noEventSend)
-    if self.isClient and ADS_FieldServiceSkid ~= nil then
-        local _, _, _, _, stowedHose = ADS_FieldServiceSkid.getToolSupply(self)
-        if stowedHose ~= nil then
-            local dock = self.spec_tethered.attachedHolder
-            setHoseVisibility(stowedHose, dock:getHandTool() == self)
+    local dock = self.spec_tethered ~= nil and self.spec_tethered.attachedHolder or nil
+    if dock ~= nil and dock.getHandTool ~= nil then
+        local dockedTool = dock:getHandTool()
+        if self.isClient and dockedTool == self and self.raiseActive ~= nil then
+            self:raiseActive()
+        end
+        if self.isServer and dockedTool == nil
+            and self.getIsHeld ~= nil and not self:getIsHeld() and self.raiseActive ~= nil then
+            self:raiseActive()
+        end
+        if self.isClient and ADS_FieldServiceSkid ~= nil then
+            local _, _, _, _, stowedHose = ADS_FieldServiceSkid.getToolSupply(self)
+            if stowedHose ~= nil then
+                setHoseVisibility(stowedHose, dockedTool == self)
+            end
         end
     end
     return result
 end
 
 function M.registerOverwrittenFunctions(handToolType)
+    SpecializationUtil.registerOverwrittenFunction(handToolType, "getCanBeDropped", M.getCanBeDropped)
     SpecializationUtil.registerOverwrittenFunction(handToolType, "setHolder", M.setHolder)
 end
 

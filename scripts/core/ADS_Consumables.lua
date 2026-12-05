@@ -118,12 +118,19 @@ M.REPLACEABLE_KEYS = {
     hitchLubrication = true
 }
 
+M.IMPLEMENT_LUBRICATION_KEYS = {"implementJointLubrication", "implementBearingLubrication"}
+
+local implementLubricationKeys = {}
 M.LUBRICATION_KEYS = {
     workUnitLubrication = true,
     chassisLubrication = true,
     loaderLubrication = true,
     hitchLubrication = true
 }
+for _, key in ipairs(M.IMPLEMENT_LUBRICATION_KEYS) do
+    implementLubricationKeys[key] = true
+    M.LUBRICATION_KEYS[key] = true
+end
 
 M.DISMANTLE_KEYS = {
     airFilter = true,
@@ -1461,6 +1468,11 @@ end
 -- ----------------------------------------------------------
 
 function M.getConsumableState(vehicle, consumableKey)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+        and implementLubricationKeys[consumableKey] and ADS_ServicePoints ~= nil
+        and ADS_ServicePoints.getLubricationPointOffset(vehicle, consumableKey) ~= nil then
+        return {level = 1.0, installed = true, tier = M.getRecommendedGreaseType(consumableKey)}
+    end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     return spec ~= nil and spec.consumables ~= nil
         and spec.consumables[consumableKey]
@@ -1528,6 +1540,9 @@ function M.isConsumableApplicable(vehicle, consumableKey)
         return false
     end
 
+    if implementLubricationKeys[consumableKey] then
+        return true
+    end
     local rule = M.APPLICABILITY_BY_KEY[consumableKey]
     if rule == nil then
         return false
@@ -2360,6 +2375,10 @@ end
 --- with fresh grease of the given type (default: the recommended type).
 function M.lubricatePoint(vehicle, consumableKey, quality)
     local state = M.getConsumableState(vehicle, consumableKey)
+    if implementLubricationKeys[consumableKey] then
+        -- Until implement grease depletion is simulated, a completed service leaves the point full.
+        return state ~= nil and vehicle.isServer == true
+    end
     if state == nil or state.level == nil
         or M.LUBRICATION_KEYS[consumableKey] ~= true
         or not vehicle.isServer then
@@ -2468,9 +2487,17 @@ function M.normalizeCloggingState(vehicle)
     M.raiseDirty(vehicle)
 end
 
+local function getFieldInspectionSpec(vehicle)
+    return vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement) or nil
+end
+
+function M.getFieldVisualInspection(vehicle)
+    local spec = getFieldInspectionSpec(vehicle)
+    return spec ~= nil and spec.fieldInspection or nil
+end
+
 function M.cancelFieldVisualInspection(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local inspection = spec ~= nil and spec.fieldInspection or nil
+    local inspection = M.getFieldVisualInspection(vehicle)
     if inspection == nil then
         return false
     end
@@ -2483,8 +2510,7 @@ function M.cancelFieldVisualInspection(vehicle)
 end
 
 function M.completeFieldVisualInspection(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local inspection = spec ~= nil and spec.fieldInspection or nil
+    local inspection = M.getFieldVisualInspection(vehicle)
     if inspection == nil then
         return false
     end
@@ -2497,8 +2523,7 @@ function M.completeFieldVisualInspection(vehicle)
 end
 
 function M.advanceFieldVisualInspection(vehicle, dt)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local inspection = spec ~= nil and spec.fieldInspection or nil
+    local inspection = M.getFieldVisualInspection(vehicle)
     if inspection == nil then
         return nil, nil, false
     end
@@ -6415,8 +6440,12 @@ end
 -- ==========================================================
 
 function M.startFieldVisualInspectionProcess(self)
-    local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or self:getIsADSExcluded() then
+    local spec = getFieldInspectionSpec(self)
+    local implement = self.spec_AdvancedDamageSystem == nil
+    if spec == nil or self.isDeleted then return false end
+    if implement then
+        if ADS_ImplementState == nil or not ADS_ImplementState.isSupportedTillageImplement(self) then return false end
+    elseif self:getIsADSExcluded() then
         return false
     end
 
@@ -6427,10 +6456,13 @@ function M.startFieldVisualInspectionProcess(self)
         return false
     end
 
-    if self:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
+    if self.getCurrentStatus ~= nil and self:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
         return false
     end
 
+    if implement and spec.fieldInspection == nil then
+        spec.fieldInspection = createFieldInspectionState()
+    end
     local inspection = spec.fieldInspection
     if inspection == nil then
         return false

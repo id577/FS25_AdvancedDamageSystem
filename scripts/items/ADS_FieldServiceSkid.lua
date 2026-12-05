@@ -218,6 +218,10 @@ function M.transferHolderTool(station, player, index, take)
         if handSpec ~= nil and player ~= g_localPlayer then
             handSpec.tetheredReturnMs = -ADS_Config.FIELD_SERVICE_SKID.HOLDER_EQUIP_TIMEOUT_MS
         end
+        if player ~= g_localPlayer
+            and ADS_OilGunHandTool ~= nil and ADS_OilGunHandTool.deferUnheldReturn ~= nil then
+            ADS_OilGunHandTool.deferUnheldReturn(tool, ADS_Config.FIELD_SERVICE_SKID.HOLDER_EQUIP_TIMEOUT_MS)
+        end
         tool:setHolder(player)
         if tool:getCarryingPlayer() == player and player == g_localPlayer then
             player:setCurrentHandTool(tool)

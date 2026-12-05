@@ -788,6 +788,10 @@ function M.requestGunServer(cart, player, returning, connection)
         or cart:getLastSpeed() > config().MAX_START_SPEED_KMH or isCarried(cart) then return end
     local gun = getGunForPickup(cart, player)
     if gun == nil then return end
+    if player ~= g_localPlayer and connection ~= nil
+        and ADS_OilGunHandTool ~= nil and ADS_OilGunHandTool.deferUnheldReturn ~= nil then
+        ADS_OilGunHandTool.deferUnheldReturn(gun, config().GUN_EQUIP_TIMEOUT_MS)
+    end
     gun:setHolder(player)
     if gun:getCarryingPlayer() == player then
         if player == g_localPlayer then

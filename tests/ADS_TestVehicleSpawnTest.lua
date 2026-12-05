@@ -6,8 +6,10 @@ function addConsoleCommand(name, _, method, target)
 end
 
 AdvancedDamageSystem = {}
+ADS_VehicleProfile = {getCatalogValue = function() return nil end}
 dofile("scripts/ADS_ConsoleCommands.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
+dofile("scripts/core/ADS_ImplementState.lua")
 local spawn = assert(registrations.ads_spawn)
 
 local function storeItem(name, filename, categories)

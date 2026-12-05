@@ -25,6 +25,7 @@
 -- preserving inspection precision and excluding later work or live symptoms.
 -- Visual and standard inspections confirm the same readings for every
 -- consumable. Their precision is identical; full diagnostics remains exact.
+-- A compact implement inspection records its latest date in the shared vehicle-scoped state.
 -- Vehicle knowledge keeps one observation per field, independently of its history.
 -- Engine starts expire only HUD presentation; recorded observations age by engine
 -- hours. Completed work replaces only the fields it actually confirms.
@@ -37,6 +38,8 @@
 -- farm discounts, warranty coverage, work-order validation or queue state.
 -- The global service duration setting scales work time, preserving labor prices
 -- and the instant-inspection override. Started orders keep their quoted duration.
+-- Tillage implements use the same work orders, condition reports and receipts.
+-- Their grease is always full until implement grease depletion is simulated.
 -- Workshop work prices scale paid labor and fixed services only. Material list
 -- prices and the appraisal references remain independent of that setting.
 -- Integrations can estimate current component failures at dealer prices through
@@ -47,6 +50,45 @@
 ADS_Maintenance = ADS_Maintenance or {}
 
 local M = ADS_Maintenance
+
+--- Shared workshop state. Excluded tillage implements retain saved orders and history.
+function M.getVehicleSpec(vehicle)
+    if vehicle == nil then return nil end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then return vehicle.spec_AdvancedDamageSystem end
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    local profile = spec ~= nil and spec.implementCapabilities ~= nil and spec.implementCapabilities.tillageProfile or nil
+    if profile ~= nil and ADS_ImplementState ~= nil and profile ~= ADS_ImplementState.TILLAGE_PROFILES.NONE then
+        return spec
+    end
+    return nil
+end
+
+function M.isServiceTargetRunning(vehicle)
+    local carrier = vehicle.spec_AdvancedDamageSystemImplement ~= nil
+        and vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle
+    return (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true)
+        or (carrier ~= vehicle and carrier.getIsMotorStarted ~= nil and carrier:getIsMotorStarted() == true)
+end
+
+local IMPLEMENT_INSPECTION_STATE = "implementInspection"
+
+if ADS_WorkshopState ~= nil and ADS_WorkshopState.registerModule ~= nil then
+    ADS_WorkshopState.registerModule(IMPLEMENT_INSPECTION_STATE, {scope = ADS_WorkshopState.SCOPES.VEHICLE})
+end
+
+if ADS_Workshop ~= nil and ADS_Workshop.registerProgressRule ~= nil then
+    ADS_Workshop.registerProgressRule("stationaryImplement", {priority = 0, check = function(ctx, vehicle)
+        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+            if M.isServiceTargetRunning(vehicle) then
+                return false, "engineRunning", {labelKey = "ads_ws_error_engineRunning"}
+            end
+            if vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() > 0.5 then
+                return false, "vehicleMoving", {labelKey = "ads_vehicle_toolbox_moving"}
+            end
+        end
+        return true
+    end})
+end
 
 -- ==========================================================
 --                        CONSTANTS
@@ -421,7 +463,7 @@ local function getServiceCounterOperatingHours(vehicle)
         return math.max(tonumber(vehicle:getFormattedOperatingTime()) or 0, 0)
     end
 
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     return math.max(spec ~= nil
         and (tonumber(spec.realOperatingTime) or 0) / (60 * 60 * 1000)
         or 0, 0)
@@ -455,7 +497,7 @@ local function getRunningWorkOrderState(workOrder)
 end
 
 local function setRunningWorkOrderState(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local state = getRunningWorkOrderState(spec.workOrder)
     local changed = spec.currentState ~= state
 
@@ -1078,7 +1120,7 @@ function M.resetPendingState(spec)
 end
 
 function M.initializeState(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     spec.maintenanceLog = {}
     spec.lastLogEntry = nil
     spec.lastInspectedPower = 1
@@ -1098,7 +1140,7 @@ function M.initializeState(vehicle)
 end
 
 function M.resetServiceState(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     spec.maintenanceTimer = M.DEFAULTS.MAINTENANCE_TIMER
     spec.currentState = M.DEFAULTS.CURRENT_STATE
     spec.plannedState = M.DEFAULTS.PLANNED_STATE
@@ -1110,7 +1152,7 @@ function M.resetServiceState(vehicle)
 end
 
 function M.normalizeState(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     spec.maintenanceLog = spec.maintenanceLog or {}
     spec.maintenanceTimer = AdvancedDamageSystem.sanitizeNumber(
         spec.maintenanceTimer,
@@ -1284,7 +1326,7 @@ end
 -- ----------------------------------------------------------
 
 function M.saveState(vehicle, xmlFile, key)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     writeXMLFields(spec, xmlFile, key, SERVICE_STATE_FIELDS)
     xmlFile:setValue(key .. "#inspectionKnowledge", getKnowledgePayload(spec))
     xmlFile:setValue(key .. "#pendingZoneInspection", ADS_Utils.encodeDelimitedString(spec.pendingZoneInspection or ""))
@@ -1312,7 +1354,7 @@ function M.saveState(vehicle, xmlFile, key)
 end
 
 function M.loadState(vehicle, xmlFile, key)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     readXMLFields(spec, xmlFile, key, SERVICE_STATE_FIELDS, true)
     spec.inspectionKnowledgePayload = xmlFile:getValue(key .. "#inspectionKnowledge", "")
     spec.inspectionKnowledge = deserializeKnowledge(spec.inspectionKnowledgePayload)
@@ -1365,7 +1407,7 @@ end
 -- ----------------------------------------------------------
 
 function M.saveLog(vehicle, xmlFile, key)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     for i, entry in ipairs(spec.maintenanceLog or {}) do
         local entryKey = string.format("%s.maintenanceLog.entry(%d)", key, i - 1)
         writeXMLFields(entry, xmlFile, entryKey, LOG_HEADER_FIELDS)
@@ -1460,7 +1502,7 @@ function M.saveLog(vehicle, xmlFile, key)
 end
 
 function M.loadLog(vehicle, xmlFile, key)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     spec.maintenanceLog = {}
     local index = 0
 
@@ -1602,7 +1644,7 @@ function M.loadLog(vehicle, xmlFile, key)
 end
 
 function M.resetLog(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     spec.inspectionKnowledge = {}
     spec.inspectionKnowledgePayload = nil
     spec.pendingZoneInspection = ""
@@ -1611,7 +1653,7 @@ function M.resetLog(vehicle)
 end
 
 function M.addBaselineLogEntry(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     vehicle:addEntryToMaintenanceLog(
         AdvancedDamageSystem.STATUS.INSPECTION,
         AdvancedDamageSystem.INSPECTION_TYPES.STANDARD,
@@ -1640,7 +1682,7 @@ end
 --- the baseline is no inspection date. The flag survives the save and the
 --- network.
 function M.setBaselineUnknown(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil or not vehicle.isServer then
         return false
     end
@@ -1677,7 +1719,7 @@ local function refreshIncompleteBaseline(vehicle)
     if vehicle == nil or not vehicle.isServer then
         return false
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local entry = spec ~= nil and spec.maintenanceLog ~= nil
         and spec.maintenanceLog[1] or nil
     if entry == nil
@@ -1728,7 +1770,7 @@ local function refreshIncompleteBaseline(vehicle)
 end
 
 function M.ensureBaselineLogEntry(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     if spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
         return M.addBaselineLogEntry(vehicle)
     end
@@ -1737,7 +1779,7 @@ function M.ensureBaselineLogEntry(vehicle)
 end
 
 function M.resetLogCondition(vehicle, operatingHours)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     for i = #(spec.maintenanceLog or {}), 1, -1 do
         local entry = spec.maintenanceLog[i]
         if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE or entry.id == 1 then
@@ -1800,7 +1842,7 @@ local function readServiceFields(spec, streamId, group)
 end
 
 local function writeProgress(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     writeServiceFields(spec, streamId, "progress")
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalHours,
@@ -1815,7 +1857,7 @@ local function writeProgress(vehicle, streamId)
 end
 
 local function readProgress(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     readServiceFields(spec, streamId, "progress")
     spec.serviceIntervalHours = AdvancedDamageSystem.sanitizeNumber(
         streamReadFloat32(streamId),
@@ -1830,14 +1872,14 @@ local function readProgress(vehicle, streamId)
 end
 
 local function writeWorkOrder(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     streamWriteInt32(streamId, spec.nextWorkOrderId or 1)
     streamWriteString(streamId, serializeWorkOrder(spec.workOrder))
     streamWriteString(streamId, spec.lastInspectionSnapshot or "")
 end
 
 local function readWorkOrder(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     spec.nextWorkOrderId = math.max(streamReadInt32(streamId), 1)
     spec.workOrder = deserializeWorkOrder(streamReadString(streamId))
     spec.lastInspectionSnapshot = streamReadString(streamId)
@@ -1847,21 +1889,21 @@ local function readWorkOrder(vehicle, streamId)
 end
 
 function M.writeStream(vehicle, streamId)
-    writeServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "state")
-    writeServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "context")
+    writeServiceFields(M.getVehicleSpec(vehicle), streamId, "state")
+    writeServiceFields(M.getVehicleSpec(vehicle), streamId, "context")
     writeProgress(vehicle, streamId)
     writeWorkOrder(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     streamWriteString(streamId, getKnowledgePayload(spec))
     streamWriteString(streamId, spec.pendingZoneInspection or "")
 end
 
 function M.readStream(vehicle, streamId)
-    readServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "state")
-    readServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "context")
+    readServiceFields(M.getVehicleSpec(vehicle), streamId, "state")
+    readServiceFields(M.getVehicleSpec(vehicle), streamId, "context")
     readProgress(vehicle, streamId)
     readWorkOrder(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local payload = streamReadString(streamId)
     if payload ~= spec.inspectionKnowledgePayload then
         spec.inspectionKnowledge = deserializeKnowledge(payload)
@@ -1873,7 +1915,7 @@ function M.readStream(vehicle, streamId)
 end
 
 function M.writeLogStream(vehicle, streamId)
-    local log = vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
+    local log = M.getVehicleSpec(vehicle).maintenanceLog or {}
     local payloads = {}
     for index, entry in ipairs(log) do
         payloads[index] = ADS_Utils.serializeMaintenanceLogEntry(entry)
@@ -1895,7 +1937,7 @@ function M.readLogStream(vehicle, streamId)
             entries[#entries + 1] = decoded
         end
     end
-    vehicle.spec_AdvancedDamageSystem.maintenanceLog = entries
+    M.getVehicleSpec(vehicle).maintenanceLog = entries
 end
 
 -- ----------------------------------------------------------
@@ -1903,7 +1945,7 @@ end
 -- ----------------------------------------------------------
 
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_maintenance) ~= 0) then
         M.writeStream(vehicle, streamId)
     end
@@ -1920,7 +1962,7 @@ end
 -- ==========================================================
 
 function M.initializeSyncState(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     spec._lastSyncMaintenance_currentState = spec.currentState
     spec._lastSyncMaintenance_plannedState = spec.plannedState
     spec._lastSyncMaintenance_timer = spec.maintenanceTimer
@@ -1939,7 +1981,7 @@ function M.initializeSyncState(vehicle)
 end
 
 function M.markDirty(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if not canRaiseDirtyFlag(vehicle, spec, spec ~= nil and spec.adsDirtyFlag_maintenance or nil) then
         return false
     end
@@ -1986,7 +2028,7 @@ function M.markDirty(vehicle)
 end
 
 function M.raiseDirty(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if not canRaiseDirtyFlag(vehicle, spec, spec ~= nil and spec.adsDirtyFlag_maintenance or nil) then
         return false
     end
@@ -2302,7 +2344,7 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
         return nil, "consumablePricingNotFound"
     end
 
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     local maintainability = AdvancedDamageSystem.sanitizeNumber(
         spec ~= nil and spec.maintainability,
         1,
@@ -2696,7 +2738,7 @@ function M.getDealerRepaintPrice(definition, newPrice)
 end
 
 function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil then
         return nil, "invalidVehicle"
     end
     local definition = M.getAdditionalWorkDefinition(targetId)
@@ -2712,7 +2754,7 @@ function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
     newPrice = math.max(tonumber(newPrice) or 0, 0)
 
     local ctx = ADS_Workshop.resolveContext(
-        workshopType or vehicle.spec_AdvancedDamageSystem.workshopType,
+        workshopType or M.getVehicleSpec(vehicle).workshopType,
         vehicle
     )
     if definition.replacesComponent ~= nil then
@@ -2779,7 +2821,7 @@ end
 -- so both paths bill the inspection the same way.
 local function calculateInspectionServicePrice(vehicle, inspectionType, ctx)
     local config = ADS_Config.MAINTENANCE
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, inspectionType)
         or "STANDARD"
     local price = vehicle:getPrice()
@@ -2813,7 +2855,7 @@ end
 
 function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
     local price = vehicle:getPrice()
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local ageFactor = math.min(math.max(math.log10(vehicle.age), 1), 2)
     local config = ADS_Config.MAINTENANCE
 
@@ -3125,7 +3167,7 @@ end
 -- keeps the historical return shape; new code should read ADS_Maintenance
 -- .quoteProcedure, which also prices blocked positions.
 function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil then
         return false, "invalidVehicle"
     end
 
@@ -3398,7 +3440,7 @@ end
 function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
     workshopType, inspectionLevel, orderOptions)
     local quotes = {}
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil then
         return quotes
     end
 
@@ -3445,7 +3487,7 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
         end
 
         local consumableIds = {}
-        for consumableId in pairs(vehicle.spec_AdvancedDamageSystem.consumables or {}) do
+        for consumableId in pairs(M.getVehicleSpec(vehicle).consumables or {}) do
             consumableIds[#consumableIds + 1] = consumableId
         end
         table.sort(consumableIds)
@@ -3502,7 +3544,7 @@ end
 -- ----------------------------------------------------------
 
 function M.getServiceDuration(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local config = ADS_Config.MAINTENANCE
     local workshopType = workshopTypeOverride or spec.workshopType
     serviceType = serviceType or spec.currentState
@@ -3564,7 +3606,7 @@ function M.getServiceDuration(vehicle, serviceType, optionOne, optionTwo, option
 end
 
 function M.getServiceFinishTime(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     serviceType = serviceType or spec.currentState
 
     if spec.currentState ~= AdvancedDamageSystem.STATUS.READY
@@ -3611,7 +3653,7 @@ end
 --- hold; a new order counts extraDelayHours (its start delay, see
 --- calculateOrderTotals) before the work.
 function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType, workOrder, extraDelayHours)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     local isRunningOrder = type(workOrder) == "table"
         and workOrder.status == M.WORK_ORDER_STATUS.RUNNING
     local isLegacyService = workOrder == nil and spec ~= nil and spec.workOrder == nil
@@ -3820,7 +3862,7 @@ local function setVehicleWorkshopLock(vehicle, isLocked)
 end
 
 local function finishWorkOrderLifecycle(vehicle, status)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local workOrder = spec.workOrder
     if workOrder ~= nil then
         local provider = workOrder.guestProviderFarmId or 0
@@ -3865,9 +3907,15 @@ local function finishWorkOrderLifecycle(vehicle, status)
 end
 
 local function getInspectedConsumables(vehicle, consumables)
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil and ADS_Consumables ~= nil then
+        consumables = {}
+        for _, key in ipairs(ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS) do
+            consumables[key] = ADS_Consumables.getConsumableState(vehicle, key)
+        end
+    end
     local snapshot = ADS_Utils.createConsumablesSnapshot(consumables)
     if snapshot.battery ~= nil then
-        snapshot.battery.charge = math.clamp(tonumber(vehicle.spec_AdvancedDamageSystem.batterySoc) or 1, 0, 1)
+        snapshot.battery.charge = math.clamp(tonumber(M.getVehicleSpec(vehicle).batterySoc) or 1, 0, 1)
     end
     return snapshot
 end
@@ -3901,7 +3949,7 @@ local function createInspectionResult(vehicle, inspectionLevel, scope)
         level = inspectionLevel,
         breakdowns = detectedBreakdowns,
         consumables = scope == nil and getInspectedConsumables(vehicle,
-            vehicle.spec_AdvancedDamageSystem.consumables) or nil,
+            M.getVehicleSpec(vehicle).consumables) or nil,
         scope = scope ~= nil and ADS_Utils.shallowCopy(scope) or nil
     }
     if inspectionLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
@@ -3985,7 +4033,7 @@ local function getPricingTargetValues(target)
     if type(target) ~= "table" then
         return 0, 1
     end
-    local spec = target.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(target)
     if spec == nil then
         return math.max(tonumber(target.vehiclePrice) or 0, 0),
             math.max(tonumber(target.maintainability) or 1, 0.001)
@@ -4042,7 +4090,7 @@ function M.getPartPrice(target, componentId, partType, workshopTypeOrCtx)
         -- A plain source has no vehicle identity: it resolves the type
         -- context instead of caching a context per source table.
         local vehicle = type(target) == "table"
-            and target.spec_AdvancedDamageSystem ~= nil and target or nil
+            and M.getVehicleSpec(target) ~= nil and target or nil
         local ctx = ADS_Workshop.resolveContext(workshopTypeOrCtx, vehicle)
         price = price * ADS_Workshop.getPartMultiplier(
             ctx,
@@ -4131,7 +4179,7 @@ local function getToolsConfig()
 end
 
 local function getVehicleMaintainability(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     return tonumber(spec ~= nil and spec.maintainability) or 1
 end
 
@@ -4334,7 +4382,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.INSPECTION, {
         end
         local config = ADS_Config.MAINTENANCE
         local maintainability = math.max(
-            tonumber(vehicle.spec_AdvancedDamageSystem.maintainability) or 1,
+            tonumber(M.getVehicleSpec(vehicle).maintainability) or 1,
             0.001
         )
         local inspectionKey = ADS_Utils.getNameByValue(
@@ -4364,7 +4412,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.INSPECTION, {
     end,
     apply = function(vehicle, workOrder, procedure)
         local inspectionResult = createInspectionResult(vehicle, procedure.inspectionLevel)
-        vehicle.spec_AdvancedDamageSystem.lastInspectionSnapshot =
+        M.getVehicleSpec(vehicle).lastInspectionSnapshot =
             serializeInspectionSnapshot(inspectionResult)
         return true, inspectionResult
     end,
@@ -4590,7 +4638,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.DISMANTLE_COMPONENT, {
         if state.installed == false then
             return false, "componentAlreadyDismantled"
         end
-        if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+        if M.isServiceTargetRunning(vehicle) then
             return false, "engineRunning"
         end
         return true
@@ -4652,7 +4700,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.INSTALL_COMPONENT, {
         if state.installed ~= false then
             return false, "componentAlreadyInstalled"
         end
-        if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+        if M.isServiceTargetRunning(vehicle) then
             return false, "engineRunning"
         end
         if ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, procedure.partType) == nil then
@@ -4863,7 +4911,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
             or ADS_Consumables.LUBRICATION_KEYS[procedure.targetId] ~= true
             or state.level == nil then
             return false, "lubricationPointNotFound"
-        elseif (tonumber(state.level) or 1) >= 1 then
+        elseif vehicle.spec_AdvancedDamageSystemImplement == nil and (tonumber(state.level) or 1) >= 1 then
             return false, "lubricationAlreadyFull"
         end
         return true
@@ -5023,7 +5071,8 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         lines = {},
         options = type(options) == "table" and options or {}
     }
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+    if M.getVehicleSpec(vehicle) == nil
+        or (vehicle.spec_AdvancedDamageSystemImplement ~= nil and vehicle:getIsADSExcluded()) then
         quote.reason = "invalidVehicle"
         return quote
     end
@@ -5208,7 +5257,7 @@ end
 --- A healthy vehicle returns zero totals. No consumables or order-level charges.
 --- Consumers that need a fixed contract value must store their own snapshot.
 function M.getVehicleRepairEstimate(vehicle)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil
         or vehicle.getActiveBreakdowns == nil then
         return nil, "invalidVehicle"
     end
@@ -5350,7 +5399,7 @@ end
 -- The initialization record is a full data source but is intentionally kept
 -- out of the service history list.
 function M.getBaselineLogEntry(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     local entry = spec ~= nil and spec.maintenanceLog ~= nil
         and spec.maintenanceLog[1] or nil
     if isBaselineLogEntry(entry) then
@@ -5484,7 +5533,7 @@ end
 -- already shows in the HUD or in a side notification are used, so the mark
 -- never exposes a hidden diagnosis.
 local function collectSymptomRecheckSystems(vehicle, report)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     local factors = ADS_Config ~= nil and ADS_Config.FACTORS or nil
     if spec == nil or factors == nil then
         return
@@ -5641,13 +5690,13 @@ local function createObservationSource(vehicle, origin, level, precision, entry)
         date = date, time = getObservationTime(date, env ~= nil and env.dayTime or nil),
         operatingHours = getServiceCounterOperatingHours(vehicle), precision = precision,
         entryId = entry ~= nil and entry.id or nil, procedureType = entry ~= nil and entry.procedureType or nil,
-        order = entry ~= nil and entry.id or #(vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}) + 0.5}
+        order = entry ~= nil and entry.id or #(M.getVehicleSpec(vehicle).maintenanceLog or {}) + 0.5}
     source.precision = precision or (M.isConfirmedSourceExact(source) and "exact" or "diagnostic")
     return source
 end
 
 local function rememberFields(vehicle, domain, id, fields, source)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local knowledge = spec.inspectionKnowledge or {}
     spec.inspectionKnowledge = knowledge
     local changed = false
@@ -5672,7 +5721,7 @@ end
 local function rememberInspection(vehicle, snapshot, source)
     local coverage = snapshot.scope or {}
     if snapshot.scope == nil then
-        for componentId in pairs(vehicle.spec_AdvancedDamageSystem.components or {}) do coverage[componentId] = true end
+        for componentId in pairs(M.getVehicleSpec(vehicle).components or {}) do coverage[componentId] = true end
     end
     local faultsByComponent = {}
     for id, fault in pairs(snapshot.breakdowns or {}) do
@@ -5719,7 +5768,7 @@ local function rememberCompletedEntry(vehicle, entry)
             for _, id in ipairs(removedIds) do
                 lifecycleChanged = rememberFields(vehicle, "breakdowns", id, {present = false}, source) or lifecycleChanged
             end
-            local spec = vehicle.spec_AdvancedDamageSystem
+            local spec = M.getVehicleSpec(vehicle)
             local previous = (spec.inspectionKnowledge or {})[getKnowledgeKey("components", entry.targetId, "visualFinding")]
             if previous ~= nil and previous.value ~= false and (entry.procedureType ~= types.REPAIR_COMPONENT or #removedIds > 0) then
                 local stillVisible = false
@@ -5739,12 +5788,33 @@ local function rememberCompletedEntry(vehicle, entry)
     M.raiseDirty(vehicle)
 end
 
+-- The compact report only records its completion date.
+function M.recordImplementPreShiftInspection(vehicle)
+    if ADS_ImplementState == nil or not ADS_ImplementState.isSupportedTillageImplement(vehicle)
+        or not vehicle.isServer then return false end
+
+    local env = g_currentMission ~= nil and g_currentMission.environment or nil
+    local key = ADS_WorkshopState.getVehicleKey(vehicle)
+    if key == nil or env == nil or env.currentPeriod == nil or env.currentYear == nil then return false end
+
+    local day = env.currentDayInPeriod or 1
+    local month = env.currentPeriod
+    local year = env.currentYear
+    local previous = M.getLastInspectionDate(vehicle)
+    if previous ~= nil and previous.day == day and previous.month == month and previous.year == year then
+        return true
+    end
+    return ADS_WorkshopState.update(IMPLEMENT_INSPECTION_STATE, key, function(record)
+        record.date = {day = day, month = month, year = year}
+    end)
+end
+
 -- Pre-shift carries no hidden component state. Fluid level and visible quality
 -- are recorded as non-exact readings; other points keep their verbal class.
 -- Geometry supplies the whitelist and applicability; findings are resolved
 -- from the very same external symptom list that the local inspection shows.
 function M.recordPreShiftInspection(vehicle, pointId)
-    if vehicle == nil or not vehicle.isServer or vehicle.spec_AdvancedDamageSystem == nil then return false end
+    if vehicle == nil or not vehicle.isServer or M.getVehicleSpec(vehicle) == nil then return false end
     if type(pointId) ~= "string" then return false end
     local verbal = createObservationSource(vehicle, "preShift", 0, "verbal")
     local changed = false
@@ -5755,7 +5825,7 @@ function M.recordPreShiftInspection(vehicle, pointId)
             -- pre-shift source is never exact). Quality hidden by a low level
             -- in the plaque is not confirmed.
             local _, _, _, visibleQuality = ADS_ServicePoints.getVisualFluidReading(vehicle, id)
-            local state = (vehicle.spec_AdvancedDamageSystem.consumables or {})[id] or {}
+            local state = (M.getVehicleSpec(vehicle).consumables or {})[id] or {}
             local dipstick = ADS_Utils.shallowCopy(verbal)
             dipstick.precision = "dipstick"
             local levelChanged = rememberFields(vehicle, "consumables", id, {level = tonumber(state.level)}, dipstick)
@@ -5786,7 +5856,7 @@ function M.recordPreShiftInspection(vehicle, pointId)
                     {visualFinding = finding.textKey}, verbal) or changed
             end
         end
-        for _, previous in pairs(vehicle.spec_AdvancedDamageSystem.inspectionKnowledge or {}) do
+        for _, previous in pairs(M.getVehicleSpec(vehicle).inspectionKnowledge or {}) do
             if previous.field == "visualFinding" and previous.value ~= false and not seen[previous.id]
                 and (pointId == "" or pointId == "finding:" .. previous.id) then
                 changed = rememberFields(vehicle, "components", previous.id, {visualFinding = false}, verbal) or changed
@@ -5798,7 +5868,7 @@ function M.recordPreShiftInspection(vehicle, pointId)
 end
 
 function M.getRecordedPointSource(vehicle, id)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     local knowledge = spec ~= nil and spec.inspectionKnowledge or nil
     if knowledge == nil then return nil end
     local fields = {"level", "quality", "health", "clogging"}
@@ -5847,7 +5917,7 @@ end
 -- A supplied entry list describes a historical record; live symptoms must
 -- never be added to it, even when the vehicle has changed since that visit.
 local function buildConfirmedData(vehicle, logEntries)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     local report = {
         hasInspection = false,
         hasData = false,
@@ -6203,7 +6273,7 @@ local function buildConfirmedData(vehicle, logEntries)
 end
 
 local function getLatestConfirmedMeasurement(vehicle, field)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     local maintenanceLog = spec ~= nil and spec.maintenanceLog or nil
     if maintenanceLog == nil then
         return nil, nil
@@ -6271,13 +6341,14 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
             targetId = procedure.targetId,
             breakdownId = procedure.breakdownId,
             workOrderId = workOrder.id,
-            location = workOrder.workshopType or vehicle.spec_AdvancedDamageSystem.workshopType,
+            location = workOrder.workshopType or M.getVehicleSpec(vehicle).workshopType,
             inspectionLevel = procedure.inspectionLevel,
             inspectionSnapshot = inspectionSnapshot,
             priceLines = procedure.priceLines
         }
     )
-    local entry = vehicle.spec_AdvancedDamageSystem.maintenanceLog[#vehicle.spec_AdvancedDamageSystem.maintenanceLog]
+    local log = M.getVehicleSpec(vehicle).maintenanceLog
+    local entry = log[#log]
     if entry ~= nil then
         if procedure.resolvedBreakdownIds ~= nil then
             local activeBreakdowns = vehicle:getActiveBreakdowns() or {}
@@ -6332,7 +6403,7 @@ local function copyOrderChargeLogLines(lines, nonRefundableOnly)
 end
 
 local function findOrderChargeLogEntry(vehicle, workOrderId)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     for index = #(spec ~= nil and spec.maintenanceLog or {}), 1, -1 do
         local entry = spec.maintenanceLog[index]
         if entry.workOrderId == workOrderId
@@ -6362,7 +6433,7 @@ local function addOrderChargeLogEntry(vehicle, workOrder)
             priceLines = lines
         }
     )
-    local entry = vehicle.spec_AdvancedDamageSystem.lastLogEntry
+    local entry = M.getVehicleSpec(vehicle).lastLogEntry
     if entry ~= nil then
         entry.isVisible = true
         if vehicle.isServer and ADS_LogEntrySyncEvent ~= nil
@@ -6397,7 +6468,7 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     -- The workshop context lets a handler apply workshop dependent work
     -- quality (the stress a repair leaves, the defect chance of a part).
     local ctx = ADS_Workshop.resolveContext(
-        workOrder.workshopType or vehicle.spec_AdvancedDamageSystem.workshopType,
+        workOrder.workshopType or M.getVehicleSpec(vehicle).workshopType,
         vehicle
     )
     local removedPart = ADS_PlayerWorkshop ~= nil
@@ -6414,7 +6485,9 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
         end
     end
     vehicle:updateConditionLevel()
-    vehicle:reconcileEffectLifecycle()
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
     addProcedureLogEntry(
         vehicle,
         workOrder,
@@ -6425,8 +6498,16 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
 end
 
 function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMaintenance, orderOptions, actorFarmId)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return nil, "serverOnly"
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        if vehicle:getIsADSExcluded() then return nil, "invalidVehicle" end
+        if M.isServiceTargetRunning(vehicle) then return nil, "engineRunning" end
+        if vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() > 0.5 then return nil, "vehicleMoving" end
+        if ADS_Workshop.normalizeType(workshopType) == AdvancedDamageSystem.WORKSHOP.MOBILE then
+            return nil, "workshopTypeNotSubmittable"
+        end
     end
     -- A listed vehicle takes an inspection order of a customer farm only
     -- (its procedures are checked by quoteProcedure): the order stores that
@@ -6438,7 +6519,7 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
             return nil, "vehicleForSale"
         end
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     if spec.currentState ~= AdvancedDamageSystem.STATUS.READY
         or (spec.maintenanceTimer or 0) > 0 then
         return nil, "vehicleAlreadyServiced"
@@ -6517,12 +6598,12 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
 end
 
 function M.getWorkOrder(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     return spec ~= nil and spec.workOrder or nil
 end
 
 function M.getLastInspectionSnapshot(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     local report = buildConfirmedData(vehicle)
     if report.latestInspection ~= nil then
         return report.latestInspection.snapshot
@@ -6540,7 +6621,7 @@ end
 function M.getConfirmedLogData(vehicle, entry)
     local entries = {}
     local recordKey = M.getLogRecordKey(entry)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     for _, candidate in ipairs(spec ~= nil and spec.maintenanceLog or {}) do
         if M.getLogRecordKey(candidate) == recordKey then
             entries[#entries + 1] = candidate
@@ -6647,7 +6728,7 @@ end
 --- presence of components follows the vehicle state.
 function M.getInspectionZones(vehicle)
     local result = {}
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or ADS_Components == nil then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil or ADS_Components == nil then
         return result
     end
     local index = getZoneIndex()
@@ -6693,10 +6774,10 @@ end
 --- quote (its reason through ADS_Workshop.formatReason). Nil when it can.
 --- The vehicle conditions are those of the pre-shift inspection points.
 function M.getInspectionZoneBlock(vehicle, inspectionLevel)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil then
         return "ads_service_point_unavailable"
     end
-    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+    if M.isServiceTargetRunning(vehicle) then
         return "ads_field_inspection_engine_must_be_stopped"
     end
     if vehicle.getCurrentStatus ~= nil
@@ -6758,7 +6839,7 @@ end
 -- The log record a zone scan extends: the last record, if it is a zone
 -- inspection of this depth on the same day with no operating hours since.
 local function getLegacyOpenZoneInspectionEntry(vehicle, inspectionLevel, zones)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     local log = spec ~= nil and spec.maintenanceLog or {}
     local entry = log[#log]
     if entry == nil or entry.isCompleted == false
@@ -6791,13 +6872,13 @@ end
 local function getZoneSweepKey(vehicle)
     local env = g_currentMission ~= nil and g_currentMission.environment or nil
     if env == nil or env.currentPeriod == nil or env.currentYear == nil then return "" end
-    local log = vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
+    local log = M.getVehicleSpec(vehicle).maintenanceLog or {}
     return string.format("%s:%.4f:%d", ADS_Utils.serializeDate({day = env.currentDayInPeriod or 1,
         month = env.currentPeriod, year = env.currentYear}), getServiceCounterOperatingHours(vehicle), #log)
 end
 
 local function getPendingZoneInspection(vehicle, inspectionLevel, zones)
-    local payload = vehicle.spec_AdvancedDamageSystem.pendingZoneInspection or ""
+    local payload = M.getVehicleSpec(vehicle).pendingZoneInspection or ""
     local key, snapshot = payload:match("^([^/]+)/(.*)$")
     if snapshot ~= nil and key == getZoneSweepKey(vehicle) then
         local result = deserializeInspectionSnapshot(snapshot)
@@ -6872,7 +6953,7 @@ function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
     local source = createObservationSource(vehicle, "zone", inspectionLevel)
     rememberInspection(vehicle, result, source)
     if previous ~= nil then result = mergeZoneSnapshot(previous, result) end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     result.performanceMeasured = coversAllInspectionZones(zones, result.scope)
     if not result.performanceMeasured then
         spec.pendingZoneInspection = getZoneSweepKey(vehicle) .. "/" .. serializeInspectionSnapshot(result)
@@ -6958,10 +7039,10 @@ local function appendProcedure(workOrder, procedure, price, duration,
 end
 
 function M.addWorkOrderProcedure(vehicle, descriptor)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return nil, "serverOnly"
     end
-    local workOrder = vehicle.spec_AdvancedDamageSystem.workOrder
+    local workOrder = M.getVehicleSpec(vehicle).workOrder
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT then
         return nil, "workOrderNotEditable"
     end
@@ -6998,10 +7079,10 @@ function M.addWorkOrderProcedure(vehicle, descriptor)
 end
 
 function M.removeWorkOrderProcedure(vehicle, procedureId)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return false, "serverOnly"
     end
-    local workOrder = vehicle.spec_AdvancedDamageSystem.workOrder
+    local workOrder = M.getVehicleSpec(vehicle).workOrder
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT then
         return false, "workOrderNotEditable"
     end
@@ -7036,7 +7117,7 @@ end
 -- whole batch is charged together and either runs completely or not at all,
 -- so an insufficient balance cancels every follow-up procedure.
 local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     if (tonumber(workOrder.followUpRepair) or 0) <= M.FOLLOW_UP.REPAIR.NONE
         and (tonumber(workOrder.followUpMaintenance) or 0)
             <= M.FOLLOW_UP.MAINTENANCE.NONE then
@@ -7181,7 +7262,7 @@ end
 
 local function getInspectionOutcomeKey(vehicle, inspectionLevel, snapshot)
     snapshot = snapshot or deserializeInspectionSnapshot(
-        vehicle.spec_AdvancedDamageSystem.lastInspectionSnapshot or ""
+        M.getVehicleSpec(vehicle).lastInspectionSnapshot or ""
     )
     local highestRecommendation = nil
     local faultedComponents = {}
@@ -7261,7 +7342,7 @@ local function notifyInspectionCompleted(vehicle, inspectionLevel, inspectionSna
     local textKey = getInspectionOutcomeKey(vehicle, inspectionLevel, inspectionSnapshot)
     local followUpKey = getFollowUpNotificationKey(
         vehicle,
-        vehicle.spec_AdvancedDamageSystem.workOrder,
+        M.getVehicleSpec(vehicle).workOrder,
         inspectionLevel,
         followUpProcedures
     )
@@ -7286,17 +7367,19 @@ local function workOrderHasNonInspectionWork(workOrder)
 end
 
 function M.startWorkOrder(vehicle, expectedTotalPrice)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return false, "serverOnly"
     end
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
-        and not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, vehicle.spec_AdvancedDamageSystem.workOrder) then
+        and not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, M.getVehicleSpec(vehicle).workOrder) then
         return false, "vehicleForSale"
     end
-    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        AdvancedDamageSystemImplement.flushInactiveSimulation(vehicle)
+    elseif AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local workOrder = spec.workOrder
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT then
         return false, "workOrderNotReady"
@@ -7464,7 +7547,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     spec.pendingProgressStepIndex = 0
     spec.pendingProgressTotalTime = workOrder.totalDuration
     spec.pendingProgressElapsedTime = 0
-    if vehicle:getIsOperating() then
+    if vehicle.stopMotor ~= nil and vehicle:getIsOperating() then
         vehicle:stopMotor()
     end
     -- Self-service work keeps the vehicle selectable with Tab (the player
@@ -7481,7 +7564,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
 end
 
 function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions, actorFarmId)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return false, "serverOnly"
     elseif type(descriptors) ~= "table" or #descriptors == 0 then
         return false, "emptyWorkOrder"
@@ -7510,7 +7593,7 @@ function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInter
     for _, descriptor in ipairs(descriptors) do
         local procedure, procedureError = M.addWorkOrderProcedure(vehicle, descriptor)
         if procedure == nil then
-            vehicle.spec_AdvancedDamageSystem.workOrder = nil
+            M.getVehicleSpec(vehicle).workOrder = nil
             M.raiseDirty(vehicle)
             return false, procedureError
         end
@@ -7518,7 +7601,7 @@ function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInter
 
     local started, result = M.startWorkOrder(vehicle, expectedTotalPrice)
     if not started then
-        vehicle.spec_AdvancedDamageSystem.workOrder = nil
+        M.getVehicleSpec(vehicle).workOrder = nil
         M.raiseDirty(vehicle)
         return false, result
     end
@@ -7526,10 +7609,10 @@ function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInter
 end
 
 function M.cancelWorkOrder(vehicle)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return false, "serverOnly"
     end
-    local workOrder = vehicle.spec_AdvancedDamageSystem.workOrder
+    local workOrder = M.getVehicleSpec(vehicle).workOrder
     if workOrder == nil
         or (workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT
             and workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING) then
@@ -7585,7 +7668,7 @@ end
 --- progress rule of ADS_Workshop enforces the hold, so mechanics can set it
 --- from event listeners (e.g. after an inspection) without their own rule.
 function M.setWorkOrderHold(vehicle, labelKey, untilHours)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil or not vehicle.isServer then
         return false, "serverOnly"
     elseif spec.workOrder == nil
@@ -7610,7 +7693,7 @@ function M.setWorkOrderHold(vehicle, labelKey, untilHours)
 end
 
 function M.clearWorkOrderHold(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil or not vehicle.isServer then
         return false, "serverOnly"
     elseif spec.workOrder == nil then
@@ -7655,10 +7738,10 @@ end
 --- hours check (the forced completion path); see
 --- ADS_Workshop.canProgressWorkOrder.
 function M.processWorkOrder(vehicle, dt, options)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return false
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local workOrder = spec.workOrder
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING then
         return false
@@ -7761,7 +7844,7 @@ function M.processWorkOrder(vehicle, dt, options)
 
     if #workOrder.procedures == 0 then
         local notifyWorkCompleted = workOrderHasNonInspectionWork(workOrder)
-        if workOrder.resetServiceInterval == true then
+        if workOrder.resetServiceInterval == true and vehicle.spec_AdvancedDamageSystem ~= nil then
             spec.serviceIntervalResetOperatingHours = ADS_Utils.getOperatingHours(vehicle)
         end
         finishWorkOrderLifecycle(vehicle, M.WORK_ORDER_STATUS.COMPLETED)
@@ -7792,11 +7875,11 @@ end
 -- ----------------------------------------------------------
 
 function M.forceFinishService(vehicle)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+    if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return false
     end
 
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
         and (spec.workOrder == nil or spec.workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING
             or not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, spec.workOrder)) then
@@ -7854,7 +7937,7 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local states = AdvancedDamageSystem.STATUS
     local config = ADS_Config.MAINTENANCE
     local selectedBreakdowns = {}
@@ -7973,7 +8056,7 @@ end
 --- hours check (the forced completion path), so no caller has to fake the
 --- global workshop state any more.
 function M.processService(vehicle, dt, options)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     if spec.workOrder ~= nil and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
         return M.processWorkOrder(vehicle, dt, options)
     end
@@ -8073,7 +8156,7 @@ end
 -- ----------------------------------------------------------
 
 function M.completeService(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local states = AdvancedDamageSystem.STATUS
     local serviceType = spec.currentState
     local optionOne = spec.serviceOptionOne
@@ -8308,7 +8391,7 @@ end
 -- ----------------------------------------------------------
 
 function M.cancelService(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     if spec.workOrder ~= nil and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
         return M.cancelWorkOrder(vehicle)
     end
@@ -8380,7 +8463,7 @@ end
 -- ----------------------------------------------------------
 
 function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, optionThree, price, isCompleted, metadata)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil then
         return
     end
@@ -8426,9 +8509,10 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
             service = 1.0,
             systems = {},
             components = ADS_Components.createComponentSnapshot(vehicle),
-            consumables = ADS_Utils.createConsumablesSnapshot(spec.consumables),
+            consumables = getInspectedConsumables(vehicle, spec.consumables),
             batterySoc = tonumber(spec.batterySoc) or 1,
-            batteryHealth = tonumber(spec.consumables.battery.health) or 1,
+            batteryHealth = spec.consumables ~= nil and spec.consumables.battery ~= nil
+                and tonumber(spec.consumables.battery.health) or 1,
             activeBreakdowns = ADS_Utils.deepCopy(vehicle:getActiveBreakdowns()),
             selectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {}),
             activeEffects = ADS_VehiclePerformance.createEffectSnapshot(vehicle),
@@ -8482,7 +8566,7 @@ local function captureManualServiceResult(vehicle, entry)
         or procedureType == M.PROCEDURE_TYPES.LUBRICATE
     local replacement = procedureType == M.PROCEDURE_TYPES.REPLACE_FLUID
         or procedureType == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = M.getVehicleSpec(vehicle)
     local state = spec.consumables ~= nil and spec.consumables[entry.targetId] or nil
     entry.servicedConsumables = nil
     if entry.isCompleted == false or state == nil or (not levelOnly and not replacement) then
@@ -8507,7 +8591,7 @@ local function captureManualServiceResult(vehicle, entry)
 end
 
 function M.recordManualService(vehicle, procedureType, targetId, tier, price, liters, isCompleted, deferSync)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil or not vehicle.isServer then return nil end
     if isUsedAirFilterReplacement(vehicle, procedureType, targetId) then return nil end
 
@@ -8574,7 +8658,7 @@ end
 --- a repeated work of the same procedure, target and grade adds its price to
 --- the existing line instead of a new one.
 function M.recordWorkerService(vehicle, procedureType, targetId, tier, price)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil or not vehicle.isServer or spec.maintenanceLog == nil then return nil end
 
     local environment = g_currentMission.environment
@@ -8621,18 +8705,18 @@ end
 -- ----------------------------------------------------------
 
 function M.isUnderService(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    return spec.currentState ~= AdvancedDamageSystem.STATUS.READY
-        or (spec.workOrder ~= nil
-            and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING)
+    local spec = M.getVehicleSpec(vehicle)
+    return spec ~= nil and ((spec.currentState ~= nil and spec.currentState ~= AdvancedDamageSystem.STATUS.READY)
+        or (spec.workOrder ~= nil and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING))
 end
 
 function M.getCurrentStatus(vehicle)
-    return vehicle.spec_AdvancedDamageSystem.currentState
+    local spec = M.getVehicleSpec(vehicle)
+    return spec ~= nil and spec.currentState or AdvancedDamageSystem.STATUS.READY
 end
 
 function M.setNewStatus(vehicle, status)
-    vehicle.spec_AdvancedDamageSystem.currentState = status
+    M.getVehicleSpec(vehicle).currentState = status
     ADS_VehicleChangeStatusEvent.send(vehicle)
 end
 
@@ -8702,21 +8786,29 @@ local function isInspectionHistoryEntry(entry)
 end
 
 function M.getLastInspectionDate(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
-        return 0
-    end
-    local maintenanceLog = spec.maintenanceLog
-    for i = #maintenanceLog, 1, -1 do
-        local entry = maintenanceLog[i]
-        if isInspectionHistoryEntry(entry) then
-            return entry.date
+    local spec = M.getVehicleSpec(vehicle)
+    local log = spec ~= nil and spec.maintenanceLog or {}
+    local date
+    for i = #log, 1, -1 do
+        if isInspectionHistoryEntry(log[i]) then
+            date = log[i].date
+            break
         end
     end
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        local key = ADS_WorkshopState ~= nil and ADS_WorkshopState.getVehicleKey(vehicle) or nil
+        local record = key ~= nil and ADS_WorkshopState.get(IMPLEMENT_INSPECTION_STATE, key) or nil
+        local preShiftDate = record ~= nil and record.date or nil
+        if preShiftDate ~= nil and (date == nil or getObservationTime(preShiftDate, 0) > getObservationTime(date, 0)) then
+            return preShiftDate
+        end
+        return date
+    end
+    return date or (#log == 0 and 0 or nil)
 end
 
 function M.getLastMaintenanceDate(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil or spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
         return 0
     end
@@ -8730,7 +8822,7 @@ function M.getLastMaintenanceDate(vehicle)
 end
 
 function M.getLastInspectionOperatingHours(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil or spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
         return 0
     end
@@ -8763,7 +8855,7 @@ function M.isWorkshopService(vehicle, workOrder)
 end
 
 function M.getServiceIntervalResetOperatingHours(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil then
         return 0
     end
@@ -8774,7 +8866,7 @@ function M.getServiceIntervalResetOperatingHours(vehicle)
 end
 
 function M.getServiceInterval(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil then
         return 0
     end
@@ -8787,7 +8879,7 @@ function M.getServiceInterval(vehicle)
 end
 
 function M.getServiceIntervalElapsedHours(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil then
         return 0
     end
@@ -8798,7 +8890,7 @@ function M.getServiceIntervalElapsedHours(vehicle)
 end
 
 function M.applyServiceIntervalState(vehicle, intervalHours, resetOperatingHours)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil then
         return false
     end
@@ -8817,7 +8909,7 @@ function M.applyServiceIntervalState(vehicle, intervalHours, resetOperatingHours
 end
 
 function M.updateServiceInterval(vehicle, intervalHours, shouldSetInterval, shouldResetCounter)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil or not vehicle.isServer then
         return false
     end
@@ -8880,7 +8972,7 @@ end
 -- The interval follows the generated engine service visit, rather than the
 -- whole odometer. Special handovers can explicitly request fresh service.
 function M.initializeServiceIntervalFromHistory(vehicle, elapsedHours)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isServer then return false end
     spec.serviceIntervalResetOperatingHours = math.max(ADS_Utils.getOperatingHours(vehicle)
         - AdvancedDamageSystem.sanitizeNumber(elapsedHours, 0, 0), 0)
@@ -8889,7 +8981,7 @@ function M.initializeServiceIntervalFromHistory(vehicle, elapsedHours)
 end
 
 function M.initializeServiceIntervalFromDamage(vehicle, damageAmount)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isServer then
         return false
     end
@@ -8917,7 +9009,7 @@ function M.getHoursSinceLastMaintenance(vehicle)
 end
 
 function M.getLastServiceOptions(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = M.getVehicleSpec(vehicle)
     if spec == nil or spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
         return AdvancedDamageSystem.INSPECTION_TYPES.STANDARD, "NONE", false
     end
@@ -8940,7 +9032,7 @@ end
 --                    VEHICLE FUNCTIONS
 -- ----------------------------------------------------------
 
-function M.registerFunctions(vehicleType)
+function M.registerFunctions(vehicleType, implement)
     SpecializationUtil.registerFunction(vehicleType, "createWorkOrder", M.createWorkOrder)
     SpecializationUtil.registerFunction(vehicleType, "getWorkOrder", M.getWorkOrder)
     SpecializationUtil.registerFunction(vehicleType, "getLastInspectionSnapshot", M.getLastInspectionSnapshot)
@@ -8955,10 +9047,12 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "cancelWorkOrder", M.cancelWorkOrder)
     SpecializationUtil.registerFunction(vehicleType, "setWorkOrderHold", M.setWorkOrderHold)
     SpecializationUtil.registerFunction(vehicleType, "clearWorkOrderHold", M.clearWorkOrderHold)
-    SpecializationUtil.registerFunction(vehicleType, "initService", M.initService)
-    SpecializationUtil.registerFunction(vehicleType, "processService", M.processService)
-    SpecializationUtil.registerFunction(vehicleType, "completeService", M.completeService)
-    SpecializationUtil.registerFunction(vehicleType, "cancelService", M.cancelService)
+    if not implement then
+        SpecializationUtil.registerFunction(vehicleType, "initService", M.initService)
+        SpecializationUtil.registerFunction(vehicleType, "processService", M.processService)
+        SpecializationUtil.registerFunction(vehicleType, "completeService", M.completeService)
+        SpecializationUtil.registerFunction(vehicleType, "cancelService", M.cancelService)
+    end
     SpecializationUtil.registerFunction(vehicleType, "isUnderService", M.isUnderService)
     SpecializationUtil.registerFunction(vehicleType, "getCurrentStatus", M.getCurrentStatus)
     SpecializationUtil.registerFunction(vehicleType, "getServicePrice", M.getServicePrice)
@@ -8974,8 +9068,10 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getServiceInterval", M.getServiceInterval)
     SpecializationUtil.registerFunction(vehicleType, "getServiceIntervalElapsedHours", M.getServiceIntervalElapsedHours)
     SpecializationUtil.registerFunction(vehicleType, "getServiceIntervalResetOperatingHours", M.getServiceIntervalResetOperatingHours)
-    SpecializationUtil.registerFunction(vehicleType, "applyServiceIntervalState", M.applyServiceIntervalState)
-    SpecializationUtil.registerFunction(vehicleType, "updateServiceInterval", M.updateServiceInterval)
+    if not implement then
+        SpecializationUtil.registerFunction(vehicleType, "applyServiceIntervalState", M.applyServiceIntervalState)
+        SpecializationUtil.registerFunction(vehicleType, "updateServiceInterval", M.updateServiceInterval)
+    end
     SpecializationUtil.registerFunction(vehicleType, "getMaintenanceInterval", M.getMaintenanceInterval)
     SpecializationUtil.registerFunction(vehicleType, "getHoursSinceLastMaintenance", M.getHoursSinceLastMaintenance)
     SpecializationUtil.registerFunction(vehicleType, "getLastServiceOptions", M.getLastServiceOptions)

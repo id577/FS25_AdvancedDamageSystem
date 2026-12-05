@@ -1793,6 +1793,10 @@ end
 -- Inspections keep the existing access policy, including sale vehicles and
 -- repair contracts whose hands-on service is still locked.
 function M.canInspect(vehicle, player)
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
+        return (ADS_Evacuation == nil or ADS_Evacuation.getPending(vehicle) == nil)
+            and (M.canAccess(vehicle, player) or (ADS_Workshop ~= nil and ADS_Workshop.canUseServiceTools(vehicle, player)))
+    end
     if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
         or vehicle:getIsADSExcluded() then return false end
     if ADS_Evacuation ~= nil and ADS_Evacuation.getPending(vehicle) ~= nil then return false end
@@ -1804,11 +1808,9 @@ function M.canInspect(vehicle, player)
         or access:canPlayerAccess(vehicle, player)
 end
 
--- The main radial point is also the entry to implement services. The manual
--- inspection workflow still uses canInspect, as it requires the powered spec.
+-- Bare-hand pre-shift inspection shares the main radial point's access rules.
 function M.canOpenVehicleMenu(vehicle, player)
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem == nil
-        and ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
         return (ADS_Evacuation == nil or ADS_Evacuation.getPending(vehicle) == nil)
             and M.canAccess(vehicle, player)
     end
@@ -1948,7 +1950,12 @@ end
 
 function M.getVisualPointCondition(vehicle, key, opened)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then return nil end
+    if spec == nil then
+        if M.isLubricationPointKey(key) and M.getLubricationPointOffset(vehicle, key) ~= nil then
+            return M.getLubricationCondition(ADS_Consumables.getLubricationLevel(vehicle, {key}))
+        end
+        return nil
+    end
     if FLUID_CONDITION_KEYS[key] ~= nil then
         local condition, level = M.getVisualFluidReading(vehicle, key)
         return condition, level, "dipstick"
@@ -1968,7 +1975,7 @@ function M.getVisualPointCondition(vehicle, key, opened)
 end
 
 -- External symptoms of component faults (the window's findings panel), one per component:
--- {componentId, textKey}. Same rules as the panel: a component fault from the registry,
+-- {componentId, textKey, componentNameKey?}. A component fault from the registry,
 -- past the finding's startProgress and applicable to this vehicle; the furthest stage wins.
 -- The manual inspection shows each as its own point.
 function M.getVisualFindings(vehicle)
@@ -1994,6 +2001,8 @@ function M.getVisualFindings(vehicle)
                             byComponent[componentId] = current
                             findings[#findings + 1] = current
                         end
+                        local definition = finding.showComponentName and ADS_Components.getComponentDefinition(componentId)
+                        current.componentNameKey = definition and definition.name or nil
                         current.textKey, current.startProgress = finding.additional, start
                     end
                 end
@@ -2105,6 +2114,9 @@ end
 
 -- Applicable service points, with the original tractor marker for visual checks.
 function M.getInspectionPointOffset(vehicle, key, forInspection)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return M.getLubricationPointOffset(vehicle, key)
+    end
     local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
     local point = entry ~= nil and entry[key] or nil
     if point ~= nil and point.applicable then
@@ -2121,10 +2133,7 @@ function M.isLubricationPointKey(key)
     return lubricationPointKeys[key] == true
 end
 
-local implementGreaseMappings = {
-    implementJointLubrication = "adsGreaseFrameJoints",
-    implementBearingLubrication = "adsGreaseToolBearings"
-}
+local implementGreaseKeys = {implementJointLubrication = true, implementBearingLubrication = true}
 local implementGreasePoints = setmetatable({}, {__mode = "k"})
 
 local function getImplementAnimationPivot(vehicle, animationNames, preferCentral)
@@ -2242,72 +2251,42 @@ local function getImplementHingeOffset(vehicle, capabilities)
 end
 
 local function getImplementBearingOffset(vehicle, profile)
-    local rotating = vehicle.spec_speedRotatingParts
-    local mappings = vehicle.i3dMappings or {}
-    local rollerNodes, discNodes = {}, {}
-    local isCatros = (vehicle.configFileName or ""):lower():find("catros", 1, true) ~= nil
-    for name, mapping in pairs(mappings) do
-        name = name:lower()
-        if mapping.nodeId ~= nil then
-            rollerNodes[mapping.nodeId] = rollerNodes[mapping.nodeId] or name:find("roll", 1, true) ~= nil
-                or name:find("packer", 1, true) ~= nil
-            discNodes[mapping.nodeId] = discNodes[mapping.nodeId] or name:find("disc", 1, true) ~= nil
-        end
+    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.resolveComponentPresence ~= nil
+        and not ADS_VehicleProfile.resolveComponentPresence(vehicle, "implementToolBearings", true) then
+        return nil
     end
 
-    local root = vehicle.rootNode
+    local node, authored = ADS_ImplementState.findBearingGreaseNode(vehicle, true)
+    if authored then return {0, 0, 0, node = node} end
+
     local config = ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE
-    local limits = getPointLimits(vehicle)
-    local best, bestPriority
-    for _, part in ipairs(rotating ~= nil and rotating.speedRotatingParts or {}) do
-        local node = part.repr or part.shaderNode
-        if node ~= nil and node ~= 0 and node ~= root then
-            local name = getName(node):lower()
-            local roller = rollerNodes[node] or name:find("roll", 1, true) or name:find("packer", 1, true)
-            local disc = not isCatros and (discNodes[node] or name:find("disc", 1, true))
-            local priority = roller and 2 or disc and 1 or 0
-            local visible = priority > 0
-            local ancestor = node
-            while visible and ancestor ~= 0 and ancestor ~= root do
-                visible = getVisibility(ancestor)
-                ancestor = getParent(ancestor)
-            end
-            -- Keep tied candidates in XML order so both peers choose the
-            -- same section even if their first use occurs in different poses.
-            if visible and (bestPriority == nil or priority > bestPriority) then
-                best, bestPriority = node, priority
-            end
-        end
-    end
-    if best == nil then
+    if node == nil then
         if profile ~= "roller" then return nil end
+        local limits = getPointLimits(vehicle)
         return {limits.centerX + limits.width * 0.35, limits.bottomY + math.min(limits.height * 0.55,
             config.MAX_HEIGHT_ABOVE_GROUND), limits.minZ}
     end
 
-    local x, y, z = getTranslation(best)
-    return {x, y + config.MARKER_HEIGHT_OFFSET, z - config.BEARING_REAR_OFFSET, node = getParent(best)}
+    local x, y, z = getTranslation(node)
+    return {x, y + config.MARKER_HEIGHT_OFFSET, z - config.BEARING_REAR_OFFSET, node = getParent(node)}
 end
 
 local function getImplementGreaseOffset(vehicle, key)
     local spec = vehicle.spec_AdvancedDamageSystemImplement
     local capabilities = spec.implementCapabilities
-    if implementGreaseMappings[key] == nil or spec.isExcludedByPlayer or capabilities == nil
+    if not implementGreaseKeys[key] or spec.isExcludedByPlayer or capabilities == nil
         or capabilities.tillageProfile == nil or capabilities.tillageProfile == "none"
         or vehicle.rootNode == nil or vehicle.rootNode == 0 then return nil end
 
     local offsets = implementGreasePoints[vehicle]
     if offsets == nil then
-        offsets = {}
-        for pointKey, mappingKey in pairs(implementGreaseMappings) do
-            local mapping = vehicle.i3dMappings ~= nil and vehicle.i3dMappings[mappingKey] or nil
-            local node = mapping ~= nil and mapping.nodeId or nil
-            if node ~= nil and node ~= 0 then offsets[pointKey] = {0, 0, 0, node = node} end
-        end
-        offsets.implementJointLubrication = offsets.implementJointLubrication
-            or getImplementHingeOffset(vehicle, capabilities)
-        offsets.implementBearingLubrication = offsets.implementBearingLubrication
-            or getImplementBearingOffset(vehicle, capabilities.tillageProfile)
+        local mapping = vehicle.i3dMappings ~= nil and vehicle.i3dMappings.adsGreaseFrameJoints or nil
+        local node = mapping ~= nil and mapping.nodeId or nil
+        offsets = {
+            implementJointLubrication = node ~= nil and node ~= 0 and {0, 0, 0, node = node}
+                or getImplementHingeOffset(vehicle, capabilities),
+            implementBearingLubrication = getImplementBearingOffset(vehicle, capabilities.tillageProfile)
+        }
         implementGreasePoints[vehicle] = offsets
     end
     return offsets[key], offsets[key]
@@ -2537,8 +2516,19 @@ end
 -- family (ADS_Config.SERVICE_POINTS.FINDING_ANCHORS). Built on first request per vehicle
 -- and component, in the anchor's own frame, then moved apart from the visible points.
 local findingCache = setmetatable({}, {__mode = "k"})
+local implementFindingAnchors = {
+    {"implementBearingLubrication", 0.30, 0},
+    {"implementJointLubrication", 0.35, 0},
+    {"inspection", 0.50, 0}
+}
+local implementFrameFindingAnchors = {
+    {"implementJointLubrication", 0.35, 0},
+    {"inspection", 0.50, 0}
+}
 
 local function getAnchorMarker(vehicle, key)
+    if key == "inspection" then return M.getInspectionOffset(vehicle) end
+    if implementGreaseKeys[key] then return M.getLubricationPointOffset(vehicle, key) end
     if pointCatalogPaths[key] ~= nil then
         local info = M.getPointInfo(vehicle, key)
         return info ~= nil and info.marker or nil
@@ -2585,6 +2575,12 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
         local marker = M.getInspectionPointOffset(vehicle, key, true)
         if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
     end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        for _, candidate in ipairs(implementFindingAnchors) do
+            local marker = getAnchorMarker(vehicle, candidate[1])
+            if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
+        end
+    end
     for _, other in ipairs(placed.list) do occupied[#occupied + 1] = {getRootPosition(vehicle, other)} end
     local minSquared = config.POINT_MIN_SEPARATION * config.POINT_MIN_SEPARATION
     local baseX, baseY, step = offset[1], offset[2], config.FINDING_SEPARATION_STEP
@@ -2616,7 +2612,9 @@ end
 local findingAnchorLists = {}
 
 function M.getFindingOffset(vehicle, componentId)
-    if not isPointVehicleReady(vehicle) or componentId == nil then return nil end
+    local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)
+    if componentId == nil or (not implement and not isPointVehicleReady(vehicle)) then return nil end
+    if vehicle.rootNode == nil or vehicle.rootNode == 0 then return nil end
     local placed = findingCache[vehicle]
     if placed == nil then
         placed = {byId = {}, list = {}}
@@ -2625,14 +2623,19 @@ function M.getFindingOffset(vehicle, componentId)
     local point = placed.byId[componentId]
     if point ~= nil then return point.marker, point.reach end
 
-    local anchors = ADS_Config.SERVICE_POINTS.FINDING_ANCHORS
-    local anchor = anchors[componentId] or anchors.DEFAULT
-    local list = findingAnchorLists[anchor]
-    if list == nil then
-        list = {anchor}
-        findingAnchorLists[anchor] = list
+    local list
+    if implement then
+        list = componentId == "implementFrame" and implementFrameFindingAnchors or implementFindingAnchors
+    else
+        local anchors = ADS_Config.SERVICE_POINTS.FINDING_ANCHORS
+        local anchor = anchors[componentId] or anchors.DEFAULT
+        list = findingAnchorLists[anchor]
+        if list == nil then
+            list = {anchor}
+            findingAnchorLists[anchor] = list
+        end
     end
-    local marker, reach = placeBesideAnchor(vehicle, list, placed, keepsTractorInspectionMarker(vehicle))
+    local marker, reach = placeBesideAnchor(vehicle, list, placed, not implement and keepsTractorInspectionMarker(vehicle))
     placed.byId[componentId] = {marker = marker, reach = reach}
     return marker, reach
 end
@@ -2663,7 +2666,8 @@ end
 
 --- The point of an inspection zone, or nil when the vehicle has no such zone.
 function M.getInspectionZoneOffset(vehicle, zoneId)
-    if not isPointVehicleReady(vehicle) or zoneId == nil or ADS_Maintenance == nil then return nil end
+    local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)
+    if zoneId == nil or ADS_Maintenance == nil or (not implement and not isPointVehicleReady(vehicle)) then return nil end
     local placed = zoneCache[vehicle]
     if placed == nil then
         placed = {byId = {}, list = {}}
@@ -2741,7 +2745,7 @@ function M.drawDebugPoints()
             local marker = M.getInspectionOffset(vehicle)
             drawPointGizmo(vehicle, marker, "inspection")
         end
-        for key in pairs(implementGreaseMappings) do
+        for key in pairs(implementGreaseKeys) do
             local marker = M.getLubricationPointOffset(vehicle, key)
             if marker ~= nil then drawPointGizmo(vehicle, marker, key) end
         end
