@@ -1613,6 +1613,8 @@
         <text name="ads_inspection_tip_title_findings" text="Bileşenlerin dış muayenesi"/>
         <text name="ads_inspection_tip_findings_none" text="Bazı bileşen arızalarının basit görsel muayenede fark edilebilen dış belirtileri vardır.&#10;Şüpheli belirti bulunmadı. Bu, arıza olmadığını garanti etmez: bazı arızalar dışarıdan belirti göstermez.&#10;Bu sonuç yalnızca araç bileşenleri içindir. Sarf malzemelerinin durumu ayrıca değerlendirilir."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Bazı bileşen arızalarının basit görsel muayenede fark edilebilen dış belirtileri vardır.&#10;Şüpheli bir belirti bulundu. Nedeni ve bileşenin durumunu belirlemek için sökerek ek inceleme gerekir: atölyeden hizmet alın veya bileşeni darbeli somun sıkma aletiyle kendiniz sökün.&#10;Dış muayene görünür belirti vermeyen başka arızaları da kaçırabilir. Sarf malzemelerinin durumu ayrıca değerlendirilir."/>
+        <text name="ads_inspection_tip_implement_findings_none" text="A walk-around shows only visible damage and external leaks. It can miss bearing faults and internal hydraulic problems. Grease condition is checked separately."/>
+        <text name="ads_inspection_tip_implement_findings_suspicious" text="These are visible symptoms, not a complete diagnosis. Use the impact wrench’s zone inspection or visit a workshop to check the affected components and look for hidden faults."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Sıvı kullanıma uygundur."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Seviye hâlâ kabul edilebilir; tamamlanması önerilir."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Yağlama kötüleşiyor. Çalışmadan önce tamamlayın."/>
@@ -2355,6 +2357,16 @@
         <text name="ads_inspection_finding_engine_wiring_harness" text="Motor kablo demeti: konnektör korozyonu veya izolasyon hasarı tespit edildi."/>
         <text name="ads_inspection_finding_coolant_pump" text="Soğutma sıvısı pompası: sızıntı deliğinde soğutma sıvısı kalıntısı tespit edildi."/>
         <text name="ads_inspection_finding_implement_frame_crack" text="Şaside bir çatlak görülüyor."/>
+        <text name="ads_inspection_finding_plow_shares_chipped" text="Large chips are visible along the cutting edges of the plowshares."/>
+        <text name="ads_inspection_finding_subsoiler_shanks_bent" text="A subsoiler shank is bent back, leaving its point higher than the others."/>
+        <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Some of the cultivator’s working tools are visibly out of alignment."/>
+        <text name="ads_inspection_finding_cultivator_tines_bent" text="Some cultivator tines are bent and no longer line up with the rest."/>
+        <text name="ads_inspection_finding_harrow_discs_damaged" text="Some disc edges are chipped, and one disc sits at an angle to its neighbours."/>
+        <text name="ads_inspection_finding_roller_surface_damaged" text="Cracks and chipped patches are visible on the roller surface."/>
+        <text name="ads_inspection_finding_roller_rings_damaged" text="Several roller rings show chips and cracks."/>
+        <text name="ads_inspection_finding_implement_frame_deformed" text="The frame is bent: the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_frame_cracked_and_deformed" text="The frame has a visible crack, and the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_cylinder_leak" text="Fresh oil is visible around the cylinder rod seal."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Hidrolik hortumlar: rakorlarda ve kaplinlerde yağ tabakası."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Hidrolik hortumlar: dış katman çatlamış, bir hortumdan yağ damlıyor."/>
         <text name="ads_inspection_finding_turbocharger" text="Turboşarj: emiş bağlantısında yağ sızıntısı tespit edildi."/>

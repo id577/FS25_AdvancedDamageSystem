@@ -1613,6 +1613,8 @@
         <text name="ads_inspection_tip_title_findings" text="Ispezione esterna dei componenti"/>
         <text name="ads_inspection_tip_findings_none" text="Alcuni guasti dei componenti presentano segni esterni visibili con una semplice ispezione visiva.&#10;Non sono stati rilevati segni sospetti. Ciò non garantisce l’assenza di guasti: alcuni non mostrano segni esterni.&#10;Il risultato riguarda solo i componenti del veicolo. Lo stato dei consumabili viene valutato separatamente."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Alcuni guasti dei componenti presentano segni esterni visibili con una semplice ispezione visiva.&#10;È stato rilevato un segno sospetto. Per chiarire la causa e lo stato del componente serve un’ulteriore ispezione con smontaggio: rivolgiti a un’officina o smonta il componente con una chiave a impulsi.&#10;L’ispezione esterna può non rilevare altri guasti privi di segni visibili. Lo stato dei consumabili viene valutato separatamente."/>
+        <text name="ads_inspection_tip_implement_findings_none" text="A walk-around shows only visible damage and external leaks. It can miss bearing faults and internal hydraulic problems. Grease condition is checked separately."/>
+        <text name="ads_inspection_tip_implement_findings_suspicious" text="These are visible symptoms, not a complete diagnosis. Use the impact wrench’s zone inspection or visit a workshop to check the affected components and look for hidden faults."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Il liquido è utilizzabile."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Il livello è ancora accettabile; si consiglia un rabbocco."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="La lubrificazione peggiora. Rabboccare prima del lavoro."/>
@@ -2355,6 +2357,16 @@
         <text name="ads_inspection_finding_engine_wiring_harness" text="Cablaggio motore: rilevata corrosione dei connettori o danneggiamento dell'isolamento."/>
         <text name="ads_inspection_finding_coolant_pump" text="Pompa liquido refrigerante: rilevati residui di refrigerante dal foro di drenaggio."/>
         <text name="ads_inspection_finding_implement_frame_crack" text="Sul telaio è visibile una crepa."/>
+        <text name="ads_inspection_finding_plow_shares_chipped" text="Large chips are visible along the cutting edges of the plowshares."/>
+        <text name="ads_inspection_finding_subsoiler_shanks_bent" text="A subsoiler shank is bent back, leaving its point higher than the others."/>
+        <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Some of the cultivator’s working tools are visibly out of alignment."/>
+        <text name="ads_inspection_finding_cultivator_tines_bent" text="Some cultivator tines are bent and no longer line up with the rest."/>
+        <text name="ads_inspection_finding_harrow_discs_damaged" text="Some disc edges are chipped, and one disc sits at an angle to its neighbours."/>
+        <text name="ads_inspection_finding_roller_surface_damaged" text="Cracks and chipped patches are visible on the roller surface."/>
+        <text name="ads_inspection_finding_roller_rings_damaged" text="Several roller rings show chips and cracks."/>
+        <text name="ads_inspection_finding_implement_frame_deformed" text="The frame is bent: the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_frame_cracked_and_deformed" text="The frame has a visible crack, and the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_cylinder_leak" text="Fresh oil is visible around the cylinder rod seal."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Tubi idraulici: velo d&apos;olio su raccordi e innesti."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Tubi idraulici: guaina screpolata, olio che gocciola da un tubo."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbocompressore: rilevata trasudazione d'olio sul raccordo di aspirazione."/>

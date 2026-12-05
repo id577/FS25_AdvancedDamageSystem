@@ -803,6 +803,9 @@ for _, definition in ipairs({{"findingsNone", false, "none"}, {"findingsSuspicio
             check(not dialog["fluidConditionTooltipInline" .. index].visible, "finding help clears old styled inline runs")
         end
     end
+    row.isImplement = true
+    check(hover("findingText"):find("ads_inspection_tip_implement_findings_" .. definition[3], 1, true),
+        "implement finding uses the walk-around and zone inspection help")
 end
 
 bind("findingsNone", true, true)
@@ -2129,7 +2132,7 @@ do
         return "ads_inspection_status_lubricated"
     end
     ADS_ServicePoints.getVisualFindings = function()
-        return {{componentNameKey = "ads_component_plow_shares", textKey = "ads_ws_component_status_fault"}}
+        return {{componentId = "plowShares", textKey = "ads_inspection_finding_plow_shares_chipped"}}
     end
     ADS_Consumables.getLubricationPointsName = function(keys) return keys[1] end
     ADS_Consumables.getLubricationLevel = function() return 1 end
@@ -2207,7 +2210,8 @@ do
         "joint lubrication row exposes tooltip consumable key")
     check(compact.lubricationData[2].consumableKey == bearing and ADS_ConsumableTooltip.isConsumable(bearing),
         "bearing lubrication row exposes tooltip consumable key")
-    check(compact.findingsData[1].text:find("ads_component_plow_shares", 1, true), "finding names the damaged working tool")
+    check(compact.findingsData[1].isImplement and compact.findingsData[1].text == "ads_inspection_finding_plow_shares_chipped",
+        "implement report presents the same visible symptom as the manual point")
     points = {}
     compact:updateImplementRows()
     check(#compact.lubricationData == 1 and compact.lubricationData[1].showCondition == false,

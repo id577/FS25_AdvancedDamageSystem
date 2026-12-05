@@ -1613,6 +1613,8 @@
         <text name="ads_inspection_tip_title_findings" text="Inspeção externa dos componentes"/>
         <text name="ads_inspection_tip_findings_none" text="Algumas falhas de componentes apresentam sinais externos detectáveis em uma simples inspeção visual.&#10;Não foram encontrados sinais suspeitos. Isto não garante a ausência de falhas: algumas não se manifestam externamente.&#10;Este resultado se aplica apenas aos componentes do veículo. O estado dos consumíveis é avaliado separadamente."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Algumas falhas de componentes apresentam sinais externos detectáveis em uma simples inspeção visual.&#10;Foi encontrado um sinal suspeito. Para determinar a causa e o estado do componente é necessária inspeção adicional com desmontagem: recorra a uma oficina ou desmonte o componente com uma chave de impacto.&#10;A inspeção externa também pode não detectar outras falhas sem sinais visíveis. O estado dos consumíveis é avaliado separadamente."/>
+        <text name="ads_inspection_tip_implement_findings_none" text="A walk-around shows only visible damage and external leaks. It can miss bearing faults and internal hydraulic problems. Grease condition is checked separately."/>
+        <text name="ads_inspection_tip_implement_findings_suspicious" text="These are visible symptoms, not a complete diagnosis. Use the impact wrench’s zone inspection or visit a workshop to check the affected components and look for hidden faults."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="O fluido está apto para uso."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="O nível ainda é aceitável; recomenda-se completar."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="A lubrificação piora. Complete antes de trabalhar."/>
@@ -2355,6 +2357,16 @@
         <text name="ads_inspection_finding_engine_wiring_harness" text="Chicote de fios do motor: corrosão de conectores ou dano no isolamento detectado."/>
         <text name="ads_inspection_finding_coolant_pump" text="Bomba do refrigerante: resíduos de refrigerante detectados no orifício de exsudação."/>
         <text name="ads_inspection_finding_implement_frame_crack" text="Há uma trinca visível no chassi."/>
+        <text name="ads_inspection_finding_plow_shares_chipped" text="Large chips are visible along the cutting edges of the plowshares."/>
+        <text name="ads_inspection_finding_subsoiler_shanks_bent" text="A subsoiler shank is bent back, leaving its point higher than the others."/>
+        <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Some of the cultivator’s working tools are visibly out of alignment."/>
+        <text name="ads_inspection_finding_cultivator_tines_bent" text="Some cultivator tines are bent and no longer line up with the rest."/>
+        <text name="ads_inspection_finding_harrow_discs_damaged" text="Some disc edges are chipped, and one disc sits at an angle to its neighbours."/>
+        <text name="ads_inspection_finding_roller_surface_damaged" text="Cracks and chipped patches are visible on the roller surface."/>
+        <text name="ads_inspection_finding_roller_rings_damaged" text="Several roller rings show chips and cracks."/>
+        <text name="ads_inspection_finding_implement_frame_deformed" text="The frame is bent: the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_frame_cracked_and_deformed" text="The frame has a visible crack, and the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_cylinder_leak" text="Fresh oil is visible around the cylinder rod seal."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Mangueiras hidráulicas: película de óleo nas conexões e engates."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Mangueiras hidráulicas: capa externa rachada, óleo pingando de uma mangueira."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbocompressor: vazamento de óleo detectado na conexão de admissão."/>

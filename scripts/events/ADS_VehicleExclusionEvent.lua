@@ -68,8 +68,23 @@ InitEventClass(ADS_VehicleExclusionRequestEvent, "ADS_VehicleExclusionRequestEve
 
 local SERVICE_STATES = {"INSPECTION", "MAINTENANCE", "REPAIR"}
 
-local function isInService(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+local function getExclusionTarget(vehicle)
+    if vehicle == nil or vehicle.isDeleted then return nil end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        if not AdvancedDamageSystem.getIsExclusionLockedByDefault(vehicle) then
+            return vehicle.spec_AdvancedDamageSystem, vehicle.setADSPlayerExcluded
+        end
+        return nil
+    end
+    -- Supported implements have a separate setter and replicate via their dirty stream.
+    return ADS_Maintenance.getVehicleSpec(vehicle), vehicle.setADSImplementPlayerExcluded
+end
+
+local function isInService(spec)
+    local order = spec.workOrder
+    if order ~= nil and order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING then
+        return true
+    end
     for _, stateName in ipairs(SERVICE_STATES) do
         if spec.currentState == AdvancedDamageSystem.STATUS[stateName] then
             return true
@@ -95,14 +110,12 @@ end
 
 -- Whether the vehicle's exclusion flag can be set to isExcluded at all.
 function ADS_VehicleExclusionRequestEvent.canSetExcluded(vehicle, isExcluded)
-    local spec = vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or vehicle.setADSPlayerExcluded == nil
-            or AdvancedDamageSystem.getIsExclusionLockedByDefault(vehicle)
-            or (spec.isExcludedByPlayer == true) == (isExcluded == true) then
+    local spec, setExcluded = getExclusionTarget(vehicle)
+    if spec == nil or setExcluded == nil or (spec.isExcludedByPlayer == true) == (isExcluded == true) then
         return false
     end
     -- A running workshop job keeps the vehicle in ADS until it finishes.
-    return not isExcluded or not isInService(vehicle)
+    return not isExcluded or not isInService(spec)
 end
 
 -- Local check for the menu buttons; the server repeats it with the sender.
@@ -146,8 +159,8 @@ function ADS_VehicleExclusionRequestEvent:run(connection)
         return
     end
 
-    -- Broadcasts ADS_VehicleExclusionEvent to the clients.
-    vehicle:setADSPlayerExcluded(self.isExcluded)
+    local _, setExcluded = getExclusionTarget(vehicle)
+    setExcluded(vehicle, self.isExcluded)
 end
 
 function ADS_VehicleExclusionRequestEvent.send(vehicle, isExcluded)
@@ -156,7 +169,8 @@ function ADS_VehicleExclusionRequestEvent.send(vehicle, isExcluded)
     end
 
     if g_server ~= nil then
-        return vehicle:setADSPlayerExcluded(isExcluded) == true
+        local _, setExcluded = getExclusionTarget(vehicle)
+        return setExcluded(vehicle, isExcluded) == true
     end
 
     g_client:getServerConnection():sendEvent(ADS_VehicleExclusionRequestEvent.new(vehicle, isExcluded))

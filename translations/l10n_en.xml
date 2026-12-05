@@ -1613,6 +1613,8 @@
         <text name="ads_inspection_tip_title_findings" text="External component inspection"/>
         <text name="ads_inspection_tip_findings_none" text="Some component faults have external signs that can be noticed during a simple visual inspection.&#10;No suspicious signs have been found. This does not guarantee the absence of faults: some failures show no external signs.&#10;This result applies only to vehicle components. Consumable condition is assessed separately."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Some component faults have external signs that can be noticed during a simple visual inspection.&#10;A suspicious sign has been found. Further inspection with disassembly is required to determine the cause and component condition: use a workshop’s services or remove the component yourself with an impact wrench.&#10;External inspection may also miss other faults that show no visible signs. Consumable condition is assessed separately."/>
+        <text name="ads_inspection_tip_implement_findings_none" text="A walk-around shows only visible damage and external leaks. It can miss bearing faults and internal hydraulic problems. Grease condition is checked separately."/>
+        <text name="ads_inspection_tip_implement_findings_suspicious" text="These are visible symptoms, not a complete diagnosis. Use the impact wrench’s zone inspection or visit a workshop to check the affected components and look for hidden faults."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="The fluid is suitable for use."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="The level is still acceptable; topping up is recommended."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Lubrication is impaired. Top up before working."/>
@@ -2355,6 +2357,16 @@
         <text name="ads_inspection_finding_engine_wiring_harness" text="Engine wiring harness: connector corrosion or insulation damage detected."/>
         <text name="ads_inspection_finding_coolant_pump" text="Coolant pump: coolant residue detected at the weep hole."/>
         <text name="ads_inspection_finding_implement_frame_crack" text="A crack is visible in the frame."/>
+        <text name="ads_inspection_finding_plow_shares_chipped" text="Large chips are visible along the cutting edges of the plowshares."/>
+        <text name="ads_inspection_finding_subsoiler_shanks_bent" text="A subsoiler shank is bent back, leaving its point higher than the others."/>
+        <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Some of the cultivator’s working tools are visibly out of alignment."/>
+        <text name="ads_inspection_finding_cultivator_tines_bent" text="Some cultivator tines are bent and no longer line up with the rest."/>
+        <text name="ads_inspection_finding_harrow_discs_damaged" text="Some disc edges are chipped, and one disc sits at an angle to its neighbours."/>
+        <text name="ads_inspection_finding_roller_surface_damaged" text="Cracks and chipped patches are visible on the roller surface."/>
+        <text name="ads_inspection_finding_roller_rings_damaged" text="Several roller rings show chips and cracks."/>
+        <text name="ads_inspection_finding_implement_frame_deformed" text="The frame is bent: the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_frame_cracked_and_deformed" text="The frame has a visible crack, and the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_cylinder_leak" text="Fresh oil is visible around the cylinder rod seal."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Hydraulic hoses: oil film on the fittings and couplers."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Hydraulic hoses: cracked outer layer, oil dripping from a hose."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbocharger: oil seepage detected at the intake connection."/>

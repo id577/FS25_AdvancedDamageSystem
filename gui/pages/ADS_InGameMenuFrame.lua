@@ -64,7 +64,7 @@ local function log_dbg(...)
 end
 
 local function getVehicleTotalCost(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local log = spec ~= nil and spec.maintenanceLog or nil
     local totalCost = 0
 
@@ -189,7 +189,7 @@ end
 -- Type tint of the row icons. Machines of one family share a light color so the
 -- table reads by kind at a glance; the tints stay light because the icons sit on
 -- the near black row cards. Seven families plus the neutral fallback of the
--- generic icon:
+-- generic icon, plus the tillage family:
 --   tractors, harvesters, field care (sprayers and mowers), loaders,
 --   road transport, trailers and forestry.
 local VEHICLE_ICON_TINT_DEFAULT = {0.78, 0.78, 0.78, 1}
@@ -211,6 +211,7 @@ local VEHICLE_ICON_TINTS = {
     ["wheel_loader.dds"] = {0.98, 0.62, 0.34, 1},
     ["telehandler.dds"] = {0.98, 0.62, 0.34, 1},
     ["skid_steer.dds"] = {0.98, 0.62, 0.34, 1},
+    ["tillagePlow.dds"] = {0.86, 0.76, 0.58, 1},
     -- road transport
     ["truck.dds"] = {0.58, 0.74, 0.98, 1},
     ["car.dds"] = {0.58, 0.74, 0.98, 1},
@@ -244,7 +245,8 @@ local function getVehicleIconFilename(vehicle)
         categoryName = vehicle.categoryName
     end
 
-    local iconName = resolveVehicleIconName(categoryName)
+    local iconName = vehicle.spec_AdvancedDamageSystemImplement ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) ~= nil
+        and "tillagePlow.dds" or resolveVehicleIconName(categoryName)
     local modDir = M.MOD_DIR or g_currentModDirectory or ""
     return Utils.getFilename("images/icons/vehicles/" .. iconName, modDir)
 end
@@ -314,8 +316,9 @@ local function buildVehicleRow(vehicle)
     local lastMaintenanceDate = vehicle:getLastMaintenanceDate()
     local operatingHours = getVehicleOperatingHoursValue(vehicle)
     local iconFilename = getVehicleIconFilename(vehicle)
-    local elapsedHours = tonumber(vehicle:getServiceIntervalElapsedHours()) or 0
-    local intervalHours = tonumber(vehicle:getServiceInterval()) or 0
+    local hasServiceInterval = vehicle.spec_AdvancedDamageSystem ~= nil
+    local elapsedHours = hasServiceInterval and (tonumber(vehicle:getServiceIntervalElapsedHours()) or 0) or 0
+    local intervalHours = hasServiceInterval and (tonumber(vehicle:getServiceInterval()) or 0) or 0
 
     if isLeased then
         leasingPriceValue = (vehicle.price or vehicle:getPrice()) * (
@@ -335,9 +338,9 @@ local function buildVehicleRow(vehicle)
         ageValue = vehicle.age or 0,
         workingHours = formatVehicleOperatingHours(vehicle),
         workingHoursValue = operatingHours,
-        serviceInterval = ADS_Utils.formatServiceInterval(vehicle),
+        serviceInterval = hasServiceInterval and ADS_Utils.formatServiceInterval(vehicle) or nil,
         serviceIntervalValue = intervalHours > 0 and elapsedHours / intervalHours or 0,
-        serviceIntervalColor = ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours),
+        serviceIntervalColor = hasServiceInterval and ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours) or nil,
         condition = ADS_Utils.formatCondition(conditionValue, isCompleteInspection),
         conditionValue = conditionValue or -1,
         conditionColor = conditionValue ~= nil
@@ -361,7 +364,7 @@ end
 
 local function buildServiceRow(vehicle)
     local baseRow = buildVehicleRow(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local currentState = spec ~= nil and spec.currentState or nil
     local finishTime, daysToAdd = vehicle:getServiceFinishTime()
     local duration = vehicle:getServiceDuration()
@@ -1166,28 +1169,31 @@ function M:reloadRows()
 
     self:updateBalanceDisplay()
 
-    if ADS_Main ~= nil and ADS_Main.vehicles ~= nil then
-        for _, vehicle in pairs(ADS_Main.vehicles) do
-            local spec = vehicle.spec_AdvancedDamageSystem
-
-            if spec ~= nil
-                and not vehicle:getIsADSExcluded()
-                and canDisplayOwnedVehicle(mission, vehicle, currentFarmId) then
-                local row = buildVehicleRow(vehicle)
-                table.insert(self.rows, row)
-
-                if serviceStates[spec.currentState] then
-                    table.insert(self.serviceRows, buildServiceRow(vehicle))
-                end
-            end
+    local function addFleetVehicle(vehicle, spec)
+        table.insert(self.rows, buildVehicleRow(vehicle))
+        if serviceStates[spec.currentState] then
+            table.insert(self.serviceRows, buildServiceRow(vehicle))
         end
     end
 
-    if mission ~= nil and mission.vehicleSystem ~= nil and mission.vehicleSystem.vehicles ~= nil then
-        for _, vehicle in pairs(mission.vehicleSystem.vehicles) do
-            if canDisplayOwnedVehicle(mission, vehicle, currentFarmId)
-                and (vehicle.spec_AdvancedDamageSystem == nil or vehicle:getIsADSExcluded()) then
+    for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if spec ~= nil and not vehicle:getIsADSExcluded()
+            and canDisplayOwnedVehicle(mission, vehicle, currentFarmId) then
+            addFleetVehicle(vehicle, spec)
+        end
+    end
+
+    -- The implement simulation registry is server-only. Clients discover their
+    -- implements through the mission's vehicle list and use the synced ADS state.
+    local vehicleSystem = mission ~= nil and mission.vehicleSystem or nil
+    for _, vehicle in pairs(vehicleSystem ~= nil and vehicleSystem.vehicles or {}) do
+        if canDisplayOwnedVehicle(mission, vehicle, currentFarmId) then
+            local spec = ADS_Maintenance.getVehicleSpec(vehicle)
+            if spec == nil or vehicle:getIsADSExcluded() then
                 table.insert(self.otherRows, buildOtherVehicleRow(vehicle))
+            elseif vehicle.spec_AdvancedDamageSystem == nil then
+                addFleetVehicle(vehicle, spec)
             end
         end
     end
@@ -1597,7 +1603,7 @@ end
 
 function M:onClickRowLog(element)
     local vehicle = element ~= nil and element.adsVehicle or nil
-    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or vehicle.isDeleted or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return
     end
 

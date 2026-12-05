@@ -223,11 +223,12 @@ local function appendAdditionalLine(lines, textKey, componentNameKey)
     table.insert(lines, text)
 end
 
-local function buildFindingsData(lines)
+local function buildFindingsData(lines, isImplement)
     local findings = {}
     for _, line in ipairs(lines or {}) do
         table.insert(findings, {
             text = line,
+            isImplement = isImplement,
             hasSuspiciousSymptoms = true,
             icon = FINDING_ICON_ATTENTION,
             textColor = BAR_COLOR_WARN,
@@ -238,6 +239,7 @@ local function buildFindingsData(lines)
     if #findings == 0 then
         table.insert(findings, {
             text = g_i18n:getText("ads_inspection_no_suspicious_symptoms"),
+            isImplement = isImplement,
             hasSuspiciousSymptoms = false,
             icon = FINDING_ICON_OK,
             textColor = BAR_COLOR_OK,
@@ -921,7 +923,7 @@ function ADS_InspectionDialog:updateImplementRows()
     for _, finding in ipairs(ADS_ServicePoints.getVisualFindings(vehicle)) do
         appendAdditionalLine(lines, finding.textKey, finding.componentNameKey)
     end
-    self.findingsData = buildFindingsData(lines)
+    self.findingsData = buildFindingsData(lines, true)
 end
 
 function ADS_InspectionDialog:updateScreen()

@@ -6,11 +6,13 @@
 -- strokeFlowLpm estimates intermittent folding, depth and packer-cylinder flow from frame size and width.
 -- PTO/drawbar soil-working drives do not imply hydraulic motors. PNEUMATICSTAR-PRO 1200 adds a hydraulic
 -- seed-air fan; its motor demand is separate from folding. Unverified class estimates are retained explicitly.
+-- Standard tine/roller-ring construction verified against the base-game models for inspection wording.
 local vehicles = ADS_VehicleCatalog.vehicles
 
 -- Lemken Koralin 9-840 cultivator.
 vehicles["basegame:data/vehicles/lemken/koralin9840/koralin9840.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 50}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -19,6 +21,7 @@ vehicles["basegame:data/vehicles/lemken/koralin9840/koralin9840.xml"] = {
 -- Lemken Smaragd 9/500K cultivator.
 vehicles["basegame:data/vehicles/lemken/smaragd9_500k/smaragd9_500k.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 35}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -27,6 +30,7 @@ vehicles["basegame:data/vehicles/lemken/smaragd9_500k/smaragd9_500k.xml"] = {
 -- Amazone Cenio 4000 Super cultivator (rigid).
 vehicles["basegame:data/vehicles/amazone/cenio4000/cenio4000.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 20}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -35,6 +39,7 @@ vehicles["basegame:data/vehicles/amazone/cenio4000/cenio4000.xml"] = {
 -- Horsch Finer 6 SL cultivator, 3-section.
 vehicles["basegame:data/vehicles/horsch/finer6SL/finer6SL.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 50}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -43,6 +48,7 @@ vehicles["basegame:data/vehicles/horsch/finer6SL/finer6SL.xml"] = {
 -- Horsch Tiger 8 MT cultivator.
 vehicles["basegame:data/vehicles/horsch/tiger8MT/tiger8MT.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 45}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -59,6 +65,7 @@ vehicles["basegame:data/vehicles/horsch/cultro12TC/cultro12TC.xml"] = {
 -- Knoche EcoCultivator 300: the rear roller arm pivots on the rigid frame.
 vehicles["basegame:data/vehicles/knoche/ecoCultivator300/ecoCultivator300.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         servicePoints = {implementJointLubricationNode = "backArm"}
     },
     references = {"GIANTS vehicle XML/I3D: backArm supports the rear roller and its hydraulic cylinder"}
@@ -67,6 +74,7 @@ vehicles["basegame:data/vehicles/knoche/ecoCultivator300/ecoCultivator300.xml"] 
 -- Väderstad NZ Extreme 1425 cultivator.
 vehicles["basegame:data/vehicles/vaderstad/nzExtreme1425/nzExtreme1425.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 70}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -75,6 +83,7 @@ vehicles["basegame:data/vehicles/vaderstad/nzExtreme1425/nzExtreme1425.xml"] = {
 -- Väderstad TopDown 600 cultivator.
 vehicles["basegame:data/vehicles/vaderstad/topDown600/topDown600.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 40}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -91,6 +100,7 @@ vehicles["basegame:data/vehicles/vaderstad/carrierXL625/carrierXL625.xml"] = {
 -- Väderstad Rexius 1230 roller.
 vehicles["basegame:data/vehicles/vaderstad/rexius1230/rexius1230.xml"] = {
     features = {
+        tillage = {workingTool = "rollerRings"},
         hydraulics = {strokeFlowLpm = 65}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -131,6 +141,7 @@ vehicles["basegame:data/vehicles/kuhn/hr6040RCS/hr6040RCS.xml"] = {
 -- Kuhn Prolander 7500 cultivator.
 vehicles["basegame:data/vehicles/kuhn/prolander7500/prolander7500.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 45}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -139,6 +150,7 @@ vehicles["basegame:data/vehicles/kuhn/prolander7500/prolander7500.xml"] = {
 -- Treffler TGA 560 precision tine cultivator.
 vehicles["basegame:data/vehicles/treffler/tga560/tga560.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 35}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -147,6 +159,7 @@ vehicles["basegame:data/vehicles/treffler/tga560/tga560.xml"] = {
 -- Agromasz Grizzly X4 cultivator.
 vehicles["basegame:data/vehicles/agromasz/grizzlyX4/grizzlyX4.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 30}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -155,6 +168,7 @@ vehicles["basegame:data/vehicles/agromasz/grizzlyX4/grizzlyX4.xml"] = {
 -- Einböck Taifun 900 RP58 cultivator.
 vehicles["basegame:data/vehicles/einboeck/taifun900/taifun900.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 50}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -197,6 +211,7 @@ vehicles["basegame:data/vehicles/poettinger/terradisc10001T/terradisc10001T.xml"
 -- Pöttinger Terria 6040 cultivator, 3-section.
 vehicles["basegame:data/vehicles/poettinger/terria6040/terria6040.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 50}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
@@ -205,6 +220,7 @@ vehicles["basegame:data/vehicles/poettinger/terria6040/terria6040.xml"] = {
 -- John Deere 980 field cultivator.
 vehicles["basegame:data/vehicles/johnDeere/cultivator980/cultivator980.xml"] = {
     features = {
+        tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 30}
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}

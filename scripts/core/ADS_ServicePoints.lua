@@ -3,6 +3,8 @@
 -- ==========================================================
 -- Shared geometry and access rules for inspection, drain and filter interactions.
 -- The same visual readings serve the local inspection and the authoritative record.
+-- Implement findings describe exposed tools and leaks; frame wear is read from
+-- its deformation effect rather than inferred from a fault or a condition band.
 -- Test-spawned implements draw the same component-local points used by the grease gun.
 -- Fluid access points for checking and filling sit higher and nearer the side of
 -- the same service bay. Drain reach and outlets use their own geometry.
@@ -1974,13 +1976,18 @@ function M.getVisualPointCondition(vehicle, key, opened)
     end
 end
 
--- External symptoms of component faults (the window's findings panel), one per component:
+-- External symptoms (the window's findings panel), one per component:
 -- {componentId, textKey, componentNameKey?}. A component fault from the registry,
 -- past the finding's startProgress and applicable to this vehicle; the furthest stage wins.
--- The manual inspection shows each as its own point.
+-- The manual inspection shows each as its own point. An implement frame has one
+-- point even when both wear deformation and a crack are visible.
 function M.getVisualFindings(vehicle)
     local findings = {}
     if vehicle == nil or vehicle.getActiveBreakdowns == nil or ADS_VehiclePerformance == nil then
+        return findings
+    end
+    local implement = vehicle.spec_AdvancedDamageSystem == nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+    if implement and (ADS_ImplementState == nil or not ADS_ImplementState.isSupportedTillageImplement(vehicle)) then
         return findings
     end
     local registry = ADS_VehiclePerformance.ConditionRegistry or {}
@@ -2006,6 +2013,25 @@ function M.getVisualFindings(vehicle)
                         current.textKey, current.startProgress = finding.additional, start
                     end
                 end
+            end
+        end
+    end
+    if implement and ADS_VehiclePerformance.resolveEffect ~= nil then
+        local effect = ADS_VehiclePerformance.resolveEffect(vehicle, "IMPLEMENT_WORK_AREA_SKIP")
+        for _, contribution in ipairs(effect ~= nil and effect.contributions or {}) do
+            local source = contribution.source
+            -- A larger skip from another fault can win the effect without erasing
+            -- the underlying deformation. Debug skips are not physical damage.
+            if source ~= nil and source.kind == "wear" and source.componentId == "implementFrame"
+                and contribution.value > 0 then
+                local frameFinding = byComponent.implementFrame
+                if frameFinding ~= nil then
+                    frameFinding.textKey = "ads_inspection_finding_implement_frame_cracked_and_deformed"
+                else
+                    findings[#findings + 1] = {componentId = "implementFrame",
+                        textKey = "ads_inspection_finding_implement_frame_deformed"}
+                end
+                break
             end
         end
     end
@@ -2515,6 +2541,7 @@ end
 -- External symptoms of component faults get a rough spot near a point of the vehicle
 -- family (ADS_Config.SERVICE_POINTS.FINDING_ANCHORS). Built on first request per vehicle
 -- and component, in the anchor's own frame, then moved apart from the visible points.
+-- Implements use their native work areas, hose fittings and cylinder bodies when available.
 local findingCache = setmetatable({}, {__mode = "k"})
 local implementFindingAnchors = {
     {"implementBearingLubrication", 0.30, 0},
@@ -2525,10 +2552,87 @@ local implementFrameFindingAnchors = {
     {"implementJointLubrication", 0.35, 0},
     {"inspection", 0.50, 0}
 }
+local implementHoseFindingAnchors = {{"implementHose", 0.35, 0}, {"implementHitch", 0.35, 0}, {"inspection", 0.50, 0}}
+local implementCylinderFindingAnchors = {{"implementCylinder", 0.35, 0}, {"implementJointLubrication", 0.35, 0},
+    {"implementHitch", 0.35, 0}, {"inspection", 0.50, 0}}
+local implementToolFindingAnchors = {{"implementWorkingTools", 0.55, 0}, {"implementBearingLubrication", 0.30, 0},
+    {"inspection", 0.50, 0}}
+local implementFindingAnchorsByComponent = {
+    implementFrame = implementFrameFindingAnchors,
+    implementHydraulicHoses = implementHoseFindingAnchors,
+    implementHydraulicCylinders = implementCylinderFindingAnchors,
+    plowShares = implementToolFindingAnchors,
+    subsoilerShanks = implementToolFindingAnchors,
+    cultivatorTines = implementToolFindingAnchors,
+    harrowDiscs = implementToolFindingAnchors,
+    rollerDrums = implementToolFindingAnchors
+}
+
+local function isFindingNodeValid(node)
+    return type(node) == "number" and node ~= 0 and (entityExists == nil or entityExists(node))
+end
+
+local function getImplementHoseOffset(vehicle)
+    local hoses = vehicle.spec_connectionHoses
+    for _, hose in ipairs(hoses ~= nil and hoses.hoseNodes or {}) do
+        -- The source node stays on the implement, unlike a connected coupler.
+        if (hose.type == "hydraulicIn" or hose.type == "hydraulicOut") and isFindingNodeValid(hose.node) then
+            return {0, 0, 0, node = hose.node}
+        end
+    end
+end
+
+local function getImplementCylinderOffset(vehicle)
+    local cylindered = vehicle.spec_cylindered
+    local limits = getPointLimits(vehicle)
+    for _, part in ipairs(cylindered ~= nil and cylindered.movingParts or {}) do
+        if part.translatingParts ~= nil and #part.translatingParts > 0 and isFindingNodeValid(part.node) then
+            local _, y = localToLocal(part.node, vehicle.rootNode, 0, 0, 0)
+            if y <= limits.maxY then return {0, 0, 0, node = part.node} end
+        end
+    end
+end
+
+local function getImplementHitchOffset(vehicle)
+    local attachable = vehicle.spec_attachable
+    local joint = attachable ~= nil and attachable.inputAttacherJoints ~= nil and attachable.inputAttacherJoints[1] or nil
+    if joint ~= nil and isFindingNodeValid(joint.node) then return {0, 0, 0, node = joint.node} end
+end
+
+local function getImplementWorkingToolsOffset(vehicle)
+    local profile = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile
+    local process = profile == "plow" and "processPlowArea"
+        or profile == "roller" and "processRollerArea"
+        or vehicle.spec_weeder ~= nil and "processWeederArea"
+        or vehicle.spec_ridgeFormer ~= nil and "processRidgeFormerArea"
+        or "processCultivatorArea"
+    local spec = vehicle.spec_workArea
+    local limits = getPointLimits(vehicle)
+    local bestNode, bestDistance
+    for _, area in ipairs(spec ~= nil and spec.workAreas or {}) do
+        if area.functionName == process and (WorkAreaType == nil or area.type ~= WorkAreaType.PLOW_SHARE) then
+            for _, node in ipairs({area.start or 0, area.width or 0}) do
+                if isFindingNodeValid(node) then
+                    local x, y, z = localToLocal(node, vehicle.rootNode, 0, 0, 0)
+                    -- Prefer a reachable end of the tool bank, not the centre of a wide implement.
+                    if y <= limits.maxY and math.abs(z - limits.centerZ) <= limits.length * 0.5 then
+                        local distance = math.abs(x - limits.centerX)
+                        if bestDistance == nil or distance > bestDistance then bestNode, bestDistance = node, distance end
+                    end
+                end
+            end
+        end
+    end
+    if bestNode ~= nil then return {0, 0, 0, node = bestNode} end
+end
 
 local function getAnchorMarker(vehicle, key)
     if key == "inspection" then return M.getInspectionOffset(vehicle) end
     if implementGreaseKeys[key] then return M.getLubricationPointOffset(vehicle, key) end
+    if key == "implementHose" then return getImplementHoseOffset(vehicle) end
+    if key == "implementCylinder" then return getImplementCylinderOffset(vehicle) end
+    if key == "implementHitch" then return getImplementHitchOffset(vehicle) end
+    if key == "implementWorkingTools" then return getImplementWorkingToolsOffset(vehicle) end
     if pointCatalogPaths[key] ~= nil then
         local info = M.getPointInfo(vehicle, key)
         return info ~= nil and info.marker or nil
@@ -2625,7 +2729,7 @@ function M.getFindingOffset(vehicle, componentId)
 
     local list
     if implement then
-        list = componentId == "implementFrame" and implementFrameFindingAnchors or implementFindingAnchors
+        list = implementFindingAnchorsByComponent[componentId] or implementFindingAnchors
     else
         local anchors = ADS_Config.SERVICE_POINTS.FINDING_ANCHORS
         local anchor = anchors[componentId] or anchors.DEFAULT

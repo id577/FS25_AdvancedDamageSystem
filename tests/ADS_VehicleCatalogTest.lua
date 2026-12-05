@@ -62,7 +62,7 @@ local function componentIds(vehicle)
     return ids
 end
 
--- Bundled entries can describe tractor hardware, hydraulics and service points.
+-- Bundled entries can describe tractor hardware, hydraulics and inspection geometry/construction.
 local reviewedMotorDrives = {
     ["basegame:data/vehicles/amazone/zats3200/zats3200.xml"] = true,
     ["basegame:data/vehicles/amazone/zgts10001/zgts10001.xml"] = true,
@@ -79,6 +79,10 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
                 local expectedType = point:match("Hose$") and "boolean" or point:match("Node$") and "string" or "table"
                 equal(type(value), expectedType, "service point declaration: " .. identity .. " " .. point)
             end
+        elseif group == "tillage" then
+            local object = {configFileName = identity:gsub("^basegame:", "")}
+            local tool = M.getObjectCatalogValue(object, "tillage.workingTool")
+            equal(tool == "tines" or tool == "rollerRings", true, "tillage tool declaration: " .. identity)
         elseif group == "engine" or group == "equipment" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
             local path = group == "engine" and "engine.electronicControl" or "equipment.hasAirCompressor"

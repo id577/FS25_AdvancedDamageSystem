@@ -1613,6 +1613,8 @@
         <text name="ads_inspection_tip_title_findings" text="Inspection extérieure des composants"/>
         <text name="ads_inspection_tip_findings_none" text="Certaines pannes de composants présentent des signes extérieurs visibles lors d’une simple inspection visuelle.&#10;Aucun signe suspect n’a été détecté. Cela ne garantit pas l’absence de panne : certaines défaillances ne présentent aucun signe extérieur.&#10;Ce résultat concerne uniquement les composants du véhicule. L’état des consommables est évalué séparément."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Certaines pannes de composants présentent des signes extérieurs visibles lors d’une simple inspection visuelle.&#10;Un signe suspect a été détecté. Une inspection approfondie avec démontage est nécessaire pour déterminer la cause et l’état du composant : faites appel à un atelier ou démontez-le vous-même avec une clé à chocs.&#10;L’inspection extérieure peut aussi manquer d’autres pannes sans signe visible. L’état des consommables est évalué séparément."/>
+        <text name="ads_inspection_tip_implement_findings_none" text="Le tour de l’outil ne révèle que les dégâts visibles et les fuites externes. Les défauts des roulements et de l’hydraulique interne peuvent passer inaperçus. Le graissage est contrôlé séparément."/>
+        <text name="ads_inspection_tip_implement_findings_suspicious" text="Ces signes visibles ne remplacent pas un diagnostic complet. Contrôlez les composants concernés et recherchez les défauts cachés par zone à la clé à chocs ou en atelier."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Le liquide est utilisable."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Le niveau reste acceptable ; un appoint est recommandé."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="La lubrification est dégradée. Faire l’appoint avant de travailler."/>
@@ -2355,6 +2357,16 @@
         <text name="ads_inspection_finding_engine_wiring_harness" text="Faisceau de câbles moteur : corrosion des connecteurs ou dommage à l&apos;isolant détecté."/>
         <text name="ads_inspection_finding_coolant_pump" text="Pompe de refroidissement : résidus de liquide détectés à l&apos;orifice de suintement."/>
         <text name="ads_inspection_finding_implement_frame_crack" text="Une fissure est visible sur le châssis."/>
+        <text name="ads_inspection_finding_plow_shares_chipped" text="Les arêtes des socs de charrue présentent de gros éclats."/>
+        <text name="ads_inspection_finding_subsoiler_shanks_bent" text="Une dent du décompacteur est tordue vers l’arrière : son soc est plus haut que les autres."/>
+        <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Certaines pièces travaillantes du cultivateur sont visiblement désalignées."/>
+        <text name="ads_inspection_finding_cultivator_tines_bent" text="Plusieurs dents du cultivateur sont tordues et ne sont plus alignées avec les autres."/>
+        <text name="ads_inspection_finding_harrow_discs_damaged" text="Le bord de plusieurs disques est ébréché ; un disque est incliné par rapport à ses voisins."/>
+        <text name="ads_inspection_finding_roller_surface_damaged" text="Des fissures et des éclats sont visibles sur la surface du rouleau."/>
+        <text name="ads_inspection_finding_roller_rings_damaged" text="Plusieurs anneaux du rouleau présentent des éclats et des fissures."/>
+        <text name="ads_inspection_finding_implement_frame_deformed" text="Le châssis est déformé : les pièces travaillantes d’un côté sont plus hautes que les autres."/>
+        <text name="ads_inspection_finding_implement_frame_cracked_and_deformed" text="Le châssis présente une fissure visible et les pièces travaillantes d’un côté sont plus hautes que les autres."/>
+        <text name="ads_inspection_finding_implement_cylinder_leak" text="De l’huile fraîche est visible au niveau du joint de la tige du vérin."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Flexibles hydrauliques : film d&apos;huile sur les raccords et coupleurs."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Flexibles hydrauliques : gaine fissurée, de l&apos;huile goutte d&apos;un flexible."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbocompresseur : suintement d&apos;huile détecté à la liaison d&apos;admission."/>

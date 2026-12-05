@@ -424,4 +424,35 @@ for _, level in ipairs({L.BREAKDOWNS, L.CONSUMABLES}) do
         "legacy battery scalar readings use the same visual/standard fallback")
 end
 
+-- The base dialog owns cursor visibility whether opened from gameplay or a menu.
+local cursorVisible, moneyListener
+MessageDialog.onOpen = function(self)
+    self.lastMouseCursorState = cursorVisible
+    cursorVisible = true
+end
+MessageDialog.onClose = function(self)
+    cursorVisible = self.lastMouseCursorState
+end
+D.superClass = function() return MessageDialog end
+D.INSTANCE = setmetatable({updateScreen = function() end}, {__index = D})
+ADS_VehicleSummaryTooltip = {hide = function() end}
+MessageType = {MONEY_CHANGED = "moneyChanged"}
+g_messageCenter = {
+    subscribe = function(_, _, _, listener) moneyListener = listener end,
+    unsubscribeAll = function() moneyListener = nil end
+}
+g_gui = {showDialog = function(_, name)
+    equal(name, "ADS_MaintenanceLogDialog", "the GUI opens the maintenance log")
+    D.INSTANCE:onOpen()
+end}
+for _, initialCursor in ipairs({false, true}) do
+    cursorVisible = initialCursor
+    D.show(vehicle)
+    equal(cursorVisible, true, "opening the log shows the cursor")
+    equal(moneyListener, D.INSTANCE, "the open log listens for money changes")
+    D.INSTANCE:onClose()
+    equal(cursorVisible, initialCursor, "closing the log restores the previous cursor")
+    equal(moneyListener, nil, "the closed log removes its subscriptions")
+end
+
 print(string.format("ADS_InspectionLogTest: PASS (%d checks)", checks))

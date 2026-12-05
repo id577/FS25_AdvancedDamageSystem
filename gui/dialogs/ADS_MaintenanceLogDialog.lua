@@ -1999,14 +1999,16 @@ function M:update(dt)
     ADS_VehicleSummaryTooltip.update(self, dt)
 end
 
-function M:onOpen(superFunc)
+function M:onOpen()
     ADS_VehicleSummaryTooltip.hide(self, true)
+    M:superClass().onOpen(self)
     g_messageCenter:subscribe(MessageType.MONEY_CHANGED, self.updateScreen, self)
 end
-function M:onClose(superFunc)
+function M:onClose()
     ADS_VehicleSummaryTooltip.hide(self, true)
     self.vehicle, self.logData, self.selectedEntry = nil, nil, nil
     self.expandedRows = {}
     self.detailsListReloadPending = nil
     g_messageCenter:unsubscribeAll(self)
+    M:superClass().onClose(self)
 end

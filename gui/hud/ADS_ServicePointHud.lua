@@ -610,7 +610,7 @@ local inspectionOptions = {
     {label = "ads_parts_button", icon = wrench.PARTS_ICON, action = "parts"},
     -- The self-service window opens by holding R with the impact wrench, not from this wheel.
     {label = "ads_service_points_dismantle_parts", icon = WHEEL_ICON_DIRECTORY .. "removeAirFilterBattery.dds", action = "dismantle"},
-    {label = "ads_ws_label_maintenance_log", icon = "images/icons/workshop/workshop_service_history.dds",
+    {label = "ads_ws_label_maintenance_log", icon = "images/icons/workshop/workshop_service_log_entry.dds",
         action = "maintenanceLog"}
 }
 local inspectionOptionsWithoutBox = {inspectionOptions[1],

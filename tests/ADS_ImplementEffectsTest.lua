@@ -248,6 +248,7 @@ g_currentMission = {
 
 g_currentModDirectory = ""
 g_currentModName = "FS25_AdvancedDamageSystem"
+g_brandManager = {getBrandByIndex = function() return nil end}
 
 source = function(path)
     if path == "scripts/ADS_Config.lua"
@@ -268,6 +269,10 @@ dofile("scripts/core/ADS_Components.lua")
 dofile("scripts/ADS_Main.lua")
 dofile("scripts/core/ADS_VehiclePerformance.lua")
 dofile("scripts/core/ADS_ImplementState.lua")
+dofile("scripts/core/ADS_VehicleCatalog.lua")
+dofile("scripts/core/catalog/tillage.lua")
+dofile("scripts/core/ADS_VehicleProfile.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/core/ADS_Factors.lua")
 dofile("scripts/core/ADS_ImplementSpecialization.lua")
 dofile("scripts/events/ADS_ConsoleCommandEvent.lua")
@@ -362,6 +367,7 @@ local function makePlow(opts)
     }
 
     obj.getOwnerFarmId = function(self) return self.ownerFarmId end
+    obj.getBrand = function() return 0 end
     obj.getFullName = function() return opts.name or "Test Plow 500" end
     obj.getName = function() return opts.name or "Test Plow 500" end
     obj.getTotalMass = function() return opts.mass or 2.5 end
@@ -410,6 +416,11 @@ local function makePlow(opts)
         AdvancedDamageSystemImplement.getSpeedLimit
     )
 
+    if opts.nativeDamage ~= nil then
+        obj.nativeDamage = opts.nativeDamage
+        obj.getDamageAmount = function(self) return self.nativeDamage end
+        obj.setDamageAmount = function(self, value) self.nativeDamage = value end
+    end
     for name, fn in pairs(opts.workshopMethods or {}) do obj[name] = fn end
     vehiclesByUniqueId[obj.uniqueId] = obj
     obj:onLoad()
@@ -957,6 +968,7 @@ equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER
 -- Breakdown progression via console commands
 cmd:implAddBreakdown("2", tostring(plowDef.registryId), "0.00")
 equal(plow:hasBreakdown("PLOW_SHARES_FAILURE"), true, "ads_implAddBreakdown attaches PLOW_SHARES_FAILURE by short ID")
+equal(#ADS_ServicePoints.getVisualFindings(plow), 0, "early plowshare fault is not yet visible")
 near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.15,
     "stage 1 PLOW_SHARES_FAILURE draft=+15%")
 near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_SIDE_PULL").value, 0.25,
@@ -967,6 +979,8 @@ equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP"), ni
     "work area skip inactive below breakdownProgress=0.25")
 
 cmd:implSetBreakdownProgress("2", "0.30")
+equal(ADS_ServicePoints.getVisualFindings(plow)[1].textKey, "ads_inspection_finding_plow_shares_chipped",
+    "plowshare fault describes the chipped cutting edges")
 near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, -0.10,
     "stage 2 speed limit active at progress=0.30")
 local bdSkipStrip = ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_WORK_AREA_SKIP")
@@ -1101,6 +1115,7 @@ storeItemsByXml["xml/roller.xml"] = { categoryName = "ROLLERS" }
 local toolSpecs = {
     {
         id = "subsoilerShanks",
+        finding = "ads_inspection_finding_subsoiler_shanks_bent",
         failureId = "SUBSOILER_SHANKS_FAILURE",
         offset = 1,
         applicability = ADS_Components.APPLICABILITY.IMPLEMENT_SUBSOILER,
@@ -1112,6 +1127,9 @@ local toolSpecs = {
     },
     {
         id = "cultivatorTines",
+        finding = "ads_inspection_finding_cultivator_tools_misaligned",
+        variantXml = "data/vehicles/amazone/cenio4000/cenio4000.xml",
+        variantFinding = "ads_inspection_finding_cultivator_tines_bent",
         failureId = "CULTIVATOR_TINES_FAILURE",
         offset = 2,
         applicability = ADS_Components.APPLICABILITY.IMPLEMENT_CULTIVATOR,
@@ -1123,6 +1141,7 @@ local toolSpecs = {
     },
     {
         id = "harrowDiscs",
+        finding = "ads_inspection_finding_harrow_discs_damaged",
         failureId = "HARROW_DISCS_FAILURE",
         offset = 3,
         applicability = ADS_Components.APPLICABILITY.IMPLEMENT_DISC_HARROW,
@@ -1134,6 +1153,9 @@ local toolSpecs = {
     },
     {
         id = "rollerDrums",
+        finding = "ads_inspection_finding_roller_surface_damaged",
+        variantXml = "data/vehicles/vaderstad/rexius1230/rexius1230.xml",
+        variantFinding = "ads_inspection_finding_roller_rings_damaged",
         failureId = "ROLLER_DRUMS_FAILURE",
         offset = 4,
         applicability = ADS_Components.APPLICABILITY.IMPLEMENT_ROLLER,
@@ -1239,7 +1261,20 @@ for _, ts in ipairs(toolSpecs) do
             ts.failureId .. " has no side pull")
     end
 
+    tool:setBreakdownProgress(ts.failureId, ts.stripProgress - 0.01, true)
+    equal(#ADS_ServicePoints.getVisualFindings(tool), 0, ts.failureId .. " is not visible below the existing threshold")
     tool:setBreakdownProgress(ts.failureId, ts.stripProgress, true)
+    local findings = ADS_ServicePoints.getVisualFindings(tool)
+    equal(#findings, ts.finding ~= nil and 1 or 0, ts.failureId .. " publishes only an exterior observation")
+    if ts.finding ~= nil then equal(findings[1].textKey, ts.finding, ts.failureId .. " uses symptom-specific wording") end
+    if ts.variantXml ~= nil then
+        local variant = makePlow({uniqueId = "variant_" .. ts.id, configFileName = ts.variantXml,
+            spec_plow = false, spec_cultivator = ts.spec_cultivator, spec_roller = ts.spec_roller})
+        check(variant:addBreakdown(ts.failureId, {breakdownProgress = ts.stripProgress}), "variant fault applies")
+        local observations = ADS_ServicePoints.getVisualFindings(variant)
+        equal(#observations, 1, "variant still gives just one finding per component")
+        equal(observations[1].textKey, ts.variantFinding, "confirmed construction selects specific wording")
+    end
     local stripFx = ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_AREA_SKIP")
     check(stripFx ~= nil, ts.failureId .. " strip skip activates")
     near(stripFx.value, ts.stripVal, ts.failureId .. " strip skip min value")
@@ -1254,6 +1289,8 @@ for _, ts in ipairs(toolSpecs) do
     tool:setBreakdownProgress(ts.failureId, 1.00, true)
     near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_AREA_SKIP").value, 1.0,
         ts.failureId .. " terminal full skip=1.0")
+    tool:removeBreakdown(ts.failureId)
+    equal(#ADS_ServicePoints.getVisualFindings(tool), 0, "repair clears the visible symptom")
 end
 
 do
@@ -1285,7 +1322,6 @@ end
 -- ==========================================================
 
 do
-    dofile("scripts/core/ADS_ServicePoints.lua")
     local frameTool = makePlow({uniqueId = "frame_effect_plow", baseSpeedLimit = 12})
     local frame = ADS_Components.getComponentState(frameTool, "implementFrame")
     local registry = ADS_VehiclePerformance
@@ -1298,7 +1334,14 @@ do
     end
     equal(getDeformation(0.201), 0, "frame deformation inactive above 20 percent remaining")
     near(getDeformation(0.20), 0, "deformation starts from zero at 20 percent resource")
+    equal(#ADS_ServicePoints.getVisualFindings(frameTool), 0, "zero strip width is not a visible deformation")
     near(getDeformation(0.10), config.DEFORMATION_MAX_STRIP * 0.5, "advanced deformation widens the edge strip")
+    equal(ADS_ServicePoints.getVisualFindings(frameTool)[1].textKey, "ads_inspection_finding_implement_frame_deformed",
+        "a stationary frame can show deformation even without a breakdown")
+    check(registry.setDebugEffect(frameTool, "IMPLEMENT_WORK_AREA_SKIP", {value = 0.6}), "debug skip can mask frame effect")
+    equal(ADS_ServicePoints.getVisualFindings(frameTool)[1].textKey, "ads_inspection_finding_implement_frame_deformed",
+        "a stronger skip does not hide the deformation")
+    registry.removeDebugEffect(frameTool, "IMPLEMENT_WORK_AREA_SKIP")
     local worked, total = plowAreaWrapper(frameTool, workArea, 16)
     check(worked > 0 and total > 0, "deformation leaves a partial working swath")
     local deformation = frameTool.spec_AdvancedDamageSystemImplement.effectRuntime.IMPLEMENT_WORK_AREA_SKIP
@@ -1313,6 +1356,12 @@ do
     equal(#findings, 1, "a new frame crack has a visible inspection finding")
     equal(findings[1].componentId, "implementFrame", "frame crack finding belongs to the frame")
     equal(findings[1].textKey, "ads_inspection_finding_implement_frame_crack", "frame uses its localized crack observation")
+    getDeformation(0.10)
+    findings = ADS_ServicePoints.getVisualFindings(frameTool)
+    equal(#findings, 1, "a bent and cracked frame has only one point to check")
+    equal(findings[1].textKey, "ads_inspection_finding_implement_frame_cracked_and_deformed",
+        "a cracked frame can report deformation as well")
+    getDeformation(1.0)
     near(frameTool:getSpeedLimit(true), 12, "crack starts at the native working speed")
     for _, progress in ipairs({0.25, 0.515, 1.0}) do
         frameTool:setBreakdownProgress(crack, progress)
@@ -1343,6 +1392,7 @@ do
     local limit, active = frameTool:getSpeedLimit(true)
     near(limit, 50 * (1 - config.CRACK_MAX_SPEED_REDUCTION * 0.5^2), "raised implement caps its carrier's transport speed")
     equal(active, true, "transport speed propagates to the carrier")
+    getDeformation(0.10)
     local saved = makeXml()
     frameTool:saveToXMLFile(saved, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
     local restored = makePlow({uniqueId = "frame_effect_reloaded", xmlFile = saved})
@@ -1353,12 +1403,17 @@ do
     remote:onReadStream(stream, {})
     equal(stream.index, #stream, "frame crack leaves the join stream aligned")
     check(remote:hasBreakdown(crack), "joined client receives the frame crack")
+    equal(ADS_ServicePoints.getVisualFindings(remote)[1].textKey, "ads_inspection_finding_implement_frame_cracked_and_deformed",
+        "joined client derives the same frame observation from existing synced state")
     near(remote:getSpeedLimit(true), 12 * (1 - config.CRACK_MAX_SPEED_REDUCTION * 0.5^2),
         "joined client resolves the speed limit from the synced crack")
     frameTool.getRootVehicle = function() return frameTool end
     equal(frameTool:getSpeedLimit(true), math.huge, "detached frame cannot impose a carrier speed")
     frameTool:removeBreakdown(crack)
-    equal(#ADS_ServicePoints.getVisualFindings(frameTool), 0, "removing the crack clears the visual finding")
+    equal(ADS_ServicePoints.getVisualFindings(frameTool)[1].textKey, "ads_inspection_finding_implement_frame_deformed",
+        "removing the crack does not hide remaining deformation")
+    getDeformation(1.0)
+    equal(#ADS_ServicePoints.getVisualFindings(frameTool), 0, "restoring the frame clears its remaining visual finding")
 end
 
 -- ==========================================================
@@ -1527,10 +1582,13 @@ near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MO
     "cylinders failure speed at 0.00")
 equal(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE"), nil,
     "cylinders failure leak inactive at 0.00")
+equal(#ADS_ServicePoints.getVisualFindings(hydPlow), 0, "a slow cylinder with no external leak gives no visual finding")
 
 hydPlow:setBreakdownProgress("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", 0.20, true)
 near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE").value, 4.0,
     "cylinders failure leak begins at 0.20 with 4.0")
+equal(ADS_ServicePoints.getVisualFindings(hydPlow)[1].textKey, "ads_inspection_finding_implement_cylinder_leak",
+    "the exterior cylinder finding begins with actual oil loss")
 
 hydPlow:setBreakdownProgress("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", 0.99, true)
 local cyl99Speed = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value
@@ -1551,6 +1609,8 @@ check(hydPlow:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", { breakdownProgr
     "IMPLEMENT_HYDRAULIC_HOSES_FAILURE attaches at 0.00")
 near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE").value, 3.0,
     "hoses failure leak starts at 0.00 with 3.0")
+equal(ADS_ServicePoints.getVisualFindings(hydPlow)[1].textKey, "ads_inspection_finding_hydraulic_hoses_weeping",
+    "early hose finding preserves the original oily fitting clue")
 equal(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER"), nil,
     "hoses failure speed inactive below 0.25")
 
@@ -1559,6 +1619,8 @@ near(ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MO
     "hoses failure speed starts at 0.25 with -0.10")
 
 hydPlow:setBreakdownProgress("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", 0.99, true)
+equal(ADS_ServicePoints.getVisualFindings(hydPlow)[1].textKey, "ads_inspection_finding_hydraulic_hoses_damaged",
+    "later hose finding replaces seepage with visible hose damage")
 local hose99Leak = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_LEAK_RATE").value
 local hose99Speed = ADS_VehiclePerformance.resolveEffect(hydPlow, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value
 check(hose99Leak > 29.0 and hose99Leak <= 30.0, "hoses failure leak approaches 30.0 at 0.99")
@@ -1897,7 +1959,8 @@ do
     streamWriteUInt16 = function(stream, value) table.insert(stream, {t = "uint16", v = value}) end
     streamReadUInt16 = function(stream) return readTyped(stream, "uint16") end
 
-    local tool = makePlow({uniqueId = "workshop_plow", workshopMethods = methods})
+    local tool = makePlow({uniqueId = "workshop_plow", workshopMethods = methods, nativeDamage = 0.6})
+    equal(tool.nativeDamage, 0, "starting ADS clears legacy native damage on the supported implement")
     local baseline = maintenance.getBaselineLogEntry(tool)
     check(baseline ~= nil and baseline.isVisible == false, "registered plow has a hidden initial report")
     local initialReport = maintenance.getConfirmedData(tool)
@@ -1913,9 +1976,44 @@ do
     local untreated = makePlow({uniqueId = "no_workshop", configFileName = "xml/non_tillage.xml", spec_plow = false})
     equal(maintenance.getVehicleSpec(untreated), nil, "unrelated attachable has no workshop state")
 
+    local overwritten = SpecializationUtil.registerOverwrittenFunction
+    local hooks = {}
+    SpecializationUtil.registerOverwrittenFunction = function(_, name, fn) hooks[name] = fn end
+    AdvancedDamageSystemImplement.registerOverwrittenFunctions({})
+    SpecializationUtil.registerOverwrittenFunction = overwritten
+    local function nativeSellPrice() return 13000 end
+    local function nativeWear() return 0.25 end
+    local function nativeRepair(vehicle) vehicle:setDamageAmount(0) return true end
+
     local frame = ADS_Components.getComponentState(tool, "implementFrame")
+    local healthyPrice = hooks.getSellPrice(tool, nativeSellPrice)
     frame.resource, frame.stress = 0.75, 0.60
+    local wornPrice = hooks.getSellPrice(tool, nativeSellPrice)
+    check(wornPrice < healthyPrice, "the native resale entry point accounts for ADS component wear")
     check(tool:addBreakdown("IMPLEMENT_FRAME_FAILURE", {breakdownProgress = 0.5}), "plow starts with a cracked frame")
+    local crackedPrice = hooks.getSellPrice(tool, nativeSellPrice)
+    check(crackedPrice < wornPrice and tool:getADSAppraisal().recoveryLabor > 0, "an active crack lowers resale further")
+    equal(hooks.updateDamageAmount(tool, nativeWear, 50), 0, "ADS stops additional native damage accrual")
+    hooks.repairVehicle(tool, function() error("native repair would bill a supported implement") end)
+    check(tool:hasBreakdown("IMPLEMENT_FRAME_FAILURE"), "native repairs cannot erase ADS faults")
+
+    tool:setADSImplementPlayerExcluded(true)
+    equal(hooks.getSellPrice(tool, nativeSellPrice), 13000, "excluded implement uses the native price")
+    equal(hooks.updateDamageAmount(tool, nativeWear, 50), 0.25, "excluded implement accrues native damage")
+    tool.nativeDamage = 0.4
+    equal(hooks.repairVehicle(tool, nativeRepair), true, "excluded implement can receive native repairs")
+    equal(tool.nativeDamage, 0, "excluded implement repair clears native damage")
+    tool.nativeDamage = 0.2
+    tool:setADSImplementPlayerExcluded(false)
+    equal(tool.nativeDamage, 0, "re-enabling ADS clears native damage")
+    equal(hooks.getSellPrice(untreated, nativeSellPrice), 13000, "unrelated attachable keeps native resale")
+    equal(hooks.updateDamageAmount(untreated, nativeWear, 50), 0.25, "unrelated attachable keeps native damage")
+    local opened
+    ADS_WorkshopDialog = {show = function(vehicle) opened = vehicle end}
+    local screen = {vehicle = tool, repairButton = {setDisabled = noop}}
+    ADS_Main.hookRepairButton(screen, tool)
+    screen.repairButton.onClickCallback()
+    equal(opened, tool, "vanilla workshop repair button opens ADS for the implement")
     local dealer = AdvancedDamageSystem.WORKSHOP.DEALER
     for _, category in ipairs({"SUBSOILERS", "CULTIVATORS", "DISCHARROWS", "ROLLERS"}) do
         local filename = "xml/workshop_" .. category .. ".xml"
@@ -1926,6 +2024,8 @@ do
             workshopMethods = methods
         })
         implement.getPrice = tool.getPrice
+        check(hooks.getSellPrice(implement, nativeSellPrice) == implement:getADSAppraisal().price,
+            category .. " uses the ADS resale estimate through the native hook")
         check(maintenance.quoteProcedure(implement, {
             type = types.REPLACE_COMPONENT, targetId = "implementFrame", partType = AdvancedDamageSystem.PART_TYPES.OEM
         }, dealer).allowed, category .. " can order component replacement")
@@ -1979,6 +2079,7 @@ do
     equal(ADS_Consumables.getConsumableState(remote, "implementJointLubrication").level, 1.0, "client receives refilled implement grease level")
     equal(maintenance.getWorkOrder(remote).status, maintenance.WORK_ORDER_STATUS.COMPLETED, "completed order reaches an existing client")
     check(not tool:hasBreakdown("IMPLEMENT_FRAME_FAILURE"), "welding resolves the frame crack")
+    check(hooks.getSellPrice(tool, nativeSellPrice) > crackedPrice, "ADS repair and replacement recover resale value")
     equal(shares.resource, 1, "dealer replacement restores the plowshares")
     check(maintenance.getLastInspectionDate(tool) ~= nil, "workshop inspection supplies the implement inspection date")
     local logged = {}
@@ -2021,12 +2122,89 @@ do
     check(mobileStarted, "mobile accepts quick fix for the plow: " .. tostring(mobileOrder))
     check(previousBalance - farm.money >= ADS_MobileWorkshop.getCallOutFee(), "owning farm pays for the visit")
     equal(mobileOrder.hold.labelKey, ADS_MobileWorkshop.HOLD_LABEL, "mobile order waits for arrival")
+    dofile("scripts/events/ADS_VehicleExclusionEvent.lua")
+    local exclusion = ADS_VehicleExclusionRequestEvent
+    check(not exclusion.canLocalPlayerSetExcluded(tool, true), "a running order blocks exclusion")
+    check(not exclusion.canSetExcluded(untreated, true), "unrelated implements cannot be toggled")
+
+    do
+        -- A client has the mission objects and their streams, but no server implement registry.
+        local clientStream = makeStream()
+        tool:onWriteStream(clientStream, {})
+        for name, fn in pairs(methods) do remote[name] = fn end
+        remote:onReadStream(clientStream, {})
+        for _, vehicle in ipairs({remote, untreated}) do
+            vehicle.price = 18000
+            vehicle.getPrice = tool.getPrice
+            vehicle.getSellPrice = function() return 14000 end
+            vehicle.getShowInVehiclesOverview = function() return true end
+        end
+        local mission = g_currentMission
+        mission.getFarmId = function() return 1 end
+        mission.accessHandler = {canPlayerAccess = function() return true end}
+        mission.vehicleSystem.vehicles = {remote, untreated}
+        Utils.getFilename = function(path) return path end
+        g_i18n.formatMoney = function(_, value) return tostring(value) end
+        g_i18n.formatNumber = function(_, value) return tostring(value) end
+        dofile("gui/pages/ADS_InGameMenuFrame.lua")
+        local page = setmetatable({
+            updateBalanceDisplay = noop, updateEmptyStates = noop,
+            updateDetailsForCurrentSection = noop, updateActionButtons = noop
+        }, {__index = ADS_InGameMenuFrame})
+        page:reloadRows()
+        equal(#page.rows, 1, "client shows the owned plow in the active fleet")
+        equal(page.rows[1].vehicle, remote, "fleet uses the synced implement")
+        equal(page.rows[1].vehicleIconFilename, "images/icons/vehicles/tillagePlow.dds", "fleet uses the tillage icon")
+        check(page.rows[1].conditionValue >= 0 and page.rows[1].costValue > 0, "fleet reads saved inspection and service costs")
+        equal(page.rows[1].serviceInterval, nil, "implement does not offer a motorized service interval")
+        equal(#page.serviceRows, 1, "client shows the mobile work order in active service")
+        equal(page.serviceRows[1].serviceCostValue, mobileOrder.paidAmount, "service list uses the paid implement order")
+        equal(page.otherRows[1].vehicle, untreated, "unrelated attachable remains in Other")
+
+        local logTarget
+        ADS_MaintenanceLogDialog = {show = function(vehicle) logTarget = vehicle end}
+        page:onClickRowLog({adsVehicle = remote})
+        equal(logTarget, remote, "fleet opens implement service history")
+        remote.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = true
+        page:reloadRows()
+        equal(#page.rows, 0, "excluded implement leaves the active fleet")
+        equal(#page.serviceRows, 0, "excluded implement leaves active service")
+        equal(#page.otherRows, 2, "excluded implement returns to Other")
+        remote.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = false
+    end
     tool:adsImplementUpdate(1000, false)
     equal(mobileOrder.procedures[1].remainingTime, mobileOrder.procedures[1].duration, "work waits before arrival")
     environment.dayTime = environment.dayTime + 2 * 3600000
     tool:adsImplementUpdate(mobileOrder.totalDuration + 1000, false)
     equal(mobileOrder.status, maintenance.WORK_ORDER_STATUS.COMPLETED, "mobile quick fix completes after arrival")
     check(tool:getActiveBreakdowns().PLOW_SHARES_FAILURE.breakdownProgress < 0.5, "quick fix reduces fault progression")
+
+    local mission = g_currentMission
+    mission.missionDynamicInfo = {isMultiplayer = true}
+    mission.playerUserId, mission.isMasterUser = 4, false
+    local getUser = ADS_Utils.getConnectionUser
+    ADS_Utils.getConnectionUser = function() return {getIsMasterUser = function() return false end}, 4 end
+    tool.getIsSynchronized = function() return true end
+    check(not exclusion.canLocalPlayerSetExcluded(tool, true), "ordinary farm member cannot use the button")
+    local request = exclusion.new(tool, true)
+    request:run(s2cConn)
+    check(not tool:getIsADSImplementExcluded(), "server rejects the unauthorized toggle")
+    farm.userIdToPlayer = {[4] = {isFarmManager = true}}
+    check(exclusion.canLocalPlayerSetExcluded(tool, true), "owning farm manager can exclude an idle implement")
+    request:run(s2cConn)
+    check(tool:getIsADSImplementExcluded(), "the server excludes the implement through the fleet request")
+    local flags = makeStream()
+    tool:onWriteUpdateStream(flags, s2cConn, spec.dirtyFlag)
+    remote:onReadUpdateStream(flags, 0, c2sConn)
+    check(remote:getIsADSImplementExcluded(), "the implement dirty stream updates the connected client")
+    check(exclusion.canLocalPlayerSetExcluded(remote, false), "client can include the excluded implement again")
+    exclusion.new(tool, false):run(s2cConn)
+    check(not tool:getIsADSImplementExcluded(), "the same request includes the implement again")
+    flags = makeStream()
+    tool:onWriteUpdateStream(flags, s2cConn, spec.dirtyFlag)
+    remote:onReadUpdateStream(flags, 0, c2sConn)
+    check(not remote:getIsADSImplementExcluded(), "the client also sees the implement re-enabled")
+    ADS_Utils.getConnectionUser = getUser
 end
 
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

@@ -5735,8 +5735,16 @@ function M.getConditionLevel(vehicle)
     return sanitizeNumber(spec.conditionLevel, 1.0, 0.0, 1.0)
 end
 
+local function getSupportedComponentSpec(vehicle)
+    local spec, domain = getComponentSpec(vehicle)
+    if domain == "implement" and (ADS_ImplementState == nil or not ADS_ImplementState.isSupportedTillageImplement(vehicle)) then
+        return nil
+    end
+    return spec
+end
+
 function M.getPartsAppraisalMultiplier(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getSupportedComponentSpec(vehicle)
     if spec == nil or type(spec.components) ~= "table" then
         return 1.0
     end
@@ -5805,9 +5813,8 @@ local function getConsumableAppraisal(vehicle)
     return reference, residual
 end
 
-local function getAppraisalFailures(vehicle)
+local function getAppraisalFailures(spec)
     local failures = {}
-    local spec = vehicle.spec_AdvancedDamageSystem
     local registry = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.ConditionRegistry or {}
     local componentKind = ADS_VehiclePerformance ~= nil
         and ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT or "component"
@@ -5828,7 +5835,7 @@ end
 --- Derived from already synchronized state; no migration coefficient or new
 --- wire fields. No workshop quote validation/modifier scans run in this path.
 function M.getVehicleAppraisal(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getSupportedComponentSpec(vehicle)
     if spec == nil then return nil end
     local config = getAppraisalConfig()
     local price = getConfiguredVehiclePrice(vehicle)
@@ -5837,7 +5844,7 @@ function M.getVehicleAppraisal(vehicle)
     local newValue = price * sanitizeNumber(config.NEW_VEHICLE_RATIO, 0.80, 0, 1)
     local reference, materials, labor, replacementPenalty = 0, 0, 0, 0
     local replacementRatio = sanitizeNumber(config.REPLACEMENT_MATERIAL_RATIO, 0.30, 0, 1)
-    local failures = getAppraisalFailures(vehicle)
+    local failures = getAppraisalFailures(spec)
     local target = {vehiclePrice = price, maintainability = spec.maintainability}
     for _, definition in ipairs(M.getApplicableComponents(vehicle)) do
         local id = definition.id
@@ -5898,7 +5905,7 @@ function M.getVehicleAppraisal(vehicle)
 end
 
 function M.getSellPrice(self, superFunc)
-    if self.spec_AdvancedDamageSystem == nil or self:getIsADSExcluded() then
+    if getSupportedComponentSpec(self) == nil or self:getIsADSExcluded() then
         return superFunc(self)
     end
 
@@ -5911,7 +5918,7 @@ function M.getSellPrice(self, superFunc)
 end
 
 function M.updateDamageAmount(wearable, superFunc, dt)
-    if wearable.spec_AdvancedDamageSystem ~= nil and not wearable:getIsADSExcluded() then
+    if getSupportedComponentSpec(wearable) ~= nil and not wearable:getIsADSExcluded() then
         return 0
     end
     return superFunc(wearable, dt)
@@ -6110,6 +6117,8 @@ function M.registerWorkshopFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "dismantleADSComponent", M.dismantleComponent)
     SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
+    SpecializationUtil.registerFunction(vehicleType, "getPartsAppraisalMultiplier", M.getPartsAppraisalMultiplier)
+    SpecializationUtil.registerFunction(vehicleType, "getADSAppraisal", M.getVehicleAppraisal)
 end
 
 function M.registerFunctions(vehicleType)
@@ -6130,8 +6139,6 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getComponentSystemResource", M.getComponentSystemResource)
     SpecializationUtil.registerFunction(vehicleType, "getADSSystemComponentCount", M.getSystemComponentCount)
     SpecializationUtil.registerFunction(vehicleType, "hasADSComponentSystem", M.hasComponentSystem)
-    SpecializationUtil.registerFunction(vehicleType, "getPartsAppraisalMultiplier", M.getPartsAppraisalMultiplier)
-    SpecializationUtil.registerFunction(vehicleType, "getADSAppraisal", M.getVehicleAppraisal)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentActive", M.isComponentActive)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentIdle", M.isComponentIdle)
     SpecializationUtil.registerFunction(vehicleType, "initializeComponentsFromOperatingHours", M.initializeFromOperatingHours)

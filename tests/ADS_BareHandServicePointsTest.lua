@@ -843,7 +843,7 @@ tick()
 assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_ws_label_maintenance_log")
 rendered = {}
 ADS_ServicePointHud.draw()
-assert(findRendered("workshop_service_history.dds"), "the log sector uses the service history icon")
+assert(findRendered("workshop_service_log_entry.dds"), "the log sector uses the monochrome log icon")
 ADS_ServicePointHud.startAction(player)
 assert(openedLog == vehicle, "the log opens for the aimed vehicle even with its engine running")
 vehicle.getIsMotorStarted = nil
@@ -1332,14 +1332,11 @@ do
 
     dofile("scripts/core/ADS_Consumables.lua")
     ADS_Audio.play, ADS_Audio.stop = function() return true end, function() end
-    local find = ADS_ServicePoints.getVisualFindings
-    local fault = false
-    ADS_ServicePoints.getVisualFindings = function(target)
-        if target == vehicle and fault then
-            return {{componentId = "plowShares", textKey = "ads_ws_component_status_fault"}}
-        end
-        return find(target)
-    end
+    local plowFinding = "ads_inspection_finding_plow_shares_chipped"
+    ADS_VehiclePerformance = {CONDITION_KINDS = {COMPONENT = "component"}, isEntryApplicable = function() return true end,
+        ConditionRegistry = {PLOW_SHARES_FAILURE = {kind = "component", componentId = "plowShares",
+            inspection = {{startProgress = 0.25, additional = plowFinding}}}}}
+    vehicle.getActiveBreakdowns = function() return breakdowns end
     ADS_ServicePoints.getLubricationPointOffset = function(_, key)
         if key == "implementJointLubrication" then return {0.6, 0.9, 0} end
         if key == "implementBearingLubrication" then return {-0.6, 0.9, 0} end
@@ -1381,9 +1378,11 @@ do
     hud.clear()
     assert(hud.startPreShiftAutoInspect(vehicle, player), "an unchanged cached inspection opens on demand")
     assert(implementReports == 2 and completed == 1, "reopening the cached report does not scan again")
-    fault = true
+    breakdowns.PLOW_SHARES_FAILURE = {breakdownProgress = 0.25}
     assert(hud.getRemainingPreShiftPointCount(vehicle) == 1, "a new visible finding requires a check despite the grease cache")
-    fault = false
+    assert(ADS_InspectionDialog.getFindingCondition(vehicle, "plowShares") == plowFinding,
+        "the in-world implement point uses the specific observation")
+    breakdowns.PLOW_SHARES_FAILURE = nil
 
     g_currentMission.time = 60001
     assert(hud.getRemainingPreShiftPointCount(vehicle) == 2, "implement inspection cache expires on mission time")

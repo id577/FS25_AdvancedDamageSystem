@@ -11,6 +11,8 @@ local modDirectory = g_currentModDirectory or ""
 -- formation extend the existing save/network performance envelope.
 -- Vineyard faults guard plant harvesting before fruit removal; tipper faults hold
 -- native hopper motion while preserving gravity flow and pose restoration.
+-- Tillage faults expose localized exterior symptoms at their existing effect
+-- stages. Dry or damaged working bearings are not diagnosed by a visual check.
 -- New IDs are appended only.
 -- Speed-lifting effects also extend the selectable cruise-control ceiling;
 -- its full bonus is available at rest while the motor keeps its speed fade.
@@ -5512,21 +5514,37 @@ do
             parameters = { value = { min = 1.0, max = 1.0 } },
             metadata = { mode = 0, pos = 0.5 }
         }
+        local inspection = {}
+        if cfg.finding ~= nil then
+            -- An observed symptom, not a diagnosis. Let a construction-specific
+            -- description supersede the generic one at the same stage.
+            inspection[1] = {startProgress = cfg.stripStart, additional = cfg.finding}
+            if cfg.findingVariant ~= nil then
+                inspection[2] = {
+                    startProgress = cfg.stripStart,
+                    additional = cfg.findingVariant.textKey,
+                    isApplicable = function(vehicle)
+                        return ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getObjectCatalogValue ~= nil
+                            and ADS_VehicleProfile.getObjectCatalogValue(vehicle, "tillage.workingTool")
+                                == cfg.findingVariant.workingTool
+                    end
+                }
+            end
+        end
         return {
             applicability = cfg.applicability,
             description = "ads_log_repair_desc_generic",
             effects = effects,
             indicators = {},
             -- Damage to exposed tools becomes visible once it disrupts the worked strip.
-            inspection = cfg.hiddenDamage ~= true and {
-                {startProgress = cfg.stripStart, additional = "ads_ws_component_status_fault", showComponentName = true}
-            } or {}
+            inspection = inspection
         }
     end
 
     -- TODO(sound): Add work-in-soil fault audio cues (scraping/chatter/bearing grind) for implement tillage failures.
     M.ConditionRegistry.PLOW_SHARES_FAILURE = soilTillageFailure({
         applicability = "implementPlow",
+        finding = "ads_inspection_finding_plow_shares_chipped",
         draftMin = 0.15, draftMax = 0.75,
         sideMin = 0.25, sideMax = 0.85,
         speedMin = -0.10, speedMax = -0.45,
@@ -5538,6 +5556,7 @@ do
     -- TODO(sound): Subsoiler shank impact/snap clunk & deep-soil dragging scrape during active SUBSOILER_SHANKS_FAILURE.
     M.ConditionRegistry.SUBSOILER_SHANKS_FAILURE = soilTillageFailure({
         applicability = "implementSubsoiler",
+        finding = "ads_inspection_finding_subsoiler_shanks_bent",
         draftMin = 0.20, draftMax = 0.90,
         sideMin = 0.20, sideMax = 0.70,
         speedMin = -0.12, speedMax = -0.50,
@@ -5549,6 +5568,8 @@ do
     -- TODO(sound): Cultivator tine rattle / loose spring clatter during active CULTIVATOR_TINES_FAILURE.
     M.ConditionRegistry.CULTIVATOR_TINES_FAILURE = soilTillageFailure({
         applicability = "implementCultivator",
+        finding = "ads_inspection_finding_cultivator_tools_misaligned",
+        findingVariant = {workingTool = "tines", textKey = "ads_inspection_finding_cultivator_tines_bent"},
         draftMin = 0.12, draftMax = 0.60,
         sideMin = 0.15, sideMax = 0.55,
         speedMin = -0.10, speedMax = -0.45,
@@ -5560,6 +5581,7 @@ do
     -- TODO(sound): Chipped disc metallic scrape/thump during active HARROW_DISCS_FAILURE.
     M.ConditionRegistry.HARROW_DISCS_FAILURE = soilTillageFailure({
         applicability = "implementDiscHarrow",
+        finding = "ads_inspection_finding_harrow_discs_damaged",
         draftMin = 0.10, draftMax = 0.55,
         sideMin = -0.20, sideMax = -0.75,
         speedMin = -0.10, speedMax = -0.45,
@@ -5571,6 +5593,8 @@ do
     -- TODO(sound): Damaged roller ring clank/rattle while rolling during active ROLLER_DRUMS_FAILURE.
     M.ConditionRegistry.ROLLER_DRUMS_FAILURE = soilTillageFailure({
         applicability = "implementRoller",
+        finding = "ads_inspection_finding_roller_surface_damaged",
+        findingVariant = {workingTool = "rollerRings", textKey = "ads_inspection_finding_roller_rings_damaged"},
         draftMin = 0.10, draftMax = 0.50,
         speedMin = -0.08, speedMax = -0.40,
         stripStart = 0.25, stripMin = 0.25, stripMax = 0.55,
@@ -5581,7 +5605,6 @@ do
     -- TODO(sound): Dry/seized implement hub squeal & bearing grind under soil load during IMPLEMENT_TOOL_BEARINGS_FAILURE.
     M.ConditionRegistry.IMPLEMENT_TOOL_BEARINGS_FAILURE = soilTillageFailure({
         applicability = "implementRotatingSoilBearings",
-        hiddenDamage = true,
         draftMin = 0.15, draftMax = 0.85,
         speedMin = -0.10, speedMax = -0.50,
         stripStart = 0.25, stripMin = 0.25, stripMax = 0.55,
@@ -5590,6 +5613,9 @@ do
         period = 1600, duration = 850
     })
 
+    -- A slow cylinder alone has no exterior finding. The later stage actually
+    -- loses oil from the connected circuit, representing external seal leakage.
+    local cylinderExternalLeakProgress = 0.20
     -- TODO(sound): Strained hydraulic cylinder rod scrape/bypass hiss under load during IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE, and relief-valve chatter/stall thud when attempting motion at progress 1.00.
     M.ConditionRegistry.IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE = {
         applicability = "implementHydraulicCylinders",
@@ -5615,13 +5641,14 @@ do
             },
             {
                 id = "IMPLEMENT_HYDRAULIC_LEAK_RATE",
-                startProgress = 0.20,
+                startProgress = cylinderExternalLeakProgress,
                 curve = "quadratic",
                 parameters = { value = { min = 4.0, max = 25.0 } }
             }
         },
         indicators = {},
-        inspection = {}
+        inspection = {{startProgress = cylinderExternalLeakProgress,
+            additional = "ads_inspection_finding_implement_cylinder_leak"}}
     }
 
     -- TODO(sound): High-pressure hydraulic leak hiss/whistle during IMPLEMENT_HYDRAULIC_HOSES_FAILURE, and sharp hose-burst pop + loud oil spray hiss while tractor engine runs at progress 1.00.

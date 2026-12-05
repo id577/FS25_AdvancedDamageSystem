@@ -13,34 +13,16 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.0.0:
-- Added initial support for tillage implements (plows, subsoilers, cultivators, disc harrows, and rollers), including individual working components, operating and shock wear factors (stone impacts, soil-entry shock, working-speed overrun, turning in soil, wet or frozen soil, hard-surface drag, and transport vibration), and wear/failure effects.
-- Added brand-specific reliability and maintainability for implements, affecting wear and repair costs where ADS supports them.
-- Tillage implement frames now wear and can crack. Frame deformation starts at 20% remaining condition and leaves unworked edge strips. Cracks reduce working and transport speed and show up in the pre-shift inspection.
-- Tillage implements are protected from passive wear when parked under cover. Their frames wear more slowly during work and transport.
-- Fixed a Lua error when opening the workshop or maintenance log for a tillage implement without a formatted operating-hours counter.
-- Tillage implements now show initial condition readings in the workshop. The Tuning tab is hidden for them.
-- Supported tillage implements can now be inspected, repaired and greased at workshops, where worn parts can also be replaced. The impact wrench supports zone inspections, repairs and part removal and installation.
-- Added in-world grease points for frame joints and working bearings on applicable tillage implements, with dedicated front pivot positions on large reversible plows.
-- Implement frame joints and working bearings now consume grease based on work load, speed, folding/turnover motion, turning in soil, moisture, and parking shelter, with recommended heavy-duty grease for joints and bearing grease for rotating hubs. Dry points accelerate wear on bearings, frames, and hydraulic cylinders, and hired workers automatically grease attached tillage implements.
-- Working bearings now wear on supported tillage implements whose grease points come from a rear roller or an explicitly configured bearing node.
-- Added the ads_spawn console command to cycle through shop models, display service points and remove temporary test vehicles.
-- Looking at nearby equipment shows all applicable on-screen interaction points, including at the far end. Its points remain visible while you stay near the equipment.
-- Folding implements prefer low, central joints for greasing. Added a grease point at the Knoche EcoCultivator 300 rear roller arm pivot.
-- Added a grease point for the rear hitch pivot on the Agrisem Combiplow Gold.
-- Tillage implements now have a main service point with a plow icon and a radial menu for evacuation and ordering parts. Mobile service can now be called from this menu.
-- Added a compact pre-shift inspection for tillage implements with manual point checks, cached readings, and automatic report opening after a hold on the inspection key.
-- Added Performance settings to configure the main simulation update cycle (100–1000 ms) and the passive parked-vehicle cycle (1–10 s or Off).
-- Improved pre-shift and workshop inspections: pre-shift readings are now shared with the farm, shown in the workshop, and clear outdated fluid and battery marks; impact-wrench zone scans save progress incrementally while logging history and confirming overall condition upon a full sweep; automatic pre-shift duration scales with remaining unchecked points; and approximate 5-segment bars now match full-diagnostics color thresholds.
-- Fixed multiplayer issues: connected clients can now install parts manually from the radial menu, and the field service station locker and tools remain available after transport.
-- Connected players can start work with the impact wrench even when the session is confirmed before the work order appears on their screen.
-- Parts added with the impact wrench are also available for checkout in the vehicle's Parts menu.
-- Fixed hydraulic flow at partial joystick input and detection of optional built-in tractor loaders (recognized only when the matching configuration is installed).
-- Fixed fuel level, consumption, fuel-system wear, and AI worker fuel purchases for vehicles using red diesel from The CMM Farmer's Red Diesel mod.
-- Dispensing guns and hoses on the oil dispenser trolley, oil drain cart, and field service station now automatically return to their holder when switching to another hand tool.
-- Factory-fitted upgrades in Workshop Tuning are now marked as installed and keep their regular description.
-- Added hydraulic auto-throttle (proportional, stepped, or disabled by vehicle catalog/model), adjustable in Vehicle Setup. Find the stepped retrofit under Workshop Tuning -> Upgrades by its tachometer icon.
-- Added pre-shift inspection to the impact wrench wheel. Removed the shortcuts between Self Repair and the pre-shift report.
-- The main vehicle wheel now opens the maintenance log. Removed the mobile service and parts buttons from the pre-shift report.
+- ADS now supports plows, subsoilers, cultivators, disc harrows and rollers, extending its existing wear, breakdown, inspection, maintenance and repair systems to these implements.
+- Pre-shift inspections of tillage implements describe visible tool damage, bent frames and external cylinder leaks. Hose checks are located near their connections.
+- Hydraulic auto-throttle raises engine RPM when idle speed is not enough to meet hydraulic demand. Adjust it in Vehicle Setup or retrofit the stepped version in the workshop.
+- Pre-shift inspection results are shared with the farm and shown in the workshop. Impact-wrench zone inspections save progress as you go.
+- Set separate simulation update intervals for active and parked equipment in Performance settings.
+- Open the maintenance log from the vehicle's radial menu and the pre-shift inspection from the impact wrench menu. Nearby machines now show interaction points across their full length.
+- Multiplayer: fixed manual part installation, impact-wrench session startup and access to the field service station's locker and tools after transport.
+- Fixed fuel readings, consumption, fuel-system wear and hired-worker refueling with The CMM Farmer's Red Diesel mod.
+- Fixed hydraulic flow at partial joystick input and detection of optional built-in front loaders.
+- Oil guns and hoses now return to their holders when you switch hand tools.
 
 Changelog 0.12.2.2:
 - Own workshop settings (with a storekeeper) now include a "Storage first" parts mode (use stock first and automatically buy missing parts) and an "Install used parts" policy (No / Any / Above 50% / Above 80%).
@@ -307,34 +289,16 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.0.0:
-- Erste Unterstützung für Bodenbearbeitungsgeräte (Pflüge, Tiefenlockerer, Grubber, Scheibeneggen und Walzen) hinzugefügt, einschließlich einzelner Arbeitskomponenten, Betriebs- und Stoßverschleißfaktoren (Steinschläge, Bodeneintrittsstöße, überhöhte Arbeitsgeschwindigkeit, Wenden im Boden, nasser oder gefrorener Boden, Schleifen auf hartem Untergrund und Transportvibrationen) sowie Verschleiß- und Ausfallauswirkungen.
-- Markenspezifische Zuverlässigkeit und Reparaturfreundlichkeit für Anbau- und Anhängegeräte hinzugefügt. Die Werte beeinflussen bei unterstützten Geräten den Verschleiß und die Reparaturkosten.
-- Die Rahmen von Bodenbearbeitungsgeräten verschleißen und können reißen. Rahmen verformen sich ab 20 % Restzustand und lassen unbearbeitete Randstreifen zurück. Risse senken die Arbeits- und Transportgeschwindigkeit und sind bei der Vorschicht-Inspektion erkennbar.
-- Unter einem Dach abgestellte Bodenbearbeitungsgeräte sind vor passivem Verschleiß geschützt. Ihre Rahmen verschleißen bei der Arbeit und beim Transport langsamer.
-- Lua-Fehler beim Öffnen der Werkstatt oder des Wartungsprotokolls für Bodenbearbeitungsgeräte ohne formatierte Betriebsstundenanzeige behoben.
-- Die Werkstatt zeigt jetzt anfängliche Zustandsdaten für Bodenbearbeitungsgeräte. Der Reiter Tuning ist für sie ausgeblendet.
-- Werkstätten können unterstützte Bodenbearbeitungsgeräte prüfen, reparieren und schmieren sowie Teile austauschen. Mit dem Schlagschrauber lassen sich diese Geräte prüfen und Teile aus- oder einbauen.
-- Schmierpunkte für Rahmengelenke und Arbeitslager an geeigneten Bodenbearbeitungsgeräten hinzugefügt, mit gezielt platzierten Punkten am vorderen Drehgelenk großer Drehpflüge.
-- Rahmengelenke und Arbeitslager von Bodenbearbeitungsgeräten verbrauchen nun Fett je nach Arbeitslast, Geschwindigkeit, Klapp-/Drehbewegung, Wenden im Boden, Feuchtigkeit und Abstellort (empfohlen: Hochlastfett für Gelenke, Lagerfett für Arbeitslager). Trockene Schmierstellen beschleunigen den Verschleiß von Lagern, Rahmen und Hydraulikzylindern, und Helfer schmieren angehängte Bodenbearbeitungsgeräte automatisch mit.
-- Auch Arbeitslager an Heckwalzen und an ausdrücklich konfigurierten Lagerschmierstellen unterstützter Bodenbearbeitungsgeräte verschleißen jetzt.
-- Den Konsolenbefehl ads_spawn hinzugefügt, um Shopmodelle nacheinander zu laden, Servicepunkte anzuzeigen und temporäre Testfahrzeuge zu entfernen.
-- Beim Blick auf eine nahe Maschine erscheinen alle passenden Interaktionspunkte im Bild, auch am anderen Ende. Solange man in der Nähe bleibt, bleiben ihre Punkte sichtbar.
-- Bei Klappgeräten liegen die Schmierpunkte der Gelenke bevorzugt niedrig am Mittelrahmen. Am Knoche EcoCultivator 300 kam ein Schmierpunkt am Gelenk des hinteren Walzenarms hinzu.
-- Schmierpunkt am Gelenk des Heckkrafthebers des Agrisem Combiplow Gold hinzugefügt.
-- Bodenbearbeitungsgeräte haben jetzt einen Hauptservicepunkt mit Pflugsymbol und Radialmenü für Bergung und Ersatzteilbestellung. Der mobile Service kann jetzt über dieses Menü gerufen werden.
-- Kompakte Vorschicht-Inspektion für Bodenbearbeitungsgeräte hinzugefügt. Sie unterstützt manuelle Punktprüfungen, zwischengespeicherte Ergebnisse und das automatische Öffnen des Berichts nach Gedrückthalten der Inspektionstaste.
-- Leistungseinstellungen hinzugefügt, um den Hauptzyklus der Simulation (100–1000 ms) und den passiven Zyklus für geparkte Fahrzeuge (1–10 s oder Aus) anzupassen.
-- Inspektionen vor Schichtbeginn und in der Werkstatt verbessert: Ergebnisse der Kontrolle vor Schichtbeginn werden mit dem Hof geteilt, in der Werkstatt angezeigt und entfernen Veraltet-Markierungen bei Flüssigkeiten und Batterie; Zonenprüfungen mit dem Schlagschrauber speichern den Fortschritt laufend und erzeugen erst nach einer vollständigen Prüfung einen Protokolleintrag samt Bestätigung des Gesamtzustands; die Dauer der automatischen Kontrolle richtet sich nach den noch ungeprüften Punkten; und ungefähre 5-Segment-Balken entsprechen nun den Farbschwellen der vollständigen Diagnose.
-- Mehrspielerfehler behoben: Verbundene Spieler können Ersatzteile nun manuell über das Radialmenü einbauen, und das Staufach sowie die Werkzeuge der Feldservicestation bleiben nach dem Transport verfügbar.
-- Verbundene Spieler können die Arbeit mit dem Schlagschrauber auch dann beginnen, wenn die Sitzung bestätigt wird, bevor der Auftrag auf ihrem Bildschirm erscheint.
-- Mit dem Schlagschrauber vorgemerkte Ersatzteile können auch im Ersatzteilmenü des Fahrzeugs bestellt werden.
-- Hydraulikdurchfluss bei teilweiser Joystickbetätigung sowie die Erkennung optionaler integrierter Traktor-Frontlader korrigiert (werden nur bei verbauter passender Konfiguration erkannt).
-- Tankstand, Verbrauch, Verschleiß des Kraftstoffsystems und Kraftstoffkauf durch Helfer für Fahrzeuge mit rotem Diesel aus der Mod Red Diesel von The CMM Farmer korrigiert.
-- Zapfpistolen und Schläuche an Ölabgabewagen, Ölauffangwagen und mobiler Servicestation kehren beim Wechsel auf ein anderes Handwerkzeug nun automatisch in ihre Halterung zurück.
-- Werkseitig vorhandene Nachrüstungen werden im Werkstatt-Tuning als installiert markiert und behalten ihre normale Beschreibung.
-- Hydraulik-Autogas hinzugefügt (proportional, stufig oder deaktiviert je nach Fahrzeugkatalog/Modell), im Fahrzeug-Setup anpassbar. Die stufige Nachrüstung ist unter Werkstatt -> Tuning -> Upgrades am Drehzahlmesser-Symbol zu erkennen.
-- Vorschicht-Inspektion zum Radialmenü des Schlagschraubers hinzugefügt. Die direkten Schaltflächen zwischen Selbstreparatur und Inspektionsbericht wurden entfernt.
-- Das Haupt-Radialmenü der Maschine öffnet jetzt das Wartungsprotokoll. Die Schaltflächen für mobilen Service und Ersatzteile wurden aus dem Vorschicht-Inspektionsbericht entfernt.
+- ADS unterstützt jetzt Pflüge, Tiefenlockerer, Grubber, Scheibeneggen und Walzen. Die bestehenden Systeme für Verschleiß, Ausfälle, Inspektion, Wartung und Reparatur gelten nun auch für diese Geräte.
+- Die Vorschicht-Inspektion beschreibt sichtbare Schäden an Arbeitswerkzeugen, verzogene Rahmen und äußere Lecks an Hydraulikzylindern. Schläuche werden in der Nähe ihrer Anschlüsse geprüft.
+- Hydraulik-Autogas erhöht die Motordrehzahl, wenn die Hydraulik mehr Leistung braucht, als im Leerlauf verfügbar ist. Es lässt sich im Fahrzeug-Setup anpassen oder in der Werkstatt als stufiges System nachrüsten.
+- Ergebnisse der Vorschicht-Inspektion werden mit dem Hof geteilt und in der Werkstatt angezeigt. Zonenprüfungen mit dem Schlagschrauber speichern den Fortschritt laufend.
+- Die Leistungseinstellungen bieten getrennte Aktualisierungsintervalle für aktive und abgestellte Maschinen.
+- Das Fahrzeug-Radialmenü öffnet das Wartungsprotokoll, das Schlagschraubermenü die Vorschicht-Inspektion. Interaktionspunkte sind an Maschinen in der Nähe jetzt über deren gesamte Länge sichtbar.
+- Mehrspieler: Manuellen Teileinbau, Start von Schlagschrauber-Sitzungen sowie Zugriff auf Staufach und Werkzeuge der Feldservicestation nach dem Transport korrigiert.
+- Tankanzeige, Verbrauch, Verschleiß des Kraftstoffsystems und Betankung durch Helfer mit der Mod Red Diesel von The CMM Farmer korrigiert.
+- Hydraulikdurchfluss bei teilweiser Joystickbetätigung und Erkennung optionaler integrierter Frontlader korrigiert.
+- Ölzapfpistolen und Schläuche kehren beim Wechsel des Handwerkzeugs in ihre Halterungen zurück.
 
 Changelog 0.12.2.2:
 - Die Einstellungen der eigenen Werkstatt (mit Lagerist) bieten jetzt den Modus „Zuerst aus dem Lager“ (aus dem Lager nehmen und fehlende Teile automatisch zukaufen) sowie die Regel „Gebrauchtteile einbauen“ (Nein / Alle / Über 50 % / Über 80 %).
@@ -594,34 +558,16 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.0.0:
-- Ajout de la prise en charge initiale des outils de travail du sol (charrues, décompacteurs, cultivateurs, déchaumeurs à disques et rouleaux), incluant les composants de travail individuels, les facteurs d’usure en service et par chocs (impacts de pierres, choc à l’entrée dans le sol, dépassement de la vitesse de travail, demi-tours dans le sol, sol humide ou gelé, frottement sur surface dure et vibrations en transport) ainsi que les effets d’usure et de panne.
-- Ajout de valeurs de fiabilité et de facilité de réparation par marque pour les outils portés et traînés. Ces valeurs influent sur l’usure et le coût des réparations des outils pris en charge.
-- Les châssis des outils de travail du sol s’usent et peuvent se fissurer. À partir de 20 % d’état restant, un châssis déformé laisse des bandes non travaillées en bordure. Les fissures réduisent les vitesses de travail et de transport et sont visibles lors de l’inspection avant prise de poste.
-- Les outils de travail du sol stationnés sous abri sont protégés de l’usure passive. Leurs châssis s’usent plus lentement au travail et en transport.
-- Correction d’une erreur Lua à l’ouverture de l’atelier ou du journal d’entretien pour les outils de travail du sol dépourvus de compteur d’heures formaté.
-- L’atelier affiche désormais un état initial pour les outils de travail du sol. L’onglet de personnalisation est masqué pour ces outils.
-- Les ateliers peuvent inspecter, réparer et graisser les outils de travail du sol pris en charge, ainsi que remplacer leurs pièces. La clé à chocs permet le diagnostic, le démontage et le montage des pièces.
-- Ajout de points de graissage dans le monde pour les outils de travail du sol concernés, notamment au niveau de l’articulation avant des grandes charrues réversibles.
-- Les articulations de châssis et les roulements des outils de travail du sol consomment désormais de la graisse selon la charge, la vitesse, le pliage/retournement, les demi-tours dans le sol, l’humidité et l’abri de stationnement (graisse forte charge recommandée pour les articulations, graisse pour roulements pour les moyeux). Un manque de graisse accélère l’usure des roulements, du châssis et des vérins, et les ouvriers graissent automatiquement les outils attelés.
-- Les roulements des rouleaux arrière et ceux dont le point de graissage est défini explicitement s’usent désormais sur les outils de travail du sol pris en charge.
-- Ajout de la commande de console ads_spawn pour charger les modèles du magasin un par un, afficher les points d’entretien et retirer les véhicules de test temporaires.
-- Regarder une machine proche affiche tous ses points d’interaction disponibles à l’écran, même à l’autre bout. Ils restent visibles tant que vous restez à proximité.
-- Sur les outils repliables, le graissage privilégie les articulations basses du châssis central. Ajout d’un point de graissage au pivot du bras du rouleau arrière du Knoche EcoCultivator 300.
-- Ajout d’un point de graissage au pivot de l’attelage arrière de l’Agrisem Combiplow Gold.
-- Les outils de travail du sol disposent désormais d’un point principal avec une icône de charrue et un menu radial pour l’évacuation et la commande de pièces. Le service mobile peut désormais être appelé depuis ce menu.
-- Ajout d’une inspection avant prise de poste compacte pour les outils de travail du sol. Elle permet de contrôler les points manuellement, réutilise les relevés en cache et ouvre automatiquement le rapport après un appui prolongé sur la touche d’inspection.
-- Ajout des paramètres de performances pour régler le cycle principal de simulation (100–1000 ms) et le cycle passif des véhicules à l’arrêt (1–10 s ou désactivé).
-- Amélioration des inspections avant prise de poste et à l’atelier : les relevés avant prise de poste sont partagés avec la ferme, affichés à l’atelier et effacent la mention « périmé » des fluides et de la batterie ; les contrôles de zones à la clé à chocs enregistrent l’avancement au fur et à mesure tout en ajoutant une entrée d’historique et en confirmant l’état général lors d’un tour complet ; la durée de l’inspection automatique s’adapte aux points restant à vérifier ; et les barres approximatives à 5 segments correspondent désormais aux seuils de couleur du diagnostic complet.
-- Corrections en multijoueur : les joueurs connectés peuvent désormais monter manuellement les pièces depuis le menu radial, et le coffre ainsi que les outils de la station de service mobile restent accessibles après transport.
-- Les joueurs connectés peuvent commencer à travailler à la clé à chocs même si leur session est confirmée avant l’affichage de l’ordre de travail.
-- Les pièces ajoutées avec la clé à chocs peuvent aussi être commandées depuis le menu des pièces du véhicule.
-- Correction du débit hydraulique avec une commande partielle du joystick et de la détection des chargeurs intégrés en option sur les tracteurs (reconnus uniquement lorsque la configuration correspondante est installée).
-- Correction du niveau de carburant, de la consommation, de l’usure du circuit de carburant et de l’achat de carburant par les ouvriers pour les véhicules utilisant le gazole rouge du mod Red Diesel de The CMM Farmer.
-- Les pistolets et flexibles du chariot distributeur d’huile, du bac de vidange mobile et de la station de service mobile retournent désormais automatiquement dans leur support lors du changement d’outil à main.
-- Dans le menu Réglage de l’atelier, les améliorations montées d’usine sont désormais signalées comme installées et conservent leur description habituelle.
-- Ajout de l’accélérateur automatique hydraulique (proportionnel, par paliers ou désactivé selon le catalogue/modèle), réglable dans la configuration du véhicule. L’icône du compte-tours identifie le kit par paliers dans Atelier -> Tuning -> Améliorations.
-- Ajout de l’inspection avant prise de poste au menu radial de la clé à chocs. Suppression des raccourcis entre la réparation autonome et le rapport d’inspection.
-- Le menu radial principal des machines ouvre désormais le journal d’entretien. Les boutons du service mobile et des pièces ont été retirés du rapport d’inspection avant prise de poste.
+- ADS prend désormais en charge les charrues, décompacteurs, cultivateurs, déchaumeurs à disques et rouleaux. Les systèmes existants d’usure, de pannes, d’inspection, d’entretien et de réparation s’appliquent aussi à ces outils.
+- L’inspection avant prise de poste décrit les dégâts visibles sur les pièces travaillantes, les châssis déformés et les fuites externes des vérins. Les flexibles se contrôlent près de leurs raccords.
+- L’accélérateur auto hydraulique augmente le régime moteur lorsque le ralenti ne suffit pas à répondre à la demande hydraulique. Réglez-le dans la configuration du véhicule ou faites installer la version par paliers à l’atelier.
+- Les résultats des inspections avant prise de poste sont partagés avec la ferme et affichés à l’atelier. Les inspections par zone à la clé à chocs enregistrent la progression au fur et à mesure.
+- Les paramètres de performance permettent de régler séparément les intervalles de mise à jour des machines actives et à l’arrêt.
+- Le menu radial du véhicule ouvre le journal d’entretien ; celui de la clé à chocs ouvre l’inspection avant prise de poste. Les points d’interaction sont désormais visibles sur toute la longueur des machines à proximité.
+- Multijoueur : correction du montage manuel des pièces, du démarrage des interventions à la clé à chocs et de l’accès au coffre et aux outils de la station de service mobile après transport.
+- Correction de la jauge, de la consommation, de l’usure du circuit de carburant et du ravitaillement par les ouvriers avec le mod Red Diesel de The CMM Farmer.
+- Correction du débit hydraulique avec une commande partielle du joystick et de la détection des chargeurs frontaux intégrés en option.
+- Les pistolets et flexibles d’huile reviennent dans leur support lors d’un changement d’outil à main.
 
 Changelog 0.12.2.2:
 - Les paramètres de l’atelier personnel (avec magasinier) incluent désormais le mode « D’abord du stock » (prendre en stock et acheter automatiquement ce qui manque) et la règle « Monter des pièces d’occasion » (Non / Toutes / Plus de 50 % / Plus de 80 %).

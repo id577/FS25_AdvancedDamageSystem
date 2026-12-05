@@ -4,7 +4,7 @@
 -- Coordinates registration, persistence, network sync, and scheduled
 -- simulation for non-motorized implements using ADS_ImplementState
 -- and ADS_Factors. Supported tillage profiles share workshop orders and
--- history with motorized equipment. Parked tillage implements use the shared roof probe
+-- history and condition-based resale with motorized equipment. Parked tillage implements use the shared roof probe
 -- from their own position to determine whether passive wear applies.
 -- A cracked frame limits working speed and the carrier's
 -- transport speed through the native implement speed query.
@@ -356,6 +356,18 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processPlowArea", M.processSoilWorkArea)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processCultivatorArea", M.processSoilWorkArea)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processRollerArea", M.processSoilWorkArea)
+    if ADS_Components ~= nil then
+        ADS_Components.registerOverwrittenFunctions(vehicleType)
+    end
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "repairVehicle", M.repairVehicle)
+end
+
+function M:repairVehicle(superFunc, ...)
+    -- The workshop button opens ADS. A direct native repair would only reset
+    -- Wearable damage, and could charge for work that leaves ADS faults intact.
+    if not ADS_ImplementState.isSupportedTillageImplement(self) then
+        return superFunc(self, ...)
+    end
 end
 
 -- ==========================================================
@@ -559,6 +571,13 @@ local function canTrackImplement(vehicle)
     return true
 end
 
+local function clearNativeDamage(vehicle)
+    if ADS_ImplementState.isSupportedTillageImplement(vehicle) and vehicle.getDamageAmount ~= nil
+        and vehicle.setDamageAmount ~= nil and vehicle:getDamageAmount() ~= 0 then
+        vehicle:setDamageAmount(0, true)
+    end
+end
+
 local function tryRegisterImplement(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil or ADS_Main == nil or ADS_Main.registerTrackedVehicle == nil then
@@ -576,6 +595,7 @@ local function tryRegisterImplement(vehicle)
 
     if ADS_Main.registerTrackedVehicle(vehicle) then
         spec.registeredUniqueId = vehicle.uniqueId
+        clearNativeDamage(vehicle)
         if spec.adsDirtyFlag_maintenance ~= nil then
             ADS_Maintenance.ensureBaselineLogEntry(vehicle)
         end
@@ -1162,8 +1182,11 @@ function M:setADSImplementPlayerExcluded(excluded)
     spec.adsUpdateInactiveOnLoad = false
     if isExcluded then
         resetExcludedImplementState(self, spec)
-    elseif ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
-        ADS_VehiclePerformance.invalidateResolvedEffects(self)
+    else
+        clearNativeDamage(self)
+        if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+            ADS_VehiclePerformance.invalidateResolvedEffects(self)
+        end
     end
     if spec.dirtyFlag ~= nil then
         self:raiseDirtyFlags(spec.dirtyFlag)

@@ -167,6 +167,7 @@ local FEATURE_RULES = {
     ["servicePoints.loaderLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.workUnitLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.implementJointLubricationNode"] = {kind = "string"},
+    ["tillage.workingTool"] = {values = enum("tines", "rollerRings")},
     ["transmission.type"] = {values = enum("manual", "manual_powershift", "powershift", "automatic", "variable", "unknown")},
     ["cooling.thermostatType"] = {values = enum("mechanical", "electronic")},
     ["cooling.fanDrive"] = {values = enum("direct", "thermostatic", "electronic")},

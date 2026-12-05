@@ -1613,6 +1613,8 @@
         <text name="ads_inspection_tip_title_findings" text="Äußere Bauteilprüfung"/>
         <text name="ads_inspection_tip_findings_none" text="Einige Bauteildefekte haben äußere Anzeichen, die bei einer einfachen Sichtprüfung erkennbar sind.&#10;Derzeit wurden keine verdächtigen Anzeichen festgestellt. Das garantiert keine Fehlerfreiheit: Manche Defekte sind äußerlich nicht erkennbar.&#10;Das Ergebnis betrifft nur Fahrzeugbauteile. Der Zustand von Verbrauchsteilen wird separat beurteilt."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Einige Bauteildefekte haben äußere Anzeichen, die bei einer einfachen Sichtprüfung erkennbar sind.&#10;Ein verdächtiges Anzeichen wurde festgestellt. Zur Klärung der Ursache und des Bauteilzustands ist eine weitere Prüfung mit Ausbau erforderlich: Nutze eine Werkstatt oder baue das Bauteil selbst mit einem Schlagschrauber aus.&#10;Eine äußere Prüfung kann weitere Defekte ohne sichtbare Anzeichen übersehen. Der Zustand von Verbrauchsteilen wird separat beurteilt."/>
+        <text name="ads_inspection_tip_implement_findings_none" text="Beim Rundgang sind nur sichtbare Schäden und äußere Lecks erkennbar. Lagerschäden und interne Hydraulikfehler können unentdeckt bleiben. Die Schmierung wird separat geprüft."/>
+        <text name="ads_inspection_tip_implement_findings_suspicious" text="Das sind sichtbare Anzeichen, keine vollständige Diagnose. Prüfe die betroffenen Bauteile und mögliche verdeckte Fehler per Zonenprüfung mit dem Schlagschrauber oder in der Werkstatt."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Die Flüssigkeit ist einsatzfähig."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Der Füllstand ist noch zulässig; Nachfüllen wird empfohlen."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Die Schmierung ist beeinträchtigt. Vor der Arbeit nachfüllen."/>
@@ -2355,6 +2357,16 @@
         <text name="ads_inspection_finding_engine_wiring_harness" text="Motor-Kabelbaum: Korrosion an Steckern oder Isolationsschaden festgestellt."/>
         <text name="ads_inspection_finding_coolant_pump" text="Kühlmittelpumpe: Kühlmittelrückstände am Kontrollaustritt festgestellt."/>
         <text name="ads_inspection_finding_implement_frame_crack" text="Am Rahmen ist ein Riss sichtbar."/>
+        <text name="ads_inspection_finding_plow_shares_chipped" text="An den Schneidkanten der Pflugscharen sind große Ausbrüche zu sehen."/>
+        <text name="ads_inspection_finding_subsoiler_shanks_bent" text="Ein Zinken ist nach hinten verbogen; seine Schar steht höher als die übrigen."/>
+        <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Einige Arbeitswerkzeuge des Grubbers sind sichtbar verzogen."/>
+        <text name="ads_inspection_finding_cultivator_tines_bent" text="Einige Grubberzinken sind verbogen und stehen nicht mehr in einer Reihe mit den übrigen."/>
+        <text name="ads_inspection_finding_harrow_discs_damaged" text="Einige Scheibenkanten sind ausgebrochen; eine Scheibe steht schräg zu ihren Nachbarn."/>
+        <text name="ads_inspection_finding_roller_surface_damaged" text="Auf der Walzenoberfläche sind Risse und Ausbrüche zu sehen."/>
+        <text name="ads_inspection_finding_roller_rings_damaged" text="Mehrere Walzenringe weisen Ausbrüche und Risse auf."/>
+        <text name="ads_inspection_finding_implement_frame_deformed" text="Der Rahmen ist verzogen: Die Werkzeuge an einer Seite stehen höher als die übrigen."/>
+        <text name="ads_inspection_finding_implement_frame_cracked_and_deformed" text="Der Rahmen hat einen sichtbaren Riss; die Werkzeuge an einer Seite stehen höher als die übrigen."/>
+        <text name="ads_inspection_finding_implement_cylinder_leak" text="An der Kolbenstangendichtung des Hydraulikzylinders ist frisches Öl zu sehen."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Hydraulikschläuche: Ölfilm an Verschraubungen und Kupplungen."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Hydraulikschläuche: rissige Außenschicht, Öl tropft aus einem Schlauch."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbolader: Ölsickerstelle am Ansaugstutzen festgestellt."/>

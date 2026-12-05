@@ -389,8 +389,8 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_workshop_type_change"))
         paragraphColors[#paragraphs] = ADS_Utils.COLOR_ORANGE
     elseif kind == "findings" then
-        local textKey = row.hasSuspiciousSymptoms and "ads_inspection_tip_findings_suspicious"
-            or "ads_inspection_tip_findings_none"
+        local prefix = row.isImplement and "ads_inspection_tip_implement_findings_" or "ads_inspection_tip_findings_"
+        local textKey = prefix .. (row.hasSuspiciousSymptoms and "suspicious" or "none")
         for paragraph in g_i18n:getText(textKey):gmatch("[^\r\n]+") do
             table.insert(paragraphs, paragraph)
         end

@@ -152,6 +152,21 @@ assert((fx - x)^2 + (fy - y)^2 + (fz - z)^2 >= separation^2,
     "finding marker leaves room for the grease inspection point")
 assert(SP.getFindingOffset(implement("none", false), "cultivatorTines") == nil,
     "unsupported implements do not acquire inspection findings")
+
+local managed = implement("cultivator", true)
+managed.spec_workArea = {workAreas = {{functionName = "processCultivatorArea", start = 5, width = 2}}}
+managed.spec_connectionHoses = {hoseNodes = {{type = "electric", node = 4}, {type = "hydraulicIn", node = 8}}}
+managed.spec_cylindered = {movingParts = {{node = 14, translatingParts = {{node = 15}}},
+    {node = 3, translatingParts = {{node = 4}}}}}
+assert(SP.getFindingOffset(managed, "cultivatorTines").node == 5, "tool finding prefers the wider end of the work area")
+assert(SP.getFindingOffset(managed, "implementHydraulicHoses").node == 8, "hose finding uses the hydraulic source on the implement")
+assert(SP.getFindingOffset(managed, "implementHydraulicCylinders").node == 3, "cylinder finding skips an out-of-reach cylinder")
+local modTool = implement("cultivator", true)
+modTool.spec_attachable = {inputAttacherJoints = {{node = 8}}}
+modTool.spec_speedRotatingParts = cultivator.spec_speedRotatingParts
+assert(SP.getFindingOffset(modTool, "implementHydraulicHoses").node == 8,
+    "when the model has no exposed hose node the check falls back to the hitch, not the grease point")
+
 nodes[2].x = nodes[2].x + 1
 local movedX = SP.getOffsetPosition(cultivator, bearing)
 assert(movedX == x + 1, "the point moves with its support")

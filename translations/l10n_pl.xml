@@ -1613,6 +1613,8 @@
         <text name="ads_inspection_tip_title_findings" text="Oględziny zewnętrzne podzespołów"/>
         <text name="ads_inspection_tip_findings_none" text="Niektóre usterki podzespołów mają zewnętrzne oznaki widoczne podczas zwykłych oględzin.&#10;Nie wykryto podejrzanych oznak. Nie gwarantuje to braku usterek: część awarii nie objawia się zewnętrznie.&#10;Wynik dotyczy tylko podzespołów pojazdu. Stan materiałów eksploatacyjnych jest oceniany oddzielnie."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Niektóre usterki podzespołów mają zewnętrzne oznaki widoczne podczas zwykłych oględzin.&#10;Wykryto podejrzaną oznakę. Ustalenie przyczyny i stanu podzespołu wymaga dodatkowej kontroli z demontażem: skorzystaj z warsztatu lub wymontuj podzespół samodzielnie kluczem udarowym.&#10;Oględziny mogą też nie wykryć innych usterek bez widocznych objawów. Stan materiałów eksploatacyjnych jest oceniany oddzielnie."/>
+        <text name="ads_inspection_tip_implement_findings_none" text="A walk-around shows only visible damage and external leaks. It can miss bearing faults and internal hydraulic problems. Grease condition is checked separately."/>
+        <text name="ads_inspection_tip_implement_findings_suspicious" text="These are visible symptoms, not a complete diagnosis. Use the impact wrench’s zone inspection or visit a workshop to check the affected components and look for hidden faults."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Płyn nadaje się do eksploatacji."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Poziom jest jeszcze dopuszczalny; zalecane uzupełnienie."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Smarowanie pogarsza się. Uzupełnij przed pracą."/>
@@ -2355,6 +2357,16 @@
         <text name="ads_inspection_finding_engine_wiring_harness" text="Wiązka przewodów silnika: wykryto korozję złączy lub uszkodzenie izolacji."/>
         <text name="ads_inspection_finding_coolant_pump" text="Pompa płynu chłodniczego: wykryto resztki płynu przy otworze kontrolnym."/>
         <text name="ads_inspection_finding_implement_frame_crack" text="Na ramie widać pęknięcie."/>
+        <text name="ads_inspection_finding_plow_shares_chipped" text="Large chips are visible along the cutting edges of the plowshares."/>
+        <text name="ads_inspection_finding_subsoiler_shanks_bent" text="A subsoiler shank is bent back, leaving its point higher than the others."/>
+        <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Some of the cultivator’s working tools are visibly out of alignment."/>
+        <text name="ads_inspection_finding_cultivator_tines_bent" text="Some cultivator tines are bent and no longer line up with the rest."/>
+        <text name="ads_inspection_finding_harrow_discs_damaged" text="Some disc edges are chipped, and one disc sits at an angle to its neighbours."/>
+        <text name="ads_inspection_finding_roller_surface_damaged" text="Cracks and chipped patches are visible on the roller surface."/>
+        <text name="ads_inspection_finding_roller_rings_damaged" text="Several roller rings show chips and cracks."/>
+        <text name="ads_inspection_finding_implement_frame_deformed" text="The frame is bent: the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_frame_cracked_and_deformed" text="The frame has a visible crack, and the working tools along one edge sit higher than the rest."/>
+        <text name="ads_inspection_finding_implement_cylinder_leak" text="Fresh oil is visible around the cylinder rod seal."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Węże hydrauliczne: film olejowy na złączkach i szybkozłączach."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Węże hydrauliczne: popękana osłona, z węża kapie olej."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbosprężarka: wykryto wyciek oleju przy połączeniu ssącym."/>

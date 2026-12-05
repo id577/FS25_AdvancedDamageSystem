@@ -1613,6 +1613,8 @@
         <text name="ads_inspection_tip_title_findings" text="Внешний осмотр компонентов"/>
         <text name="ads_inspection_tip_findings_none" text="Некоторые неисправности компонентов имеют внешние признаки, заметные при простом визуальном осмотре.&#10;Сейчас подозрительных признаков не обнаружено. Это не гарантирует отсутствие неисправностей: часть поломок не проявляется внешне.&#10;Этот результат относится только к компонентам техники. Состояние расходников оценивается отдельно."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Некоторые неисправности компонентов имеют внешние признаки, заметные при простом визуальном осмотре.&#10;Обнаружен подозрительный признак. Для уточнения причины и состояния компонента требуется дополнительный осмотр с разборкой: воспользуйтесь услугами мастерской либо демонтируйте компонент самостоятельно с помощью гайковёрта.&#10;Внешний осмотр также может не выявить другие неисправности, которые не проявляются визуально. Состояние расходников оценивается отдельно."/>
+        <text name="ads_inspection_tip_implement_findings_none" text="При обходе видны только внешние повреждения и подтёки. Неисправности подшипников и внутренние проблемы гидравлики можно не заметить. Смазка проверяется отдельно."/>
+        <text name="ads_inspection_tip_implement_findings_suspicious" text="Это внешние признаки, а не полная диагностика. Чтобы проверить узлы и выявить скрытые неисправности, осмотрите зоны с гайковёртом или обратитесь в мастерскую."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Жидкость пригодна к эксплуатации."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Уровень ещё допустим, рекомендуется долив."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Смазка ухудшается. Долейте перед работой."/>
@@ -2355,6 +2357,16 @@
         <text name="ads_inspection_finding_engine_wiring_harness" text="Жгут проводов двигателя: обнаружена коррозия разъёмов или повреждение изоляции."/>
         <text name="ads_inspection_finding_coolant_pump" text="Помпа охлаждающей жидкости: обнаружены следы жидкости у контрольного отверстия."/>
         <text name="ads_inspection_finding_implement_frame_crack" text="На раме видна трещина."/>
+        <text name="ads_inspection_finding_plow_shares_chipped" text="На режущих кромках лемехов видны крупные сколы."/>
+        <text name="ads_inspection_finding_subsoiler_shanks_bent" text="Одна из стоек отогнута назад: её долото выше остальных."/>
+        <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Часть рабочих органов культиватора заметно перекошена."/>
+        <text name="ads_inspection_finding_cultivator_tines_bent" text="Несколько стоек культиватора погнуты, и их лапы выбиваются из ряда."/>
+        <text name="ads_inspection_finding_harrow_discs_damaged" text="На кромках дисков видны сколы; один диск стоит под углом к соседним."/>
+        <text name="ads_inspection_finding_roller_surface_damaged" text="На рабочей поверхности катка видны трещины и выщербленные участки."/>
+        <text name="ads_inspection_finding_roller_rings_damaged" text="На нескольких кольцах катка видны сколы и трещины."/>
+        <text name="ads_inspection_finding_implement_frame_deformed" text="Рама перекошена: рабочие органы с одного края стоят выше остальных."/>
+        <text name="ads_inspection_finding_implement_frame_cracked_and_deformed" text="На раме видна трещина, а рабочие органы с одного края стоят выше остальных."/>
+        <text name="ads_inspection_finding_implement_cylinder_leak" text="У уплотнения штока гидроцилиндра виден свежий подтёк масла."/>
         <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Гидравлические шланги: масляный налёт на фитингах и муфтах."/>
         <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Гидравлические шланги: растрескавшаяся оплётка, с шланга капает масло."/>
         <text name="ads_inspection_finding_turbocharger" text="Турбокомпрессор: обнаружена утечка масла у впускного соединения."/>

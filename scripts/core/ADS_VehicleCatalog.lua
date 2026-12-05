@@ -53,6 +53,8 @@ local M = ADS_VehicleCatalog
 --       adjustments applied to inferred and fallback points.
 --   servicePoints.implementJointLubricationNode = string: native I3D mapping for
 --       the physical turnover or folding pivot, preferred to animation inference.
+--   tillage.workingTool = "tines" | "rollerRings": construction-specific
+--       pre-shift wording. Without a declaration use the profile's generic wording.
 --   equipment = {hasThreePointHitch = bool, hasWorkEquipment = bool,
 --       hasFrontDrivenAxle = bool, hasAirCompressor = bool}
 --   hasAirCompressor describes onboard compressed air with a reservoir and an
