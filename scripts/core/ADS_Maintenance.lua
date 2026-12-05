@@ -44,6 +44,10 @@
 -- quotes, counts each component once and separates warranty from the payable
 -- price; consumables, preventive work and whole-order charges stay separate.
 
+-- Server integrations can read detached workshop receipts and historical
+-- inspection findings with getWorkshopReceipts. Receipt sequences survive
+-- reload and history resets; settlement amounts describe customer cash.
+
 ADS_Maintenance = ADS_Maintenance or {}
 
 local M = ADS_Maintenance
@@ -620,6 +624,41 @@ local function readXMLFields(record, xmlFile, key, fields, keepInitializedValues
     end
 end
 
+-- Server-only evidence fields. Keep them out of the maintenance display stream.
+local RECEIPT_FIELDS = {
+    {name = "receiptSequence", valueType = "INT"},
+    {name = "payerFarmId", valueType = "INT"},
+    {name = "cashAmount", valueType = "FLOAT"},
+    {name = "stockCost", valueType = "FLOAT"}
+}
+local SETTLEMENT_FIELDS = {
+    {name = "receiptSequence", valueType = "INT"},
+    {name = "workOrderId", valueType = "INT"},
+    {name = "payerFarmId", valueType = "INT"},
+    {name = "status", valueType = "STRING"},
+    {name = "netCashAmount", valueType = "FLOAT"},
+    {name = "refundAmount", valueType = "FLOAT"},
+    {name = "date", valueType = "STRING",
+        encodeXML = function(value) return ADS_Utils.serializeDate(value) end,
+        decodeXML = function(value) return value ~= nil and ADS_Utils.deserializeDate(value) or nil end}
+}
+
+local function nextReceiptSequence(spec)
+    local sequence = spec.nextWorkshopReceiptSequence or 1
+    spec.nextWorkshopReceiptSequence = sequence + 1
+    return sequence
+end
+
+local function writeOptionalEvidence(record, xmlFile, key, fields)
+    for _, field in ipairs(fields) do
+        if record[field.name] ~= nil then
+            local value = record[field.name]
+            xmlFile:setValue(key .. "#" .. field.name,
+                field.encodeXML ~= nil and field.encodeXML(value) or value)
+        end
+    end
+end
+
 function M.registerSavegameSchema(schemaSavegame, baseKey)
     registerXMLFields(schemaSavegame, baseKey, SERVICE_STATE_FIELDS)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalHours", "Player-selected service interval in real hours")
@@ -630,7 +669,11 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.INT, baseKey .. "#nextWorkOrderId", "Next work order identifier")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#workOrder", "Active workshop work order")
 
+    schemaSavegame:register(XMLValueType.INT, baseKey .. "#nextWorkshopReceiptSequence", "Next workshop receipt sequence")
+    schemaSavegame:register(XMLValueType.INT, baseKey .. "#workshopReceiptPayerFarmId", "Current work order payer (zero if mixed)")
+    registerXMLFields(schemaSavegame, baseKey .. ".workshopSettlements.entry(?)", SETTLEMENT_FIELDS)
     local logKey = baseKey .. ".maintenanceLog.entry(?)"
+    registerXMLFields(schemaSavegame, logKey, RECEIPT_FIELDS)
     registerXMLFields(schemaSavegame, logKey, LOG_HEADER_FIELDS)
     schemaSavegame:register(XMLValueType.FLOAT, logKey .. "#hours", "Operating Hours (OLD)")
     schemaSavegame:register(XMLValueType.BOOL, logKey .. "#aftermarket", "Is Aftermarket Parts (OLD)")
@@ -1088,6 +1131,8 @@ function M.initializeState(vehicle)
     spec.serviceIntervalWearMultiplier = getServiceIntervalWearMultiplier()
     spec.serviceIntervalResetOperatingHours = 0
     spec.nextWorkOrderId = 1
+    spec.nextWorkshopReceiptSequence = 1
+    spec.workshopSettlements = {}
     spec.workOrder = nil
     spec.lastInspectionSnapshot = nil
     spec.inspectionKnowledge = {}
@@ -1305,6 +1350,10 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#serviceIntervalUsesRealHours", true)
     xmlFile:setValue(key .. "#nextWorkOrderId", spec.nextWorkOrderId or 1)
     xmlFile:setValue(key .. "#workOrder", serializeWorkOrder(spec.workOrder))
+    xmlFile:setValue(key .. "#nextWorkshopReceiptSequence", spec.nextWorkshopReceiptSequence or 1)
+    if spec.workOrder ~= nil and spec.workOrder.receiptPayerFarmId ~= nil then
+        xmlFile:setValue(key .. "#workshopReceiptPayerFarmId", spec.workOrder.receiptPayerFarmId)
+    end
     xmlFile:setValue(
         key .. "#lastInspectionSnapshot",
         ADS_Utils.encodeDelimitedString(spec.lastInspectionSnapshot or "")
@@ -1351,6 +1400,10 @@ function M.loadState(vehicle, xmlFile, key)
         1
     )
     spec.workOrder = deserializeWorkOrder(xmlFile:getValue(key .. "#workOrder", ""))
+    spec.nextWorkshopReceiptSequence = math.max(xmlFile:getValue(key .. "#nextWorkshopReceiptSequence", 1), 1)
+    if spec.workOrder ~= nil then
+        spec.workOrder.receiptPayerFarmId = xmlFile:getValue(key .. "#workshopReceiptPayerFarmId")
+    end
     spec.lastInspectionSnapshot = ADS_Utils.decodeDelimitedString(
         xmlFile:getValue(key .. "#lastInspectionSnapshot", "")
     )
@@ -1366,9 +1419,14 @@ end
 
 function M.saveLog(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
+    for i, settlement in ipairs(spec.workshopSettlements or {}) do
+        local entryKey = string.format("%s.workshopSettlements.entry(%d)", key, i - 1)
+        writeOptionalEvidence(settlement, xmlFile, entryKey, SETTLEMENT_FIELDS)
+    end
     for i, entry in ipairs(spec.maintenanceLog or {}) do
         local entryKey = string.format("%s.maintenanceLog.entry(%d)", key, i - 1)
         writeXMLFields(entry, xmlFile, entryKey, LOG_HEADER_FIELDS)
+        writeOptionalEvidence(entry, xmlFile, entryKey, RECEIPT_FIELDS)
         xmlFile:setValue(entryKey .. "#location", entry.location or "UNKNOWN")
         xmlFile:setValue(entryKey .. "#optionOne", entry.optionOne or "NONE")
         xmlFile:setValue(entryKey .. "#optionTwo", entry.optionTwo or "NONE")
@@ -1459,8 +1517,24 @@ function M.saveLog(vehicle, xmlFile, key)
     end
 end
 
+local function loadWorkshopSettlements(spec, xmlFile, key)
+    spec.workshopSettlements = {}
+    local index = 0
+    while true do
+        local entryKey = string.format("%s.workshopSettlements.entry(%d)", key, index)
+        if not xmlFile:hasProperty(entryKey) then break end
+        local settlement = {}
+        readXMLFields(settlement, xmlFile, entryKey, SETTLEMENT_FIELDS, false)
+        if settlement.receiptSequence ~= nil then
+            table.insert(spec.workshopSettlements, settlement)
+        end
+        index = index + 1
+    end
+end
+
 function M.loadLog(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
+    loadWorkshopSettlements(spec, xmlFile, key)
     spec.maintenanceLog = {}
     local index = 0
 
@@ -1472,6 +1546,7 @@ function M.loadLog(vehicle, xmlFile, key)
 
         local entry = { conditionData = {} }
         readXMLFields(entry, xmlFile, entryKey, LOG_HEADER_FIELDS, false)
+        readXMLFields(entry, xmlFile, entryKey, RECEIPT_FIELDS, false)
         local conditionKey = entryKey .. ".conditionData"
 
         if xmlFile:hasProperty(conditionKey)
@@ -1607,6 +1682,7 @@ function M.resetLog(vehicle)
     spec.inspectionKnowledgePayload = nil
     spec.pendingZoneInspection = ""
     spec.maintenanceLog = {}
+    spec.workshopSettlements = {}
     spec.lastLogEntry = nil
 end
 
@@ -3802,12 +3878,18 @@ end
 
 -- The single money entry of the workshop paths lives in ADS_Workshop
 -- .changeFarmBalance; this keeps the vehicle based call sites unchanged.
-local function changeWorkOrderBalance(vehicle, amount, workOrder)
-    if amount == 0 then
-        return true
-    end
+local function changeWorkOrderBalance(vehicle, amount, workOrder, starting)
     local _, farmId = getServiceFarm(vehicle, workOrder)
-    return ADS_Workshop.changeFarmBalance(farmId, amount) == true
+    if amount ~= 0 and ADS_Workshop.changeFarmBalance(farmId, amount) ~= true then
+        return false
+    end
+    if starting then
+        workOrder.receiptPayerFarmId = farmId
+    elseif amount ~= 0 and workOrder.receiptPayerFarmId ~= nil
+        and farmId ~= workOrder.receiptPayerFarmId then
+        workOrder.receiptPayerFarmId = 0
+    end
+    return true
 end
 
 local function setVehicleWorkshopLock(vehicle, isLocked)
@@ -3819,7 +3901,7 @@ local function setVehicleWorkshopLock(vehicle, isLocked)
     end
 end
 
-local function finishWorkOrderLifecycle(vehicle, status)
+local function finishWorkOrderLifecycle(vehicle, status, refundAmount)
     local spec = vehicle.spec_AdvancedDamageSystem
     local workOrder = spec.workOrder
     if workOrder ~= nil then
@@ -3835,6 +3917,23 @@ local function finishWorkOrderLifecycle(vehicle, status)
                     (procedure.price or 0) - (procedure.laborPrice or 0), 0)
             end
             ADS_Workshop.changeFarmBalance(provider, math.max(workOrder.paidAmount - catalogCosts, 0))
+        end
+        if workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
+            local settlements = spec.workshopSettlements or {}
+            spec.workshopSettlements = settlements
+            table.insert(settlements, {
+                receiptSequence = nextReceiptSequence(spec),
+                workOrderId = workOrder.id,
+                payerFarmId = workOrder.receiptPayerFarmId,
+                status = status,
+                netCashAmount = workOrder.paidAmount,
+                refundAmount = refundAmount or 0,
+                date = g_currentMission.environment ~= nil and {
+                    day = g_currentMission.environment.currentDayInPeriod or 1,
+                    month = g_currentMission.environment.currentPeriod,
+                    year = g_currentMission.environment.currentYear
+                } or nil
+            })
         end
         workOrder.status = status
         updateWorkOrderTotals(vehicle, workOrder)
@@ -6279,6 +6378,10 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
     )
     local entry = vehicle.spec_AdvancedDamageSystem.maintenanceLog[#vehicle.spec_AdvancedDamageSystem.maintenanceLog]
     if entry ~= nil then
+        entry.receiptSequence = nextReceiptSequence(vehicle.spec_AdvancedDamageSystem)
+        entry.payerFarmId = workOrder.receiptPayerFarmId
+        entry.cashAmount = procedure.paid == true and procedure.price or nil
+        entry.stockCost = math.max(tonumber(procedure.stockCost) or 0, 0)
         if procedure.resolvedBreakdownIds ~= nil then
             local activeBreakdowns = vehicle:getActiveBreakdowns() or {}
             entry.conditionData.selectedBreakdowns = {}
@@ -6554,6 +6657,85 @@ end
 
 function M.getLastInspectionReport(vehicle)
     return buildConfirmedData(vehicle)
+end
+
+--- Returns detached evidence for this server vehicle. An omitted cursor includes
+--- pre-API workshop rows (no sequence). Pass the returned cursor to read changes.
+--- Procedure prices include stock value in recordedCost; cash and stock are
+--- separate when recorded. Settlement totals reconcile customer-side cash only;
+--- use the order charge lines separately from completed procedure amounts.
+--- Legacy order charge rows have a recorded cost but no verified settlement.
+function M.getWorkshopReceipts(vehicle, afterSequence)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or vehicle.isServer ~= true then return nil, "unavailable" end
+    if afterSequence ~= nil and (type(afterSequence) ~= "number" or afterSequence < 0
+        or afterSequence % 1 ~= 0) then return nil, "invalidCursor" end
+
+    local settlements = {}
+    for _, settlement in ipairs(spec.workshopSettlements or {}) do
+        settlements[settlement.workOrderId] = settlement
+    end
+    local records = {}
+    local function include(sequence)
+        return afterSequence == nil or (sequence ~= nil and sequence > afterSequence)
+    end
+    for _, entry in ipairs(spec.maintenanceLog or {}) do
+        if not entry.isManualService and not entry.isLegacyEntry
+            and entry.workOrderId ~= nil and entry.workOrderId > 0
+            and entry.procedureType ~= nil and entry.procedureType ~= ""
+            and include(entry.receiptSequence) then
+            local isCharge = entry.procedureType == M.ORDER_CHARGE_LOG_PROCEDURE_TYPE
+            local settlement = settlements[entry.workOrderId]
+            -- New orders use the settlement's cursor for charge adjustments
+            -- so incremental callers never consume a provisional charge.
+            local activeOrder = spec.workOrder
+            local orderOpen = isCharge and activeOrder ~= nil and activeOrder.id == entry.workOrderId
+                and activeOrder.status == M.WORK_ORDER_STATUS.RUNNING
+            if not isCharge or afterSequence == nil and settlement == nil and not orderOpen then
+                records[#records + 1] = {
+                    kind = isCharge and "legacyOrderCharge" or "procedure",
+                    sequence = entry.receiptSequence,
+                    logId = entry.id,
+                    workOrderId = entry.workOrderId,
+                    date = ADS_Utils.deepCopy(entry.date),
+                    workshopType = entry.location,
+                    procedureType = entry.procedureType,
+                    targetId = entry.targetId,
+                    breakdownId = entry.breakdownId,
+                    grade = entry.optionTwo,
+                    completed = entry.isCompleted == true,
+                    payerFarmId = entry.payerFarmId ~= 0 and entry.payerFarmId or nil,
+                    recordedCost = entry.price,
+                    cashAmount = entry.cashAmount,
+                    stockCost = entry.stockCost,
+                    priceLines = ADS_Utils.deepCopy(entry.priceLines),
+                    inspection = M.getInspectionSnapshotFromLogEntry(vehicle, entry)
+                }
+            end
+        end
+    end
+    for _, settlement in ipairs(spec.workshopSettlements or {}) do
+        if include(settlement.receiptSequence) then
+            local record = ADS_Utils.deepCopy(settlement)
+            record.kind = "settlement"
+            record.sequence = record.receiptSequence
+            record.receiptSequence = nil
+            if record.payerFarmId == 0 then record.payerFarmId = nil end
+            local charge = findOrderChargeLogEntry(vehicle, settlement.workOrderId)
+            record.orderChargeAmount = charge ~= nil and charge.price or 0
+            record.orderChargeLines = charge ~= nil and ADS_Utils.deepCopy(charge.priceLines) or nil
+            records[#records + 1] = record
+        end
+    end
+    table.sort(records, function(first, second)
+        if first.sequence == nil and second.sequence == nil then
+            return first.logId < second.logId
+        end
+        if first.sequence == nil then return true end
+        if second.sequence == nil then return false end
+        return first.sequence < second.sequence
+    end)
+    return records, (spec.nextWorkshopReceiptSequence or 1) - 1
 end
 
 function M.getInspectionSnapshotFromLogEntry(vehicle, entry)
@@ -7415,7 +7597,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
         paymentReason = "farmNotFound"
     elseif workOrder.totalPrice > 0 and getFarmBalance(farm) < workOrder.totalPrice then
         paymentReason = "insufficientFunds"
-    elseif not changeWorkOrderBalance(vehicle, -workOrder.totalPrice, workOrder) then
+    elseif not changeWorkOrderBalance(vehicle, -workOrder.totalPrice, workOrder, true) then
         paymentReason = "paymentFailed"
     end
     if paymentReason ~= nil then
@@ -7566,7 +7748,7 @@ function M.cancelWorkOrder(vehicle)
     if ADS_PlayerWorkshop ~= nil then
         ADS_PlayerWorkshop.releaseOrderParts(vehicle, workOrder)
     end
-    finishWorkOrderLifecycle(vehicle, M.WORK_ORDER_STATUS.CANCELLED)
+    finishWorkOrderLifecycle(vehicle, M.WORK_ORDER_STATUS.CANCELLED, refund)
     return true, refund
 end
 

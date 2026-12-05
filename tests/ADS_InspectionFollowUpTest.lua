@@ -686,7 +686,24 @@ assertNear(
     "the inspection is charged when the work order starts"
 )
 
+local completionReceipt, completedCursor
+local function captureReceipt(_, observedVehicle)
+    if observedVehicle ~= servicedVehicle then return end
+    local receipts
+    receipts, completedCursor = M.getWorkshopReceipts(observedVehicle, 0)
+    completionReceipt = receipts[1]
+end
+ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, captureReceipt)
 M.processWorkOrder(servicedVehicle, inspectionDurationMs)
+ADS_Workshop.removeListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, captureReceipt)
+assertTrue(completionReceipt ~= nil, "receipt is already available in the procedure event")
+assertEqual(completionReceipt.sequence, completedCursor, "procedure advances the receipt cursor")
+assertEqual(completionReceipt.workOrderId, workOrder.id, "receipt is linked to its work order")
+assertEqual(completionReceipt.payerFarmId, servicedVehicle:getOwnerFarmId(), "actual payer is recorded")
+assertNear(completionReceipt.cashAmount, balanceBeforeOrder - balanceAfterStart, 0.001,
+    "cash reflects the completed inspection's prepayment")
+assertEqual(completionReceipt.stockCost, 0, "inspection consumes no valued workshop stock")
+assertTrue(next(completionReceipt.inspection.breakdowns) ~= nil, "receipt captures diagnosed faults")
 local bothNotification = localizedNotifications[#localizedNotifications]
 assertEqual(bothNotification.textKey, "ads_ws_notification_inspection_critical_followup",
     "critical inspection with both follow-up scopes uses the combined notification")
