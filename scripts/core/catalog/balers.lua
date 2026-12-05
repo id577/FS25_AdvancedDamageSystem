@@ -126,7 +126,7 @@ vehicles["basegame:data/vehicles/vermeer/zr5/zr5.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true, strokeFlowLpm = 50, pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 250, ratedRpm = 2200, motorFlowLpm = 140, motorPressureBar = 180}
+        hydraulics = {powerSteering = true, strokeFlowLpm = 50, pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 250, ratedRpm = 2200, motorFlowLpm = 140, motorPressureBar = 180, autoThrottle = "proportional"}
     },
     references = {
         "Vermeer ZR5-1200: Cummins 4.5 L Tier 4 Final or Stage V diesel and hydrostatic zero-turn drive; service air not documented: https://www.vermeer.com/na/self-propelled-balers/zr5",

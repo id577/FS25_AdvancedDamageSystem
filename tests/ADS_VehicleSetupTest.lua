@@ -120,6 +120,8 @@ equal(S.isValidValue("year", 1995.5), false, "integer year")
 equal(S.isValidValue("year", 1800), false, "year range")
 equal(S.isValidValue("transmission.type", "variable"), true, "enum value")
 equal(S.isValidValue("transmission.type", "magic"), false, "unknown enum value")
+equal(S.isValidValue("hydraulics.autoThrottle", "proportional"), true, "autoThrottle enum value")
+equal(S.isValidValue("hydraulics.autoThrottle", "turbo"), false, "unknown autoThrottle enum value")
 equal(S.isValidValue("hydraulics.pumpFlowLpm", 2), false, "pump flow below the window range")
 equal(S.isValidValue("servicePoints.motorOilDrain", {0, 0, 0}), false, "service points are not editable")
 equal(S.isValidValue("components.thermostat", false), true, "component presence")
@@ -128,7 +130,7 @@ equal(S.isValidValue("components.noSuchPart", false), false, "unknown component"
 -- The player layer wins over catalog, game data and estimates, per model.
 local other = makeVehicle()
 S.applyModelValues(key, {year = 1995, ["transmission.type"] = "variable", ["hydraulics.pumpFlowLpm"] = 95,
-    ["consumableGrades.battery"] = "L", bogus = 1})
+    ["hydraulics.autoThrottle"] = "stepped", ["consumableGrades.battery"] = "L", bogus = 1})
 equal(S.getOverrides(key).bogus, nil, "invalid entries are not stored")
 for _, machine in ipairs({vehicle, other}) do
     equal(spec(machine).year, 1995, "player year on every machine of the model")
@@ -138,6 +140,8 @@ for _, machine in ipairs({vehicle, other}) do
     local pump = ADS_Hydraulic.resolvePump(machine)
     equal(pump.maxFlow, 95, "player pump flow over catalog")
     equal(pump.sources.maxFlow, P.PLAYER_SOURCE, "pump flow source")
+    equal(pump.autoThrottle, "stepped", "player autoThrottle over catalog")
+    equal(pump.sources.autoThrottle, P.PLAYER_SOURCE, "autoThrottle source")
 end
 
 -- Window data: defaults without the player layer, effective values with it.
@@ -155,6 +159,11 @@ local flow = stateByPath(states, "hydraulics.pumpFlowLpm")
 equal(flow.defaultValue, 110, "default pump flow from catalog")
 equal(flow.value, 95, "effective pump flow")
 equal(stateByPath(states, "hydraulics.ratedRpm").defaultSource, "estimate", "estimated field source")
+local autoThrottleState = stateByPath(states, "hydraulics.autoThrottle")
+equal(autoThrottleState.tab, "hydraulics", "autoThrottle tab")
+equal(autoThrottleState.value, "stepped", "autoThrottle state value")
+equal(autoThrottleState.source, P.PLAYER_SOURCE, "autoThrottle state source")
+equal(autoThrottleState.playerValue, "stepped", "autoThrottle player value marked")
 equal(stateByPath(states, "components.thermostat").value, true, "installed part listed")
 equal(stateByPath(states, "components.thermostat").tab, "engine", "part on its system tab")
 equal(stateByPath(states, "components.cvtVariator"), nil, "incompatible parts are not offered")

@@ -58,7 +58,8 @@ local CONSUMABLE_SECTIONS = {
     }},
     {id = "lubrication", titleKey = "ads_log_section_lubrication", ids = {
         workUnitLubrication = true, chassisLubrication = true,
-        loaderLubrication = true, hitchLubrication = true
+        loaderLubrication = true, hitchLubrication = true,
+        implementJointLubrication = true, implementBearingLubrication = true
     }}
 }
 
@@ -67,7 +68,8 @@ local CONSUMABLE_KINDS = {
     oilFilter = "filter", transmissionHydraulicOilFilter = "filter", hydraulicOilFilter = "filter",
     airFilter = "filter", fuelFilter = "filter", battery = "battery",
     workUnitLubrication = "lubrication", chassisLubrication = "lubrication",
-    loaderLubrication = "lubrication", hitchLubrication = "lubrication"
+    loaderLubrication = "lubrication", hitchLubrication = "lubrication",
+    implementJointLubrication = "lubrication", implementBearingLubrication = "lubrication"
 }
 
 -- Mirrors the workshop status palette so both dialogs describe a part identically.
@@ -1545,7 +1547,8 @@ function M:updateScreen()
     ADS_Utils.applyVehicleWarrantyBadge(self.vehicle, self.vehicleNameValue,
         self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText,
         self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)
-    self.operatingHoursValue:setText(self.vehicle:getFormattedOperatingTime() .. " " .. getText("ads_ws_hours_unit", "h"))
+    self.operatingHoursValue:setText(ADS_Utils.formatVehicleOperatingHours(self.vehicle)
+        .. " " .. getText("ads_ws_hours_unit", "h"))
     self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(self.vehicle.age) or 0), getText("ads_ws_age_unit", "months")))
     local sellPrice = self.vehicle.getSellPrice ~= nil and tonumber(self.vehicle:getSellPrice()) or 0
     local purchasePrice = self.vehicle.getPrice ~= nil and tonumber(self.vehicle:getPrice()) or sellPrice

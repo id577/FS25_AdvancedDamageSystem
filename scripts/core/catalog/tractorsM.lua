@@ -17,7 +17,8 @@ vehicles["basegame:data/vehicles/caseIH/puma/puma.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 215, rearLiftCapacityKg = 10463,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"Case IH Puma brochure, large-frame CVX specifications (150/170 l/min, 10463 kg): https://assets.cnhindustrial.com/caseih/emea/EMEAASSETS/Brochures/GB/17c0033cominb_puma_bro_final_low1.pdf", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -34,7 +35,8 @@ vehicles["basegame:data/vehicles/challenger/mt655/mt655.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200, rearLiftCapacityKg = 8935,
             frontLiftCapacityKg = 4000,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"TractorData: Challenger MT655, 2002-2003 (PFC, 200 bar, total flow 109.8/147.6 l/min, rear lift 8935 kg): https://www.tractordata.com/farm-tractors/003/8/3/3831-challenger-mt655.html", "Review estimate: aggregate supply 110 l/min from published standard total 109.8, steering shares this budget; front lift 4000 kg for the original medium-heavy tractor, not a borrowed MT655C specification", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "Sisu 634DS workshop manual, fuel system (Bosch in-line pump and mechanical governor): https://manualzz.com/doc/73500234/sisu-diesel-620d--634--634ds-workshop-manual", "Engine-control estimate for the original MT600: mechanical Sisu 634DS and analogous 645DS; exact 645DS governor for MT655/MT665 not confirmed"}
@@ -51,7 +53,8 @@ vehicles["basegame:data/vehicles/deutzFahr/agroStar831/agroStar831.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 87, reliefPressureBar = 180, rearLiftCapacityKg = 10500,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"profi original AgroStar 8.31 driving report: 87 l/min, 180 bar, lift 10300 daN: https://www.profi.de/panorama/profi-damals/profi-damals-fahrbericht-deutz-fahr-agrostar-831-agrostar-aus-usa-mit-230-ps-32247.html", "Review model approximation: constant-pressure variable pump represented by loadSensing", "Review estimate: sharedTransmissionCircuit true by original powershift architecture; oil reservoir separation unverified", "Claude estimate: separateSteeringPump", "Deutz B/FL 513 workshop manual, mechanical injection pump and governor: https://de.scribd.com/document/464266196/432112481-Deutz-513-Workshop-Manual-pdf"}
@@ -67,7 +70,8 @@ vehicles["basegame:data/vehicles/deutzFahr/series7/series7.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 120, reliefPressureBar = 200, rearLiftCapacityKg = 11000,
             frontLiftCapacityKg = 5500,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Deutz-Fahr model brochure (separate steering pump and Clean Oil): https://deutz-fahramerica.com/wp-content/uploads/7250-Spec-pages.pdf", "Konedata: model hydraulic flow, pressure and hitch values"}
@@ -82,7 +86,8 @@ vehicles["basegame:data/vehicles/deutzFahr/series8/series8.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 120, reliefPressureBar = 200, rearLiftCapacityKg = 11100,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Deutz-Fahr model brochure (separate steering pump and Clean Oil): https://www.deutz-fahr.com/media/308.8517.3.4-1_Serie_8_Stage_V_EN.pdf", "Konedata: model hydraulic flow, pressure and hitch values"}
@@ -97,7 +102,8 @@ vehicles["basegame:data/vehicles/johnDeere/series6R/series6RLarge.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 155, rearLiftCapacityKg = 4200, frontLiftCapacityKg = 3299,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"John Deere 6R brochure, mid-frame 6R 145-185 table (114/155 l/min, rear 4200 kg at 610 mm, front 3300 kg through range): https://www.deere.com/assets/pdfs/common/products/tractors/jd1448-6r-brochure-2021.pdf", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -113,7 +119,8 @@ vehicles["basegame:data/vehicles/johnDeere/series6R/series6RExtraLarge.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 160, reliefPressureBar = 205, rearLiftCapacityKg = 6999,
             frontLiftCapacityKg = 4399,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"tractordata.com: John Deere 6R 250", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -128,7 +135,8 @@ vehicles["basegame:data/vehicles/kubota/seriesM8/seriesM8.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 120, rearLiftCapacityKg = 5660, frontLiftCapacityKg = 3999,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"Kubota M8 brochure, steering/operating flow 42 l/min and implement pump 120/160 l/min: https://www.kubotausa.com/docs/default-source/brochure-sheets/m8-brochureupdate.pdf?sfvrsn=1c788cad_3", "TractorData: Kubota M8-181 (early rear/front hitch ratings)", "Review inference: separateSteeringPump from separate steering/operating and implement flow specifications", "Claude estimate: sharedTransmissionCircuit"}
@@ -143,7 +151,8 @@ vehicles["basegame:data/vehicles/masseyFerguson/series7S/series7S.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200, rearLiftCapacityKg = 9600,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Konedata: Massey Ferguson 7S.155-7S.210 (hydraulics and lift)", "MF product specialist interview, Dyna-VT separate reservoirs: https://www.agriculture.com/machinery/tractors/exclusive-first-look-massey-ferguson-introduces-6s-and-7s-series-tractors", "Claude estimate: separateSteeringPump"}
@@ -159,7 +168,8 @@ vehicles["basegame:data/vehicles/mcCormick/x8VTDrive/x8VTDrive.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 157, reliefPressureBar = 206, rearLiftCapacityKg = 12000,
             frontLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"McCormick X8 specification (157/212 l/min, steering pump 115 l/min, lift 12000/5000 kg): https://www.mccormick.it/wp-content/uploads/2018/11/McCormick_X8_SpecSheet_2019.pdf", "McCormick X8 independent hydraulic reservoir: https://www.mccormick.it/za/product-za/x8-series/", "Konedata: McCormick X8 (retained pressure 206 bar)"}
@@ -174,7 +184,8 @@ vehicles["basegame:data/vehicles/newHolland/t7/t7.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 215, rearLiftCapacityKg = 10463,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"Konedata: New Holland T7.170-T7.260", "Claude estimate (choice within the range)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -189,7 +200,8 @@ vehicles["basegame:data/vehicles/steyr/absolut/absolut.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 205, rearLiftCapacityKg = 9902,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"STEYR Absolut CVT specification (150/170 l/min, 215 bar, 10464 kg): https://assets.cnhindustrial.com/steyr/assets/Agriculture/Products/Tractors/Absolut%20Series/NEUE%206280%20ABSOLUT%20CVT/Brochures/2023/23s0001-cominb_absolut_p32_low.pdf", "TractorData: Steyr 6190 CVT (retained pressure/lift analogy)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -204,7 +216,8 @@ vehicles["basegame:data/vehicles/valtra/tSeries/tSeries.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 115, reliefPressureBar = 210, rearLiftCapacityKg = 8100,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Konedata: Valtra T145-T235 (2021), hydraulic ratings", "Valtra 2025 model range, Active/Versu/Direct oil separation: https://www.valtra.com/content/dam/Brands/Valtra/en/Products/Brochures/2025/Valtra_Modelrange_brochure_2025_UK_screen-0201.pdf", "Claude estimate: separateSteeringPump"}
@@ -218,7 +231,8 @@ vehicles["basegame:data/vehicles/zetor/crystal/crystal.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 85, rearLiftCapacityKg = 7953,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"tractordata.com: Zetor Crystal 170 HD", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -235,7 +249,8 @@ vehicles["basegame:data/vehicles/fendt/vario700/vario700.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 165, ratedRpm = 1700,
             rearLiftCapacityKg = 11268, frontLiftCapacityKg = 5404,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Fendt 700 Vario Gen7 technical data (165/220 l/min, 11050/5300 daN), converted with g=9.80665: https://www.fendt.com/uk/geneva-assets/article/150812/905890-fendt700variogen7-2201-td-en-web-v4.pdf", "Fendt Gen7 brochure (1700 rpm, separate oil supplies): https://www.fendt.com/int/geneva-assets/article/154383/904139-fendt700variogen7-2201-en-web-v4.pdf", "Claude estimate: separateSteeringPump"}
@@ -245,7 +260,7 @@ vehicles["basegame:data/vehicles/fendt/vario700/vario700.xml"] = {
 vehicles["basegame:data/vehicles/agco/series8000/series8000.xml"] = {
     features = {
         engine = {electronicControl = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
         equipment = {hasAirCompressor = true}
     },
     references = {
@@ -259,7 +274,7 @@ vehicles["basegame:data/vehicles/agco/series8000/series8000.xml"] = {
 vehicles["basegame:data/vehicles/fiat/series90/series90.xml"] = {
     features = {
         engine = {electronicControl = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
         equipment = {hasAirCompressor = true}
     },
     references = {

@@ -1608,6 +1608,8 @@
         <text name="ads_inspection_tip_chassisLubrication_info" text="Suojaa etuakselin ja ohjauksen olkatappeja ja niveliä. Peltotyö lisää kulutusta, kosteus huuhtoutumista.&#10;Suositus on [g=ORIGINAL]MoS₂-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] kuluu pellolla nopeammin; [g=PREMIUM]laakerirasva[/g] sopii huonommin näihin kuormiin ja vaatii vielä tiheämpää täyttöä."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Suojaa puomin ja työvarusteiden tappeja ja holkkeja. Liikkeet, raskaat kuormat ja sade nopeuttavat kulutusta.&#10;Suositus on [g=ORIGINAL]MoS₂-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää täyttöä; [g=PREMIUM]laakerirasva[/g] kuluu kuormituksessa nopeammin ja sopii huonommin näihin niveliin."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Suojaa nostolaitteen ja nivelakselin niveliä. Nostaminen, kuorma ja pyöriminen lisäävät kulutusta; sade huuhtoutumista.&#10;Suositus on [g=LIZARD]yleisrasva[/g] tasapainoisena valintana. [g=ORIGINAL]Raskaan kuorman rasva[/g] kestää kuormitetussa nostolaitteessa pidempään, mutta kuluu akselin pyöriessä nopeammin. [g=PREMIUM]Laakerirasva[/g] sopii akselille, mutta kuluu nopeammin kuormitetuissa nostolaitteen nivelissä."/>
+        <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
+        <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Osien ulkoinen tarkastus"/>
         <text name="ads_inspection_tip_findings_none" text="Joillakin osavioilla on ulkoisia merkkejä, jotka voi havaita tavallisessa silmämääräisessä tarkastuksessa.&#10;Epäilyttäviä merkkejä ei löytynyt. Tämä ei takaa, ettei vikoja ole: kaikki viat eivät näy ulospäin.&#10;Tulos koskee vain ajoneuvon osia. Kulutustarvikkeiden kunto arvioidaan erikseen."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Joillakin osavioilla on ulkoisia merkkejä, jotka voi havaita tavallisessa silmämääräisessä tarkastuksessa.&#10;Epäilyttävä merkki löytyi. Syyn ja osan kunnon selvitys edellyttää lisätarkastusta irrottamalla: käytä korjaamoa tai irrota osa itse mutterinvääntimellä.&#10;Ulkoinen tarkastus voi jättää huomaamatta muita vikoja, joilla ei ole näkyviä merkkejä. Kulutustarvikkeiden kunto arvioidaan erikseen."/>
@@ -2597,6 +2599,8 @@
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Asennetaan vain ajoneuvoihin, joissa on kuljettajan paikka."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="Vaatii modin ”%s”."/>
         <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Jo asennettu: tässä ajoneuvossa on tehtaalta paineilma."/>
+        <text name="ads_ws_error_additionalWorkAutoThrottleFactoryFitted" text="Jo asennettu: tässä ajoneuvossa on tehtaan hydrauliikan automaattikaasu."/>
+        <text name="ads_ws_error_additionalWorkNoWorkHydraulics" text="Tässä ajoneuvossa ei ole työhydrauliikkaa."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Tilaukseen voi lisätä vain yhden työn tästä osiosta."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2736,6 +2740,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vaihtaa jäähdytystuulettimen käytön uuteen suunnanvaihtotuulettimeen.&#10;Pidä R pohjassa ohjaamossa moottorin käydessä puhaltaaksesi pölyn jäähdyttimestä ja ilmanottoaukoista.&#10;Aseta automaattisen puhalluksen aikaväli säteittäisvalikon ajoneuvoasetuksissa."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Huollon paineilmasarja"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Ajoneuvon oma paineilma säiliöllä ja pikaliittimellä.&#10;Liitä puhalluspistooli (myydään erikseen) ja puhdista jäähdytin ja ilmanotot paikan päällä."/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Hydrauliikan automaattikaasu"/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Nostaa moottorin kierroslukua automaattisesti hydrauliikkakuormituksessa tyhjäkäynnillä työskenneltäessä.&#10;Portaittainen kierrosten nosto tarpeen mukaan, rajoitettuna öljyn ollessa kylmää.&#10;Manuaalivaihteistoissa toimii vain paikallaan tai kytkin painettuna."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Varkaudenestojärjestelmä"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Vakioasetukset"/>
@@ -2927,6 +2933,9 @@
         <text name="ads_vs_value_variable" text="Portaaton"/>
         <text name="ads_vs_value_gear" text="Hammaspyörä (avoin keskiö)"/>
         <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_value_none" text="Ei mitään"/>
+        <text name="ads_vs_value_proportional" text="Proportionaalinen"/>
+        <text name="ads_vs_value_stepped" text="Portaittainen"/>
         <text name="ads_vs_field_year" text="Valmistusvuosi"/>
         <text name="ads_vs_field_reliability" text="Luotettavuuskerroin"/>
         <text name="ads_vs_field_maintainability" text="Huollettavuuskerroin"/>
@@ -2939,6 +2948,7 @@
         <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Vetävä etuakseli"/>
         <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydrauliikka asennettu"/>
         <text name="ads_vs_field_hydraulics_pumpType" text="Pumpun tyyppi"/>
+        <text name="ads_vs_field_hydraulics_autoThrottle" text="Hydrauliikan automaattikaasu"/>
         <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Pumpun tuotto"/>
         <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Varoventtiilin paine"/>
         <text name="ads_vs_field_hydraulics_ratedRpm" text="Moottorin nimelliskierrosluku"/>

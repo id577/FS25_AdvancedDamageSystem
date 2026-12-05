@@ -1072,7 +1072,7 @@ local factorImpl = makeImplementVehicle({
 })
 spawnAndRegister(factorImpl)
 
--- 2a. Domain isolation: motorized has 43 entries, implements have eight.
+-- 2a. Domain isolation: motorized has 43 entries, implements have ten.
 local motorizedEntries = ADS_Factors.getDisplayEntries(motorizedVehicle)
 equal(#motorizedEntries, 43, "motorized vehicle has 43 display factor entries")
 for _, entry in ipairs(motorizedEntries) do
@@ -1080,7 +1080,7 @@ for _, entry in ipairs(motorizedEntries) do
     check(entry.id ~= "implementTurnInSoil", "implementTurnInSoil absent from motorized entries")
 end
 local implementEntries = ADS_Factors.getDisplayEntries(factorImpl)
-equal(#implementEntries, 8, "implement vehicle has eight display factor entries")
+equal(#implementEntries, 10, "implement vehicle has ten display factor entries")
 equal(implementEntries[1].id, "implementStoneImpact", "implement display entry 1 id is implementStoneImpact")
 equal(implementEntries[1].abbreviation, "STN", "implement display entry 1 abbreviation is STN")
 equal(implementEntries[1].isEvent, true, "stone impact is an event")
@@ -1102,6 +1102,12 @@ equal(implementEntries[7].isEvent, false, "hard surface drag is continuous")
 equal(implementEntries[8].id, "implementVibration", "eighth implement factor is transport vibration")
 equal(implementEntries[8].abbreviation, "VIB", "eighth implement factor abbreviation is VIB")
 equal(implementEntries[8].isEvent, false, "transport vibration is continuous")
+equal(implementEntries[9].id, "implementJointGreaseDeficit", "ninth implement factor is joint grease deficit")
+equal(implementEntries[9].abbreviation, "iJnt", "ninth implement factor abbreviation is iJnt")
+equal(implementEntries[9].isEvent, false, "joint grease deficit is continuous")
+equal(implementEntries[10].id, "implementBearingGreaseDeficit", "tenth implement factor is bearing grease deficit")
+equal(implementEntries[10].abbreviation, "iBrg", "tenth implement factor abbreviation is iBrg")
+equal(implementEntries[10].isEvent, false, "bearing grease deficit is continuous")
 
 -- Temporarily append a synthetic implement factor to ADS_Factors.DEFINITIONS and verify domain isolation.
 local syntheticFactor = {
@@ -1126,17 +1132,17 @@ for _, entry in ipairs(updatedMotorizedEntries) do
 end
 
 local updatedImplementEntries = ADS_Factors.getDisplayEntries(factorImpl)
-equal(#updatedImplementEntries, 9, "implement display entries include eight real factors and synthetic factor")
+equal(#updatedImplementEntries, 11, "implement display entries include ten real factors and synthetic factor")
 equal(updatedImplementEntries[1].id, "implementStoneImpact", "first implement factor remains implementStoneImpact")
 equal(updatedImplementEntries[2].id, "implementTurnInSoil", "second implement factor remains implementTurnInSoil")
-equal(updatedImplementEntries[9].id, "testImplementFactor", "synthetic factor id matches")
-equal(updatedImplementEntries[9].abbreviation, "TIF", "synthetic factor abbreviation matches")
-equal(updatedImplementEntries[9].group, "implement", "synthetic factor group matches")
-equal(updatedImplementEntries[9].debugName, "Test Implement Factor", "synthetic factor debugName matches")
+equal(updatedImplementEntries[11].id, "testImplementFactor", "synthetic factor id matches")
+equal(updatedImplementEntries[11].abbreviation, "TIF", "synthetic factor abbreviation matches")
+equal(updatedImplementEntries[11].group, "implement", "synthetic factor group matches")
+equal(updatedImplementEntries[11].debugName, "Test Implement Factor", "synthetic factor debugName matches")
 
 -- Restore ADS_Factors.DEFINITIONS cleanly.
 table.remove(ADS_Factors.DEFINITIONS)
-equal(#ADS_Factors.getDisplayEntries(factorImpl), 8, "restoring DEFINITIONS returns eight implement entries")
+equal(#ADS_Factors.getDisplayEntries(factorImpl), 10, "restoring DEFINITIONS returns ten implement entries")
 
 -- 2b. ADS_Factors.updateImplement active vs inactive vs excluded + adsImplementUpdate wiring.
 local implSpec = factorImpl.spec_AdvancedDamageSystemImplement
@@ -1380,7 +1386,7 @@ stnImpl.isServer = true
 
 -- Verify diagnostic string and formula on getDisplayEntries(impl)[1].
 local stnEntries = ADS_Factors.getDisplayEntries(stnImpl)
-equal(#stnEntries, 8, "stnImpl has eight display entries")
+equal(#stnEntries, 10, "stnImpl has ten display entries")
 equal(stnEntries[1].formula, ADS_Factors.DIAGNOSTIC_FORMULAS.implementStoneImpact,
     "implementStoneImpact formula matches ADS_Factors.DIAGNOSTIC_FORMULAS.implementStoneImpact")
 local stnDiag = stnEntries[1].diagnostic
@@ -2159,7 +2165,7 @@ equal(snap.workAreaOffsetX, 0, "snapshot.workAreaOffsetX")
 equal(snap.turnDirectionRelation, "sym", "snapshot.turnDirectionRelation")
 equal(snap.isPtoActive, true, "snapshot.isPtoActive")
 check(type(snap.factors) == "table", "snapshot.factors is a table")
-equal(#snap.factors, 8, "snapshot.factors has eight implement entries")
+equal(#snap.factors, 10, "snapshot.factors has ten implement entries")
 equal(snap.factors[1].id, "implementStoneImpact", "snapshot.factors[1].id")
 equal(snap.factors[1].abbreviation, "STN", "snapshot.factors[1].abbreviation")
 near(snap.factors[1].intensity, 0.80, "snapshot.factors[1].intensity")

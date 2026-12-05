@@ -122,6 +122,8 @@ near(state(v).totalStress, 1.2, "parked passive wear creates no stress")
 near(historyRow(v, "shock").stress, 0.4, "service and parked time do not replay events")
 checkHistoryTotal(v)
 
+-- The accelerated wear above can take the part below the workshop repair limit.
+state(v).resource = ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
 equal(M.repairComponent(v, "alternator"), true, "repair succeeds")
 near(state(v).totalStress, 1.2, "repair preserves lifetime stress")
 equal(M.replaceComponent(v, "alternator", "OEM"), true, "new part installs")

@@ -1056,7 +1056,7 @@ do
     repView = ADS_PlayerWorkshop.getMiniGameView()
     equal(repView.bolts[f1].inspected, true, "click inspects faulty node")
     equal(repView.feedbackKey, "ads_minigame_feedback_fault_found", "fault found feedback shown")
-    check(math.abs((repView.repairZoneMax - repView.repairZoneMin) - 0.168) < 1e-6, "repair green zone width reduced 30% to 0.168")
+    check(math.abs((repView.repairZoneMax - repView.repairZoneMin) - 0.25) < 1e-6, "first repair starts with the full green zone")
     equal(repView.repairRedThreshold, 0.84, "repair red zone doubled to [0.84, 1.0]")
 
     -- Instant overload test: reaching gauge >= 0.84 immediately triggers 2.6s penalty and stop

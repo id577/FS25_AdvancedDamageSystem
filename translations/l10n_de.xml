@@ -1608,6 +1608,8 @@
         <text name="ads_inspection_tip_chassisLubrication_info" text="Schützt Achsschenkel und bewegliche Verbindungen von Vorderachse und Lenkung. Feldarbeit erhöht den Verbrauch, Nässe wäscht Fett aus.&#10;Empfohlen wird [g=ORIGINAL]MoS₂-Hochlastfett[/g] für belastete, wassergefährdete Gelenke. [g=LIZARD]Universalfett[/g] wird im Feld schneller verbraucht; [g=PREMIUM]Lagerfett[/g] passt weniger zu diesen Lasten und erfordert noch häufigeres Nachschmieren."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Schützt Bolzen und Buchsen von Ausleger und Arbeitsgerät. Bewegungen, schwere Lasten und Regen erhöhen den Verbrauch.&#10;Empfohlen wird [g=ORIGINAL]MoS₂-Hochlastfett[/g] für belastete Gelenke. [g=LIZARD]Universalfett[/g] erfordert häufigeres Nachschmieren; [g=PREMIUM]Lagerfett[/g] wird unter Last schneller verbraucht und passt weniger zu diesen Gelenken."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Schützt bewegliche Verbindungen von Hubwerk und Gelenkwelle. Heben, Last und Wellendrehung erhöhen den Verbrauch. Regen beschleunigt das Auswaschen.&#10;Empfohlen wird [g=LIZARD]Universalfett[/g] als ausgewogene Wahl für Hubwerk und Welle. [g=ORIGINAL]Hochlastfett[/g] hält im belasteten Hubwerk länger, wird bei Wellendrehung aber schneller verbraucht. [g=PREMIUM]Lagerfett[/g] passt zur Welle, wird in belasteten Hubwerksgelenken aber schneller verbraucht."/>
+        <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
+        <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Äußere Bauteilprüfung"/>
         <text name="ads_inspection_tip_findings_none" text="Einige Bauteildefekte haben äußere Anzeichen, die bei einer einfachen Sichtprüfung erkennbar sind.&#10;Derzeit wurden keine verdächtigen Anzeichen festgestellt. Das garantiert keine Fehlerfreiheit: Manche Defekte sind äußerlich nicht erkennbar.&#10;Das Ergebnis betrifft nur Fahrzeugbauteile. Der Zustand von Verbrauchsteilen wird separat beurteilt."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Einige Bauteildefekte haben äußere Anzeichen, die bei einer einfachen Sichtprüfung erkennbar sind.&#10;Ein verdächtiges Anzeichen wurde festgestellt. Zur Klärung der Ursache und des Bauteilzustands ist eine weitere Prüfung mit Ausbau erforderlich: Nutze eine Werkstatt oder baue das Bauteil selbst mit einem Schlagschrauber aus.&#10;Eine äußere Prüfung kann weitere Defekte ohne sichtbare Anzeichen übersehen. Der Zustand von Verbrauchsteilen wird separat beurteilt."/>
@@ -2597,6 +2599,8 @@
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Nur für Fahrzeuge mit Fahrerplatz."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="Benötigt die Mod „%s“."/>
         <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Bereits vorhanden: Dieses Fahrzeug hat ab Werk Druckluft."/>
+        <text name="ads_ws_error_additionalWorkAutoThrottleFactoryFitted" text="Bereits verbaut: Dieses Fahrzeug hat ab Werk ein Hydraulik-Autogas."/>
+        <text name="ads_ws_error_additionalWorkNoWorkHydraulics" text="Dieses Fahrzeug hat keine Arbeitshydraulik."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Nur eine Arbeit aus diesem Bereich kann zur Bestellung hinzugefügt werden."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2736,6 +2740,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Ersetzt den Lüfterantrieb durch einen neuen Umkehrlüfter.&#10;Bei laufendem Motor in der Kabine R halten, um Staub aus dem Kühler und den Lufteinlässen zu blasen.&#10;Das Intervall für das automatische Ausblasen lässt sich unter Fahrzeug-Setup im Radialmenü festlegen."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Druckluft-Servicesatz"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Bordeigene Druckluft mit Vorratsbehälter und Schnellkupplung.&#10;Schließe die Ausblaspistole (separat erhältlich) an, um Kühler und Lufteinlässe vor Ort auszublasen."/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Hydraulik-Autogas"/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Erhöht bei Arbeit im Leerlauf automatisch die Motordrehzahl unter Hydrauliklast.&#10;Stufige Drehzahlanhebung bei Bedarf, bei kaltem Öl begrenzt.&#10;Bei Schaltgetrieben nur im Stand oder bei getretener Kupplung aktiv."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Diebstahlsicherung"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Serieneinstellungen"/>
@@ -2927,6 +2933,9 @@
         <text name="ads_vs_value_variable" text="Stufenlos"/>
         <text name="ads_vs_value_gear" text="Zahnradpumpe (Konstantstrom)"/>
         <text name="ads_vs_value_loadSensing" text="Load Sensing"/>
+        <text name="ads_vs_value_none" text="Keine"/>
+        <text name="ads_vs_value_proportional" text="Proportional"/>
+        <text name="ads_vs_value_stepped" text="Stufig"/>
         <text name="ads_vs_field_year" text="Baujahr"/>
         <text name="ads_vs_field_reliability" text="Zuverlässigkeitsfaktor"/>
         <text name="ads_vs_field_maintainability" text="Wartungsfreundlichkeitsfaktor"/>
@@ -2939,6 +2948,7 @@
         <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Angetriebene Vorderachse"/>
         <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydraulik vorhanden"/>
         <text name="ads_vs_field_hydraulics_pumpType" text="Pumpenart"/>
+        <text name="ads_vs_field_hydraulics_autoThrottle" text="Hydraulik-Autogas"/>
         <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Pumpenfördermenge"/>
         <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Druck des Überdruckventils"/>
         <text name="ads_vs_field_hydraulics_ratedRpm" text="Nenndrehzahl des Motors"/>

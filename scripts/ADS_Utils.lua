@@ -445,6 +445,13 @@ function ADS_Utils.getOperatingHours(vehicle)
     return math.max(operatingTime or 0, 0) / (60 * 60 * 1000)
 end
 
+-- Only Enterable vehicles expose the game's formatter.
+function ADS_Utils.formatVehicleOperatingHours(vehicle)
+    local formatted = vehicle ~= nil and vehicle.getFormattedOperatingTime ~= nil
+        and vehicle:getFormattedOperatingTime() or nil
+    return formatted or string.format("%.1f", ADS_Utils.getOperatingHours(vehicle))
+end
+
 function ADS_Utils.formatOperatingHours(currentHours, intervalHours)
     return string.format("%.1f / %.1f %s", currentHours, intervalHours, g_i18n:getText('ads_spec_op_hours_short'))
 end

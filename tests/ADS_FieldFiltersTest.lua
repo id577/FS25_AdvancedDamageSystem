@@ -139,7 +139,8 @@ local source = performanceFile:read("*a")
 performanceFile:close()
 local start = assert(source:find("function ADS_VehiclePerformance.startMotor", 1, true))
 local finish = assert(source:find("--               GEAR_SHIFT_FAILURE_CHANCE", start, true))
-ADS_VehiclePerformance = {resolveEffect = function() return nil end}
+ADS_VehiclePerformance = {resolveEffect = function() return nil end,
+    getDismantledComponentWarning = function() return nil end}
 assert(loadstring("local M = ADS_VehiclePerformance; local getEffectState = function() end\n"
     .. source:sub(start, finish - 1)))()
 local warning, nativeCalls = nil, 0
@@ -164,7 +165,7 @@ setRotation = function(_, _, value) yaw = value end
 getTranslation = function() return x, y, z end
 setTranslation = function(_, tx, ty, tz) x, y, z = tx, ty, tz end
 localDirectionToLocal = function(view, parent, dx, dy, dz)
-    assert(view == 4 and parent == 5 and dx == 0 and dy == 0 and dz == -1, "view axis in the grip's parent")
+    assert(view == 4 and parent == 5 and dx == 0 and dy == 0 and dz == 1, "view axis in the grip's parent")
     return 0.6, 0, -0.8
 end
 g_gui = {getIsGuiVisible = function() return false end}
@@ -183,12 +184,16 @@ ADS_ConsumableActionRequestEvent = {
 }
 equal(field.startClient(vehicle, key, player, tool), true, "begin installation")
 equal(played, "player.servicePoint.filterScrewIn", "installation requests the screw-in sample")
-g_time = g_time + cfg.INSTALL_MS / 2
+g_time = g_time + cfg.INSTALL_SEAT_MS
 field.updateClient()
-equal(x, cfg.INSTALL_REACH_METERS / 2 * 0.6, "filter moves along the view axis")
+equal(x, cfg.INSTALL_REACH_METERS * 0.6, "filter seats along the view axis")
 equal(y, 0.067, "filter stays at the same height")
-equal(z, cfg.INSTALL_REACH_METERS / 2 * -0.8, "filter moves away from the player")
-assert(yaw ~= 2.3, "filter also rotates")
+equal(z, cfg.INSTALL_REACH_METERS * -0.8, "filter moves away from the player")
+equal(yaw, 2.3, "filter seats before turning")
+g_time = g_time + (cfg.INSTALL_MS - cfg.INSTALL_SEAT_MS) / 2
+field.updateClient()
+equal(x, (cfg.INSTALL_REACH_METERS + cfg.INSTALL_THREAD_METERS / 2) * 0.6, "thread advances with rotation")
+equal(yaw, 2.3 + math.pi * cfg.FILTER_TURNS, "half the screwing phase turns through half the configured angle")
 field.stopClient()
 equal(x, 0, "cancellation resets translation")
 equal(z, 0, "cancellation resets depth")

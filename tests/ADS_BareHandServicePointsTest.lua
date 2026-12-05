@@ -276,7 +276,7 @@ tick()
 assert(menuSounds["ui.radial.open"] == opened, "an expanded inspection wheel does not replay open")
 assert(menuSounds["ui.radial.select"] == nil, "clicking the neutral hub has no selection sound")
 local wheelLabels = {"ads_inspection_preshift", "ads_inspection_call_mobile_service",
-    "ads_vs_radial", "ads_parts_button", "ads_service_points_dismantle_parts"}
+    "ads_vs_radial", "ads_parts_button", "ads_service_points_dismantle_parts", "ads_ws_label_maintenance_log"}
 local function aimAtChoice(index, count)
     local angle = (index - 1) * 2 * math.pi / count
     aimX, aimY = 0.5 + math.sin(angle) * 0.092 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.092
@@ -760,7 +760,7 @@ ADS_ConsumablePack = {
 }
 project = projectWheel
 for _ = 1, 5 do tick() end
-aimAtChoice(#wheelLabels, #wheelLabels)
+aimAtChoice(5, #wheelLabels)
 tick()
 assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_service_points_dismantle_parts")
 ADS_ServicePointHud.startAction(player)
@@ -831,10 +831,22 @@ tick(); ADS_ServicePointHud.startAction(player)
 project = projectWheel
 aimX, aimY = 0.5, 0.5
 for _ = 1, 5 do tick() end
-aimAtChoice(#wheelLabels, #wheelLabels)
+aimAtChoice(5, #wheelLabels)
 tick()
 assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_service_points_dismantle_parts", "back restores the main wheel")
 ADS_ServicePoints.getInspectionPointOffset = originalPointOffset
+local openedLog
+ADS_MaintenanceLogDialog = {show = function(target) openedLog = target end}
+vehicle.getIsMotorStarted = function() return true end
+aimAtChoice(6, #wheelLabels)
+tick()
+assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_ws_label_maintenance_log")
+rendered = {}
+ADS_ServicePointHud.draw()
+assert(findRendered("workshop_service_history.dds"), "the log sector uses the service history icon")
+ADS_ServicePointHud.startAction(player)
+assert(openedLog == vehicle, "the log opens for the aimed vehicle even with its engine running")
+vehicle.getIsMotorStarted = nil
 ADS_ServicePointHud.clear()
 -- A new mission takes the stored choice, whichever way it was left.
 ADS_Config.HUD.SHOW_SERVICE_POINTS = true
@@ -1026,9 +1038,7 @@ do
     aimX, aimY = 0.5, 0.5
     project = function() return aimX, aimY end
     updateWrench()
-    local repairAngle = 3 * 2 * math.pi / 5
-    aimX = 0.5 + math.sin(repairAngle) * 0.092 / g_screenAspectRatio
-    aimY = 0.5 - math.cos(repairAngle) * 0.092
+    aimAtChoice(4, 6)
     updateWrench()
     local _, repairBlock, repairLabel = ADS_ServicePointHud.getFocus()
     assert(repairLabel == "ads_ws_detail_repair", "the wrench repair sector is selected")
@@ -1052,6 +1062,17 @@ do
     updateWrench()
     assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_engine",
         "repair zones are available after stopping the engine")
+    ADS_ServicePointHud.clear()
+    aimX, aimY = 0.5, 0.5
+    project = function() return aimX, aimY end
+    updateWrench()
+    aimAtChoice(6, 6)
+    motorStarted = true
+    updateWrench()
+    local _, preShiftBlock, preShiftLabel = ADS_ServicePointHud.getFocus()
+    assert(preShiftLabel == "ads_inspection_preshift", "the wrench wheel offers pre-shift inspection")
+    assert(preShiftBlock == "ads_field_inspection_engine_must_be_stopped",
+        "pre-shift inspection with the wrench requires the engine to be stopped")
     vehicle.getIsMotorStarted = nil
 end
 
@@ -1221,8 +1242,7 @@ do
     hud.updatePickupPoints(player)
     assert(not hud.takeAtPickupPoint(player), "held tools keep their own primary input")
 end
--- A supported implement uses the same manual and automatic pre-shift flow
--- while the mobile-service sector stays disabled.
+-- A supported implement can call out the mobile workshop from its main wheel.
 do
     dofile("scripts/core/ADS_ImplementState.lua")
     local hud = ADS_ServicePointHud
@@ -1252,12 +1272,16 @@ do
     end}
     ADS_EvacuationDialog = {show = function(target) destination = target end}
     ADS_PartsDialog = {show = function(target) partsVehicle = target end}
-    ADS_WorkshopDialog = {show = function() error("bare-hand radial action should not open a workshop") end}
+    local mobileTarget, mobileType, callOut
+    AdvancedDamageSystem.WORKSHOP = AdvancedDamageSystem.WORKSHOP or {MOBILE = "mobile"}
+    ADS_WorkshopDialog = {show = function(target, workshopType, _, options)
+        mobileTarget, mobileType, callOut = target, workshopType, options ~= nil and options.callOut == true
+    end}
     assert(ADS_ServicePoints.canInspect(vehicle, player), "the owner can enter implement wrench inspection")
 
     local function step()
         g_time = g_time + 500
-        hud.update(player, nil, true)
+        hud.update(player, player:getHeldHandTool(), true)
     end
     aimX, aimY = 0.65, 0.5
     step()
@@ -1271,33 +1295,37 @@ do
         step()
     end
     local labels = {"ads_inspection_preshift", "ads_ws_evacuation", "ads_parts_button",
-        "ads_inspection_call_mobile_service"}
+        "ads_inspection_call_mobile_service", "ads_ws_label_maintenance_log"}
     openWheel()
     for index, expected in ipairs(labels) do
         aimAtChoice(index, #labels)
         step()
         local subject, block, label = hud.getFocus()
         assert(subject == vehicle and label == expected, "implement sector " .. index)
-        if index == 4 then
-            assert(block == "ads_own_setting_not_implemented", "unfinished sector is disabled")
-            hud.startAction(player)
-        else
-            assert(block == nil, "available service sector")
-        end
+        assert(block == nil, "available service sector")
     end
-    assert(destination == nil and partsVehicle == nil and inspectedVehicle == nil, "disabled sector launches no action")
-    aimAtChoice(1, 4)
+    openedLog = nil
+    hud.startAction(player)
+    assert(openedLog == vehicle, "the log opens for the aimed implement")
+    openWheel()
+    aimAtChoice(4, #labels)
+    step()
+    hud.startAction(player)
+    assert(mobileTarget == vehicle and mobileType == AdvancedDamageSystem.WORKSHOP.MOBILE and callOut,
+        "mobile sector opens the selected implement in the call-out dialog")
+    openWheel()
+    aimAtChoice(1, #labels)
     step()
     hud.startAction(player)
     assert(inspectedVehicle == nil, "pre-shift sector enters scanning before the report")
     hud.clear()
     openWheel()
-    aimAtChoice(2, 4)
+    aimAtChoice(2, #labels)
     step()
     hud.startAction(player)
     assert(destination == vehicle, "evacuation opens for the implement")
     openWheel()
-    aimAtChoice(3, 4)
+    aimAtChoice(3, #labels)
     step()
     hud.startAction(player)
     assert(partsVehicle == vehicle, "parts open for the implement")
@@ -1324,7 +1352,7 @@ do
 
     hud.clear()
     openWheel()
-    aimAtChoice(1, 4)
+    aimAtChoice(1, #labels)
     step()
     hud.startAction(player)
     project = function(x)
@@ -1378,7 +1406,7 @@ do
     hud.clear()
     project = function() return aimX, aimY end
     openWheel()
-    aimAtChoice(1, 4)
+    aimAtChoice(1, #labels)
     step()
     hud.startAction(player)
     aimX, aimY = 0.5, 0.586
@@ -1398,7 +1426,7 @@ do
     hud.clear()
     project = function() return aimX, aimY end
     openWheel()
-    aimAtChoice(1, 4)
+    aimAtChoice(1, #labels)
     step()
     hud.startAction(player)
     project = function(x)
@@ -1426,12 +1454,13 @@ do
     assert(implementReports == 6 and completed == 3, "View report after manual completion sends no duplicate event")
 
     -- Zero-point implement offers View report immediately and submits on opening it.
+    local getLubricationPointOffset = ADS_ServicePoints.getLubricationPointOffset
     ADS_ServicePoints.getLubricationPointOffset = function() return nil end
     fault = false
     hud.clear()
     project = function() return aimX, aimY end
     openWheel()
-    aimAtChoice(1, 4)
+    aimAtChoice(1, #labels)
     step()
     hud.startAction(player)
     aimX, aimY = 0.5, 0.586
@@ -1440,5 +1469,42 @@ do
     assert(hud.getCaseChoice(player) == "ads_wrench_view_report", "zero-point implement immediately offers View report")
     hud.selectCaseChoice(player)
     assert(implementReports == 7 and completed == 4, "opening zero-point View report submits the inspection")
+
+    -- The wrench can keep the standard pre-shift points active with bare-hand markers hidden.
+    ADS_ServicePoints.getLubricationPointOffset = getLubricationPointOffset
+    ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = true
+    g_currentMission.time = g_currentMission.time + ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_TIMEOUT + 1
+    local impactWrench = {}
+    ADS_PlayerWorkshop.isImpactWrench = function(tool) return tool == impactWrench end
+    player.currentHandTool = impactWrench
+    hud.toggleHands()
+    hud.clear()
+    openWheel()
+    aimAtChoice(6, 6)
+    step()
+    assert(select(3, hud.getFocus()) == "ads_inspection_preshift")
+    hud.startAction(player)
+    project = function(x)
+        if x == 0.6 then return 0.5, 0.5 end
+        return 0.8, 0.8
+    end
+    step()
+    assert(select(3, hud.getFocus()) == "ads_lubrication_point_implement_joints")
+    hud.startAction(player)
+    step()
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 1, "manual check with the wrench uses the pre-shift cache")
+
+    project = function() return 0.5, 0.586 end
+    step()
+    hud.updateCase(player)
+    assert(hud.getCaseChoice(player) == "ads_wrench_auto_inspect", "auto-inspect is available with the wrench held")
+    hud.selectCaseChoice(player)
+    step()
+    assert(completed == 5 and hud.getRemainingPreShiftPointCount(vehicle) == 0,
+        "auto-inspect checks the remaining point and records the completed pre-shift inspection")
+    hud.updateCase(player)
+    assert(hud.getCaseChoice(player) == "ads_wrench_view_report")
+    hud.selectCaseChoice(player)
+    assert(implementReports == 8 and completed == 5, "the wrench opens the pre-shift report")
 end
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

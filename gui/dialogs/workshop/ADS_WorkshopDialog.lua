@@ -10,6 +10,7 @@
 -- Approved component purpose help uses nominal life from the component API and current wear settings.
 -- The workshop type plate and executor block share the styled popup and hover lifecycle.
 -- Tool icons take precedence over the enclosing action card's help.
+-- Installed tuning, including factory equipment, uses the installed card styling and its normal description.
 ADS_WorkshopDialog = {}
 ADS_WorkshopDialog.INSTANCE = nil
 
@@ -1760,6 +1761,9 @@ local COMMON_PROVIDER_SECTION = {
 }
 
 local function buildAdditionalWorkSections(self)
+    if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return {}
+    end
     local cardsBySectionId = {}
     local function getSectionCards(sectionId)
         local cards = cardsBySectionId[sectionId]
@@ -2240,8 +2244,6 @@ function ADS_WorkshopDialog:updateScreen()
     self.showLogButton:setVisible(not self.managementOnly)
     self.actionButtonBox:invalidateLayout()
     if self.managementOnly then
-        self.preShiftInspectionButton:setVisible(false)
-        self.preShiftInspectionButtonShown = false
         refreshWorkshopContext(self)
         self:updateManagementHeader()
         self:updateNavigationAvailability()
@@ -2267,7 +2269,7 @@ function ADS_WorkshopDialog:updateScreen()
         self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)
     self.operatingHoursValue:setText(string.format(
         "%s %s",
-        self.vehicle:getFormattedOperatingTime(),
+        ADS_Utils.formatVehicleOperatingHours(self.vehicle),
         g_i18n:getText("ads_ws_hours_unit")
     ))
     self.vehicleAgeElement:setText(string.format(
@@ -3938,6 +3940,13 @@ local TOOLTIP_REASON_ACTIONS = {
     workshopMaintainabilityTooLow = "workshop", contractNotAuthorized = "contract", vehicleForSale = "sale"
 }
 
+-- These order refusals describe equipment already on the vehicle.
+local ADDITIONAL_WORK_INSTALLED_REASONS = {
+    additionalWorkAlreadyActive = true,
+    additionalWorkAirFactoryFitted = true,
+    additionalWorkAutoThrottleFactoryFitted = true
+}
+
 local COMPONENT_PROCEDURE_WARNING_KEYS = {
     componentNotRepairable = "ads_ws_tip_block_component_not_repairable",
     componentTooWorn = "ads_ws_tip_block_component_worn",
@@ -3991,7 +4000,7 @@ local function getProcedureTooltip(self, row, hoverKind)
         end
     end
     local warning
-    if reason ~= nil then
+    if reason ~= nil and (card == nil or not ADDITIONAL_WORK_INSTALLED_REASONS[reason]) then
         warning = quote ~= nil and not quote.allowed and getWorkshopBlockReason(self, quote)
             or ADS_Workshop.formatReason(reason, args)
         if args ~= nil and args.labelKey ~= nil then warning = g_i18n:getText(args.labelKey) end
@@ -4017,7 +4026,7 @@ local function getProcedureTooltip(self, row, hoverKind)
         if warning:find("ads_ws_error_", 1, true) ~= nil then
             warning = g_i18n:getText("ads_ws_tip_block_unavailable")
         end
-    elseif item.disabled then warning = item.blockedReasonText end
+    elseif reason == nil and item.disabled then warning = item.blockedReasonText end
     if item.handWork == true then warning = item.blockedReasonText end
     local kind = prefix ~= nil and row[prefix .. "ActionKind"] or "additional"
     if kind == "replaceConsumable" and row.detailKind == "filter" then kind = "replaceFilter" end
@@ -4267,10 +4276,6 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
 
     local item = ORDER_ITEM_BY_ID[itemId]
     local selected = self.orderSelection[itemId] == true
-    local active = definition ~= nil
-        and ADS_Maintenance ~= nil
-        and ADS_Maintenance.isAdditionalWorkActive ~= nil
-        and ADS_Maintenance.isAdditionalWorkActive(self.vehicle, definition.id) == true
     -- A work the vehicle cannot take stays listed with its reason (for
     -- example firmware on an engine without an electronic control unit).
     local unavailableReason, unavailableArgs = nil, nil
@@ -4279,10 +4284,14 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
         unavailableReason, unavailableArgs =
             ADS_Maintenance.getAdditionalWorkUnavailableReason(self.vehicle, definition.id)
     end
+    local active = ADDITIONAL_WORK_INSTALLED_REASONS[unavailableReason] == true
+        or (definition ~= nil and ADS_Maintenance ~= nil
+            and ADS_Maintenance.isAdditionalWorkActive ~= nil
+            and ADS_Maintenance.isAdditionalWorkActive(self.vehicle, definition.id) == true)
     local applicable = unavailableReason == nil
     local siblingSelected = definition ~= nil
         and isAdditionalWorkSiblingSelected(self, definition.id)
-    local disabled = item == nil or item.disabled == true
+    local disabled = active or item == nil or item.disabled == true
         or not applicable
         or siblingSelected
         or not getIsWorkshopOpen(self)
@@ -4352,10 +4361,13 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     if description ~= nil then
         -- The vehicle reason first, then what the workshop lacks (type, staff,
         -- equipment, hours): both read in orange instead of the description.
-        local blockedReason = not active and unavailableReason ~= nil
-            and ADS_Workshop.formatReason(unavailableReason, unavailableArgs)
-            or item ~= nil and getWorkshopBlockReason(self,
-                getOrderItemQuote(self, item, getOrderItemQuality(self, item))) or nil
+        local blockedReason
+        if not active then
+            blockedReason = unavailableReason ~= nil
+                and ADS_Workshop.formatReason(unavailableReason, unavailableArgs)
+                or item ~= nil and getWorkshopBlockReason(self,
+                    getOrderItemQuote(self, item, getOrderItemQuality(self, item))) or nil
+        end
         local content = definition ~= nil
             and getLocalizedText(definition.descriptionKey, definition.description)
             or getLocalizedText(card.descriptionKey, card.description)
@@ -5249,7 +5261,8 @@ end
 -- The additional works tab is shown in every workshop, also where the works
 -- are not done: the cards explain why (dealer and own workshop staff only).
 local function isAdditionalWorksAvailable(self)
-    return self.additionalWorkSections == nil or #self.additionalWorkSections > 0
+    return (self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystemImplement == nil)
+        and (self.additionalWorkSections == nil or #self.additionalWorkSections > 0)
 end
 
 function ADS_WorkshopDialog:isManageAvailable()
@@ -5279,19 +5292,6 @@ function ADS_WorkshopDialog:updateNavigationAvailability()
         self.manageNavButton:setVisible(hasManage)
         if not hasManage and self.activePage == "manage" then
             self:setActivePage("overview")
-        end
-    end
-    -- The player can return to the pre-shift inspection of the same vehicle.
-    if self.preShiftInspectionButton ~= nil then
-        local hasPreShiftInspection = not self.managementOnly and ADS_PlayerWorkshop ~= nil
-            and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self))
-        -- getIsVisible also reads the parents, so the applied state is kept.
-        if self.preShiftInspectionButtonShown ~= hasPreShiftInspection then
-            self.preShiftInspectionButtonShown = hasPreShiftInspection
-            self.preShiftInspectionButton:setVisible(hasPreShiftInspection)
-            if self.actionButtonBox ~= nil then
-                self.actionButtonBox:invalidateLayout()
-            end
         end
     end
     if self.additionalWorksNavButton ~= nil then
@@ -6886,19 +6886,6 @@ function ADS_WorkshopDialog:onClickShowLog()
     if self.vehicle ~= nil and ADS_Maintenance.getVehicleSpec(self.vehicle) ~= nil then
         ADS_MaintenanceLogDialog.show(self.vehicle)
     end
-end
-
-function ADS_WorkshopDialog:onClickPreShiftInspection()
-    local vehicle = self.vehicle
-    if vehicle == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil
-        or ADS_PlayerWorkshop == nil
-        or not ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self))
-        or self.inspectionInProgress then
-        return
-    end
-
-    self:close()
-    ADS_InspectionDialog.show(vehicle)
 end
 
 function ADS_WorkshopDialog:onClickBack()

@@ -222,7 +222,8 @@ stateFile:close()
 local timerBody = assert(stateSource:match("function M.updateVehicleStateSnapshot%b().-\nend"))
 local noOpHelpers = {"updateAvgAbsDiffAccWindow", "updateDynamicMotorLoad", "updateStarterState",
     "updateWheelSlip", "updateChassisVibState", "updateChassisSteeringState", "updateChassisBrakingState",
-    "updateActiveDraftStats", "updateAverageTireGroundFrictionCoeff", "updateImplementChainState", "updateHarvestState", "updateFuelState"}
+    "updateActiveDraftStats", "updateAverageTireGroundFrictionCoeff", "updateImplementChainState", "updateHarvestState", "updateFuelState",
+    "updateCloggingSources"}
 local timerCode = "local updateCrawlerMotion = ...; local M = {updateFuelReadings = function() end}\n"
 for _, name in ipairs(noOpHelpers) do timerCode = timerCode .. "local function " .. name .. "() end\n" end
 timerCode = timerCode .. timerBody .. "\nreturn M.updateVehicleStateSnapshot"
@@ -256,6 +257,7 @@ C.loadState(restored, xml, "ads")
 near(restored.spec_AdvancedDamageSystem.components[componentId].resource, 0.42, "saved resource")
 near(restored.spec_AdvancedDamageSystem.components[componentId].stress, 0.23, "saved stress")
 equal(restored.spec_AdvancedDamageSystem.components[componentId].defect, true, "saved defect")
+xml.values["ads#componentStateVersion"] = 5
 xml.values["ads#componentsState"] = "mainHydraulicPump|0.800000|0.200000|OEM|0.000|0"
 C.loadState(restored, xml, "ads")
 near(restored.spec_AdvancedDamageSystem.components[componentId].resource, 0.8, "missing tensioner inherits saved condition")
@@ -333,7 +335,8 @@ failure.componentId = nil
 P.saveState(v, xml, "legacy")
 P.loadState(restored, xml, "legacy")
 equal(restored.spec_AdvancedDamageSystem.activeBreakdowns[failureId].componentId, componentId, "legacy failure gains ownership immediately")
-equal(C.repairComponent(restored, componentId), true, "repair available")
+restored.spec_AdvancedDamageSystem.components[componentId].resource = 0.5
+equal(C.repairComponent(restored, componentId), true, "repair available above the minimum resource")
 equal(restored:hasBreakdown(failureId), false, "repair removes legacy failure")
 P.normalizeState(v)
 resource(0)

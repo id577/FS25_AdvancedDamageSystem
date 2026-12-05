@@ -16,7 +16,8 @@ vehicles["basegame:data/vehicles/jcb/series547/series547.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 250, boomLiftCapacityKg = 4100,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -35,7 +36,8 @@ vehicles["basegame:data/vehicles/kramer/kt557/kt557.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 187, reliefPressureBar = 260, boomLiftCapacityKg = 5000,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -54,7 +56,8 @@ vehicles["basegame:data/vehicles/manitou/mlt841/mlt841.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 200, reliefPressureBar = 260, boomLiftCapacityKg = 4100,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -74,7 +77,8 @@ vehicles["basegame:data/vehicles/merlo/multifarmer449/multifarmer449.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, boomLiftCapacityKg = 4000,
             rearLiftCapacityKg = 7000,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -94,7 +98,8 @@ vehicles["basegame:data/vehicles/schaeffer/loader9660T/loader9660T.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 196, reliefPressureBar = 220, boomLiftCapacityKg = 5300,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -113,7 +118,8 @@ vehicles["basegame:data/vehicles/sennebogen/g340/g340.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 170, reliefPressureBar = 300, boomLiftCapacityKg = 4000,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -131,7 +137,8 @@ vehicles["basegame:data/vehicles/fendt/cargoT740/cargoT740.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 170, reliefPressureBar = 300, boomLiftCapacityKg = 4000,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -151,7 +158,8 @@ vehicles["basegame:data/vehicles/manitou/m504/m504.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 80, reliefPressureBar = 210, boomLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -171,7 +179,8 @@ vehicles["basegame:data/vehicles/jcb/wheelLoader435S/wheelLoader435S.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 264, reliefPressureBar = 220, boomLiftCapacityKg = 4650,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -191,7 +200,8 @@ vehicles["basegame:data/vehicles/volvo/l120H/l120H.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 256, reliefPressureBar = 270, boomLiftCapacityKg = 6500,
             ratedRpm = 1900,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -211,7 +221,8 @@ vehicles["basegame:data/vehicles/volvo/l180H/l180H.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 419, reliefPressureBar = 290, boomLiftCapacityKg = 10000,
             ratedRpm = 1900,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -227,7 +238,7 @@ vehicles["basegame:data/vehicles/volvo/l120H/l120HElectric.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "Volvo L120H Electric Conversion product guide: electric traction and hydrostatic articulation steering; no service-air outlet documented: https://www.volvoce.com/-/media/volvoce/global/products/wheel-loaders/wheel-loaders/brochures/l120h-electric-conversion/product_guide_l120h_electric_conversion_stagev_en_21_20062279_a.pdf?v=fkNqPw",
@@ -243,7 +254,8 @@ vehicles["basegame:data/vehicles/kubota/svl972/svl972.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 90, reliefPressureBar = 230, boomLiftCapacityKg = 1590,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -263,7 +275,8 @@ vehicles["basegame:data/vehicles/newHolland/l318/l318.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 72, reliefPressureBar = 210, boomLiftCapacityKg = 820,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -282,7 +295,8 @@ vehicles["basegame:data/vehicles/jungheinrich/efgS50S/efgS50S.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 50, reliefPressureBar = 200, boomLiftCapacityKg = 4990,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -302,7 +316,8 @@ vehicles["basegame:data/vehicles/kubota/r640/r640.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 67, reliefPressureBar = 205, boomLiftCapacityKg = 1205,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -321,7 +336,8 @@ vehicles["basegame:data/vehicles/merlo/ew25/ew25.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 45, reliefPressureBar = 210, boomLiftCapacityKg = 2500,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -340,7 +356,8 @@ vehicles["basegame:data/vehicles/schaeffer/loader23E/loader23E.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 42, reliefPressureBar = 180, boomLiftCapacityKg = 1700,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {

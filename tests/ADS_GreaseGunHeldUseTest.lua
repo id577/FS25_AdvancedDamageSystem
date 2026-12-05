@@ -9,7 +9,7 @@ local key = "spec_ADS.adsHandTools"
 local sounds, events, doses = {}, {}, 0
 ADS_Audio = { play = function(_, name) sounds[#sounds+1] = name end, stop = function() end }
 ADS_Maintenance = { PROCEDURE_TYPES = { LUBRICATE = "grease" }, recordManualService = function() end }
-local allowed, full, reachable, pointReachable = true, false, true, true
+local allowed, full, pointReachable = true, false, true
 local POINT = "chassisLubrication"
 local greasedKeys
 ADS_ServicePoints = {
@@ -29,7 +29,7 @@ local player = { rootNode = 1, getPosition = function() return 0,0,0 end }
 local connection, stranger = { getIsServer = function() return false end }, { getIsServer = function() return false end }
 g_currentMission = { connectionsToPlayer = { [connection] = player, [stranger] = {} },
     accessHandler = { canPlayerAccess = function() return allowed end } }
-local vehicle = { spec_AdvancedDamageSystem = {}, getDistanceToNode = function() return reachable and 1 or 100 end }
+local vehicle = { spec_AdvancedDamageSystem = {} }
 Class = function(class) return { __index = class } end
 Event = { new = function(mt) return setmetatable({}, mt) end }
 InitEventClass = function() end
@@ -83,10 +83,6 @@ allowed = false
 M.onUpdate(tool, cfg.VALIDATE_MS)
 assert(tool[key].serverGreaseUse == nil and doses == 5, "revoked access stops a live session")
 allowed = true
-assert(start()); reachable = false
-M.onUpdate(tool, cfg.VALIDATE_MS)
-assert(tool[key].serverGreaseUse == nil, "walking away cancels")
-reachable = true
 assert(start()); pointReachable = false
 M.onUpdate(tool, cfg.VALIDATE_MS)
 assert(tool[key].serverGreaseUse == nil, "walking away from the point cancels")

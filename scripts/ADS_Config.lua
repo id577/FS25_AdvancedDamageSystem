@@ -818,7 +818,8 @@ ADS_Config = {
             WEAR_FACTORS = {
                 implementTurnInSoil = 0.90,
                 implementVibration = 0.06,
-                implementWorkOverspeed = 0.15
+                implementWorkOverspeed = 0.15,
+                implementJointGreaseDeficit = 0.60
             },
             EVENT_WEAR_FACTORS = {
                 implementStoneImpact = { resourceLoss = 0.00015, stress = 0.0030 },
@@ -833,7 +834,8 @@ ADS_Config = {
                 implementVibration = 2.6,
                 implementWorkOverspeed = 2.0,
                 implementHardSurfaceDrag = 2.2,
-                implementFrozenSoil = 1.4
+                implementFrozenSoil = 1.4,
+                implementJointGreaseDeficit = 1.2
             }
         },
         COLLISION = {
@@ -1384,6 +1386,16 @@ ADS_Config = {
 
         IMPLEMENT_VIBRATION = {
             ENABLED = true
+        },
+
+        IMPLEMENT_JOINT_GREASE_DEFICIT = {
+            LUBRICATION_THRESHOLD = 0.5,
+            FULL_EFFECT_LUBRICATION_LEVEL = 0.0
+        },
+
+        IMPLEMENT_BEARING_GREASE_DEFICIT = {
+            LUBRICATION_THRESHOLD = 0.5,
+            FULL_EFFECT_LUBRICATION_LEVEL = 0.0
         },
 
         ENGINE_LUBRICATION_DEFICIT = {
@@ -3074,6 +3086,44 @@ ADS_Config = {
             -- Rain with the engine running.
             RAIN = 1.3
         },
+        -- Implement frame-joint grease (folding hinges, plow turnover): loss per
+        -- interval in work/transport/hydraulic modes (CONSUMABLES.IMPLEMENT_JOINT_LUBRICATION).
+        IMPLEMENT_JOINT_LUBRICATION_REDUCE_RATE = 1.0,
+        IMPLEMENT_JOINT_LUBRICATION = {
+            ROAD = 0.3,
+            FIELD_TRANSPORT = 0.7,
+            WORK_LIGHT = 0.8,
+            WORK_HEAVY = 1.3,
+            LIGHT_POWER_MULTIPLIER = 0.3,
+            HEAVY_POWER_MULTIPLIER = 0.9,
+            TURN_LOAD_MAX = 0.4,
+            MOVING = 3.5,
+            RAIN_TRANSPORT = 1.25,
+            WET_WORK_BONUS = 0.45,
+            RAIN_WETNESS_FLOOR = 0.7
+        },
+        -- Implement working-bearing grease (disc hubs, rollers, rear packers):
+        -- loss per interval driven by soil contact, speed ratio, turning and moisture.
+        IMPLEMENT_BEARING_LUBRICATION_REDUCE_RATE = 1.0,
+        IMPLEMENT_BEARING_LUBRICATION = {
+            TRANSPORT = 0.05,
+            HARD_SURFACE = 2.5,
+            HARD_SURFACE_SPEED_SHARE = 0.5,
+            WORK_LIGHT = 0.8,
+            WORK_HEAVY = 1.6,
+            LIGHT_SPEED_RATIO = 0.5,
+            HEAVY_SPEED_RATIO = 1.25,
+            TURN_LOAD_MAX = 0.5,
+            WET_SOIL_BONUS = 0.50,
+            RAIN_WETNESS_FLOOR = 0.7,
+            PROFILE_MULTIPLIERS = {
+                discHarrow = 1.15,
+                roller = 1.00,
+                cultivator = 0.85,
+                subsoiler = 0.85,
+                plow = 0.85
+            }
+        },
         -- Hitch grease (three-point links, PTO shaft joints): loss per
         -- interval at HITCH_LUBRICATION mode x weather multiplier 1.0.
         -- Moderate use (20% standing or pulling a trailer, 15% transport with
@@ -3098,6 +3148,44 @@ ADS_Config = {
             -- Rain with the engine running.
             RAIN = 1.3
         },
+        -- Implement frame-joint grease (folding hinges, plow turnover): loss per
+        -- interval in work/transport/hydraulic modes (CONSUMABLES.IMPLEMENT_JOINT_LUBRICATION).
+        IMPLEMENT_JOINT_LUBRICATION_REDUCE_RATE = 1.0,
+        IMPLEMENT_JOINT_LUBRICATION = {
+            ROAD = 0.3,
+            FIELD_TRANSPORT = 0.7,
+            WORK_LIGHT = 0.8,
+            WORK_HEAVY = 1.3,
+            LIGHT_POWER_MULTIPLIER = 0.3,
+            HEAVY_POWER_MULTIPLIER = 0.9,
+            TURN_LOAD_MAX = 0.4,
+            MOVING = 3.5,
+            RAIN_TRANSPORT = 1.25,
+            WET_WORK_BONUS = 0.45,
+            RAIN_WETNESS_FLOOR = 0.7
+        },
+        -- Implement working-bearing grease (disc hubs, rollers, rear packers):
+        -- loss per interval driven by soil contact, speed ratio, turning and moisture.
+        IMPLEMENT_BEARING_LUBRICATION_REDUCE_RATE = 1.0,
+        IMPLEMENT_BEARING_LUBRICATION = {
+            TRANSPORT = 0.05,
+            HARD_SURFACE = 2.5,
+            HARD_SURFACE_SPEED_SHARE = 0.5,
+            WORK_LIGHT = 0.8,
+            WORK_HEAVY = 1.6,
+            LIGHT_SPEED_RATIO = 0.5,
+            HEAVY_SPEED_RATIO = 1.25,
+            TURN_LOAD_MAX = 0.5,
+            WET_SOIL_BONUS = 0.50,
+            RAIN_WETNESS_FLOOR = 0.7,
+            PROFILE_MULTIPLIERS = {
+                discHarrow = 1.15,
+                roller = 1.00,
+                cultivator = 0.85,
+                subsoiler = 0.85,
+                plow = 0.85
+            }
+        },
 
         -- Grease types in the cartridge slots: LIZARD universal lithium EP2,
         -- ORIGINAL heavy-duty lithium complex with MoS2 (water resistant),
@@ -3118,7 +3206,9 @@ ADS_Config = {
             chassisLubrication = "ORIGINAL",
             hitchLubrication = "LIZARD",
             loaderLubrication = "ORIGINAL",
-            workUnitLubrication = "PREMIUM"
+            workUnitLubrication = "PREMIUM",
+            implementJointLubrication = "ORIGINAL",
+            implementBearingLubrication = "PREMIUM"
         },
         -- Fresh grease pumped into a full point pushes the old out evenly: a
         -- stroke of x of the point's volume replaces x * EFFICIENCY of the
@@ -3132,7 +3222,9 @@ ADS_Config = {
             chassisLubrication = 40,
             hitchLubrication = 30,
             loaderLubrication = 50,
-            workUnitLubrication = 60
+            workUnitLubrication = 60,
+            implementJointLubrication = 35,
+            implementBearingLubrication = 50
         },
         GREASE_REFERENCE_MASS_TONS = 8,
         GREASE_SIZE_FACTOR_MIN = 0.6,
@@ -3719,7 +3811,9 @@ ADS_Config = {
                 workUnitLubrication = {"workUnitLubricationDeficit"},
                 chassisLubrication = {"steeringAxleGreaseDeficit"},
                 loaderLubrication = {"loaderLubricationDeficit"},
-                hitchLubrication = {"hitchGreaseDeficit"}
+                hitchLubrication = {"hitchGreaseDeficit"},
+                implementJointLubrication = {"implementJointGreaseDeficit"},
+                implementBearingLubrication = {"implementBearingGreaseDeficit"}
             },
             -- Return requirements; operation tolerates ten percentage points
             -- below them, then accrues exposure immediately without a time grace.
@@ -3747,7 +3841,9 @@ ADS_Config = {
                 chassisLubrication = {"steeringAxleGreaseDeficit"},
                 hitchLubrication = {"hitchGreaseDeficit"},
                 loaderLubrication = {"loaderLubricationDeficit"},
-                workUnitLubrication = {"workUnitLubricationDeficit"}
+                workUnitLubrication = {"workUnitLubricationDeficit"},
+                implementJointLubrication = {"implementJointGreaseDeficit"},
+                implementBearingLubrication = {"implementBearingGreaseDeficit"}
             }
         },
 
@@ -4446,6 +4542,23 @@ ADS_Config = {
                 baseHours = 4.0,
                 exclusiveGroup = "serviceAirKit",
                 stateId = "SERVICE_AIR_KIT"
+            },
+            {
+                -- Aftermarket hydraulic throttle-up kit for machines without factory
+                -- auto-throttle: raises engine RPM in stepped mode under hydraulic load.
+                id = "hydraulicAutoThrottle",
+                section = "upgrades",
+                icon = "workshop_hydraulic_auto_throttle.dds",
+                nameKey = "ads_ws_additional_hydraulic_auto_throttle_name",
+                name = "Hydraulic auto-throttle",
+                descriptionKey = "ads_ws_additional_hydraulic_auto_throttle_description",
+                description = "Automatically raises engine RPM under hydraulic load while working at idle.\nStepped RPM boost on demand, limited while the oil is cold.\nOn manual gearboxes, works only when stationary or with the clutch pressed.",
+                priceRatio = 0.007,
+                minPrice = 1000,
+                maxPrice = 3500,
+                baseHours = 3.0,
+                exclusiveGroup = "hydraulicAutoThrottle",
+                stateId = "HYDRAULIC_AUTO_THROTTLE"
             },
             {
                 id = "antiTheftSystem",

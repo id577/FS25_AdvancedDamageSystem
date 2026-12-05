@@ -2169,7 +2169,44 @@ do
     check(compact.maintainabilityValueElement.text == ADS_Utils.formatMaintainability(1.15),
         "compact header reads maintainability from the implement")
     check(compact.serviceIntervalValueElement.text == "-", "service interval is a placeholder for implements")
+
+    local target = compact.vehicle
+    target.operatingTime = 9000000
+    target.getCurrentStatus = function() return "ready" end
+    target.getImageFilename = function() return "" end
+    target.getFullName = function() return "Test plow" end
+    target.getLastInspectedCondition = function() return nil end
+    ADS_Workshop.getContext = function() return {} end
+    ADS_Workshop.getContextSignature = function() return "" end
+    ADS_Workshop.getQuoteEpoch = function() return 0 end
+    ADS_Maintenance.getVehicleSpec = function(vehicle) return vehicle.spec_AdvancedDamageSystemImplement end
+    local header = setmetatable({vehicle = target, updateBalance = function() end,
+        updateServiceProgressText = function(self) self.headerComplete = true end}, {__index = ADS_WorkshopDialog})
+    for _, name in ipairs({"vehicleInfoContainer", "managementInfoContainer", "serviceIntervalButton",
+        "showLogButton", "actionButtonBox", "vehicleImage", "vehicleNameValue", "operatingHoursValue",
+        "vehicleAgeElement", "vehicleValueElement", "conditionValueElement", "reliabilityValueElement",
+        "serviceIntervalValueElement", "maintainabilityValueElement"}) do
+        header[name] = element(0, 0)
+    end
+    header.actionButtonBox.invalidateLayout = function() end
+    header.vehicleImage.setImageFilename = function() end
+    header:updateScreen()
+    check(header.headerComplete and header.operatingHoursValue.text == "2.5 " .. g_i18n:getText("ads_ws_hours_unit"),
+        "workshop opens for an implement without the Enterable formatter and uses its operating hours")
+    header.overviewNavButton, header.maintenanceNavButton, header.repairNavButton = element(0, 0), element(0, 0), element(0, 0)
+    header.additionalWorksNavButton = element(0, 0)
+    header.additionalWorkSections, header.activePage = {{id = "staleMotorizedTuning"}}, "additionalWorks"
+    header.setActivePage = function(self, page) self.activePage = page end
+    header:updateNavigationAvailability()
+    check(not header.additionalWorksNavButton.visible and header.activePage == "overview",
+        "implement workshop hides tuning and leaves a previously active tuning page")
+    check(ADS_Utils.formatVehicleOperatingHours({getFormattedOperatingTime = function() return 3.2 end}) == 3.2,
+        "workshop retains the native formatter when available")
     check(#compact.lubricationData == 2, "both detected grease points are listed")
+    check(compact.lubricationData[1].consumableKey == joint and ADS_ConsumableTooltip.isConsumable(joint),
+        "joint lubrication row exposes tooltip consumable key")
+    check(compact.lubricationData[2].consumableKey == bearing and ADS_ConsumableTooltip.isConsumable(bearing),
+        "bearing lubrication row exposes tooltip consumable key")
     check(compact.findingsData[1].text:find("ads_component_plow_shares", 1, true), "finding names the damaged working tool")
     points = {}
     compact:updateImplementRows()

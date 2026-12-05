@@ -24,7 +24,7 @@ MessageDialog.INSTANCE = {name = "MessageDialog"}
 g_currentModDirectory, g_currentModName = "mod/", "ADS"
 g_i18n = {getText = function(_, key)
     return key == "ads_smokeSettings_seconds" and "%.1f s" or key
-end}
+end, formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value) end}
 local shown, registrations = 0, 0
 local function option()
     return {

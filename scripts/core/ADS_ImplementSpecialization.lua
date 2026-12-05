@@ -296,6 +296,9 @@ function M.initSpecialization()
     if ADS_Components ~= nil and ADS_Components.registerSavegameSchema ~= nil then
         ADS_Components.registerSavegameSchema(schema, key)
     end
+    if ADS_Consumables ~= nil and ADS_Consumables.registerImplementSavegameSchema ~= nil then
+        ADS_Consumables.registerImplementSavegameSchema(schema, key)
+    end
     if ADS_Maintenance ~= nil then
         ADS_Maintenance.registerSavegameSchema(schema, key)
     end
@@ -573,6 +576,9 @@ local function tryRegisterImplement(vehicle)
 
     if ADS_Main.registerTrackedVehicle(vehicle) then
         spec.registeredUniqueId = vehicle.uniqueId
+        if spec.adsDirtyFlag_maintenance ~= nil then
+            ADS_Maintenance.ensureBaselineLogEntry(vehicle)
+        end
         return true
     end
 
@@ -608,6 +614,9 @@ function M:onLoad(savegame)
     spec.componentDebug = {}
 
     ADS_ImplementState.initializeState(self)
+    if ADS_Consumables ~= nil and ADS_Consumables.initializeImplementState ~= nil then
+        ADS_Consumables.initializeImplementState(self)
+    end
     if ADS_Components ~= nil and ADS_Components.initializeState ~= nil then
         ADS_Components.initializeState(self)
     end
@@ -617,6 +626,7 @@ function M:onLoad(savegame)
 
     if self.isServer then
         spec.dirtyFlag = self:getNextDirtyFlag()
+        spec.adsDirtyFlag_consumables = self:getNextDirtyFlag()
         spec.adsDirtyFlag_components = self:getNextDirtyFlag()
         spec.adsDirtyFlag_effects = self:getNextDirtyFlag()
     end
@@ -650,6 +660,17 @@ function M:onPostLoad(savegame)
     end
 
     ADS_ImplementState.onPostLoad(self)
+    if ADS_Consumables ~= nil then
+        if savegame ~= nil and self.isServer and not savegame.resetVehicles and ADS_Consumables.loadImplementState ~= nil then
+            ADS_Consumables.loadImplementState(self, savegame.xmlFile, savegame.key .. SAVE_SECTION)
+        end
+        if ADS_Consumables.normalizeImplementState ~= nil then
+            ADS_Consumables.normalizeImplementState(self)
+        end
+        if self.isServer and ADS_Consumables.initializeImplementSyncState ~= nil then
+            ADS_Consumables.initializeImplementSyncState(self)
+        end
+    end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
         ADS_Maintenance.initializeState(self)
         if self.isServer then
@@ -798,7 +819,10 @@ local function getSimulationErrorTrace(message)
     return tostring(message)
 end
 
-function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState)
+function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, options)
+    if ADS_Consumables ~= nil and ADS_Consumables.updateImplementLubricationPoints ~= nil then
+        ADS_Consumables.updateImplementLubricationPoints(self, dt, options)
+    end
     if ADS_Factors ~= nil and ADS_Factors.updateImplement ~= nil then
         ADS_Factors.updateImplement(self, dt, isInactive)
     end
@@ -815,9 +839,18 @@ local function runImplementSimulation(vehicle, schedule, now, isInactive, calend
     if elapsed > 0 then
         local spec = vehicle.spec_AdvancedDamageSystemImplement
         local operatingState = spec ~= nil and spec.operatingState or nil
+        local parkedMonths = calendarTime ~= nil
+            and math.max(calendarTime - (schedule.lastUpdateCalendarTime or calendarTime), 0)
+            or 0
+        local options = {
+            inactive = isInactive == true,
+            parkedMonths = parkedMonths,
+            isUnderRoof = spec ~= nil and spec.isUnderRoof == true,
+            weather = schedule.weather
+        }
         schedule.updating = true
         local ok, message = xpcall(function()
-            vehicle:adsImplementUpdate(elapsed, isInactive, calendarTime, operatingState)
+            vehicle:adsImplementUpdate(elapsed, isInactive, calendarTime, operatingState, options)
         end, getSimulationErrorTrace)
         schedule.updating = false
         if not ok then
@@ -882,6 +915,7 @@ function M.updateScheduledSimulation(vehicle, initialDt)
         local idleAge = resumeInactive and inactiveAfter or 0
         schedule = {
             lastUpdateTime = now - math.max(initialDt or 0, 0),
+            lastUpdateCalendarTime = calendarTime,
             lastSampleTime = now,
             lastSampleCalendarTime = calendarTime,
             inactiveSince = inactive and now - idleAge or nil,
@@ -968,6 +1002,9 @@ function M:saveToXMLFile(xmlFile, key, usedModNames)
     xmlFile:setValue(saveKey .. "#isSimulationInactive",
         self.isServer == true and not self:getIsADSImplementExcluded() and inactiveMode)
     xmlFile:setValue(saveKey .. "#breakdowns", serializeImplementPerformanceState(spec, true))
+    if ADS_Consumables ~= nil and ADS_Consumables.saveImplementState ~= nil then
+        ADS_Consumables.saveImplementState(self, xmlFile, saveKey)
+    end
     if ADS_Components ~= nil and ADS_Components.saveState ~= nil then
         ADS_Components.saveState(self, xmlFile, saveKey)
     end
@@ -989,6 +1026,9 @@ function M:onWriteStream(streamId, connection)
 
     streamWriteString(streamId, tostring(self.uniqueId or ""))
     streamWriteBool(streamId, spec.isExcludedByPlayer == true)
+    if ADS_Consumables ~= nil and ADS_Consumables.writeImplementStream ~= nil then
+        ADS_Consumables.writeImplementStream(self, streamId)
+    end
     if ADS_Components ~= nil and ADS_Components.writeStream ~= nil then
         ADS_Components.writeStream(self, streamId)
     end
@@ -1014,6 +1054,9 @@ function M:onReadStream(streamId, connection)
     local serverUniqueId = streamReadString(streamId)
     spec.serverUniqueId = serverUniqueId ~= "" and serverUniqueId or nil
     spec.isExcludedByPlayer = streamReadBool(streamId)
+    if ADS_Consumables ~= nil and ADS_Consumables.readImplementStream ~= nil then
+        ADS_Consumables.readImplementStream(self, streamId)
+    end
     if ADS_Components ~= nil and ADS_Components.readStream ~= nil then
         ADS_Components.readStream(self, streamId)
     end
@@ -1040,6 +1083,9 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     streamWriteBool(streamId, isDirty)
     if isDirty then
         streamWriteBool(streamId, spec.isExcludedByPlayer == true)
+    end
+    if ADS_Consumables ~= nil and ADS_Consumables.writeImplementUpdateStream ~= nil then
+        ADS_Consumables.writeImplementUpdateStream(self, streamId, dirtyMask)
     end
     if ADS_Components ~= nil and ADS_Components.writeUpdateStream ~= nil then
         ADS_Components.writeUpdateStream(self, streamId, dirtyMask)
@@ -1076,6 +1122,9 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
                 resetExcludedImplementState(self, spec)
             end
         end
+    end
+    if ADS_Consumables ~= nil and ADS_Consumables.readImplementUpdateStream ~= nil then
+        ADS_Consumables.readImplementUpdateStream(self, streamId)
     end
     if ADS_Components ~= nil and ADS_Components.readUpdateStream ~= nil then
         ADS_Components.readUpdateStream(self, streamId)

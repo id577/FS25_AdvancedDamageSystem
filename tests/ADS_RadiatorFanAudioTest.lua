@@ -35,9 +35,9 @@ loadXMLFile = function(_, filename)
 end
 local xmlVolumeScale
 getXMLFloat = function(_, key)
-    assert(key == "sounds.radiatorFan#volumeScale" or key == "sounds.radiatorFanPreparation#volumeScale",
-        "only fan gains ignore the vehicle mix")
-    return xmlVolumeScale
+    if key == "sounds.radiatorFan#volumeScale" or key == "sounds.radiatorFanPreparation#volumeScale" then
+        return xmlVolumeScale
+    end
 end
 delete = function() end
 g_soundManager = {

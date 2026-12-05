@@ -39,6 +39,7 @@ equal(P.reserveOrderParts(vehicle, {id = 4, procedures = {procedure}}, {allocati
     "server reserves the allocation shown by the dialog")
 equal(procedure.partBoxId, new.uniqueId, "the chosen new box is bound to the procedure")
 B.release(new)
+procedure.partBoxId = nil
 equal(select(2, P.checkOrderParts(vehicle, {procedure}, {boxes = {premium}})),
     "playerPartQualityMismatch", "a better tier does not override the requested quality")
 
@@ -57,6 +58,7 @@ equal(P.getProcedurePartState(vehicle, order, procedure), B.getState(lessStress)
     "legacy orders bind the best compatible reserved box")
 B.release(high)
 B.release(lessStress)
+procedure.partBoxId = nil
 
 -- The timer-driven inventory refresh notices changes to condition/used state.
 g_currentMission.vehicleSystem.vehicles = {new}

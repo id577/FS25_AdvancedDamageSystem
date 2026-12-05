@@ -233,7 +233,7 @@ dofile("scripts/ADS_Utils.lua")
 local function noop() end
 for _, name in ipairs({"ADS_VehicleProfile", "ADS_UsedVehicles", "ADS_Factors", "ADS_Components",
     "ADS_VehicleState", "ADS_Thermal", "ADS_Electrical", "ADS_Consumables", "ADS_Maintenance", "ADS_AIWorker",
-    "ADS_VehicleToolBox"}) do
+    "ADS_VehicleToolBox", "ADS_ParkedLeaks"}) do
     _G[name] = setmetatable({}, {__index = function() return noop end})
 end
 AdvancedDamageSystem = {

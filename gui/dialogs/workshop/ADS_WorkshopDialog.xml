@@ -1075,7 +1075,6 @@
         <BoxLayout profile="fs25_dialogButtonBox" id="actionButtonBox">
             <Button profile="buttonExtra1" id="serviceIntervalButton" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
             <!-- Player workshop only (selfService feature). -->
-            <Button profile="adsWsPreShiftInspectionButton" text="$l10n_ads_inspection_dialog_title" onClick="onClickPreShiftInspection" id="preShiftInspectionButton" visible="false"/>
             <Button profile="buttonActivate" id="showLogButton" text="LOG" onClick="onClickShowLog"/>
             <Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack" id="backButton"/>
         </BoxLayout>
@@ -1138,7 +1137,6 @@
     <GuiProfiles>
         <!-- The action bar button of the service interval with its own input
              action, so both keep their key glyph and styling. -->
-        <Profile name="adsWsPreShiftInspectionButton" extends="buttonExtra1"><inputAction value="MENU_EXTRA_2"/></Profile>
         <Profile name="adsWsVehicleInfoContainer" extends="baseReference" with="anchorTopCenter"><position value="0px -8px"/><size value="1410px 230px"/></Profile>
         <Profile name="adsWsVehicleImageBg" extends="baseReference" with="anchorTopLeft"><position value="10px -13px"/><size value="330px 194px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsWsVehicleImage" extends="baseReference" with="anchorTopLeft"><position value="77px 8px"/><size value="196px 196px"/><imageSliceId value="noSlice"/></Profile>

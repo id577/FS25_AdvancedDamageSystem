@@ -27,7 +27,7 @@ vehicles["basegame:data/vehicles/iseki/prj8d/prj8d.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "Iseki PRJ8 brochure: E3112 diesel and Ackermann power steering; no service-air outlet documented: https://products.iseki.co.jp/cms/upload/pdf/catalog/PRJ8.pdf",

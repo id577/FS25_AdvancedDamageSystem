@@ -90,7 +90,7 @@ vehicles["basegame:data/vehicles/andersonGroup/hybridX/hybridX.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true, strokeFlowLpm = 35}
+        hydraulics = {powerSteering = true, strokeFlowLpm = 35, autoThrottle = "none"}
     },
     references = {
         "Anderson Hybrid X: 13 hp Honda or optional 20 hp engine and powered remote steering; FS25 depicts a steering cylinder: https://grpanderson.com/en/wrappers/inline/hybrid-x/",

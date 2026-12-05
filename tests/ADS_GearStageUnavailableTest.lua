@@ -247,7 +247,7 @@ local finalDriveFailure = M.getConditionDefinition("DIFFERENTIAL_FINAL_DRIVE_FAI
 local finalDriveFailureEffects = finalDriveFailure.effects
 assertEqual(finalDriveFailureEffects[1].id, "DRIVE_AXLE_DRAG_EFFECT", "final-drive failure adds drag")
 assertEqual(finalDriveFailureEffects[1].parameters.value.max, 1.0, "final-drive failure drag reaches full severity")
-assertEqual(finalDriveFailureEffects[2].id, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "final-drive failure adds hydraulic oil consumption")
+assertEqual(finalDriveFailureEffects[2].id, "TRANSMISSION_OIL_CONSUMPTION_MODIFIER", "final-drive failure adds transmission oil consumption")
 assertEqual(finalDriveFailureEffects[3].id, "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT", "final-drive failure adds interruption")
 assertEqual(finalDriveFailureEffects[3].parameters.value.min, 6.0, "final-drive interruption begins infrequently")
 assertEqual(finalDriveFailureEffects[3].parameters.value.max, 0.50, "final-drive interruption becomes frequent")
@@ -266,7 +266,7 @@ assertEqual(finalReduction.wearEffects[1].parameters.value.max, 0.35, "final red
 
 local finalReductionFailure = M.getConditionDefinition("FINAL_REDUCTION_SET_FAILURE")
 assertEqual(finalReductionFailure.effects[1].id, "DRIVE_AXLE_DRAG_EFFECT", "final reduction failure adds drag")
-assertEqual(finalReductionFailure.effects[2].id, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "final reduction failure adds hydraulic oil consumption")
+assertEqual(finalReductionFailure.effects[2].id, "TRANSMISSION_OIL_CONSUMPTION_MODIFIER", "final reduction failure adds transmission oil consumption")
 assertEqual(finalReductionFailure.effects[3].id, "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT", "final reduction failure adds interruption")
 assertEqual(finalReductionFailure.effects[4].id, "WHEEL_SEIZURE_EFFECT", "final reduction failure adds wheel seizure")
 assertEqual(finalReductionFailure.effects[5].id, "WHEEL_SEIZURE_EFFECT", "final reduction failure adds terminal wheel seizure")

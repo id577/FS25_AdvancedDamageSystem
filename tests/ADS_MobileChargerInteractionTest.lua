@@ -27,6 +27,7 @@ local source = {rootNode = 30, ["spec_ADS_TEST.adsMobileCharger"] = {}}
 local holder = {parent = source}
 local spec = {toolKind = "jumperCables", isMobileChargerCables = true}
 local tool = {isServer = true, isClient = true, [key] = spec,
+    raiseActive = function() end,
     spec_tethered = {attachedHolder = holder},
     getCarryingPlayer = function() return nil end,
     getIsSynchronized = function() return true end,
@@ -35,7 +36,7 @@ local tool = {isServer = true, isClient = true, [key] = spec,
 holder.getHandTool = function() return tool end
 holder.getSpawnedHandTool = holder.getHandTool
 source.spec_handToolHolders = {handToolHolders = {holder}}
-local mission = {getNodeObject = function(_, node) if node == 20 then return target else return source end end,
+local mission = {showBlinkingWarning = function() end, getNodeObject = function(_, node) if node == 20 then return target else return source end end,
     accessHandler = {canPlayerAccess = function() return access end},
     connectionsToPlayer = {}}
 g_currentMission, g_localPlayer = mission, player
@@ -83,12 +84,19 @@ HandToolHands = {getCanPickUpNode = function() return true end,
         if hands:getIsHeld() then g_inputBinding:setActionEventActive(hands.spec_hands.pickUpActionEventId, false) end
     end,
     onPickUpAction = function() nativePickups = nativePickups + 1 end}
-ADS_ToolCase = {runHolderAction = function(a, original) return original(a) end}
+ADS_ToolCase = {getLookAction = function() return nil end,
+    runHolderAction = function(a, original) return original(a) end}
+g_i18n = {getText = function(_, key)
+    return key == "ads_hint_jumper_disconnect" and "Disconnect %s" or key
+end}
 M.installToolBoxColorHooks()
 local activatable = {handToolHolder = holder}
 assert(not HandToolHolderActivatable.getIsActivatable(activatable))
 HandToolHolderActivatable.run(activatable)
-assert(takes == 0, "stale/native holder actions cannot take connected clamps")
+assert(takes == 0, "the native holder cannot pick up connected clamps")
+assert(clears == 1, "using the holder at the charger stores the connected clamps")
+connect()
+clears = 0
 assert(not HandToolHands.getCanPickUpNode({}, 30), "super strength cannot lift connected trolley")
 
 local callbacks, actions, texts, priorities = {}, {}, {}, {}
@@ -120,10 +128,12 @@ g_inputBinding = {
     end,
     setActionEventActive = function(_, id, value) actions[id] = value end,
     setActionEventText = function(_, id, value) texts[id] = value end,
+    setActionEventTextVisibility = function() end,
     setActionEventTextPriority = function(_, id, value) priorities[id] = value end
 }
-g_i18n = {getText = function(_, name) if name == "ads_hint_jumper_disconnect" then return "Disconnect %s" end; return name end}
 local hint
+ADS_ServicePoints = {canOpenVehicleMenu = function() return false end,
+    isDrainTool = function() return false end}
 ADS_Hud = {showHandActionContext = function(name, icon, action, text) hint = {name, action, text} end}
 dofile("scripts/input/ADS_PlayerInput.lua")
 local input = {player = player}

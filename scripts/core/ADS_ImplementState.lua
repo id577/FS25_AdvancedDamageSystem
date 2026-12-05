@@ -214,6 +214,7 @@ function M.initializeState(vehicle)
         isMoving = false,
         hasWorkContact = false,
         workContactSource = nil,
+        isOnField = false,
         isOnFieldSoil = false,
         hasHardSurfaceContact = false,
         surfaceType = "none",
@@ -283,6 +284,7 @@ function M.resetOperatingState(spec)
         state.isMoving = false
         state.hasWorkContact = false
         state.workContactSource = nil
+        state.isOnField = false
         state.isOnFieldSoil = false
         state.hasHardSurfaceContact = false
         state.surfaceType = "none"
@@ -1254,6 +1256,13 @@ function M.updateOperatingState(vehicle, now)
     local hasWorkContact, workContactSource, isOnFieldSoil, activeWorkArea, hasHardSurfaceContact, surfaceType =
         detectWorkContact(vehicle, spec, isAttached, isMoving, now)
     local hasHydraulicMotion, hydraulicMotionSource = detectHydraulicMotion(vehicle, spec, now)
+    local rootVehicle = spec.hitchContext ~= nil and spec.hitchContext.rootVehicle or nil
+    local isOnField = (hasWorkContact and isOnFieldSoil)
+        or (isMoving and (
+            (vehicle.getIsOnField ~= nil and vehicle:getIsOnField() == true)
+            or (rootVehicle ~= nil and rootVehicle.getIsOnField ~= nil and rootVehicle:getIsOnField() == true)
+            or surfaceType == "field"
+        ))
 
     local operatingMode = M.OPERATING_MODES.STATIC
     local componentWearMode = M.WEAR_MODES.PASSIVE
@@ -1323,6 +1332,7 @@ function M.updateOperatingState(vehicle, now)
     state.isMoving = isMoving
     state.hasWorkContact = hasWorkContact
     state.workContactSource = workContactSource
+    state.isOnField = isOnField == true
     state.isOnFieldSoil = isOnFieldSoil
     state.hasHardSurfaceContact = hasHardSurfaceContact == true
     state.surfaceType = surfaceType or "none"

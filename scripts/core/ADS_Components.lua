@@ -3494,7 +3494,8 @@ M.REGISTRY = {
                     implementHardSurfaceDrag = 8.0,
                     implementTurnInSoil = 3.8,
                     implementWorkOverspeed = 2.2,
-                    implementVibration = 0.8
+                    implementVibration = 0.8,
+                    implementBearingGreaseDeficit = 6.0
                 },
                 eventWearFactors = {
                     implementStoneImpact = { resourceLoss = 0.00035, stress = 0.0055 },
@@ -3530,7 +3531,8 @@ M.REGISTRY = {
                 nominalLife = 0.60,
                 stressMultiplier = 10.0,
                 wearFactors = {
-                    implementVibration = 3.0
+                    implementVibration = 3.0,
+                    implementJointGreaseDeficit = 4.0
                 },
                 eventWearFactors = {},
                 failureModes = { "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE" },

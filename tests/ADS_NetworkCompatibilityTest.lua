@@ -367,7 +367,11 @@ local realConfig = ADS_Config
 ADS_Config = {
     VEHICLE_PERFORMANCE = { EXHAUST_SMOKE = realConfig.VEHICLE_PERFORMANCE.EXHAUST_SMOKE },
     USED_FLUIDS = realConfig.USED_FLUIDS,
+    MAIN = realConfig.MAIN,
+    HUD_FUEL_UNITS = realConfig.HUD_FUEL_UNITS,
+    SERVICE_POINTS = realConfig.SERVICE_POINTS,
     normalizeExhaustSmokeSetting = realConfig.normalizeExhaustSmokeSetting,
+    normalizeSimulationUpdateDelay = realConfig.normalizeSimulationUpdateDelay,
     getDefaultSettingValue = realConfig.getDefaultSettingValue,
     MAINTENANCE = {
         CONSUMABLES_WEAR_MULTIPLIER = 7,
@@ -376,6 +380,7 @@ ADS_Config = {
         GLOBAL_SERVICE_PRICE_MULTIPLIER = 1.2,
         GLOBAL_SERVICE_TIME_MULTIPLIER = 1.3,
         PLAYER_WORKSHOP = { SECONDS_PER_NORM_HOUR = 75 },
+        EVACUATION = realConfig.MAINTENANCE.EVACUATION,
         OWN_WORKSHOP = { MANAGEMENT_ENABLED = true, CONTRACTOR_STAFF_ENABLED = true,
             SALARY_MULTIPLIER = 1, EQUIPMENT_PRICE_MULTIPLIER = 1, UPGRADE_TIME_MULTIPLIER = 1 },
         WORKSHOP = {
@@ -395,6 +400,8 @@ ADS_Config = {
     AI_WORKER = {
         ENABLED = true,
         CONTRACT_VEHICLE_PROTECTION = true,
+        SELF_SERVICE = realConfig.AI_WORKER.SELF_SERVICE,
+        REFUSAL = realConfig.AI_WORKER.REFUSAL,
         PID = { TARGET_STRESS = 0.25, MIN_SPEED = 4 }
     },
     THERMAL = {
@@ -417,6 +424,7 @@ ADS_Config = {
     CONSUMABLES = {
         CLOGGING_SPEED = 1.4,
         PRESHIFT_INSPECTION_POINT_MS = 1500,
+        PRESHIFT_INSPECTION_POINT_OPTIONS_MS = realConfig.CONSUMABLES.PRESHIFT_INSPECTION_POINT_OPTIONS_MS,
         PRESHIFT_INSPECTION_CACHE_ENABLED = true
     },
     TUTORIAL = { MODE = true },
@@ -447,6 +455,8 @@ ADS_VehiclePerformance = {
 }
 ADS_Factors = { recordEvent = function() end }
 
+ADS_Workshop = {getServiceFarmId = function(vehicle) return vehicle:getOwnerFarmId() end}
+ADS_Maintenance = {getVehicleSpec = function(vehicle) return vehicle.spec_AdvancedDamageSystem end}
 dofile("scripts/events/ADS_LogEntrySyncEvent.lua")
 dofile("scripts/events/ADS_PreShiftInspectionEvent.lua")
 dofile("scripts/events/ADS_SettingsSyncEvent.lua")
@@ -536,11 +546,12 @@ assertEventRoundTrip(
 local settingsDefaults = ADS_SettingsSyncEvent.emptyNew()
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)
-assertEqual(#stream, 43, "settings field count")
+assertEqual(#stream, 50, "settings field count")
 assertEqual(stream[1][2], ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, "settings float fallback reads config")
 assertEqual(stream[3][2], ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, "settings bool fallback reads config")
-assertEqual(stream[#stream][1], "bool", "Contractor setting appends a bool without shifting existing fields")
-assertEqual(stream[#stream][2], true, "Contractor setting fallback reads config")
+assertDeepEqual(stream[45], {"bool", true}, "Contractor setting reads config")
+assertDeepEqual(stream[49], {"float32", ADS_Config.MAIN.UPDATE_DELAY}, "active update delay is appended")
+assertDeepEqual(stream[50], {"float32", ADS_Config.MAIN.INACTIVE_UPDATE_DELAY}, "inactive update delay is appended")
 
 ADS_SettingsPage:generateAllSteps()
 ADS_SettingsPage:onThermalSensitivityChanged(4)

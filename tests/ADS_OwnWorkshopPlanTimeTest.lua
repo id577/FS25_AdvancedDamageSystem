@@ -344,11 +344,13 @@ equal(#page.manageSections, 1, "staff and equipment sections hidden")
 equal(#page.manageSections[1].rows, 2, "info block remains above settings")
 equal(page.manageSections[1].rows[1].template, "infoBlockTemplate", "warning uses black info block")
 local settings = page.manageSections[1].rows[2].settings
-equal(#settings, 2, "parts source and removed-parts settings remain")
+equal(#settings, 3, "parts source, used parts and removed-parts settings remain")
+equal(settings[2].key, O.SETTINGS.USED_PARTS, "used parts setting remains")
+equal(settings[2].disabled, false, "virtual storekeeper unlocks used parts")
 equal(settings[1].key, O.SETTINGS.PARTS_SOURCE, "parts source remains")
 equal(settings[1].disabled, false, "virtual storekeeper unlocks parts source")
-equal(settings[2].key, O.SETTINGS.REMOVED_PARTS, "removed-parts setting remains")
-equal(settings[2].disabled, false, "virtual storekeeper unlocks removed-parts setting")
+equal(settings[3].key, O.SETTINGS.REMOVED_PARTS, "removed-parts setting remains")
+equal(settings[3].disabled, false, "virtual storekeeper unlocks removed-parts setting")
 equal(#page.planSections, 0, "paused upgrade plan hidden")
 environment.currentMonotonicDay = environment.currentMonotonicDay + 60
 environment.currentYear = environment.currentYear + 1
@@ -383,7 +385,7 @@ equal(record.plan[1].untilHours - O.getPlanAbsoluteHours(), remaining, "training
 equal(balance, beforeDisable, "re-enabling charges no back pay")
 page:buildManageData()
 equal(#page.manageSections, 3, "management sections restored")
-equal(#page.manageSections[1].rows[2].settings, 3, "management settings restored")
+equal(#page.manageSections[1].rows[2].settings, 4, "management settings restored")
 equal(record.settings[O.SETTINGS.REMOVED_PARTS], O.REMOVED_PARTS.SELL, "preference stays saved without staff")
 equal(O.getRemovedPartsMode(record), O.REMOVED_PARTS.KEEP, "no hired storekeeper means keeping parts")
 environment.currentMonotonicDay = environment.currentMonotonicDay + remaining / 24

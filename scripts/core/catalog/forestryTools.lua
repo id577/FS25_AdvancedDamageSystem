@@ -14,7 +14,7 @@ vehicles["basegame:data/vehicles/jenz/cobraHybrid/cobraHybrid.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
-        hydraulics = {powerSteering = true, motorFlowLpm = 90, motorPressureBar = 160, strokeFlowLpm = 60}
+        hydraulics = {powerSteering = true, motorFlowLpm = 90, motorPressureBar = 160, strokeFlowLpm = 60, autoThrottle = "proportional"}
     },
     references = {
         "JENZ Cobra: Smart Hydraulic controls infeed; hydraulic material discharge (https://www.jenz.de/en/products/chipper/self-propelled/cobra)",
@@ -53,7 +53,7 @@ vehicles["basegame:data/vehicles/pfanzelt/felix/felix.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true, strokeFlowLpm = 50, liftCapacityKg = 800}
+        hydraulics = {powerSteering = true, strokeFlowLpm = 50, liftCapacityKg = 800, autoThrottle = "proportional"}
     },
     references = {
         "Claude estimate: machine class",

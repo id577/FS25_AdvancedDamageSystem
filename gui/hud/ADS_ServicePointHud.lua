@@ -9,7 +9,7 @@
 -- A held modifier plus R toggles bare-hand points; inspection reuses the player inspection lifecycle.
 -- The player input help reads the mode state to offer Show or Hide independently of focus.
 -- Inspection height follows the player's eyes in world space, never above them.
--- The vehicle wheel offers automatic/manual inspection and the existing service dialogs;
+-- The vehicle wheel offers automatic/manual inspection, the maintenance log and service dialogs;
 -- administrators also get the vehicle setup window (engine off, ADS_VehicleSetupDialog).
 -- Manual fluid points reveal dialog-equivalent condition/level after a timed look.
 -- The other manual points (air filter, battery, radiator, air intake, lubrication)
@@ -39,9 +39,10 @@
 -- a red-bordered "Cancel work" button, and the repaired component's zone shows the
 -- component icon and a circular progress ring. In wrench inspection modes the slot
 -- becomes an "Auto-inspect" button that scans all remaining points and zones in turn.
--- The impact wrench uses the same marker and manual mode: its wheel offers the inspection
--- depths (ADS_Maintenance, FIELD ZONE INSPECTION) and the self-service window; a chosen depth
--- shows the manual points, looked at as with bare hands, plus one point per inspection zone.
+-- The impact wrench wheel offers pre-shift inspection, zone inspection depths
+-- (ADS_Maintenance, FIELD ZONE INSPECTION), repairs and the self-service window.
+-- Pre-shift uses the same points and report with or without the wrench. A zone inspection
+-- depth shows the manual points plus one point per inspection zone.
 -- Aiming at a zone unfolds a sector per component; a click scans the zone and reveals the
 -- components in order, each recorded on the server when finished, so looking away keeps
 -- them. Sector states come from the confirmed data through the workshop window's own view
@@ -271,6 +272,10 @@ local manualPoints = {implementKeys = {"implementJointLubrication", "implementBe
 -- zonePoint/section: the zone whose sectors are open and the aimed sector.
 local wrench = {keys = {}, reportAt = 0, PARTS_ICON = WHEEL_ICON_DIRECTORY .. "parts.dds"}
 
+function manualPoints.isPreShiftMode()
+    return serviceTool == nil and wrench.level == nil and not wrench.repair and not dismantleMode and not M.drainHoseMode
+end
+
 function manualPoints.buildKeys(target)
     local keys = {}
     if target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil then
@@ -302,7 +307,7 @@ function manualPoints.buildKeys(target)
 end
 
 local function getManualPointKeys(target)
-    if wrench.tool ~= nil then return wrench.getKeys(target) end
+    if wrench.level ~= nil or wrench.repair then return wrench.getKeys(target) end
     if target == findingVehicle and g_time < nextFindingRefresh then return currentManualKeys end
     findingVehicle, nextFindingRefresh = target, g_time + FINDING_REFRESH_MS
     currentManualKeys = manualPoints.buildKeys(target)
@@ -604,16 +609,18 @@ local inspectionOptions = {
     {label = "ads_vs_radial", icon = "images/icons/workshop/workshop_components.dds", action = "vehicleSetupMenu"},
     {label = "ads_parts_button", icon = wrench.PARTS_ICON, action = "parts"},
     -- The self-service window opens by holding R with the impact wrench, not from this wheel.
-    {label = "ads_service_points_dismantle_parts", icon = WHEEL_ICON_DIRECTORY .. "removeAirFilterBattery.dds", action = "dismantle"}
+    {label = "ads_service_points_dismantle_parts", icon = WHEEL_ICON_DIRECTORY .. "removeAirFilterBattery.dds", action = "dismantle"},
+    {label = "ads_ws_label_maintenance_log", icon = "images/icons/workshop/workshop_service_history.dds",
+        action = "maintenanceLog"}
 }
 local inspectionOptionsWithoutBox = {inspectionOptions[1],
-    inspectionOptions[3], inspectionOptions[4], inspectionOptions[5], inspectionOptions[6]}
+    inspectionOptions[3], inspectionOptions[4], inspectionOptions[5], inspectionOptions[6], inspectionOptions[7]}
 local inspectionOptionsForSale = {inspectionOptions[1], inspectionOptions[3]}
 -- Machines with service air add "take the blow gun" next to the tool box: it takes the shop
 -- blow gun out of this machine's tool box and connects it at the air outlet.
 airGun.takeOption = {label = "ads_air_gun_take", icon = WHEEL_ICON_DIRECTORY .. "airBlower.dds", action = "takeAirGun"}
 airGun.inspectionOptions = {inspectionOptions[1], inspectionOptions[2], airGun.takeOption,
-    inspectionOptions[3], inspectionOptions[4], inspectionOptions[5], inspectionOptions[6]}
+    inspectionOptions[3], inspectionOptions[4], inspectionOptions[5], inspectionOptions[6], inspectionOptions[7]}
 -- hasServiceAir resolves the catalog; the wheel asks every frame, so keep the answer briefly.
 function airGun.hasServiceAir(target)
     if target == nil or ADS_VehicleProfile == nil or ADS_VehicleProfile.hasServiceAir == nil then return false end
@@ -632,8 +639,7 @@ local function hasToolBox(target)
         and not (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(target))
 end
 
--- The wrench wheel: the inspection depths, the repair mode (component work at the zones),
--- then the self-service window as an overview (also opened by holding R).
+-- The wrench wheel also offers the same pre-shift mode as the bare-hand wheel.
 wrench.options = {
     {label = "ads_spec_inspection_visual", icon = "images/icons/inspection/inspection_quick_visual.dds",
         action = "zoneDepth", level = 1},
@@ -642,7 +648,8 @@ wrench.options = {
     {label = "ads_spec_inspection_complete", icon = "images/icons/inspection/inspection_full_diagnostics.dds",
         action = "zoneDepth", level = 3},
     {label = "ads_ws_detail_repair", icon = WHEEL_ICON_DIRECTORY .. "zoneRepair.dds", action = "zoneRepair"},
-    {label = "ads_wrench_overview", icon = WHEEL_ICON_DIRECTORY .. "workshopOverview.dds", action = "selfService"}
+    {label = "ads_wrench_overview", icon = WHEEL_ICON_DIRECTORY .. "workshopOverview.dds", action = "selfService"},
+    inspectionOptions[1]
 }
 
 -- A component offers self-service work and the shop's qualities for that part.
@@ -729,7 +736,8 @@ M.implementInspectionOptions = {
     inspectionOptions[1],
     M.evacuationOption,
     inspectionOptions[5],
-    {label = inspectionOptions[3].label, icon = inspectionOptions[3].icon, disabled = true}
+    inspectionOptions[3],
+    inspectionOptions[7]
 }
 M.extraInspectionOptions = {}
 function M.getVehicleInspectionOptions(options)
@@ -911,7 +919,9 @@ local function canTarget(target, player)
         return spec ~= nil and target == spec.vehicle and ADS_ServicePoints.canAccess(target, player)
     end
     if serviceTool == nil then
-        if wrench.tool ~= nil then return ADS_ServicePoints.canInspect(target, player) end
+        if wrench.tool ~= nil and (target ~= manualInspectionVehicle or not manualPoints.isPreShiftMode()) then
+            return ADS_ServicePoints.canInspect(target, player)
+        end
         return ADS_ServicePoints.canOpenVehicleMenu(target, player)
     end
     if pourFluidKey ~= nil then
@@ -996,6 +1006,7 @@ local function getPointBlockKey(target, player, key)
         if option ~= nil and option.action == "takeAirGun" then return airGun.getTakeBlockKey(target, player) end
         if option ~= nil and option.action == "zoneDepth" then return wrench.getDepthBlock(target, option.level) end
         if option ~= nil and option.action == "zoneRepair" then return wrench.getRepairModeBlock(target) end
+        if option == inspectionOptions[1] then return wrench.getPreShiftBlock(target, player) end
         -- Opening a container or service dialog does not perform an inspection.
         if option ~= nil and option.action ~= nil then return end
         if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
@@ -1897,8 +1908,8 @@ function wrench.getAutoScanProgress()
     return math.clamp((auto.completedMs + current) / auto.totalMs, 0, 1)
 end
 
--- Sequential auto-inspection tasks for all remaining points (bare-hand manual pre-shift
--- inspection, or wrench inspection at wrench.level including zones).
+-- Sequential auto-inspection tasks for the remaining pre-shift points or
+-- the points and zones at the selected wrench inspection depth.
 function wrench.buildAutoScanTasks(target)
     local tasks, totalDuration = {}, 0
     local manualMs = wrench.level == nil and ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS
@@ -1952,15 +1963,14 @@ function wrench.getPreShiftBlock(target, player)
 end
 
 function wrench.startAutoScan(target, player, options)
-    if target == nil or target.isDeleted or wrench.autoScan ~= nil then return false end
-    local preShift = wrench.level == nil
+    if target == nil or target.isDeleted or manualInspectionVehicle ~= target or wrench.autoScan ~= nil then
+        return false
+    end
+    local preShift = manualPoints.isPreShiftMode()
     if preShift then
-        if wrench.tool ~= nil or dismantleMode or M.drainHoseMode or manualInspectionVehicle ~= target then
-            return false
-        end
         if wrench.getPreShiftBlock(target, player) ~= nil then return false end
     else
-        if wrench.getDepthBlock(target, wrench.level) ~= nil then return false end
+        if wrench.level == nil or wrench.getDepthBlock(target, wrench.level) ~= nil then return false end
         wrench.refresh(target)
     end
     local tasks, totalDuration = wrench.buildAutoScanTasks(target)
@@ -2031,7 +2041,7 @@ function wrench.updateAutoScan(player, allowFocus)
     local auto = wrench.autoScan
     if auto == nil then return end
     if vehicle ~= auto.vehicle or vehicle.isDeleted or manualInspectionVehicle ~= vehicle
-        or wrench.level ~= auto.level or (auto.preShift and (wrench.tool ~= nil or dismantleMode or M.drainHoseMode))
+        or wrench.level ~= auto.level or (auto.preShift and not manualPoints.isPreShiftMode())
         or not allowFocus then
         wrench.stopAutoScan()
         return
@@ -2126,7 +2136,7 @@ function wrench.updateAutoScan(player, allowFocus)
     end
 end
 
--- In wrench inspection modes and bare-hand manual pre-shift inspection the pill
+-- In wrench diagnosis and pre-shift inspection the pill
 -- under Back becomes "Auto-inspect" (red "Stop" while running, or "View report"
 -- once every point is revealed).
 function wrench.getAutoInspectTarget(player)
@@ -2134,8 +2144,8 @@ function wrench.getAutoInspectTarget(player)
         or not points.inspection.visible then
         return nil
     end
-    local preShift = wrench.tool == nil and serviceTool == nil and not dismantleMode and not M.drainHoseMode
-    local wrenchInspect = wrench.tool ~= nil and wrench.level ~= nil
+    local preShift = manualPoints.isPreShiftMode()
+    local wrenchInspect = wrench.level ~= nil
     if not preShift and not wrenchInspect then
         return nil
     end
@@ -2162,7 +2172,7 @@ end
 -- The wrench works while it scans a zone, runs auto-inspection, or looks at a filter point.
 function wrench.updateWork()
     local inspected = nil
-    if wrench.tool ~= nil and vehicle ~= nil then
+    if wrench.level ~= nil and vehicle ~= nil then
         if wrench.scan ~= nil then
             inspected = wrench.scan.vehicle
         elseif wrench.autoScan ~= nil then
@@ -2520,7 +2530,7 @@ local function updateStoreMarker(player)
     storeMarker.x, storeMarker.y, storeMarker.visible = sx, sy, true
     local px, py, pz = getWorldTranslation(player.rootNode)
     local useDistance = storeMarker.cancelEvacuation and config.DISPLAY_DISTANCE or config.INSPECTION_USE_DISTANCE
-    if storeMarker.autoInspect and storeMarker.autoMode == "auto" and wrench.tool ~= nil then
+    if storeMarker.autoInspect and storeMarker.autoMode == "auto" and wrench.level ~= nil then
         useDistance = ADS_PlayerWorkshop.getWorkZone()
     end
     storeMarker.focused = aimed and not storeMarker.needsRelease
@@ -2607,7 +2617,7 @@ local function selectBoxChoice(player)
                 wrench.stopAutoScan()
                 playMenuSound("select")
             elseif storeMarker.autoMode == "report" then
-                if wrench.tool == nil then
+                if manualPoints.isPreShiftMode() then
                     if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.show ~= nil then
                         if #getManualPointKeys(target) == 1 then manualPoints.finishImplementInspection(target) end
                         ADS_InspectionDialog.show(target)
@@ -3185,7 +3195,7 @@ function M.update(player, held, allowFocus, pourKey)
     elseif airGun.using then
         airGun.updateFocus()
     end
-    if wrench.tool ~= nil and manualInspectionVehicle ~= nil and manualInspectionVehicle == vehicle then
+    if (wrench.level ~= nil or wrench.repair) and manualInspectionVehicle ~= nil and manualInspectionVehicle == vehicle then
         if g_time >= wrench.reportAt then wrench.refresh(vehicle) end
         wrench.updateSections(allowFocus)
         wrench.updateScan(player, allowFocus)
@@ -3461,6 +3471,8 @@ function M.startAction(player)
                     ADS_ServiceIntervalDialog.show(target)
                 elseif option.action == "parts" then
                     ADS_PartsDialog.show(target)
+                elseif option.action == "maintenanceLog" then
+                    ADS_MaintenanceLogDialog.show(target)
                 elseif option.action == "evacuation" then
                     ADS_EvacuationDialog.show(target)
                 elseif option.action == "selfService" then

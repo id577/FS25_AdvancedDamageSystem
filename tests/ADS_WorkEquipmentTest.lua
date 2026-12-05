@@ -191,6 +191,7 @@ near(restored.spec_AdvancedDamageSystem.components[cylinderId].resource, 0.42, "
 near(restored.spec_AdvancedDamageSystem.components[cylinderId].stress, 0.23, "saved cylinder stress")
 equal(restored.spec_AdvancedDamageSystem.components[cylinderId].defect, true, "saved defect flag")
 near(restored.spec_AdvancedDamageSystem.components[pinsId].resource, 0.61, "saved pin resource")
+xml.values["ads#componentStateVersion"] = 5
 xml.values["ads#componentsState"] = "mainHydraulicPump|0.800000|0.200000|OEM|0.000|0"
 local migrated = makeVehicle("teleHandler", "teleLoaderVehicles")
 ADS_Components.loadState(migrated, xml, "ads")
@@ -230,6 +231,7 @@ xml.values["ads#componentsState"] = "turbocharger|0.800000|0.100000|OEM|0.000|0"
 local changedType = makeVehicle("teleHandler", "teleLoaderVehicles")
 changedType.getOperatingTime = firstLoad.getOperatingTime
 ADS_Components.loadState(changedType, xml, "ads")
+ADS_Components.finalizeLoadedState(changedType)
 equal(changedType.spec_AdvancedDamageSystem.components[cylinderId].resource < 1, true, "no usable saved parts falls back to hours")
 local ordinary = makeVehicle("tractor", "tractorsM")
 ADS_Components.loadState(ordinary, xml, "ads")

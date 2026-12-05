@@ -32,6 +32,7 @@ local modDirectory = g_currentModDirectory or ""
 -- SERVICE_AIR_KIT marks a workshop-fitted compressed-air outlet for the shop blow gun.
 -- ANTI_THEFT_SYSTEM is a persistent installation mark for The Contractor;
 -- ADS adds no theft behavior and retains the mark when that mod is disabled.
+-- HYDRAULIC_AUTO_THROTTLE marks a workshop-fitted stepped hydraulic auto-throttle kit.
 -- Light effects require the native Lights state and mask API; motorized
 -- objects without them must remain safe during save loading and MP joins.
 -- Physical torque refreshes require a native motorized node; scripted map
@@ -3147,6 +3148,39 @@ M.ConditionRegistry = {
         }
     },
 
+    -- Stepped hydraulic auto-throttle fitted by the workshop upgrade: an installation
+    -- mark read by ADS_Hydraulic.getEffectiveAutoThrottleMode; no passive effects.
+    -- Machines without work hydraulics or with factory auto-throttle get the reason.
+    HYDRAULIC_AUTO_THROTTLE = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {},
+        indicators = {},
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                local reason = getMotorWorkUnavailableReason(vehicle)
+                if reason ~= nil then
+                    return false, reason
+                end
+                if ADS_Hydraulic == nil or ADS_Hydraulic.hasWorkHydraulics == nil
+                    or not ADS_Hydraulic.hasWorkHydraulics(vehicle) then
+                    return false, "additionalWorkNoWorkHydraulics"
+                end
+                if ADS_Hydraulic.hasFactoryAutoThrottle ~= nil
+                    and ADS_Hydraulic.hasFactoryAutoThrottle(vehicle) == true then
+                    return false, "additionalWorkAutoThrottleFactoryFitted"
+                end
+                return true
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                return spec ~= nil and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.HYDRAULIC_AUTO_THROTTLE ~= nil
+            end
+        }
+    },
+
 -- ----------------------------------------------------------
 --                 SELECTABLE: ELECTRICAL
 -- ----------------------------------------------------------
@@ -5872,7 +5906,7 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     -- Append only: registry ids are part of the network protocol.
     "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP", "ANTI_THEFT_SYSTEM",
     "LOW_SEPARATE_HYDRAULIC_LUBRICATION", "SERVICE_AIR_KIT", "MOTOR_OIL_OVERFILL",
-    "TRANSMISSION_OIL_OVERFILL", "SHARED_OIL_OVERFILL"
+    "TRANSMISSION_OIL_OVERFILL", "SHARED_OIL_OVERFILL", "HYDRAULIC_AUTO_THROTTLE"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}

@@ -139,6 +139,7 @@ local COMPONENT_DEFINITIONS = {
 }
 
 ADS_Components = {
+    getComponentMaintenanceAssessment = function() return {requiresRepair = false} end,
     getComponentDefinition = function(componentId)
         return COMPONENT_DEFINITIONS[componentId]
     end,
@@ -268,6 +269,7 @@ dofile("scripts/core/ADS_Thermal.lua")
 dofile("scripts/core/ADS_Electrical.lua")
 
 ADS_Consumables = {
+    getConsumableNameKey = function(_, _, defaultKey) return defaultKey end,
     OIL_TIERS = {
         LIZARD = 1, ORIGINAL = 2, PREMIUM = 3,
         [1] = "LIZARD", [2] = "ORIGINAL", [3] = "PREMIUM"
@@ -1156,10 +1158,15 @@ assertNear(findVehicleSpec(stableCapacityVehicle, originalMediumEntry,
 
 assertNear(ADS_Thermal.estimateMaximumCooling({}), 1,
     "nominal cooling keeps the full radiator coefficient")
-assertNear(ADS_Thermal.estimateMaximumCooling({
+local restrictedMaximumCooling = ADS_Thermal.estimateMaximumCooling({
     THERMOSTAT_MAX_OPENING_LIMIT = {value = 0.8},
     FAN_CLUTCH_MODIFIER = {value = -0.25}
-}), 0.6, "thermostat and fan restrictions multiply")
+})
+do
+    local fan = ADS_Config.THERMAL.FAN
+    local restrictedAirflow = fan.RADIATOR_BASE_FACTOR + (1 - fan.RADIATOR_BASE_FACTOR) * 0.75 ^ fan.AIRFLOW_EXPONENT
+    assertNear(restrictedMaximumCooling, 0.8 * restrictedAirflow, "thermostat limits cooling at the reduced fan airflow")
+end
 assertNear(ADS_Thermal.estimateMaximumCooling({
     THERMOSTAT_STUCK_EFFECT = {value = -1}
 }), 0.1, "a stuck-closed thermostat keeps the physical cooling floor")
@@ -1194,7 +1201,7 @@ local restrictedCooling = findVehicleSpec(measuredVehicle, makeCoolingEntry(
         THERMOSTAT_RESPONSE_MODIFIER = {value = -0.4},
         THERMOSTAT_INTERMITTENT_STICK_EFFECT = {value = 12}
     }), coolingSpecKey)
-assertNear(restrictedCooling.ratio, 0.6,
+assertNear(restrictedCooling.ratio, restrictedMaximumCooling,
     "the presentation uses the shared maximum-cooling estimate")
 assertEqual(restrictedCooling.textKeys[1], "ads_report_cooling_reduced",
     "a restricted coefficient names reduced cooling")
@@ -2426,111 +2433,32 @@ assertEqual(removedProviderCalls, 0, "removed provider is absent from the ordere
 print("ADS_WorkshopPresentationTest: PASS")
 
 -- ==========================================================
---                 SELF-SERVICE PHYSICAL QUALITY
+--                 SELF-SERVICE COMPONENT ACTIONS
 -- ==========================================================
 
-do
-local function testSelfServiceQuality()
+;(function()
     g_currentModName = "ADS_TEST"
     dofile("scripts/items/ADS_SparePartsBox.lua")
     dofile("scripts/core/workshop/ADS_PlayerWorkshop.lua")
-    COMPONENT_DEFINITIONS.radiator.workshop.requiredEquipmentLevel = {replacement = 1, repair = 1}
-    local selfVehicle = makeVehicle({hours = 1})
-    selfVehicle.configFileName = "tractor.xml"
-    selfVehicle.rootNode = {x = 0, y = 0, z = 0}
-    selfVehicle.size = {width = 3, length = 6}
-    getWorldTranslation = function(node) return node.x, node.y, node.z end
-    worldToLocal = function(node, x, y, z) return x - node.x, y - node.y, z - node.z end
-    local function newPart(tier)
-        return {rootNode = {x = 4, y = 0, z = 0},
-            ["spec_ADS_TEST.adsSparePartsBox"] = {
-                state = {componentId = "radiator", tier = tier, vehicleModel = "tractor.xml"},
-                reservation = {vehicleId = "", workOrderId = 0}}}
-    end
-    local oemBox, premiumBox = newPart("OEM"), newPart("PREMIUM")
-    g_currentMission = {vehicleSystem = {vehicles = {premiumBox}}}
-    local selfDialog = setmetatable({vehicle = selfVehicle,
-        workshopType = AdvancedDamageSystem.WORKSHOP.PLAYER,
-        orderSelection = {}, orderQualityById = {}, defaultConsumableQuality = "ORIGINAL",
-        defaultComponentQuality = AdvancedDamageSystem.PART_TYPES.OEM,
-        partsInventory = ADS_PlayerWorkshop.scanParts(selfVehicle)}, {__index = ADS_WorkshopDialog})
-    selfDialog:buildServiceData()
-    local selfRow = findRow(selfDialog.repairData, "radiator")
-    assertEqual(selfRow ~= nil, true, "self-service component row exists")
-    local function upvalue(fn, name)
+    local selfDialog = buildRows(makeVehicle({hours = 1}))
+    local function getComponentAction(id)
+        local handler = ADS_WorkshopDialog.onClickOrderAction
         for index = 1, 100 do
-            local key, value = debug.getupvalue(fn, index)
-            if key == name then return value end
-            if key == nil then break end
+            local name, value = debug.getupvalue(handler, index)
+            if name == "ORDER_ITEM_BY_ID" then return assert(value["component_radiator_" .. id]) end
+            if name == nil then break end
         end
-        error("Missing tested closure " .. name)
+        error("Missing workshop action registry")
     end
-    local registry = upvalue(ADS_WorkshopDialog.onClickOrderAction, "ORDER_ITEM_BY_ID")
-    local getQuality = upvalue(ADS_WorkshopDialog.populateCellForItemInSection, "getOrderItemQuality")
-    local getOptions = upvalue(ADS_WorkshopDialog.onClickOrderQuality, "getItemQualityOptions")
-    local getQuote = upvalue(ADS_WorkshopDialog.populateCellForItemInSection, "getOrderItemQuote")
-    local item = registry.component_radiator_replace
-    assertEqual(item.disabled, false, "premium-only stock permits adding a replacement")
-    assertEqual(getQuality(selfDialog, item), AdvancedDamageSystem.PART_TYPES.PREMIUM, "badge defaults to found premium part")
-    assertEqual(#getOptions(selfDialog, item), 1, "one physical quality yields one option")
-    g_currentMission.vehicleSystem.vehicles = {oemBox, premiumBox}
-    selfDialog.partsInventory = ADS_PlayerWorkshop.scanParts(selfVehicle)
-    assertEqual(#getOptions(selfDialog, item), 2, "second physical quality adds an option")
-    selfDialog.orderSelection[item.id] = true
-    selfDialog.orderQualityById[item.id] = AdvancedDamageSystem.PART_TYPES.PREMIUM
-    assertEqual(getQuality(selfDialog, item), AdvancedDamageSystem.PART_TYPES.PREMIUM, "available selection is preserved")
-    premiumBox.isDeleted = true
-    selfDialog.partsInventory = ADS_PlayerWorkshop.scanParts(selfVehicle)
-    assertEqual(getQuality(selfDialog, item), AdvancedDamageSystem.PART_TYPES.PREMIUM, "missing requested quality is preserved")
-    assertEqual(#getOptions(selfDialog, item), 3, "missing tier enables the new-part quality catalog")
-    oemBox.isDeleted = true
-    selfDialog.partsInventory = ADS_PlayerWorkshop.scanParts(selfVehicle)
-    assertEqual(#getOptions(selfDialog, item), 3, "absent part still offers purchasable qualities")
+    selfDialog.workshopType = AdvancedDamageSystem.WORKSHOP.PLAYER
     selfDialog:buildServiceData()
-    item = registry.component_radiator_replace
-    assertEqual(item.disabled, false, "missing component may remain in the wishlist")
-    assertEqual(getQuote(selfDialog, item, getQuality(selfDialog, item)).reason, "playerPartRequired", "cart reports removed part")
-    premiumBox.isDeleted = false
-    selfDialog.partsInventory = ADS_PlayerWorkshop.scanParts(selfVehicle)
-    selfDialog.orderPartsById = {[item.id] = {allowed = false, reason = "playerPartRequired"}}
-    assertEqual(getQuote(selfDialog, item, getQuality(selfDialog, item)).allowed, false, "cart honors whole-order stock allocation")
-    selfDialog.orderPartsById = nil
-    local captured
-    ADS_PartsDialog = {show = function(vehicle, items) captured = items end}
-    oemBox.isDeleted, premiumBox.isDeleted = true, true
-    selfDialog:onClickParts()
-    assertEqual(#captured, 1, "PARTS receives only the shortage")
-    assertEqual(captured[1].componentId, "radiator", "missing component preselected")
-    assertEqual(captured[1].tier, "PREMIUM", "requested premium tier preselected")
-    assertEqual(captured[1].count, 1, "purchase count matches shortage")
-    utf8ToUpper = function(value) return value end
-    local startDisabled
-    selfDialog.startWorkButton = {setText = function() end,
-        setDisabled = function(_, disabled) startDisabled = disabled end}
-    local definition = ADS_Workshop.getType(AdvancedDamageSystem.WORKSHOP.PLAYER)
-    definition.submittable = true -- isolate stock gating from the B4 stage lock
-    selfDialog.partsInventory = ADS_PlayerWorkshop.scanParts(selfVehicle)
-    selfDialog:syncOrderControls()
-    assertEqual(startDisabled, true, "wishlist shortage blocks start even when the stage lock is lifted")
-
-    premiumBox.isDeleted = false
-    selfDialog:onClickParts()
-    assertEqual(#captured, 0, "PARTS rescans and excludes a returned physical part")
-    selfDialog.partsInventory = ADS_PlayerWorkshop.scanParts(selfVehicle)
-    selfDialog:syncOrderControls()
-    assertEqual(startDisabled, false, "matching physical stock clears only the stock gate")
-    definition.submittable = false
-
-    oemBox.isDeleted, premiumBox.isDeleted = true, true
-    COMPONENT_DEFINITIONS.radiator.workshop.requiredEquipmentLevel.replacement = 2
-    selfDialog:buildServiceData()
-    registry = upvalue(ADS_WorkshopDialog.onClickOrderAction, "ORDER_ITEM_BY_ID")
-    assertEqual(registry.component_radiator_replace.disabled, true, "missing stock does not bypass equipment restriction")
-    print("ADS_WorkshopPresentation: physical quality and cart availability passed")
-
-end
-testSelfServiceQuality()
-end
+    for _, id in ipairs({"repair", "replace"}) do
+        local action = getComponentAction(id)
+        assertEqual(action.disabled, true, "self-service " .. id .. " is disabled in the workshop window")
+        assertEqual(action.handWork, true, "self-service " .. id .. " is marked as work at the vehicle")
+        assertTrue(action.blockedReasonText ~= nil, "the action explains the impact-wrench workflow")
+    end
+end)()
 
 -- A different vehicle's maintenance counters change the global quote epoch.
 -- Rebuilding the self-service lists must preserve the player's open details.
@@ -2629,12 +2557,15 @@ end)()
 -- C4: the executor switch of the own workshop.
 ;(function()
     local W = AdvancedDamageSystem.WORKSHOP
-    local savedOwn = ADS_OwnWorkshop
-    local staffCount, site = 0, {}
+    local savedOwn, savedMission = ADS_OwnWorkshop, g_currentMission
+    g_currentMission = {getFarmId = function() return 1 end}
+    local staffCount, siteType = 0, W.OWN
     ADS_OwnWorkshop = {
         getRecord = function() return {} end,
         getStaffCount = function() return staffCount end,
-        getSite = function() return site end
+        getGuestProvider = function() return nil end,
+        isStaffType = function(workshopType) return workshopType == W.OWN or workshopType == W.OWN_MOBILE end,
+        getSiteWorkshopType = function() return siteType end
     }
     local vehicle = {getOwnerFarmId = function() return 1 end}
     local function resolve(workshopType)
@@ -2650,12 +2581,12 @@ end)()
     staffCount = 1
     d = resolve(W.OWN)
     assertEqual(d.workshopType, W.OWN, "with staff the trigger opens with the staff")
-    site = nil
+    siteType = nil
     d = resolve(W.PLAYER)
     assertEqual(d.executorSwitch, false, "outside the own workshop there is no switch")
     d = resolve(W.DEALER)
     assertEqual(d.executorSwitch, false, "other workshops have no switch")
-    ADS_OwnWorkshop = savedOwn
+    ADS_OwnWorkshop, g_currentMission = savedOwn, savedMission
     print("ADS_WorkshopPresentation: executor switch passed")
 end)()
 

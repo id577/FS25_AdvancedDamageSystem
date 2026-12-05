@@ -88,6 +88,7 @@ local M = ADS_Hydraulic
 
 M.PUMP_TYPES = {GEAR = "gear", LOAD_SENSING = "loadSensing"}
 M.AUTO_THROTTLE_MODES = {NONE = "none", PROPORTIONAL = "proportional", STEPPED = "stepped"}
+M.HYDRAULIC_AUTO_THROTTLE_STATE_ID = "HYDRAULIC_AUTO_THROTTLE"
 M.FUNCTIONS = {LIFT = "lift", FOLD = "fold", TURNOVER = "plowRotation", CYLINDERS = "cylinders",
     MOTOR = "motor", STEERING = "steering", TIPPING = "tipping", AUXILIARY = "auxiliary"}
 M.DIRECTIONS = {UP = "up", DOWN = "down", NEUTRAL = "neutral"}
@@ -337,8 +338,82 @@ local function estimatePumpFlow(vehicle, horsepower)
     return number(flow, 0, C.FLOW_MIN_LPM, C.FLOW_MAX_LPM)
 end
 
-function M.resolveAutoThrottleMode(vehicle)
-    return resolve(vehicle, "autoThrottle", M.AUTO_THROTTLE_MODES.NONE)
+local AUTO_THROTTLE_PROPORTIONAL_FAMILIES = {
+    telehandler = true, loader = true, compactLoader = true, skidSteer = true, harvester = true
+}
+
+function M.getAutoThrottleEstimate(vehicle, pumpType)
+    if vehicle == nil then return M.AUTO_THROTTLE_MODES.NONE end
+    local family = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getFluidCapacityFamily ~= nil
+        and ADS_VehicleProfile.getFluidCapacityFamily(vehicle) or nil
+    local hasBoom = M.getBoomCoupling(vehicle) ~= false
+    local isProportionalFamily = AUTO_THROTTLE_PROPORTIONAL_FAMILIES[family] == true or hasBoom
+
+    local isElectric = AdvancedDamageSystem ~= nil and AdvancedDamageSystem.getIsElectricVehicle ~= nil
+        and AdvancedDamageSystem.getIsElectricVehicle(vehicle) == true
+    if isElectric then
+        if family == "truck" then return M.AUTO_THROTTLE_MODES.STEPPED end
+        if isProportionalFamily then return M.AUTO_THROTTLE_MODES.PROPORTIONAL end
+        return M.AUTO_THROTTLE_MODES.NONE
+    end
+
+    local hasEcu = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getHasElectronicEngineControl ~= nil
+        and ADS_VehicleProfile.getHasElectronicEngineControl(vehicle) == true
+    if not hasEcu then return M.AUTO_THROTTLE_MODES.NONE end
+    if isProportionalFamily then return M.AUTO_THROTTLE_MODES.PROPORTIONAL end
+    if family == "truck" then return M.AUTO_THROTTLE_MODES.STEPPED end
+    if family == "light" then return M.AUTO_THROTTLE_MODES.NONE end
+
+    if pumpType == nil then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local horsepower = motor ~= nil and number(motor.peakMotorPower, 0, 0) * 1.36 or 0
+        pumpType = resolve(vehicle, "pumpType",
+            horsepower >= config().LOAD_SENSING_MIN_HP and M.PUMP_TYPES.LOAD_SENSING or M.PUMP_TYPES.GEAR)
+    end
+    if pumpType == M.PUMP_TYPES.LOAD_SENSING and VehicleMotor ~= nil
+        and ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getTransmissionType ~= nil
+        and ADS_VehicleProfile.getTransmissionType(vehicle) == "variable" then
+        return M.AUTO_THROTTLE_MODES.PROPORTIONAL
+    end
+    return M.AUTO_THROTTLE_MODES.NONE
+end
+
+function M.resolveAutoThrottleMode(vehicle, pumpType)
+    return resolve(vehicle, "autoThrottle", M.getAutoThrottleEstimate(vehicle, pumpType))
+end
+
+-- Factory or configured auto-throttle on the vehicle (ignores transient console overrides).
+function M.hasFactoryAutoThrottle(vehicle, pumpType)
+    if vehicle == nil then return false end
+    local dataValue = M.getDataValue(vehicle, "autoThrottle", true)
+    if dataValue ~= nil then
+        return dataValue ~= M.AUTO_THROTTLE_MODES.NONE
+    end
+    local estimated = M.getAutoThrottleEstimate(vehicle, pumpType)
+    return estimated ~= nil and estimated ~= M.AUTO_THROTTLE_MODES.NONE
+end
+
+-- Active simulation mode: console overrides take precedence, then factory/model
+-- auto-throttle, then the workshop-installed HYDRAULIC_AUTO_THROTTLE upgrade (stepped).
+function M.getEffectiveAutoThrottleMode(vehicle, pump)
+    local baseMode, baseSource
+    if pump ~= nil and pump.autoThrottle ~= nil then
+        baseMode = pump.autoThrottle
+        baseSource = pump.sources ~= nil and pump.sources.autoThrottle or nil
+    else
+        baseMode, baseSource = M.resolveAutoThrottleMode(vehicle, pump ~= nil and pump.type or nil)
+    end
+    if baseSource == "console" then
+        return baseMode, baseSource
+    end
+    if baseMode ~= nil and baseMode ~= M.AUTO_THROTTLE_MODES.NONE then
+        return baseMode, baseSource or "estimate"
+    end
+    if vehicle ~= nil and vehicle.hasBreakdown ~= nil
+        and vehicle:hasBreakdown(M.HYDRAULIC_AUTO_THROTTLE_STATE_ID) == true then
+        return M.AUTO_THROTTLE_MODES.STEPPED, "workshop"
+    end
+    return M.AUTO_THROTTLE_MODES.NONE, baseSource or "estimate"
 end
 
 function M.resolvePump(vehicle)
@@ -351,7 +426,7 @@ function M.resolvePump(vehicle)
 
     pump.type, sources.type = resolve(vehicle, "pumpType",
         horsepower >= C.LOAD_SENSING_MIN_HP and M.PUMP_TYPES.LOAD_SENSING or M.PUMP_TYPES.GEAR)
-    pump.autoThrottle, sources.autoThrottle = M.resolveAutoThrottleMode(vehicle)
+    pump.autoThrottle, sources.autoThrottle = M.resolveAutoThrottleMode(vehicle, pump.type)
     pump.maxFlow, sources.maxFlow = resolve(vehicle, "pumpFlowLpm", estimatePumpFlow(vehicle, horsepower))
     pump.relief, sources.relief = resolve(vehicle, "reliefPressureBar", C.RELIEF_PRESSURE_BAR[pump.type])
     pump.ratedRpm, sources.ratedRpm = resolve(vehicle, "ratedRpm",
@@ -2068,7 +2143,9 @@ end
 function M.computeAutoThrottleTarget(pump, state, motorLimits, context)
     local C = config()
     local AT = C.AUTO_THROTTLE or {}
-    local mode = (pump ~= nil and pump.autoThrottle) or M.AUTO_THROTTLE_MODES.NONE
+    local mode = (context ~= nil and context.mode)
+        or (pump ~= nil and pump.autoThrottle)
+        or M.AUTO_THROTTLE_MODES.NONE
     local info = {
         mode = mode,
         active = false,
@@ -2168,13 +2245,14 @@ end
 local function updateAutoThrottleSnapshot(vehicle, spec, pump, state, motor, isRunning)
     local AT = config().AUTO_THROTTLE or {}
     local motorStateOk = isRunning and isAutoThrottleMotorOn(vehicle)
+    local effectiveMode, effectiveSource = M.getEffectiveAutoThrottleMode(vehicle, pump)
     local motorLimits = {
         minRpm = motor ~= nil and number(motor.minRpm, 800, 0) or 800,
         maxRpm = motor ~= nil and number(motor.maxRpm, pump.ratedRpm, 1) or pump.ratedRpm,
         rpmLimit = motor ~= nil and number(motor.rpmLimit, math.huge, 1) or math.huge
     }
     local transmissionType = nil
-    if pump.autoThrottle == M.AUTO_THROTTLE_MODES.STEPPED
+    if effectiveMode == M.AUTO_THROTTLE_MODES.STEPPED
         and ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getTransmissionType ~= nil
         and VehicleMotor ~= nil then
         transmissionType = ADS_VehicleProfile.getTransmissionType(vehicle)
@@ -2184,6 +2262,7 @@ local function updateAutoThrottleSnapshot(vehicle, spec, pump, state, motor, isR
         and ((motor.getIsInNeutral ~= nil and motor:getIsInNeutral() == true)
             or (motor.getManualClutchPedal ~= nil and number(motor:getManualClutchPedal(), 0, 0) > 0.5))
     local targetRpm, info = M.computeAutoThrottleTarget(pump, motorStateOk and state or nil, motorLimits, {
+        mode = effectiveMode,
         transmissionType = transmissionType,
         speedKmh = speedKmh,
         isNeutralOrClutched = isNeutralOrClutched
@@ -2196,7 +2275,7 @@ local function updateAutoThrottleSnapshot(vehicle, spec, pump, state, motor, isR
         spec.hydraulicAutoThrottle = at
     end
     at.mode = info.mode
-    at.source = pump.sources ~= nil and pump.sources.autoThrottle or "estimate"
+    at.source = effectiveSource
     at.reason = info.reason
     at.workDemand = info.workDemand
     at.totalDemand = info.totalDemand

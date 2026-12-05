@@ -351,10 +351,12 @@ ADS_ServicePoints = {
 }
 ADS_Maintenance = {
     INSPECTION_LEVELS = {CONSUMABLES = 2, COMPONENTS = 3},
+    isServiceTargetRunning = function() return false end,
     getInspectionZones = function()
         return {{id = "engine", definition = {}, components = {{id = "starterMotor", name = "ads_comp_starter"}}}}
     end,
     getInspectionZoneBlock = function() end,
+    getWorkOrder = function() return nil end,
     getConfirmedData = function() return {} end,
     getConfirmedComponentCoverage = function() return knownLevel > 0 and {level = knownLevel} or nil end,
     getOpenZoneInspectionScope = function() return nil end
@@ -469,7 +471,7 @@ do
     end
 
     update(1000)
-    mainX, mainY = aimAtSector(4, 5)
+    mainX, mainY = aimAtSector(4, 6)
     update(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS)
     hud.startAction(player)
 
@@ -611,8 +613,8 @@ end
 g_time = g_time + 1000
 hud.update(player, nil, true)
 g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
--- Select sector 2 ("toolBox") of the bare-hand inspection wheel (6 options)
-local boxAngle = 1 * (2 * math.pi / 6)
+-- Select sector 2 ("toolBox") of the bare-hand inspection wheel (7 options)
+local boxAngle = 2 * math.pi / 7
 boxX = 0.5 + math.sin(boxAngle) * 0.092 / g_screenAspectRatio
 boxY = 0.5 - math.cos(boxAngle) * 0.092
 hud.update(player, nil, true)
@@ -632,6 +634,7 @@ assert(hasRectColor(ADS_Utils.TIER_BADGES.component.OEM.color),
 
 -- 6. Vehicle setup submenu wheel, including the fan settings warning.
 do
+    ADS_VehicleProfile.hasServiceAir = function(target) return target == tractor end
     local isAdmin, blockReason = false, nil
     local openedInterval, openedSetup, openedFan = 0, 0, 0
     ADS_ServiceIntervalDialog = {show = function(target) assert(target == tractor); openedInterval = openedInterval + 1 end}
@@ -649,8 +652,8 @@ do
     g_time = g_time + 1000
     hud.update(player, nil, true)
     g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
-    -- Sector 5 of 7 on the main wheel is "ads_vs_radial" (vehicleSetupMenu)
-    local setupAngle = 4 * (2 * math.pi / 7)
+    -- Sector 5 of 8 on the main wheel is "ads_vs_radial" (vehicleSetupMenu)
+    local setupAngle = 4 * (2 * math.pi / 8)
     boxX = 0.5 + math.sin(setupAngle) * 0.092 / g_screenAspectRatio
     boxY = 0.5 - math.cos(setupAngle) * 0.092
     hud.update(player, nil, true)

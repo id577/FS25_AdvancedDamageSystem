@@ -568,6 +568,7 @@ equal(vehicle.spec_AdvancedDamageSystem.adsUpdateSchedule.slow, false, "real lig
 -- Refused automatic starts may repeat during Tab selection without waking ADS.
 start = assert(text:find("function ADS_VehiclePerformance.startMotor", 1, true))
 finish = assert(text:find("--               GEAR_SHIFT_FAILURE_CHANCE", start, true))
+ADS_VehiclePerformance.getDismantledComponentWarning = function() return nil end
 local loadStart = assert(loadstring("local M = ADS_VehiclePerformance\n"
     .. "local hardStart = {extraData={status='IDLE'}}\n"
     .. "local function getEffectState(_, id) if id == 'ENGINE_HARD_START_MODIFIER' then return hardStart end end\n"
@@ -616,7 +617,7 @@ equal(vehicle.spec_AdvancedDamageSystem.adsUpdateSchedule.inactiveSince, blocked
 -- Verify actual badge/title geometry without recreating its layout algorithm.
 text = source("gui/hud/ADS_DebugPanel.lua")
 start = assert(text:find("    local headerText = string.upper(vehicle:getFullName())", 1, true))
-finish = assert(text:find("    local function drawSection(section)", start, true))
+finish = assert(text:find("    local function drawStateOrTextLines(", start, true))
 getTextWidth = function(size, value) return size * #value * 0.5 end
 local badgeCommands
 g_i18n = {getText = function(_, key)
@@ -626,6 +627,7 @@ g_i18n = {getText = function(_, key)
 end}
 local drawHeader = assert(loadstring("return function(vehicle)\n"
     .. "local panel = {x=0.1, width=0.5, padding=0.01}\n"
+    .. "local contentWidth = panel.width - 2*panel.padding\n"
     .. "local activeHeaderSize, activeNormalSize, activeLineHeight = 0.025, 0.014, 0.018\n"
     .. "local textStartX, currentY = panel.x+panel.padding, 0.95\n"
     .. "local function queueText(x,y,size,value,color,bold) badgeCommands[#badgeCommands+1] = {x=x,size=size,value=value} end\n"
@@ -641,7 +643,7 @@ assert(title.x + getTextWidth(title.size, title.value) <= badge.x - 0.01 + 1e-10
     "long localized badge never overlaps the vehicle title")
 
 -- Exercise the actual distributed main traversal with 291 mixed vehicles.
-ADS_Canisters = {updateFillTypeWarning = function() end}
+ADS_Canisters = {updateFillTypeWarning = noop, updatePendingParkStates = noop}
 ADS_Cables = {update = noop}
 ADS_VehicleToolBox = {update = noop}
 ADS_Compat = {tryInstallAll = function() end}

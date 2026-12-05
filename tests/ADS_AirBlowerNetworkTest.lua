@@ -1,5 +1,5 @@
 -- Air blower requests clean the carrier's target on listen/dedicated servers;
--- dust uses only a current finite raycast distance, and stop/no-hit clears use.
+-- dust uses the contact point or remote target, and stop/no-hit clears use.
 -- Run: python tests/run_tests.py ADS_AirBlowerNetworkTest.lua
 
 g_currentModName, g_currentModDirectory = "ADS", "/mod/"
@@ -33,7 +33,11 @@ g_currentMission = {
     showBlinkingWarning = function() end
 }
 local raycasts, hitVehicle, hitDistance, overrideDistance, overrideValue = 0, nil, 0.8, false, nil
-local poses, emitting, sent = {}, false, {}
+local poses, emitting, sent, blowOutHit = {}, false, {}, nil
+ADS_Consumables.updateAirFilterDustPresentation = function(_, _, demand, x, y, z)
+    blowOutHit = demand ~= nil and {x, y, z} or nil
+    return blowOutHit
+end
 local positionedObjects, nextNode = {}, 200
 function getWorldTranslation(node)
     local object = positionedObjects[node]
@@ -52,7 +56,7 @@ function raycastAll(x, y, z, dx, dy, dz, maxDistance, callback, tool)
     raycasts = raycasts + 1
     if hitVehicle ~= nil then
         g_currentMission.nodeToObject[10] = hitVehicle
-        M.handToolRaycastCallback(tool, 10, 0, 0, 0, hitDistance, 0, 0, 1)
+        M.handToolRaycastCallback(tool, 10, 0, 0, -hitDistance, hitDistance, 0, 0, 1)
         if overrideDistance then
             tool["spec_ADS.adsHandTools"].raycastVehicleDistance = overrideValue
         end
@@ -73,14 +77,14 @@ local function near(actual, expected, message)
 end
 local function newVehicle()
     return {
-        isServer = true, uniqueId = "target", requiresBlowOut = true,
+        isServer = true, uniqueId = "target", requiresBlowOut = true, rootNode = 201,
         spec_AdvancedDamageSystem = { radiatorClogging = 0.5, airIntakeClogging = 0.4 },
         cleanRadiatorAndAirIntake = ADS_Consumables.cleanRadiatorAndAirIntake,
         getFullName = function() return "Target" end
     }
 end
 local function newTool(isServer, isClient, isLocal)
-    dirty, raycasts, emitting, sent = 0, 0, false, {}
+    dirty, raycasts, emitting, sent, blowOutHit = 0, 0, false, {}, nil
     overrideDistance, overrideValue = false, nil
     local spec = {
         toolKind = "airBlower", isActive = isLocal, activatePressed = isLocal,
@@ -117,20 +121,21 @@ for _, mode in ipairs({ { true, localPlayer }, { false, localPlayer }, { true, f
     near(decoy.spec_AdvancedDamageSystem.radiatorClogging, 0.5, "server pose cannot clean another vehicle")
     assert(dirty == 1 and raycasts == 0, "server changes state without a remote raycast")
     if mode[1] then
-        near(poses[2][3], spec.dustEmitterBaseZ, "remote dust stays at nozzle")
-        assert(emitting)
+        near(poses[2][3], spec.dustEmitterBaseZ, "remote cleaning leaves the wheel emitter at the nozzle")
+        assert(not emitting and blowOutHit ~= nil, "remote clean emits fan dust at the target")
+        near(blowOutHit[3], 0, "remote dust uses the target position")
     end
 
     request(tool, "use", nil)
     M.onUpdate(tool, 1000)
-    assert(spec.serverTargetVehicle == nil and dirty == 1 and raycasts == 0 and not emitting,
+    assert(spec.serverTargetVehicle == nil and dirty == 1 and raycasts == 0 and not emitting and blowOutHit == nil,
         "no target stops cleaning without falling back to the server pose")
     request(tool, "use", decoy)
     M.onUpdate(tool, 1000)
     near(decoy.spec_AdvancedDamageSystem.radiatorClogging, 0.5 - delta, "new target cleaned")
     request(tool, "stop")
     M.onUpdate(tool, 1000)
-    assert(not spec.serverUseActive and spec.serverTargetVehicle == nil and dirty == 2 and not emitting,
+    assert(not spec.serverUseActive and spec.serverTargetVehicle == nil and dirty == 2 and not emitting and blowOutHit == nil,
         "release stops cleaning and dust")
 end
 g_localPlayer = localPlayer
@@ -161,8 +166,8 @@ for _, isServer in ipairs({ true, false }) do
     target = newVehicle()
     hitVehicle, hitDistance = target, 0.8
     M.onUpdate(tool, 1000)
-    assert(raycasts == 1 and emitting)
-    near(poses[2][3], -0.8, "owner dust follows current hit")
+    assert(raycasts == 1 and not emitting and blowOutHit ~= nil)
+    near(blowOutHit[3], -0.8, "owner dust follows current hit")
     near(target.spec_AdvancedDamageSystem.radiatorClogging, isServer and 0.5 - delta or 0.5,
         "only server cleans")
     if not isServer then
@@ -171,21 +176,17 @@ for _, isServer in ipairs({ true, false }) do
         assert(#sent == 1, "unchanged target does not send every frame")
         hitVehicle = nil
         M.onUpdate(tool, 1000)
-        assert(#sent == 2 and sent[2].targetVehicle == nil and not emitting, "aiming away clears target")
+        assert(#sent == 2 and sent[2].targetVehicle == nil and not emitting and blowOutHit == nil, "aiming away clears target")
     end
 end
 
--- Bad hit distances never reach the engine; absent data resets to the saved
--- nozzle position, while finite near hits retain the minimum offset.
+-- Dust follows the contact coordinates independently of the stored hit distance.
 for _, value in ipairs({ math.huge, -math.huge, 0 / 0, "invalid", false, 0, -1, 0.8 }) do
     tool, spec = newTool(false, true, true)
     hitVehicle, hitDistance = newVehicle(), 0.8
     overrideDistance, overrideValue = true, value ~= false and value or nil
     M.onUpdate(tool, 16)
-    local expected = type(value) == "number" and value == value
-        and value ~= math.huge and value ~= -math.huge and -math.max(value, 0.1)
-        or spec.dustEmitterBaseZ
-    near(poses[2][3], expected, "safe dust distance")
+    near(blowOutHit[3], -0.8, "dust uses contact coordinates even with a stale distance")
 end
 
 -- A removed filter is a part item rather than an ADS vehicle. Reuse the same

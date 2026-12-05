@@ -356,8 +356,9 @@ ADS_Maintenance.registerProcedureType(QUICK_FIX, {
         local config = getQuickFixConfig()
         local price = ADS_Workshop.getQuoteLaborBase(repairQuote)
             * math.max(tonumber(config.PRICE_SHARE) or 0, 0)
+        local spec = ADS_Maintenance.getVehicleSpec(vehicle)
         local maintainability = math.max(
-            tonumber(vehicle.spec_AdvancedDamageSystem.maintainability) or 1,
+            tonumber(spec ~= nil and spec.maintainability) or 1,
             0.001
         )
         local laborHours = math.max(tonumber(config.LABOR_HOURS) or 0, 0) / maintainability

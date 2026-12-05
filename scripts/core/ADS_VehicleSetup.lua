@@ -99,7 +99,7 @@ end
 
 -- Hydraulic fields come from ADS_Hydraulic.resolvePump (data, then estimate).
 local PUMP_FIELDS = {
-    pumpType = "type", pumpFlowLpm = "maxFlow", reliefPressureBar = "relief", ratedRpm = "ratedRpm",
+    pumpType = "type", autoThrottle = "autoThrottle", pumpFlowLpm = "maxFlow", reliefPressureBar = "relief", ratedRpm = "ratedRpm",
     separateSteeringPump = "separateSteeringPump", powerSteering = "powerSteering",
     sharedTransmissionCircuit = "sharedTransmissionCircuit", steeringFlowLpm = "steeringFlow",
     rearLiftCapacityKg = "rearLift", frontLiftCapacityKg = "frontLift", boomLiftCapacityKg = "boomLift",
@@ -157,6 +157,7 @@ M.FIELDS = {
     -- Master switch of the hydraulics tab: off by default on machines without hydraulics.
     booleanField("capabilities.hydraulicsEnabled", "hydraulics", readCapabilityFeature("hydraulicsEnabled")),
     enumField("hydraulics.pumpType", "hydraulics", {"gear", "loadSensing"}, readPump),
+    enumField("hydraulics.autoThrottle", "hydraulics", {"none", "proportional", "stepped"}, readPump),
     numberField("hydraulics.pumpFlowLpm", "hydraulics", 5, 1000, 1, "l/min", readPump),
     numberField("hydraulics.reliefPressureBar", "hydraulics", 50, 450, 5, "bar", readPump),
     numberField("hydraulics.ratedRpm", "hydraulics", 800, 4000, 50, "rpm", readPump),

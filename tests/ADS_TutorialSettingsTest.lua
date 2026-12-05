@@ -104,7 +104,7 @@ for messageId in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
     expected[messageId] = index % 2 == 0
     messages[messageId] = expected[messageId]
 end
-equal(index, 45, "all current messages covered")
+equal(index, 50, "all current messages covered")
 equal(ADS_Config.saveTutorialSettings(), true, "save all message values")
 ADS_Config.unloadTutorialSettings()
 mission(false, true, "mapB")
@@ -213,7 +213,8 @@ fresh()
 ADS_Config.loadTutorialSettings()
 addModEventListener = function() end
 g_gui = {getIsGuiVisible = function() return false end}
-g_i18n = {getText = function(_, key) return key end}
+g_i18n = {getText = function(_, key) return key end,
+    formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value) end}
 g_localPlayer = {getCurrentVehicle = function() return nil end}
 local welcomeCallback, callbackTarget
 ADS_WelcomeDialog = {show = function(callback, target) welcomeCallback, callbackTarget = callback, target; return true end}
@@ -294,7 +295,7 @@ end
 local personalControls = {
     ads_tutorialMode = true, ads_tutorialResetTips = true,
     ads_hudBackgroundOpacity = true, ads_hudHideEngineLoad = true, ads_hudFuelUnit = true,
-    ads_hudReadingsReplaceUnlitLamps = true
+    ads_hudShowLightSymbols = true
 }
 for _, role in ipairs({
     {"singleplayer", false, true, true, false, true},
@@ -314,8 +315,9 @@ for _, role in ipairs({
     equal(page.ads_smokeSettings, nil, name .. " hides the suspended smoke editor")
     equal(sectionTitles[1], "ads_settings_section_gameplay", "gameplay is the first named section")
     for key in pairs(personalControls) do
-        equal(page[key].visible, true, name .. " personal control visible: " .. key)
-        equal(page[key].disabled, false, name .. " personal control enabled: " .. key)
+        local control = assert(page[key], "missing personal control: " .. key)
+        equal(control.visible, true, name .. " personal control visible: " .. key)
+        equal(control.disabled, false, name .. " personal control enabled: " .. key)
     end
     if not role[6] then
         for key, control in pairs(page) do

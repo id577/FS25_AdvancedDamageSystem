@@ -212,11 +212,14 @@ near(value(vehicle), legacy, "registry ownership prices legacy failures without 
 -- Restoration trade: replacing the terminal starter and alternator earns
 -- the player's work while healthy upgrades still recover only residual value.
 vehicle = makeVehicle(0.5)
-near(value(vehicle), 53120, "reference tractor at 50% before failures")
+local healthyPrice = value(vehicle)
+local healthyAppraisal = ADS_Components.getVehicleAppraisal(vehicle)
+near(healthyAppraisal.componentValue, healthyAppraisal.componentReferenceValue * 0.5,
+    "half-worn OEM parts retain half of the reference value")
 fault(vehicle, "STARTER_MOTOR_FAILURE", "starterMotor", 1)
 fault(vehicle, "ALTERNATOR_FAILURE", "alternator", 1)
 local purchase = ADS_Components.getVehicleAppraisal(vehicle)
-near(purchase.price, 51600, "faulted tractor purchase valuation")
+near(healthyPrice - purchase.price, 1520, "terminal faults remove residual material and both recovery deductions")
 near(purchase.recoveryLabor, 480, "both normative installation jobs valued at 150 percent")
 near(purchase.replacementMaterialPenalty, 480, "both required OEM purchases discounted by 30 percent")
 local starterCost = ADS_Maintenance.getPartPrice(vehicle, "starterMotor", AdvancedDamageSystem.PART_TYPES.OEM)
@@ -229,7 +232,7 @@ check(vehicle.spec_AdvancedDamageSystem.activeBreakdowns.ALTERNATOR_FAILURE ~= n
 check(ADS_Components.replaceComponent(vehicle, "alternator", AdvancedDamageSystem.PART_TYPES.OEM, {defectMultiplier = 0}),
     "player installs healthy OEM alternator")
 local restored = ADS_Components.getVehicleAppraisal(vehicle)
-near(restored.price, 53680, "restored tractor sale valuation")
+near(restored.price - healthyPrice, 560, "new starter and alternator recover their additional residual value")
 near(restored.price - purchase.price - starterCost - alternatorCost, 480, "self-service resale pays the player's work")
 near(restored.recoveryLabor + restored.replacementMaterialPenalty, 0, "successful restoration removes both penalties")
 local normativeWork = ADS_Maintenance.getComponentLaborPrice(vehicle, "starterMotor", "replacement")

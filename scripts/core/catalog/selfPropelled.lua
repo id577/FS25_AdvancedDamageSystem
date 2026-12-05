@@ -16,7 +16,8 @@ vehicles["basegame:data/vehicles/agrifac/condorEndurance2/condorEndurance2.xml"]
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 210,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -34,7 +35,8 @@ vehicles["basegame:data/vehicles/caseIH/patriot50/patriot50.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 100, reliefPressureBar = 210,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -49,7 +51,7 @@ vehicles["basegame:data/vehicles/agrio/dinoII/dinoII.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "Agrio DINO: 285 hp Stage V FPT diesel; FS25 models hydraulic steering: https://www.agriohungary.com/permetezogepek/dino",
@@ -67,7 +69,8 @@ vehicles["basegame:data/vehicles/agrifac/lightOptitraxx/lightOptitraxx.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 400, reliefPressureBar = 250, frontLiftCapacityKg = 3500,
             ratedRpm = 1600,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -85,7 +88,8 @@ vehicles["basegame:data/vehicles/krone/bigX1180/bigX1180.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 210, frontLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -106,7 +110,8 @@ vehicles["basegame:data/vehicles/krone/bigM450/bigM450.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 210, frontLiftCapacityKg = 3500,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -123,7 +128,7 @@ vehicles["basegame:data/vehicles/kuhn/spwIntense/spwIntense.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "Kuhn SPW INTENSE product information: 250 hp Volvo diesel with SCR and multiple steering modes; no service-air outlet documented: https://www.kuhn.com.pl/sites/default/files/media-files/A72819EN_SPW_ProductInformation.pdf",
@@ -135,7 +140,7 @@ vehicles["basegame:data/vehicles/faresin/pf226/pf226.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "Faresin Leader PF Plus brochure: 205 hp FPT diesel and steerable axles; no service-air outlet documented: https://fs.hubspotusercontent00.net/hubfs/4411355/Verkkosivut/Faresin/EN%20Faresin%20Mixer%20Wagon%202021.pdf",
@@ -148,7 +153,7 @@ vehicles["basegame:data/vehicles/oxbo/at5105/at5105.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "Oxbo AT5105 technical specifications: Scania DC13 diesel, hydraulic steering, compressor, approximately 40 L air reservoir and air hose coupling: https://oxbo.com/wp-content/uploads/2023/09/AT5105_23_EN_US_LETTER.pdf",
@@ -168,7 +173,8 @@ vehicles["basegame:data/vehicles/kubota/rtvx1140/rtvx1140.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 20, reliefPressureBar = 150, boomLiftCapacityKg = 500,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "none"
         }
     },
     references = {
@@ -187,7 +193,8 @@ vehicles["basegame:data/vehicles/kubota/rtvxG850/rtvxG850.xml"] = {
         hydraulics = {
             powerSteering = false,
             pumpType = "gear", pumpFlowLpm = 12, reliefPressureBar = 130, boomLiftCapacityKg = 454,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "none"
         }
     },
     references = {
@@ -202,7 +209,7 @@ vehicles["basegame:data/vehicles/skoda/enyaq/enyaq.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     },
     references = {
         "Skoda Enyaq Coupe RS iV technical data: https://cdn.skoda-storyboard.com/2023/01/Technical_data_Enyaq_Coupe_RS_iV_12fc180a.pdf",
@@ -214,7 +221,7 @@ vehicles["basegame:data/vehicles/skoda/fabia/fabia.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     },
     references = {
         "Skoda Fabia IV TSI engine lineup: https://www.skoda-storyboard.com/en/press-kits/the-new-skoda-fabia-media-launch-press-kit/engines-wide-range-of-power-outputs-and-lower-fuel-consumption/",
@@ -227,7 +234,7 @@ vehicles["basegame:data/vehicles/skoda/kodiaq/kodiaq.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     },
     references = {
         "Skoda first-generation Kodiaq technical data: https://cdn.skoda-storyboard.com/2018/02/TD-KODIAQ_en.pdf",
@@ -240,7 +247,7 @@ vehicles["basegame:data/vehicles/piaggio/ape50/ape50.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     },
     references = {
         "Piaggio Ape 50 factory service manual: carburetor, electronic ignition and mechanical steering: https://scootergrisen.org/scooterhjemmeside/download/piaggio_ape_servicemanual.pdf",
@@ -252,7 +259,7 @@ vehicles["basegame:data/vehicles/lizard/pickup2017/pickup2017.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     },
     references = {
         "Review analogue: 2017 Chevrolet Colorado V6, 308 hp, direct injection and electric power steering: https://media.gm.com/dld/content/dam/Media/images/GMI/Releases/2016/0913-colorado/Colorado-Fact-Sheets.pdf",
@@ -264,7 +271,7 @@ vehicles["basegame:data/vehicles/international/series200/series200.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "International 1975 pickup brochure: Comanche V8 with electronic ignition and carburetion: https://www.auto-brochures.com/makes/International/International_US%20Pickup_1975.pdf",
@@ -277,7 +284,7 @@ vehicles["basegame:data/vehicles/aprilia/rx125/rx125.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     },
     references = {
         "Aprilia RX 125 Euro 5 technical data: Magneti Marelli MIUG4 ECU: https://wlassets.aprilia.com/wlassets/aprilia/master/tech_spec/E5/sx-rx-125-eu5/original/sx-rx-125-eu5.pdf",
@@ -289,7 +296,7 @@ vehicles["basegame:data/vehicles/antonioCarraro/tigrecar3200/tigrecar3200.xml"] 
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "Antonio Carraro Tigrecar 3200 technical data: Yanmar indirect-injection diesel: https://eski2.antoniocarraro.com.tr/frontend/files/AC-TractorPeople-Groundcare.pdf",
@@ -305,7 +312,7 @@ vehicles["basegame:data/vehicles/brielmaier/motorMower29EFI/motorMower29EFI.xml"
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "Brielmaier 29 EFI brochure: fuel-injected Kohler twin and hydraulically driven wheel hubs; the handlebar control steers by varying wheel drive: https://brielmaier.com/Downloads_Brielmaier/Prospekte/Brielmaier_Brosch%C3%BCre_DE_2022_web.pdf",
@@ -316,7 +323,7 @@ vehicles["basegame:data/vehicles/kaercher/hds9184M/hds9184M.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     },
     references = {
         "Kaercher HDS 9/18-4 M data sheet: the three-phase electric motor drives a water pump and a separate burner heats the water: https://s1.kaercher-media.com/documents/datasheets/machines/en_AE/1.077-810.0_PI_en_AE.pdf",
@@ -328,7 +335,7 @@ vehicles["basegame:data/vehicles/train/locomotiveAS/locomotiveAS.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     }
 }
 
@@ -336,7 +343,7 @@ vehicles["basegame:data/vehicles/train/locomotiveEU/locomotiveEU.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     }
 }
 
@@ -344,6 +351,6 @@ vehicles["basegame:data/vehicles/train/locomotiveUS/forestryLocomotive.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false},
+        hydraulics = {powerSteering = false, autoThrottle = "none"},
     }
 }

@@ -149,7 +149,7 @@ function xml:getValue(key, fallback)
     if self.values[key] == nil then return fallback end
     return self.values[key]
 end
-xml.values["ads#componentStateVersion"] = ADS_Components.STATE_VERSION
+xml.values["ads#componentStateVersion"] = 5
 xml.values["ads#componentSimulationTime"] = 12.5
 xml.values["ads#componentsState"] = table.concat({
     "mainHydraulicPump|0.800000|0.200000|PREMIUM|3.500|1",

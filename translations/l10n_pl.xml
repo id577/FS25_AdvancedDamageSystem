@@ -1608,6 +1608,8 @@
         <text name="ads_inspection_tip_chassisLubrication_info" text="Chroni sworznie i przeguby przedniego mostu oraz układu kierowniczego. Praca w polu zwiększa zużycie, wilgoć wypłukiwanie.&#10;Zalecany [g=ORIGINAL]smar do dużych obciążeń z MoS₂[/g]. [g=LIZARD]Uniwersalny[/g] zużywa się szybciej w polu; [g=PREMIUM]łożyskowy[/g] gorzej znosi te obciążenia i wymaga jeszcze częstszego uzupełniania."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Chroni sworznie i tuleje wysięgnika oraz osprzętu. Ruchy, ciężkie ładunki i deszcz przyspieszają zużycie.&#10;Zalecany [g=ORIGINAL]smar do dużych obciążeń z MoS₂[/g]. [g=LIZARD]Uniwersalny[/g] wymaga częstszego uzupełniania; [g=PREMIUM]łożyskowy[/g] szybciej zużywa się pod obciążeniem i gorzej pasuje do tych przegubów."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Chroni przeguby podnośnika i wału przegubowego. Podnoszenie, obciążenie i obrót wału zwiększają zużycie; deszcz wypłukiwanie.&#10;Zalecany [g=LIZARD]smar uniwersalny[/g] jako zrównoważony wybór. [g=ORIGINAL]Do dużych obciążeń[/g] dłużej działa w obciążonym podnośniku, ale szybciej zużywa się przy obrocie wału. [g=PREMIUM]Łożyskowy[/g] pasuje do wału, lecz szybciej zużywa się w obciążonych przegubach podnośnika."/>
+        <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
+        <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Oględziny zewnętrzne podzespołów"/>
         <text name="ads_inspection_tip_findings_none" text="Niektóre usterki podzespołów mają zewnętrzne oznaki widoczne podczas zwykłych oględzin.&#10;Nie wykryto podejrzanych oznak. Nie gwarantuje to braku usterek: część awarii nie objawia się zewnętrznie.&#10;Wynik dotyczy tylko podzespołów pojazdu. Stan materiałów eksploatacyjnych jest oceniany oddzielnie."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Niektóre usterki podzespołów mają zewnętrzne oznaki widoczne podczas zwykłych oględzin.&#10;Wykryto podejrzaną oznakę. Ustalenie przyczyny i stanu podzespołu wymaga dodatkowej kontroli z demontażem: skorzystaj z warsztatu lub wymontuj podzespół samodzielnie kluczem udarowym.&#10;Oględziny mogą też nie wykryć innych usterek bez widocznych objawów. Stan materiałów eksploatacyjnych jest oceniany oddzielnie."/>
@@ -2597,6 +2599,8 @@
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Montowane tylko w pojazdach z miejscem kierowcy."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="Wymaga moda „%s”."/>
         <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Już zamontowane: ten pojazd ma fabrycznie sprężone powietrze."/>
+        <text name="ads_ws_error_additionalWorkAutoThrottleFactoryFitted" text="Już zamontowano: ten pojazd ma fabryczny automatyczny gaz hydrauliki."/>
+        <text name="ads_ws_error_additionalWorkNoWorkHydraulics" text="Ten pojazd nie ma hydrauliki roboczej."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Do zlecenia można dodać tylko jedną pracę z tej sekcji."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2736,6 +2740,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Wymienia napęd wentylatora chłodnicy na nowy wentylator rewersyjny.&#10;Przytrzymaj R w kabinie przy pracującym silniku, aby wydmuchać kurz z chłodnicy i wlotów powietrza.&#10;Ustaw odstęp między automatycznymi przedmuchami w ustawieniach pojazdu w menu kołowym."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Serwisowy zestaw pneumatyczny"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Pokładowe sprężone powietrze ze zbiornikiem i szybkozłączem.&#10;Podłącz pistolet do przedmuchiwania (sprzedawany osobno), aby przedmuchać chłodnicę i wloty powietrza na miejscu."/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Automatyczny gaz hydrauliki"/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Automatycznie podnosi obroty silnika pod obciążeniem hydraulicznym podczas pracy na biegu jałowym.&#10;Stopniowe podbicie obrotów na żądanie, ograniczone przy zimnym oleju.&#10;W skrzyniach manualnych działa tylko na postoju lub z wciśniętym sprzęgłem."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="System antykradzieżowy"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Ustawienia fabryczne"/>
@@ -2927,6 +2933,9 @@
         <text name="ads_vs_value_variable" text="Bezstopniowa"/>
         <text name="ads_vs_value_gear" text="Zębata (otwarty środek)"/>
         <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_value_none" text="Brak"/>
+        <text name="ads_vs_value_proportional" text="Proporcjonalny"/>
+        <text name="ads_vs_value_stepped" text="Stopniowy"/>
         <text name="ads_vs_field_year" text="Rok produkcji"/>
         <text name="ads_vs_field_reliability" text="Współczynnik niezawodności"/>
         <text name="ads_vs_field_maintainability" text="Współczynnik naprawialności"/>
@@ -2939,6 +2948,7 @@
         <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Napędzana przednia oś"/>
         <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydraulika zamontowana"/>
         <text name="ads_vs_field_hydraulics_pumpType" text="Rodzaj pompy"/>
+        <text name="ads_vs_field_hydraulics_autoThrottle" text="Automatyczny gaz hydrauliki"/>
         <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Wydatek pompy"/>
         <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Ciśnienie zaworu bezpieczeństwa"/>
         <text name="ads_vs_field_hydraulics_ratedRpm" text="Znamionowe obroty silnika"/>

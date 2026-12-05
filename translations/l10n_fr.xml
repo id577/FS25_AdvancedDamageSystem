@@ -1608,6 +1608,8 @@
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protège les pivots et articulations du pont avant et de la direction. Le travail au champ accélère la consommation, l’humidité le lessivage.&#10;La [g=ORIGINAL]graisse forte charge au MoS₂[/g] est recommandée pour charge et résistance à l’eau. L’[g=LIZARD]universelle[/g] se consomme plus vite au champ ; celle pour [g=PREMIUM]roulements[/g], moins adaptée à ces charges, exige encore plus d’appoints."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protège axes et bagues de la flèche et des équipements. Mouvements, charges lourdes et pluie accélèrent la consommation.&#10;La [g=ORIGINAL]graisse forte charge au MoS₂[/g] est recommandée pour les articulations chargées. L’[g=LIZARD]universelle[/g] nécessite plus d’appoints ; celle pour [g=PREMIUM]roulements[/g] se consomme plus vite sous charge et convient moins à ces joints."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Protège les articulations de l’attelage et du cardan. Levage, charge et rotation accélèrent la consommation ; la pluie le lessivage.&#10;L’[g=LIZARD]universelle[/g] est recommandée comme compromis entre attelage et cardan. La [g=ORIGINAL]forte charge[/g] dure davantage dans l’attelage chargé, moins avec la rotation du cardan. Celle pour [g=PREMIUM]roulements[/g] convient au cardan, mais se consomme plus vite dans l’attelage chargé."/>
+        <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
+        <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Inspection extérieure des composants"/>
         <text name="ads_inspection_tip_findings_none" text="Certaines pannes de composants présentent des signes extérieurs visibles lors d’une simple inspection visuelle.&#10;Aucun signe suspect n’a été détecté. Cela ne garantit pas l’absence de panne : certaines défaillances ne présentent aucun signe extérieur.&#10;Ce résultat concerne uniquement les composants du véhicule. L’état des consommables est évalué séparément."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Certaines pannes de composants présentent des signes extérieurs visibles lors d’une simple inspection visuelle.&#10;Un signe suspect a été détecté. Une inspection approfondie avec démontage est nécessaire pour déterminer la cause et l’état du composant : faites appel à un atelier ou démontez-le vous-même avec une clé à chocs.&#10;L’inspection extérieure peut aussi manquer d’autres pannes sans signe visible. L’état des consommables est évalué séparément."/>
@@ -2597,6 +2599,8 @@
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Se monte uniquement sur les véhicules avec un poste de conduite."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="Nécessite le mod « %s »."/>
         <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Déjà équipé : ce véhicule dispose d’air comprimé d’origine."/>
+        <text name="ads_ws_error_additionalWorkAutoThrottleFactoryFitted" text="Déjà équipé : ce véhicule dispose d’un accélérateur auto hydraulique d’origine."/>
+        <text name="ads_ws_error_additionalWorkNoWorkHydraulics" text="Ce véhicule n’a pas d’hydraulique de travail."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Un seul travail de cette section peut être ajouté à la commande."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2736,6 +2740,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Remplace l'entraînement du ventilateur par un ventilateur réversible neuf.&#10;Maintenez R dans la cabine, moteur en marche, pour chasser la poussière du radiateur et des prises d'air.&#10;Réglez l’intervalle de soufflage automatique dans la configuration du véhicule du menu radial."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Kit d’air de service"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Air comprimé embarqué avec réservoir et raccord rapide.&#10;Branchez la soufflette (vendue séparément) pour souffler le radiateur et les entrées d’air sur place."/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Accélérateur auto hydraulique"/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Augmente automatiquement le régime moteur sous charge hydraulique au ralenti.&#10;Hausse de régime par paliers à la demande, limitée lorsque l’huile est froide.&#10;Sur boîte manuelle, actif uniquement à l’arrêt ou embrayage enfoncé."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Système antivol"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Réglages d’origine"/>
@@ -2927,6 +2933,9 @@
         <text name="ads_vs_value_variable" text="Variation continue"/>
         <text name="ads_vs_value_gear" text="À engrenages (centre ouvert)"/>
         <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_value_none" text="Aucun"/>
+        <text name="ads_vs_value_proportional" text="Proportionnel"/>
+        <text name="ads_vs_value_stepped" text="À paliers"/>
         <text name="ads_vs_field_year" text="Année de fabrication"/>
         <text name="ads_vs_field_reliability" text="Facteur de fiabilité"/>
         <text name="ads_vs_field_maintainability" text="Facteur de maintenabilité"/>
@@ -2939,6 +2948,7 @@
         <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Pont avant moteur"/>
         <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydraulique présente"/>
         <text name="ads_vs_field_hydraulics_pumpType" text="Type de pompe"/>
+        <text name="ads_vs_field_hydraulics_autoThrottle" text="Accélérateur auto hydraulique"/>
         <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Débit de la pompe"/>
         <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Pression du limiteur"/>
         <text name="ads_vs_field_hydraulics_ratedRpm" text="Régime nominal du moteur"/>

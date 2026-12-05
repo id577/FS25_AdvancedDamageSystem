@@ -24,7 +24,8 @@ vehicles["basegame:data/vehicles/claas/lexion6900/lexion6900.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 205, frontLiftCapacityKg = 7100,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -45,7 +46,8 @@ vehicles["basegame:data/vehicles/claas/lexion8900/lexion8900.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 170, reliefPressureBar = 210, frontLiftCapacityKg = 7500,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -64,7 +66,8 @@ vehicles["basegame:data/vehicles/claas/evion450/evion450.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 100, reliefPressureBar = 200, frontLiftCapacityKg = 3800,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -84,7 +87,8 @@ vehicles["basegame:data/vehicles/johnDeere/seriesS7/seriesS7.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, frontLiftCapacityKg = 7700,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -104,7 +108,8 @@ vehicles["basegame:data/vehicles/johnDeere/seriesX9/seriesX9.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 170, reliefPressureBar = 210, frontLiftCapacityKg = 7700,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -123,7 +128,8 @@ vehicles["basegame:data/vehicles/newHolland/cr11/cr11.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 170, reliefPressureBar = 210, frontLiftCapacityKg = 8500,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -138,7 +144,7 @@ vehicles["basegame:data/vehicles/newHolland/cr11/cr11GoldEdition.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
-        hydraulics = {powerSteering = true}
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"}
     },
     references = {
         "FS25 cr11GoldEdition.xml inherits cr11.xml; see the CR11 profile for the service-air source"
@@ -153,7 +159,8 @@ vehicles["basegame:data/vehicles/newHolland/chSeries/chSeries.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 120, reliefPressureBar = 200, frontLiftCapacityKg = 4500,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -171,7 +178,8 @@ vehicles["basegame:data/vehicles/caseIH/axialFlow150/axialFlow150.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 210, frontLiftCapacityKg = 5700,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -191,7 +199,8 @@ vehicles["basegame:data/vehicles/claas/jaguar990TT/jaguar990TT.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 180, reliefPressureBar = 210, frontLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -210,7 +219,8 @@ vehicles["basegame:data/vehicles/johnDeere/series9000/series9000.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, frontLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -229,7 +239,8 @@ vehicles["basegame:data/vehicles/newHolland/fr780/fr780.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 210, frontLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -248,7 +259,8 @@ vehicles["basegame:data/vehicles/fendt/katana/katana.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 130, reliefPressureBar = 200, frontLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -269,7 +281,8 @@ vehicles["basegame:data/vehicles/ropa/tiger6S/tiger6S.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 600, reliefPressureBar = 280, frontLiftCapacityKg = 5000,
             ratedRpm = 1600,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -292,7 +305,8 @@ vehicles["basegame:data/vehicles/holmer/terraDosT540/terraDosT540.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 500, reliefPressureBar = 280, frontLiftCapacityKg = 4500,
             ratedRpm = 1300,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -313,7 +327,8 @@ vehicles["basegame:data/vehicles/oxbo/epd540E/epd540E.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 300, reliefPressureBar = 240, frontLiftCapacityKg = 2500,
             ratedRpm = 1500,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -328,7 +343,7 @@ vehicles["basegame:data/vehicles/oxbo/bp2140e/bp2140e.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "Oxbo BP2140e data sheet: Scania DC09 with SCR and power-assisted steering in field and road modes; no service-air outlet documented: https://oxbo.com/wp-content/uploads/2022/08/BP2140e_ENG.pdf",
@@ -340,7 +355,7 @@ vehicles["basegame:data/vehicles/oxbo/mkb4TR/mkb4TR.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "FS25 mkb4TR.xml: 400 hp diesel with DEF (electronic control inferred) and modeled hydraulic steering cylinders; service-air outlet unconfirmed",
@@ -352,7 +367,7 @@ vehicles["basegame:data/vehicles/dewulf/zkivSe/zkivSe.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "Dewulf ZK4: 450 hp Scania and Dewulf Automatic Steering; no service-air outlet documented: https://www.dewulfgroup.com/en/news-and-events/?detail=the-dewulf-zk4-top-lifting-harvester-innovation-quality-and-efficiency-in-equal-measures",
@@ -369,7 +384,8 @@ vehicles["basegame:data/vehicles/newHolland/braud9070L/braud9070L.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 180, reliefPressureBar = 220,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -389,7 +405,8 @@ vehicles["basegame:data/vehicles/newHolland/braud9090X/braud9090X.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 220,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -404,7 +421,7 @@ vehicles["basegame:data/vehicles/ero/grapeliner7000/grapeliner7000.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "ERO equipment list: DEUTZ EMR electronic engine management, with no service-air outlet documented: https://www.ero.eu/en/grapeharvester/grapeliner-series-7000/equipment-options",
@@ -421,7 +438,8 @@ vehicles["basegame:data/vehicles/caseIH/a8800MR/a8800MR.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 500, reliefPressureBar = 250, frontLiftCapacityKg = 3500,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -439,7 +457,8 @@ vehicles["basegame:data/vehicles/johnDeere/cp690/cp690.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 280, reliefPressureBar = 240, frontLiftCapacityKg = 6000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -457,7 +476,8 @@ vehicles["basegame:data/vehicles/caseIH/moduleExpress635/moduleExpress635.xml"] 
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 250, reliefPressureBar = 240, frontLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -476,7 +496,8 @@ vehicles["basegame:data/vehicles/masseyFerguson/beta7360AL4/beta7360AL4.xml"] = 
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 120, reliefPressureBar = 200, frontLiftCapacityKg = 4000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -495,7 +516,8 @@ vehicles["basegame:data/vehicles/fendt/series5275csl/series5275csl.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 120, reliefPressureBar = 200, frontLiftCapacityKg = 4000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -513,7 +535,8 @@ vehicles["basegame:data/vehicles/masseyFerguson/mf8570/mf8570.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200, frontLiftCapacityKg = 3500,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "none"
         }
     },
     references = {
@@ -532,7 +555,8 @@ vehicles["basegame:data/vehicles/caseIH/af11/af11.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 170, reliefPressureBar = 210, frontLiftCapacityKg = 8500,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -551,7 +575,8 @@ vehicles["basegame:data/vehicles/grimme/ventor4150/ventor4150.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 500, reliefPressureBar = 250, frontLiftCapacityKg = 6000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -565,7 +590,7 @@ vehicles["basegame:data/vehicles/iseki/hj6130/hj6130.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "ISEKI HJ6130 specification: Deutz TCD 3.6 common-rail engine with SCR: https://products.iseki.co.jp/cms/upload/pdf/combine/HJ6130-Z_shogen_2022.9.pdf",
@@ -584,7 +609,8 @@ vehicles["basegame:data/vehicles/ropa/maus5/maus5.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 450, reliefPressureBar = 230, boomLiftCapacityKg = 4000,
             ratedRpm = 1500,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -599,7 +625,7 @@ vehicles["basegame:data/vehicles/ropa/maus5/nawaRoMaus.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "FS25 reuses maus5.i3d with the same 354 hp engine and DEF consumer. Service air is inferred from the shared Maus 5 chassis.",

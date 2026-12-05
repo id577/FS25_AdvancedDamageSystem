@@ -1608,6 +1608,8 @@
         <text name="ads_inspection_tip_chassisLubrication_info" text="Смазка защищает шкворни и подвижные соединения переднего моста и рулевого управления. Быстрее расходуется при полевых работах и вымывается во влажных условиях.&#10;Рекомендуется [g=ORIGINAL]тяжёлая смазка с MoS₂[/g] — для нагруженных соединений и защиты от вымывания. [g=LIZARD]Универсальная[/g] расходуется быстрее при полевой работе, а [g=PREMIUM]подшипниковая[/g] хуже подходит для этих нагрузок и требует ещё более частого пополнения."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Смазка защищает пальцы и втулки стрелы и рабочего оборудования. Движения стрелы, тяжёлые грузы и дождь ускоряют её расход.&#10;Рекомендуется [g=ORIGINAL]тяжёлая смазка с MoS₂[/g] — для нагруженных шарниров. [g=LIZARD]Универсальная[/g] потребует более частого пополнения; [g=PREMIUM]подшипниковая[/g] быстрее расходуется под нагрузкой и хуже подходит для этих соединений."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Смазка защищает подвижные соединения навески и карданного вала. Расход увеличивается при подъёме оборудования, работе под нагрузкой и вращении кардана. Дождь ускоряет вымывание.&#10;Рекомендуется [g=LIZARD]универсальная смазка[/g] — сбалансированный вариант для навески и кардана. [g=ORIGINAL]Тяжёлая[/g] дольше сохраняется в нагруженной навеске, но быстрее расходуется при вращении кардана. [g=PREMIUM]Подшипниковая[/g] подходит для кардана, но быстрее расходуется в нагруженных соединениях навески."/>
+        <text name="ads_inspection_tip_implementJointLubrication_info" text="Смазка защищает шарниры складывания рамы и узел оборота плуга. Складывание и оборот, высокая тяговая нагрузка, тряска в поле и влажность ускоряют расход.&#10;Рекомендуется [g=ORIGINAL]тяжёлая смазка с MoS₂[/g] — для нагруженных шарниров и защиты от вымывания. [g=LIZARD]Универсальная[/g] потребует более частого пополнения, а [g=PREMIUM]подшипниковая[/g] быстрее выдавливается под ударной нагрузкой."/>
+        <text name="ads_inspection_tip_implementBearingLubrication_info" text="Смазка защищает подшипники дисков, катков и прикатывающих барабанов. Контакт с почвой, высокая скорость, повороты в земле, таскание по твёрдому покрытию и сырая почва ускоряют расход.&#10;Рекомендуется [g=PREMIUM]подшипниковая смазка[/g] — для быстро вращающихся узлов. [g=LIZARD]Универсальная[/g] потребует более частого обслуживания, а [g=ORIGINAL]тяжёлая[/g] в подшипниках качения расходуется ещё быстрее."/>
         <text name="ads_inspection_tip_title_findings" text="Внешний осмотр компонентов"/>
         <text name="ads_inspection_tip_findings_none" text="Некоторые неисправности компонентов имеют внешние признаки, заметные при простом визуальном осмотре.&#10;Сейчас подозрительных признаков не обнаружено. Это не гарантирует отсутствие неисправностей: часть поломок не проявляется внешне.&#10;Этот результат относится только к компонентам техники. Состояние расходников оценивается отдельно."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Некоторые неисправности компонентов имеют внешние признаки, заметные при простом визуальном осмотре.&#10;Обнаружен подозрительный признак. Для уточнения причины и состояния компонента требуется дополнительный осмотр с разборкой: воспользуйтесь услугами мастерской либо демонтируйте компонент самостоятельно с помощью гайковёрта.&#10;Внешний осмотр также может не выявить другие неисправности, которые не проявляются визуально. Состояние расходников оценивается отдельно."/>
@@ -2597,6 +2599,8 @@
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Устанавливается только на технику с местом водителя."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="Нужен мод «%s»."/>
         <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Уже установлено: у этой техники есть сжатый воздух с завода."/>
+        <text name="ads_ws_error_additionalWorkAutoThrottleFactoryFitted" text="Уже установлено: автогаз гидравлики предусмотрен на этой технике с завода."/>
+        <text name="ads_ws_error_additionalWorkNoWorkHydraulics" text="У этой техники нет рабочей гидравлики."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="В заказ можно добавить только одну работу из этого раздела."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2736,6 +2740,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Замена привода вентилятора охлаждения на новый реверсивный.&#10;Удерживайте R в кабине при работающем двигателе, чтобы выдуть пыль из радиатора и воздухозаборников.&#10;Интервал автоматической продувки можно задать в разделе «Настройка техники» радиального меню."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Сервисный пневмокомплект"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Бортовой сжатый воздух с ресивером и быстроразъёмной муфтой.&#10;Подключите продувочный пистолет (продаётся отдельно), чтобы продуть радиатор и воздухозаборники прямо на месте."/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Автогаз гидравлики"/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Автоматически повышает обороты двигателя под гидравлической нагрузкой при работе на холостых.&#10;Ступенчатая добавка оборотов по запросу, с ограничением на холодном масле.&#10;На механических КПП работает только на месте или при выжатом сцеплении."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Противоугонная система"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Штатные настройки"/>
@@ -2927,6 +2933,9 @@
         <text name="ads_vs_value_variable" text="Вариатор"/>
         <text name="ads_vs_value_gear" text="Шестерённый (открытый центр)"/>
         <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_value_none" text="Нет"/>
+        <text name="ads_vs_value_proportional" text="Пропорциональный"/>
+        <text name="ads_vs_value_stepped" text="Ступенчатый"/>
         <text name="ads_vs_field_year" text="Год выпуска"/>
         <text name="ads_vs_field_reliability" text="Коэффициент надёжности"/>
         <text name="ads_vs_field_maintainability" text="Коэффициент ремонтопригодности"/>
@@ -2939,6 +2948,7 @@
         <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Передний ведущий мост"/>
         <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Гидравлика установлена"/>
         <text name="ads_vs_field_hydraulics_pumpType" text="Тип насоса"/>
+        <text name="ads_vs_field_hydraulics_autoThrottle" text="Автогаз гидравлики"/>
         <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Подача насоса"/>
         <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Давление предохранительного клапана"/>
         <text name="ads_vs_field_hydraulics_ratedRpm" text="Номинальные обороты двигателя"/>

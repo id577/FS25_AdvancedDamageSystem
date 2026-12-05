@@ -47,6 +47,7 @@ ADS_Main = {currentWeather = WeatherType.SUN}
 
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_VehicleState.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 
 local M = ADS_Consumables

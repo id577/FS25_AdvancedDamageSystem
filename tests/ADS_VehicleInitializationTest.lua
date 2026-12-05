@@ -43,9 +43,10 @@ dofile("scripts/core/ADS_Consumables.lua")
 dofile("scripts/core/ADS_Electrical.lua")
 dofile("scripts/core/workshop/ADS_Workshop.lua")
 dofile("scripts/core/ADS_Maintenance.lua")
+ADS_Hydraulic = {hasSeparateCircuit = function() return true end}
 ADS_VehicleProfile = {
     getTransmissionType = function() return "manual" end,
-    getFluidCapacity = function(_, key) return ({motorOil = 30, transmissionHydraulicOil = 100, coolant = 20})[key] or 0 end,
+    getFluidCapacity = function(_, key) return ({motorOil = 30, hydraulicOil = 50, transmissionHydraulicOil = 100, coolant = 20})[key] or 0 end,
     getConsumableGrade = function() return "M" end,
     getOwnMassTons = function() return 10 end
 }

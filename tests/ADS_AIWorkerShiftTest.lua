@@ -263,4 +263,119 @@ violations.motorOil = 0.3
 local canStart, refusal = copiedJob.canStartWork({vehicleParameter = {getVehicle = function() return vehicle end}})
 check(canStart == false and refusal ~= nil, "a wrapped copied class refuses")
 
+-- Attached implements: self-service greases depleted implement points, charges farm,
+-- handles chained/contract implements, and refuses when critically dry.
+reset()
+ADS_Config.AI_WORKER.SELF_SERVICE.ENABLED = true
+ADS_Config.AI_WORKER.REFUSAL.ENABLED = true
+local origGetState = ADS_Consumables.getConsumableState
+local origIsApp = ADS_Consumables.isConsumableApplicable
+local origRecGrease = ADS_Consumables.getRecommendedGreaseType
+local origGrams = ADS_Consumables.getLubricationPointGrams
+local origAddGrease = ADS_Consumables.addGrease
+local origCond = ADS_Consumables.getMaintenanceCondition
+
+ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS = {"implementJointLubrication", "implementBearingLubrication"}
+ADS_Consumables.getConsumableState = function(v, key)
+    if v.spec_AdvancedDamageSystemImplement ~= nil then
+        return v.spec_AdvancedDamageSystemImplement.consumables[key]
+    end
+    return origGetState(v, key)
+end
+ADS_Consumables.isConsumableApplicable = function(v, key)
+    if v.spec_AdvancedDamageSystemImplement ~= nil then
+        return v.spec_AdvancedDamageSystemImplement.consumables[key] ~= nil
+    end
+    return origIsApp(v, key)
+end
+ADS_Consumables.getRecommendedGreaseType = function(key)
+    if key == "implementJointLubrication" then return "ORIGINAL" end
+    if key == "implementBearingLubrication" then return "PREMIUM" end
+    return origRecGrease(key)
+end
+ADS_Consumables.getLubricationPointGrams = function(v, key)
+    if key == "implementJointLubrication" then return 35 end
+    if key == "implementBearingLubrication" then return 50 end
+    return origGrams(v, key)
+end
+ADS_Consumables.addGrease = function(v, keys, grams)
+    if v.spec_AdvancedDamageSystemImplement ~= nil then
+        local state = v.spec_AdvancedDamageSystemImplement.consumables[keys[1]]
+        local cap = ADS_Consumables.getLubricationPointGrams(v, keys[1])
+        local added = math.min(grams / cap, 1 - state.level)
+        state.level = state.level + added
+        return added * cap
+    end
+    return origAddGrease(v, keys, grams)
+end
+ADS_Consumables.getMaintenanceCondition = function(v, key)
+    if v.spec_AdvancedDamageSystemImplement ~= nil then
+        local state = v.spec_AdvancedDamageSystemImplement.consumables[key]
+        if state ~= nil and state.level < 0.40 then
+            return {severity = 1, operation = "lubricate"}
+        end
+        return {severity = 0, operation = "lubricate"}
+    end
+    return origCond(v, key)
+end
+
+local function makeAttachedImplement(jointLevel, bearingLevel, propertyState)
+    local impl = {
+        isServer = true, propertyState = propertyState or 1,
+        getIsADSExcluded = function() return false end,
+        isUnderService = function() return false end,
+        spec_AdvancedDamageSystemImplement = {
+            isExcludedByPlayer = false,
+            consumables = {
+                implementJointLubrication = jointLevel ~= nil and {level = jointLevel} or nil,
+                implementBearingLubrication = bearingLevel ~= nil and {level = bearingLevel} or nil
+            }
+        }
+    }
+    return impl
+end
+
+vehicle = createVehicle()
+vehicle.spec_AdvancedDamageSystem.consumables.chassisLubrication.level = 1.0
+vehicle.spec_AdvancedDamageSystem.consumables.airFilter.clogging = 0.2
+vehicle.spec_AdvancedDamageSystem.radiatorClogging = 0
+vehicle.spec_AdvancedDamageSystem.airIntakeClogging = 0
+local rearRoller = makeAttachedImplement(nil, 0.50, 1)
+local frontCult = makeAttachedImplement(0.60, nil, 1)
+frontCult.getAttachedImplements = function() return {{object = rearRoller}} end
+vehicle.getAttachedImplements = function() return {{object = frontCult}} end
+
+local balanceBefore = farmBalance
+local res = ADS_AIWorker.serviceVehicle(vehicle)
+check(res.changed == true and not res.missingMoney, "self-service services chained attached implements")
+near(frontCult.spec_AdvancedDamageSystemImplement.consumables.implementJointLubrication.level, 1.0,
+    "joint point greased to full")
+near(rearRoller.spec_AdvancedDamageSystemImplement.consumables.implementBearingLubrication.level, 1.0,
+    "chained bearing point greased to full")
+local expectedCost = (35 * 0.40 + 50 * 0.50) * 0.05
+near(balanceBefore - farmBalance, expectedCost, "farm charged for attached implement grease")
+check(#logLines == 2 and logLines[1].tier == "ORIGINAL" and logLines[2].tier == "PREMIUM",
+    "worker service logged with recommended implement grease types")
+
+-- Contract implement is serviced free of charge and never triggers refusal.
+reset()
+local contractImpl = makeAttachedImplement(0.20, nil, 4)
+vehicle.getAttachedImplements = function() return {{object = contractImpl}} end
+farmBalance = 0
+local contractRes = ADS_AIWorker.serviceVehicle(vehicle)
+check(contractRes.changed == true and not contractRes.missingMoney and #payments == 0,
+    "contract implement greased free of charge")
+near(contractImpl.spec_AdvancedDamageSystemImplement.consumables.implementJointLubrication.level, 1.0,
+    "contract implement greased to full")
+
+-- Dry owned implement triggers refusal when farm cannot pay for self-service.
+reset()
+local dryImpl = makeAttachedImplement(0.30, nil, 1)
+vehicle.getAttachedImplements = function() return {{object = dryImpl}} end
+farmBalance = 0
+job = {vehicleParameter = {getVehicle = function() return vehicle end}}
+check(ADS_AIWorker.onJobStartWork(job) ~= nil, "critically dry attached implement refuses job when unaffordable")
+local reasons = ADS_AIWorker.getRefusalReasons(vehicle)
+check(#reasons == 1 and reasons[1].key == "implementJointLubrication", "refusal reports implementJointLubrication")
+
 print(string.format("ADS_AIWorkerShiftTest: %d assertions passed", assertions))

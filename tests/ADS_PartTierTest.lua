@@ -318,7 +318,7 @@ assertNear(factorStressRates.USED, factorStressRates.OEM, 0.000001,
 -- snapshots; migration preserves condition and never rolls another defect.
 do
     local values = {
-        ["vehicle#componentStateVersion"] = M.STATE_VERSION,
+        ["vehicle#componentStateVersion"] = 5,
         ["vehicle#componentsState"] = COMPONENT_ID .. "|0.700000|0.250000|"
             .. AdvancedDamageSystem.PART_TYPES.USED .. "|1.500|1",
         ["vehicle#componentSimulationTime"] = 1.5

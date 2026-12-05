@@ -938,8 +938,8 @@ local visualStarted, visualOrder = M.submitWorkOrder(
 assertTrue(visualStarted, "the visual inspection starts")
 M.processWorkOrder(visualVehicle, visualOrder.procedures[1].duration)
 assertEqual(localizedNotifications[#localizedNotifications].textKey,
-    "ads_ws_notification_inspection_all_good",
-    "a visual inspection does not reveal hidden consumable findings")
+    "ads_ws_notification_inspection_critical",
+    "a visual inspection reports the missing air filter")
 
 currentFarm = makeFarm(1000000)
 local maintenanceVehicle = makeVehicle({consumables = CLEAN_CONSUMABLES})
@@ -1239,6 +1239,7 @@ local function captureSubmittedOptions(repairState, maintenanceState)
     dialog.repairFollowupState = repairState
     dialog.maintenanceFollowupState = maintenanceState
     g_server = {}
+    g_currentMission.getFarmId = function() return 1 end
     pendingConfirmation = nil
     dialog:onClickStart()
     assertNil(captured, "the inspection waits for confirmation")

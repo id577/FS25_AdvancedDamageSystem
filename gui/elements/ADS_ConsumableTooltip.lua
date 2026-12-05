@@ -176,7 +176,8 @@ local PART_TOOLTIPS = {
 local EXTERNAL_TOOLTIP_STATUSES = {"clean", "slightly_dirty", "dirty", "critically_clogged"}
 local EXTERNAL_TOOLTIP_TARGETS = {radiator = true, airIntake = true}
 local GREASE_TOOLTIP_TARGETS = {
-    workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true
+    workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true,
+    implementJointLubrication = true, implementBearingLubrication = true
 }
 local GREASE_TOOLTIP_STATUSES = {"lubricated", "lubricant_low", "lubrication_required"}
 function M.isConsumable(consumableKey)

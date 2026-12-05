@@ -1451,16 +1451,17 @@ ADS_Audio = nil
 (function()
 local AT = C.AUTO_THROTTLE
 local atTractor = makeTractor("data/vehicles/fendt/vario700/vario700.xml", 237, 7.98)
-equal(H.resolvePump(atTractor).autoThrottle, "none", "default autoThrottle is none")
-check(H.setOverride(atTractor, "autoThrottle", "proportional"), "proportional autoThrottle override accepted")
-equal(H.resolvePump(atTractor).autoThrottle, "proportional", "proportional override wins")
+equal(H.resolvePump(atTractor).autoThrottle, "proportional", "Fendt 700 catalog default autoThrottle is proportional")
+equal(H.resolvePump(rex).autoThrottle, "none", "Landini Rex 4 catalog default autoThrottle is none")
 check(H.setOverride(atTractor, "autoThrottle", "stepped"), "stepped autoThrottle override accepted")
 equal(H.resolvePump(atTractor).autoThrottle, "stepped", "stepped override wins")
 check(H.setOverride(atTractor, "autoThrottle", "none"), "none autoThrottle override accepted")
 equal(H.resolvePump(atTractor).autoThrottle, "none", "none override wins")
+check(H.setOverride(atTractor, "autoThrottle", "proportional"), "proportional autoThrottle override accepted")
+equal(H.resolvePump(atTractor).autoThrottle, "proportional", "proportional override wins")
 check(not H.setOverride(atTractor, "autoThrottle", "turbo"), "invalid autoThrottle mode rejected")
 H.clearOverrides(atTractor)
-equal(H.resolvePump(atTractor).autoThrottle, "none", "autoThrottle override cleared")
+equal(H.resolvePump(atTractor).autoThrottle, "proportional", "autoThrottle override cleared back to catalog default")
 
 local propPump = {maxFlow = 165, ratedRpm = 2200, autoThrottle = "proportional"}
 local stepPump = {maxFlow = 165, ratedRpm = 2200, autoThrottle = "stepped"}

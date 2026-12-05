@@ -75,6 +75,7 @@ GuiUtils = {
 }
 
 dofile("scripts/ADS_Utils.lua")
+ADS_Maintenance = {WORKER_SERVICE_LOG_LOCATION = "WORKER"}
 dofile("gui/dialogs/ADS_MaintenanceLogDialog.lua")
 
 -- Attribute set of the "detailRowTemplate" in ADS_MaintenanceLogDialog.xml:

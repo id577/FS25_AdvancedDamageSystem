@@ -658,10 +658,10 @@ page.managementFarmId = 1
 page:buildManageData()
 local settingKeys = {}
 for _, setting in ipairs(page.manageSections[1].rows[2].settings) do settingKeys[#settingKeys + 1] = setting.key end
-equal(table.concat(settingKeys, ","), O.SETTINGS.PARTS_SOURCE .. "," .. O.SETTINGS.REMOVED_PARTS,
+equal(table.concat(settingKeys, ","), O.SETTINGS.PARTS_SOURCE .. "," .. O.SETTINGS.USED_PARTS .. "," .. O.SETTINGS.REMOVED_PARTS,
     "overtime setting hidden with Contractor staff")
-equal(page.manageSections[1].rows[2].template, "settingsBlockCompactTemplate",
-    "two settings use the block without an empty row")
+equal(page.manageSections[1].rows[2].template, "settingsBlockTemplate",
+    "three settings use the standard block")
 equal(table.concat(page.manageInfoSlots, ","), "2,3", "summary keeps only bays and staff")
 for id in pairs(elements) do elements[id] = nil end
 page:populateManageCell({}, 1, 1, cell)
@@ -681,8 +681,8 @@ ADS_Config.notifyConfigValuesChanged()
 ownCtx = W.getContext(AdvancedDamageSystem.WORKSHOP.OWN, nil, {farmId = 1})
 equal(W.isAlwaysAvailable(ownCtx), false, "ADS staff keep the working hours")
 page:buildManageData()
-equal(#page.manageSections[1].rows[2].settings, 3, "overtime setting back with ADS staff")
-equal(page.manageSections[1].rows[2].template, "settingsBlockTemplate", "three settings use the full block")
+equal(#page.manageSections[1].rows[2].settings, 4, "overtime setting back with ADS staff")
+equal(page.manageSections[1].rows[2].template, "settingsBlockWideTemplate", "four settings use the wide block")
 equal(table.concat(page.manageInfoSlots, ","), "1,2,3,4,5", "full summary back with ADS staff")
 page:populateManageCell({}, 1, 1, cell)
 equal(elements.ownContractorButton.visible, false, "Contractor button hidden with ADS staff")

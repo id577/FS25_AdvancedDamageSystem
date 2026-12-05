@@ -174,26 +174,20 @@ ADS_WorkOrderRequestEvent.readStream(received)
 assertEqual(received.workshopType, mobileType, "network request carries the mobile type")
 assertEqual(readIndex, #values, "request consumes exactly the fields it writes")
 
--- Closing inspection clears its vehicle; the handler must retain it locally.
+-- An explicit field call-out overrides stale vanilla workshop flags.
 g_currentModDirectory = ""
 MessageDialog = {}
-dofile("gui/elements/ADS_ConsumableTooltip.lua")
-dofile("gui/dialogs/ADS_InspectionDialog.lua")
 dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
 local openedDialog
 g_gui = {showDialog = function(_, name) openedDialog = name end}
 ADS_WorkshopDialog.INSTANCE = {updateScreen = function() end}
 vehicle.getCurrentStatus = function() return "ready" end
 g_workshopScreen = {isOwnWorkshop = true}
-local inspection = {
-    vehicle = vehicle,
-    close = function(self) self.vehicle = nil end
-}
-ADS_InspectionDialog.onClickMobileWorkshop(inspection)
-assertEqual(openedDialog, "ADS_WorkshopDialog", "inspection button opens the full workshop menu")
-assertEqual(ADS_WorkshopDialog.INSTANCE.vehicle, vehicle, "inspection button retains the selected vehicle")
+ADS_WorkshopDialog.show(vehicle, mobileType, nil, {callOut = true})
+assertEqual(openedDialog, "ADS_WorkshopDialog", "field call-out opens the full workshop menu")
+assertEqual(ADS_WorkshopDialog.INSTANCE.vehicle, vehicle, "field call-out keeps the selected vehicle")
 assertEqual(ADS_WorkshopDialog.INSTANCE.workshopType, mobileType,
-    "inspection button opens the mobile workshop, ignoring stale vanilla flags")
+    "field call-out opens the mobile workshop, ignoring stale vanilla flags")
 assertEqual(ADS_WorkshopDialog.INSTANCE.callOut, true, "as an emergency call")
 g_workshopScreen = {isMobileWorkshop = true}
 ADS_WorkshopDialog.show(vehicle)

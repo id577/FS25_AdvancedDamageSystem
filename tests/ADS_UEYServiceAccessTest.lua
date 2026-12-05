@@ -196,7 +196,13 @@ equal(broadcasts, 0, "no state broadcast from rejected requests")
 local stoppedPour
 local stopPour = ADS_Canisters.stopPourServer
 ADS_Canisters.stopPourServer = function(_, feedback) stoppedPour = feedback end
-ADS_Canisters.updatePourServer({[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {isPouring = true, pourVehicle = vehicle}}, 1000)
+local operator = {}
+ADS_Canisters.updatePourServer({
+    getCarryingPlayer = function() return operator end,
+    [ADS_Canisters.HAND_TOOL_SPEC_NAME] = {
+        isPouring = true, vehicle = {}, pourVehicle = vehicle, pourPlayer = operator
+    }
+}, 1000)
 equal(stoppedPour, ADS_Canisters.FEEDBACK.FOR_SALE, "listing stops an ongoing pour before using fluid")
 ADS_Canisters.stopPourServer = stopPour
 local carryingPlayer = {}
@@ -214,8 +220,7 @@ equal(jumperFeedback, "vehicleForSale", "server cable refusal reaches player")
 
 -- Every entry point rechecks a live listing, even if invoked without a button.
 local dialog = {vehicle = vehicle}
-for _, method in ipairs({"onClickDrain", "onClickRemove", "onClickReplacementHours", "onClickServiceInterval",
-        "onClickParts"}) do
+for _, method in ipairs({"onClickDrain", "onClickRemove", "onClickReplacementHours", "onClickServiceInterval"}) do
     ADS_InspectionDialog[method](dialog, {adsConsumableKey = "motorOil"})
     equal(warnings[#warnings], refusal, method .. " refuses action")
 end
@@ -223,29 +228,19 @@ ADS_DrainFluidDialog.show(vehicle, "motorOil")
 ADS_ReplacementHoursDialog.show(vehicle, "motorOil")
 ADS_ServiceIntervalDialog.show(vehicle)
 local panelVisible
-local screen = {vehicle = vehicle, inspectionActions = {setVisible = function(_, visible) panelVisible = visible end},
-    updateVehicleSummary = function() error("summary reached") end}
-local buttonNames = {"inspectionIntervalButton", "inspectionPartsButton"}
-local workshopButtonNames = {"inspectionMobileButton", "inspectionRepairButton"}
-for _, name in ipairs(workshopButtonNames) do
-    screen[name] = {setVisible = function(self, visible) self.visible = visible end}
-end
-for _, name in ipairs(buttonNames) do
-    screen[name] = {setVisible = function(self, visible) self.visible = visible end}
-end
+local screen = setmetatable({vehicle = vehicle,
+    inspectionActions = {setVisible = function(_, visible) panelVisible = visible end, invalidateLayout = function() end},
+    updateModeLayout = function() end, updateVehicleSummary = function() end,
+    updateMotorizedRows = function() error("rows reached") end}, {__index = ADS_InspectionDialog})
+screen.inspectionIntervalButton = {setVisible = function(self, visible) self.visible = visible end}
 screen.inspectionBackButton = {setVisible = function(self, visible) self.visible = visible end}
 -- Stop after the panel update: rendering the report is covered by GUI tests.
 local rendered, renderReason = pcall(ADS_InspectionDialog.updateScreen, screen)
 equal(rendered, false, "report renderer reached")
-equal(renderReason:find("summary reached", 1, true) ~= nil, true, "expected render boundary")
+equal(renderReason:find("rows reached", 1, true) ~= nil, true, "expected render boundary")
 equal(panelVisible, true, "bottom panel remains available for Back")
 equal(screen.inspectionBackButton.visible, true, "Back stays visible for a sale vehicle")
-for _, name in ipairs(buttonNames) do
-    equal(screen[name].visible, false, "service button hidden: " .. name)
-end
-for _, name in ipairs(workshopButtonNames) do
-    equal(screen[name].visible, true, "workshop call stays for an inspection: " .. name)
-end
+equal(screen.inspectionIntervalButton.visible, false, "service interval hidden for a sale vehicle")
 local closed = false
 ADS_InspectionDialog.onClickBack({close = function() closed = true end})
 equal(closed, true, "Back closes sale vehicle report")
@@ -290,7 +285,7 @@ vehicle.submitWorkOrder = nil
 
 -- Exercise the actual wrench input hooks, including left click without any
 -- pending work order. The target is a foreign seller, not the player's farm.
-local callbacks, active = {}, {}
+local callbacks, active, actionTexts = {}, {}, {}
 local inputContext = "player"
 g_inputBinding = {
     getContextName = function() return inputContext end,
@@ -300,7 +295,7 @@ g_inputBinding = {
         return true, name
     end,
     setActionEventActive = function(_, id, enabled) active[id] = enabled end,
-    setActionEventText = function() end, setActionEventTextPriority = function() end,
+    setActionEventText = function(_, id, text) actionTexts[id] = text end, setActionEventTextPriority = function() end,
     setActionEventTextVisibility = function() end
 }
 InputAction = {ADS_FIELD_INSPECTION = "inspection", ADS_CANISTER_GRIP = "grip", ADS_ITEM_HANDOVER = "handover", ACTIVATE_HANDTOOL = "activate"}
@@ -347,7 +342,8 @@ HandTool.registerActionEvents(wrench)
 g_time, g_currentDt = 1000, 250
 PlayerInputComponent.update(player.inputComponent, 250)
 equal(active.activate ~= true, true, "no self-service order: left click has nothing to start")
-equal(actionHint, "ads_self_repair_hold_to_open", "the wrench offers the workshop without a tool case")
+equal(actionTexts.inspection, "ads_self_repair_hold_to_open", "the wrench offers the workshop through the input binding")
+equal(actionHint, nil, "idle wrench does not show a context prompt")
 notification = nil
 callbacks.inspection(0)
 for _ = 1, 7 do
@@ -407,9 +403,7 @@ equal(vehicle.spec_AdvancedDamageSystem.UEYItem, true, "provenance need not be c
 equal(U.showServiceRefusal(vehicle), false, "no owner refusal after purchase")
 pcall(ADS_InspectionDialog.updateScreen, screen)
 equal(panelVisible, true, "reused report restores bottom buttons")
-for _, name in ipairs(buttonNames) do
-    equal(screen[name].visible, true, "service button restored after purchase: " .. name)
-end
+equal(screen.inspectionIntervalButton.visible, true, "service interval restored after purchase")
 equal(C.getPartRemoveBlockReason(vehicle, "airFilter"), nil, "removal available after purchase")
 equal(C.addFluidVolume(vehicle, "motorOil", 2, "ORIGINAL"), 2, "manual refill unlocked")
 equal(C.drainFluid(vehicle, "motorOil"), true, "manual drain unlocked")

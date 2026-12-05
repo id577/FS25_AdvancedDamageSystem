@@ -81,7 +81,9 @@ M.DEFINITIONS = {
     { id = "implementWetSoil",                      abbreviation = "WET",     group = "implement",   debugName = "Wet Soil", domain = "implement" },
     { id = "implementFrozenSoil",                   abbreviation = "FRZ",     group = "implement",   debugName = "Frozen Soil", domain = "implement" },
     { id = "implementHardSurfaceDrag",              abbreviation = "PAV",     group = "implement",   debugName = "Hard Surface Drag", domain = "implement" },
-    { id = "implementVibration",                    abbreviation = "VIB",     group = "implement",   debugName = "Transport Vibration", domain = "implement" }
+    { id = "implementVibration",                    abbreviation = "VIB",     group = "implement",   debugName = "Transport Vibration", domain = "implement" },
+    { id = "implementJointGreaseDeficit",           abbreviation = "iJnt",    group = "implement",   debugName = "Joint grease", domain = "implement" },
+    { id = "implementBearingGreaseDeficit",         abbreviation = "iBrg",    group = "implement",   debugName = "Bearing grease", domain = "implement" }
 }
 
 M.DIAGNOSTIC_FORMULAS = {
@@ -135,7 +137,9 @@ M.DIAGNOSTIC_FORMULAS = {
     implementWetSoil = "I = quadraticAbove(groundWetness, 0.20, 1.00)",
     implementFrozenSoil = "I = quadraticBelow(ambientTemp, 0.0, -6.0)",
     implementHardSurfaceDrag = "I = linearAbove(speed, 1.0, 10.0) on paved surface",
-    implementVibration = "I = rootVehicle vibration factor in TRANSPORT mode"
+    implementVibration = "I = rootVehicle vibration factor in TRANSPORT mode",
+    implementJointGreaseDeficit = "I = linearBelow(implement-joint grease level)",
+    implementBearingGreaseDeficit = "I = linearBelow(implement-bearing grease level)"
 }
 
 M.FACTOR_ALIASES = {
@@ -526,6 +530,21 @@ local function buildContext(vehicle, dt)
     local hpGrossMassRatio = sanitizeNumber(brakeState.hpGrossMassRatio, 100, 0)
     local ptoLoadData = ADS_VehicleState ~= nil and ADS_VehicleState.getPtoLoadData ~= nil
         and ADS_VehicleState.getPtoLoadData(vehicle) or {}
+
+    local jointLubricationApplicable = ADS_Consumables ~= nil
+        and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "implementJointLubrication") == true
+    local jointLubricationState = jointLubricationApplicable
+        and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, "implementJointLubrication")
+        or nil
+    local bearingLubricationApplicable = ADS_Consumables ~= nil
+        and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "implementBearingLubrication") == true
+    local bearingLubricationState = bearingLubricationApplicable
+        and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, "implementBearingLubrication")
+        or nil
 
     return {
         dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
@@ -1688,6 +1707,21 @@ local function buildImplementContext(vehicle, dt)
     local hitch = spec.hitchContext or {}
     local caps = spec.implementCapabilities or {}
 
+    local jointLubricationApplicable = ADS_Consumables ~= nil
+        and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "implementJointLubrication") == true
+    local jointLubricationState = jointLubricationApplicable
+        and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, "implementJointLubrication")
+        or nil
+    local bearingLubricationApplicable = ADS_Consumables ~= nil
+        and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "implementBearingLubrication") == true
+    local bearingLubricationState = bearingLubricationApplicable
+        and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, "implementBearingLubrication")
+        or nil
+
     return {
         dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
         operatingMode = state.operatingMode or "STATIC",
@@ -1732,6 +1766,20 @@ local function buildImplementContext(vehicle, dt)
             or 0,
         isAutomationActive = isAutomationActive(vehicle)
             or (hitch.rootVehicle ~= nil and isAutomationActive(hitch.rootVehicle)),
+        implementJointLubricationApplicable = jointLubricationApplicable,
+        implementJointLubricationLevel = sanitizeNumber(
+            jointLubricationState ~= nil and jointLubricationState.level,
+            1.0,
+            0.0,
+            1.0
+        ),
+        implementBearingLubricationApplicable = bearingLubricationApplicable,
+        implementBearingLubricationLevel = sanitizeNumber(
+            bearingLubricationState ~= nil and bearingLubricationState.level,
+            1.0,
+            0.0,
+            1.0
+        ),
         capabilities = caps
     }
 end
@@ -1843,6 +1891,26 @@ local function evaluateImplementFactors(frame, context, runtime)
         and context.isAttached == true then
         setFactor(frame, "implementVibration", context.rootVibration)
     end
+
+    if context.implementJointLubricationApplicable == true then
+        local jointGreaseC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+            and ADS_Config.FACTORS.IMPLEMENT_JOINT_GREASE_DEFICIT or {}
+        setFactor(frame, "implementJointGreaseDeficit", linearBelow(
+            context.implementJointLubricationLevel,
+            sanitizeNumber(jointGreaseC.LUBRICATION_THRESHOLD, 0.5),
+            sanitizeNumber(jointGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
+        ))
+    end
+
+    if context.implementBearingLubricationApplicable == true then
+        local bearingGreaseC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+            and ADS_Config.FACTORS.IMPLEMENT_BEARING_GREASE_DEFICIT or {}
+        setFactor(frame, "implementBearingGreaseDeficit", linearBelow(
+            context.implementBearingLubricationLevel,
+            sanitizeNumber(bearingGreaseC.LUBRICATION_THRESHOLD, 0.5),
+            sanitizeNumber(bearingGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
+        ))
+    end
 end
 
 local function buildImplementDiagnostics(context, runtime, frame)
@@ -1928,6 +1996,16 @@ local function buildImplementDiagnostics(context, runtime, frame)
             "mode=%s rootVib=%.2f",
             tostring(context.operatingMode or "STATIC"),
             sanitizeNumber(context.rootVibration, 0, 0, 1)
+        ),
+        implementJointGreaseDeficit = string.format(
+            "app=%d lvl=%.0f%%",
+            context.implementJointLubricationApplicable and 1 or 0,
+            sanitizeNumber(context.implementJointLubricationLevel, 1, 0, 1) * 100
+        ),
+        implementBearingGreaseDeficit = string.format(
+            "app=%d lvl=%.0f%%",
+            context.implementBearingLubricationApplicable and 1 or 0,
+            sanitizeNumber(context.implementBearingLubricationLevel, 1, 0, 1) * 100
         )
     }
 end

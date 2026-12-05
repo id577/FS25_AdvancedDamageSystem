@@ -8,7 +8,7 @@ local sent, published = {}, {}
 ADS_Config = {
     MAIN = { UPDATE_DELAY = 500 },
     MAINTENANCE = { WORKSHOP = { OPEN_HOUR = 8, CLOSE_HOUR = 18 } },
-    loadFromXMLFile = function() end, loadHudSettings = function() end
+    loadFromXMLFile = function() end, loadHudSettings = function() end, loadTutorialSettings = function() end
 }
 AdvancedDamageSystem = { WORKSHOP = { DEALER = "dealer" } }
 g_currentMission = {
@@ -26,10 +26,20 @@ ADS_Workshop = {
     attachMessageCenter = function() end, detachMessageCenter = function() end
 }
 ADS_WorkshopState = { flushPendingSync = function() end }
+ADS_ObjectStorage = {installHooks = function() return true end}
 ADS_Compat = { tryInstallAll = function() end }
 ADS_SettingsPage = { reset = function() end }
 ADS_Audio = nil
-ADS_Canisters = { releaseAssets = function() end }
+local function noop() end
+ADS_Canisters = {releaseAssets = noop, updateFillTypeWarning = noop,
+    updatePendingParkStates = noop, resetPendingParkStates = noop, resetFillTypeAvailability = noop}
+ADS_Cables = {update = noop, deleteAll = noop}
+ADS_VehicleToolBox = {update = noop, reset = noop}
+ADS_UsedFluids = {reset = noop}
+ADS_ServicePointHud = {delete = noop}
+ADS_FieldDrain = {reset = noop}
+ADS_FieldFilters = {reset = noop}
+ADS_Config.unloadTutorialSettings = noop
 MessageType = { ADS_WORKSHOP_CHANGE_STATUS = 1 }
 g_messageCenter = { publish = function(_, message, state)
     equal(message, 1, "workshop message type")

@@ -489,34 +489,87 @@ end
 --                       SELF-SERVICE
 -- ----------------------------------------------------------
 
+local function isServiceableImplement(object)
+    local spec = object ~= nil and object.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or object.isDeleted == true or spec.isExcludedByPlayer == true then
+        return false
+    end
+    if object.getIsADSExcluded ~= nil and object:getIsADSExcluded() then
+        return false
+    end
+    if object.isUnderService ~= nil and object:isUnderService() then
+        return false
+    end
+    return not (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(object))
+        and not (ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(object))
+end
+
+local function collectAttachedImplements(vehicle)
+    local result, visited = {}, {}
+    local function visit(object)
+        if object == nil or visited[object] then
+            return
+        end
+        visited[object] = true
+        local attached = object.getAttachedImplements ~= nil and object:getAttachedImplements()
+            or (object.spec_attacherJoints ~= nil and object.spec_attacherJoints.attachedImplements or nil)
+        for _, implementData in pairs(attached or {}) do
+            local child = implementData ~= nil and implementData.object or nil
+            if child ~= nil then
+                if isServiceableImplement(child) then
+                    result[#result + 1] = child
+                end
+                visit(child)
+            end
+        end
+    end
+    visit(vehicle)
+    return result
+end
+
 --- Greases every applicable point below the threshold to full with its
 --- recommended grease. A point the farm cannot pay for stays as it is.
 local function greasePoints(vehicle, config, result)
     local threshold = sanitize(config.LUBRICATION_LEVEL, 0.80, 0, 1)
-    local isContract = isContractVehicle(vehicle)
+    local tractorIsContract = isContractVehicle(vehicle)
     local farmId = vehicle:getOwnerFarmId()
-    local balance = isContract and math.huge or getFarmBalance(farmId)
-    for _, key in ipairs(LUBRICATION_ORDER) do
-        local state = ADS_Consumables.getConsumableState(vehicle, key)
-        if state ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, key)
-            and sanitize(state.level, 1, 0, 1) < threshold then
-            local level = sanitize(state.level, 1, 0, 1)
-            local tier = ADS_Consumables.getRecommendedGreaseType(key)
-            local pricePerGram = isContract and 0 or (ADS_Maintenance.getGreasePricePerGram(tier) or 0)
-            local grams = ADS_Consumables.getLubricationPointGrams(vehicle, key) * (1 - level)
-            if grams * pricePerGram > balance then
-                result.missingMoney = true
-            else
-                local usedGrams = ADS_Consumables.addGrease(vehicle, {key}, grams, tier) or 0
-                if usedGrams > 0 then
-                    local price = usedGrams * pricePerGram
-                    balance = balance - price
-                    ADS_Maintenance.recordWorkerService(vehicle,
-                        ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, key, tier, price)
-                    result.changed = true
-                    result.price = result.price + price
+    local balance = tractorIsContract and math.huge or getFarmBalance(farmId)
+
+    local function greaseTargetPoints(target, keys, isContract)
+        local targetChanged = false
+        for _, key in ipairs(keys) do
+            local state = ADS_Consumables.getConsumableState(target, key)
+            if state ~= nil and ADS_Consumables.isConsumableApplicable(target, key)
+                and sanitize(state.level, 1, 0, 1) < threshold then
+                local level = sanitize(state.level, 1, 0, 1)
+                local tier = ADS_Consumables.getRecommendedGreaseType(key)
+                local pricePerGram = isContract and 0 or (ADS_Maintenance.getGreasePricePerGram(tier) or 0)
+                local grams = ADS_Consumables.getLubricationPointGrams(target, key) * (1 - level)
+                if grams * pricePerGram > balance then
+                    result.missingMoney = true
+                else
+                    local usedGrams = ADS_Consumables.addGrease(target, {key}, grams, tier) or 0
+                    if usedGrams > 0 then
+                        local price = usedGrams * pricePerGram
+                        balance = balance - price
+                        ADS_Maintenance.recordWorkerService(target,
+                            ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, key, tier, price)
+                        result.changed = true
+                        result.price = result.price + price
+                        targetChanged = true
+                    end
                 end
             end
+        end
+        return targetChanged
+    end
+
+    greaseTargetPoints(vehicle, LUBRICATION_ORDER, tractorIsContract)
+    local implementKeys = ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
+        or {"implementJointLubrication", "implementBearingLubrication"}
+    for _, implement in ipairs(collectAttachedImplements(vehicle)) do
+        if greaseTargetPoints(implement, implementKeys, tractorIsContract or isContractVehicle(implement)) then
+            ADS_Consumables.raiseDirty(implement)
         end
     end
     -- One charge per check, shown as a money change like other running costs.
@@ -586,6 +639,18 @@ function M.getRefusalReasons(vehicle)
         local condition = ADS_Consumables.getMaintenanceCondition(vehicle, key, true)
         if condition ~= nil and condition.severity > 0 then
             reasons[#reasons + 1] = {key = key, operation = condition.operation, severity = condition.severity}
+        end
+    end
+    local implementKeys = ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
+        or {"implementJointLubrication", "implementBearingLubrication"}
+    for _, implement in ipairs(collectAttachedImplements(vehicle)) do
+        if not isContractVehicle(implement) then
+            for _, key in ipairs(implementKeys) do
+                local condition = ADS_Consumables.getMaintenanceCondition(implement, key, true)
+                if condition ~= nil and condition.severity > 0 then
+                    reasons[#reasons + 1] = {key = key, operation = condition.operation, severity = condition.severity}
+                end
+            end
         end
     end
     table.sort(reasons, function(a, b) return a.key < b.key end)

@@ -136,13 +136,11 @@ dofile("scripts/input/ADS_PlayerInput.lua")
 local update = upvalue(PlayerInputComponent.update, "replacement")
 local showWorkHint = upvalue(update, "adsShowWorkHint")
 local target = {getFullName = function() return "Tractor" end}
-upvalue(showWorkHint, "adsInspectionVehicle", target)
 g_currentMission.hud.contextActionDisplay = display
 hud.notificationPanel = nil
 reset()
 showWorkHint(nil)
-assert(display.contextAction == "selfRepair")
-assert(display.actionText == "ADS_SELF_REPAIR_HOLD_TO_OPEN")
+assert(display.contextAction == nil, "opening self-service uses the input binding without a context prompt")
 assert(hud.handActionHint == nil)
 local order = {hasProgress = false, hold = {}}
 ADS_PlayerWorkshop = {
@@ -168,7 +166,8 @@ g_currentModName = "ADS"
 dofile("scripts/items/ADS_HandTools.lua")
 local refresh = upvalue(adsHandTools.onUpdate, "updateActionHint")
 local hint = upvalue(refresh, "getActionHintText")
-local reload = upvalue(hint, "getReloadHint")
+local reload = upvalue(hint, "updateGreaseReloadPoint")
+upvalue(reload, "findNearbyCartridges", function() return {} end)
 local full = false
 upvalue(reload, "findCartridgeTarget", function() return {} end)
 upvalue(reload, "isGunFullOf", function() return full end)
@@ -182,13 +181,15 @@ local translations = {
     ads_hint_grease_reload_discard = "(discard %d g)"
 }
 g_i18n.getText = function(_, key) return translations[key] or key end
-local tool = {["spec_ADS.adsHandTools"] = {toolKind = "greaseGun"}}
-local action, notice = hint(tool)
-assert(action == "Load cartridge: Heavy grease")
+local tool = {["spec_ADS.adsHandTools"] = {toolKind = "greaseGun", isActive = true}}
+assert(hint(tool) == nil, "reload uses a world marker")
+local _, title, notice, blocked = adsHandTools.getGreaseReloadPoint(tool)
+assert(title == "Load cartridge: Heavy grease" and not blocked)
 assert(notice == "(box: 3) (discard 120 g)")
 full = true
-action, notice = hint(tool)
-assert(action == nil and notice == "ads_grease_gun_full")
+assert(hint(tool) == nil)
+local _, _, fullNotice, fullBlocked = adsHandTools.getGreaseReloadPoint(tool)
+assert(fullBlocked and fullNotice == "ads_grease_gun_full")
 
 
 -- Warning text renders orange, and the next ordinary hint returns to white.

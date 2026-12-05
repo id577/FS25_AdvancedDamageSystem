@@ -1742,6 +1742,9 @@ function M.addBaselineLogEntry(vehicle)
     if entry ~= nil then
         entry.isVisible = false
         entry.isCompleted = true
+        if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+            entry.conditionData.service = nil
+        end
         spec.lastLogEntry = entry
     end
     return entry
@@ -1847,8 +1850,22 @@ end
 
 function M.ensureBaselineLogEntry(vehicle)
     local spec = M.getVehicleSpec(vehicle)
-    if spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
+    local log = spec.maintenanceLog
+    if log == nil or #log == 0 then
         return M.addBaselineLogEntry(vehicle)
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil and M.getBaselineLogEntry(vehicle) == nil then
+        -- Older implements may already have workshop history. A reserved ID preserves
+        -- the saved entries and lets their measurements take precedence over this snapshot.
+        local latest = spec.lastLogEntry
+        local entry = M.addBaselineLogEntry(vehicle)
+        if entry ~= nil then
+            table.remove(log)
+            entry.id = 0
+            table.insert(log, 1, entry)
+            spec.lastLogEntry = latest
+        end
+        return entry
     end
     refreshIncompleteBaseline(vehicle)
     return spec.maintenanceLog[1]
@@ -5010,7 +5027,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
             or ADS_Consumables.LUBRICATION_KEYS[procedure.targetId] ~= true
             or state.level == nil then
             return false, "lubricationPointNotFound"
-        elseif vehicle.spec_AdvancedDamageSystemImplement == nil and (tonumber(state.level) or 1) >= 1 then
+        elseif (tonumber(state.level) or 1) >= 1 then
             return false, "lubricationAlreadyFull"
         end
         return true
@@ -5577,7 +5594,7 @@ local function createConfirmedRecord()
 end
 
 local function isNewerSource(source, previous, ignorePrecision)
-    if previous == nil then return true end
+    if previous == nil or (previous.origin == "initial" and previous.entryId == 0) then return true end
     local hoursDelta = (source.operatingHours or 0) - (previous.operatingHours or 0)
     -- Log entries and the stream can round the odometer to different precision.
     if math.abs(hoursDelta) > 0.0001 then return hoursDelta > 0 end
@@ -5985,7 +6002,13 @@ local function mergeKnowledge(spec, consumables, components, exterior, breakdown
         local domain, id, field = observation.domain, observation.id, observation.field
         local source, value = observation.source, observation.value
         if source.entry == nil and source.entryId ~= nil and source.entryId > 0 and spec.maintenanceLog ~= nil then
-            local entry = spec.maintenanceLog[source.entryId]
+            local log = spec.maintenanceLog
+            -- A migrated implement may have a baseline with ID 0 before the existing entries.
+            local offset = log[1] ~= nil and log[1].id == 0 and 1 or 0
+            local entry = log[source.entryId]
+            if offset == 1 and (entry == nil or entry.id ~= source.entryId) then
+                entry = log[source.entryId + offset]
+            end
             if entry ~= nil and entry.id == source.entryId then source.entry = entry end
         end
         local records = (domain == "consumables" and consumables) or (domain == "components" and components)
@@ -6609,9 +6632,6 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
         if vehicle:getIsADSExcluded() then return nil, "invalidVehicle" end
         if M.isServiceTargetRunning(vehicle) then return nil, "engineRunning" end
         if vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() > 0.5 then return nil, "vehicleMoving" end
-        if ADS_Workshop.normalizeType(workshopType) == AdvancedDamageSystem.WORKSHOP.MOBILE then
-            return nil, "workshopTypeNotSubmittable"
-        end
     end
     -- A listed vehicle takes an inspection order of a customer farm only
     -- (its procedures are checked by quoteProcedure): the order stores that
@@ -8971,14 +8991,16 @@ end
 function M.getLastInspectionDate(vehicle)
     local spec = M.getVehicleSpec(vehicle)
     local log = spec ~= nil and spec.maintenanceLog or {}
+    local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
     local date
     for i = #log, 1, -1 do
-        if isInspectionHistoryEntry(log[i]) then
-            date = log[i].date
+        local entry = log[i]
+        if isInspectionHistoryEntry(entry) and not (implement and entry.id == 0 and isBaselineLogEntry(entry)) then
+            date = entry.date
             break
         end
     end
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+    if implement then
         local key = ADS_WorkshopState ~= nil and ADS_WorkshopState.getVehicleKey(vehicle) or nil
         local record = key ~= nil and ADS_WorkshopState.get(IMPLEMENT_INSPECTION_STATE, key) or nil
         local preShiftDate = record ~= nil and record.date or nil
@@ -9012,7 +9034,8 @@ function M.getLastInspectionOperatingHours(vehicle)
     local maintenanceLog = spec.maintenanceLog
     for i = #maintenanceLog, 1, -1 do
         local entry = maintenanceLog[i]
-        if isInspectionHistoryEntry(entry) then
+        local migrated = vehicle.spec_AdvancedDamageSystemImplement ~= nil and entry.id == 0 and isBaselineLogEntry(entry)
+        if isInspectionHistoryEntry(entry) and not migrated then
             return entry.conditionData ~= nil
                 and (tonumber(entry.conditionData.operatingHours) or 0) or 0
         end

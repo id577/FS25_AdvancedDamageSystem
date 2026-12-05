@@ -15,7 +15,8 @@ vehicles["basegame:data/vehicles/landini/seriesREX4/seriesREX4.xml"] = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 50,
             ratedRpm = 2200, rearLiftCapacityKg = 2700,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Landini Rex 4 V brochure 2017 (agromaquinaria.es)", "Claude estimate: sharedTransmissionCircuit"}
@@ -31,7 +32,8 @@ vehicles["basegame:data/vehicles/antonioCarraro/mach4R/mach4R.xml"] = {
             powerSteering = true,
             reliefPressureBar = 160,
             pumpType = "gear", pumpFlowLpm = 55, rearLiftCapacityKg = 2400,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Antonio Carraro Mach 4 R 98 hp technical data: https://exportpagescdn.net/v2/pdfs/product/14d797db-331a-11eb-8cb1-0cc47a40e97c/four-crawler-tractor-mach-4r-by-antonio-carraro-spa.pdf", "Claude estimate: pumpType, pumpFlowLpm, separateSteeringPump, sharedTransmissionCircuit"}
@@ -47,7 +49,8 @@ vehicles["basegame:data/vehicles/antonioCarraro/tony10900TTR/tony10900TTR.xml"] 
             powerSteering = true,
             reliefPressureBar = 160, ratedRpm = 2400,
             pumpType = "gear", pumpFlowLpm = 44.4, rearLiftCapacityKg = 2400,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Antonio Carraro Tony TTR 10900 operator manual 00-0220, January 2020, pp. 282-283: https://de.scribd.com/document/689770087/BAL-TTR-Tony", "Claude estimate: rearLiftCapacityKg, sharedTransmissionCircuit"}
@@ -62,7 +65,8 @@ vehicles["basegame:data/vehicles/caseIH/farmall120C/farmall120C.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 82, rearLiftCapacityKg = 4700,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Farmall C brochure (storyblok), Farmall 100C/120C table", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -77,7 +81,8 @@ vehicles["basegame:data/vehicles/caseIH/vestrum130/vestrum130.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200, rearLiftCapacityKg = 5600,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"Case IH Vestrum brochure, hydraulic specifications: https://jhfitzpatrick.ie/wp-content/uploads/2019/07/Vestrum_cvxdrive.pdf", "Vestrum 130 CVX dealer specification (36 l/min steering pump, common gearbox/hydraulic oil): https://www.intractor.com/ads/open-field-tractors-up-to-130-hp/case-ih-vestrum-130-cvx-new.htm"}
@@ -92,7 +97,8 @@ vehicles["basegame:data/vehicles/claas/arion400/arion400.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 60, reliefPressureBar = 195, rearLiftCapacityKg = 4500,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"CLAAS Arion 400 brochure (base 60 l/min, optional 100/110/150): https://www.claas.com/caas/claas/media/67316/data/32160d34c40a75a7a5fbf6620b221834", "Konedata: Claas Arion 410-470 (2021), 410/420 rear lift 4500 kg", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -107,7 +113,8 @@ vehicles["basegame:data/vehicles/deutzFahr/series6C/series6C.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 90, rearLiftCapacityKg = 5000, frontLiftCapacityKg = 3000,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Deutz-Fahr Series 6C brochure, hydraulics and linkage: https://www.deutz-fahr.com/media/308.8905.3.4-1_Serie_6_C_EN.pdf", "Deutz-Fahr Series 6C RVshift technical data: https://www.deutz-fahr.com/media/308.8919.3.4-0_Serie_6C_FARMotion_LRC_EN_JB7RHyK.pdf", "Review estimate: sharedTransmissionCircuit true for the conventional RVshift tractor; dedicated clean-oil reservoir not established"}
@@ -122,7 +129,8 @@ vehicles["basegame:data/vehicles/fendt/vario200/vario200.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 75, rearLiftCapacityKg = 2828, frontLiftCapacityKg = 2426,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "none"
         }
     },
     references = {"Fendt 200 V/F/P Vario technical data (lift values converted from daN)", "Fendt 200 V/F/P separate transmission/hydraulic oil: https://www.fendt.com/us/products/tractors/fendt-200-vfp-vario", "Claude estimate: separateSteeringPump"}
@@ -137,7 +145,8 @@ vehicles["basegame:data/vehicles/fendt/vario300/vario300.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, rearLiftCapacityKg = 6078, frontLiftCapacityKg = 3192,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Fendt 300 Vario Gen4 technical data (lift values converted from daN)", "Fendt 300 Vario Gen4 brochure, pp. 20-21 (separate oil supplies): https://grapak.hr/storage/_sites/grapakkorpo/app/media/document/425-fendt_300_vario_katalog_hr.pdf", "Claude estimate: separateSteeringPump"}
@@ -152,7 +161,8 @@ vehicles["basegame:data/vehicles/fendt/vario500/vario500.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200, rearLiftCapacityKg = 7890,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Konedata: Fendt 512-516 Vario (2021), hydraulic flow, pressure and rear lift", "Fendt 500 Vario brochure, pp. 20-21 (separate oil supplies): https://device.report/m/b67aa42c830c65eaf1cac54ffdea36204c2689eae9f34a914409ca7ec9b5b3a7", "Claude estimate: separateSteeringPump"}
@@ -167,7 +177,8 @@ vehicles["basegame:data/vehicles/iseki/seriesTJW/seriesTJW.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 66, rearLiftCapacityKg = 5500,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Iseki TJW3 brochure, TJW1233 specifications: https://products.iseki.co.jp/cms/upload/pdf/catalog/TJW3_2022.4.pdf", "Claude estimate: pumpType, pumpFlowLpm (TractorData TJW105 analogy), separateSteeringPump, sharedTransmissionCircuit"}
@@ -184,7 +195,8 @@ vehicles["basegame:data/vehicles/johnDeere/series3650/series3650.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 84, reliefPressureBar = 190, rearLiftCapacityKg = 5690,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"John Deere TM4443 (December 1988), hydraulic specifications: https://www.powershow.com/view0/9bfb74-ZTNlN/JOHN_DEERE_3650_TRACTOR_Service_Repair_Manual_Instant_Download_tm4443_powerpoint_ppt_presentation", "Konedata: John Deere 3050-3650 (84 l/min, 190 bar, 5690 kg)", "TractorData (different pump/lift specification): https://www.tractordata.com/farm-tractors/005/0/0/5000-john-deere-3650.html", "Review model approximation: constant-pressure variable pump represented by loadSensing", "Review estimate: separateSteeringPump false, priority steering from main supply; precise circuit diagram not found", "Claude estimate: sharedTransmissionCircuit", "John Deere TM4443, fuel and steering systems: https://jdservicemanual.com/pdf/JOHN%20DEERE%203050%203350%203650%20TRACTOR%20Service%20Manual.pdf"}
@@ -199,7 +211,8 @@ vehicles["basegame:data/vehicles/johnDeere/series6M/series6M.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 114, rearLiftCapacityKg = 6000, frontLiftCapacityKg = 4000,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"deere.com 6M brochure (4p-tractor-6m-eng)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -213,7 +226,8 @@ vehicles["basegame:data/vehicles/lindner/lintrac130/lintrac130.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 88, rearLiftCapacityKg = 4900,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"top agrar: Lindner praesentierte stufenlosen Lintrac 130", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -228,7 +242,8 @@ vehicles["basegame:data/vehicles/masseyFerguson/series5700S/series5700S.xml"] = 
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 58, reliefPressureBar = 200, rearLiftCapacityKg = 5200,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Konedata: Massey Ferguson 5709 S-5713 S", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -244,7 +259,8 @@ vehicles["basegame:data/vehicles/newHolland/tk4/tk4.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 36, rearLiftCapacityKg = 3535,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"New Holland diesel TK4.80V: 36 l/min implement pump, separate steering pump, lift 3535 kg: https://agriculture.newholland.com/en/asiapacific/products/agricultural-tractors/tk4", "Review estimate: diesel TK4.80V hydraulics applied to Methane Power prototype; not manufacturer-confirmed for methane", "Claude estimate: sharedTransmissionCircuit", "New Holland biomethane TK prototype derived from TK crawler: https://agriculture.newholland.com/en-us/nar/our-vision/special-projects", "Engine ECU inferred from the dedicated methane engine; hydraulic steering clutch assist inferred from the production TK4"}
@@ -260,7 +276,8 @@ vehicles["basegame:data/vehicles/rigitrac/skh60/skh60.xml"] = {
             powerSteering = true,
             ratedRpm = 1900, frontLiftCapacityKg = 2000,
             pumpType = "loadSensing", pumpFlowLpm = 60, rearLiftCapacityKg = 2000,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"Rigitrac SKH 60 technical data (60 l/min at 1900 rpm, steering 25 l/min, continuous lift 2000/2000 kg): https://www.rigitrac.com/produkte/rigitrac-skh-60/rt-skh-60-technische-informationen/", "Claude estimate: sharedTransmissionCircuit"}
@@ -275,7 +292,8 @@ vehicles["basegame:data/vehicles/same/virtus135RVShift/virtus135RVShift.xml"] = 
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 90, reliefPressureBar = 200, rearLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Konedata: Same Virtus 115-135 (2022)", "FS25 same/virtus135RVShift/virtus135RVShift.xml: parentFile deutzFahr/series6C/series6C.xml", "Claude estimate: separateSteeringPump", "Review estimate: sharedTransmissionCircuit true, matching the Deutz-Fahr 6C RVshift analog; reservoir separation unverified"}
@@ -291,7 +309,8 @@ vehicles["basegame:data/vehicles/zetor/crystal16045/crystal16045.xml"] = {
             powerSteering = true,
             ratedRpm = 1870,
             pumpType = "gear", pumpFlowLpm = 31, reliefPressureBar = 157, rearLiftCapacityKg = 4000,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Zetor 10011/10045/16045 operator manual, section VII (31 l/min at 1870 rpm, 15.7 MPa, 4000 kgf): https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "OECD test 665 (1979), injection pump and power steering: https://pruefberichte.dlg.org/filestorage/ZETOR-16045_Nr665_1979-engl.pdf"}
@@ -306,7 +325,8 @@ vehicles["basegame:data/vehicles/zetor/forterraHSX140/forterraHSX140.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 70, reliefPressureBar = 190, rearLiftCapacityKg = 8670,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Zetor Forterra brochure, pp. 2/14: HSX maximum lift 85 kN, converted with g=9.80665: https://www.zetor.co.uk/data/files/traktor-forterra-en.pdf", "Konedata: Forterra HSX/HD (flow, retained pressure)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "Zetor Forterra HSX operator manual (02/2018), electronic engine speed governor on 120/130/140: https://www.manualslib.com/manual/1592351/Zetor-Forterra-Hsx-Series.html"}
@@ -320,7 +340,8 @@ vehicles["basegame:data/vehicles/zetor/proximaHS120/proximaHS120.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 50, reliefPressureBar = 190, rearLiftCapacityKg = 3970,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "none"
         }
     },
     references = {"Konedata: Zetor Proxima HS 80-120", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "Zetor Proxima HS operator manual (06/2017), electronic engine speed governor on Stage IV HS 100-120: https://manualzz.com/doc/35483188/zetor-proxima-hs-series-operator-s-manual", "FS25 models DEF for every motor option; electronic engine regulation is inferred for the game HS 80/90 from that shared SCR configuration"}
@@ -336,7 +357,8 @@ vehicles["basegame:data/vehicles/claas/arion550/arion550.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200,
             rearLiftCapacityKg = 5100,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"tractordata.com: Claas Arion 550", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}

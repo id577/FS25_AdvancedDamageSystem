@@ -101,6 +101,16 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
         end
     end
 
+    local autoThrottle = entry.features ~= nil and entry.features.hydraulics ~= nil
+        and entry.features.hydraulics.autoThrottle or nil
+    if autoThrottle ~= nil then
+        equal(autoThrottle == "none" or autoThrottle == "proportional" or autoThrottle == "stepped", true,
+            "bundled autoThrottle value: " .. identity)
+    end
+    if identity:sub(1, 9) == "basegame:" and entry.features ~= nil and entry.features.engine ~= nil then
+        equal(type(autoThrottle), "string", "basegame motorized entry declares autoThrottle: " .. identity)
+    end
+
     -- These reviewed drives must not stall an adequately supplied 190/200 bar
     -- circuit just because catalog working pressure was set to pump relief.
     local hydraulics = entry.features ~= nil and entry.features.hydraulics or nil
@@ -123,6 +133,26 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             equal(consumer.delivered, consumer.demand, "adequate flow reaches the motor: " .. identity)
             equal(state.isReliefOpen, false, "working motor does not hold relief open: " .. identity)
         end
+    end
+end
+
+do
+    local expectedCatalogModes = {
+        ["data/vehicles/fendt/vario700/vario700.xml"] = "proportional",
+        ["data/vehicles/valtra/tSeries/tSeries.xml"] = "proportional",
+        ["data/vehicles/jcb/series547/series547.xml"] = "proportional",
+        ["data/vehicles/mack/anthem/anthem.xml"] = "stepped",
+        ["data/vehicles/volvo/fh16/fh16.xml"] = "stepped",
+        ["data/vehicles/zetor/crystal16045/crystal16045.xml"] = "none",
+        ["data/vehicles/johnDeere/series6M/series6M.xml"] = "none",
+        ["data/vehicles/landini/seriesREX4/seriesREX4.xml"] = "none",
+        ["data/vehicles/mack/superliner1979/superliner1979.xml"] = "none"
+    }
+    for path, expectedMode in pairs(expectedCatalogModes) do
+        local obj = {configFileName = path}
+        local mode, source = ADS_Hydraulic.resolveAutoThrottleMode(obj)
+        equal(mode, expectedMode, "bundled catalog autoThrottle for " .. path)
+        equal(source, "catalog:vehicle", "bundled catalog source for " .. path)
     end
 end
 
@@ -597,6 +627,75 @@ do
     equal(ADS_DrainHose.hasHose(complete, "motorOil"), false, "missing fluid state has no usable hose")
     equal(ADS_DrainHose.hasHose(complete, "battery"), false, "public entry rejects non-fluid keys")
     ADS_VehicleCatalog.vehicles = {}
+end
+
+do
+    local function makeHeuristicVehicle(category, year, extra)
+        local motor = {peakMotorPower = (extra and extra.hp or 200) / 1.36, forwardGears = extra and extra.forwardGears}
+        local v = {
+            configFileName = "data/vehicles/mod/custom_" .. category .. ".xml",
+            configurations = {motor = 1, design = 1},
+            type = {name = extra and extra.typeName or "tractor"},
+            spec_AdvancedDamageSystem = {},
+            spec_motorized = extra and extra.spec_motorized or {},
+            spec_wheels = {wheels = {{}}},
+            spec_attacherJoints = {attacherJoints = extra and extra.joints or {{jointType = 1}}},
+            getMotor = function() return motor end,
+            getName = function() return "Heuristic Test" end,
+            getFullName = function() return "Heuristic Test" end,
+            getBrand = function() return 1 end,
+            getTotalMass = function() return extra and extra.mass or 8 end,
+            getOperatingTime = function() return 0 end,
+            isServer = false
+        }
+        items[v.configFileName] = {
+            categoryName = category,
+            specs = {year = year, weight = (extra and extra.mass or 8) * 1000,
+                power = extra and extra.hp or 200, transmission = extra and extra.transmission or {"Variable"}}
+        }
+        M.initializeState(v)
+        AdvancedDamageSystem.initializeVehicleCapabilities(v)
+        M.finalizeLoadedState(v)
+        return v
+    end
+
+    local cvtLs = makeHeuristicVehicle("tractorsM", 2020, {transmission = {"Variable"}})
+    equal(ADS_Hydraulic.getAutoThrottleEstimate(cvtLs, "loadSensing"), "proportional",
+        "modern ECU + LS + CVT tractor estimates proportional")
+    equal(ADS_Hydraulic.getAutoThrottleEstimate(cvtLs, "gear"), "none",
+        "gear-pump CVT tractor estimates none")
+
+    local psLs = makeHeuristicVehicle("tractorsM", 2020, {transmission = {"Powershift"}, forwardGears = {{ratio = 1}}})
+    equal(ADS_Hydraulic.getAutoThrottleEstimate(psLs, "loadSensing"), "none",
+        "modern ECU + LS + powershift tractor estimates none without catalog")
+
+    local oldTractor = makeHeuristicVehicle("tractorsM", 1985, {transmission = {"Variable"}})
+    equal(ADS_Hydraulic.getAutoThrottleEstimate(oldTractor, "loadSensing"), "none",
+        "mechanical tractor without ECU estimates none")
+
+    local modTele = makeHeuristicVehicle("telehandlers", 2020, {typeName = "telehandler", hp = 140})
+    equal(ADS_Hydraulic.getAutoThrottleEstimate(modTele, "loadSensing"), "proportional",
+        "modern ECU telehandler estimates proportional")
+
+    local modHarvester = makeHeuristicVehicle("harvesters", 2020, {typeName = "combineDrivable", hp = 400})
+    equal(ADS_Hydraulic.getAutoThrottleEstimate(modHarvester, "loadSensing"), "proportional",
+        "modern ECU harvester estimates proportional")
+
+    local modTruck = makeHeuristicVehicle("trucks", 2020, {typeName = "truck", hp = 450, mass = 10})
+    equal(ADS_Hydraulic.getAutoThrottleEstimate(modTruck, "gear"), "stepped",
+        "modern ECU truck estimates stepped")
+
+    local elecLoader = makeHeuristicVehicle("wheelLoaders", 2023, {
+        typeName = "loader", hp = 150, spec_motorized = {consumers = {{fillType = FillType.ELECTRICCHARGE}}}
+    })
+    equal(ADS_Hydraulic.getAutoThrottleEstimate(elecLoader, "loadSensing"), "proportional",
+        "electric loader estimates proportional")
+
+    local elecTruck = makeHeuristicVehicle("trucks", 2023, {
+        typeName = "truck", hp = 450, mass = 10, spec_motorized = {consumers = {{fillType = FillType.ELECTRICCHARGE}}}
+    })
+    equal(ADS_Hydraulic.getAutoThrottleEstimate(elecTruck, "gear"), "stepped",
+        "electric truck estimates stepped")
 end
 
 print("ADS_VehicleCatalogTest: PASS (" .. checks .. " checks)")

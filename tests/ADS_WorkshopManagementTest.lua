@@ -43,7 +43,8 @@ end
 GuiOverlay = {STATE_FOCUSED = 1, STATE_HIGHLIGHTED = 2, STATE_SELECTED = 3}
 ADS_Utils = {deepCopy = table.deepCopy, updateMoneyBoxLayout = function() end,
     formatDuration = tostring}
-ADS_Maintenance = {ADDITIONAL_WORKS_FEATURE = "additionalWorks"}
+ADS_Maintenance = {ADDITIONAL_WORKS_FEATURE = "additionalWorks",
+    getVehicleSpec = function(vehicle) return vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil end}
 g_i18n = {
     getText = function(_, key) return key end,
     hasText = function() return false end,
@@ -119,7 +120,7 @@ end
 local dialog = setmetatable({activePage = "overview"}, {__index = ADS_WorkshopDialog})
 for _, name in ipairs({"vehicleInfoContainer", "managementInfoContainer", "managementNameValue",
     "managementFarmValue", "managementHoursValue", "managementBaysValue", "managementImage",
-    "serviceIntervalButton", "showLogButton", "preShiftInspectionButton", "actionButtonBox",
+    "serviceIntervalButton", "showLogButton", "actionButtonBox",
     "balanceElement", "overviewNavButton", "maintenanceNavButton", "repairNavButton",
     "additionalWorksNavButton", "manageNavButton", "manageNavSelection", "managePage",
     "overviewNavSelection", "maintenanceNavSelection", "repairNavSelection", "additionalWorksNavSelection",
@@ -169,11 +170,10 @@ point.ownWorkshop = false
 VehicleSellingPoint.openMenu(point)
 equal(vanillaMenuCalls, 3, "dealer keeps vanilla empty vehicle screen")
 point.ownWorkshop = true
-dialog.typePlateLayout = {}
-local badgeLayoutCount
-dialog.layoutTypePlate = function(_, count) badgeLayoutCount = count end
-dialog:updateWorkshopBadges()
-equal(badgeLayoutCount, 3, "management rebuilds workshop badges without a vehicle")
+dialog.workshopTypeText, dialog.workshopTypeOverline = element(), element()
+dialog:setWorkshopTypePlate(dialog.workshopType)
+equal(#dialog.workshopTypeTooltipCell.adsFluidTooltipRow.badges, 3,
+    "management rebuilds workshop tooltip badges without a vehicle")
 dialog:update(ADS_Config.MAINTENANCE.OWN_WORKSHOP.MANAGEMENT_UPDATE_DELAY)
 equal(refreshes, 2, "management refreshes on its timer")
 local closes = 0

@@ -90,11 +90,14 @@ ADS_Consumables = {
     raiseDirty = function() end
 }
 M.recordPourUse, M.syncPourLog = function() end, function() end
+ADS_ServicePoints = {isFluidAccessWithinReach = function() return true end}
+ADS_Workshop = {canUseServiceTools = function() return true end}
 local dirtyWrites = 0
 local spec = { isPouring = true, vehicle = vehicle, pourVehicle = target,
     pourPlayer = { rootNode = 1 }, pourConsumableKey = "motorOil", pourTier = "ORIGINAL",
     capacity = 30, dirtyFlag = 1 }
 local tool = { [M.HAND_TOOL_SPEC_NAME] = spec,
+    getCarryingPlayer = function() return spec.pourPlayer end,
     raiseDirtyFlags = function() dirtyWrites = dirtyWrites + 1 end,
     raiseActive = function() end }
 for _ = 1, 20 do M.updatePourServer(tool, 1000) end

@@ -375,6 +375,7 @@ for _, update in ipairs({false, true}) do
             spec.activeBreakdowns[failures[i]].breakdownProgress, "network failure " .. id)
     end
 end
+xml.values["ads#componentStateVersion"] = 5
 xml.values["ads#componentsState"] = "mainHydraulicPump|0.800000|0.200000|OEM|0.000|0"
 local legacy = vehicle("harvesters")
 C.loadState(legacy, xml, "ads")
@@ -501,8 +502,11 @@ for i, id in ipairs(forageIds) do
     near(passiveLoss, forageStep(id, false, false, false), "forage passive ignores vibration")
     near(passiveStress, 0, "forage passive creates no stress")
     local idleLoss, idleStress = forageStep(id, false, true, false, 1)
-    equal(idleLoss > forageStep(id, false, true, false), true, "forage idle allows vibration wear")
-    equal(idleStress > 0, true, "forage idle allows vibration stress")
+    near(idleLoss, forageStep(id, false, true, false), "forage idle ignores operating vibration")
+    near(idleStress, 0, "forage idle creates no vibration stress")
+    local activeVibLoss, activeVibStress = forageStep(id, true, true, false, 1)
+    equal(activeVibLoss > activeLoss, true, "forage vibration increases engaged wear")
+    equal(activeVibStress > 0, true, "forage vibration creates engaged stress")
     local stressed = vehicle("forageHarvesters")
     local state = stressed.spec_AdvancedDamageSystem
     state.components = {[id] = {resource = 0.01, stress = 1, partType = "OEM"}}
@@ -550,6 +554,7 @@ for _, update in ipairs({false, true}) do
     local clientBlock = P.resolveEffect(forageRestored, "FORAGE_DISCHARGE_FAILURE")
     equal(clientBlock ~= nil and clientBlock.value, true, "forage client restores terminal output lock")
 end
+xml.values["forage#componentStateVersion"] = 5
 xml.values["forage#componentsState"] = "mainHydraulicPump|0.800000|0.200000|OEM|0.000|0"
 C.loadState(forageRestored, xml, "forage")
 for _, id in ipairs(forageIds) do
@@ -888,6 +893,7 @@ for _, case in ipairs({rootCase, vegCase, sugarCase}) do
             near(newValue(receiver, "HARVEST_PROCESSING_FAILURE"), direct and 1 or 0, "client direct-only intake lock")
         end
         receiver.isServer = true
+        xml.values["newHarvest#componentStateVersion"] = 5
         xml.values["newHarvest#componentsState"] = "mainHydraulicPump|0.800000|0.200000|OEM|0.000|0"
         C.loadState(receiver, xml, "newHarvest")
         for _, id in ipairs(parts) do
@@ -1199,6 +1205,7 @@ for _, category in ipairs({"grapeHarvesters", "oliveHarvesters"}) do
         near(newValue(receiver, "HARVEST_TIPPER_FAILURE"), 1, "client tipper lock")
         near(newValue(receiver, "HARVEST_PROCESSING_FAILURE"), 1, "client shaker lock")
     end
+    xml.values["vine#componentStateVersion"] = 5
     xml.values["vine#componentsState"] = "mainHydraulicPump|0.800000|0.200000|OEM|0.000|0"
     C.loadState(receiver, xml, "vine")
     for _, id in ipairs(parts) do

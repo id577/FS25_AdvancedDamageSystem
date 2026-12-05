@@ -17,7 +17,8 @@ vehicles["basegame:data/vehicles/mack/anthem/anthem.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 80, reliefPressureBar = 200,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "stepped"
         }
     },
     references = {
@@ -35,7 +36,8 @@ vehicles["basegame:data/vehicles/mack/superliner1979/superliner1979.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 70, reliefPressureBar = 190,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "none"
         }
     },
     references = {
@@ -53,7 +55,8 @@ vehicles["basegame:data/vehicles/volvo/fh16/fh16.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 90, reliefPressureBar = 210,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "stepped"
         }
     },
     references = {
@@ -71,7 +74,8 @@ vehicles["basegame:data/vehicles/volvo/fhElectric/fhElectric.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 60, reliefPressureBar = 200,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "stepped"
         }
     },
     references = {
@@ -90,7 +94,8 @@ vehicles["basegame:data/vehicles/international/cvSeries/cvSeries.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 70, reliefPressureBar = 190,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "stepped"
         }
     },
     references = {
@@ -107,7 +112,8 @@ vehicles["basegame:data/vehicles/volvo/vnx300/vnx300.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 90, reliefPressureBar = 210,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "stepped"
         }
     },
     references = {
@@ -124,7 +130,8 @@ vehicles["basegame:data/vehicles/lizard/multiPurposeTruck/multiPurposeTruck.xml"
         hydraulics = {
             powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 50, reliefPressureBar = 190,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "stepped"
         }
     },
     references = {
@@ -138,7 +145,7 @@ vehicles["basegame:data/vehicles/mack/anthem/anthemBlack.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "stepped"},
     },
     references = {"FS25 parentFile: data/vehicles/mack/anthem/anthem.xml"}
 }
@@ -148,7 +155,7 @@ vehicles["basegame:data/vehicles/international/transtarII/transtarIIEagle.xml"] 
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = true},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "International Harvester Transtar II CO/COF-4070B specifications: https://www.wisconsinhistory.org/record/multi/W01B3M3",
@@ -162,7 +169,7 @@ vehicles["basegame:data/vehicles/riedler/timberFrameFH16/timberFrameFH16.xml"] =
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "stepped"},
     },
     references = {
         "Volvo FH16 D17 specifications match the 600, 700 and 780 hp engine choices in FS25: https://www.volvotrucks.com/en-en/trucks/models/volvo-fh16-aero.html",

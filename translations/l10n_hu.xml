@@ -1608,6 +1608,8 @@
         <text name="ads_inspection_tip_chassisLubrication_info" text="Védi az első híd és a kormányzás csapjait, csuklóit. A szántóföldi munka gyorsítja a fogyást, a nedvesség kimossa.&#10;[g=ORIGINAL]Nagy terhelésű MoS₂-zsír[/g] ajánlott. Az [g=LIZARD]univerzális[/g] gyorsabban fogy a földön; a [g=PREMIUM]csapágyzsír[/g] kevésbé illik e terheléshez és még gyakoribb pótlást igényel."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Védi a gém és az eszközök csapjait, perselyeit. Mozgatás, nehéz teher és eső gyorsítja a fogyást.&#10;[g=ORIGINAL]Nagy terhelésű MoS₂-zsír[/g] ajánlott. Az [g=LIZARD]univerzális[/g] gyakoribb pótlást igényel; a [g=PREMIUM]csapágyzsír[/g] terhelésnél gyorsabban fogy és kevésbé illik e csuklókhoz."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Védi a függesztés és a kardán csuklóit. Emelés, terhelés és forgás növeli a fogyást; az eső a kimosódást.&#10;Az [g=LIZARD]univerzális zsír[/g] ajánlott kiegyensúlyozott választásként. A [g=ORIGINAL]nagy terhelésű[/g] tovább tart a terhelt függesztésben, de kardánforgásnál gyorsabban fogy. A [g=PREMIUM]csapágyzsír[/g] illik a kardánhoz, de terhelt függesztőcsuklókban gyorsabban fogy."/>
+        <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
+        <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Alkatrészek külső vizsgálata"/>
         <text name="ads_inspection_tip_findings_none" text="Egyes alkatrészhibáknak egyszerű szemrevételezéssel felismerhető külső jelei vannak.&#10;Nem találtunk gyanús jelet. Ez nem garantálja a hibamentességet: egyes hibák kívülről nem láthatók.&#10;Az eredmény csak a jármű alkatrészeire vonatkozik. A fogyóanyagok állapotát külön értékeljük."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Egyes alkatrészhibáknak egyszerű szemrevételezéssel felismerhető külső jelei vannak.&#10;Gyanús jelet találtunk. Az ok és az alkatrész állapotának tisztázásához további, kiszereléssel járó vizsgálat kell: vedd igénybe a műhelyt, vagy szereld ki az alkatrészt ütvecsavarozóval.&#10;A külső vizsgálat más, látható jelek nélküli hibákat is elvéthet. A fogyóanyagok állapotát külön értékeljük."/>
@@ -2597,6 +2599,8 @@
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Csak vezetőüléses járművekre szerelhető."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="A(z) „%s” mod szükséges."/>
         <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Már megvan: ez a jármű gyárilag sűrített levegővel rendelkezik."/>
+        <text name="ads_ws_error_additionalWorkAutoThrottleFactoryFitted" text="Már beszerelve: ez a jármű gyárilag rendelkezik hidraulikus automata gázzal."/>
+        <text name="ads_ws_error_additionalWorkNoWorkHydraulics" text="Ennek a járműnek nincs munkahidraulikája."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Ebből a szakaszból csak egy munka adható a rendeléshez."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2736,6 +2740,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="A hűtőventilátor hajtását új, irányváltós ventilátorra cseréli.&#10;Járó motornál tartsd nyomva az R-t a fülkében, hogy kifújd a port a hűtőből és a légbeömlőkből.&#10;Az automatikus kifúvatás időközét a körmenü járműbeállításaiban adhatod meg."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Szerviz sűrítettlevegő-készlet"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Fedélzeti sűrített levegő tartállyal és gyorscsatlakozóval.&#10;Csatlakoztasd a lefúvató pisztolyt (külön kapható), és fúvasd ki a hűtőt és a légbeömlőket a helyszínen."/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Hidraulikus automata gáz"/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Alapjáraton végzett munka közben hidraulikus terhelésnél automatikusan emeli a motorfordulatot.&#10;Lépcsős fordulatszám-emelés igény szerint, hideg olajnál korlátozva.&#10;Kézi váltóknál csak álló helyzetben vagy benyomott kuplunggal működik."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Lopásgátló rendszer"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Gyári beállítások"/>
@@ -2927,6 +2933,9 @@
         <text name="ads_vs_value_variable" text="Fokozatmentes"/>
         <text name="ads_vs_value_gear" text="Fogaskerekes (nyitott központ)"/>
         <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_value_none" text="Nincs"/>
+        <text name="ads_vs_value_proportional" text="Arányos"/>
+        <text name="ads_vs_value_stepped" text="Lépcsős"/>
         <text name="ads_vs_field_year" text="Gyártási év"/>
         <text name="ads_vs_field_reliability" text="Megbízhatósági tényező"/>
         <text name="ads_vs_field_maintainability" text="Javíthatósági tényező"/>
@@ -2939,6 +2948,7 @@
         <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Hajtott első tengely"/>
         <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hidraulika beépítve"/>
         <text name="ads_vs_field_hydraulics_pumpType" text="Szivattyú típusa"/>
+        <text name="ads_vs_field_hydraulics_autoThrottle" text="Hidraulikus automata gáz"/>
         <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Szivattyú szállítása"/>
         <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Biztonsági szelep nyomása"/>
         <text name="ads_vs_field_hydraulics_ratedRpm" text="Motor névleges fordulatszáma"/>

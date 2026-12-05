@@ -639,9 +639,7 @@ function ADS_InspectionDialog:updateVehicleSummary()
         self.vehicleValueElement:setText(currentValueText)
     end
 
-    local formattedOperatingHours = vehicle.getFormattedOperatingTime ~= nil
-        and vehicle:getFormattedOperatingTime()
-        or string.format("%.1f", ADS_Utils.getOperatingHours(vehicle))
+    local formattedOperatingHours = ADS_Utils.formatVehicleOperatingHours(vehicle)
     self.operatingHoursElement:setText(string.format("%s %s", formattedOperatingHours, g_i18n:getText("ads_ws_hours_unit")))
     self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(vehicle.age) or 0), g_i18n:getText("ads_ws_age_unit")))
 
@@ -893,6 +891,8 @@ end
 
 function ADS_InspectionDialog:updateImplementRows()
     local vehicle = self.vehicle
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    local consumables = spec ~= nil and spec.consumables or {}
     self.technicalFluidsData, self.filtersData, self.coolingAndAirData = {}, {}, {}
     self.lubricationData = {}
     for _, key in ipairs(ADS_ServicePoints.LUBRICATION_POINT_KEYS) do
@@ -900,9 +900,12 @@ function ADS_InspectionDialog:updateImplementRows()
             local keys = {key}
             local name = ADS_Consumables.getLubricationPointsName(keys)
             self.lubricationData[#self.lubricationData + 1] = {
+                consumableKey = key,
                 iconKey = key,
+                tierBadge = getConsumableTierBadge(consumables, key),
                 title = g_i18n:getText("ads_lubrication_point_" .. name),
-                conditionStatusKey = ADS_ServicePoints.getLubricationCondition(ADS_Consumables.getLubricationLevel(vehicle, keys))
+                conditionStatusKey = ADS_ServicePoints.getLubricationCondition(ADS_Consumables.getLubricationLevel(vehicle, keys)),
+                supported = true
             }
         end
     end
@@ -931,8 +934,7 @@ function ADS_InspectionDialog:updateScreen()
 
     self.showServiceActions = ADS_Config.isSimplifiedServiceEnabled()
     local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self.vehicle)
-    -- Keep Back and its Esc binding active; hide only service actions. A
-    -- listed vehicle keeps the workshop calls: they offer inspections only.
+    -- Keep Back and its Esc binding active when the service interval is unavailable.
     if self.inspectionActions ~= nil then
         self.inspectionActions:setVisible(true)
     end
@@ -941,11 +943,6 @@ function ADS_InspectionDialog:updateScreen()
     end
     if self.inspectionIntervalButton ~= nil then
         self.inspectionIntervalButton:setVisible(not self.isImplement and not forSale)
-    end
-    if self.inspectionPartsButton ~= nil then self.inspectionPartsButton:setVisible(not forSale) end
-    if self.inspectionMobileButton ~= nil then self.inspectionMobileButton:setVisible(not self.isImplement) end
-    if self.inspectionRepairButton ~= nil then
-        self.inspectionRepairButton:setVisible(not self.isImplement or ADS_Maintenance.getVehicleSpec(self.vehicle) ~= nil)
     end
     self.inspectionActions:invalidateLayout()
 
@@ -1336,34 +1333,6 @@ function ADS_InspectionDialog:onClickServiceInterval()
     if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
         ADS_ServiceIntervalDialog.show(self.vehicle)
     end
-end
-
---- Parts menu of the inspected vehicle, opened above this dialog.
-function ADS_InspectionDialog:onClickParts()
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
-    if self.vehicle ~= nil and ADS_PartsDialog ~= nil then
-        ADS_PartsDialog.show(self.vehicle)
-    end
-end
-
-function ADS_InspectionDialog:onClickMobileWorkshop()
-    local vehicle = self.vehicle
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
-        return
-    end
-
-    self:close()
-    ADS_WorkshopDialog.show(vehicle, AdvancedDamageSystem.WORKSHOP.MOBILE, nil, {callOut = true})
-end
-
-function ADS_InspectionDialog:onClickSelfRepair()
-    local vehicle = self.vehicle
-    if ADS_Maintenance.getVehicleSpec(vehicle) == nil then
-        return
-    end
-
-    self:close()
-    ADS_WorkshopDialog.show(vehicle, AdvancedDamageSystem.WORKSHOP.PLAYER)
 end
 
 function ADS_InspectionDialog:onClickDrain(button)

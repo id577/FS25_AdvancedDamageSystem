@@ -410,6 +410,7 @@ local function makePlow(opts)
         AdvancedDamageSystemImplement.getSpeedLimit
     )
 
+    for name, fn in pairs(opts.workshopMethods or {}) do obj[name] = fn end
     vehiclesByUniqueId[obj.uniqueId] = obj
     obj:onLoad()
     obj:onPostLoad({ xmlFile = opts.xmlFile or makeXml(), key = "vehicles.vehicle(0)", resetVehicles = false })
@@ -1896,8 +1897,12 @@ do
     streamWriteUInt16 = function(stream, value) table.insert(stream, {t = "uint16", v = value}) end
     streamReadUInt16 = function(stream) return readTyped(stream, "uint16") end
 
-    local tool = makePlow({uniqueId = "workshop_plow"})
-    for name, fn in pairs(methods) do tool[name] = fn end
+    local tool = makePlow({uniqueId = "workshop_plow", workshopMethods = methods})
+    local baseline = maintenance.getBaselineLogEntry(tool)
+    check(baseline ~= nil and baseline.isVisible == false, "registered plow has a hidden initial report")
+    local initialReport = maintenance.getConfirmedData(tool)
+    check(initialReport.hasInspection and initialReport.items.components.implementFrame ~= nil,
+        "workshop can show the plow condition and its original frame reading")
     tool.getPrice = function() return 18000 end
     tool.getIsOperating = function() return false end
     tool.getLastSpeed = function() return 0 end
@@ -1917,9 +1922,9 @@ do
         storeItemsByXml[filename] = {categoryName = category}
         local implement = makePlow({
             uniqueId = category, configFileName = filename, spec_plow = false,
-            spec_cultivator = category == "DISCHARROWS" and {} or nil
+            spec_cultivator = category == "DISCHARROWS" and {} or nil,
+            workshopMethods = methods
         })
-        for name, fn in pairs(methods) do implement[name] = fn end
         implement.getPrice = tool.getPrice
         check(maintenance.quoteProcedure(implement, {
             type = types.REPLACE_COMPONENT, targetId = "implementFrame", partType = AdvancedDamageSystem.PART_TYPES.OEM
@@ -1928,11 +1933,16 @@ do
 
     local greaseOffset = ADS_ServicePoints.getLubricationPointOffset
     ADS_ServicePoints.getLubricationPointOffset = function(vehicle, key)
-        if vehicle == tool and key == "implementJointLubrication" then return {0, 0, 0} end
+        if (vehicle == tool or (vehicle ~= nil and vehicle.uniqueId == "remote_workshop_plow"))
+            and key == "implementJointLubrication" then
+            return {0, 0, 0}
+        end
         return nil
     end
     local grease = {type = types.LUBRICATE, targetId = "implementJointLubrication", consumableQuality = "ORIGINAL"}
-    check(maintenance.quoteProcedure(tool, grease, dealer).allowed, "dealer offers the tool's modeled grease point")
+    check(not maintenance.quoteProcedure(tool, grease, dealer).allowed, "dealer rejects an already-full implement grease point")
+    ADS_Consumables.getConsumableState(tool, "implementJointLubrication").level = 0.40
+    check(maintenance.quoteProcedure(tool, grease, dealer).allowed, "dealer offers the tool's depleted modeled grease point")
     grease.targetId = "implementBearingLubrication"
     check(not maintenance.quoteProcedure(tool, grease, dealer).allowed, "dealer rejects an absent bearing grease point")
     grease.targetId = "implementJointLubrication"
@@ -1953,6 +1963,7 @@ do
     remote:onReadStream(initial, {})
     equal(initial.index, #initial, "initial implement stream includes workshop state and log")
     equal(maintenance.getWorkOrder(remote).status, maintenance.WORK_ORDER_STATUS.RUNNING, "running order reaches a joining client")
+    check(maintenance.getBaselineLogEntry(remote) ~= nil, "initial readings reach the joining client")
 
     tool.getLastSpeed = function() return 5 end
     tool:adsImplementUpdate(1000, false)
@@ -1960,25 +1971,62 @@ do
     tool.getLastSpeed = function() return 0 end
     tool:adsImplementUpdate(order.totalDuration + 1000, false)
     equal(order.status, maintenance.WORK_ORDER_STATUS.COMPLETED, "scheduled implement tick finishes the paid order")
+    equal(ADS_Consumables.getConsumableState(tool, "implementJointLubrication").level, 1.0, "dealer service refills implement grease point")
     local update = makeStream()
-    tool:onWriteUpdateStream(update, s2cConn, spec.adsDirtyFlag_maintenance + spec.adsDirtyFlag_components + spec.adsDirtyFlag_effects)
+    tool:onWriteUpdateStream(update, s2cConn, spec.adsDirtyFlag_maintenance + spec.adsDirtyFlag_consumables + spec.adsDirtyFlag_components + spec.adsDirtyFlag_effects)
     remote:onReadUpdateStream(update, 0, c2sConn)
     equal(update.index, #update, "implement workshop delta leaves the stream aligned")
+    equal(ADS_Consumables.getConsumableState(remote, "implementJointLubrication").level, 1.0, "client receives refilled implement grease level")
     equal(maintenance.getWorkOrder(remote).status, maintenance.WORK_ORDER_STATUS.COMPLETED, "completed order reaches an existing client")
     check(not tool:hasBreakdown("IMPLEMENT_FRAME_FAILURE"), "welding resolves the frame crack")
     equal(shares.resource, 1, "dealer replacement restores the plowshares")
     check(maintenance.getLastInspectionDate(tool) ~= nil, "workshop inspection supplies the implement inspection date")
     local logged = {}
-    for _, entry in ipairs(spec.maintenanceLog) do logged[entry.targetId] = entry.procedureType end
+    for _, entry in ipairs(spec.maintenanceLog) do
+        if entry.targetId ~= nil then logged[entry.targetId] = entry.procedureType end
+    end
     equal(logged.plowShares, types.REPLACE_COMPONENT, "replacement has a shared history entry")
     equal(logged.implementJointLubrication, types.LUBRICATE, "greasing is logged")
     ADS_ServicePoints.getLubricationPointOffset = greaseOffset
 
     local saved = makeXml()
     tool:saveToXMLFile(saved, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
-    local loaded = makePlow({uniqueId = "loaded_workshop_plow", xmlFile = saved})
+    local loaded = makePlow({uniqueId = "loaded_workshop_plow", xmlFile = saved, workshopMethods = methods})
     equal(maintenance.getWorkOrder(loaded).status, maintenance.WORK_ORDER_STATUS.COMPLETED, "completed order survives reload")
     equal(#maintenance.getVehicleSpec(loaded).maintenanceLog, #spec.maintenanceLog, "service history survives reload")
+
+    local currentLog = spec.maintenanceLog
+    local oldReceipt = ADS_Utils.deepCopy(currentLog[2])
+    oldReceipt.id = 1
+    spec.maintenanceLog = {oldReceipt}
+    local legacy = makeXml()
+    tool:saveToXMLFile(legacy, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
+    spec.maintenanceLog = currentLog
+    local migrated = makePlow({uniqueId = "migrated_workshop_plow", xmlFile = legacy, workshopMethods = methods})
+    local migratedLog = maintenance.getVehicleSpec(migrated).maintenanceLog
+    equal(migratedLog[1].id, 0, "legacy plow receives an initial report")
+    equal(migratedLog[2].id, 1, "migration preserves existing receipt identity")
+    equal(migratedLog[2].procedureType, oldReceipt.procedureType, "migration preserves existing work")
+    check(maintenance.getConfirmedData(migrated).hasInspection, "legacy plow also has initial readings")
+
+    dofile("scripts/core/workshop/ADS_WorkshopState.lua")
+    dofile("scripts/core/workshop/ADS_MobileWorkshop.lua")
+    local environment = g_currentMission.environment
+    environment.currentDay = 1
+    local mobile = AdvancedDamageSystem.WORKSHOP.MOBILE
+    check(tool:addBreakdown("PLOW_SHARES_FAILURE", {breakdownProgress = 0.5}), "plow needs a mobile quick fix")
+    local patch = {type = types.QUICK_FIX_COMPONENT, targetId = "plowShares"}
+    local previousBalance = farm.money
+    local mobileStarted, mobileOrder = tool:submitWorkOrder(mobile, {patch}, false)
+    check(mobileStarted, "mobile accepts quick fix for the plow: " .. tostring(mobileOrder))
+    check(previousBalance - farm.money >= ADS_MobileWorkshop.getCallOutFee(), "owning farm pays for the visit")
+    equal(mobileOrder.hold.labelKey, ADS_MobileWorkshop.HOLD_LABEL, "mobile order waits for arrival")
+    tool:adsImplementUpdate(1000, false)
+    equal(mobileOrder.procedures[1].remainingTime, mobileOrder.procedures[1].duration, "work waits before arrival")
+    environment.dayTime = environment.dayTime + 2 * 3600000
+    tool:adsImplementUpdate(mobileOrder.totalDuration + 1000, false)
+    equal(mobileOrder.status, maintenance.WORK_ORDER_STATUS.COMPLETED, "mobile quick fix completes after arrival")
+    check(tool:getActiveBreakdowns().PLOW_SHARES_FAILURE.breakdownProgress < 0.5, "quick fix reduces fault progression")
 end
 
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

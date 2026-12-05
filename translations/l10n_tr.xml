@@ -1608,6 +1608,8 @@
         <text name="ads_inspection_tip_chassisLubrication_info" text="Ön aks ve direksiyonun pimlerini ve hareketli bağlantılarını korur. Tarla işi tüketimi, nem yıkanmayı artırır.&#10;[g=ORIGINAL]MoS₂ içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] tarlada daha çabuk tüketilir; [g=PREMIUM]rulman[/g] bu yüklere daha az uygundur ve daha da sık tamamlama ister."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Bom ve ekipmanın pim ve burçlarını korur. Hareket, ağır yük ve yağmur tüketimi hızlandırır.&#10;[g=ORIGINAL]MoS₂ içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık tamamlama ister; [g=PREMIUM]rulman[/g] yük altında daha çabuk tüketilir ve bu mafsallara daha az uygundur."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Askı ve kardanın hareketli bağlantılarını korur. Kaldırma, yük ve dönüş tüketimi; yağmur yıkanmayı artırır.&#10;Dengeli seçim olarak [g=LIZARD]üniversal gres[/g] önerilir. [g=ORIGINAL]Ağır hizmet[/g] yüklü askıda daha uzun dayanır, kardan dönerken daha çabuk tüketilir. [g=PREMIUM]Rulman[/g] kardana uygundur, ancak yüklü askı mafsallarında daha çabuk tüketilir."/>
+        <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
+        <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Bileşenlerin dış muayenesi"/>
         <text name="ads_inspection_tip_findings_none" text="Bazı bileşen arızalarının basit görsel muayenede fark edilebilen dış belirtileri vardır.&#10;Şüpheli belirti bulunmadı. Bu, arıza olmadığını garanti etmez: bazı arızalar dışarıdan belirti göstermez.&#10;Bu sonuç yalnızca araç bileşenleri içindir. Sarf malzemelerinin durumu ayrıca değerlendirilir."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Bazı bileşen arızalarının basit görsel muayenede fark edilebilen dış belirtileri vardır.&#10;Şüpheli bir belirti bulundu. Nedeni ve bileşenin durumunu belirlemek için sökerek ek inceleme gerekir: atölyeden hizmet alın veya bileşeni darbeli somun sıkma aletiyle kendiniz sökün.&#10;Dış muayene görünür belirti vermeyen başka arızaları da kaçırabilir. Sarf malzemelerinin durumu ayrıca değerlendirilir."/>
@@ -2597,6 +2599,8 @@
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Yalnızca sürücü yeri olan araçlara takılır."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="'%s' modu gerekir."/>
         <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Zaten takılı: bu araçta fabrikadan basınçlı hava var."/>
+        <text name="ads_ws_error_additionalWorkAutoThrottleFactoryFitted" text="Zaten takılı: bu araçta fabrikasyon hidrolik otomatik gaz bulunur."/>
+        <text name="ads_ws_error_additionalWorkNoWorkHydraulics" text="Bu araçta çalışma hidroliği yok."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Bu bölümden siparişe yalnızca bir iş eklenebilir."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2736,6 +2740,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Soğutma fanı tahrikini yeni, ters dönebilen bir fanla değiştirir.&#10;Radyatördeki ve hava girişlerindeki tozu üflemek için motor çalışırken kabinde R tuşunu basılı tutun.&#10;Otomatik üfleme aralığını dairesel menüdeki araç ayarlarından seçin."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Servis havası kiti"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Hava tankı ve hızlı kaplini olan araç üstü basınçlı hava.&#10;Radyatörü ve hava girişlerini yerinde temizlemek için hava tabancasını (ayrı satılır) bağlayın."/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Hidrolik otomatik gaz"/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Rölantide çalışırken hidrolik yük altında motor devrini otomatik olarak artırır.&#10;İsteğe bağlı kademeli devir artışı sağlar, yağ soğukken sınırlıdır.&#10;Düz şanzımanlarda yalnızca dururken veya debriyaja basılıyken çalışır."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Hırsızlık önleme sistemi"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Standart ayarlar"/>
@@ -2927,6 +2933,9 @@
         <text name="ads_vs_value_variable" text="Kademesiz"/>
         <text name="ads_vs_value_gear" text="Dişli (açık merkez)"/>
         <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_value_none" text="Yok"/>
+        <text name="ads_vs_value_proportional" text="Orantılı"/>
+        <text name="ads_vs_value_stepped" text="Kademeli"/>
         <text name="ads_vs_field_year" text="Üretim yılı"/>
         <text name="ads_vs_field_reliability" text="Güvenilirlik katsayısı"/>
         <text name="ads_vs_field_maintainability" text="Bakım kolaylığı katsayısı"/>
@@ -2939,6 +2948,7 @@
         <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Tahrikli ön aks"/>
         <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hidrolik mevcut"/>
         <text name="ads_vs_field_hydraulics_pumpType" text="Pompa tipi"/>
+        <text name="ads_vs_field_hydraulics_autoThrottle" text="Hidrolik otomatik gaz"/>
         <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Pompa debisi"/>
         <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Emniyet valfi basıncı"/>
         <text name="ads_vs_field_hydraulics_ratedRpm" text="Nominal motor devri"/>

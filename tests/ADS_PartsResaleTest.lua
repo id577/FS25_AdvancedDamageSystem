@@ -28,6 +28,7 @@ NetworkUtil = {convertFromNetworkFilename = function(filename) return filename e
     getObjectId = function(object) return object.uniqueId end}
 local balanceChanges, paymentAllowed = {}, true
 ADS_Workshop = {
+    canUseServiceTools = function(_, player) return player ~= nil end,
     getSiteType = function(site) return site.kind end,
     isSiteAccessibleToFarm = function() return true end,
     isVehicleInSellingPoint = function() return false end,

@@ -11,7 +11,7 @@ local sent = {}
 g_i18n = { getText = function(_, k) return k end }
 g_server = {}
 g_currentMission = { accessHandler = nil }
-ADS_Config = { HAND_TOOLS = {} }
+dofile("scripts/ADS_Config.lua")
 ADS_CanisterEvent = { sendFeedback = function(c, f) sent[#sent + 1] = f end, broadcastParkState = function() end }
 dofile("scripts/items/ADS_Canisters.lua")
 local M = ADS_Canisters

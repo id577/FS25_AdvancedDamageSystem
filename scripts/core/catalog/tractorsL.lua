@@ -15,7 +15,8 @@ vehicles["basegame:data/vehicles/johnDeere/series8R/series8R.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 227, reliefPressureBar = 204,
             ratedRpm = 2100, rearLiftCapacityKg = 9072,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"tractordata.com: John Deere 8R 410", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -31,7 +32,8 @@ vehicles["basegame:data/vehicles/caseIH/magnumT4B/magnumT4B.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 166, reliefPressureBar = 210, rearLiftCapacityKg = 9026,
             frontLiftCapacityKg = 4275,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"tractordata.com: Case IH Magnum 380", "Claude estimate (pump type)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -46,7 +48,8 @@ vehicles["basegame:data/vehicles/caseIH/quadtrac715/quadtrac715.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 216, rearLiftCapacityKg = 10092,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"tractordata.com: Case IH Steiger 715 Quadtrac", "Claude estimate (pump type)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -62,7 +65,8 @@ vehicles["basegame:data/vehicles/claas/xerion12/xerion12.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 200, rearLiftCapacityKg = 13600,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"CLAAS Xerion 12 brochure, pp. 26-27 (220/445/537 l/min, 200 bar, rear lift 13600 kg maximum / 10000 continuous): https://www.claas.com/caas/v1/media/1328946/data/738cb304d52f63b9be6f3d4eb853b7c9", "FS25 claas/xerion12/xerion12.xml (front trailer joint only)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -78,7 +82,8 @@ vehicles["basegame:data/vehicles/fendt/mt1100/mt1100.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 200, rearLiftCapacityKg = 9072,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Fendt 1100 MT brochure, hydraulics and three-point attachment (9072 kg): https://myagcoafrica.com/crm_assets/brochures/fendt-1100-mt-vario-en.pdf", "Review model approximation: tracked drivetrain steering does not consume the simulated implement steering flow"}
@@ -94,7 +99,8 @@ vehicles["basegame:data/vehicles/fendt/vario1000/vario1000.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 165, reliefPressureBar = 200, rearLiftCapacityKg = 12500,
             frontLiftCapacityKg = 5697,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"TractorData: Fendt 1050 Vario (pump flow, pressure and front lift)", "Fendt 1000 Vario brochure (separate oil supplies): https://www.fendt.com/int/geneva-assets/widget/14290/699834-fendt1000variogen3-2101-pl796-en-web.pdf", "Claude estimate: rearLiftCapacityKg, separateSteeringPump"}
@@ -110,7 +116,8 @@ vehicles["basegame:data/vehicles/fendt/vario900/vario900.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 165, reliefPressureBar = 200, rearLiftCapacityKg = 12650,
             frontLiftCapacityKg = 5690,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Fendt 900 Vario Gen7 API technical data (lift values converted from daN)", "Fendt 900 Vario Gen7 brochure (separate oil supplies): https://dam.agcocorp.com/content/dam/multisite/fendt/marketing/multi-region/documents/marketing-material/brochures/tractors/900-vario-gen7/en/Fendt900VarioGen7_EN_web.pdf", "Claude estimate: reliefPressureBar, separateSteeringPump"}
@@ -126,7 +133,8 @@ vehicles["basegame:data/vehicles/johnDeere/series7R/series7R.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 163, reliefPressureBar = 204, rearLiftCapacityKg = 6894,
             frontLiftCapacityKg = 3488,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"tractordata.com: John Deere 7R 350", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -141,7 +149,8 @@ vehicles["basegame:data/vehicles/johnDeere/series8RT/series8RT.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 227, reliefPressureBar = 204, rearLiftCapacityKg = 9072,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"John Deere 8RT 370 (implement pump and tracked steering): https://www.deere.ca/en/tractors/row-crop-tractors/row-crop-8-family/8rt-370-tractor/", "TractorData: John Deere 8RT 370 (pressure and rear lift)", "Review model approximation: hydrostatic tracked steering does not consume simulated implement steering flow", "Claude estimate: sharedTransmissionCircuit"}
@@ -157,7 +166,8 @@ vehicles["basegame:data/vehicles/johnDeere/series8RX/series8RX.xml"] = {
             powerSteering = true,
             rearLiftCapacityKg = 9072,
             pumpType = "loadSensing", pumpFlowLpm = 227, reliefPressureBar = 204,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"John Deere 8RX 370 factory price pages, code 4032 (9072 kg, base equipment): https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_7000-8000_Jan2022.pdf", "TractorData: John Deere 8RX 370: https://www.tractordata.com/farm-tractors/010/6/4/10647-john-deere-8rx-370.html", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -171,7 +181,8 @@ vehicles["basegame:data/vehicles/johnDeere/series9R/series9R.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 208, reliefPressureBar = 200, rearLiftCapacityKg = 6804,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"tractordata.com: John Deere 9R 540", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -187,7 +198,8 @@ vehicles["basegame:data/vehicles/johnDeere/series9RX/series9RX.xml"] = {
             powerSteering = true,
             rearLiftCapacityKg = 6804,
             pumpType = "loadSensing", pumpFlowLpm = 208, reliefPressureBar = 200,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"John Deere 9RX 540 (208/416 l/min; rear hitch 6804/9072 kg): https://www.deere.ca/en/tractors/4wd-track-tractors/9rx-540/", "FS25 johnDeere/series9RX/series9RX.xml: parentFile series9R/series9R.xml", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -202,7 +214,8 @@ vehicles["basegame:data/vehicles/johnDeere/series9RX830/series9RX830.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 212, reliefPressureBar = 200,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"tractordata.com: John Deere 9RX 830", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
@@ -217,7 +230,8 @@ vehicles["basegame:data/vehicles/newHolland/t8/t8.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 166, reliefPressureBar = 224, rearLiftCapacityKg = 10927,
-            separateSteeringPump = true, sharedTransmissionCircuit = true
+            separateSteeringPump = true, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {"Konedata: New Holland T8.320-T8.435", "Review estimate: separateSteeringPump true, dedicated supply by large-frame CNH tractor analogy; exact transmission circuit diagram not found", "Claude estimate: pumpType, sharedTransmissionCircuit"}
@@ -232,7 +246,8 @@ vehicles["basegame:data/vehicles/valtra/sSeries/sSeries.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 200, reliefPressureBar = 200, rearLiftCapacityKg = 12000,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Konedata: Valtra S286-S416 (2023), hydraulic flow, pressure and rear lift", "Valtra S sixth-generation separate oil supplies: https://www.valtra.co.uk/blog/Tractors/new-s-is-the-first-sixth-generation-valtra.html", "Claude estimate: separateSteeringPump"}
@@ -250,7 +265,8 @@ vehicles["basegame:data/vehicles/masseyFerguson/series9S/series9S.xml"] = {
             ratedRpm = 1850,
             pumpType = "loadSensing", pumpFlowLpm = 270, reliefPressureBar = 200,
             rearLiftCapacityKg = 12000, frontLiftCapacityKg = 5000,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {"Massey Ferguson 9S launch specification (standard 205/270 l/min, separate oils, front lift 5000 kg): https://www.masseyferguson.com/en_mea/discover-mf/news/news/Massey-Ferguson-introduces-the-new-MF-9S.html", "MF 9S technical table (CCLS, 200 bar, rear lift 12000 kg): https://www.masseyferguson.com/content/dam/public/masseyfergusonglobal/markets/en/assets/product-brochures/tractors/mf-9s/2024/A-A-17930_MF_9S_Broch_Eng_V12_UB.pdf", "Claude estimate: separateSteeringPump"}

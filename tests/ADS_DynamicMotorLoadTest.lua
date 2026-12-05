@@ -33,6 +33,7 @@ MotorState = {ON = 1, STARTING = 2, OFF = 0}
 g_modIsLoaded = {}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_VehicleState.lua")
+ADS_Thermal = {getCoolingFanSpeed = function() return 0 end}
 dofile("scripts/core/ADS_Factors.lua")
 
 local function makeVehicle()

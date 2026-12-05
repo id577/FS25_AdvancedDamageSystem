@@ -2709,9 +2709,7 @@ function M:applyGreaseServer(targetVehicle, key, connection)
     local pointGrams = ADS_Consumables.getLubricationPointGrams ~= nil
         and ADS_Consumables.getLubricationPointGrams(vehicle, key) or nil
     local strokeGrams = math.min(M.getGreaseStrokeGrams(pointGrams), gunGrams)
-    local implement = vehicle.spec_AdvancedDamageSystemImplement ~= nil
-    local usedGrams, level = strokeGrams, 1
-    if not implement then usedGrams, level = ADS_Consumables.addGrease(vehicle, keys, strokeGrams, tier) end
+    local usedGrams, level = ADS_Consumables.addGrease(vehicle, keys, strokeGrams, tier)
     if usedGrams <= 0 then
         return false
     end
@@ -2725,13 +2723,13 @@ function M:applyGreaseServer(targetVehicle, key, connection)
 
     spec.greaseLevel = level
     spec.greaseStrokeCount = ((spec.greaseStrokeCount or 0) + 1) % 256
-    if not implement then
+    if ADS_Maintenance ~= nil and ADS_Maintenance.recordManualService ~= nil then
         for _, pointKey in ipairs(keys) do
             ADS_Maintenance.recordManualService(vehicle,
                 ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, pointKey, tier, 0)
         end
-        ADS_Consumables.raiseDirty(vehicle)
     end
+    ADS_Consumables.raiseDirty(vehicle)
     self:raiseDirtyFlags(spec.dirtyFlag)
 
     -- The host has no stream to read: it reacts to its own stroke here.
@@ -2831,10 +2829,6 @@ local function updateGreaseUseServer(handTool, dt)
             M.setGreaseGunActiveServer(handTool, false)
             return
         end
-        if use.vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-            M.setGreaseGunActiveServer(handTool, false)
-            return
-        end
         use.nextStroke = use.nextStroke + cfg.STROKE_INTERVAL_MS
     end
 end
@@ -2895,11 +2889,7 @@ onGreaseStroke = function(handTool, strokeCount)
 
     spec.greaseLevelBeforeStroke = spec.greaseLastShownLevel
     spec.greaseLastShownLevel = spec.greaseLevel
-    local target = spec.greaseTargetVehicle
-    -- Keep the single-stroke feedback visible through the automatic disconnect.
-    local displayMs = target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil
-        and ADS_Config.HAND_TOOLS.GREASE_USE.DISCONNECT_MS or GREASE_DISPLAY_MS
-    spec.greaseDisplayUntil = (g_time or 0) + displayMs
+    spec.greaseDisplayUntil = (g_time or 0) + GREASE_DISPLAY_MS
 end
 
 --- Owner client, once per reload the server confirmed.
@@ -3343,14 +3333,13 @@ function M.getLocalGreaseDisplay()
     end
 
     local vehicle = spec.greaseTargetVehicle
-    local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
-    local level = implement and 1 or spec.greaseLevel or 0
+    local level = spec.greaseLevel or 0
     local pointGrams, shares = 0, nil
     if vehicle ~= nil and not vehicle.isDeleted and spec.greaseKeys ~= nil then
         for _, key in ipairs(spec.greaseKeys) do
             pointGrams = pointGrams + ADS_Consumables.getLubricationPointGrams(vehicle, key)
         end
-        if not implement then shares = ADS_Consumables.getGreaseShares(vehicle, spec.greaseKeys) end
+        shares = ADS_Consumables.getGreaseShares(vehicle, spec.greaseKeys)
     end
 
     local levelBefore = spec.greaseLevelBeforeStroke

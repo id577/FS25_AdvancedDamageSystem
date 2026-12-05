@@ -199,7 +199,7 @@ assertEqual(extractedFilter.clogging, 0.3, "extracted filter clogging")
 
 filterState.installed = false
 assertEqual(M.extractPartState(filterVehicle, "airFilter"), nil, "no snapshot without an installed part")
-assertEqual(M.extractPartState(batteryVehicle, "oilFilter"), nil, "only parts have a part state")
+assertEqual(M.extractPartState(batteryVehicle, "motorOil"), nil, "only parts have a part state")
 
 -- ==========================================================
 --                   INSTALL BLOCK REASONS

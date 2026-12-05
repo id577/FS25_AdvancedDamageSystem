@@ -1,0 +1,650 @@
+-- Implement lubrication drying/washout simulation, grease-type scaling, XML save/load
+-- (including legacy backward compatibility), network stream sync, grease-deficit factors,
+-- and component wear impact across tillage profiles.
+-- Run: python tests/run_tests.py ADS_ImplementLubricationSimTest.lua
+
+local checks = 0
+local function equal(actual, expected, message)
+    checks = checks + 1
+    assert(actual == expected, tostring(message) .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
+end
+local function check(condition, message)
+    checks = checks + 1
+    assert(condition, tostring(message))
+end
+local function near(actual, expected, message, eps)
+    checks = checks + 1
+    local tol = eps or 0.0001
+    assert(math.abs((tonumber(actual) or 0) - expected) <= tol,
+        tostring(message) .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
+end
+
+math.clamp = function(value, minimum, maximum)
+    return math.min(math.max(value, minimum), maximum)
+end
+
+bitAND = function(a, b)
+    local result, bit = 0, 1
+    while a > 0 and b > 0 do
+        if a % 2 == 1 and b % 2 == 1 then
+            result = result + bit
+        end
+        a = math.floor(a / 2)
+        b = math.floor(b / 2)
+        bit = bit * 2
+    end
+    return result
+end
+
+local function noop() end
+
+Utils = {
+    prependedFunction = function(oldFunc, newFunc)
+        if oldFunc == nil then return newFunc end
+        return function(...) newFunc(...); return oldFunc(...) end
+    end,
+    appendedFunction = function(oldFunc, newFunc)
+        if oldFunc == nil then return newFunc end
+        return function(...) oldFunc(...); return newFunc(...) end
+    end,
+    overwrittenFunction = function(oldFunc, newFunc)
+        return function(self, ...) return newFunc(self, oldFunc, ...) end
+    end
+}
+
+SpecializationUtil = {
+    registerEventListener = noop,
+    registerFunction = noop,
+    registerOverwrittenFunction = noop
+}
+
+Attachable = {}
+Motorized = {}
+AttacherJoints = {
+    JOINTTYPE_IMPLEMENT = 1,
+    JOINTTYPE_TRAILER = 2,
+    JOINTTYPE_TRAILERLOW = 3
+}
+WorkAreaType = {
+    AUXILIARY = 1,
+    PLOW = 2,
+    PLOW_SHARE = 3,
+    CULTIVATOR = 4,
+    SOWINGMACHINE = 5,
+    WEEDER = 6,
+    STONEPICKER = 7,
+    ROLLER = 8
+}
+Trailer = { TIPSTATE_CLOSED = 0, TIPSTATE_OPENING = 1, TIPSTATE_OPEN = 2, TIPSTATE_CLOSING = 3 }
+VehiclePropertyState = { NONE = 0, OWNED = 1, LEASED = 2, MISSION = 3, SHOP_CONFIG = 4 }
+FarmManager = { SPECTATOR_FARM_ID = 15 }
+g_farmManager = {
+    getFarmById = function(_, farmId)
+        if farmId == 1 then return { farmId = 1 } end
+        return nil
+    end
+}
+WeatherType = { SUN = 1, RAIN = 2, SNOW = 3, HAIL = 4 }
+WheelContactType = { NONE = 0, GROUND = 1, GROUND_HEIGHT = 2, OBJECT = 3 }
+MotorState = { OFF = 0, STARTING = 1, ON = 2, TURNING_OFF = 3 }
+StoreSpecies = { VEHICLE = 1 }
+XMLValueType = { BOOL = "bool", FLOAT = "float", INT = "int", STRING = "string" }
+XMLFile = { loadIfExists = function() return nil end }
+
+local storeItemsByXml = {}
+g_specializationManager = {
+    addSpecialization = noop,
+    getSpecializationObjectByName = function() return nil end
+}
+g_storeManager = {
+    addSpecType = noop,
+    specTypes = {},
+    getItemByXMLFilename = function(_, filename) return storeItemsByXml[filename] end
+}
+g_vehicleTypeManager = { types = {} }
+TypeManager = { finalizeTypes = noop }
+FSBaseMission = { onStartMission = noop, saveSavegame = noop, sendInitialClientState = noop }
+Mission00 = { loadMission00Finished = noop }
+WorkshopScreen = { setVehicle = noop, setStatusBarValue = noop }
+InGameMenuStatisticsFrame = { populateCellForItemInSection = noop }
+ShopConfigScreen = { processAttributeData = noop, updateButtons = noop }
+g_messageCenter = { publish = noop }
+addModEventListener = noop
+addConsoleCommand = noop
+g_i18n = {
+    hasText = function() return false end,
+    getText = function(_, key) return key end
+}
+
+ADS_Canisters = {
+    installShopHooks = noop, updateFillTypeWarning = noop, updatePendingParkStates = noop,
+    updateGroundRescueServer = noop, resetFillTypeAvailability = noop, releaseAssets = noop, resetPendingParkStates = noop
+}
+adsHandTools = { installToolBoxColorHooks = noop }
+ADS_ObjectStorage = { installHooks = noop }
+ADS_Cables = { update = noop, deleteAll = noop }
+ADS_VehicleToolBox = { update = noop, reset = noop }
+ADS_Compat = { tryInstallAll = noop }
+ADS_WorkshopDialog = {}
+ADS_Workshop = { isInWorkingHours = function() return true end }
+ADS_WorkshopChangeStatusEvent = { send = noop }
+ADS_UsedFluids = { reset = noop }
+ADS_ServicePointHud = { delete = noop }
+ADS_FieldDrain = { reset = noop }
+ADS_FieldFilters = { reset = noop }
+ADS_SettingsPage = { reset = noop }
+ADS_Hydraulic = { getHydraulicAnimations = function() return nil end }
+ADS_VehicleProfile = {
+    getVehicleStoreItem = function(vehicle)
+        return vehicle ~= nil and storeItemsByXml[vehicle.configFileName] or nil
+    end,
+    getBrandReliability = function(vehicle)
+        return (vehicle ~= nil and vehicle.mockReliability) or 1.0,
+               (vehicle ~= nil and vehicle.mockMaintainability) or 1.0
+    end,
+    getOwnMassTons = function(vehicle)
+        return vehicle ~= nil and vehicle.mockMassTons or 8.0
+    end,
+    getTransmissionType = function() return 1 end
+}
+
+g_terrainNode = 1
+local mockWetness = 0
+local mockTemperature = 15
+local mockTerrainDepth = 0.5
+local mockWeatherType = WeatherType.SUN
+local mockIsOnField = true
+local missionTime = 10000
+local vehiclesByUniqueId = {}
+
+getTerrainAttributesAtWorldPos = function() return 0, 0, 0, mockTerrainDepth end
+getName = function(node) return type(node) == "table" and node.name or "node" end
+getParent = function() return 0 end
+getVisibility = function() return true end
+FSDensityMapUtil = {
+    getFieldDataAtWorldPosition = function()
+        return mockIsOnField, 0, mockIsOnField and 1 or 0
+    end
+}
+FieldDensityMap = { GROUND_TYPE = 1 }
+FieldGroundType = { NONE = 0, STUBBLE_TILLAGE = 1, getTypeByValue = function(v) return v end }
+getDensityAtWorldPos = function() return 0 end
+getWorldTranslation = function() return 0, 0, 0 end
+localToWorld = function(_, x, y, z) return x or 0, y or 0, z or 0 end
+localDirectionToWorld = function(node)
+    if type(node) == "table" and node.dir ~= nil then
+        return node.dir[1], node.dir[2], node.dir[3]
+    end
+    return 0, 0, 1
+end
+worldToLocal = function(_, x, y, z) return x or 0, y or 0, z or 0 end
+getIsSleeping = function() return false end
+
+g_currentMission = {
+    time = missionTime,
+    getIsServer = function() return true end,
+    getIsClient = function() return false end,
+    vehicleSystem = { getVehicleByUniqueId = function(_, id) return vehiclesByUniqueId[id] end },
+    missionInfo = { stonesEnabled = false },
+    fieldGroundSystem = { getDensityMapData = function() return 101, 0, 4 end },
+    stoneSystem = { getMapHasStones = function() return false end, getDensityMapData = function() return nil, 0, 0 end },
+    environment = {
+        daysPerPeriod = 1, currentDayInPeriod = 1, currentYear = 1, currentPeriod = 1, dayTime = 43200000,
+        weather = {
+            getCurrentWeatherType = function() return mockWeatherType end,
+            getGroundWetness = function() return mockWetness end,
+            getCurrentTemperature = function() return mockTemperature end
+        }
+    }
+}
+
+g_currentModDirectory = ""
+g_currentModName = "FS25_AdvancedDamageSystem"
+source = function(path)
+    if path == "scripts/ADS_Config.lua"
+        or path == "scripts/ADS_Utils.lua"
+        or path == "scripts/core/ADS_ImplementState.lua"
+        or path == "scripts/core/ADS_Factors.lua" then
+        return dofile(path)
+    end
+end
+
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_ImplementState.lua")
+dofile("scripts/core/ADS_Factors.lua")
+dofile("scripts/core/ADS_ImplementSpecialization.lua")
+
+AdvancedDamageSystem = AdvancedDamageSystem or {
+    STATES = { EXCELLENT = "excellent", GOOD = "good", NORMAL = "normal", BAD = "bad", TERRIBLE = "terrible", UNKNOWN = "unknown" },
+    STATUS = { READY = "ready", INSPECTION = "inspection", MAINTENANCE = "maintenance", REPAIR = "repair", BROKEN = "broken" },
+    PART_TYPES = { OEM = "OEM", USED = "USED", PREMIUM = "PREMIUM" },
+    WORKSHOP = { DEALER = "dealer" },
+    TRANSMISSION_TYPES = { MANUAL = 1, MANUAL_POWERSHIFT = 2, POWERSHIFT = 3, AUTOMATIC = 4, VARIABLE = 5 },
+    sanitizeNumber = function(value, fallback, minValue, maxValue)
+        value = tonumber(value)
+        if value == nil or value ~= value then value = fallback end
+        if minValue ~= nil then value = math.max(value, minValue) end
+        if maxValue ~= nil then value = math.min(value, maxValue) end
+        return value
+    end,
+    getVehicleCapability = function() return false end,
+    getHasCrawlerTracks = function() return false end
+}
+
+dofile("scripts/core/ADS_Components.lua")
+dofile("scripts/core/ADS_Consumables.lua")
+dofile("scripts/ADS_Main.lua")
+
+-- Headless vehicle factory without ADS_ServicePoints dependency: ADS_Consumables falls back
+-- to implementCapabilities and spec_plow / spec_foldable cleanly.
+local function setTime(t)
+    missionTime = t
+    g_currentMission.time = t
+end
+
+local function makeMemoryXml()
+    local data = {}
+    return {
+        data = data,
+        setValue = function(_, key, value) data[key] = value end,
+        getValue = function(_, key, defaultValue)
+            local v = data[key]
+            if v == nil then return defaultValue end
+            return v
+        end
+    }
+end
+
+local function makeStream()
+    return { index = 0 }
+end
+streamWriteString = function(s, v) table.insert(s, { "string", tostring(v or "") }) end
+streamReadString = function(s) s.index = s.index + 1; assert(s[s.index][1] == "string"); return s[s.index][2] end
+streamWriteBool = function(s, v) table.insert(s, { "bool", v == true }); return v == true end
+streamReadBool = function(s) s.index = s.index + 1; assert(s[s.index][1] == "bool"); return s[s.index][2] end
+streamWriteUInt8 = function(s, v) table.insert(s, { "uint8", tonumber(v) or 0 }) end
+streamReadUInt8 = function(s) s.index = s.index + 1; assert(s[s.index][1] == "uint8"); return s[s.index][2] end
+streamWriteFloat32 = function(s, v) table.insert(s, { "float32", tonumber(v) or 0 }) end
+streamReadFloat32 = function(s) s.index = s.index + 1; assert(s[s.index][1] == "float32"); return s[s.index][2] end
+
+local function makeImplement(opts)
+    opts = opts or {}
+    local nextFlag = 1
+    local workAreas = opts.workAreas or {
+        { type = WorkAreaType.CULTIVATOR, requiresGroundContact = true, lastProcessingTime = 0 }
+    }
+    local v = {
+        uniqueId = opts.uniqueId or "imp_lub_1",
+        name = opts.name or "Test Implement",
+        configFileName = opts.configFileName,
+        typeName = opts.typeName,
+        rootNode = opts.rootNode or { dir = { 0, 0, 1 } },
+        isServer = opts.isServer ~= false,
+        isClient = opts.isClient == true,
+        isVehicleSaved = true,
+        isRegistered = true,
+        propertyState = VehiclePropertyState.OWNED,
+        ownerFarmId = 1,
+        operatingTime = opts.operatingTime or 0,
+        mockReliability = opts.reliability or 1.0,
+        mockMassTons = opts.massTons or 8.0,
+        attacherVehicle = opts.attacherVehicle,
+        rootVehicle = opts.rootVehicle,
+        lowered = opts.lowered == true,
+        speedTrue = opts.speedTrue or 0,
+        rawSpeedLimitValue = opts.rawSpeedLimitValue or 12,
+        powerMult = opts.powerMult or 0.6,
+        onField = opts.onField ~= false,
+        playingAnimations = opts.playingAnimations or {},
+        dirtyCount = 0,
+        lastRaisedFlag = 0,
+        spec_workArea = { workAreas = workAreas },
+        spec_foldable = opts.spec_foldable,
+        spec_plow = opts.spec_plow,
+        spec_cultivator = opts.spec_cultivator,
+        spec_roller = opts.spec_roller,
+        spec_powerConsumer = { maxForce = 40 },
+        spec_speedRotatingParts = opts.spec_speedRotatingParts,
+        spec_wheels = opts.spec_wheels,
+        spec_attachable = opts.spec_attachable,
+        spec_AdvancedDamageSystemImplement = {},
+        getNextDirtyFlag = function() local f = nextFlag; nextFlag = nextFlag * 2; return f end,
+        raiseDirtyFlags = function(self, flag) self.dirtyCount = self.dirtyCount + 1; self.lastRaisedFlag = flag end,
+        getFullName = function(self) return self.name end,
+        getName = function(self) return self.name end,
+        getRootVehicle = function(self) return self.rootVehicle end,
+        getAttacherVehicle = function(self) return self.attacherVehicle end,
+        getIsLowered = function(self) return self.lowered end,
+        getLastSpeed = function(self) return self.speedTrue end,
+        getRawSpeedLimit = function(self) return self.rawSpeedLimitValue end,
+        getPowerMultiplier = function(self) return self.powerMult end,
+        getIsWorkAreaActive = function(self) return self.lowered end,
+        getIsWorkAreaProcessing = function(self) return self.lowered and self.speedTrue > 0.5 end,
+        getIsOnField = function(self) return self.onField end,
+        getIsAnimationPlaying = function(self, name) return self.playingAnimations[name] == true end,
+        getOwnerFarmId = function(self) return self.ownerFarmId end,
+        getOperatingTime = function(self) return self.operatingTime or 0 end,
+        getIsInShowroom = function() return false end,
+        adsImplementUpdate = AdvancedDamageSystemImplement.adsImplementUpdate,
+        getIsADSImplementExcluded = AdvancedDamageSystemImplement.getIsADSImplementExcluded,
+        getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded,
+        saveToXMLFile = AdvancedDamageSystemImplement.saveToXMLFile,
+        onWriteStream = AdvancedDamageSystemImplement.onWriteStream,
+        onReadStream = AdvancedDamageSystemImplement.onReadStream,
+        onWriteUpdateStream = AdvancedDamageSystemImplement.onWriteUpdateStream,
+        onReadUpdateStream = AdvancedDamageSystemImplement.onReadUpdateStream
+    }
+    if v.isServer then vehiclesByUniqueId[v.uniqueId] = v end
+    AdvancedDamageSystemImplement.onLoad(v, opts.savegame)
+    AdvancedDamageSystemImplement.onPostLoad(v, opts.savegame)
+    return v
+end
+
+local function makeFoldableDiscHarrow(uniqueId, greaseTier)
+    local impl = makeImplement({
+        uniqueId = uniqueId,
+        configFileName = "xml/discHarrow.xml",
+        spec_cultivator = { useDeepMode = false, isSubsoiler = false },
+        spec_foldable = { hasFoldingParts = true, foldingParts = { { animationName = "fold" } } },
+        spec_speedRotatingParts = { speedRotatingParts = { { repr = 10 } } }
+    })
+    storeItemsByXml["xml/discHarrow.xml"] = { categoryName = "DISCHARROWS" }
+    ADS_ImplementState.detectCapabilities(impl)
+    if greaseTier ~= nil then
+        ADS_Consumables.lubricatePoint(impl, "implementJointLubrication", greaseTier)
+        ADS_Consumables.lubricatePoint(impl, "implementBearingLubrication", greaseTier)
+    end
+    return impl
+end
+
+local ONE_HOUR_MS = 3600000
+
+-- ==========================================================
+-- 1. IMPLEMENT JOINT LUBRICATION MODES & GREASE TYPES
+-- ==========================================================
+
+local tractor = { isServer = true, spec_motorized = {}, getIsOnField = function() return mockIsOnField end }
+
+-- Parked calendar loss: open point washes out in rain, slows under roof.
+local parkedRoof = makeFoldableDiscHarrow("imp_park_roof", "ORIGINAL")
+local parkedOutside = makeFoldableDiscHarrow("imp_park_out", "ORIGINAL")
+local parkedRain = makeFoldableDiscHarrow("imp_park_rain", "ORIGINAL")
+
+ADS_Consumables.updateImplementLubricationPoints(parkedRoof, ONE_HOUR_MS, {
+    inactive = true, parkedMonths = 1.0, isUnderRoof = true, weather = WeatherType.RAIN
+})
+ADS_Consumables.updateImplementLubricationPoints(parkedOutside, ONE_HOUR_MS, {
+    inactive = true, parkedMonths = 1.0, isUnderRoof = false, weather = WeatherType.SUN
+})
+ADS_Consumables.updateImplementLubricationPoints(parkedRain, ONE_HOUR_MS, {
+    inactive = true, parkedMonths = 1.0, isUnderRoof = false, weather = WeatherType.RAIN
+})
+
+local roofLossJoint = 1 - ADS_Consumables.getConsumableState(parkedRoof, "implementJointLubrication").level
+local outLossJoint = 1 - ADS_Consumables.getConsumableState(parkedOutside, "implementJointLubrication").level
+local rainLossJoint = 1 - ADS_Consumables.getConsumableState(parkedRain, "implementJointLubrication").level
+near(roofLossJoint, 0.04, "parked joint under roof loses 4% per month")
+near(outLossJoint, 0.12, "parked joint outside dry loses 12% per month")
+-- With ORIGINAL (WATER=0.4): env = 1 + (3.0 - 1) * 0.4 = 1.8 -> 0.12 * 1.8 = 0.216
+near(rainLossJoint, 0.12 * 1.8, "parked joint outside in rain loses 21.6% per month with ORIGINAL")
+
+-- Sealed bearing point: parked rain does NOT wash it out (same as outside dry).
+local outLossBearing = 1 - ADS_Consumables.getConsumableState(parkedOutside, "implementBearingLubrication").level
+local rainLossBearing = 1 - ADS_Consumables.getConsumableState(parkedRain, "implementBearingLubrication").level
+near(outLossBearing, 0.12, "parked bearing outside dry loses 12% per month")
+near(rainLossBearing, 0.12, "parked bearing is sealed against parked rain washout")
+
+-- Road vs field transport on joints; transport near-zero on bearings.
+local roadImpl = makeFoldableDiscHarrow("imp_road", "ORIGINAL")
+roadImpl.attacherVehicle = tractor
+roadImpl.rootVehicle = tractor
+roadImpl.speedTrue = 20
+roadImpl.onField = false
+mockIsOnField = false
+mockWeatherType = WeatherType.SUN
+mockWetness = 0
+ADS_ImplementState.updateHitchContext(roadImpl)
+ADS_ImplementState.updateOperatingState(roadImpl, missionTime)
+equal(roadImpl.spec_AdvancedDamageSystemImplement.operatingState.operatingMode, "TRANSPORT", "road transport mode")
+equal(roadImpl.spec_AdvancedDamageSystemImplement.operatingState.isOnField, false, "road transport is off-field")
+ADS_Consumables.updateImplementLubricationPoints(roadImpl, ONE_HOUR_MS, {})
+
+local fieldTransImpl = makeFoldableDiscHarrow("imp_field_trans", "ORIGINAL")
+fieldTransImpl.attacherVehicle = tractor
+fieldTransImpl.rootVehicle = tractor
+fieldTransImpl.speedTrue = 15
+fieldTransImpl.onField = true
+mockIsOnField = true
+ADS_ImplementState.updateHitchContext(fieldTransImpl)
+ADS_ImplementState.updateOperatingState(fieldTransImpl, missionTime)
+equal(fieldTransImpl.spec_AdvancedDamageSystemImplement.operatingState.isOnField, true, "field transport sets isOnField=true")
+ADS_Consumables.updateImplementLubricationPoints(fieldTransImpl, ONE_HOUR_MS, {})
+
+local roadJointLoss = 1 - ADS_Consumables.getConsumableState(roadImpl, "implementJointLubrication").level
+local fieldTransJointLoss = 1 - ADS_Consumables.getConsumableState(fieldTransImpl, "implementJointLubrication").level
+local transBearingLoss = 1 - ADS_Consumables.getConsumableState(roadImpl, "implementBearingLubrication").level
+check(fieldTransJointLoss > roadJointLoss, "field transport wears joint grease faster than road transport")
+near(transBearingLoss, 0.05 / 5.0, "raised transport barely consumes bearing grease")
+
+-- Hydraulic folding peak on joints (3.5 * LOAD=0.6 = 2.1 -> 2.1 / 5 = 0.42/h).
+local foldImpl = makeFoldableDiscHarrow("imp_fold", "ORIGINAL")
+foldImpl.attacherVehicle = tractor
+foldImpl.rootVehicle = tractor
+foldImpl.playingAnimations = { fold = true }
+ADS_ImplementState.updateHitchContext(foldImpl)
+ADS_ImplementState.updateOperatingState(foldImpl, missionTime)
+equal(foldImpl.spec_AdvancedDamageSystemImplement.operatingState.operatingMode, "HYDRAULIC_MOTION", "hydraulic folding mode")
+ADS_Consumables.updateImplementLubricationPoints(foldImpl, ONE_HOUR_MS, {})
+near(1 - ADS_Consumables.getConsumableState(foldImpl, "implementJointLubrication").level, 3.5 * 0.6 / 5.0,
+    "folding motion applies MOVING peak scaled by LOAD factor")
+
+-- Grease-type comparison in WORK_CONTACT (dry soil, straight line, nominal speed & load):
+-- Joint: ORIGINAL < LIZARD < PREMIUM; Bearing: PREMIUM < LIZARD < ORIGINAL.
+local function runDryWork(tier)
+    local impl = makeFoldableDiscHarrow("imp_work_" .. tier, tier)
+    impl.attacherVehicle = tractor
+    impl.rootVehicle = tractor
+    impl.lowered = true
+    impl.speedTrue = 12
+    impl.rawSpeedLimitValue = 12
+    impl.powerMult = 0.6
+    impl.onField = true
+    mockIsOnField = true
+    mockWeatherType = WeatherType.SUN
+    mockWetness = 0
+    ADS_ImplementState.updateHitchContext(impl)
+    ADS_ImplementState.updateOperatingState(impl, missionTime)
+    ADS_Consumables.updateImplementLubricationPoints(impl, ONE_HOUR_MS, {})
+    return 1 - ADS_Consumables.getConsumableState(impl, "implementJointLubrication").level,
+           1 - ADS_Consumables.getConsumableState(impl, "implementBearingLubrication").level
+end
+
+local jOrig, bOrig = runDryWork("ORIGINAL")
+local jLiz, bLiz = runDryWork("LIZARD")
+local jPrem, bPrem = runDryWork("PREMIUM")
+check(jOrig < jLiz and jLiz < jPrem, "joint grease life order: ORIGINAL > LIZARD > PREMIUM")
+check(bPrem < bLiz and bLiz < bOrig, "bearing grease life order: PREMIUM > LIZARD > ORIGINAL")
+
+-- ==========================================================
+-- 2. PROFILE MULTIPLIERS, TURN LOAD, WET SOIL, HARD SURFACE
+-- ==========================================================
+
+local function runProfileBearingWork(profileName, specs)
+    local impl = makeImplement({
+        uniqueId = "imp_prof_" .. profileName,
+        configFileName = "xml/prof_" .. profileName .. ".xml",
+        spec_cultivator = specs.cultivator,
+        spec_plow = specs.plow,
+        spec_roller = specs.roller,
+        spec_speedRotatingParts = { speedRotatingParts = { { repr = { name = "roller01" } } } },
+        workAreas = { { type = specs.workAreaType or WorkAreaType.CULTIVATOR, requiresGroundContact = true, lastProcessingTime = 0 } }
+    })
+    storeItemsByXml["xml/prof_" .. profileName .. ".xml"] = { categoryName = specs.category }
+    ADS_ImplementState.detectCapabilities(impl)
+    ADS_Consumables.lubricatePoint(impl, "implementBearingLubrication", "PREMIUM")
+    impl.attacherVehicle = tractor
+    impl.rootVehicle = tractor
+    impl.lowered = true
+    impl.speedTrue = 12
+    impl.rawSpeedLimitValue = 12
+    mockIsOnField = true
+    mockWetness = 0
+    mockWeatherType = WeatherType.SUN
+    ADS_ImplementState.updateHitchContext(impl)
+    ADS_ImplementState.updateOperatingState(impl, missionTime)
+    ADS_Consumables.updateImplementLubricationPoints(impl, ONE_HOUR_MS, {})
+    return 1 - ADS_Consumables.getConsumableState(impl, "implementBearingLubrication").level
+end
+
+local bDisc = runProfileBearingWork("discHarrow", { category = "DISCHARROWS", cultivator = { useDeepMode = false } })
+local bRoller = runProfileBearingWork("roller", { category = "ROLLERS", roller = {}, workAreaType = WorkAreaType.ROLLER })
+local bCult = runProfileBearingWork("cultivator", { category = "CULTIVATORS", cultivator = { useDeepMode = true } })
+check(bDisc > bRoller and bRoller > bCult, "bearing wear rate follows profile order: discHarrow > roller > cultivator")
+
+-- Wet soil + turning in soil accelerate both points; hard-surface drag spikes bearings.
+local wetTurnImpl = makeFoldableDiscHarrow("imp_wet_turn", "PREMIUM")
+wetTurnImpl.attacherVehicle = tractor
+wetTurnImpl.rootVehicle = tractor
+wetTurnImpl.lowered = true
+wetTurnImpl.speedTrue = 12
+wetTurnImpl.rawSpeedLimitValue = 12
+mockIsOnField = true
+mockWetness = 1.0
+ADS_ImplementState.updateHitchContext(wetTurnImpl)
+ADS_ImplementState.updateOperatingState(wetTurnImpl, missionTime)
+wetTurnImpl.spec_AdvancedDamageSystemImplement.operatingState.turnCurvatureDegPerM = 6.0
+ADS_Consumables.updateImplementLubricationPoints(wetTurnImpl, ONE_HOUR_MS, {})
+local bWetTurn = 1 - ADS_Consumables.getConsumableState(wetTurnImpl, "implementBearingLubrication").level
+check(bWetTurn > bPrem * 1.5, "wet soil + tight turning strongly accelerate bearing grease loss")
+
+local hardImpl = makeFoldableDiscHarrow("imp_hard", "PREMIUM")
+hardImpl.attacherVehicle = tractor
+hardImpl.rootVehicle = tractor
+hardImpl.lowered = true
+hardImpl.speedTrue = 10
+hardImpl.onField = false
+mockIsOnField = false
+mockTerrainDepth = 0.02
+mockWetness = 0
+ADS_ImplementState.updateHitchContext(hardImpl)
+ADS_ImplementState.updateOperatingState(hardImpl, missionTime)
+equal(hardImpl.spec_AdvancedDamageSystemImplement.operatingState.hasHardSurfaceContact, true, "paved contact detected")
+ADS_Consumables.updateImplementLubricationPoints(hardImpl, ONE_HOUR_MS, {})
+local bHard = 1 - ADS_Consumables.getConsumableState(hardImpl, "implementBearingLubrication").level
+check(bHard > bPrem * 1.8, "dragging lowered implement on hard surface rapidly consumes bearing grease")
+
+-- ==========================================================
+-- 3. SAVE / LOAD (INCL. LEGACY BACKWARD COMPAT) & NETWORK SYNC
+-- ==========================================================
+
+local saveImpl = makeFoldableDiscHarrow("imp_save", "LIZARD")
+local jointState = ADS_Consumables.getConsumableState(saveImpl, "implementJointLubrication")
+local bearingState = ADS_Consumables.getConsumableState(saveImpl, "implementBearingLubrication")
+jointState.level = 0.42
+bearingState.level = 0.67
+saveImpl.operatingTime = 12 * 3600000
+ADS_Consumables.setReplacementHours(saveImpl, "implementJointLubrication", 9.5)
+
+local xml = makeMemoryXml()
+saveImpl:saveToXMLFile(xml, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
+local loadedImpl = makeFoldableDiscHarrow("imp_loaded")
+AdvancedDamageSystemImplement.onPostLoad(loadedImpl, { xmlFile = xml, key = "vehicles.vehicle(0)", resetVehicles = false })
+near(ADS_Consumables.getConsumableState(loadedImpl, "implementJointLubrication").level, 0.42, "saved joint grease level restores")
+near(ADS_Consumables.getConsumableState(loadedImpl, "implementBearingLubrication").level, 0.67, "saved bearing grease level restores")
+equal(ADS_Consumables.getGreaseTier(loadedImpl, "implementJointLubrication"), "LIZARD", "saved joint grease tier restores")
+near(ADS_Consumables.getConsumableState(loadedImpl, "implementJointLubrication").lastReplacementOperatingHours, 9.5,
+    "saved replacement hours restore")
+
+-- Legacy save without consumables section defaults safely to level=1.0 and recommended tier.
+local legacyXml = makeMemoryXml()
+local legacyImpl = makeFoldableDiscHarrow("imp_legacy")
+AdvancedDamageSystemImplement.onPostLoad(legacyImpl, { xmlFile = legacyXml, key = "vehicles.vehicle(0)", resetVehicles = false })
+near(ADS_Consumables.getConsumableState(legacyImpl, "implementJointLubrication").level, 1.0, "legacy save defaults joint level to 1.0")
+equal(ADS_Consumables.getGreaseTier(legacyImpl, "implementJointLubrication"), "ORIGINAL", "legacy save defaults joint tier to ORIGINAL")
+equal(ADS_Consumables.getGreaseTier(legacyImpl, "implementBearingLubrication"), "PREMIUM", "legacy save defaults bearing tier to PREMIUM")
+
+-- Network stream & dirty update stream symmetry.
+local clientImpl = makeFoldableDiscHarrow("imp_client")
+clientImpl.isServer = false
+clientImpl.isClient = true
+local joinStream = makeStream()
+loadedImpl:onWriteStream(joinStream, {})
+clientImpl:onReadStream(joinStream, {})
+equal(joinStream.index, #joinStream, "join stream consumes exact bytes")
+near(ADS_Consumables.getConsumableState(clientImpl, "implementJointLubrication").level, 0.42, "join stream syncs joint level")
+equal(ADS_Consumables.getGreaseTier(clientImpl, "implementJointLubrication"), "LIZARD", "join stream syncs joint tier")
+
+ADS_Consumables.getConsumableState(loadedImpl, "implementBearingLubrication").level = 0.31
+local s2cConn = { getIsServer = function() return false end }
+local c2sConn = { getIsServer = function() return true end }
+local updateStream = makeStream()
+loadedImpl:onWriteUpdateStream(updateStream, s2cConn, loadedImpl.spec_AdvancedDamageSystemImplement.adsDirtyFlag_consumables)
+clientImpl:onReadUpdateStream(updateStream, 0, c2sConn)
+equal(updateStream.index, #updateStream, "update stream consumes exact bytes")
+near(ADS_Consumables.getConsumableState(clientImpl, "implementBearingLubrication").level, 0.31, "update stream syncs bearing level")
+
+-- ==========================================================
+-- 4. DEFICIT FACTORS & COMPONENT WEAR IMPACT
+-- ==========================================================
+
+local dryWearImpl = makeFoldableDiscHarrow("imp_dry_wear", "ORIGINAL")
+dryWearImpl.attacherVehicle = tractor
+dryWearImpl.rootVehicle = tractor
+dryWearImpl.lowered = true
+dryWearImpl.speedTrue = 12
+dryWearImpl.rawSpeedLimitValue = 12
+mockIsOnField = true
+mockWetness = 0
+ADS_ImplementState.updateHitchContext(dryWearImpl)
+ADS_ImplementState.updateOperatingState(dryWearImpl, missionTime)
+
+local freshWearImpl = makeFoldableDiscHarrow("imp_fresh_wear", "ORIGINAL")
+freshWearImpl.attacherVehicle = tractor
+freshWearImpl.rootVehicle = tractor
+freshWearImpl.lowered = true
+freshWearImpl.speedTrue = 12
+freshWearImpl.rawSpeedLimitValue = 12
+ADS_ImplementState.updateHitchContext(freshWearImpl)
+ADS_ImplementState.updateOperatingState(freshWearImpl, missionTime)
+
+ADS_Consumables.getConsumableState(dryWearImpl, "implementJointLubrication").level = 0.0
+ADS_Consumables.getConsumableState(dryWearImpl, "implementBearingLubrication").level = 0.0
+-- Pass empty options without time step on lubrication or use updateFactors + ADS_Components.update directly
+ADS_Factors.updateImplement(dryWearImpl, 10000, false)
+ADS_Factors.updateImplement(freshWearImpl, 10000, false)
+near(ADS_Factors.get(dryWearImpl, "implementJointGreaseDeficit"), 1.0, "empty joint grease gives deficit factor 1.0")
+near(ADS_Factors.get(dryWearImpl, "implementBearingGreaseDeficit"), 1.0, "empty bearing grease gives deficit factor 1.0")
+near(ADS_Factors.get(freshWearImpl, "implementJointGreaseDeficit"), 0.0, "full joint grease gives deficit factor 0.0")
+near(ADS_Factors.get(freshWearImpl, "implementBearingGreaseDeficit"), 0.0, "full bearing grease gives deficit factor 0.0")
+
+ADS_Components.update(dryWearImpl, ONE_HOUR_MS, { inactive = false })
+ADS_Components.update(freshWearImpl, ONE_HOUR_MS, { inactive = false })
+
+local dryBearingsLoss = 1 - ADS_Components.getComponentState(dryWearImpl, "implementToolBearings").resource
+local freshBearingsLoss = 1 - ADS_Components.getComponentState(freshWearImpl, "implementToolBearings").resource
+local dryFrameLoss = 1 - ADS_Components.getComponentState(dryWearImpl, "implementFrame").resource
+local freshFrameLoss = 1 - ADS_Components.getComponentState(freshWearImpl, "implementFrame").resource
+check(dryBearingsLoss > freshBearingsLoss * 3, "dry bearing grease sharply accelerates implementToolBearings wear")
+check(dryFrameLoss > freshFrameLoss * 1.4, "dry joint grease accelerates implementFrame wear")
+
+-- Hydraulic motion with dry joints accelerates implementHydraulicCylinders wear.
+dryWearImpl.lowered = false
+dryWearImpl.speedTrue = 0
+dryWearImpl.playingAnimations = { fold = true }
+freshWearImpl.lowered = false
+freshWearImpl.speedTrue = 0
+freshWearImpl.playingAnimations = { fold = true }
+ADS_ImplementState.updateOperatingState(dryWearImpl, missionTime + 1000)
+ADS_ImplementState.updateOperatingState(freshWearImpl, missionTime + 1000)
+ADS_Factors.updateImplement(dryWearImpl, 10000, false)
+ADS_Factors.updateImplement(freshWearImpl, 10000, false)
+local dryCylBefore = ADS_Components.getComponentState(dryWearImpl, "implementHydraulicCylinders").resource
+local freshCylBefore = ADS_Components.getComponentState(freshWearImpl, "implementHydraulicCylinders").resource
+ADS_Components.update(dryWearImpl, ONE_HOUR_MS, { inactive = false })
+ADS_Components.update(freshWearImpl, ONE_HOUR_MS, { inactive = false })
+local dryCylLoss = dryCylBefore - ADS_Components.getComponentState(dryWearImpl, "implementHydraulicCylinders").resource
+local freshCylLoss = freshCylBefore - ADS_Components.getComponentState(freshWearImpl, "implementHydraulicCylinders").resource
+check(dryCylLoss > freshCylLoss * 3, "dry joint grease accelerates implementHydraulicCylinders wear during folding")
+
+print(string.format("ADS_ImplementLubricationSimTest: %d checks passed", checks))

@@ -18,7 +18,8 @@ vehicles["basegame:data/vehicles/komatsu/harvester951/harvester951.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 528, reliefPressureBar = 280, boomLiftCapacityKg = 2000,
             ratedRpm = 1600,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -38,7 +39,8 @@ vehicles["basegame:data/vehicles/johnDeere/harvester1270G/harvester1270G.xml"] =
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 560, reliefPressureBar = 280, boomLiftCapacityKg = 1500,
             ratedRpm = 1600,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -58,7 +60,8 @@ vehicles["basegame:data/vehicles/rottne/f20D/f20D.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 270, reliefPressureBar = 220, boomLiftCapacityKg = 1200,
             ratedRpm = 1500,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -78,7 +81,8 @@ vehicles["basegame:data/vehicles/ponsse/bison/bison.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 350, reliefPressureBar = 280, boomLiftCapacityKg = 1600,
             ratedRpm = 1600,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -99,7 +103,8 @@ vehicles["basegame:data/vehicles/johnDeere/fellerBuncher843L/fellerBuncher843L.x
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 160, reliefPressureBar = 280, boomLiftCapacityKg = 3500,
             ratedRpm = 1800,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -119,7 +124,8 @@ vehicles["basegame:data/vehicles/johnDeere/series848L/series848L.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 145, reliefPressureBar = 240, boomLiftCapacityKg = 3000,
             ratedRpm = 1800,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -139,7 +145,8 @@ vehicles["basegame:data/vehicles/volvo/ec250DL/ec250DL.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 450, reliefPressureBar = 350, boomLiftCapacityKg = 8000,
             ratedRpm = 1800,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -161,7 +168,8 @@ vehicles["basegame:data/vehicles/volvo/ec380DL/ec380DL.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 620, reliefPressureBar = 350, boomLiftCapacityKg = 12000,
             ratedRpm = 1700,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -177,7 +185,7 @@ vehicles["basegame:data/vehicles/impex/hannibalT50/hannibalT50.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
         "Impex Hannibal T50 brochure: 340 hp Cummins QSB6.7 and tracked undercarriage; no service-air outlet documented: https://impex-forstmaschinen.de/media/attachments/2022/11/16/impex-hannibal-t50.pdf",
@@ -196,7 +204,8 @@ vehicles["basegame:data/vehicles/sennebogen/series835G/series835G.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 740, reliefPressureBar = 350, boomLiftCapacityKg = 10000,
             ratedRpm = 1800,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     variants = {
@@ -219,7 +228,8 @@ vehicles["basegame:data/vehicles/volvo/l200H/l200H.xml"] = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 340, reliefPressureBar = 200, boomLiftCapacityKg = 10500,
             ratedRpm = 1900,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -238,7 +248,8 @@ vehicles["basegame:data/vehicles/prinoth/leitwolf/leitwolf.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 180, reliefPressureBar = 250,
-            separateSteeringPump = false, sharedTransmissionCircuit = false
+            separateSteeringPump = false, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -256,7 +267,8 @@ vehicles["basegame:data/vehicles/gregoire/gl86/gl86.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 200, reliefPressureBar = 220,
-            separateSteeringPump = false, sharedTransmissionCircuit = true
+            separateSteeringPump = false, sharedTransmissionCircuit = true,
+            autoThrottle = "proportional"
         }
     },
     references = {
@@ -275,7 +287,8 @@ vehicles["basegame:data/vehicles/pfanzelt/pmTraclll/pmTraclll.xml"] = {
         hydraulics = {
             powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 210, boomLiftCapacityKg = 1200,
-            separateSteeringPump = true, sharedTransmissionCircuit = false
+            separateSteeringPump = true, sharedTransmissionCircuit = false,
+            autoThrottle = "proportional"
         }
     },
     variants = {

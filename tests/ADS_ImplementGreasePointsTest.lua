@@ -223,17 +223,40 @@ local gun = adsHandTools
 local stroke = ADS_Config.HAND_TOOLS.GREASE_STROKE_GRAMS
 local config = ADS_Config.HAND_TOOLS.GREASE_USE
 assert(ADS_Consumables.getLubricationLevel(cultivator, {BEARING}) == 1)
-assert(ADS_Consumables.canAcceptGrease(cultivator, {BEARING}, "ORIGINAL"))
+assert(not ADS_Consumables.canAcceptGrease(cultivator, {BEARING}, "PREMIUM"),
+    "full point rejects same grease type")
+assert(ADS_Consumables.canAcceptGrease(cultivator, {BEARING}, "ORIGINAL"),
+    "full point accepts another grease type to purge old grease")
+local bearingState = ADS_Consumables.getConsumableState(cultivator, BEARING)
+bearingState.level = 0.20
+assert(ADS_Consumables.getLubricationLevel(cultivator, {BEARING}) == 0.20)
+assert(ADS_Consumables.canAcceptGrease(cultivator, {BEARING}, "PREMIUM"))
+
+g_fillTypeManager.getFillTypeNameByIndex = function() return "ADS_GREASE_PREMIUM" end
 player.farmId = 2
 assert(not gun.setGreaseGunActiveServer(tool, true, cultivator, BEARING), "another farm has no access")
 player.farmId = 1
 assert(gun.setGreaseGunActiveServer(tool, true, cultivator, BEARING))
 gun.onUpdate(tool, config.CONNECT_MS - 1)
 assert(item.grams == 100)
+local expectedPointGrams = ADS_Consumables.getLubricationPointGrams(cultivator, BEARING)
+local expectedStrokeGrams = gun.getGreaseStrokeGrams(expectedPointGrams)
+gun.onUpdate(tool, config.STROKE_INTERVAL_MS)
+assert(math.abs(item.grams - (100 - expectedStrokeGrams)) < 1e-6 and tool[toolSpec].serverGreaseUse ~= nil,
+    "first stroke fills partially and stays attached while point is below full")
 gun.onUpdate(tool, config.STROKE_INTERVAL_MS * 10)
-assert(item.grams == 100 - stroke and tool[toolSpec].serverGreaseUse == nil,
-    "one press pumps one stroke even when the update spans several stroke intervals")
-assert(tool[toolSpec].greaseStrokeCount == 1 and tool[toolSpec].greaseLevel == 1)
-assert(ADS_Consumables.getLubricationLevel(cultivator, {BEARING}) == 1)
+assert(ADS_Consumables.getLubricationLevel(cultivator, {BEARING}) == 1 and tool[toolSpec].serverGreaseUse == nil,
+    "holding pumps until full and disconnects cleanly")
+assert(not ADS_Consumables.canAcceptGrease(cultivator, {BEARING}, "PREMIUM"))
+assert(tool[toolSpec].greaseStrokeCount >= 2 and tool[toolSpec].greaseLevel == 1)
+
+-- Purging full PREMIUM point with ORIGINAL grease replaces old grease over strokes.
+g_fillTypeManager.getFillTypeNameByIndex = function() return "ADS_GREASE_ORIGINAL" end
+item.grams = 400
+assert(ADS_Consumables.canAcceptGrease(cultivator, {BEARING}, "ORIGINAL"))
+assert(gun.setGreaseGunActiveServer(tool, true, cultivator, BEARING))
+gun.onUpdate(tool, config.CONNECT_MS)
+gun.onUpdate(tool, config.STROKE_INTERVAL_MS * 20)
+assert(ADS_Consumables.getGreaseTier(cultivator, BEARING) == "ORIGINAL" and item.grams < 400)
 print("ADS_ImplementGreasePointsTest: PASS")
 

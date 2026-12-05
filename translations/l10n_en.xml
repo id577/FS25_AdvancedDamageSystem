@@ -1608,6 +1608,8 @@
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protects kingpins and moving joints of the front axle and steering. Consumed faster in field work and washed out in wet conditions.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded joints and washout resistance. [g=LIZARD]Universal[/g] is consumed faster in field work; [g=PREMIUM]bearing[/g] is less suited to these loads and needs even more frequent replenishment."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protects boom and equipment pins and bushings. Boom movements, heavy loads and rain increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots. [g=LIZARD]Universal[/g] needs more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under load and is less suited to these joints."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Protects moving joints of the hitch and PTO shaft. Consumption increases when lifting implements, working under load and rotating the shaft. Rain accelerates washout.&#10;[g=LIZARD]Universal grease[/g] is recommended as a balanced choice for hitch and PTO joints. [g=ORIGINAL]Heavy-duty[/g] lasts longer in a loaded hitch but is consumed faster with shaft rotation. [g=PREMIUM]Bearing[/g] suits the shaft but is consumed faster in loaded hitch joints."/>
+        <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
+        <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="External component inspection"/>
         <text name="ads_inspection_tip_findings_none" text="Some component faults have external signs that can be noticed during a simple visual inspection.&#10;No suspicious signs have been found. This does not guarantee the absence of faults: some failures show no external signs.&#10;This result applies only to vehicle components. Consumable condition is assessed separately."/>
         <text name="ads_inspection_tip_findings_suspicious" text="Some component faults have external signs that can be noticed during a simple visual inspection.&#10;A suspicious sign has been found. Further inspection with disassembly is required to determine the cause and component condition: use a workshop’s services or remove the component yourself with an impact wrench.&#10;External inspection may also miss other faults that show no visible signs. Consumable condition is assessed separately."/>
@@ -2597,6 +2599,8 @@
         <text name="ads_ws_error_additionalWorkNotDrivable" text="Fitted only to vehicles with a driver's seat."/>
         <text name="ads_ws_error_additionalWorkRequiresMod" text="Requires the %s mod."/>
         <text name="ads_ws_error_additionalWorkAirFactoryFitted" text="Already fitted: this vehicle has compressed air from the factory."/>
+        <text name="ads_ws_error_additionalWorkAutoThrottleFactoryFitted" text="Already fitted: this vehicle has hydraulic auto-throttle from the factory."/>
+        <text name="ads_ws_error_additionalWorkNoWorkHydraulics" text="This vehicle has no work hydraulics."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Only one work from this section can be added to the order."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2736,6 +2740,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Replaces the cooling fan drive with a new reversible one.&#10;Hold R in the cab with the engine running to blow dust out of the radiator and air intakes.&#10;Set the automatic blow-out interval under Vehicle setup in the radial menu."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Service air kit"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Onboard compressed air with a reservoir and a quick coupling.&#10;Connect the blow gun (sold separately) to clean the radiator and air intakes on site."/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Hydraulic auto-throttle"/>
+        <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Automatically raises engine RPM under hydraulic load while working at idle.&#10;Stepped RPM boost on demand, limited while the oil is cold.&#10;On manual gearboxes, works only when stationary or with the clutch pressed."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Anti-theft system"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Stock settings"/>
@@ -2927,6 +2933,9 @@
         <text name="ads_vs_value_variable" text="CVT"/>
         <text name="ads_vs_value_gear" text="Gear (open centre)"/>
         <text name="ads_vs_value_loadSensing" text="Load sensing"/>
+        <text name="ads_vs_value_none" text="None"/>
+        <text name="ads_vs_value_proportional" text="Proportional"/>
+        <text name="ads_vs_value_stepped" text="Stepped"/>
         <text name="ads_vs_field_year" text="Year of manufacture"/>
         <text name="ads_vs_field_reliability" text="Reliability factor"/>
         <text name="ads_vs_field_maintainability" text="Maintainability factor"/>
@@ -2939,6 +2948,7 @@
         <text name="ads_vs_field_equipment_hasFrontDrivenAxle" text="Front driven axle"/>
         <text name="ads_vs_field_capabilities_hydraulicsEnabled" text="Hydraulics fitted"/>
         <text name="ads_vs_field_hydraulics_pumpType" text="Pump type"/>
+        <text name="ads_vs_field_hydraulics_autoThrottle" text="Hydraulic auto-throttle"/>
         <text name="ads_vs_field_hydraulics_pumpFlowLpm" text="Pump flow"/>
         <text name="ads_vs_field_hydraulics_reliefPressureBar" text="Relief valve pressure"/>
         <text name="ads_vs_field_hydraulics_ratedRpm" text="Rated engine speed"/>

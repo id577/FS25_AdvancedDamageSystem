@@ -102,7 +102,7 @@ vehicles["basegame:data/vehicles/grimme/sl8022/sl8022.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true, motorFlowLpm = 40, strokeFlowLpm = 25}
+        hydraulics = {powerSteering = true, motorFlowLpm = 40, strokeFlowLpm = 25, autoThrottle = "none"}
     },
     references = {
         "Grimme SL 80-22 Quantum brochure: electric input power and hydraulic wheel positioning; FS25 models a steering cylinder: https://www.grimme.dk/assets/files/pdf/produkter/lagring/GB_Prodcut-range-storage-technology.pdf",
@@ -115,7 +115,7 @@ vehicles["basegame:data/vehicles/grimme/tc816/tc816.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false, motorFlowLpm = 40, strokeFlowLpm = 25}
+        hydraulics = {powerSteering = false, motorFlowLpm = 40, strokeFlowLpm = 25, autoThrottle = "none"}
     },
     references = {
         "Grimme TC 816 standard equipment: electro-hydraulic belt drive and lockable swivelling rollers; FS25 does not depict a powered steering mechanism: https://products.grimme.com/en/p/tc-800",
@@ -128,7 +128,7 @@ vehicles["basegame:data/vehicles/lizard/s710/s710.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = false, motorFlowLpm = 40, strokeFlowLpm = 25}
+        hydraulics = {powerSteering = false, motorFlowLpm = 40, strokeFlowLpm = 25, autoThrottle = "none"}
     },
     references = {
         "FS25 fictional pickup conveyor: no fuel system, steering actuator or service-air connection is depicted.",
@@ -141,7 +141,7 @@ vehicles["basegame:data/vehicles/meridian/conveyAll1690/conveyAll1690.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "Convey-All 1600-SP operator manual: diesel-powered hydraulic system, with the hydraulic valve bank controlling travel and steering. Engine ECU and service air are not documented for the game configuration: https://www.convey-all.com/wp-content/uploads/2020/01/Convey-All-1600-SP-OperatorManual-65050864-REV4.pdf",
@@ -153,7 +153,7 @@ vehicles["basegame:data/vehicles/meridian/tl1239/tl1239.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "Meridian TL12-39: both listed gasoline engines use EFI; the frame-mount mover includes hydraulic steering. ADS uses the gasoline mover configuration because FS25 does not identify the engine: https://meridianmfg.com/product/truck-load-augers/",
@@ -165,7 +165,7 @@ vehicles["basegame:data/vehicles/agi/bcx3/bcx3.xml"] = {
     features = {
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "AGI BCX3 operator manual: FS25's 32 hp rating matches the Kohler option; AGI lists the 33 hp Vanguard EFI separately: https://www.aggrowth.com/globalassets/brands-section/field-loader-manuals/8210-00019_033121.pdf",
@@ -178,7 +178,7 @@ vehicles["basegame:data/vehicles/agi/stormFX/stormFX.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "AGI STORM FX brochure: 33 hp EFI gasoline engine and hydraulic four-wheel steering; no service-air outlet documented: https://www.aggrowth.com/globalassets/brands-section/storm/support-resources/storm_fx_2019.pdf",
@@ -190,7 +190,7 @@ vehicles["basegame:data/vehicles/agi/stx2/stx2.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "AGI STX2 operator manual: 38 hp Kohler EFI and a hydraulic steering cylinder on the mover, matching FS25's power rating and steering cylinder: https://manualzz.com/doc/84686421/westfield-stx2-and-xta-10-61-owner-s-manual",
@@ -202,7 +202,7 @@ vehicles["basegame:data/vehicles/agi/utx44/utx44.xml"] = {
     features = {
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
-        hydraulics = {powerSteering = true},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
     },
     references = {
         "FS25's 40 hp rating matches the 40 hp Vanguard EFI option listed for the UTX 44; FS25 models a hydraulic steering cylinder on the mover: https://www.flaman.com/pdfs/2024FlamanProductGuide.pdf",
