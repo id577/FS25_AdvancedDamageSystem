@@ -50,6 +50,9 @@ local registered = {}
 M.registerSavegameSchema({ register = function(_, kind, key) registered[key] = kind end }, "vehicle")
 equal(registered["vehicle#workshopType"], "string", "workshop registered")
 equal(registered["vehicle.maintenanceLog.entry(?)#id"], "int", "log header registered")
+equal(registered["vehicle#nextWorkshopReceiptSequence"], "int", "receipt cursor registered")
+equal(registered["vehicle.maintenanceLog.entry(?)#stockCost"], "float", "recorded stock cost registered")
+equal(registered["vehicle.workshopSettlements.entry(?)#refundAmount"], "float", "refund registered")
 equal(registered["vehicle.maintenanceLog.entry(?)#servicedConsumables"], "string", "manual result registered")
 
 local original = vehicle()
@@ -85,7 +88,8 @@ spec.workOrder = {
     procedures = {{ id = 1, type = M.PROCEDURE_TYPES.INSPECTION, price = 100,
         duration = 90000, remainingTime = 45000, status = M.PROCEDURE_STATUS.RUNNING }},
     completedProcedures = {}, paidAmount = 100, hold = { labelKey = "hold", untilHours = 20, explicit = true },
-    guestCustomerFarmId = 2, guestProviderFarmId = 1, guestSiteKey = "workshop.xml:0.0:1.0:2.0"
+    guestCustomerFarmId = 2, guestProviderFarmId = 1, guestSiteKey = "workshop.xml:0.0:1.0:2.0",
+    receiptPayerFarmId = 2
 }
 M.saveState(original, xml, "vehicle")
 restored = vehicle()
@@ -95,6 +99,7 @@ equal(restored.spec_AdvancedDamageSystem.currentState, "inspection", "active ord
 equal(restored.spec_AdvancedDamageSystem.maintenanceTimer, 45000, "active order remaining duration")
 equal(restored.spec_AdvancedDamageSystem.workOrder.hold.explicit, true, "active order hold retained")
 equal(restored.spec_AdvancedDamageSystem.workOrder.guestCustomerFarmId, 2, "guest payer survives XML")
+equal(restored.spec_AdvancedDamageSystem.workOrder.receiptPayerFarmId, 2, "receipt payer survives XML")
 equal(restored.spec_AdvancedDamageSystem.workOrder.guestProviderFarmId, 1, "guest provider survives XML")
 equal(restored.spec_AdvancedDamageSystem.workOrder.guestSiteKey, spec.workOrder.guestSiteKey, "guest workshop survives XML")
 
@@ -175,11 +180,16 @@ FarmManager = {SPECTATOR_FARM_ID = 0}
 g_farmManager = {getFarmById = function(_, id)
     return {changeBalance = function(_, amount) balances[id] = balances[id] + amount end}
 end}
-g_currentMission = {getIsServer = function() return true end}
+g_currentMission = {
+    getIsServer = function() return true end,
+    environment = {currentDayInPeriod = 2, currentPeriod = 3, currentYear = 4}
+}
 ADS_Components = {raiseDirty = function() return false end}
 ADS_VehiclePerformance = {raiseDirty = function() return false end}
 restored.isServer = true
 restored.getOwnerFarmId = function() return 3 end
+-- Receipt evidence is server save data, so restore it through XML after the stream tests.
+M.loadState(restored, xml, "vehicle")
 local order = restored.spec_AdvancedDamageSystem.workOrder
 order.procedures[1].price = 40
 order.procedures[1].paid = true
@@ -192,4 +202,203 @@ equal(balances[2], 40, "refund reaches original customer")
 equal(balances[3], 0, "new owner has no claim to old prepayment")
 equal(M.cancelWorkOrder(restored), false, "settled order cannot be cancelled again")
 equal(balances[1], 35, "no double payment")
+local receipts, recent = M.getWorkshopReceipts(restored, 0)
+equal(#receipts, 1, "only the final settlement was recorded")
+equal(receipts[1].kind, "settlement", "order settlement kind")
+equal(receipts[1].status, M.WORK_ORDER_STATUS.CANCELLED, "recorded outcome")
+equal(receipts[1].payerFarmId, 2, "original customer is recorded")
+equal(receipts[1].netCashAmount, 60, "customer cash retained")
+equal(receipts[1].refundAmount, 40, "actual refund recorded")
+equal(receipts[1].orderChargeAmount, 0, "settlement exists without a separate charge row")
+equal(recent, 1, "cursor reflects the settlement")
+equal(#M.getWorkshopReceipts(restored, recent), 0, "same cursor never replays a settlement")
+equal(M.getWorkshopReceipts(restored, "bad"), nil, "invalid cursor rejected")
+
+local restoredSpec = restored.spec_AdvancedDamageSystem
+restoredSpec.maintenanceLog = {
+    {id = 1, type = "inspection", procedureType = "inspection", workOrderId = 8,
+        price = 0, isCompleted = true, conditionData = {},
+        inspectionSnapshot = "2|3|-1|-1|||"},
+    {id = 2, type = "repair", procedureType = "replaceComponent", workOrderId = 8,
+        receiptSequence = 2, targetId = "a", optionTwo = "OEM",
+        price = 12, cashAmount = 0, stockCost = 12, isCompleted = true, conditionData = {}}
+}
+restoredSpec.nextWorkshopReceiptSequence = 3
+restoredSpec.workOrder = nil -- Only history may carry the closed order now.
+values = {}
+M.saveState(restored, xml, "vehicle")
+M.saveLog(restored, xml, "vehicle")
+local reloaded = vehicle()
+M.loadState(reloaded, xml, "vehicle")
+M.loadLog(reloaded, xml, "vehicle")
+equal(M.getWorkshopReceipts(reloaded), nil, "client cannot access the server receipt history")
+reloaded.isServer = true
+local history, latest = M.getWorkshopReceipts(reloaded)
+equal(#history, 3, "legacy and new evidence survive XML")
+equal(history[1].sequence, nil, "legacy receipt has no durable sequence")
+equal(history[1].cashAmount, nil, "legacy missing cash stays unknown")
+equal(history[1].inspection.level, 3, "persisted inspection is decoded")
+equal(history[1].inspection.components, nil, "unmeasured components stay unknown")
+equal(history[2].workOrderId, 7, "old settlement survives order replacement")
+equal(history[2].date.month, 3, "settlement can be attributed to its original farm period")
+equal(history[3].cashAmount, 0, "zero cash amount survives XML")
+equal(history[3].stockCost, 12, "stock cost is distinct")
+equal(history[3].targetId, "a", "repair target survives XML")
+equal(latest, 2, "receipt cursor survives XML")
+history[3].stockCost = 999
+equal(M.getWorkshopReceipts(reloaded, 1)[1].stockCost, 12, "records are detached")
+M.resetLog(reloaded)
+local emptyHistory, afterReset = M.getWorkshopReceipts(reloaded)
+equal(#emptyHistory, 0, "reset drops historical evidence")
+equal(afterReset, latest, "log reset preserves the receipt cursor")
+
+do
+    dofile("scripts/core/ADS_ImplementState.lua")
+    local function implement(profile)
+        local result = {
+            spec_AdvancedDamageSystemImplement = {
+                implementCapabilities = {
+                    tillageProfile = profile or ADS_ImplementState.TILLAGE_PROFILES.PLOW
+                }
+            },
+            getOperatingTime = function() return 36000000 end
+        }
+        if M.getVehicleSpec(result) ~= nil then
+            M.initializeState(result)
+        end
+        return result
+    end
+
+    local unsupported = implement(ADS_ImplementState.TILLAGE_PROFILES.NONE)
+    unsupported.isServer = true
+    equal(M.getVehicleSpec(unsupported), nil, "unsupported implement has no shared workshop spec")
+    local unsupportedReceipts, unsupportedReason = M.getWorkshopReceipts(unsupported)
+    equal(unsupportedReceipts, nil, "unsupported implement has no receipt history")
+    equal(unsupportedReason, "unavailable", "unsupported implement returns unavailable")
+
+    -- Legacy implement save without receipt sequence, payer, or settlements loads cleanly.
+    values = {}
+    values["implement#currentState"] = "ready"
+    values["implement#workshopType"] = M.DEFAULTS.WORKSHOP_TYPE
+    values["implement.maintenanceLog.entry(0)#id"] = 1
+    values["implement.maintenanceLog.entry(0)#type"] = "inspection"
+    values["implement.maintenanceLog.entry(0)#procedureType"] = "inspection"
+    values["implement.maintenanceLog.entry(0)#workOrderId"] = 2
+    values["implement.maintenanceLog.entry(0)#price"] = 25
+    values["implement.maintenanceLog.entry(0)#isCompleted"] = true
+    values["implement.maintenanceLog.entry(0)#inspectionSnapshot"] = "2|3|-1|-1|||"
+    values["implement.maintenanceLog.entry(0).conditionData#year"] = 2025
+    values["implement.maintenanceLog.entry(0).conditionData#operatingHours"] = 5
+    local legacyImpl = implement()
+    legacyImpl.isServer = true
+    M.loadState(legacyImpl, xml, "implement")
+    M.loadLog(legacyImpl, xml, "implement")
+    local legacySpec = M.getVehicleSpec(legacyImpl)
+    equal(legacySpec.nextWorkshopReceiptSequence, 1, "legacy implement initializes receipt cursor")
+    equal(#legacySpec.workshopSettlements, 0, "legacy implement starts with empty settlements")
+    local legacyReceipts, legacyCursor = M.getWorkshopReceipts(legacyImpl)
+    equal(#legacyReceipts, 1, "legacy implement log loads as receipt")
+    equal(legacyReceipts[1].sequence, nil, "legacy implement receipt has no sequence")
+    equal(legacyReceipts[1].cashAmount, nil, "legacy implement missing cash stays unknown")
+    equal(legacyCursor, 0, "legacy implement cursor starts at zero")
+
+    -- Supported implement active order XML persistence and stream symmetry.
+    values = {}
+    local origImpl = implement()
+    local origImplSpec = M.getVehicleSpec(origImpl)
+    origImplSpec.workOrder = {
+        id = 7, status = M.WORK_ORDER_STATUS.RUNNING, workshopType = M.DEFAULTS.WORKSHOP_TYPE,
+        procedures = {{ id = 1, type = M.PROCEDURE_TYPES.INSPECTION, price = 100,
+            duration = 90000, remainingTime = 45000, status = M.PROCEDURE_STATUS.RUNNING }},
+        completedProcedures = {}, paidAmount = 100, hold = { labelKey = "hold", untilHours = 20, explicit = true },
+        guestCustomerFarmId = 2, guestProviderFarmId = 1, guestSiteKey = "workshop.xml:0.0:1.0:2.0",
+        receiptPayerFarmId = 2
+    }
+    origImplSpec.maintenanceLog = {
+        { id = 1, type = "inspection", price = 0, date = { day = 1, month = 2, year = 2026 },
+            optionThree = false, conditionData = { year = 2020, operatingHours = 10 } }
+    }
+    M.saveState(origImpl, xml, "implement")
+    M.saveLog(origImpl, xml, "implement")
+
+    local restoredImpl = implement()
+    M.loadState(restoredImpl, xml, "implement")
+    local restoredImplSpec = M.getVehicleSpec(restoredImpl)
+    equal(restoredImplSpec.workOrder.id, 7, "implement active order identity")
+    equal(restoredImplSpec.workOrder.receiptPayerFarmId, 2, "implement receipt payer survives XML")
+    equal(restoredImplSpec.workOrder.guestCustomerFarmId, 2, "implement guest payer survives XML")
+    equal(restoredImplSpec.workOrder.guestProviderFarmId, 1, "implement guest provider survives XML")
+    equal(restoredImplSpec.workOrder.guestSiteKey, origImplSpec.workOrder.guestSiteKey, "implement guest site survives XML")
+
+    tokens, cursor = {}, 1
+    M.writeStream(origImpl, 1)
+    M.readStream(restoredImpl, 1)
+    equal(cursor, #tokens + 1, "implement state packet consumed")
+    equal(restoredImplSpec.workOrder.id, 7, "implement network active order")
+
+    tokens, cursor = {}, 1
+    M.writeLogStream(origImpl, 1)
+    M.readLogStream(restoredImpl, 1)
+    equal(cursor, #tokens + 1, "implement history packet consumed")
+    equal(#restoredImplSpec.maintenanceLog, 1, "implement network history length")
+    equal(M.getWorkshopReceipts(restoredImpl), nil, "implement client cannot access receipt history")
+
+    -- Server cancellation, refund, settlement, reload, and resetLog on implement.
+    balances[1], balances[2], balances[3] = 0, 0, 0
+    restoredImpl.isServer = true
+    restoredImpl.getOwnerFarmId = function() return 3 end
+    M.loadState(restoredImpl, xml, "implement")
+    local implOrder = restoredImplSpec.workOrder
+    implOrder.procedures[1].price = 40
+    implOrder.procedures[1].paid = true
+    implOrder.completedProcedures = {{price = 60, laborPrice = 35}}
+    local implCancelled, implRefund = M.cancelWorkOrder(restoredImpl)
+    equal(implCancelled, true, "implement guest cancellation succeeds")
+    equal(implRefund, 40, "implement remaining work is refunded")
+    equal(balances[1], 35, "implement provider receives earned net labor")
+    equal(balances[2], 40, "implement refund reaches original customer")
+    equal(balances[3], 0, "implement new owner has no claim to old prepayment")
+    equal(M.cancelWorkOrder(restoredImpl), false, "settled implement order cannot be cancelled again")
+    local implReceipts, implRecent = M.getWorkshopReceipts(restoredImpl, 0)
+    equal(#implReceipts, 1, "implement records final settlement")
+    equal(implReceipts[1].kind, "settlement", "implement settlement kind")
+    equal(implReceipts[1].status, M.WORK_ORDER_STATUS.CANCELLED, "implement settlement status")
+    equal(implReceipts[1].payerFarmId, 2, "implement original customer recorded")
+    equal(implReceipts[1].netCashAmount, 60, "implement customer cash retained")
+    equal(implReceipts[1].refundAmount, 40, "implement refund recorded")
+    equal(implRecent, 1, "implement cursor reflects settlement")
+
+    restoredImplSpec.maintenanceLog = {
+        {id = 1, type = "inspection", procedureType = "inspection", workOrderId = 8,
+            price = 0, isCompleted = true, conditionData = {},
+            inspectionSnapshot = "2|3|-1|-1|||"},
+        {id = 2, type = "repair", procedureType = "replaceComponent", workOrderId = 8,
+            receiptSequence = 2, targetId = "plowShares", optionTwo = "OEM",
+            price = 12, cashAmount = 0, stockCost = 12, isCompleted = true, conditionData = {}}
+    }
+    restoredImplSpec.nextWorkshopReceiptSequence = 3
+    restoredImplSpec.workOrder = nil
+    values = {}
+    M.saveState(restoredImpl, xml, "implement")
+    M.saveLog(restoredImpl, xml, "implement")
+    local reloadedImpl = implement()
+    M.loadState(reloadedImpl, xml, "implement")
+    M.loadLog(reloadedImpl, xml, "implement")
+    reloadedImpl.isServer = true
+    local implHistory, implLatest = M.getWorkshopReceipts(reloadedImpl)
+    equal(#implHistory, 3, "implement legacy and new evidence survive XML")
+    equal(implHistory[1].sequence, nil, "implement legacy receipt has no durable sequence")
+    equal(implHistory[2].workOrderId, 7, "implement settlement survives reload")
+    equal(implHistory[3].cashAmount, 0, "implement zero cash survives XML")
+    equal(implHistory[3].stockCost, 12, "implement stock cost survives XML")
+    equal(implHistory[3].targetId, "plowShares", "implement repair target survives XML")
+    equal(implLatest, 2, "implement receipt cursor survives XML")
+    implHistory[3].stockCost = 999
+    equal(M.getWorkshopReceipts(reloadedImpl, 1)[1].stockCost, 12, "implement records are detached")
+    M.resetLog(reloadedImpl)
+    local implEmpty, implAfterReset = M.getWorkshopReceipts(reloadedImpl)
+    equal(#implEmpty, 0, "implement reset drops historical evidence")
+    equal(implAfterReset, implLatest, "implement log reset preserves receipt cursor")
+end
+
 print("ADS maintenance persistence tests passed")

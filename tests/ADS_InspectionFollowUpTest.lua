@@ -686,7 +686,24 @@ assertNear(
     "the inspection is charged when the work order starts"
 )
 
+local completionReceipt, completedCursor
+local function captureReceipt(_, observedVehicle)
+    if observedVehicle ~= servicedVehicle then return end
+    local receipts
+    receipts, completedCursor = M.getWorkshopReceipts(observedVehicle, 0)
+    completionReceipt = receipts[1]
+end
+ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, captureReceipt)
 M.processWorkOrder(servicedVehicle, inspectionDurationMs)
+ADS_Workshop.removeListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, captureReceipt)
+assertTrue(completionReceipt ~= nil, "receipt is already available in the procedure event")
+assertEqual(completionReceipt.sequence, completedCursor, "procedure advances the receipt cursor")
+assertEqual(completionReceipt.workOrderId, workOrder.id, "receipt is linked to its work order")
+assertEqual(completionReceipt.payerFarmId, servicedVehicle:getOwnerFarmId(), "actual payer is recorded")
+assertNear(completionReceipt.cashAmount, balanceBeforeOrder - balanceAfterStart, 0.001,
+    "cash reflects the completed inspection's prepayment")
+assertEqual(completionReceipt.stockCost, 0, "inspection consumes no valued workshop stock")
+assertTrue(next(completionReceipt.inspection.breakdowns) ~= nil, "receipt captures diagnosed faults")
 local bothNotification = localizedNotifications[#localizedNotifications]
 assertEqual(bothNotification.textKey, "ads_ws_notification_inspection_critical_followup",
     "critical inspection with both follow-up scopes uses the combined notification")
@@ -1274,5 +1291,95 @@ assertNil(ADS_Maintenance.PROCEDURE_PRIORITY.smokeExternalProcedure,
 local removedBuiltIn, builtInReason = ADS_Maintenance.unregisterProcedureType(PROCEDURES.INSPECTION)
 assertEqual(removedBuiltIn, false, "built-in procedure type remains protected")
 assertEqual(builtInReason, "builtInProcedureType", "built-in removal reports its reason")
+
+-- Supported tillage implements record procedure receipts and completion
+-- settlements through the same workshop lifecycle.
+do
+    dofile("scripts/core/ADS_ImplementState.lua")
+    local savedImplModule = AdvancedDamageSystemImplement
+    AdvancedDamageSystemImplement = AdvancedDamageSystemImplement or {
+        flushInactiveSimulation = function() end
+    }
+    if AdvancedDamageSystemImplement.flushInactiveSimulation == nil then
+        AdvancedDamageSystemImplement.flushInactiveSimulation = function() end
+    end
+
+    local implement = makeVehicle({
+        components = {
+            plowShares = {
+                installed = true,
+                resource = 0.5,
+                stress = 0.1,
+                efficiency = 0.85,
+                partType = AdvancedDamageSystem.PART_TYPES.OEM
+            }
+        },
+        consumables = {}
+    })
+    local implSpec = implement.spec_AdvancedDamageSystem
+    implement.spec_AdvancedDamageSystem = nil
+    implement.spec_AdvancedDamageSystemImplement = implSpec
+    implSpec.implementCapabilities = {
+        tillageProfile = ADS_ImplementState.TILLAGE_PROFILES.PLOW
+    }
+    implement.getIsADSExcluded = function() return false end
+    implement.getLastSpeed = function() return 0 end
+    implement.getRootVehicle = function(self) return self end
+
+    currentFarm = makeFarm(1000000)
+    local implBalanceBefore = currentFarm.balance
+    local implStarted, implOrder = M.submitWorkOrder(
+        implement,
+        AdvancedDamageSystem.WORKSHOP.DEALER,
+        {inspectionDescriptor},
+        false,
+        REPAIR.NONE,
+        MAINTENANCE.NONE
+    )
+    assertTrue(implStarted, "implement inspection work order starts")
+    local implPaid = implOrder.paidAmount
+    assertNear(implBalanceBefore - currentFarm.balance, implPaid, 0.001,
+        "implement inspection charges farm on start")
+
+    local implProcReceipt, implProcCursor
+    local function captureImplReceipt(_, observedVehicle)
+        if observedVehicle ~= implement then return end
+        local receipts
+        receipts, implProcCursor = M.getWorkshopReceipts(observedVehicle, 0)
+        implProcReceipt = receipts[1]
+    end
+    ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, captureImplReceipt)
+    M.processWorkOrder(implement, implOrder.procedures[1].duration)
+    ADS_Workshop.removeListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, captureImplReceipt)
+
+    assertTrue(implProcReceipt ~= nil, "implement procedure receipt is available in PROCEDURE_COMPLETED")
+    assertEqual(implProcReceipt.kind, "procedure", "implement procedure receipt kind")
+    assertEqual(implProcReceipt.sequence, 1, "implement procedure gets sequence 1")
+    assertEqual(implProcCursor, 1, "implement cursor advances on procedure completion")
+    assertEqual(implProcReceipt.workOrderId, implOrder.id, "implement procedure receipt links work order")
+    assertEqual(implProcReceipt.payerFarmId, implement:getOwnerFarmId(), "implement procedure payer recorded")
+    assertNear(implProcReceipt.cashAmount, implPaid, 0.001, "implement procedure cash matches prepayment")
+    assertEqual(implProcReceipt.stockCost, 0, "implement inspection consumes no stock")
+    assertTrue(implProcReceipt.inspection ~= nil and implProcReceipt.inspection.level ~= nil,
+        "implement procedure receipt captures inspection snapshot")
+
+    local allImplReceipts, latestImplCursor = M.getWorkshopReceipts(implement, 0)
+    assertEqual(#allImplReceipts, 2, "implement records procedure and final settlement")
+    assertEqual(latestImplCursor, 2, "implement settlement advances cursor to 2")
+    assertEqual(allImplReceipts[1].sequence, 1, "first implement receipt is procedure")
+    assertEqual(allImplReceipts[2].kind, "settlement", "second implement receipt is settlement")
+    assertEqual(allImplReceipts[2].sequence, 2, "settlement gets sequence 2")
+    assertEqual(allImplReceipts[2].status, M.WORK_ORDER_STATUS.COMPLETED, "implement settlement status is completed")
+    assertEqual(allImplReceipts[2].payerFarmId, implement:getOwnerFarmId(), "implement settlement payer recorded")
+    assertNear(allImplReceipts[2].netCashAmount, implPaid, 0.001, "implement settlement retains net cash")
+    assertEqual(allImplReceipts[2].refundAmount, 0, "completed implement order has zero refund")
+
+    local incrementalImpl, incCursor = M.getWorkshopReceipts(implement, 1)
+    assertEqual(#incrementalImpl, 1, "incremental cursor returns only new settlement")
+    assertEqual(incrementalImpl[1].sequence, 2, "incremental record is settlement")
+    assertEqual(incCursor, 2, "incremental query returns latest cursor")
+
+    AdvancedDamageSystemImplement = savedImplModule
+end
 
 print("ADS_InspectionFollowUpTest: PASS")
