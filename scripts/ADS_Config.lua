@@ -250,6 +250,14 @@ ADS_Config = {
                 {failure = "HYDRAULIC_VALVE_BLOCK_FAILURE", point = "hydraulicOil",
                     startProgress = 0.25, minRate = 0.05, maxRate = 0.18, residualLiters = 0.20},
                 {failure = "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE", point = "loaderLubrication",
+                    startProgress = 0.35, minRate = 0.05, maxRate = 0.16, residualLiters = 0.20},
+                -- Implement hydraulic lines and cylinder rod seals hold residual oil that
+                -- seeps while parked; recharging requires a running carrier tractor.
+                {failure = "IMPLEMENT_HYDRAULIC_HOSES_FAILURE", fluid = "hydraulicOil",
+                    componentId = "implementHydraulicHoses",
+                    startProgress = 0.35, minRate = 0.08, maxRate = 0.25, residualLiters = 0.25},
+                {failure = "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", fluid = "hydraulicOil",
+                    componentId = "implementHydraulicCylinders",
                     startProgress = 0.35, minRate = 0.05, maxRate = 0.16, residualLiters = 0.20}
             }
         },
@@ -823,7 +831,7 @@ ADS_Config = {
             },
             EVENT_WEAR_FACTORS = {
                 implementStoneImpact = { resourceLoss = 0.00015, stress = 0.0030 },
-                implementEntryShock = { resourceLoss = 0.00030, stress = 0.0080 }
+                implementEntryShock = { resourceLoss = 0.00010, stress = 0.0012 }
             },
             DEFORMATION_START_PROGRESS = 0.80,
             DEFORMATION_MAX_STRIP = 0.18,
@@ -3086,44 +3094,6 @@ ADS_Config = {
             -- Rain with the engine running.
             RAIN = 1.3
         },
-        -- Implement frame-joint grease (folding hinges, plow turnover): loss per
-        -- interval in work/transport/hydraulic modes (CONSUMABLES.IMPLEMENT_JOINT_LUBRICATION).
-        IMPLEMENT_JOINT_LUBRICATION_REDUCE_RATE = 1.0,
-        IMPLEMENT_JOINT_LUBRICATION = {
-            ROAD = 0.3,
-            FIELD_TRANSPORT = 0.7,
-            WORK_LIGHT = 0.8,
-            WORK_HEAVY = 1.3,
-            LIGHT_POWER_MULTIPLIER = 0.3,
-            HEAVY_POWER_MULTIPLIER = 0.9,
-            TURN_LOAD_MAX = 0.4,
-            MOVING = 3.5,
-            RAIN_TRANSPORT = 1.25,
-            WET_WORK_BONUS = 0.45,
-            RAIN_WETNESS_FLOOR = 0.7
-        },
-        -- Implement working-bearing grease (disc hubs, rollers, rear packers):
-        -- loss per interval driven by soil contact, speed ratio, turning and moisture.
-        IMPLEMENT_BEARING_LUBRICATION_REDUCE_RATE = 1.0,
-        IMPLEMENT_BEARING_LUBRICATION = {
-            TRANSPORT = 0.05,
-            HARD_SURFACE = 2.5,
-            HARD_SURFACE_SPEED_SHARE = 0.5,
-            WORK_LIGHT = 0.8,
-            WORK_HEAVY = 1.6,
-            LIGHT_SPEED_RATIO = 0.5,
-            HEAVY_SPEED_RATIO = 1.25,
-            TURN_LOAD_MAX = 0.5,
-            WET_SOIL_BONUS = 0.50,
-            RAIN_WETNESS_FLOOR = 0.7,
-            PROFILE_MULTIPLIERS = {
-                discHarrow = 1.15,
-                roller = 1.00,
-                cultivator = 0.85,
-                subsoiler = 0.85,
-                plow = 0.85
-            }
-        },
         -- Hitch grease (three-point links, PTO shaft joints): loss per
         -- interval at HITCH_LUBRICATION mode x weather multiplier 1.0.
         -- Moderate use (20% standing or pulling a trailer, 15% transport with
@@ -3731,8 +3701,6 @@ ADS_Config = {
 
         -- Component workshop pricing.
         -- Labor costs 20% of the component base price per normative hour.
-        COMPONENT_MIN_LABOR_HOURS = 1.0,
-        COMPONENT_MAX_LABOR_HOURS = 4.0,
         COMPONENT_MIN_REPAIR_RESOURCE = 0.40,
         -- Poor repair (F2b): the breakdown is removed, but a random share of
         -- the component stress stays. The chance is per component class
@@ -3942,6 +3910,7 @@ ADS_Config = {
             SECONDS_PER_NORM_HOUR = 60,
             WORK_ZONE = 3,
             OPEN_DURATION = 1000, -- ms after the hold starts the preparation
+            ORDER_SYNC_TIMEOUT_MS = 10000, -- wait for the work order after the server starts the session
             PARTS_RADIUS_FIELD = 10,
             PARTS_RADIUS_WORKSHOP = 30,
             PARTS_SCAN_INTERVAL = 1000,
@@ -4361,9 +4330,9 @@ ADS_Config = {
             [3] = 4.0, COMPLETE = 4.0,
         },
         INSPECTION_PRICE_LIMITS = {
-            [1] = {min = 100, max = 400},  STANDARD = {min = 100, max = 400},
-            [2] = {min = 20,  max = 100},  VISUAL   = {min = 20,  max = 100},
-            [3] = {min = 400, max = 1600}, COMPLETE = {min = 400, max = 1600},
+            [1] = {min = 20,  max = 400},  STANDARD = {min = 20,  max = 400},
+            [2] = {min = 8,   max = 100},  VISUAL   = {min = 8,   max = 100},
+            [3] = {min = 100, max = 1600}, COMPLETE = {min = 100, max = 1600},
         },
         AGE_FACTOR_PRICE_FACTOR = 0.01,
 
@@ -5303,7 +5272,17 @@ ADS_Config = {
             fuelFilter = "S",
             transmissionHydraulicOilFilter = "M",
             hydraulicOilFilter = "M",
-            hydraulicHoses = "M"
+            hydraulicHoses = "M",
+            implementFrame = "L",
+            implementRunningGear = "L",
+            rollerDrums = "L",
+            implementHydraulicCylinders = "L",
+            plowShares = "M",
+            subsoilerShanks = "M",
+            harrowDiscs = "M",
+            cultivatorTines = "M",
+            implementHydraulicHoses = "M",
+            implementToolBearings = "S"
         },
         -- Consumables sold boxed like parts (the inspection replaces the
         -- other ones in place), in parts menu order, with their item name.
@@ -6137,7 +6116,16 @@ ADS_Config = {
             PTO_ENGAGEMENT_SHOCK = false,
             WHEEL_SLIP = false,
             ENGINE_OVERLOAD = false,
-            LUGGING = false
+            LUGGING = false,
+            IMPLEMENT_TURN_IN_SOIL = false,
+            IMPLEMENT_ENTRY_SHOCK = false,
+            IMPLEMENT_HARD_SURFACE_DRAG = false,
+            IMPLEMENT_STONE_IMPACT = false,
+            IMPLEMENT_WORK_OVERSPEED = false,
+            IMPLEMENT_WET_SOIL = false,
+            IMPLEMENT_FROZEN_SOIL = false,
+            IMPLEMENT_VIBRATION = false,
+            IMPLEMENT_NEEDS_LUBRICATION = false
         }
     },
 

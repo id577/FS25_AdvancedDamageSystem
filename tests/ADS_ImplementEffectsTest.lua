@@ -2474,4 +2474,299 @@ do
     AdvancedDamageSystem.getWarningMessagesEnabled = savedGetWarnEnabled
 end
 
+-- ==========================================================
+-- 12. DISMANTLED IMPLEMENT COMPONENT RESTRICTIONS
+-- ==========================================================
+
+do
+    local savedAiMessage = AIMessageErrorVehicleBroken
+    local savedI18n = g_i18n
+    local savedGetWarnEnabled = AdvancedDamageSystem.getWarningMessagesEnabled
+    local savedShowWarning = g_currentMission.showBlinkingWarning
+
+    AIMessageErrorVehicleBroken = {
+        new = function() return { tag = "broken" } end
+    }
+    local templates = {
+        ads_implement_attach_missing_component = "ATTACH_BLOCKED:%s",
+        ads_implement_hydraulic_missing_component = "HYDRAULIC_BLOCKED:%s",
+        ads_implement_work_missing_component = "WORK_BLOCKED:%s"
+    }
+    g_i18n = {
+        getText = function(_, key)
+            return templates[key] or ("COMP:" .. tostring(key))
+        end
+    }
+    AdvancedDamageSystem.getWarningMessagesEnabled = function() return true end
+    local blinkingWarnings = {}
+    g_currentMission.showBlinkingWarning = function(_, text, duration)
+        table.insert(blinkingWarnings, { text = text, duration = duration })
+    end
+
+    local register = SpecializationUtil.registerFunction
+    SpecializationUtil.registerFunction = function(target, name, fn) target[name] = fn end
+    local methods = {}
+    AdvancedDamageSystemImplement.registerFunctions(methods)
+    SpecializationUtil.registerFunction = register
+
+    local function bindDismantleHooks(impl)
+        impl.isAttachAllowed = Utils.overwrittenFunction(
+            function() return true, nil end,
+            AdvancedDamageSystemImplement.isAttachAllowed
+        )
+        impl.getAllowsLowering = Utils.overwrittenFunction(
+            function() return true, nil end,
+            AdvancedDamageSystemImplement.getAllowsLowering
+        )
+        impl.getIsFoldAllowed = Utils.overwrittenFunction(
+            function() return true, nil end,
+            AdvancedDamageSystemImplement.getIsFoldAllowed
+        )
+        impl.getIsPlowRotationAllowed = Utils.overwrittenFunction(
+            function() return true end,
+            AdvancedDamageSystemImplement.getIsPlowRotationAllowed
+        )
+        impl.getCanTogglePlowRotation = Utils.overwrittenFunction(
+            function() return true end,
+            AdvancedDamageSystemImplement.getCanTogglePlowRotation
+        )
+        impl.getIsMovingToolActive = Utils.overwrittenFunction(
+            function() return true end,
+            AdvancedDamageSystemImplement.getIsMovingToolActive
+        )
+        impl.getCanBeTurnedOn = Utils.overwrittenFunction(
+            function() return true end,
+            AdvancedDamageSystemImplement.getCanBeTurnedOn
+        )
+        impl.getTurnedOnNotAllowedWarning = Utils.overwrittenFunction(
+            function() return nil end,
+            AdvancedDamageSystemImplement.getTurnedOnNotAllowedWarning
+        )
+        impl.processPlowArea = Utils.overwrittenFunction(
+            function() return 11, 22 end,
+            AdvancedDamageSystemImplement.processSoilWorkArea
+        )
+    end
+
+    local impl = makePlow({
+        uniqueId = "imp_dismantle_test",
+        configFileName = "xml/mounted_plow.xml",
+        isServer = true,
+        isClient = true,
+        workshopMethods = methods
+    })
+    impl.spec_foldable = { hasFoldingParts = true, foldingParts = { { animationName = "fold" } } }
+    impl.spec_connectionHoses = { hoseNodes = { { type = "hydraulicIn" }, { type = "hydraulicOut" } } }
+    impl:onPostLoad(nil)
+    bindDismantleHooks(impl)
+
+    storeItemsByXml["xml/disc_harrow_dismantle.xml"] = { categoryName = "DISCHARROWS" }
+    local discHarrow = makePlow({
+        uniqueId = "imp_dismantle_disc_harrow",
+        configFileName = "xml/disc_harrow_dismantle.xml",
+        spec_plow = false,
+        spec_cultivator = { useDeepMode = false },
+        spec_speedRotatingParts = { speedRotatingParts = { { node = 1 } } },
+        isServer = true,
+        isClient = true,
+        workshopMethods = methods
+    })
+    discHarrow.spec_foldable = { hasFoldingParts = true, foldingParts = { { animationName = "fold" } } }
+    discHarrow.spec_connectionHoses = { hoseNodes = { { type = "hydraulicIn" }, { type = "hydraulicOut" } } }
+    discHarrow:onPostLoad(nil)
+    bindDismantleHooks(discHarrow)
+
+    local aiStops, adStops = 0, 0
+    local tractor = {
+        isServer = true,
+        isClient = true,
+        spec_AdvancedDamageSystem = {
+            effectRuntime = {},
+            pendingSideNotifications = {},
+            activeBreakdowns = {},
+            debugEffects = {},
+            resolvedEffectCache = {},
+            effectRevision = 0
+        },
+        getIsADSExcluded = function() return false end,
+        getIsAIActive = function() return true end,
+        getAttachedImplements = function() return { { object = impl } } end,
+        stopCurrentAIJob = function() aiStops = aiStops + 1 end,
+        ad = { stateModule = { isActive = function() return true end } },
+        stopAutoDrive = function() adStops = adStops + 1 end
+    }
+    impl.attacherVehicle = tractor
+    impl.getRootVehicle = function() return tractor end
+    discHarrow.attacherVehicle = tractor
+    discHarrow.getRootVehicle = function() return tractor end
+
+    local comps = impl.spec_AdvancedDamageSystemImplement.components
+    local discComps = discHarrow.spec_AdvancedDamageSystemImplement.components
+    local frameDef = ADS_Components.getComponentDefinition("implementFrame")
+    local cylDef = ADS_Components.getComponentDefinition("implementHydraulicCylinders")
+    local hoseDef = ADS_Components.getComponentDefinition("implementHydraulicHoses")
+    local sharesDef = ADS_Components.getComponentDefinition("plowShares")
+    local discsDef = ADS_Components.getComponentDefinition("harrowDiscs")
+    local bearingsDef = ADS_Components.getComponentDefinition("implementToolBearings")
+    check(comps.implementFrame ~= nil and comps.implementHydraulicCylinders ~= nil
+        and comps.implementHydraulicHoses ~= nil and comps.plowShares ~= nil,
+        "all tested plow components exist on hydraulic plow")
+    check(discComps.harrowDiscs ~= nil and discComps.implementToolBearings ~= nil,
+        "harrowDiscs and implementToolBearings exist on disc harrow")
+
+    -- Baseline: everything installed -> all checks pass.
+    local attachOk, attachWarn = impl:isAttachAllowed(1, tractor)
+    equal(attachOk, true, "installed components allow attaching")
+    equal(attachWarn, nil, "installed components give no attach warning")
+    equal(impl:getAllowsLowering(), true, "installed components allow lowering")
+    equal(impl:getIsFoldAllowed(1, false), true, "installed components allow folding")
+    equal(impl:getIsPlowRotationAllowed(), true, "installed components allow plow rotation")
+    equal(impl:getCanTogglePlowRotation(), true, "installed components allow toggle plow rotation")
+    equal(impl:getIsMovingToolActive({}), true, "installed components keep moving tools active")
+    equal(impl:getCanBeTurnedOn(), true, "installed components allow turn-on")
+    equal(ADS_VehiclePerformance.getImplementHydraulicSpeedModifier(impl), 0, "installed hydraulic modifier is 0")
+    local c0, a0 = impl:processPlowArea({ start = 1, width = 2, height = 3 }, 16)
+    equal(c0, 11, "installed components allow soil work area")
+    equal(a0, 22, "installed components preserve soil work totalArea")
+
+    -- 12a) Dismantled implementFrame -> blocks attach, lower, work, turnOn, AI, and warns.
+    comps.implementFrame.installed = false
+    attachOk, attachWarn = impl:isAttachAllowed(1, tractor)
+    equal(attachOk, false, "dismantled implementFrame blocks isAttachAllowed")
+    equal(attachWarn, "ATTACH_BLOCKED:COMP:" .. frameDef.name,
+        "dismantled implementFrame returns formatted attach warning")
+    local superAttachCalled = false
+    local infoAttachResult = ADS_VehiclePerformance.attachImplementFromInfoOverwrite(
+        tractor,
+        function() superAttachCalled = true; return true end,
+        { attachable = impl }
+    )
+    equal(infoAttachResult, false, "dismantled implementFrame blocks attachImplementFromInfoOverwrite")
+    equal(superAttachCalled, false, "attachImplementFromInfoOverwrite does not invoke superFunc")
+    local lowerOk, lowerWarn = impl:getAllowsLowering()
+    equal(lowerOk, false, "dismantled implementFrame also blocks lowering when attached")
+    equal(lowerWarn, attachWarn, "dismantled implementFrame lowering returns attach warning")
+    equal(impl:getCanBeTurnedOn(), false, "dismantled implementFrame blocks turn-on")
+    equal(impl:getTurnedOnNotAllowedWarning(), attachWarn, "turn-on warning matches frame attach warning")
+    local wc, wa = impl:processPlowArea({ start = 1, width = 2, height = 3 }, 16)
+    equal(wc, 0, "dismantled implementFrame blocks soil work")
+    equal(wa, 0, "dismantled implementFrame soil work returns 0 area")
+    ADS_VehiclePerformance.syncDisableAiWorkers(tractor)
+    equal(aiStops, 1, "dismantled implementFrame stops AIJob via tractor")
+    equal(adStops, 1, "dismantled implementFrame stops AutoDrive via tractor")
+    local warnKey, warnText = ADS_VehiclePerformance.getImplementWarningMessage(tractor)
+    equal(warnKey, "dismantled:implementFrame", "getImplementWarningMessage dedup key identifies frame")
+    equal(warnText, attachWarn, "getImplementWarningMessage returns formatted frame warning")
+    comps.implementFrame.installed = true
+
+    -- 12b) Dismantled implementHydraulicCylinders & Hoses -> allow attach, block all hydraulics + AI + work.
+    for _, case in ipairs({
+        { id = "implementHydraulicCylinders", label = cylDef.name },
+        { id = "implementHydraulicHoses", label = hoseDef.name }
+    }) do
+        comps[case.id].installed = false
+        local expectedHydWarn = "HYDRAULIC_BLOCKED:COMP:" .. case.label
+        attachOk = impl:isAttachAllowed(1, tractor)
+        equal(attachOk, true, case.id .. " dismantled still allows attaching")
+        local foldOk, foldWarn = impl:getIsFoldAllowed(1, false)
+        equal(foldOk, false, case.id .. " dismantled blocks folding")
+        equal(foldWarn, expectedHydWarn, case.id .. " dismantled fold warning matches")
+        local lOk, lWarn = impl:getAllowsLowering()
+        equal(lOk, false, case.id .. " dismantled blocks lowering")
+        equal(lWarn, expectedHydWarn, case.id .. " dismantled lower warning matches")
+        equal(impl:getIsPlowRotationAllowed(), false, case.id .. " dismantled blocks plow rotation")
+        equal(impl:getCanTogglePlowRotation(), false, case.id .. " dismantled blocks toggle plow rotation")
+        equal(impl:getIsMovingToolActive({}), false, case.id .. " dismantled blocks cylindered moving tools")
+        equal(ADS_VehiclePerformance.getImplementHydraulicSpeedModifier(impl), -1.0,
+            case.id .. " dismantled stalls implement hydraulic speed modifier at -1.0")
+
+        local beforeWarnCount = #blinkingWarnings
+        local plowTurnSuperCalled = false
+        ADS_VehiclePerformance.plowActionEventTurnOverwrite(impl, function() plowTurnSuperCalled = true end)
+        equal(plowTurnSuperCalled, false, case.id .. " dismantled skips Plow.actionEventTurn superFunc")
+        equal(#blinkingWarnings, beforeWarnCount + 1, case.id .. " dismantled shows blinking warning on plow turn")
+        equal(blinkingWarnings[#blinkingWarnings].text, expectedHydWarn,
+            case.id .. " dismantled plow turn shows hydraulic warning text")
+
+        equal(impl:getCanBeTurnedOn(), false, case.id .. " dismantled blocks turn-on")
+        local hydC, hydA = impl:processPlowArea({ start = 1, width = 2, height = 3 }, 16)
+        equal(hydC, 0, case.id .. " dismantled blocks soil work")
+        equal(hydA, 0, case.id .. " dismantled soil work returns 0 area")
+
+        local beforeAi = aiStops
+        ADS_VehiclePerformance.syncDisableAiWorkersForImplement(impl)
+        equal(aiStops, beforeAi + 1, case.id .. " dismantled stops AI worker via syncDisableAiWorkersForImplement")
+
+        local wKey, wText = ADS_VehiclePerformance.getImplementWarningMessage(tractor)
+        equal(wKey, "dismantled:" .. case.id, case.id .. " dismantled warning key")
+        equal(wText, expectedHydWarn, case.id .. " dismantled warning text")
+        comps[case.id].installed = true
+    end
+
+    -- 12c) Dismantled working tools (plowShares, harrowDiscs) & bearings -> allow attach & hydraulics, block soil work & turn-on + AI.
+    for _, case in ipairs({
+        { target = impl, comps = comps, id = "plowShares", label = sharesDef.name },
+        { target = discHarrow, comps = discComps, id = "harrowDiscs", label = discsDef.name },
+        { target = discHarrow, comps = discComps, id = "implementToolBearings", label = bearingsDef.name }
+    }) do
+        local targetImpl = case.target
+        tractor.getAttachedImplements = function() return { { object = targetImpl } } end
+        case.comps[case.id].installed = false
+        local expectedWorkWarn = "WORK_BLOCKED:COMP:" .. case.label
+        equal(targetImpl:isAttachAllowed(1, tractor), true, case.id .. " dismantled allows attaching")
+        equal(targetImpl:getIsFoldAllowed(1, false), true, case.id .. " dismantled still allows folding")
+        equal(targetImpl:getAllowsLowering(), true, case.id .. " dismantled still allows lowering/lifting")
+        equal(targetImpl:getIsMovingToolActive({}), true, case.id .. " dismantled still allows moving tools")
+        equal(ADS_VehiclePerformance.getImplementHydraulicSpeedModifier(targetImpl), 0,
+            case.id .. " dismantled does not stall hydraulic speed")
+
+        local tc, ta = targetImpl:processPlowArea({ start = 1, width = 2, height = 3 }, 16)
+        equal(tc, 0, case.id .. " dismantled blocks soil work")
+        equal(ta, 0, case.id .. " dismantled soil work returns 0 area")
+        equal(targetImpl:getCanBeTurnedOn(), false, case.id .. " dismantled blocks turn-on")
+        equal(targetImpl:getTurnedOnNotAllowedWarning(), expectedWorkWarn,
+            case.id .. " dismantled turn-on warning explains missing tool/bearing")
+
+        local beforeAi = aiStops
+        ADS_VehiclePerformance.syncDisableAiWorkers(tractor)
+        equal(aiStops, beforeAi + 1, case.id .. " dismantled stops AI worker")
+
+        local wKey, wText = ADS_VehiclePerformance.getImplementWarningMessage(tractor)
+        equal(wKey, "dismantled:" .. case.id, case.id .. " dismantled warning key")
+        equal(wText, expectedWorkWarn, case.id .. " dismantled warning text")
+        case.comps[case.id].installed = true
+    end
+    tractor.getAttachedImplements = function() return { { object = impl } } end
+
+    -- 12d) Unsupported trailer & player-excluded implement bypass all dismantled restrictions cleanly.
+    local trailer = makePlow({
+        uniqueId = "imp_dismantle_ignored_trailer",
+        configFileName = "xml/hyd_trailer.xml",
+        spec_plow = false,
+        isServer = true,
+        isClient = true
+    })
+    trailer.spec_trailer = { tipSides = { { animationName = "tip" } } }
+    trailer.spec_foldable = { hasFoldingParts = true, foldingParts = { { animationName = "fold" } } }
+    trailer:onPostLoad(nil)
+    bindDismantleHooks(trailer)
+    trailer.spec_AdvancedDamageSystemImplement.components = {
+        implementFrame = { installed = false },
+        implementHydraulicCylinders = { installed = false }
+    }
+    equal(trailer:isAttachAllowed(1, tractor), true, "unsupported trailer bypasses isAttachAllowed")
+    equal(trailer:getAllowsLowering(), true, "unsupported trailer bypasses getAllowsLowering")
+    equal(trailer:getIsFoldAllowed(1, false), true, "unsupported trailer bypasses getIsFoldAllowed")
+    equal(ADS_VehiclePerformance.getImplementHydraulicSpeedModifier(trailer), 0,
+        "unsupported trailer bypasses hydraulic speed stall")
+    local trC, trA = trailer:processPlowArea({ start = 1, width = 2, height = 3 }, 16)
+    equal(trC, 11, "unsupported trailer bypasses soil work block")
+    equal(trA, 22, "unsupported trailer preserves area return")
+
+    AIMessageErrorVehicleBroken = savedAiMessage
+    g_i18n = savedI18n
+    AdvancedDamageSystem.getWarningMessagesEnabled = savedGetWarnEnabled
+    g_currentMission.showBlinkingWarning = savedShowWarning
+end
+
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

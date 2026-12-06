@@ -1,13 +1,15 @@
 -- ==========================================================
 --                      POINT EDITOR
 -- ==========================================================
--- Client-only screen. Reads the same geometry as the field tools and edits
--- private copies of the offsets for the lifetime of the screen.
+-- Client-only screen. Edits a preview draft and waits for the authoritative
+-- response before accepting a save or reset. Exports confirmed positions.
 ADS_PointEditor = ADS_PointEditor or {}
 local M = ADS_PointEditor
 local screenMt = Class(M, ScreenElement)
 local SCREEN_NAME = "ADS_PointEditor"
-local XML_PATH = g_currentModDirectory .. "gui/dialogs/pointEditor/ADS_PointEditor.xml"
+local MOD_DIRECTORY = g_currentModDirectory
+local XML_PATH = MOD_DIRECTORY .. "gui/dialogs/pointEditor/ADS_PointEditor.xml"
+local nextRequestId = 0
 
 local GROUPS = {"fluids", "drains", "filters", "inspection", "grease", "air", "zones"}
 local GROUP_COLORS = {
@@ -44,23 +46,28 @@ function M.isUsable(vehicle)
     return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting and not vehicle.markedForDeletion
         and not vehicle.adsPointEditorPreview
         and vehicle.rootNode ~= nil and vehicle.rootNode ~= 0 and entityExists(vehicle.rootNode)
-        and vehicle.spec_AdvancedDamageSystem ~= nil
+        and (vehicle.spec_AdvancedDamageSystem ~= nil
+            or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
+                and ADS_ImplementState.isSupportedImplement(vehicle)))
         and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
 end
 
-local function collectPoints(vehicle)
+local function collectPoints(vehicle, defaultsOnly, defaults)
     local service = ADS_ServicePoints
     local hud = ADS_ServicePointHud
-    local points = {}
+    local overrides = ADS_ServicePointOverrides
+    local points, offsetsById = {}, {}
     local function add(group, label, offset, icon, role, radius)
         if offset == nil then return end
         local node = offset.node or vehicle.rootNode
         if node == 0 or not entityExists(node) then return end
         if role ~= nil then label = label .. " · " .. editorText(role) end
-        points[#points + 1] = {
+        local point = {
             group = group, label = label, icon = icon, sourceNode = node, radius = radius,
             original = {offset[1], offset[2], offset[3]}
         }
+        points[#points + 1] = point
+        return point
     end
     local function samePosition(a, b)
         if a == b then return true end
@@ -68,30 +75,53 @@ local function collectPoints(vehicle)
         return (a.node or vehicle.rootNode) == (b.node or vehicle.rootNode)
             and a[1] == b[1] and a[2] == b[2] and a[3] == b[3]
     end
+    -- One editable row for roles that share both the original and the current
+    -- position. Keep the IDs of all those roles when saving the row.
+    local function addRoles(group, label, icon, family, key, candidates)
+        local rows = {}
+        for _, candidate in ipairs(candidates) do
+            local offset = candidate[2]
+            if offset ~= nil then
+                local id = overrides.pointId(family, key, candidate[1])
+                offsetsById[id] = offset
+                local default = defaults ~= nil and defaults[id] or offset
+                local shared
+                for _, other in ipairs(rows) do
+                    if samePosition(offset, other.offset) and samePosition(default, other.defaultOffset) then
+                        shared = other
+                        break
+                    end
+                end
+                if shared ~= nil then
+                    shared.ids[#shared.ids + 1] = id
+                    if candidate[4] ~= nil then shared.label = label .. " · " .. editorText(candidate[4]) end
+                else
+                    local point = add(group, label, offset, icon, candidate[3])
+                    if point ~= nil then
+                        point.offset, point.defaultOffset, point.ids = offset, default, {id}
+                        rows[#rows + 1] = point
+                    end
+                end
+            end
+        end
+    end
 
     local inspectionMarker = service.getInspectionOffset(vehicle)
     add("inspection", text("ads_inspection_manual"), inspectionMarker, hud.getPointIconPath("inspection", vehicle))
     for _, key in ipairs(service.DRAIN_KEYS) do
         local name = text(ADS_Consumables.getConsumableNameKey(vehicle, key, FLUID_NAMES[key]))
         local icon = hud.getPointIconPath(key)
-        local check = service.getInspectionFluidOffset(vehicle, key, true)
-        local fill = service.getInspectionFluidOffset(vehicle, key)
-        local shared = samePosition(check, fill)
-        add("fluids", name, check, icon, shared and "checkFill" or "check")
-        if not shared then add("fluids", name, fill, icon, "fill") end
+        local check = service.getInspectionFluidOffset(vehicle, key, true, defaultsOnly)
+        local fill = service.getInspectionFluidOffset(vehicle, key, false, defaultsOnly)
+        local opening = service.getFluidAccessOffset(vehicle, key, defaultsOnly)
+        addRoles("fluids", name, icon, "fluid", key,
+            {{"check", check, "check"}, {"fill", fill, "fill", "checkFill"}, {"opening", opening, "opening"}})
 
-        local outlet = service.getDrainOutletOffset(vehicle, key)
-        local marker, reach = service.getDrainInteractionOffset(vehicle, key)
-        local shared = marker == outlet
-        add("drains", name, outlet, icon, shared and "markerOutlet" or "outlet")
-        if not shared then add("drains", name, marker, icon, "marker") end
-        if reach ~= outlet and reach ~= marker then
-            add("drains", name, reach, icon, "reach")
-        end
-        local plug = service.getDrainOffset(vehicle, key)
-        if plug ~= outlet and plug ~= marker and plug ~= reach then
-            add("drains", name, plug, icon, "plug")
-        end
+        local outlet = service.getDrainOutletOffset(vehicle, key, defaultsOnly)
+        local marker, reach = service.getDrainInteractionOffset(vehicle, key, defaultsOnly)
+        local plug = service.getDrainOffset(vehicle, key, defaultsOnly)
+        addRoles("drains", name, icon, "drain", key, {{"outlet", outlet, "outlet"},
+            {"marker", marker, "marker", "markerOutlet"}, {"reach", reach, "reach"}, {"plug", plug, "plug"}})
     end
     local _, fuelNode = ADS_FieldServiceSkid.getDieselTank(vehicle)
     if fuelNode ~= nil then
@@ -102,15 +132,14 @@ local function collectPoints(vehicle)
     for _, key in ipairs(ADS_Consumables.FIELD_FILTER_KEYS) do
         local name = text(ADS_Consumables.getFieldFilterNameKey(key, vehicle))
         local icon = hud.getPointIconPath(key)
-        local marker, reach = service.getFilterInteractionOffset(vehicle, key)
-        local filter = service.getFilterOffset(vehicle, key)
-        add("filters", name, marker or filter, icon)
-        if not samePosition(reach, marker) then add("filters", name, reach, icon, "reach") end
-        if marker ~= nil and not samePosition(filter, marker) and not samePosition(filter, reach) then
-            add("filters", name, filter, icon, "body")
-        end
+        local marker, reach = service.getFilterInteractionOffset(vehicle, key, defaultsOnly)
+        local filter = service.getFilterOffset(vehicle, key, defaultsOnly)
+        addRoles("filters", name, icon, "filter", key,
+            {{"marker", marker}, {"reach", reach, "reach"}, {"body", filter, marker ~= nil and "body" or nil}})
     end
+    local seenPoints = {}
     for _, key in ipairs(service.INSPECTION_POINT_KEYS) do
+        seenPoints[key] = true
         local group = service.isLubricationPointKey(key) and "grease"
             or (key == "airFilter" and "filters" or "inspection")
         local check = service.getInspectionPointOffset(vehicle, key, true)
@@ -119,6 +148,12 @@ local function collectPoints(vehicle)
         if group == "grease" then
             local grease = service.getLubricationPointOffset(vehicle, key)
             if not samePosition(grease, check) then add(group, text(POINT_NAMES[key]), grease, icon, "reach") end
+        end
+    end
+    for _, key in ipairs(service.LUBRICATION_POINT_KEYS or {}) do
+        if not seenPoints[key] then
+            local grease = service.getLubricationPointOffset(vehicle, key)
+            add("grease", text(POINT_NAMES[key] or key), grease, hud.getPointIconPath(key))
         end
     end
     local airOutlet = service.getAirSupplyOffset(vehicle)
@@ -133,7 +168,8 @@ local function collectPoints(vehicle)
     end
     for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do
         local label = zone.definition.label or "ads_inspection_zone_" .. zone.id
-        add("zones", text(label), service.getInspectionZoneOffset(vehicle, zone.id), hud.getZoneIconPath(zone))
+        local marker = service.getInspectionZoneOffset(vehicle, zone.id, defaultsOnly)
+        addRoles("zones", text(label), hud.getZoneIconPath(zone), "zone", zone.id, {{"marker", marker}})
     end
     for _, finding in ipairs(service.getVisualFindings(vehicle)) do
         local def = ADS_Components.getComponentDefinition(finding.componentId)
@@ -141,7 +177,7 @@ local function collectPoints(vehicle)
         add("zones", text(name), service.getFindingOffset(vehicle, finding.componentId),
             hud.getFindingIconPath(finding.componentId), "finding")
     end
-    return points
+    return points, offsetsById
 end
 
 -- ==========================================================
@@ -154,7 +190,7 @@ function M.new()
 end
 
 function M.open(vehicle)
-    if g_gui == nil then return false end
+    if g_gui == nil or not ADS_ServicePointOverrides.isLocalAdmin() then return false end
     if g_gui.currentGuiName == SCREEN_NAME then return true end
     if not M.isUsable(vehicle) or g_gui:getIsGuiVisible() then return false end
     local screen = M.INSTANCE
@@ -173,22 +209,24 @@ end
 
 local function layout(self)
     local width, height = unpack(self.editorRoot.absSize)
-    if width == self.layoutWidth and height == self.layoutHeight then return end
-    self.layoutWidth, self.layoutHeight = width, height
+    local rootX = self.editorRoot.absPosition[1]
+    if width == self.layoutWidth and height == self.layoutHeight and rootX == self.layoutX then return end
+    self.layoutWidth, self.layoutHeight, self.layoutX = width, height, rootX
 
-    local headerHeight, footerHeight = self.header.size[2], self.footer.size[2]
+    local footerHeight = self.footer.size[2]
     local sidebarWidth = self.sidebar.size[1]
-    local xPad, yPad = sidebarWidth * (16 / 442), footerHeight * (12 / 80)
-    local bottom = footerHeight + yPad
-    local workHeight = height - headerHeight - bottom - yPad
-    local sidebarX = width - sidebarWidth - xPad
+    local yPad = footerHeight * (12 / 40)
+    local workHeight = height - footerHeight
+    -- Fill the screen horizontally even when the editor root is inset by the GUI safe area.
+    local viewportX = -rootX
+    local viewportWidth = 1 - sidebarWidth
+    local sidebarX = viewportX + viewportWidth
 
-    self.header:setPosition(0, height - headerHeight)
-    self.header:setSize(width, headerHeight)
     self.footer:setSize(width, footerHeight)
-    self.viewport:setPosition(xPad, bottom)
-    self.viewport:setSize(sidebarX - 2 * xPad, workHeight)
-    self.sidebar:setPosition(sidebarX, bottom)
+    self.actionBar:setSize(width - 2 * self.actionBar.position[1], footerHeight)
+    self.viewport:setPosition(viewportX, footerHeight)
+    self.viewport:setSize(viewportWidth, workHeight)
+    self.sidebar:setPosition(sidebarX, footerHeight)
     self.sidebar:setSize(sidebarWidth, workHeight)
     local insetX, insetY = unpack(self.sidebarSurface.position)
     self.sidebarSurface:setSize(sidebarWidth - 2 * insetX, workHeight - 2 * insetY)
@@ -205,16 +243,37 @@ local function layout(self)
     self.pointScrollbar:setSize(nil, listHeight)
 end
 
+local function collectEditablePoints(self)
+    local overrides = ADS_ServicePointOverrides
+    local defaults
+    if self.canSavePoints then
+        local _, offsets = collectPoints(self.vehicle, true)
+        defaults = offsets
+    end
+    local points = collectPoints(self.vehicle, false, defaults)
+    for _, point in ipairs(points) do
+        if self.canSavePoints and point.ids ~= nil then point.saveAnchor = overrides.getAnchor(self.vehicle, point.sourceNode) end
+    end
+    return points
+end
+
 function M:onOpen()
     M:superClass().onOpen(self)
     layout(self)
     self.coords = {self.coordX, self.coordY, self.coordZ}
     self.groups, self.visiblePoints = {}, {}
-    for _, group in ipairs(GROUPS) do self.groups[group] = true end
-    self.points = collectPoints(self.vehicle)
+    for i, group in ipairs(GROUPS) do
+        self.groups[group] = true
+        local r, g, b = unpack(GROUP_COLORS[group])
+        self["filterMark" .. i].color = {r, g, b, 1}
+    end
+    self.restoreDefault:setImageFilename(nil, MOD_DIRECTORY .. "images/icons/workshop/vehicle_setup_undo.dds")
+    self.exportPoints:setImageFilename(nil, MOD_DIRECTORY .. "images/icons/workshop/workshop_export.dds")
+    self.canSavePoints = ADS_ServicePointOverrides.canSave(self.vehicle)
+    self.profileKey, self.revision = ADS_ServicePointOverrides.getEditVersion(self.vehicle)
+    self.points = collectEditablePoints(self)
     self.scene = ADS_PointEditorScene.open(self.vehicle, self.points)
     self.previewLoading = self.scene ~= nil and self.scene.loading == true
-    self.modelText:setText(self.vehicle:getFullName())
     self.pointList:setDataSource(self)
     self.pointList:setDelegate(self)
     self:refreshList()
@@ -228,7 +287,9 @@ function M:onClose()
     self.scene, self.vehicle, self.selected, self.drag, self.cameraDrag = nil, nil, nil, nil, nil
     self.points, self.visiblePoints, self.groups = {}, {}, {}
     self.markers, self.handles, self.mouseX, self.mouseY = nil, nil, nil, nil
-    self.previewLoading, self.layoutWidth, self.layoutHeight = nil, nil, nil
+    self.previewLoading = nil
+    self.canSavePoints, self.profileKey, self.revision, self.pendingChange = nil, nil, nil, nil
+    self.layoutWidth, self.layoutHeight, self.layoutX = nil, nil, nil
     M:superClass().onClose(self)
 end
 
@@ -269,11 +330,13 @@ end
 function M:populateCellForItemInSection(_, _, index, cell)
     local point = self.visiblePoints[index]
     cell:getAttribute("label"):setText(point ~= nil and point.label or "")
-    local marker = cell:getAttribute("groupMark")
-    marker:setVisible(point ~= nil)
-    if point ~= nil then
+    local icon = cell:getAttribute("pointIcon")
+    local hasIcon = point ~= nil and point.icon ~= nil
+    icon:setVisible(hasIcon)
+    if hasIcon then
         local r, g, b = unpack(GROUP_COLORS[point.group])
-        marker.color = {r, g, b, 1}
+        icon:setImageFilename(MOD_DIRECTORY .. point.icon)
+        icon:setImageColor(nil, r, g, b, 1)
     end
 end
 
@@ -304,18 +367,43 @@ function M:onFilterClick(button)
     end
 end
 
+local function hasDraftChange(point)
+    local xyz, original = point.xyz, point.original
+    return xyz ~= nil and (xyz[1] ~= original[1] or xyz[2] ~= original[2] or xyz[3] ~= original[3])
+end
+
+function M:refreshPointActions()
+    local hasDraft, canSave = false, false
+    local ready = self.scene ~= nil and self.scene.active and self.drag == nil and self.pendingChange == nil
+    if ready then
+        for _, point in ipairs(self.points) do
+            if hasDraftChange(point) then
+                hasDraft = true
+                if point.saveAnchor ~= nil then canSave = true break end
+            end
+        end
+    end
+    local canExport = ADS_ServicePointOverrides.canExport(self.vehicle)
+    self.savePoints:setDisabled(not canSave)
+    self.restoreDefault:setDisabled(not ready or not self.canSavePoints or not (canExport or hasDraft))
+    self.exportPoints:setDisabled(not canExport or self.drag ~= nil or self.pendingChange ~= nil)
+end
+
 function M:refreshSelection()
     local point = self.selected
     self.pointTitle:setText(point ~= nil and point.label or editorText("select"))
     self.nodeText:setText(point ~= nil and point.node ~= nil and getName(point.node) or "")
-    self.resetPoint:setDisabled(point == nil or point.xyz == nil)
+    self.resetPoint:setDisabled(point == nil or point.xyz == nil or self.pendingChange ~= nil)
     self.focusPoint:setDisabled(point == nil or self.scene == nil or not self.scene.active)
-    self.statusText:setText(self.previewLoading and editorText("loading")
+    self:refreshPointActions()
+    self.statusText:setText((self.pendingChange ~= nil and editorText("savePending"))
+        or (self.previewLoading and editorText("loading"))
         or ((self.scene == nil or self.scene.camera == nil) and editorText("previewError"))
+        or (point ~= nil and point.saveAnchor == nil and editorText("previewOnly"))
         or (#self.visiblePoints == 0 and editorText("empty") or ""))
     for axis, input in ipairs(self.coords) do
         if input.forcePressed then input:setForcePressed(false) end
-        input:setDisabled(point == nil or point.xyz == nil)
+        input:setDisabled(point == nil or point.xyz == nil or self.pendingChange ~= nil)
         input:setText(point ~= nil and string.format("%.3f", point.xyz and point.xyz[axis] or point.original[axis]) or "")
     end
 end
@@ -329,11 +417,14 @@ end
 
 function M:onCoordEnter(input)
     local point = self.selected
-    if point == nil or point.xyz == nil then return end
+    if point == nil or point.xyz == nil or self.pendingChange ~= nil then return end
     for axis, element in ipairs(self.coords) do
         if element == input then
             local value = parseCoordinate(input:getText())
-            if value ~= nil then point.xyz[axis] = value end
+            if value ~= nil and value ~= point.xyz[axis] then
+                point.xyz[axis] = value
+                self:refreshPointActions()
+            end
             self:onCoordCancel(input)
             if value == nil then self.statusText:setText(editorText("invalid")) end
             return
@@ -342,7 +433,7 @@ function M:onCoordEnter(input)
 end
 
 function M:onCoordCancel(input)
-    if self.selected == nil or self.selected.xyz == nil then return end
+    if self.selected == nil or self.selected.xyz == nil or self.pendingChange ~= nil then return end
     for axis, element in ipairs(self.coords) do
         if element == input then
             input:setText(string.format("%.3f", self.selected.xyz[axis]))
@@ -353,9 +444,93 @@ function M:onCoordCancel(input)
 end
 
 function M:onResetPoint()
-    if self.selected == nil or self.selected.xyz == nil then return end
+    if self.selected == nil or self.selected.xyz == nil or self.pendingChange ~= nil then return end
     self.selected.xyz = {unpack(self.selected.original)}
     self:refreshSelection()
+end
+
+local CHANGE_FAILURES = {
+    denied = "ads_vs_result_noAccess",
+    unavailable = "ads_pointEditor_saveUnavailable",
+    invalid = "ads_pointEditor_saveRejected",
+    stale = "ads_pointEditor_saveStale",
+    busy = "ads_pointEditor_saveBusy",
+    failed = "ads_pointEditor_saveFailed"
+}
+
+function M.onChangeResult(requestId, result, revision)
+    local self = M.INSTANCE
+    local pending = self ~= nil and self.pendingChange or nil
+    if pending == nil or pending.id ~= requestId then return end
+    self.pendingChange = nil
+    if not M.isUsable(self.vehicle) or not ADS_ServicePointOverrides.isLocalAdmin() then
+        M.close()
+        return
+    end
+    if result ~= ADS_ServicePointOverrides.RESULT.OK then
+        self:refreshSelection()
+        self.statusText:setText(text(CHANGE_FAILURES[result] or CHANGE_FAILURES.failed))
+        return
+    end
+    self.revision = revision
+    if pending.reset then
+        self.selected, self.drag, self.cameraDrag = nil, nil, nil
+        self.points = collectEditablePoints(self)
+        ADS_PointEditorScene.bindPoints(self.scene, self.vehicle, self.points)
+        self:refreshList()
+        self.statusText:setText(editorText("defaultsRestored"))
+    else
+        for _, point in ipairs(self.points) do
+            if point.saveAnchor ~= nil and hasDraftChange(point) then point.original = {unpack(point.xyz)} end
+        end
+        self:refreshSelection()
+        self.statusText:setText(editorText("saved"))
+    end
+end
+
+local function requestChange(self, changes)
+    nextRequestId = nextRequestId + 1
+    local id = nextRequestId
+    self.pendingChange = {id = id, reset = changes == nil}
+    self:refreshSelection()
+    local result, revision = ADS_ServicePointOverrides.requestChange(self.vehicle, self.profileKey, self.revision, changes, id)
+    if result ~= nil then M.onChangeResult(id, result, revision) end
+end
+
+function M:onRestoreDefault()
+    if not self.canSavePoints or self.scene == nil or not self.scene.active
+        or self.drag ~= nil or self.pendingChange ~= nil or not M.isUsable(self.vehicle) then return end
+    local vehicle, scene = self.vehicle, self.scene
+    YesNoDialog.show(function(confirmed)
+        if not confirmed or self.scene ~= scene or self.vehicle ~= vehicle or not M.isUsable(vehicle) then return end
+        if self.pendingChange == nil then requestChange(self, nil) end
+    end, nil, editorText("restoreConfirm"), editorText("restoreDefault"))
+end
+
+function M:onSavePoints()
+    if not self.canSavePoints or self.drag ~= nil or self.pendingChange ~= nil or not M.isUsable(self.vehicle) then return end
+    local changes = {}
+    for _, point in ipairs(self.points) do
+        if point.saveAnchor ~= nil and hasDraftChange(point) then
+            for _, id in ipairs(point.ids) do
+                changes[id] = {point.xyz[1], point.xyz[2], point.xyz[3], anchor = point.saveAnchor}
+            end
+        end
+    end
+    if next(changes) == nil then return end
+    requestChange(self, changes)
+end
+
+function M:onExportPoints()
+    local vehicle = self.vehicle
+    local overrides = ADS_ServicePointOverrides
+    if self.drag ~= nil or self.pendingChange ~= nil or not overrides.canExport(vehicle) then return end
+    local path = overrides.export(vehicle)
+    if path ~= nil then
+        InfoDialog.show(string.format(editorText("exportDone"), path))
+    else
+        InfoDialog.show(editorText("exportFailed"))
+    end
 end
 
 function M:onFocusPoint()
@@ -424,8 +599,9 @@ end
 
 function M:selectFromViewport(x, y, u, v)
     local axis = self:getHoveredHandle(x, y)
-    if axis ~= nil and self.selected ~= nil then
+    if axis ~= nil and self.selected ~= nil and self.pendingChange == nil then
         self.drag = ADS_PointEditorScene.beginDrag(self.scene, self.selected, axis, u, v)
+        if self.drag ~= nil then self:refreshPointActions() end
         return
     end
     local bestIndex, bestDistance = nil, math.huge
@@ -450,6 +626,7 @@ function M:mouseEvent(x, y, isDown, isUp, button)
     if self.drag ~= nil then
         if isUp and button == Input.MOUSE_BUTTON_LEFT then
             self.drag = nil
+            self:refreshPointActions()
         else
             ADS_PointEditorScene.drag(scene, self.drag, u, v)
             self:onCoordCancel(self.coords[self.drag.axis])
@@ -481,9 +658,12 @@ end
 
 function M:update(dt)
     M:superClass().update(self, dt)
-    if not M.isUsable(self.vehicle) then M.close() return end
+    if not M.isUsable(self.vehicle) or not ADS_ServicePointOverrides.isLocalAdmin() then M.close() return end
     layout(self)
-    if self.drag ~= nil and not Input.isMouseButtonPressed(Input.MOUSE_BUTTON_LEFT) then self.drag = nil end
+    if self.drag ~= nil and not Input.isMouseButtonPressed(Input.MOUSE_BUTTON_LEFT) then
+        self.drag = nil
+        self:refreshPointActions()
+    end
     if self.cameraDrag ~= nil and not Input.isMouseButtonPressed(Input.MOUSE_BUTTON_MIDDLE) then self.cameraDrag = nil end
     if self.scene == nil then return end
     if self.scene.camera ~= nil then

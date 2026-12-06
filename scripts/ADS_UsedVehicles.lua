@@ -42,12 +42,44 @@ local RED_TAPE_BASE_MAX_HOURS = 15
 local RED_TAPE_REFERENCE_LIFESPAN = 100
 local RED_TAPE_SERVICE_BASELINE_VERSION = 1
 
+local function getUsedVehicleSpec(vehicle)
+    if vehicle == nil then
+        return nil, false
+    end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        return vehicle.spec_AdvancedDamageSystem, false
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return vehicle.spec_AdvancedDamageSystemImplement, true
+    end
+    return nil, false
+end
+
+local function isSupportedUsedVehicle(vehicle)
+    local spec, isImplement = getUsedVehicleSpec(vehicle)
+    if spec == nil then
+        return false, nil, false
+    end
+    if isImplement then
+        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
+            and not ADS_ImplementState.isSupportedImplement(vehicle) then
+            return false, nil, true
+        end
+    elseif vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() then
+        return false, nil, false
+    end
+    return true, spec, isImplement
+end
+
 -- ==========================================================
 --                    STATE INITIALIZATION
 -- ==========================================================
 
 function M.initializeState(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = getUsedVehicleSpec(vehicle)
+    if spec == nil then
+        return
+    end
 
     spec.UEYItem = false
     spec.ueyReferenceOperatingTime = 0
@@ -78,7 +110,10 @@ function M.registerSavegameSchema(schema, baseKey)
 end
 
 function M.saveState(vehicle, xmlFile, key)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = getUsedVehicleSpec(vehicle)
+    if spec == nil then
+        return
+    end
 
     xmlFile:setValue(key .. "#UEYItem", spec.UEYItem == true)
     if spec.UEYItem == true then
@@ -106,9 +141,19 @@ function M.saveState(vehicle, xmlFile, key)
 end
 
 function M.loadState(vehicle, xmlFile, key)
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = getUsedVehicleSpec(vehicle)
+    if spec == nil then
+        return
+    end
 
-    spec._hasLoadedADSState = xmlFile:hasProperty(key)
+    spec._hasLoadedADSState = (xmlFile ~= nil and (
+        (xmlFile.hasProperty ~= nil and xmlFile:hasProperty(key))
+        or (xmlFile.hasProperty == nil and xmlFile.getValue ~= nil and (
+            xmlFile:getValue(key .. "#isExcludedByPlayer") ~= nil
+            or xmlFile:getValue(key .. "#UEYItem") ~= nil
+            or xmlFile:getValue(key .. "#redTapeInitialized") ~= nil
+        ))
+    )) == true
     spec.UEYItem = ADS_Utils.normalizeBoolValue(xmlFile:getValue(key .. "#UEYItem", false), false)
     spec.ueyReferenceOperatingTime = math.max(
         tonumber(xmlFile:getValue(key .. "#ueyReferenceOperatingTime", 0)) or 0,
@@ -359,7 +404,7 @@ function M.getCustomerFarmId(vehicle, workOrder)
     if isCustomerFarmId(requestFarms[vehicle]) then
         return requestFarms[vehicle]
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = getUsedVehicleSpec(vehicle)
     local current = spec ~= nil and spec.workOrder or nil
     if isActiveWorkOrder(current) and isCustomerFarmId(current.customerFarmId) then
         return current.customerFarmId
@@ -423,8 +468,10 @@ local function clearInitialBreakdowns(vehicle)
     if vehicle.removeBreakdown ~= nil then
         vehicle:removeBreakdown()
     else
-        local spec = vehicle.spec_AdvancedDamageSystem
-        spec.activeBreakdowns = {}
+        local spec = getUsedVehicleSpec(vehicle)
+        if spec ~= nil then
+            spec.activeBreakdowns = {}
+        end
     end
 end
 
@@ -510,32 +557,51 @@ function M.createOwnershipHistory(vehicle, options)
 end
 
 function M.initializeVehicleFromHistory(vehicle, options)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or spec == nil or not vehicle.isServer or vehicle:getIsADSExcluded() then
+    local supported, spec, isImplement = isSupportedUsedVehicle(vehicle)
+    if not supported or not vehicle.isServer then
         return false, nil, "EXCLUDED"
     end
 
-    if #ADS_Components.getApplicableComponents(vehicle) == 0 then
+    if ADS_Components == nil or ADS_Components.getApplicableComponents == nil
+            or #ADS_Components.getApplicableComponents(vehicle) == 0 then
         return false
     end
     local history, reason = M.createOwnershipHistory(vehicle, options)
     if history == nil then return false, nil, reason end
-    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then AdvancedDamageSystem.flushInactiveSimulation(vehicle, true) end
+    if isImplement then
+        if AdvancedDamageSystemImplement ~= nil and AdvancedDamageSystemImplement.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystemImplement.flushInactiveSimulation(vehicle, true)
+        end
+    elseif AdvancedDamageSystem ~= nil and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle, true)
+    end
     clearInitialBreakdowns(vehicle)
     if not ADS_Components.initializeFromHistory(vehicle, history) then return false, nil, "INITIALIZATION_FAILED" end
-    ADS_Consumables.initializeFromHistory(vehicle, history)
-    ADS_Consumables.resetMaintenanceHistory(vehicle)
+    if ADS_Consumables ~= nil then
+        if ADS_Consumables.initializeFromHistory ~= nil then
+            ADS_Consumables.initializeFromHistory(vehicle, history)
+        end
+        if ADS_Consumables.resetMaintenanceHistory ~= nil then
+            ADS_Consumables.resetMaintenanceHistory(vehicle)
+        end
+    end
     if ADS_Warranty ~= nil and ADS_Warranty.resetForInitialization ~= nil then ADS_Warranty.resetForInitialization(vehicle) end
-    ADS_Maintenance.initializeServiceIntervalFromHistory(vehicle, history.serviceElapsedHours)
-    if ADS_Electrical ~= nil then
-        ADS_Electrical.rechargeBattery(vehicle, spec.batterySoc)
-        ADS_Electrical.markDirty(vehicle)
+    if not isImplement then
+        ADS_Maintenance.initializeServiceIntervalFromHistory(vehicle, history.serviceElapsedHours)
+        if ADS_Electrical ~= nil then
+            ADS_Electrical.rechargeBattery(vehicle, spec.batterySoc)
+            ADS_Electrical.markDirty(vehicle)
+        end
     end
     ADS_Components.generateHistoryFailure(vehicle, history)
-    vehicle:setDamageAmount(0.0, true)
+    if vehicle.setDamageAmount ~= nil then
+        vehicle:setDamageAmount(0.0, true)
+    end
     reconcileInitializedEffects(vehicle)
     spec._hasLoadedADSState = true
-    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
+    if ADS_Maintenance ~= nil and ADS_Maintenance.raiseLifecycleDirtyFlags ~= nil then
+        ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
+    end
     return true, spec.conditionLevel, nil, history
 end
 
@@ -815,7 +881,7 @@ local function setUEYBatteryFullyCharged(vehicle, reason)
 end
 
 local function resetUEYServiceBaseline(vehicle, reason)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, isImplement = getUsedVehicleSpec(vehicle)
     if vehicle == nil or spec == nil or not vehicle.isServer then
         return false
     end
@@ -830,14 +896,19 @@ local function resetUEYServiceBaseline(vehicle, reason)
     ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
     ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
 
-    local hoursSinceMaintenance = vehicle:getServiceIntervalElapsedHours()
-    local maintenanceInterval = vehicle:getServiceInterval()
+    local hoursSinceMaintenance = (not isImplement and vehicle.getServiceIntervalElapsedHours ~= nil)
+        and vehicle:getServiceIntervalElapsedHours() or 0
+    local maintenanceInterval = (not isImplement and vehicle.getServiceInterval ~= nil)
+        and vehicle:getServiceInterval() or 0
     local intervalRatio = maintenanceInterval > 0 and hoursSinceMaintenance / maintenanceInterval or 0
+    local rawOpTime = spec.realOperatingTime
+        or (vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime())
+        or vehicle.operatingTime or 0
     log_dbg(string.format(
         "[UEY] Maintenance baseline '%s': reason=%s operatingHours=%.3f hoursSinceMaintenance=%.3f interval=%.3f ratio=%.4f version=%d",
         vehicle:getFullName(),
         tostring(reason or "INITIALIZATION"),
-        (tonumber(spec.realOperatingTime) or 0) / (60 * 60 * 1000),
+        (tonumber(rawOpTime) or 0) / (60 * 60 * 1000),
         hoursSinceMaintenance,
         maintenanceInterval,
         intervalRatio,
@@ -847,7 +918,7 @@ local function resetUEYServiceBaseline(vehicle, reason)
 end
 
 local function resetRedTapeServiceBaseline(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = getUsedVehicleSpec(vehicle)
     if vehicle == nil or spec == nil or not vehicle.isServer then
         return false
     end
@@ -890,12 +961,10 @@ end
 -- ==========================================================
 
 function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil
-            or spec == nil
+    local supported, spec, isImplement = isSupportedUsedVehicle(vehicle)
+    if not supported
             or spec.redTapeInitialized == true
-            or not vehicle.isServer
-            or vehicle:getIsADSExcluded() then
+            or not vehicle.isServer then
         return false
     end
 
@@ -942,19 +1011,29 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
     local referenceOperatingTime = actualOperatingTime / lifespanScale
     local referenceOperatingHours = referenceOperatingTime / (60 * 60 * 1000)
 
-    ADS_VehicleState.setTrackedOperatingTime(vehicle, actualOperatingTime, false)
+    if isImplement then
+        if vehicle.setOperatingTime ~= nil then
+            vehicle:setOperatingTime(actualOperatingTime, false)
+        end
+    else
+        ADS_VehicleState.setTrackedOperatingTime(vehicle, actualOperatingTime, false)
+    end
 
     spec.redTapeInitialized = true
     spec.redTapeReferenceOperatingTime = referenceOperatingTime
     spec.redTapeLifespanScale = lifespanScale
-    ADS_VehicleProfile.refresh(vehicle, true)
+    if not isImplement then
+        ADS_VehicleProfile.refresh(vehicle, true)
+    end
 
     local _, targetCondition = M.initializeVehicleFromHistory(vehicle,
         {pattern = "normal", allowFailures = false, freshService = true})
     resetRedTapeServiceBaseline(vehicle)
     spec.redTapeServiceBaselineVersion = RED_TAPE_SERVICE_BASELINE_VERSION
 
-    ADS_VehicleState.markDirty(vehicle)
+    if not isImplement and ADS_VehicleState ~= nil and ADS_VehicleState.markDirty ~= nil then
+        ADS_VehicleState.markDirty(vehicle)
+    end
     ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
 
     log_dbg(string.format(
@@ -1028,7 +1107,7 @@ end
 -- ==========================================================
 
 local function withUEYSaleAppraisal(vehicle, operation, ...)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or vehicle.getIsADSExcluded == nil
+    if not isSupportedUsedVehicle(vehicle)
             or Vehicle == nil or Vehicle.calculateSellPrice == nil then
         return operation(...)
     end
@@ -1135,8 +1214,8 @@ local function getUEYListingPrices(item, appraisal, priceFactor, barterFactor)
 end
 
 local function initializeUEYVehicle(vehicle, item)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or spec == nil or item == nil or spec.UEYItem == true or not vehicle.isServer then
+    local supported, spec, isImplement = isSupportedUsedVehicle(vehicle)
+    if not supported or item == nil or spec.UEYItem == true or not vehicle.isServer then
         return false
     end
 
@@ -1147,7 +1226,9 @@ local function initializeUEYVehicle(vehicle, item)
     end
 
     pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
-    ADS_VehicleProfile.refresh(vehicle, true)
+    if not isImplement then
+        ADS_VehicleProfile.refresh(vehicle, true)
+    end
     if #ADS_Components.getApplicableComponents(vehicle) == 0 then return false end
 
     local configurations = item.configurations or vehicle.configurations or {}
@@ -1204,7 +1285,13 @@ local function initializeUEYVehicle(vehicle, item)
     spec.ueyInitialRepairPrice = repairPrice
 
     item.operatingTime = scaledOperatingTime
-    ADS_VehicleState.setTrackedOperatingTime(vehicle, scaledOperatingTime, false)
+    if isImplement then
+        if vehicle.setOperatingTime ~= nil then
+            vehicle:setOperatingTime(scaledOperatingTime, false)
+        end
+    else
+        ADS_VehicleState.setTrackedOperatingTime(vehicle, scaledOperatingTime, false)
+    end
 
     local _, targetCondition = M.initializeVehicleFromHistory(vehicle, {
         damageAmount = math.max(
@@ -1212,7 +1299,9 @@ local function initializeUEYVehicle(vehicle, item)
             tonumber(item.damage) or 0
         )
     })
-    setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
+    if not isImplement then
+        setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
+    end
     resetUEYServiceBaseline(vehicle, "INITIALIZATION")
 
     local adsBasePrice = math.max(tonumber(vehicle:getSellPrice()) or 1, 1)
@@ -1280,13 +1369,16 @@ local function initializeUEYVehicle(vehicle, item)
 end
 
 function M.initializeUEYItem(vehicle, item)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, isImplement = getUsedVehicleSpec(vehicle)
     if vehicle == nil or spec == nil or item == nil then
         return false
     end
 
-    if AdvancedDamageSystem.refreshVehicleExclusionCapabilities ~= nil then
+    if not isImplement and AdvancedDamageSystem ~= nil and AdvancedDamageSystem.refreshVehicleExclusionCapabilities ~= nil then
         AdvancedDamageSystem.refreshVehicleExclusionCapabilities(vehicle)
+    end
+    if isImplement and not isSupportedUsedVehicle(vehicle) then
+        return false
     end
     if not vehicle.isServer then
         return false
@@ -1294,7 +1386,9 @@ function M.initializeUEYItem(vehicle, item)
 
     if spec.UEYItem == true then
         local _, ageChanged = applyUEYModelAgeToVehicle(vehicle, item)
-        setUEYBatteryFullyCharged(vehicle, "LOT_LOAD")
+        if not isImplement then
+            setUEYBatteryFullyCharged(vehicle, "LOT_LOAD")
+        end
         if ageChanged then
             ADS_UEYItemSyncEvent.sendToClients(vehicle, item)
         end
@@ -1312,8 +1406,11 @@ function M.initializeUEYItem(vehicle, item)
         and itemOperatingTime > 1000
         and vehicleOperatingTime <= 1000
         and math.abs((tonumber(spec.conditionLevel) or 1) - 1.0) < 0.0001
+    local isExcludedByDefault = isImplement
+        or (AdvancedDamageSystem ~= nil and AdvancedDamageSystem.getIsVehicleExcludedByDefault ~= nil
+            and AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle))
     local hasLegacyGeneratedUEYState = spec._hasLoadedADSState
-        and not AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle)
+        and not isExcludedByDefault
         and itemOperatingTime > 1000
         and math.max(tonumber(item.damage) or 0, 0) > 0.000001
 
@@ -1349,14 +1446,19 @@ end
 -- ==========================================================
 
 local function getVehicleReinitializationBlockReason(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec, isImplement = getUsedVehicleSpec(vehicle)
     if vehicle == nil or spec == nil or vehicle.isDeleted == true then
         return "INVALID"
     end
     if not vehicle.isServer then
         return "SERVER_ONLY"
     end
-    if vehicle.getIsADSExcluded == nil or vehicle:getIsADSExcluded() then
+    if isImplement then
+        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
+                and not ADS_ImplementState.isSupportedImplement(vehicle) then
+            return "EXCLUDED"
+        end
+    elseif vehicle.getIsADSExcluded == nil or vehicle:getIsADSExcluded() then
         return "EXCLUDED"
     end
 
@@ -1400,15 +1502,22 @@ function M.reinitializeVehicle(vehicle, options)
 
     local initialEntry = ADS_Maintenance.resetLogWithBaseline(vehicle)
 
-    vehicle:updateConditionLevel()
-    vehicle:reconcileEffectLifecycle()
+    if vehicle.updateConditionLevel ~= nil then
+        vehicle:updateConditionLevel()
+    elseif ADS_Components ~= nil and ADS_Components.updateConditionLevel ~= nil then
+        ADS_Components.updateConditionLevel(vehicle)
+    end
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
     ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
 
-    if initialEntry ~= nil then
+    if initialEntry ~= nil and ADS_LogEntrySyncEvent ~= nil and ADS_LogEntrySyncEvent.replaceOnClients ~= nil then
         ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
     end
 
-    return true, targetCondition, nil, history
+    local _, spec = isSupportedUsedVehicle(vehicle)
+    return true, spec ~= nil and spec.conditionLevel or targetCondition, nil, history
 end
 
 function M.reinitializeAllVehicles()
@@ -1422,7 +1531,7 @@ function M.reinitializeAllVehicles()
     local skippedCount = 0
 
     for _, vehicle in pairs(ADS_Main.vehicles) do
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
+        if isSupportedUsedVehicle(vehicle) then
             local callOk, wasReinitialized, _, reason = pcall(M.reinitializeVehicle, vehicle)
             if callOk and wasReinitialized then
                 reinitializedCount = reinitializedCount + 1

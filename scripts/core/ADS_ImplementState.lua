@@ -274,6 +274,7 @@ function M.initializeState(vehicle)
         isStonePicker = false,
         tillageProfile = M.TILLAGE_PROFILES.NONE,
         hasRotatingSoilBearings = false,
+        hasJointLubrication = false,
         hasTransportChassis = false
     }
 end
@@ -579,8 +580,18 @@ function M.detectCapabilities(vehicle)
             end
         end
     end
+    local detectedProfile = detectTillageProfile(vehicle, hasRollerWorkArea)
+    local function resolveImplementFeature(path, fallback, fallbackSource)
+        if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.resolveFeature ~= nil then
+            return ADS_VehicleProfile.resolveFeature(vehicle, path, fallback, fallbackSource or "construction")
+        end
+        return fallback
+    end
+
     capabilities.hasWorkAreas = hasWorkAreas
-    capabilities.tillageProfile = detectTillageProfile(vehicle, hasRollerWorkArea)
+    capabilities.tillageProfile = detectedProfile ~= M.TILLAGE_PROFILES.NONE
+        and resolveImplementFeature("tillage.profile", detectedProfile, "construction")
+        or M.TILLAGE_PROFILES.NONE
     capabilities.hasSoilTools = vehicle.spec_plow ~= nil
         or vehicle.spec_cultivator ~= nil
         or vehicle.spec_powerHarrow ~= nil
@@ -627,12 +638,15 @@ function M.detectCapabilities(vehicle)
             end
         end
     end
-    capabilities.hasHydraulicLines = hasHydraulicLines
+    capabilities.hasHydraulicLines = detectedProfile ~= M.TILLAGE_PROFILES.NONE
+        and resolveImplementFeature("hydraulics.hasHydraulicLines", hasHydraulicLines, "construction")
+        or hasHydraulicLines
 
     local plow = vehicle.spec_plow
     local trailer = vehicle.spec_trailer
+    local hasTurnAnimation = plow ~= nil and plow.rotationPart ~= nil and plow.rotationPart.turnAnimation ~= nil
     local hasHydraulicActuator = capabilities.hasFoldable
-        or (plow ~= nil and plow.rotationPart ~= nil and plow.rotationPart.turnAnimation ~= nil)
+        or hasTurnAnimation
         or (trailer ~= nil and trailer.tipSides ~= nil and #trailer.tipSides > 0)
 
     local hasCylinderTranslatingPart = false
@@ -659,16 +673,52 @@ function M.detectCapabilities(vehicle)
         end
     end
 
-    capabilities.hasHydraulicCylinders = hasHydraulicActuator
+    local detectedHydraulicCylinders = hasHydraulicActuator
         or hasHydraulicSoundActuator
         or (capabilities.hasHydraulicLines and hasCylinderTranslatingPart)
+    capabilities.hasHydraulicCylinders = detectedProfile ~= M.TILLAGE_PROFILES.NONE
+        and resolveImplementFeature("hydraulics.hasHydraulicCylinders", detectedHydraulicCylinders, "construction")
+        or detectedHydraulicCylinders
 
     capabilities.isTrailed = hasTrailedJoint(vehicle.spec_attachable, capabilities.hasOwnWheels)
-    capabilities.hasRotatingSoilBearings = capabilities.tillageProfile == M.TILLAGE_PROFILES.DISC_HARROW
+    local detectedRotatingBearings = capabilities.tillageProfile == M.TILLAGE_PROFILES.DISC_HARROW
         or capabilities.tillageProfile == M.TILLAGE_PROFILES.ROLLER
         or vehicle.spec_powerHarrow ~= nil
         or (capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE and M.findBearingGreaseNode(vehicle) ~= nil)
-    capabilities.hasTransportChassis = capabilities.hasOwnWheels == true and capabilities.isTrailed == true
+    local detectedTransportChassis = capabilities.hasOwnWheels == true and capabilities.isTrailed == true
+    local hasAuthoredJointNode = vehicle.i3dMappings ~= nil
+        and vehicle.i3dMappings.adsGreaseFrameJoints ~= nil
+        and vehicle.i3dMappings.adsGreaseFrameJoints.nodeId ~= nil
+        and vehicle.i3dMappings.adsGreaseFrameJoints.nodeId ~= 0
+    local hasCatalogJointNode = ADS_VehicleProfile ~= nil
+        and ADS_VehicleProfile.getObjectCatalogValue ~= nil
+        and ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints.implementJointLubricationNode") ~= nil
+    local detectedJointLubrication = capabilities.hasFoldable == true
+        or hasTurnAnimation
+        or hasAuthoredJointNode
+        or hasCatalogJointNode
+
+    if detectedProfile ~= M.TILLAGE_PROFILES.NONE then
+        capabilities.hasRotatingSoilBearings = resolveImplementFeature(
+            "tillage.hasRotatingSoilBearings",
+            detectedRotatingBearings,
+            "construction"
+        )
+        capabilities.hasTransportChassis = resolveImplementFeature(
+            "tillage.hasTransportChassis",
+            detectedTransportChassis,
+            "construction"
+        )
+        capabilities.hasJointLubrication = resolveImplementFeature(
+            "tillage.hasJointLubrication",
+            detectedJointLubrication,
+            "construction"
+        )
+    else
+        capabilities.hasRotatingSoilBearings = detectedRotatingBearings
+        capabilities.hasTransportChassis = detectedTransportChassis
+        capabilities.hasJointLubrication = false
+    end
 end
 
 function M.onPostLoad(vehicle)

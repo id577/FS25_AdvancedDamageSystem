@@ -303,6 +303,12 @@ function M.initSpecialization()
     if ADS_Maintenance ~= nil then
         ADS_Maintenance.registerSavegameSchema(schema, key)
     end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.registerSavegameSchema ~= nil then
+        ADS_UsedVehicles.registerSavegameSchema(schema, key)
+    end
+    if ADS_ParkedLeaks ~= nil and ADS_ParkedLeaks.registerSavegameSchema ~= nil then
+        ADS_ParkedLeaks.registerSavegameSchema(schema, key)
+    end
     registeredSavegameSchema = schema
 end
 
@@ -354,6 +360,14 @@ end
 function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getPowerMultiplier", M.getPowerMultiplier)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSpeedLimit", M.getSpeedLimit)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "isAttachAllowed", M.isAttachAllowed)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getAllowsLowering", M.getAllowsLowering)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsFoldAllowed", M.getIsFoldAllowed)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsPlowRotationAllowed", M.getIsPlowRotationAllowed)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanTogglePlowRotation", M.getCanTogglePlowRotation)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsMovingToolActive", M.getIsMovingToolActive)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeTurnedOn", M.getCanBeTurnedOn)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getTurnedOnNotAllowedWarning", M.getTurnedOnNotAllowedWarning)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processPlowArea", M.processSoilWorkArea)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processCultivatorArea", M.processSoilWorkArea)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processVineCultivatorArea", M.processSoilWorkArea)
@@ -603,6 +617,45 @@ local function tryRegisterImplement(vehicle)
 
     if ADS_Main.registerTrackedVehicle(vehicle) then
         spec.registeredUniqueId = vehicle.uniqueId
+        if vehicle.isServer and ADS_UsedVehicles ~= nil then
+            local isRepairContract = ADS_RepairContracts ~= nil
+                and ADS_RepairContracts.isContractVehicle ~= nil
+                and ADS_RepairContracts.isContractVehicle(vehicle)
+            local propertyState = vehicle.propertyState
+            local redTapeScheme = nil
+            if not isRepairContract
+                and VehiclePropertyState ~= nil
+                and VehiclePropertyState.MISSION ~= nil
+                and propertyState == VehiclePropertyState.MISSION
+                and ADS_UsedVehicles.getRedTapeScheme ~= nil then
+                redTapeScheme = ADS_UsedVehicles.getRedTapeScheme(vehicle)
+            end
+
+            local wasRedTapeInitialized = false
+            if redTapeScheme ~= nil and not spec.redTapeInitialized
+                and ADS_UsedVehicles.initializeRedTapeVehicle ~= nil then
+                wasRedTapeInitialized = ADS_UsedVehicles.initializeRedTapeVehicle(vehicle, redTapeScheme, true)
+            end
+            if ADS_UsedVehicles.migrateRedTapeServiceBaseline ~= nil then
+                ADS_UsedVehicles.migrateRedTapeServiceBaseline(vehicle)
+            end
+
+            local ueyItem = ADS_UsedVehicles.getUEYItem ~= nil and ADS_UsedVehicles.getUEYItem(vehicle) or nil
+            local wasUEYInitialized = false
+            if ueyItem ~= nil and not spec.UEYItem and not isRepairContract
+                and ADS_UsedVehicles.initializeUEYItem ~= nil then
+                wasUEYInitialized = ADS_UsedVehicles.initializeUEYItem(vehicle, ueyItem)
+            end
+
+            if not wasUEYInitialized
+                and not wasRedTapeInitialized
+                and redTapeScheme == nil
+                and not isRepairContract
+                and not spec._hasLoadedADSState
+                and ADS_UsedVehicles.initializeVehicleFromHistory ~= nil then
+                ADS_UsedVehicles.initializeVehicleFromHistory(vehicle)
+            end
+        end
         clearNativeDamage(vehicle)
         if spec.adsDirtyFlag_maintenance ~= nil then
             ADS_Maintenance.ensureBaselineLogEntry(vehicle)
@@ -651,6 +704,9 @@ function M:onLoad(savegame)
     if ADS_Factors ~= nil and ADS_Factors.initializeState ~= nil then
         ADS_Factors.initializeState(self)
     end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.initializeState ~= nil then
+        ADS_UsedVehicles.initializeState(self)
+    end
 
     if self.isServer then
         spec.dirtyFlag = self:getNextDirtyFlag()
@@ -666,7 +722,9 @@ function M:onPostLoad(savegame)
         return
     end
 
-    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getBrandReliability ~= nil then
+    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.resolveImplementProfile ~= nil then
+        ADS_VehicleProfile.resolveImplementProfile(self)
+    elseif ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getBrandReliability ~= nil then
         local brandReliability, brandMaintainability = ADS_VehicleProfile.getBrandReliability(self)
         spec.reliability = tonumber(brandReliability) or 1.0
         spec.maintainability = tonumber(brandMaintainability) or 1.0
@@ -684,6 +742,12 @@ function M:onPostLoad(savegame)
             spec.isSimulationInactive = normalizeBool(savegame.xmlFile:getValue(key .. "#isSimulationInactive", false), false)
             spec.adsUpdateInactiveOnLoad = spec.isSimulationInactive
             deserializeImplementPerformanceState(self, savegame.xmlFile:getValue(key .. "#breakdowns", ""))
+            if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.loadState ~= nil then
+                ADS_UsedVehicles.loadState(self, savegame.xmlFile, key)
+            end
+            if ADS_ParkedLeaks ~= nil and ADS_ParkedLeaks.loadState ~= nil then
+                ADS_ParkedLeaks.loadState(self, savegame.xmlFile, key)
+            end
         end
     end
 
@@ -860,8 +924,17 @@ function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, opti
     if ADS_Factors ~= nil and ADS_Factors.updateImplement ~= nil then
         ADS_Factors.updateImplement(self, dt, isInactive)
     end
+    if self.isServer and ADS_Leasing ~= nil and ADS_Leasing.refreshService ~= nil then
+        ADS_Leasing.refreshService(self)
+    end
     if ADS_Components ~= nil and ADS_Components.update ~= nil then
         ADS_Components.update(self, dt, { inactive = isInactive == true })
+    end
+    if self.isServer and ADS_Warranty ~= nil and ADS_Warranty.refresh ~= nil then
+        ADS_Warranty.refresh(self)
+    end
+    if self.isServer and ADS_ParkedLeaks ~= nil and ADS_ParkedLeaks.updateServer ~= nil then
+        ADS_ParkedLeaks.updateServer(self)
     end
     if ADS_VehiclePerformance ~= nil then
         if ADS_VehiclePerformance.syncDisableAiWorkersForImplement ~= nil then
@@ -1055,6 +1128,12 @@ function M:saveToXMLFile(xmlFile, key, usedModNames)
     if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
         ADS_Maintenance.saveState(self, xmlFile, saveKey)
         ADS_Maintenance.saveLog(self, xmlFile, saveKey)
+    end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.saveState ~= nil then
+        ADS_UsedVehicles.saveState(self, xmlFile, saveKey)
+    end
+    if ADS_ParkedLeaks ~= nil and ADS_ParkedLeaks.saveState ~= nil then
+        ADS_ParkedLeaks.saveState(self, xmlFile, saveKey)
     end
 end
 
@@ -1391,6 +1470,122 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
         }
     end
     return appliedLimit, doCheckSpeedLimit
+end
+
+function M:isAttachAllowed(superFunc, farmId, attacherVehicle)
+    if not isImplementEffectsExcluded(self)
+        and ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.getImplementDismantledAttachWarning ~= nil then
+        local warning = ADS_VehiclePerformance.getImplementDismantledAttachWarning(self)
+        if warning ~= nil then
+            return false, warning
+        end
+    end
+    if superFunc ~= nil then
+        return superFunc(self, farmId, attacherVehicle)
+    end
+    return true, nil
+end
+
+function M:getAllowsLowering(superFunc)
+    if not isImplementEffectsExcluded(self) and ADS_VehiclePerformance ~= nil then
+        local attachWarning = ADS_VehiclePerformance.getImplementDismantledAttachWarning ~= nil
+            and ADS_VehiclePerformance.getImplementDismantledAttachWarning(self) or nil
+        if attachWarning ~= nil then
+            return false, attachWarning
+        end
+        local hydWarning = ADS_VehiclePerformance.getImplementDismantledHydraulicWarning ~= nil
+            and ADS_VehiclePerformance.getImplementDismantledHydraulicWarning(self) or nil
+        if hydWarning ~= nil then
+            return false, hydWarning
+        end
+    end
+    if superFunc ~= nil then
+        return superFunc(self)
+    end
+    return true, nil
+end
+
+function M:getIsFoldAllowed(superFunc, direction, onAiTurnOn)
+    if not isImplementEffectsExcluded(self)
+        and ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.getImplementDismantledHydraulicWarning ~= nil then
+        local warning = ADS_VehiclePerformance.getImplementDismantledHydraulicWarning(self)
+        if warning ~= nil then
+            return false, warning
+        end
+    end
+    if superFunc ~= nil then
+        return superFunc(self, direction, onAiTurnOn)
+    end
+    return true, nil
+end
+
+function M:getIsPlowRotationAllowed(superFunc)
+    if not isImplementEffectsExcluded(self)
+        and ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.hasImplementDismantledHydraulics ~= nil
+        and ADS_VehiclePerformance.hasImplementDismantledHydraulics(self) then
+        return false
+    end
+    if superFunc ~= nil then
+        return superFunc(self)
+    end
+    return true
+end
+
+function M:getCanTogglePlowRotation(superFunc)
+    if not isImplementEffectsExcluded(self)
+        and ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.hasImplementDismantledHydraulics ~= nil
+        and ADS_VehiclePerformance.hasImplementDismantledHydraulics(self) then
+        return false
+    end
+    if superFunc ~= nil then
+        return superFunc(self)
+    end
+    return true
+end
+
+function M:getIsMovingToolActive(superFunc, movingTool)
+    if not isImplementEffectsExcluded(self)
+        and ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.hasImplementDismantledHydraulics ~= nil
+        and ADS_VehiclePerformance.hasImplementDismantledHydraulics(self) then
+        return false
+    end
+    if superFunc ~= nil then
+        return superFunc(self, movingTool)
+    end
+    return true
+end
+
+function M:getCanBeTurnedOn(superFunc)
+    if not isImplementEffectsExcluded(self)
+        and ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.getImplementDismantledBlockWarning ~= nil
+        and ADS_VehiclePerformance.getImplementDismantledBlockWarning(self) ~= nil then
+        return false
+    end
+    if superFunc ~= nil then
+        return superFunc(self)
+    end
+    return true
+end
+
+function M:getTurnedOnNotAllowedWarning(superFunc)
+    if not isImplementEffectsExcluded(self)
+        and ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.getImplementDismantledBlockWarning ~= nil then
+        local warning = ADS_VehiclePerformance.getImplementDismantledBlockWarning(self)
+        if warning ~= nil then
+            return warning
+        end
+    end
+    if superFunc ~= nil then
+        return superFunc(self)
+    end
+    return nil
 end
 
 function M:processSoilWorkArea(superFunc, workArea, dt)

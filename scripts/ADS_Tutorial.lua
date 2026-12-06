@@ -29,7 +29,8 @@ local CLIENT_VEHICLE_MESSAGES = {
     HYDRAULIC_OIL_LEVEL = true, HYDRAULIC_OIL_QUALITY = true,
     SEPARATE_HYDRAULIC_OIL = true, HYDRAULIC_OIL_OVERHEAT = true,
     COOLANT_LEVEL = true, COOLANT_QUALITY = true,
-    LOW_FUEL = true, FUEL_FILTER_RESTRICTION = true, IDLE_DEPOSIT = true
+    LOW_FUEL = true, FUEL_FILTER_RESTRICTION = true, IDLE_DEPOSIT = true,
+    IMPLEMENT_NEEDS_LUBRICATION = true
 }
 local function formatTutorialNumber(value)
     local number = tonumber(value) or 0
@@ -112,6 +113,10 @@ local function clearVehicleTracking(self)
     self.isCurrentVehicleUEYItem = false
     self.lastPtoEngagementShockSequence = nil
     self.ptoEngagementShockPending = false
+    self.implementEntryShockSequences = {}
+    self.implementEntryShockPending = false
+    self.implementStoneImpactSequences = {}
+    self.implementStoneImpactPending = false
 end
 
 local function initializeState(self, isMapLoaded)
@@ -331,6 +336,66 @@ end
 --                         VEHICLE TRACKING
 -- ==========================================================
 
+local function collectAttachedSupportedImplements(vehicle)
+    local result = {}
+    if vehicle == nil or ADS_ImplementState == nil or ADS_ImplementState.isSupportedImplement == nil then
+        return result
+    end
+
+    local visited = {}
+    local function walk(object)
+        if object == nil or visited[object] then
+            return
+        end
+        visited[object] = true
+
+        local attached = object.getAttachedImplements ~= nil and object:getAttachedImplements()
+            or (object.spec_attacherJoints ~= nil and object.spec_attacherJoints.attachedImplements or nil)
+        for _, implementData in pairs(attached or {}) do
+            local child = implementData ~= nil and implementData.object or nil
+            if child ~= nil then
+                local isUEYItem = AdvancedDamageSystem ~= nil
+                    and AdvancedDamageSystem.getUEYItem ~= nil
+                    and AdvancedDamageSystem.getUEYItem(child) ~= nil
+                if child ~= vehicle and not isUEYItem and ADS_ImplementState.isSupportedImplement(child) then
+                    result[#result + 1] = child
+                end
+                walk(child)
+            end
+        end
+    end
+
+    walk(vehicle)
+    return result
+end
+
+local function findImplementWithFactor(implements, factorId, threshold)
+    if ADS_Factors == nil or ADS_Factors.get == nil then
+        return nil
+    end
+
+    for _, impl in ipairs(implements or {}) do
+        if impl.isServer == true and (tonumber(ADS_Factors.get(impl, factorId)) or 0) >= threshold then
+            return impl
+        end
+    end
+    return nil
+end
+
+local function findImplementNeedingLubrication(implements, threshold)
+    if ADS_Consumables == nil or ADS_Consumables.getLowestSupportedLubricationLevel == nil then
+        return nil
+    end
+
+    for _, impl in ipairs(implements or {}) do
+        local level, hasPoint = ADS_Consumables.getLowestSupportedLubricationLevel(impl)
+        if hasPoint and level <= threshold then
+            return impl
+        end
+    end
+    return nil
+end
+
 local function updateVehicleObservations(self, previousVehicle)
     local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
     local runtime = spec ~= nil and spec.factorRuntime or nil
@@ -344,6 +409,57 @@ local function updateVehicleObservations(self, previousVehicle)
         self.ptoEngagementShockPending = true
     end
     self.lastPtoEngagementShockSequence = self.vehicle ~= nil and sequence or nil
+
+    if self.vehicle ~= previousVehicle then
+        self.implementEntryShockSequences = {}
+        self.implementEntryShockPending = false
+        self.implementStoneImpactSequences = {}
+        self.implementStoneImpactPending = false
+    end
+
+    if self.vehicle ~= nil and self.vehicle.isServer == true then
+        local attachedImplements = collectAttachedSupportedImplements(self.vehicle)
+        local seen = {}
+        for _, implement in ipairs(attachedImplements) do
+            seen[implement] = true
+            local implSpec = implement.spec_AdvancedDamageSystemImplement
+            local implRuntime = implSpec ~= nil and implSpec.factorRuntime or nil
+
+            local entryShock = implRuntime ~= nil and implRuntime.lastEntryShock or nil
+            local entrySeq = entryShock ~= nil and (tonumber(entryShock.sequence) or 0) or 0
+            local prevEntrySeq = self.implementEntryShockSequences[implement]
+            if prevEntrySeq ~= nil and entrySeq > prevEntrySeq
+                and (tonumber(entryShock.intensity) or 0) >= 0.65 then
+                self.implementEntryShockPending = true
+            end
+            self.implementEntryShockSequences[implement] = entrySeq
+
+            local stoneImpact = implRuntime ~= nil and implRuntime.lastStoneImpact or nil
+            local stoneSeq = stoneImpact ~= nil and (tonumber(stoneImpact.sequence) or 0) or 0
+            local prevStoneSeq = self.implementStoneImpactSequences[implement]
+            if prevStoneSeq ~= nil and stoneSeq > prevStoneSeq
+                and (tonumber(stoneImpact.intensity) or 0) > 0 then
+                self.implementStoneImpactPending = true
+            end
+            self.implementStoneImpactSequences[implement] = stoneSeq
+        end
+
+        for impl in pairs(self.implementEntryShockSequences) do
+            if not seen[impl] then
+                self.implementEntryShockSequences[impl] = nil
+            end
+        end
+        for impl in pairs(self.implementStoneImpactSequences) do
+            if not seen[impl] then
+                self.implementStoneImpactSequences[impl] = nil
+            end
+        end
+    else
+        self.implementEntryShockSequences = {}
+        self.implementEntryShockPending = false
+        self.implementStoneImpactSequences = {}
+        self.implementStoneImpactPending = false
+    end
 end
 
 local function isStarterIdle(vehicle)
@@ -576,6 +692,11 @@ local function updateTutorial(self, dt)
             end
             local lowestLubricationLevel, hasLubricationPoint =
                 ADS_Consumables.getLowestSupportedLubricationLevel(vehicle)
+            local attachedImplements = collectAttachedSupportedImplements(vehicle)
+            local implementNeedingLubrication = nil
+            if canShowMessage("IMPLEMENT_NEEDS_LUBRICATION") and #attachedImplements > 0 then
+                implementNeedingLubrication = findImplementNeedingLubrication(attachedImplements, 0.50)
+            end
 
             -- ----------------------------------------------------------
             --                         STATE AND STATUS
@@ -1313,6 +1434,123 @@ local function updateTutorial(self, dt)
                 )
                 messagedData.PTO_SHARP_ANGLE = true
                 finishTutorialMessage(self)
+
+            -- ----------------------------------------------------------
+            --                         TILLAGE IMPLEMENTS
+            -- ----------------------------------------------------------
+            elseif canShowMessage("IMPLEMENT_STONE_IMPACT")
+                and self.implementStoneImpactPending then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_implement_stone_impact_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_stone_impact_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_STONE_IMPACT = true
+                self.implementStoneImpactPending = false
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("IMPLEMENT_ENTRY_SHOCK")
+                and self.implementEntryShockPending then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_implement_entry_shock_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_entry_shock_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_ENTRY_SHOCK = true
+                self.implementEntryShockPending = false
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("IMPLEMENT_HARD_SURFACE_DRAG")
+                and hasServerVehicleData
+                and findImplementWithFactor(attachedImplements, "implementHardSurfaceDrag", 0.45) ~= nil then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_implement_hard_surface_drag_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_hard_surface_drag_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_HARD_SURFACE_DRAG = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("IMPLEMENT_TURN_IN_SOIL")
+                and hasServerVehicleData
+                and findImplementWithFactor(attachedImplements, "implementTurnInSoil", 0.55) ~= nil then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_implement_turn_in_soil_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_turn_in_soil_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_TURN_IN_SOIL = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("IMPLEMENT_WORK_OVERSPEED")
+                and hasServerVehicleData
+                and findImplementWithFactor(attachedImplements, "implementWorkOverspeed", 0.11) ~= nil then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_implement_work_overspeed_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_work_overspeed_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_WORK_OVERSPEED = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("IMPLEMENT_WET_SOIL")
+                and hasServerVehicleData
+                and findImplementWithFactor(attachedImplements, "implementWetSoil", 0.22) ~= nil then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_implement_wet_soil_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_wet_soil_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_WET_SOIL = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("IMPLEMENT_FROZEN_SOIL")
+                and hasServerVehicleData
+                and findImplementWithFactor(attachedImplements, "implementFrozenSoil", 0.05) ~= nil then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_implement_frozen_soil_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_frozen_soil_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_FROZEN_SOIL = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("IMPLEMENT_VIBRATION")
+                and hasServerVehicleData
+                and findImplementWithFactor(attachedImplements, "implementVibration", 0.80) ~= nil then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_implement_vibration_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_vibration_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_VIBRATION = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("IMPLEMENT_NEEDS_LUBRICATION")
+                and implementNeedingLubrication ~= nil then
+                showTutorialNotification(
+                    string.format(
+                        g_i18n:getText("ads_tutorial_implement_needs_lubrication_message"),
+                        implementNeedingLubrication.getFullName ~= nil and implementNeedingLubrication:getFullName() or ""
+                    ),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_needs_lubrication_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_NEEDS_LUBRICATION = true
+                finishTutorialMessage(self)
+
+            -- TODO(implement tutorial): Once most implement categories are implemented,
+            -- add general implement lifecycle hints (IMPLEMENT_OVERVIEW on first attach,
+            -- IMPLEMENT_NEEDS_REPAIR, and IMPLEMENT_HYDRAULIC_LEAK).
 
             -- ----------------------------------------------------------
             --                         WORK PROCESS

@@ -1112,4 +1112,39 @@ check(hasLineContaining("[-] ") and hasLineContaining("(Implement | breakdowns=1
 check(hasLineContaining("TEST IMPL BREAKDOWN"), "Expanded implement states subsection renders implement breakdown label")
 check(hasLineContaining("45.0%"), "Expanded implement states subsection renders breakdown progress")
 
+-- Step 8: Economy balance, unclamped laborHours, and single lubrication config checks.
+do
+    local hosesDef = ADS_Components.getComponentDefinition("implementHydraulicHoses")
+    local frameDef = ADS_Components.getComponentDefinition("implementFrame")
+    near(hosesDef.workshop.laborHours.repair, 0.6, "unclamped hose repair hours preserve 0.6")
+    near(hosesDef.workshop.laborHours.replacement, 0.8, "unclamped hose replacement hours preserve 0.8")
+    near(hosesDef.workshop.priceRatio, 0.05, "balanced hose priceRatio = 0.05")
+    near(frameDef.workshop.laborHours.repair, 2.0, "balanced frame repair hours = 2.0")
+    near(frameDef.workshop.laborHours.replacement, 3.0, "balanced frame replacement hours = 3.0")
+    near(frameDef.workshop.priceRatio, 0.32, "balanced frame priceRatio = 0.32")
+
+    local discRatioSum = 0
+    for _, def in ipairs(ADS_Components.getApplicableComponents(trailedDisc)) do
+        discRatioSum = discRatioSum + (tonumber(def.workshop and def.workshop.priceRatio) or 0)
+    end
+    near(discRatioSum, 0.85, "5-component disc harrow base priceRatio sums to ~0.85 like a tractor")
+
+    local sizes = ADS_Config.SPARE_PARTS_BOX.COMPONENT_SIZES
+    local expectedSizes = {
+        implementFrame = "L",
+        implementRunningGear = "L",
+        rollerDrums = "L",
+        implementHydraulicCylinders = "L",
+        plowShares = "M",
+        subsoilerShanks = "M",
+        harrowDiscs = "M",
+        cultivatorTines = "M",
+        implementHydraulicHoses = "M",
+        implementToolBearings = "S"
+    }
+    for componentId, expectedSize in pairs(expectedSizes) do
+        equal(sizes[componentId], expectedSize, "SPARE_PARTS_BOX size for " .. componentId)
+    end
+end
+
 print(string.format("ADS_ImplementComponentsTest: %d checks passed", checks))

@@ -199,6 +199,14 @@ local function finishWork(player, work)
     return ADS_Canisters.installFieldFilterServer(player, work.tool, work.vehicle, work.key, work.connection)
 end
 
+function M.isActive(vehicle)
+    if removing[vehicle] ~= nil then return true end
+    for _, work in pairs(pending) do
+        if work.vehicle == vehicle then return true end
+    end
+    return false
+end
+
 function M.requestServer(vehicle, key, player, begin, connection)
     if vehicle == nil or not vehicle.isServer or player == nil then return false end
     local tool = player:getHeldHandTool()

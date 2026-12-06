@@ -933,7 +933,7 @@ function M:onUpdate()
 
     -- Finish smoothing the client's speed after the final position interpolation.
     -- Otherwise a stationary skid can keep a speed that blocks all interactions.
-    if not self.isServer and self.synchronizePosition
+    if not self.isServer and self.synchronizePosition and self.networkTimeInterpolator ~= nil
         and math.abs(self:getLastSpeed()) > ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH
         and not self.networkTimeInterpolator:isInterpolating() then
         self:raiseActive()

@@ -47,9 +47,15 @@ function M.hasExtendedLeasing()
 end
 
 function M.isADSVehicle(vehicle)
-    return vehicle ~= nil
-        and vehicle.spec_AdvancedDamageSystem ~= nil
-        and not vehicle:getIsADSExcluded()
+    if vehicle == nil or vehicle.isDeleted == true then
+        return false
+    end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        return vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded()
+    end
+    return ADS_ImplementState ~= nil
+        and ADS_ImplementState.isSupportedImplement ~= nil
+        and ADS_ImplementState.isSupportedImplement(vehicle)
 end
 
 function M.isLeasedVehicle(vehicle)
@@ -95,7 +101,10 @@ function M.refreshService(vehicle)
             data.penaltyTotal = 0
             data.componentPenalties = {}
             data.componentBaselines = {}
-            for id, state in pairs(vehicle.spec_AdvancedDamageSystem.components or {}) do
+            local spec = ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec ~= nil
+                and ADS_Maintenance.getVehicleSpec(vehicle)
+                or (vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement)
+            for id, state in pairs(spec ~= nil and spec.components or {}) do
                 data.componentBaselines[id] = {
                     totalStress = getNumber(state.totalStress, 0),
                     maintenanceStress = getNumber(state.maintenanceStress, 0)

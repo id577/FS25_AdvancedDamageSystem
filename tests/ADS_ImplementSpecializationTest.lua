@@ -1028,7 +1028,7 @@ do
 end
 
 -- ==========================================================
--- 6. CONSUMER ISOLATION (ADS_UsedVehicles.reinitializeAllVehicles)
+-- 6. FLEET REINITIALIZATION (SUPPORTED IMPLEMENT + ISOLATED EXCLUDED)
 -- ==========================================================
 
 ADS_Main:deleteMap()
@@ -1041,6 +1041,13 @@ isoImplement:onLoad(nil)
 isoImplement:onPostLoad(nil)
 isoImplement:onLoadEnd(nil)
 
+local excludedImplement = makeImplementVehicle({ uniqueId = "imp_iso_excl", spec_plow = {} })
+vehiclesByUniqueId["imp_iso_excl"] = excludedImplement
+excludedImplement:onLoad(nil)
+excludedImplement:onPostLoad(nil)
+excludedImplement:onLoadEnd(nil)
+excludedImplement:setADSImplementPlayerExcluded(true)
+
 local isoTractor = {
     uniqueId = "trac_iso",
     isServer = true,
@@ -1052,8 +1059,8 @@ local reinitCalls = {}
 local savedReinitializeVehicle = ADS_UsedVehicles.reinitializeVehicle
 ADS_UsedVehicles.reinitializeVehicle = function(vehicle)
     table.insert(reinitCalls, vehicle)
-    if vehicle == isoImplement then
-        error("reinitializeVehicle must not be called for implements")
+    if vehicle == excludedImplement then
+        error("reinitializeVehicle must not be called for excluded implements")
     end
     return true, 0.9, nil, {}
 end
@@ -1061,11 +1068,10 @@ end
 local reinitializedCount, busyCount, skippedCount = ADS_UsedVehicles.reinitializeAllVehicles()
 ADS_UsedVehicles.reinitializeVehicle = savedReinitializeVehicle
 
-equal(#reinitCalls, 1, "reinitializeAllVehicles invokes reinitializeVehicle only for motorized ADS vehicle")
-equal(reinitCalls[1], isoTractor, "reinitializeAllVehicles targets only the tractor")
-equal(reinitializedCount, 1, "reinitializedCount counts tractor")
+equal(#reinitCalls, 2, "reinitializeAllVehicles invokes reinitializeVehicle for tractor and supported implement")
+equal(reinitializedCount, 2, "reinitializedCount counts tractor and supported implement")
 equal(busyCount, 0, "busyCount is 0")
-equal(skippedCount, 0, "implement does not increment skippedCount")
+equal(skippedCount, 0, "excluded implement does not increment skippedCount")
 
 -- ==========================================================
 -- 7. UNSUPPORTED IMPLEMENT ISOLATION (VANILLA BEHAVIOR)

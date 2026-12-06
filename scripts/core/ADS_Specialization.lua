@@ -1613,6 +1613,7 @@ local function syncBlinkingWarning(vehicle, dt)
     end
 
     local candidateMessage = nil
+    local candidateText = nil
     local isActiveForInput = vehicle:getIsActiveForInput(true)
     local isAiActive = vehicle:getIsAIActive()
     local isUnderService = vehicle:isUnderService()
@@ -1665,7 +1666,7 @@ local function syncBlinkingWarning(vehicle, dt)
 
     if candidateMessage == nil and isActiveForInput and not isUnderService
         and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.getImplementWarningMessage ~= nil then
-        candidateMessage = ADS_VehiclePerformance.getImplementWarningMessage(vehicle)
+        candidateMessage, candidateText = ADS_VehiclePerformance.getImplementWarningMessage(vehicle)
     end
 
     -- A running engine without its air filter: warned like a critical breakdown, after them.
@@ -1680,7 +1681,7 @@ local function syncBlinkingWarning(vehicle, dt)
             and not isAiActive
             and not isUnderService
             and (spec.blinkingWarningTimer == 0 or spec.lastBlinkingWarningMessage ~= candidateMessage) then
-        g_currentMission:showBlinkingWarning(g_i18n:getText(candidateMessage), 3600)
+        g_currentMission:showBlinkingWarning(candidateText or g_i18n:getText(candidateMessage), 3600)
         spec.lastBlinkingWarningMessage = candidateMessage
         spec.blinkingWarningTimer = repeatDelayMs
     end

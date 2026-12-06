@@ -2933,14 +2933,13 @@ local function calculateInspectionServicePrice(vehicle, inspectionType, ctx)
         ctx,
         ADS_Workshop.WORK_CATEGORIES.INSPECTION
     )
-    local inspectionPrice = math.ceil(math.max(
-        ((config.INSPECTION_PRICE_MULTIPLIERS[key] or 1)
-            * price
-            * 0.001
-            / 10)
-            / spec.maintainability,
-        2
-    )) * 10
+    local rawInspectionPrice = ((config.INSPECTION_PRICE_MULTIPLIERS[key] or 1)
+        * price
+        * 0.001)
+        / spec.maintainability
+    local inspectionPrice = rawInspectionPrice >= 20
+        and (math.ceil(rawInspectionPrice / 10) * 10)
+        or math.ceil(math.max(rawInspectionPrice, 0))
     local limits = config.INSPECTION_PRICE_LIMITS ~= nil
         and config.INSPECTION_PRICE_LIMITS[key]
         or nil
@@ -3329,6 +3328,14 @@ local function getServicePackageList()
         and ADS_Config.MAINTENANCE.WORKSHOP.SERVICE_PACKAGES or {}
 end
 
+--- Workshop service packages currently apply only to motorized vehicles;
+--- implements handle their maintenance lines explicitly on the work list.
+function M.supportsServicePackages(vehicle)
+    return vehicle ~= nil
+        and vehicle.spec_AdvancedDamageSystem ~= nil
+        and vehicle.spec_AdvancedDamageSystemImplement == nil
+end
+
 --- Planned replacement cadence in real operating hours, independent of the
 --- vehicle's editable reminder. The earliest package replacing the item wins.
 function M.getRecommendedConsumableReplacementIntervalHours(consumableId)
@@ -3624,7 +3631,8 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
         end
     end
 
-    if maintenanceOption > M.FOLLOW_UP.MAINTENANCE.NONE then
+    if maintenanceOption > M.FOLLOW_UP.MAINTENANCE.NONE
+        and M.supportsServicePackages(vehicle) then
         local packageDefinition = getServicePackageList()[maintenanceOption]
         if packageDefinition ~= nil then
             for _, descriptor in ipairs(M.getServicePackageDescriptors(
@@ -4187,7 +4195,6 @@ local function getComponentPricingData(vehicle, componentId)
         laborHours = workshopDefinition ~= nil and workshopDefinition.laborHours or nil,
         componentBasePrice = newPrice * componentPriceRatio,
         maintainability = maintainability,
-        minimumLaborHours = math.max(tonumber(config.COMPONENT_MIN_LABOR_HOURS) or 0, 0),
         laborPriceRatio = math.max(
             tonumber(config.COMPONENT_LABOR_PRICE_RATIO_PER_HOUR) or 0,
             0
@@ -4232,8 +4239,7 @@ end
 --- price setting. A nil context must never let that setting affect appraisal.
 function M.getComponentLaborPrice(vehicle, componentId, operation, ctx, breakdownProgress)
     local pricing = getComponentPricingData(vehicle, componentId)
-    local hours = math.max(tonumber(pricing.laborHours ~= nil and pricing.laborHours[operation])
-        or pricing.minimumLaborHours, pricing.minimumLaborHours)
+    local hours = math.max(tonumber(pricing.laborHours ~= nil and pricing.laborHours[operation]) or 0, 0)
     local category = operation == "repair" and ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
         or ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
     local scope = operation == "repair"
@@ -4258,7 +4264,7 @@ function M.getComponentReplacementQuote(vehicle, componentId, partType, ctx, opt
     local laborFactor = math.max(tonumber(options.laborMultiplier) or 1, 0)
     local replacementLaborHours = math.max(tonumber(
         pricing.laborHours ~= nil and pricing.laborHours.replacement
-    ) or pricing.minimumLaborHours, pricing.minimumLaborHours) * laborFactor
+    ) or 0, 0) * laborFactor
     local partPrice = M.getPartPrice(vehicle, componentId, partType, ctx)
     if options.listPart == true then
         local installed = M.getInstalledUpgradePartMultiplier(vehicle, componentId)
@@ -4606,7 +4612,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         local category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
         local repairLaborHours = math.max(tonumber(
             pricing.laborHours ~= nil and pricing.laborHours.repair
-        ) or pricing.minimumLaborHours, pricing.minimumLaborHours)
+        ) or 0, 0)
         -- A repair bills labor only; the early-response multiplier prices how
         -- early the player reacts to the breakdown.
         local laborPrice = M.getComponentLaborPrice(vehicle, procedure.targetId, "repair", ctx)
@@ -6723,10 +6729,12 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
             followUpRepair,
             M.FOLLOW_UP.REPAIR.MAX
         ),
-        followUpMaintenance = customerFarmId ~= nil and M.FOLLOW_UP.MAINTENANCE.NONE or normalizeFollowUpOption(
-            followUpMaintenance,
-            M.FOLLOW_UP.MAINTENANCE.MAX
-        ),
+        followUpMaintenance = (customerFarmId ~= nil or not M.supportsServicePackages(vehicle))
+            and M.FOLLOW_UP.MAINTENANCE.NONE
+            or normalizeFollowUpOption(
+                followUpMaintenance,
+                M.FOLLOW_UP.MAINTENANCE.MAX
+            ),
         procedures = {},
         completedProcedures = {}
     }

@@ -46,6 +46,9 @@ ADS_Factors = {get = function(vehicle)
     assert(vehicle.isServer, "remote client read server factor")
     return 1
 end}
+ADS_ImplementState = {isSupportedImplement = function(vehicle)
+    return vehicle ~= nil and vehicle.supportedImplement == true
+end}
 ADS_Warranty = {getFactoryWarrantyLimits = function() return 12, 100 end}
 ADS_Main = {currentWeather = WeatherType.SUN,
     hud = {notificationPanel = {}, setNotification = function() return true end}}
@@ -83,6 +86,7 @@ local function fresh(messageId)
         getLastSpeed = function(self) return self.speed end,
         getMotorState = function(self) return self.motorState end,
         getFullName = function() return "local vehicle" end,
+        getAttachedImplements = function(self) return self.attachedImplements or {} end,
         getIsOnField = function(self) return self.onField == true end,
         getTotalMass = function(self)
             assert(self.isServer, "remote client scanned server-only mass condition")
@@ -138,11 +142,23 @@ local conditions = {
     COOLANT_QUALITY = function(_, s) s.consumables.coolant = {quality = 0.4} end,
     LOW_FUEL = function(v) v.level = 10 end,
     FUEL_FILTER_RESTRICTION = function(_, s) s.consumables.fuelFilter = {clogging = 0.9} end,
-    IDLE_DEPOSIT = function(_, s) s.consumables.engineDeposits = {level = 1} end
+    IDLE_DEPOSIT = function(_, s) s.consumables.engineDeposits = {level = 1} end,
+    IMPLEMENT_NEEDS_LUBRICATION = function(v)
+        v.attachedImplements = {
+            {
+                object = {
+                    supportedImplement = true,
+                    isServer = false,
+                    grease = 0.4,
+                    getFullName = function() return "attached cultivator" end
+                }
+            }
+        }
+    end
 }
 local approvedCount = 0
 for id, configure in pairs(conditions) do expectShown(id, configure); approvedCount = approvedCount + 1 end
-equal(approvedCount, 24, "approved vehicle conditions covered")
+equal(approvedCount, 25, "approved vehicle conditions covered")
 for _, tip in ipairs(ADS_Tutorial.BY_THE_WAY_TIPS) do
     fresh(tip.messageId)
     currentVehicle = nil
@@ -157,10 +173,13 @@ equal(welcomes, 1, "MP welcome shown locally")
 equal(pauses, 0, "MP welcome never pauses mission")
 equal(ADS_Config.TUTORIAL.MESSAGES.WELCOME, true, "MP welcome progress saved")
 
--- Server caches can contain plausible stale values; none may unlock these 11 tips.
+-- Server caches can contain plausible stale values; none may unlock these 19 tips.
 local deferred = {"MAINTENANCE_VIOLATION", "HEAVY_TRAILER", "STEERING", "CRANKING",
     "ALTERNATOR_LOAD", "HEAVY_LIFT", "PTO_SHARP_ANGLE",
-    "PTO_LOAD", "PTO_ENGAGEMENT_SHOCK", "WHEEL_SLIP", "LUGGING"}
+    "PTO_LOAD", "PTO_ENGAGEMENT_SHOCK", "WHEEL_SLIP", "LUGGING",
+    "IMPLEMENT_TURN_IN_SOIL", "IMPLEMENT_ENTRY_SHOCK", "IMPLEMENT_HARD_SURFACE_DRAG",
+    "IMPLEMENT_STONE_IMPACT", "IMPLEMENT_WORK_OVERSPEED", "IMPLEMENT_WET_SOIL",
+    "IMPLEMENT_FROZEN_SOIL", "IMPLEMENT_VIBRATION"}
 local function activateServerCaches(v, s)
     v.speed = 10
     s.luggingTutorialTimer, s.wheelSlipTutorialTimer, s.alternatorLoadTutorialTimer = 10000, 10000, 10000
@@ -171,6 +190,20 @@ local function activateServerCaches(v, s)
     s.chassisBrakeState = {trailerMass = 100, hpTrailerMassRatio = 1, hpGrossMassRatio = 1}
     s.chassisSteerState = {groundContact = 1, isMoving = true}
     v.capabilities.ptoSharpAngleWearEnabled = true
+    v.attachedImplements = {
+        {
+            object = {
+                supportedImplement = true,
+                isServer = false,
+                spec_AdvancedDamageSystemImplement = {
+                    factorRuntime = {
+                        lastEntryShock = {sequence = 1, intensity = 1.0},
+                        lastStoneImpact = {sequence = 1, intensity = 1.0}
+                    }
+                }
+            }
+        }
+    }
 end
 for _, id in ipairs(deferred) do
     local v, s = fresh(id)
@@ -178,6 +211,9 @@ for _, id in ipairs(deferred) do
     if id == "STEERING" then v.speed = 0 end
     tick()
     s.factorRuntime.lastPtoEngagement.sequence = 2
+    local implRuntime = v.attachedImplements[1].object.spec_AdvancedDamageSystemImplement.factorRuntime
+    implRuntime.lastEntryShock.sequence = 2
+    implRuntime.lastStoneImpact.sequence = 2
     tick()
     equal(#notifications, 0, "remote server-derived tip deferred: " .. id)
     equal(ADS_Config.TUTORIAL.MESSAGES[id], false, "deferred tip remains unlearned: " .. id)

@@ -152,7 +152,8 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
             local objectId = tonumber(string.match(descriptor.partBoxId, "^" .. PART_BOX_OBJECT_PREFIX .. "(%d+)$"))
             if objectId ~= nil then
                 local box = objectId > 0 and objectId <= 0xFFFFFFFF and NetworkUtil.getObject(objectId) or nil
-                if ADS_SparePartsBox.isBox(box) and not box.isDeleted and box.uniqueId ~= nil and box.uniqueId ~= "" then
+                if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(box)
+                    and not box.isDeleted and box.uniqueId ~= nil and box.uniqueId ~= "" then
                     descriptor.partBoxId = box.uniqueId
                 else
                     self.hasMissingPartBox = true

@@ -7703,7 +7703,121 @@ do
         end
     end
 
+    local IMPLEMENT_ATTACH_BLOCK_COMPONENTS = {
+        "implementFrame",
+        "implementRunningGear"
+    }
+    local IMPLEMENT_HYDRAULIC_BLOCK_COMPONENTS = {
+        "implementHydraulicCylinders",
+        "implementHydraulicHoses"
+    }
+    local IMPLEMENT_WORK_BLOCK_COMPONENTS = {
+        "plowShares",
+        "subsoilerShanks",
+        "cultivatorTines",
+        "harrowDiscs",
+        "rollerDrums",
+        "implementToolBearings"
+    }
+
+    local function findFirstDismantledInList(vehicle, componentIds)
+        if vehicle == nil or vehicle.spec_AdvancedDamageSystemImplement == nil
+            or isTargetAdsExcluded(vehicle, true)
+            or ADS_Components == nil or ADS_Components.getComponentState == nil then
+            return nil
+        end
+        for _, componentId in ipairs(componentIds) do
+            local state = ADS_Components.getComponentState(vehicle, componentId)
+            if state ~= nil and state.installed == false then
+                return componentId
+            end
+        end
+        return nil
+    end
+
+    local function formatImplementDismantledWarning(textKey, componentId)
+        if componentId == nil then
+            return nil
+        end
+        local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
+            and ADS_Components.getComponentDefinition(componentId) or nil
+        local componentName = componentId
+        if g_i18n ~= nil then
+            if definition ~= nil and definition.name ~= nil then
+                componentName = g_i18n:getText(definition.name)
+            end
+            return string.format(g_i18n:getText(textKey), componentName)
+        end
+        return tostring(componentName)
+    end
+
+    function M.getImplementDismantledAttachWarning(implement)
+        local componentId = findFirstDismantledInList(implement, IMPLEMENT_ATTACH_BLOCK_COMPONENTS)
+        if componentId ~= nil then
+            return formatImplementDismantledWarning("ads_implement_attach_missing_component", componentId), componentId
+        end
+        return nil, nil
+    end
+
+    function M.getImplementDismantledHydraulicWarning(implement)
+        local componentId = findFirstDismantledInList(implement, IMPLEMENT_HYDRAULIC_BLOCK_COMPONENTS)
+        if componentId ~= nil then
+            return formatImplementDismantledWarning("ads_implement_hydraulic_missing_component", componentId), componentId
+        end
+        return nil, nil
+    end
+
+    function M.getImplementDismantledWorkWarning(implement)
+        local componentId = findFirstDismantledInList(implement, IMPLEMENT_WORK_BLOCK_COMPONENTS)
+        if componentId ~= nil then
+            return formatImplementDismantledWarning("ads_implement_work_missing_component", componentId), componentId
+        end
+        return nil, nil
+    end
+
+    function M.getImplementDismantledBlockWarning(implement)
+        if implement == nil or implement.spec_AdvancedDamageSystemImplement == nil
+            or isTargetAdsExcluded(implement, true) then
+            return nil, nil
+        end
+        local warning, componentId = M.getImplementDismantledAttachWarning(implement)
+        if warning ~= nil then
+            return warning, componentId
+        end
+        warning, componentId = M.getImplementDismantledHydraulicWarning(implement)
+        if warning ~= nil then
+            return warning, componentId
+        end
+        warning, componentId = M.getImplementDismantledWorkWarning(implement)
+        if warning ~= nil then
+            return warning, componentId
+        end
+        local fallbackId = ADS_Components ~= nil and ADS_Components.getFirstDismantledComponent ~= nil
+            and ADS_Components.getFirstDismantledComponent(implement) or nil
+        if fallbackId ~= nil then
+            return formatImplementDismantledWarning("ads_implement_work_missing_component", fallbackId), fallbackId
+        end
+        return nil, nil
+    end
+
+    function M.hasImplementDismantledAttachBlock(implement)
+        return M.getImplementDismantledAttachWarning(implement) ~= nil
+    end
+
+    function M.hasImplementDismantledHydraulics(implement)
+        return M.getImplementDismantledHydraulicWarning(implement) ~= nil
+    end
+
+    function M.hasImplementDismantledWorkBlock(implement)
+        return M.getImplementDismantledWorkWarning(implement) ~= nil
+    end
+
     local function hasImplementDisableAiEffect(implement)
+        if ADS_Components ~= nil and ADS_Components.hasDismantledComponent ~= nil
+            and not isTargetAdsExcluded(implement, true)
+            and ADS_Components.hasDismantledComponent(implement) then
+            return true
+        end
         for _, effectId in ipairs(getImplementEffectIds()) do
             local effectData = M.resolveEffect(implement, effectId)
             if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.disableAi then
@@ -7750,17 +7864,21 @@ do
 
     function M.getImplementWarningMessage(vehicle)
         if vehicle == nil then
-            return nil
+            return nil, nil
         end
         for _, implement in ipairs(collectAttachedSupportedImplements(vehicle)) do
+            local dismantledWarning, dismantledComponentId = M.getImplementDismantledBlockWarning(implement)
+            if dismantledWarning ~= nil then
+                return "dismantled:" .. tostring(dismantledComponentId or "component"), dismantledWarning
+            end
             for _, effectId in ipairs(getImplementEffectIds()) do
                 local effectData = M.resolveEffect(implement, effectId)
                 if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message ~= nil then
-                    return effectData.metadata.message
+                    return effectData.metadata.message, nil
                 end
             end
         end
-        return nil
+        return nil, nil
     end
 
     function M.syncImplementNotifications(implement, suppressInitial)
@@ -11654,6 +11772,9 @@ function M.getImplementHydraulicSpeedModifier(vehicle)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystemImplement == nil then
         return 0
     end
+    if M.hasImplementDismantledHydraulics ~= nil and M.hasImplementDismantledHydraulics(vehicle) then
+        return -1.0
+    end
     local effect = M.resolveEffect(vehicle, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER")
     return math.clamp(tonumber(effect ~= nil and effect.value or 0) or 0, -1.0, 0.0)
 end
@@ -13027,6 +13148,35 @@ function ADS_VehiclePerformance.applyHydraulicDamageToFoldableUpdate(self, super
 end
 end
 
+function ADS_VehiclePerformance.attachImplementFromInfoOverwrite(self, superFunc, info, ...)
+    if info ~= nil and info.attachable ~= nil
+        and M.hasImplementDismantledAttachBlock ~= nil
+        and M.hasImplementDismantledAttachBlock(info.attachable) then
+        return false
+    end
+    if superFunc ~= nil then
+        return superFunc(self, info, ...)
+    end
+    return false
+end
+
+function ADS_VehiclePerformance.plowActionEventTurnOverwrite(self, superFunc, actionName, inputValue, callbackState, isAnalog)
+    if M.getImplementDismantledHydraulicWarning ~= nil then
+        local warning = M.getImplementDismantledHydraulicWarning(self)
+        if warning ~= nil then
+            if (AdvancedDamageSystem == nil or AdvancedDamageSystem.getWarningMessagesEnabled == nil
+                    or AdvancedDamageSystem.getWarningMessagesEnabled())
+                and g_currentMission ~= nil and g_currentMission.showBlinkingWarning ~= nil then
+                g_currentMission:showBlinkingWarning(warning, 2000)
+            end
+            return
+        end
+    end
+    if superFunc ~= nil then
+        return superFunc(self, actionName, inputValue, callbackState, isAnalog)
+    end
+end
+
 do
     if not ADS_VehiclePerformance._hydraulicSpeedHooksInstalled then
         local hydraulicSpeedHookDefs = {
@@ -13050,6 +13200,23 @@ do
         end
 
         ADS_VehiclePerformance._hydraulicSpeedHooksInstalled = true
+    end
+
+    if not ADS_VehiclePerformance._implementDismantleHooksInstalled then
+        local dismantleHookDefs = {
+            { objectName = "AttacherJoints", field = "attachImplementFromInfo", wrapperName = "attachImplementFromInfoOverwrite" },
+            { objectName = "Plow", field = "actionEventTurn", wrapperName = "plowActionEventTurnOverwrite" }
+        }
+
+        for _, def in ipairs(dismantleHookDefs) do
+            local targetObject = _G[def.objectName]
+            local wrapperFunc = ADS_VehiclePerformance[def.wrapperName]
+            if targetObject ~= nil and targetObject[def.field] ~= nil and wrapperFunc ~= nil then
+                targetObject[def.field] = Utils.overwrittenFunction(targetObject[def.field], wrapperFunc)
+            end
+        end
+
+        ADS_VehiclePerformance._implementDismantleHooksInstalled = true
     end
 end
 

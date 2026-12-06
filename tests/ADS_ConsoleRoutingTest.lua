@@ -210,4 +210,26 @@ do
     selectedVehicle.getAttachedImplements = nil
 end
 
+do
+    local model = "basegame:data/vehicles/test/fixture.xml"
+    local filename = "exports/vehicleSetupExport.xml"
+    local exported
+    ADS_VehicleProfile = {getCatalogKey = function(vehicle)
+        equal(vehicle, selectedVehicle, "vehicle setup export target")
+        return model
+    end}
+    ADS_VehicleSetup = {
+        isLocalAdmin = function() return true end,
+        canExport = function(key) return key == model end,
+        export = function(key) exported = key; return filename end
+    }
+    local getTargetVehicle = commands.getTargetVehicle
+    commands.getTargetVehicle = function() return selectedVehicle end
+    equal(commands:vehicleSetup("export", "all"), "Usage: ads_vehicleSetup export", "bulk export is refused")
+    equal(exported, nil, "bulk export does not write")
+    equal(commands:vehicleSetup("export"), "ADS VehicleSetup: " .. filename, "default scope is the current model")
+    equal(exported, model, "one model exported")
+    commands.getTargetVehicle = getTargetVehicle
+end
+
 print("ADS console routing tests passed")

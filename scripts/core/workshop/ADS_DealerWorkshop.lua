@@ -382,8 +382,18 @@ function M.refresh(vehicle)
     if not isEnabled() then
         return
     end
-    if vehicle == nil or not vehicle.isServer or vehicle.uniqueId == nil
-        or vehicle.spec_AdvancedDamageSystem == nil then
+    if vehicle == nil or not vehicle.isServer or vehicle.uniqueId == nil then
+        return
+    end
+    local hasMotorizedSpec = vehicle.spec_AdvancedDamageSystem ~= nil
+    local hasImplementSpec = vehicle.spec_AdvancedDamageSystemImplement ~= nil
+    if not hasMotorizedSpec and not hasImplementSpec then
+        return
+    end
+    if hasImplementSpec and not hasMotorizedSpec
+        and ADS_ImplementState ~= nil
+        and ADS_ImplementState.isSupportedImplement ~= nil
+        and not ADS_ImplementState.isSupportedImplement(vehicle) then
         return
     end
     local record = M.getRecord(vehicle)

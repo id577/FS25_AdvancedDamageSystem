@@ -60,6 +60,9 @@ FS22_*
 1_other_data/
 output/
 tools/
+!/tools/
+/tools/*
+!/tools/import_service_points.py
 claude/
 
 # Local AI assistant settings and instructions

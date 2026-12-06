@@ -14,10 +14,10 @@
 -- Values: {path = value}, only paths of FIELDS or "components.<id>". An empty
 -- table is "restore defaults". Values of models not in the mission are kept.
 --
--- Server: owns the store, loads it lazily from <savegame>/ads_vehicleSetup.xml
--- on the first catalog resolution of the mission (before vehicles finish
--- loading), saves it with the savegame, accepts changes from admins only for
--- a vehicle whose engine is off, and broadcasts every model it changed.
+-- Server: owns the profile-wide store, imports old savegame records for
+-- models it has not seen and writes confirmed changes before broadcasting.
+-- Single-player and multiplayer use separate files. Empty model entries
+-- remember explicit resets so old saves cannot restore retired overrides.
 -- Clients: receive the whole store on join and each change afterwards
 -- (ADS_VehicleSetupEvent). Every peer re-resolves the profiles of the loaded
 -- machines of a changed model; component state follows from the server.
@@ -46,18 +46,23 @@ local M = ADS_VehicleSetup
 M.FILE_NAME = "ads_vehicleSetup.xml"
 M.FILE_ROOT = "adsVehicleSetup"
 M.FILE_VERSION = 1
+local SERVER_FILE_NAME = "ads_vehicleSetupServer.xml"
 
 M.RESULTS = {
     OK = "ok",
     NO_ACCESS = "noAccess",
     NO_VEHICLE = "noVehicle",
     ENGINE_RUNNING = "engineRunning",
+    MOVING = "moving",
     UNKNOWN_MODEL = "unknownModel",
     INVALID_VALUE = "invalidValue",
-    MODEL_IN_SERVICE = "modelInService"
+    MODEL_IN_SERVICE = "modelInService",
+    SAVE_FAILED = "saveFailed"
 }
 
-M.TABS = {"general", "engine", "transmission", "hydraulics", "electrical", "pneumatics", "fluids", "harvest"}
+M.IMPLEMENT_MAX_SPEED_KMH = 1.0
+
+M.TABS = {"general", "tillage", "engine", "transmission", "hydraulics", "electrical", "pneumatics", "fluids", "harvest"}
 
 -- Components are listed on the tab of their system.
 M.SYSTEM_TABS = {
@@ -66,8 +71,19 @@ M.SYSTEM_TABS = {
 }
 
 local function getProfileTable(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement) or nil
     return spec ~= nil and spec.vehicleProfile or nil
+end
+
+local function isImplementVehicle(vehicle)
+    return type(vehicle) == "table" and vehicle.spec_AdvancedDamageSystem == nil
+        and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+end
+
+local function isImplementMoving(vehicle)
+    if vehicle == nil or vehicle.getLastSpeed == nil then return false end
+    local speed = tonumber(vehicle:getLastSpeed()) or 0
+    return math.abs(speed) >= M.IMPLEMENT_MAX_SPEED_KMH
 end
 
 local function getCapabilities(vehicle)
@@ -111,6 +127,23 @@ local function readPump(vehicle, field, context)
     context.pump = context.pump or ADS_Hydraulic.resolvePump(vehicle)
     local key = PUMP_FIELDS[field.path:match("^hydraulics%.(.+)$")]
     return context.pump[key], context.pump.sources[key]
+end
+
+local function readImplementStrokeFlow(vehicle)
+    if ADS_Hydraulic ~= nil and ADS_Hydraulic.getDataValue ~= nil then
+        local value, source = ADS_Hydraulic.getDataValue(vehicle, "strokeFlowLpm")
+        if value ~= nil then return value, source end
+    end
+    local C = ADS_Config ~= nil and ADS_Config.HYDRAULIC or nil
+    local massTonnes = vehicle ~= nil and vehicle.getTotalMass ~= nil and (tonumber(vehicle:getTotalMass(true)) or 0) or 0
+    if massTonnes <= 0 then massTonnes = 2.0 end
+    local litersPerTonne = tonumber(C ~= nil and C.IMPLEMENT_CYLINDER_LITERS_PER_TONNE or nil) or 2.5
+    local defaultSeconds = tonumber(C ~= nil and C.DEFAULT_STROKE_SECONDS or nil) or 5.0
+    local minFlow = tonumber(C ~= nil and C.STROKE_FLOW_MIN_LPM or nil) or 5
+    local maxFlow = tonumber(C ~= nil and C.STROKE_FLOW_MAX_LPM or nil) or 200
+    local raw = massTonnes * litersPerTonne / math.max(defaultSeconds, 0.5) * 60
+    local estimate = math.floor(math.min(math.max(raw, minFlow), maxFlow) + 0.5)
+    return estimate, "estimate"
 end
 
 local function trigger(name)
@@ -184,9 +217,39 @@ M.FIELDS = {
     booleanField("capabilities.requiresBlowOut", "fluids")
 }
 
+M.IMPLEMENT_FIELDS = {
+    numberField("year", "general", 1940, 2060, 1, nil),
+    numberField("reliability", "general", 0.1, 3.0, 0.05, nil),
+    numberField("maintainability", "general", 0.1, 3.0, 0.05, nil),
+
+    enumField("tillage.profile", "tillage", {"plow", "subsoiler", "cultivator", "discHarrow", "roller"}),
+    booleanField("tillage.hasRotatingSoilBearings", "tillage"),
+    booleanField("tillage.hasJointLubrication", "tillage"),
+    booleanField("tillage.hasTransportChassis", "tillage"),
+
+    booleanField("hydraulics.hasHydraulicLines", "hydraulics"),
+    booleanField("hydraulics.hasHydraulicCylinders", "hydraulics"),
+    {
+        path = "hydraulics.strokeFlowLpm",
+        tab = "hydraulics",
+        kind = "number",
+        minimum = 5,
+        maximum = 1000,
+        step = 1,
+        unit = "l/min",
+        read = readImplementStrokeFlow,
+        labelKey = "ads_vs_field_hydraulics_implementStrokeFlowLpm"
+    }
+}
+
 M.FIELDS_BY_PATH = {}
 for _, field in ipairs(M.FIELDS) do
     M.FIELDS_BY_PATH[field.path] = field
+end
+for _, field in ipairs(M.IMPLEMENT_FIELDS) do
+    if M.FIELDS_BY_PATH[field.path] == nil then
+        M.FIELDS_BY_PATH[field.path] = field
+    end
 end
 
 -- ==========================================================
@@ -194,13 +257,31 @@ end
 -- ==========================================================
 
 local store = {}
-local storeMission
+local storeMission, storagePath, storageBaseline, storageError, migrationChecked, dirty
 
 local function isServer()
     return g_currentMission ~= nil and g_currentMission.getIsServer ~= nil and g_currentMission:getIsServer() == true
 end
 
-local function getStateFilePath()
+function M.isLocalAdmin()
+    return isServer() or (g_currentMission ~= nil and g_currentMission.isMasterUser == true)
+end
+
+local function getSharedDirectory()
+    if getUserProfileAppPath ~= nil then return getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory end
+end
+
+local function getSharedFilePath()
+    local directory = getSharedDirectory()
+    if directory == nil then return nil end
+    local dynamic = g_currentMission ~= nil and g_currentMission.missionDynamicInfo or nil
+    if g_dedicatedServer ~= nil or (dynamic ~= nil and dynamic.isMultiplayer == true) then
+        return directory .. SERVER_FILE_NAME
+    end
+    if dynamic ~= nil and dynamic.isMultiplayer == false then return directory .. M.FILE_NAME end
+end
+
+local function getLegacyFilePath()
     local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
     if missionInfo == nil then return nil end
     local directory = missionInfo.savegameDirectory
@@ -262,11 +343,16 @@ local function sortedKeys(values)
     return keys
 end
 
-local function loadFromXMLFile()
-    local path = getStateFilePath()
-    if path == nil or XMLFile == nil or (fileExists ~= nil and not fileExists(path)) then return end
+local function readDocument(path, keepEmptyModels)
+    if not fileExists(path) then return {} end
     local xmlFile = XMLFile.loadIfExists("adsVehicleSetup", path)
-    if xmlFile == nil then return end
+    if xmlFile == nil then return nil, "invalid" end
+    local version = xmlFile:getInt(M.FILE_ROOT .. "#version")
+    if version ~= M.FILE_VERSION then
+        xmlFile:delete()
+        return nil, version == nil and "invalid" or "version"
+    end
+    local result = {}
     local modelIndex = 0
     while true do
         local modelKey = string.format("%s.model(%d)", M.FILE_ROOT, modelIndex)
@@ -282,8 +368,9 @@ local function loadFromXMLFile()
             if kind == "boolean" then
                 value = xmlFile:getBool(valueKey .. "#value")
             elseif kind == "number" then
-                value = xmlFile:getFloat(valueKey .. "#value")
-            else
+                local encoded = xmlFile:getString(valueKey .. "#value")
+                value = tonumber(encoded)
+            elseif kind == "string" then
                 value = xmlFile:getString(valueKey .. "#value")
             end
             if path ~= nil then values[path] = value end
@@ -293,18 +380,124 @@ local function loadFromXMLFile()
         if dropped and Logging ~= nil then
             Logging.warning("[ADS VehicleSetup] %s: invalid saved values ignored", tostring(key))
         end
-        if type(key) == "string" and key ~= "" then store[key] = clean end
+        if type(key) == "string" and key ~= "" then
+            result[key] = clean or (keepEmptyModels and valueIndex == 0 and {} or nil)
+        end
         modelIndex = modelIndex + 1
     end
     xmlFile:delete()
+    return result
 end
 
--- A new mission (another savegame in the same session) starts from its own file.
+local function writeDocument(path, values)
+    local xmlFile = XMLFile.create("adsVehicleSetup", path, M.FILE_ROOT)
+    if xmlFile == nil then return false end
+    local ok, saved = pcall(function()
+        xmlFile:setInt(M.FILE_ROOT .. "#version", M.FILE_VERSION)
+        for modelIndex, key in ipairs(sortedKeys(values)) do
+            local modelKey = string.format("%s.model(%d)", M.FILE_ROOT, modelIndex - 1)
+            xmlFile:setString(modelKey .. "#key", key)
+            for valueIndex, fieldPath in ipairs(sortedKeys(values[key])) do
+                local value = values[key][fieldPath]
+                local valueKey = string.format("%s.value(%d)", modelKey, valueIndex - 1)
+                xmlFile:setString(valueKey .. "#path", fieldPath)
+                xmlFile:setString(valueKey .. "#type", type(value))
+                if type(value) == "boolean" then
+                    xmlFile:setBool(valueKey .. "#value", value)
+                elseif type(value) == "number" then
+                    xmlFile:setString(valueKey .. "#value", string.format("%.17g", value))
+                else
+                    xmlFile:setString(valueKey .. "#value", value)
+                end
+            end
+        end
+        return xmlFile:save()
+    end)
+    xmlFile:delete()
+    return ok and saved ~= false and fileExists(path)
+end
+
+local function sameDocument(actual, expected)
+    if actual == nil then return false end
+    for key, fields in pairs(actual) do
+        local other = expected[key]
+        if other == nil then return false end
+        for field, value in pairs(fields) do
+            if other[field] ~= value then return false end
+        end
+    end
+    for key, fields in pairs(expected) do
+        local other = actual[key]
+        if other == nil then return false end
+        for field, value in pairs(fields) do
+            if other[field] ~= value then return false end
+        end
+    end
+    return true
+end
+
+local function matchesDocument(path, expected)
+    return sameDocument(readDocument(path, true), expected)
+end
+
+local function persist(values)
+    if storagePath == nil or storageError ~= nil then return false end
+    createFolder(getSharedDirectory())
+    local path, backup = storagePath, storagePath .. ".bak"
+    local previous, err = readDocument(path, true)
+    if err == "invalid" and fileExists(backup) then
+        previous, err = readDocument(backup, true)
+    end
+    if not sameDocument(previous, storageBaseline) then
+        if Logging ~= nil then Logging.warning("[ADS VehicleSetup] %s changed on disk; reload the mission", path) end
+        return false
+    end
+    if previous ~= nil and fileExists(path)
+        and not matchesDocument(backup, previous)
+        and not (writeDocument(backup, previous) and matchesDocument(backup, previous)) then
+        return false
+    end
+    if err ~= nil or not writeDocument(path, values) or not matchesDocument(path, values) then
+        if previous ~= nil and fileExists(path) then writeDocument(path, previous) end
+        return false
+    end
+    storageBaseline = copyValues(values)
+    dirty = false
+    return true
+end
+
 local function ensureStore()
-    if g_currentMission == nil then return store end
     if storeMission ~= g_currentMission then
         store, storeMission = {}, g_currentMission
-        if isServer() then loadFromXMLFile() end
+        storagePath, storageBaseline, storageError, migrationChecked, dirty = nil, nil, nil, nil, nil
+    end
+    if not isServer() or XMLFile == nil or fileExists == nil then return store end
+    if storagePath == nil then
+        storagePath = getSharedFilePath()
+        if storagePath == nil then return store end
+        local values
+        values, storageError = readDocument(storagePath, true)
+        if storageError == "invalid" and fileExists(storagePath .. ".bak") then
+            values, storageError = readDocument(storagePath .. ".bak", true)
+        end
+        store = values or {}
+        storageBaseline = copyValues(store)
+        if storageError ~= nil and Logging ~= nil then
+            Logging.warning("[ADS VehicleSetup] Cannot read %s (%s)", storagePath, storageError)
+        end
+    end
+    local legacyPath = not migrationChecked and getLegacyFilePath() or nil
+    if legacyPath ~= nil then
+        migrationChecked = true
+        local legacy = readDocument(legacyPath, false)
+        for key, fields in pairs(legacy or {}) do
+            if store[key] == nil then
+                store[key], dirty = fields, true
+            end
+        end
+        if dirty and not persist(store) and Logging ~= nil then
+            Logging.warning("[ADS VehicleSetup] Could not migrate %s to %s", legacyPath, storagePath)
+        end
     end
     return store
 end
@@ -312,41 +505,46 @@ end
 --- Player values of a model ({path = value}) or nil. Do not modify the result.
 function M.getOverrides(key)
     if key == nil then return nil end
-    return ensureStore()[key]
+    local fields = ensureStore()[key]
+    return fields ~= nil and next(fields) ~= nil and fields or nil
 end
 
 function M.getModelKeys()
-    return sortedKeys(ensureStore())
+    local models = {}
+    for key, fields in pairs(ensureStore()) do
+        if next(fields) ~= nil then models[#models + 1] = key end
+    end
+    table.sort(models)
+    return models
 end
 
 function M.saveToXMLFile()
-    if not isServer() or XMLFile == nil then return false end
-    local path = getStateFilePath()
-    if path == nil then return false end
-    local xmlFile = XMLFile.create("adsVehicleSetup", path, M.FILE_ROOT)
-    if xmlFile == nil then return false end
-    xmlFile:setInt(M.FILE_ROOT .. "#version", M.FILE_VERSION)
+    if not isServer() then return false end
     local values = ensureStore()
-    for modelIndex, key in ipairs(sortedKeys(values)) do
-        local modelKey = string.format("%s.model(%d)", M.FILE_ROOT, modelIndex - 1)
-        xmlFile:setString(modelKey .. "#key", key)
-        for valueIndex, fieldPath in ipairs(sortedKeys(values[key])) do
-            local value = values[key][fieldPath]
-            local valueKey = string.format("%s.value(%d)", modelKey, valueIndex - 1)
-            xmlFile:setString(valueKey .. "#path", fieldPath)
-            xmlFile:setString(valueKey .. "#type", type(value))
-            if type(value) == "boolean" then
-                xmlFile:setBool(valueKey .. "#value", value)
-            elseif type(value) == "number" then
-                xmlFile:setFloat(valueKey .. "#value", value)
-            else
-                xmlFile:setString(valueKey .. "#value", tostring(value))
-            end
-        end
+    if storagePath == nil or storageError ~= nil then return false end
+    return not dirty or persist(values)
+end
+
+function M.canExport(key)
+    return M.isLocalAdmin() and M.getOverrides(key) ~= nil
+end
+
+--- Export the applied values for one model.
+function M.export(key)
+    if not M.canExport(key) then return nil end
+    local profileDirectory = getSharedDirectory()
+    if profileDirectory == nil then return nil end
+    local directory = profileDirectory .. "exports/"
+    createFolder(profileDirectory)
+    createFolder(directory)
+    local values = {[key] = M.getOverrides(key)}
+    local path, index = directory .. "vehicleSetupExport.xml", 1
+    while fileExists(path) do
+        index = index + 1
+        path = string.format("%svehicleSetupExport-%d.xml", directory, index)
     end
-    xmlFile:save()
-    xmlFile:delete()
-    return true
+    if writeDocument(path, values) and matchesDocument(path, values) then return path end
+    if Logging ~= nil then Logging.warning("[ADS VehicleSetup] Could not write export %s", path) end
 end
 
 -- ==========================================================
@@ -356,6 +554,22 @@ end
 -- Same order as AdvancedDamageSystem:onPostLoad. Capabilities and the profile
 -- are derived on every peer; caches built from them are dropped.
 local function resolveProfile(vehicle, withoutPlayerLayer)
+    if isImplementVehicle(vehicle) then
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        spec.vehicleProfile = spec.vehicleProfile or {}
+        spec.vehicleProfile.playerLayerSuppressed = withoutPlayerLayer == true or nil
+        if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.resolveImplementProfile ~= nil then
+            ADS_VehicleProfile.resolveImplementProfile(vehicle)
+        end
+        if ADS_ImplementState ~= nil and ADS_ImplementState.detectCapabilities ~= nil then
+            ADS_ImplementState.detectCapabilities(vehicle)
+        end
+        vehicle.adsCatalogProfile = nil
+        if ADS_ServicePoints ~= nil and ADS_ServicePoints.resetGeometryCache ~= nil then
+            ADS_ServicePoints.resetGeometryCache(vehicle)
+        end
+        return
+    end
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.vehicleProfile = spec.vehicleProfile or {}
     spec.vehicleProfile.playerLayerSuppressed = withoutPlayerLayer == true or nil
@@ -368,8 +582,12 @@ local function resolveProfile(vehicle, withoutPlayerLayer)
 end
 
 local function isResolvedVehicle(vehicle)
-    return type(vehicle) == "table" and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystem ~= nil
-        and vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities ~= nil
+    if type(vehicle) ~= "table" or vehicle.isDeleted then return false end
+    if vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities ~= nil then
+        return true
+    end
+    return ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
+        and ADS_ImplementState.isSupportedImplement(vehicle) == true
 end
 
 -- Server: carries the state of one simulated machine over to its new construction.
@@ -392,6 +610,32 @@ end
 --- The server also carries its state over and syncs it.
 function M.refreshVehicle(vehicle)
     if not isResolvedVehicle(vehicle) then return false end
+    if isImplementVehicle(vehicle) then
+        resolveProfile(vehicle, false)
+        local isSimulated = ADS_Main ~= nil and ADS_Main.vehicles ~= nil
+            and vehicle.uniqueId ~= nil and ADS_Main.vehicles[vehicle.uniqueId] == vehicle
+        if vehicle.isServer and isSimulated then
+            if ADS_Components ~= nil and ADS_Components.reconcileInstalledComponents ~= nil
+                and ADS_Components.reconcileInstalledComponents(vehicle) and ADS_Components.raiseDirty ~= nil then
+                ADS_Components.raiseDirty(vehicle)
+            end
+            if ADS_Consumables ~= nil and ADS_Consumables.normalizeImplementState ~= nil then
+                ADS_Consumables.normalizeImplementState(vehicle)
+                if ADS_Consumables.raiseDirty ~= nil then ADS_Consumables.raiseDirty(vehicle) end
+            end
+            local spec = vehicle.spec_AdvancedDamageSystemImplement
+            if spec ~= nil and spec.dirtyFlag ~= nil and vehicle.raiseDirtyFlags ~= nil then
+                vehicle:raiseDirtyFlags(spec.dirtyFlag)
+            end
+        end
+        if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+            ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+        end
+        if vehicle.isServer and isSimulated and vehicle.reconcileEffectLifecycle ~= nil then
+            vehicle:reconcileEffectLifecycle()
+        end
+        return true
+    end
     local spec = vehicle.spec_AdvancedDamageSystem
     local wasSeparate = ADS_Hydraulic.hasSeparateCircuit(vehicle)
     local previousBatteryAh = spec.batteryCapacityAh
@@ -505,8 +749,12 @@ function M.getFieldStates(vehicle)
     local overrides = M.getOverrides(key) or {}
     resolveProfile(vehicle, true)
     local fields = {}
-    for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end
-    collectComponentFields(vehicle, fields)
+    if isImplementVehicle(vehicle) then
+        for _, field in ipairs(M.IMPLEMENT_FIELDS) do fields[#fields + 1] = field end
+    else
+        for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end
+        collectComponentFields(vehicle, fields)
+    end
     local defaults = readValues(vehicle, fields)
     resolveProfile(vehicle, false)
     local effective = readValues(vehicle, fields)
@@ -531,7 +779,12 @@ end
 -- machines on this peer. Returns the stored copy.
 function M.applyModelValues(key, values)
     local clean = sanitizeValues(values)
-    ensureStore()[key] = clean
+    local data = ensureStore()
+    if isServer() then
+        data[key], dirty = clean or {}, true
+    else
+        data[key] = clean
+    end
     M.refreshModel(key)
     return clean
 end
@@ -541,7 +794,9 @@ end
 function M.validateRequest(vehicle, isAdmin)
     if not isAdmin then return M.RESULTS.NO_ACCESS end
     if not isResolvedVehicle(vehicle) then return M.RESULTS.NO_VEHICLE end
-    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true then
+    if isImplementVehicle(vehicle) then
+        if isImplementMoving(vehicle) then return M.RESULTS.MOVING end
+    elseif vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true then
         return M.RESULTS.ENGINE_RUNNING
     end
     local key = ADS_VehicleProfile.getCatalogKey(vehicle)
@@ -553,12 +808,22 @@ end
 
 --- Server: applies a validated request and broadcasts the model.
 function M.handleRequest(vehicle, values, isAdmin)
+    if not isServer() then return M.RESULTS.NO_ACCESS end
     local result = M.validateRequest(vehicle, isAdmin)
     if result ~= M.RESULTS.OK then return result end
-    local _, dropped = sanitizeValues(values)
-    if dropped then return M.RESULTS.INVALID_VALUE end
+    local stored, dropped = sanitizeValues(values)
+    if type(values) ~= "table" or dropped then return M.RESULTS.INVALID_VALUE end
     local key = ADS_VehicleProfile.getCatalogKey(vehicle)
-    local stored = M.applyModelValues(key, values)
+    local updated = copyValues(ensureStore())
+    updated[key] = stored or {}
+    if not persist(updated) then
+        if Logging ~= nil then
+            Logging.warning("[ADS VehicleSetup] Could not save %s to %s", key, tostring(storagePath))
+        end
+        return M.RESULTS.SAVE_FAILED
+    end
+    store = updated
+    M.refreshModel(key)
     if ADS_VehicleSetupEvent ~= nil then ADS_VehicleSetupEvent.broadcastModel(key, stored) end
     return M.RESULTS.OK
 end
@@ -598,7 +863,17 @@ end
 function M.synchronize(connection)
     if connection == nil or not isServer() or ADS_VehicleSetupEvent == nil then return end
     local values = ensureStore()
-    for _, key in ipairs(sortedKeys(values)) do
+    for _, key in ipairs(M.getModelKeys()) do
         connection:sendEvent(ADS_VehicleSetupEvent.newModel(key, values[key]))
+    end
+end
+
+-- A mission may fill in its paths after the first vehicle was resolved.
+function M.loadPersistentState()
+    if not isServer() then return end
+    local hadPaths = storeMission == g_currentMission and storagePath ~= nil and migrationChecked
+    local values = ensureStore()
+    if not hadPaths then
+        for key in pairs(values) do M.refreshModel(key) end
     end
 end

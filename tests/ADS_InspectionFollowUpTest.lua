@@ -1380,6 +1380,79 @@ do
     assertEqual(incrementalImpl[1].sequence, 2, "incremental record is settlement")
     assertEqual(incCursor, 2, "incremental query returns latest cursor")
 
+    -- Step 8: Inspection minimum prices ($8 / $20 / $100), unclamped repair hours, and disabled service packages on implements.
+    assertEqual(M.supportsServicePackages(makeVehicle({})), true, "motorized vehicles support service packages")
+    assertEqual(M.supportsServicePackages(implement), false, "implements disable service packages")
+
+    implement.price = 12000
+    implement.getPrice = function() return 12000 end
+    local visualQ = M.quoteProcedure(implement, {
+        type = PROCEDURES.INSPECTION,
+        inspectionLevel = M.INSPECTION_LEVELS.BREAKDOWNS
+    }, AdvancedDamageSystem.WORKSHOP.DEALER)
+    local standardQ = M.quoteProcedure(implement, {
+        type = PROCEDURES.INSPECTION,
+        inspectionLevel = M.INSPECTION_LEVELS.CONSUMABLES
+    }, AdvancedDamageSystem.WORKSHOP.DEALER)
+    local completeQ = M.quoteProcedure(implement, {
+        type = PROCEDURES.INSPECTION,
+        inspectionLevel = M.INSPECTION_LEVELS.COMPONENTS
+    }, AdvancedDamageSystem.WORKSHOP.DEALER)
+    assertEqual(visualQ.price, 8, "cheap implement visual inspection respects $8 floor")
+    assertEqual(standardQ.price, 20, "cheap implement standard inspection respects $20 floor")
+    assertEqual(completeQ.price, 100, "cheap implement complete inspection respects $100 floor")
+
+    local bigTractor = makeVehicle({})
+    bigTractor.getPrice = function() return 200000 end
+    assertEqual(M.quoteProcedure(bigTractor, {
+        type = PROCEDURES.INSPECTION,
+        inspectionLevel = M.INSPECTION_LEVELS.BREAKDOWNS
+    }, AdvancedDamageSystem.WORKSHOP.DEALER).price, 20, "$200k tractor visual inspection stays $20")
+    assertEqual(M.quoteProcedure(bigTractor, {
+        type = PROCEDURES.INSPECTION,
+        inspectionLevel = M.INSPECTION_LEVELS.CONSUMABLES
+    }, AdvancedDamageSystem.WORKSHOP.DEALER).price, 200, "$200k tractor standard inspection stays $200")
+    assertEqual(M.quoteProcedure(bigTractor, {
+        type = PROCEDURES.INSPECTION,
+        inspectionLevel = M.INSPECTION_LEVELS.COMPONENTS
+    }, AdvancedDamageSystem.WORKSHOP.DEALER).price, 800, "$200k tractor complete inspection stays $800")
+
+    implement.spec_AdvancedDamageSystemImplement.components.implementHydraulicHoses = {
+        installed = true, resource = 0.8, stress = 0.1, efficiency = 1.0, partType = AdvancedDamageSystem.PART_TYPES.OEM
+    }
+    implement.spec_AdvancedDamageSystemImplement.activeBreakdowns = {
+        IMPLEMENT_HYDRAULIC_HOSES_FAILURE = {
+            breakdownProgress = 0.5, isVisible = true, componentId = "implementHydraulicHoses"
+        }
+    }
+    local hoseRepairQ = M.quoteProcedure(implement, {
+        type = PROCEDURES.REPAIR_COMPONENT,
+        targetId = "implementHydraulicHoses"
+    }, AdvancedDamageSystem.WORKSHOP.DEALER)
+    assertNear(hoseRepairQ.laborHours, 0.6, 0.001, "unclamped hose repair quote keeps 0.6 laborHours")
+
+    local implFollowUp = M.getInspectionFollowUpQuotes(
+        implement,
+        REPAIR.NONE,
+        MAINTENANCE.MAX,
+        AdvancedDamageSystem.WORKSHOP.DEALER,
+        M.INSPECTION_LEVELS.COMPONENTS
+    )
+    assertEqual(#implFollowUp, 0, "implements return zero follow-up service package quotes")
+
+    implement.spec_AdvancedDamageSystemImplement.workOrder = nil
+    local okPkgOrder, pkgOrder = M.submitWorkOrder(
+        implement,
+        AdvancedDamageSystem.WORKSHOP.DEALER,
+        {inspectionDescriptor},
+        false,
+        REPAIR.NONE,
+        MAINTENANCE.MAX
+    )
+    assertTrue(okPkgOrder, "implement inspection order submits safely even if maintenance arg passed")
+    assertEqual(pkgOrder.followUpMaintenance, MAINTENANCE.NONE,
+        "implement workOrder clamps followUpMaintenance to NONE")
+
     AdvancedDamageSystemImplement = savedImplModule
 end
 

@@ -308,7 +308,8 @@ local function buildVehicleRow(vehicle)
         math.floor(vehicle:getSellPrice()),
         vehicle:getPrice()
     )
-    local isLeased = vehicle.propertyState == 3
+    local isLeased = (ADS_Leasing ~= nil and ADS_Leasing.isLeasedVehicle ~= nil and ADS_Leasing.isLeasedVehicle(vehicle))
+        or vehicle.propertyState == 3
     local leasingPriceValue = 0
     local priceText = g_i18n:formatMoney(currentValue, 0, true)
     local priceValue = currentValue
@@ -411,7 +412,8 @@ local function buildOtherVehicleRow(vehicle)
         math.floor(vehicle:getSellPrice()),
         vehicle:getPrice()
     )
-    local isLeased = vehicle.propertyState == 3
+    local isLeased = (ADS_Leasing ~= nil and ADS_Leasing.isLeasedVehicle ~= nil and ADS_Leasing.isLeasedVehicle(vehicle))
+        or vehicle.propertyState == 3
     local leasingPriceValue = 0
     local priceText = g_i18n:formatMoney(currentValue, 0, true)
     local priceValue = currentValue
@@ -1678,10 +1680,14 @@ function M:onSellSelectedVehicle()
         return
     end
 
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local isLeased = vehicle.propertyState == 3
+    local isLeased = (ADS_Leasing ~= nil and ADS_Leasing.isLeasedVehicle ~= nil and ADS_Leasing.isLeasedVehicle(vehicle))
+        or vehicle.propertyState == 3
+    local isSupportedReturn = isLeased and (
+        (ADS_Leasing ~= nil and ADS_Leasing.isSupportedVehicle ~= nil and ADS_Leasing.isSupportedVehicle(vehicle))
+        or (vehicle.spec_AdvancedDamageSystem ~= nil and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded()))
+    )
 
-    if spec ~= nil and not vehicle:getIsADSExcluded() and isLeased then
+    if isSupportedReturn then
         ADS_SellItemDialog.show(vehicle, storeItem, self.onADSSellDialogCallback, self)
         return
     end

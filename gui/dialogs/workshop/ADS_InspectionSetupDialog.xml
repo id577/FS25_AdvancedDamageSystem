@@ -65,9 +65,9 @@
                 <RoundCorner profile="adsInspectionSetupFollowupSurface"/>
                 <Text profile="adsInspectionSetupSectionTitle" position="20px 88px" text="$l10n_ads_inspection_setup_followup_title"/>
                 <Bitmap profile="adsInspectionSetupSectionDivider" position="20px 84px"/>
-                <Text profile="adsInspectionSetupFollowupLabel" position="20px 48px" text="$l10n_ads_inspection_setup_auto_repair"/>
+                <Text profile="adsInspectionSetupFollowupLabel" id="repairOptionLabel" position="20px 48px" text="$l10n_ads_inspection_setup_auto_repair"/>
                 <MultiTextOption profile="adsInspectionSetupFollowupOption" id="repairOption" position="420px 45px" onClick="onClickRepairOption"/>
-                <Text profile="adsInspectionSetupFollowupLabel" position="20px 12px" text="$l10n_ads_inspection_setup_auto_maintenance"/>
+                <Text profile="adsInspectionSetupFollowupLabel" id="maintenanceOptionLabel" position="20px 12px" text="$l10n_ads_inspection_setup_auto_maintenance"/>
                 <MultiTextOption profile="adsInspectionSetupFollowupOption" id="maintenanceOption" position="420px 9px" onClick="onClickMaintenanceOption"/>
             </RoundCorner>
 

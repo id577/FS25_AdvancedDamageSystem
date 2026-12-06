@@ -134,4 +134,103 @@ vehicle.failures[radiator] = {breakdownProgress = 1}
 advance(vehicle, 0)
 advance(vehicle, 2)
 near(vehicle.fluids.coolant, 0, "a nearly empty system cannot spill more than it holds")
+
+-- ==========================================================
+--            IMPLEMENT HYDRAULIC PARKED LEAKS
+-- ==========================================================
+
+puddles.reset()
+ADS_ServicePoints.getFindingOffset = function(_, componentId)
+    if componentId == "implementHydraulicHoses" then return {-0.4, 0.7, 1.5} end
+    if componentId == "implementHydraulicCylinders" then return {0.5, 0.8, -0.5} end
+    return nil
+end
+
+local carrier = {started = false, getIsMotorStarted = function(self) return self.started == true end}
+local supportedMap = {}
+ADS_ImplementState = {
+    isSupportedImplement = function(v) return supportedMap[v] == true end
+}
+local function makeImplement(supported)
+    local impl = {
+        isServer = true,
+        rootNode = {x = 10, y = 0, z = 20},
+        speed = 0,
+        failures = {},
+        rootVehicle = nil,
+        spec_AdvancedDamageSystemImplement = {
+            hitchContext = {}
+        },
+        getLastSpeed = function(self) return self.speed end,
+        isUnderService = function(self) return self.servicing == true end,
+        getRootVehicle = function(self) return self.rootVehicle or self end
+    }
+    supportedMap[impl] = supported
+    return impl
+end
+
+local impl = makeImplement(true)
+impl.failures.IMPLEMENT_HYDRAULIC_HOSES_FAILURE = {breakdownProgress = 1}
+advance(impl, 0)
+advance(impl, 8)
+local implStain = assert(puddles.getServerPuddles()[1], "parked implement with burst hose drops a hydraulicOil puddle")
+assert(implStain.key == "hydraulicOil", "implement parked leak drops hydraulicOil")
+near(implStain.x, 9.6, "implement parked stain uses finding offset")
+near(implStain.liters, 0.25, "implement hose leak is capped at residualLiters = 0.25")
+
+-- Towing the detached implement must not refill residual hydraulic line pressure.
+impl.rootNode.x = 15
+advance(impl, 0)
+advance(impl, 8)
+assert(#puddles.getServerPuddles() == 1, "towing detached implement does not create extra puddles once drained")
+near(implStain.liters, 0.25, "towing detached implement does not recharge residual oil")
+
+-- Save / load retains releasedLiters cap on implement.
+values = {}
+leaks.saveState(impl, xml, "impl")
+impl.spec_AdvancedDamageSystemImplement.parkedLeaks = nil
+leaks.loadState(impl, xml, "impl")
+advance(impl, 0)
+advance(impl, 8)
+assert(#puddles.getServerPuddles() == 1, "reloaded implement remembers depleted residual oil budget")
+
+-- Attaching to running carrier tractor clears parkedLeaks and recharges residual oil for next park.
+impl.rootVehicle = carrier
+impl.spec_AdvancedDamageSystemImplement.hitchContext.rootVehicle = carrier
+carrier.started = true
+advance(impl, 0)
+assert(impl.spec_AdvancedDamageSystemImplement.parkedLeaks == nil, "running carrier tractor clears parked implement state")
+carrier.started = false
+impl.rootVehicle = impl
+impl.spec_AdvancedDamageSystemImplement.hitchContext.rootVehicle = impl
+impl.rootNode.x = 18
+advance(impl, 0)
+advance(impl, 8)
+assert(#puddles.getServerPuddles() == 2, "next parking after tractor run forms a fresh puddle from recharged lines")
+near(puddles.getServerPuddles()[2].liters, 0.25, "fresh puddle uses full 0.25 L residual budget")
+
+-- Cylinder leak threshold (< 0.35 silent, >= 0.35 seeps up to 0.20 L)
+puddles.reset()
+local cylImpl = makeImplement(true)
+cylImpl.failures.IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE = {breakdownProgress = 0.20}
+advance(cylImpl, 0)
+advance(cylImpl, 4)
+assert(#puddles.getServerPuddles() == 0 and cylImpl.spec_AdvancedDamageSystemImplement.parkedLeaks == nil,
+    "early cylinder failure below 0.35 does not seep on parking")
+cylImpl.failures.IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE.breakdownProgress = 1.0
+advance(cylImpl, 0)
+advance(cylImpl, 8)
+local cylStain = assert(puddles.getServerPuddles()[1], "severe cylinder seal failure leaks hydraulicOil while parked")
+near(cylStain.x, 10.5, "cylinder stain uses cylinder finding offset")
+near(cylStain.liters, 0.20, "cylinder leak is capped at residualLiters = 0.20")
+
+-- Unsupported implement stays isolated even with failures table entries
+puddles.reset()
+local trailer = makeImplement(false)
+trailer.failures.IMPLEMENT_HYDRAULIC_HOSES_FAILURE = {breakdownProgress = 1.0}
+advance(trailer, 0)
+advance(trailer, 8)
+assert(#puddles.getServerPuddles() == 0 and trailer.spec_AdvancedDamageSystemImplement.parkedLeaks == nil,
+    "unsupported implement never forms parked leak puddles")
+
 print("ADS_ParkedLeaksTest: PASS")

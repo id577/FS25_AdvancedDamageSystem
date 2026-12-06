@@ -37,6 +37,20 @@ local function deletePreview(vehicle)
     end
 end
 
+function M.bindPoints(scene, vehicle, points)
+    for _, point in ipairs(points) do
+        if entityExists(point.sourceNode) then point.node = findPreviewNode(point.sourceNode, scene.frames) end
+        if point.node == nil then
+            point.node = scene.preview.rootNode
+            point.original = point.rootPosition
+                or {localToLocal(point.sourceNode, vehicle.rootNode, unpack(point.original))}
+            point.saveAnchor = nil
+        end
+        point.xyz = {unpack(point.original)}
+        point.sourceNode, point.rootPosition = nil, nil
+    end
+end
+
 local function finishLoading(_, vehicles, state, scene)
     if scene.mission ~= g_currentMission then return end
     local source, points = scene.source, scene.points
@@ -73,15 +87,8 @@ local function finishLoading(_, vehicles, state, scene)
     end
     preview:setVisibility(true)
 
-    for _, point in ipairs(points) do
-        if entityExists(point.sourceNode) then point.node = findPreviewNode(point.sourceNode, frames) end
-        if point.node == nil then
-            point.node = preview.rootNode
-            point.original = point.rootPosition
-        end
-        point.xyz = {unpack(point.original)}
-        point.sourceNode, point.rootPosition = nil, nil
-    end
+    scene.frames = frames
+    M.bindPoints(scene, source, points)
 
     local size = preview.size or source.size or {}
     scene.height = math.max(size.height or 2, 0.5)
@@ -141,7 +148,7 @@ end
 
 function M.close(scene)
     if scene == nil then return end
-    scene.closed, scene.source, scene.points = true, nil, nil
+    scene.closed, scene.source, scene.points, scene.frames = true, nil, nil, nil
     if scene.active then
         if g_cameraManager:getActiveCamera() == scene.camera and scene.previousCamera ~= nil then
             g_cameraManager:setActiveCamera(scene.previousCamera)

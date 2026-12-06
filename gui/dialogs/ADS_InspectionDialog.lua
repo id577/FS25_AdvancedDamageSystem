@@ -66,6 +66,15 @@ local INSPECTION_BADGE_LAYOUT = {
     MIN_WIDTH = 18
 }
 
+local IMPLEMENT_INSPECTION_BADGE_LAYOUT = {
+    NAME_X = INSPECTION_NAME_X + INSPECTION_NAME_PADDING,
+    MAX_RIGHT = 485,
+    HEIGHT = 12,
+    PADDING = 4,
+    GAP = 6,
+    MIN_WIDTH = 18
+}
+
 local INSPECTION_PARTS = {
     {key = "airFilter", titleKey = "ads_inspection_air_filter"},
     {key = "fuelFilter", titleKey = "ads_ws_consumable_fuel_filter"},
@@ -390,7 +399,7 @@ end
 -- replacement counter; lubrication has none). Nil for points without a consumable.
 local FLUID_DETAIL_KEYS = {motorOil = true, transmissionHydraulicOil = true, coolant = true, hydraulicOil = true}
 function ADS_InspectionDialog.getInspectionPointDetails(vehicle, key)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement) or nil
     local consumables = spec ~= nil and spec.consumables or nil
     local state = consumables ~= nil and consumables[key] or nil
     if state == nil then return nil end
@@ -1189,8 +1198,8 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
                 and row.tierBadge or nil
         }
     }
-    local badgeLayout = INSPECTION_BADGE_LAYOUT
-    if titleElement ~= nil and not self.isImplement then
+    local badgeLayout = self.isImplement and IMPLEMENT_INSPECTION_BADGE_LAYOUT or INSPECTION_BADGE_LAYOUT
+    if titleElement ~= nil then
         local nameWidth = getNormalizedScreenValues(badgeLayout.MAX_RIGHT - INSPECTION_NAME_X, 0)
         titleElement:setSize(nameWidth, nil)
     end
@@ -1315,15 +1324,13 @@ end
 
 function ADS_InspectionDialog:update(dt)
     ADS_InspectionDialog:superClass().update(self, dt)
-    if self.isImplement then
+    if self.isImplement and self.vehicle ~= nil
+        and self.inspectionStateRevision ~= ADS_Workshop.getRevision() then
         -- The server can confirm the inspection date after the report is open.
-        if self.vehicle ~= nil and self.inspectionStateRevision ~= ADS_Workshop.getRevision() then
-            self:updateInspectionDate()
-        end
-    else
-        ADS_VehicleSummaryTooltip.update(self, dt)
-        self:updateFluidConditionTooltip(dt)
+        self:updateInspectionDate()
     end
+    ADS_VehicleSummaryTooltip.update(self, dt)
+    self:updateFluidConditionTooltip(dt)
 end
 
 function ADS_InspectionDialog:onClickBack()

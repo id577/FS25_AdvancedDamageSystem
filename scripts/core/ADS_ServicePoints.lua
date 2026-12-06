@@ -1685,6 +1685,12 @@ local function resolveInteractionOffset(vehicle, kind, key, marker, reach, autho
     return keepMarker and marker or exterior or marker, exterior or reach
 end
 
+local function resolveOverride(vehicle, family, key, role, offset, defaultsOnly)
+    local overrides = ADS_ServicePointOverrides
+    if offset == nil or overrides == nil then return offset end
+    return overrides.resolve(vehicle, overrides.pointId(family, key, role), offset, defaultsOnly)
+end
+
 -- The native node still belongs to the original fuel unit. Only the nozzle's aim point moves.
 function M.getFuelInteractionOffset(vehicle, node)
     local points = getExteriorOffsets(vehicle, "fuel")
@@ -1701,7 +1707,7 @@ function M.getFuelInteractionOffset(vehicle, node)
     return offset
 end
 
-function M.getDrainOffset(vehicle, key)
+local function getBaseDrainOffset(vehicle, key)
     key = key or M.MOTOR_OIL
     local catalogPath = drainCatalogPaths[key]
     if catalogPath == nil or vehicle == nil or vehicle.isDeleted or vehicle.rootNode == nil or vehicle.rootNode == 0
@@ -1717,9 +1723,9 @@ function M.getDrainOffset(vehicle, key)
     if geometry then return geometry.drains[key] end
 end
 
-function M.getMarkerOffset(vehicle, key)
+local function getBaseDrainMarker(vehicle, key)
     key = key or M.MOTOR_OIL
-    local drain = M.getDrainOffset(vehicle, key)
+    local drain = getBaseDrainOffset(vehicle, key)
     if drain == nil then return nil end
     local marker = ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints." .. key .. "Marker")
     if marker == nil then
@@ -1729,16 +1735,30 @@ function M.getMarkerOffset(vehicle, key)
     return marker, drain
 end
 
-function M.getDrainInteractionOffset(vehicle, key)
+function M.getDrainOffset(vehicle, key, defaultsOnly)
     key = key or M.MOTOR_OIL
-    local marker, drain = M.getMarkerOffset(vehicle, key)
+    return resolveOverride(vehicle, "drain", key, "plug", getBaseDrainOffset(vehicle, key), defaultsOnly)
+end
+
+function M.getMarkerOffset(vehicle, key, defaultsOnly)
+    key = key or M.MOTOR_OIL
+    local marker, drain = getBaseDrainMarker(vehicle, key)
+    return resolveOverride(vehicle, "drain", key, "outlet", marker, defaultsOnly),
+        resolveOverride(vehicle, "drain", key, "plug", drain, defaultsOnly)
+end
+
+function M.getDrainInteractionOffset(vehicle, key, defaultsOnly)
+    key = key or M.MOTOR_OIL
+    local marker, drain = getBaseDrainMarker(vehicle, key)
     if marker == nil then return end
     local authored = ADS_VehicleProfile.getCatalogValue(vehicle, drainCatalogPaths[key]) ~= nil
         or ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints." .. key .. "Marker") ~= nil
-    return resolveInteractionOffset(vehicle, "drain", key, marker, drain, authored)
+    marker, drain = resolveInteractionOffset(vehicle, "drain", key, marker, drain, authored)
+    return resolveOverride(vehicle, "drain", key, "marker", marker, defaultsOnly),
+        resolveOverride(vehicle, "drain", key, "reach", drain, defaultsOnly)
 end
 
-function M.getFilterOffset(vehicle, key)
+local function getBaseFilterOffset(vehicle, key)
     local fallback = ADS_Config.SERVICE_POINTS.FILTER_FALLBACK[key]
     if fallback == nil or vehicle == nil or vehicle.isDeleted or vehicle.rootNode == nil or vehicle.rootNode == 0
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
@@ -1751,9 +1771,15 @@ function M.getFilterOffset(vehicle, key)
     return {(size.width or 2) * fallback[1], (size.height or 2) * fallback[2], (size.length or 3) * fallback[3]}
 end
 
-function M.getFilterInteractionOffset(vehicle, key)
-    local marker = M.getFilterOffset(vehicle, key)
-    return resolveInteractionOffset(vehicle, "filter", key, marker, marker)
+function M.getFilterOffset(vehicle, key, defaultsOnly)
+    return resolveOverride(vehicle, "filter", key, "body", getBaseFilterOffset(vehicle, key), defaultsOnly)
+end
+
+function M.getFilterInteractionOffset(vehicle, key, defaultsOnly)
+    local body = getBaseFilterOffset(vehicle, key)
+    local marker, reach = resolveInteractionOffset(vehicle, "filter", key, body, body)
+    return resolveOverride(vehicle, "filter", key, "marker", marker, defaultsOnly),
+        resolveOverride(vehicle, "filter", key, "reach", reach, defaultsOnly)
 end
 
 function M.getOffsetPosition(vehicle, offset)
@@ -1766,8 +1792,8 @@ function M.getDrainPosition(vehicle, key)
 end
 
 -- The original body point governs both collection and the visible stream.
-function M.getDrainOutletOffset(vehicle, key)
-    return M.getMarkerOffset(vehicle, key)
+function M.getDrainOutletOffset(vehicle, key, defaultsOnly)
+    return M.getMarkerOffset(vehicle, key, defaultsOnly)
 end
 
 function M.isExteriorWithinReach(vehicle, offset, px, py, pz, tolerance)
@@ -1796,8 +1822,10 @@ end
 -- repair contracts whose hands-on service is still locked.
 function M.canInspect(vehicle, player)
     if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
-        return (ADS_Evacuation == nil or ADS_Evacuation.getPending(vehicle) == nil)
-            and (M.canAccess(vehicle, player) or (ADS_Workshop ~= nil and ADS_Workshop.canUseServiceTools(vehicle, player)))
+        if ADS_Evacuation ~= nil and ADS_Evacuation.getPending(vehicle) ~= nil then return false end
+        if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return true end
+        return M.canAccess(vehicle, player)
+            or (ADS_Workshop ~= nil and ADS_Workshop.canUseServiceTools(vehicle, player))
     end
     if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
         or vehicle:getIsADSExcluded() then return false end
@@ -1813,8 +1841,9 @@ end
 -- Bare-hand pre-shift inspection shares the main radial point's access rules.
 function M.canOpenVehicleMenu(vehicle, player)
     if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
-        return (ADS_Evacuation == nil or ADS_Evacuation.getPending(vehicle) == nil)
-            and M.canAccess(vehicle, player)
+        if ADS_Evacuation ~= nil and ADS_Evacuation.getPending(vehicle) ~= nil then return false end
+        if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return true end
+        return M.canAccess(vehicle, player)
     end
     return M.canInspect(vehicle, player)
 end
@@ -1845,20 +1874,31 @@ local function getFluidAccessInfo(vehicle, key)
 end
 
 -- The filler geometry also locates overfill spill effects.
-function M.getFluidAccessOffset(vehicle, key)
+function M.getFluidAccessOffset(vehicle, key, defaultsOnly)
     if fluidAccessCatalogPaths[key] == nil or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
     local point = getFluidAccessInfo(vehicle, key)
-    if point ~= nil then return point.marker, point.marker end
+    if point ~= nil then
+        local marker = resolveOverride(vehicle, "fluid", key, "opening", point.marker, defaultsOnly)
+        return marker, marker
+    end
 end
 
 -- Pouring uses the accessible filler. A visual tractor check keeps its original marker.
-function M.getInspectionFluidOffset(vehicle, key, forInspection)
+local function getBaseInspectionFluidOffset(vehicle, key, forInspection)
     if fluidAccessCatalogPaths[key] == nil or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
     local point = getFluidAccessInfo(vehicle, key)
     if point ~= nil then
         return resolveInteractionOffset(vehicle, "fluid", key, point.marker, point.marker, point.source == "catalog",
             forInspection and keepsTractorInspectionMarker(vehicle))
     end
+end
+
+function M.getInspectionFluidOffset(vehicle, key, forInspection, defaultsOnly)
+    local marker, reach = getBaseInspectionFluidOffset(vehicle, key, forInspection)
+    local role = forInspection and "check" or "fill"
+    marker = resolveOverride(vehicle, "fluid", key, role, marker, defaultsOnly)
+    if not forInspection then reach = resolveOverride(vehicle, "fluid", key, role, reach, defaultsOnly) end
+    return marker, reach
 end
 
 function M.isFluidAccessWithinReach(vehicle, key, player)
@@ -2077,7 +2117,7 @@ local function buildPointEntry(vehicle)
     local occupied = {}
     for _, key in ipairs(M.DRAIN_KEYS) do
         if ADS_Consumables.isConsumableApplicable(vehicle, key) then
-            local marker = M.getMarkerOffset(vehicle, key) or getFluidFallback(vehicle, key)
+            local marker = getBaseDrainMarker(vehicle, key) or getFluidFallback(vehicle, key)
             occupied[#occupied + 1] = {getRootPosition(vehicle, marker)}
         end
     end
@@ -2242,6 +2282,7 @@ local function getImplementAnimationPivot(vehicle, animationNames, preferCentral
 end
 
 local function getImplementHingeOffset(vehicle, capabilities)
+    if capabilities == nil or capabilities.hasJointLubrication == false then return nil end
     local plow = vehicle.spec_plow
     local turn = plow ~= nil and plow.rotationPart ~= nil and plow.rotationPart.turnAnimation or nil
     local foldable = vehicle.spec_foldable
@@ -2266,7 +2307,7 @@ local function getImplementHingeOffset(vehicle, capabilities)
 
     local config = ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE
     if pivot == nil then
-        if turn == nil and not capabilities.hasFoldable then return nil end
+        if turn == nil and not capabilities.hasFoldable and capabilities.hasJointLubrication ~= true then return nil end
         local limits = getPointLimits(vehicle)
         local z = turn ~= nil and limits.maxZ or limits.centerZ
         return {limits.centerX, limits.bottomY + math.min(limits.height * 0.6,
@@ -2277,7 +2318,8 @@ local function getImplementHingeOffset(vehicle, capabilities)
     return {x + side * config.HINGE_SIDE_OFFSET, y + config.MARKER_HEIGHT_OFFSET, z, node = getParent(pivot)}
 end
 
-local function getImplementBearingOffset(vehicle, profile)
+local function getImplementBearingOffset(vehicle, capabilities)
+    if capabilities == nil or capabilities.hasRotatingSoilBearings == false then return nil end
     if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.resolveComponentPresence ~= nil
         and not ADS_VehicleProfile.resolveComponentPresence(vehicle, "implementToolBearings", true) then
         return nil
@@ -2288,7 +2330,7 @@ local function getImplementBearingOffset(vehicle, profile)
 
     local config = ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE
     if node == nil then
-        if profile ~= "roller" then return nil end
+        if capabilities.tillageProfile ~= "roller" and capabilities.hasRotatingSoilBearings ~= true then return nil end
         local limits = getPointLimits(vehicle)
         return {limits.centerX + limits.width * 0.35, limits.bottomY + math.min(limits.height * 0.55,
             config.MAX_HEIGHT_ABOVE_GROUND), limits.minZ}
@@ -2307,12 +2349,13 @@ local function getImplementGreaseOffset(vehicle, key)
 
     local offsets = implementGreasePoints[vehicle]
     if offsets == nil then
-        local mapping = vehicle.i3dMappings ~= nil and vehicle.i3dMappings.adsGreaseFrameJoints or nil
+        local mapping = capabilities.hasJointLubrication ~= false
+            and vehicle.i3dMappings ~= nil and vehicle.i3dMappings.adsGreaseFrameJoints or nil
         local node = mapping ~= nil and mapping.nodeId or nil
         offsets = {
             implementJointLubrication = node ~= nil and node ~= 0 and {0, 0, 0, node = node}
                 or getImplementHingeOffset(vehicle, capabilities),
-            implementBearingLubrication = getImplementBearingOffset(vehicle, capabilities.tillageProfile)
+            implementBearingLubrication = getImplementBearingOffset(vehicle, capabilities)
         }
         implementGreasePoints[vehicle] = offsets
     end
@@ -2638,7 +2681,7 @@ local function getAnchorMarker(vehicle, key)
         local info = M.getPointInfo(vehicle, key)
         return info ~= nil and info.marker or nil
     end
-    local marker = M.getMarkerOffset(vehicle, key)
+    local marker = getBaseDrainMarker(vehicle, key)
     if marker ~= nil then return marker end
     return getFluidFallback(vehicle, key)
 end
@@ -2673,7 +2716,7 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
     -- Apart from the visible points and the points placed before, by moving up or down.
     local occupied = {}
     for _, key in ipairs(M.DRAIN_KEYS) do
-        local marker = M.getInspectionFluidOffset(vehicle, key, true)
+        local marker = getBaseInspectionFluidOffset(vehicle, key, true)
         if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
     end
     for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
@@ -2770,7 +2813,7 @@ local function getZoneAnchors(definition)
 end
 
 --- The point of an inspection zone, or nil when the vehicle has no such zone.
-function M.getInspectionZoneOffset(vehicle, zoneId)
+function M.getInspectionZoneOffset(vehicle, zoneId, defaultsOnly)
     local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)
     if zoneId == nil or ADS_Maintenance == nil or (not implement and not isPointVehicleReady(vehicle)) then return nil end
     local placed = zoneCache[vehicle]
@@ -2783,12 +2826,38 @@ function M.getInspectionZoneOffset(vehicle, zoneId)
             placed.byId[zone.id] = placeBesideAnchor(vehicle, getZoneAnchors(zone.definition), placed)
         end
     end
-    return placed.byId[zoneId]
+    return resolveOverride(vehicle, "zone", zoneId, "marker", placed.byId[zoneId], defaultsOnly)
+end
+
+-- Resolve a persisted ID against the actual vehicle. Server requests cannot
+-- supply their own model, applicability or anchor.
+function M.getEditableOffset(vehicle, id)
+    local family, key, role = id:match("^([^/]+)/([^/]+)/([^/]+)$")
+    if family == "fluid" then
+        if role == "opening" then return M.getFluidAccessOffset(vehicle, key, true) end
+        if role == "check" or role == "fill" then
+            return M.getInspectionFluidOffset(vehicle, key, role == "check", true)
+        end
+    elseif family == "drain" then
+        if role == "outlet" then return M.getDrainOutletOffset(vehicle, key, true) end
+        if role == "plug" then return M.getDrainOffset(vehicle, key, true) end
+        local marker, reach = M.getDrainInteractionOffset(vehicle, key, true)
+        if role == "marker" then return marker end
+        if role == "reach" then return reach end
+    elseif family == "filter" then
+        if role == "body" then return M.getFilterOffset(vehicle, key, true) end
+        local marker, reach = M.getFilterInteractionOffset(vehicle, key, true)
+        if role == "marker" then return marker end
+        if role == "reach" then return reach end
+    elseif family == "zone" and role == "marker" then
+        return M.getInspectionZoneOffset(vehicle, key, true)
+    end
 end
 
 function M.resetGeometryCache(vehicle)
     if vehicle ~= nil then
         inferredGeometry[vehicle], pointCache[vehicle], findingCache[vehicle] = nil, nil, nil
+        implementGreasePoints[vehicle] = nil
         exteriorAccessCache[vehicle] = nil
         zoneCache[vehicle] = nil
         fluidAccessCache[vehicle] = nil
@@ -2796,6 +2865,7 @@ function M.resetGeometryCache(vehicle)
         airSupplyCache[vehicle] = nil
         return
     end
+    for key in pairs(implementGreasePoints) do implementGreasePoints[key] = nil end
     for key in pairs(blowOutZoneCache) do blowOutZoneCache[key] = nil end
     for key in pairs(airSupplyCache) do airSupplyCache[key] = nil end
     for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
@@ -2849,10 +2919,22 @@ function M.drawDebugPoints()
         if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
             local marker = M.getInspectionOffset(vehicle)
             drawPointGizmo(vehicle, marker, "inspection")
-        end
-        for key in pairs(implementGreaseKeys) do
-            local marker = M.getLubricationPointOffset(vehicle, key)
-            if marker ~= nil then drawPointGizmo(vehicle, marker, key) end
+            for key in pairs(implementGreaseKeys) do
+                local grease = M.getLubricationPointOffset(vehicle, key)
+                if grease ~= nil then drawPointGizmo(vehicle, grease, key) end
+            end
+            for _, finding in ipairs(M.getVisualFindings(vehicle)) do
+                local findingMarker = M.getFindingOffset(vehicle, finding.componentId)
+                if findingMarker ~= nil then drawPointGizmo(vehicle, findingMarker, "finding " .. finding.componentId) end
+            end
+            if ADS_Maintenance ~= nil and ADS_Maintenance.getInspectionZones ~= nil then
+                for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do
+                    local zoneMarker = M.getInspectionZoneOffset(vehicle, zone.id)
+                    if zoneMarker ~= nil then
+                        drawPointGizmo(vehicle, zoneMarker, string.format("zone %s (%d)", zone.id, #zone.components))
+                    end
+                end
+            end
         end
         return
     end

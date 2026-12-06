@@ -125,6 +125,7 @@
             <Button profile="buttonCancel" text="$l10n_ads_vs_button_close" onClick="onClickClose"/>
             <Button profile="buttonOK" text="$l10n_button_apply" onClick="onClickApply"/>
             <Button profile="buttonExtra1" text="$l10n_button_defaults" onClick="onClickDefaults"/>
+            <Button profile="buttonExtra1" inputAction="MENU_EXTRA_2" text="$l10n_ads_pointEditor_export" onClick="onClickExport"/>
         </BoxLayout>
     </GuiElement>
 

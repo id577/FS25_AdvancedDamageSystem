@@ -13,17 +13,22 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.0.0:
-- Open the full-screen 3D service point editor with ads_pointEditor from the cab or within 15 m of an ADS vehicle. In the showroom, service icons have a colored ring for each point group. Filter, select and edit points in the sidebar.
+- Open the full-screen 3D service point editor with ads_pointEditor from the cab or within 15 m of an ADS vehicle. Filter tags, point-list icons and preview rings use the same group colors. The preview sits flush with the editing sidebar above a compact action bar.
+- Save custom positions for fluid points, drains, filters and inspection zones across single-player saves. Changes apply to matching vehicle configurations.
+- Export the saved service points of the current configuration. ADS supports publishing reviewed exports as default positions.
+- Open the service point editor from the vehicle setup wheel. Restore all default positions for the current configuration in one confirmed action.
+- In multiplayer, administrators edit service points through the server. Confirmed positions are shared with connected and joining players.
 - ADS now supports plows, subsoilers, cultivators, disc harrows and rollers, extending its existing wear, breakdown, inspection, maintenance and repair systems to these implements.
 - Pre-shift inspections of tillage implements describe visible tool damage, bent frames and external cylinder leaks. Hose checks are located near their connections.
 - Hydraulic auto-throttle raises engine RPM when idle speed is not enough to meet hydraulic demand. Adjust it in Vehicle Setup or retrofit the stepped version in the workshop.
 - Pre-shift inspection results are shared with the farm and shown in the workshop. Impact-wrench zone inspections save progress as you go.
 - Set separate simulation update intervals for active and parked equipment in Performance settings.
 - Open the maintenance log from the vehicle's radial menu and the pre-shift inspection from the impact wrench menu. Nearby machines now show interaction points across their full length.
-- Multiplayer: fixed manual part installation, impact-wrench session startup and access to the field service station's locker and tools after transport.
+- Multiplayer: fixed manual part installation, impact-wrench session startup and access to the field service station's locker and tools after transport. Impact-wrench sessions now end if the player leaves or puts the wrench away while waiting for the order, or if the order never arrives.
 - Fixed fuel readings, consumption, fuel-system wear and hired-worker refueling with The CMM Farmer's Red Diesel mod.
 - Fixed hydraulic flow at partial joystick input and detection of optional built-in front loaders.
 - Oil guns and hoses now return to their holders when you switch hand tools.
+- Fixed the message shown when a workshop order can no longer be cancelled. Multiplayer clients now receive the latest order status in this case.
 
 Changelog 0.12.2.2:
 - Own workshop settings (with a storekeeper) now include a "Storage first" parts mode (use stock first and automatically buy missing parts) and an "Install used parts" policy (No / Any / Above 50% / Above 80%).
@@ -102,7 +107,7 @@ Changelog 0.12.1.0:
 - Added a portable 20 L drain pan for used oil and coolant. Place it under a drain plug and hand the collected fluid over to the dealer.
 - Added a portable field service station with a 12-slot locker, tie-down points, tank displays and work lights. Integrated tools top up four fluids, refuel at 4 L/s, clean machinery and jump-start or charge batteries. Refill from barrels while seated, with a dispenser gun or at a fuel station.
 - Oils and coolant can be filled up to 25% above MAX before spilling. Oil foams above +5%, reducing lubrication and hurting engine, transmission or hydraulic performance, depending on the circuit. Excess coolant vents as the engine warms up. Use a ratchet to close the drain plug mid-drain and remove only the excess.
-- Administrators can correct vehicle model data from the bare-hand radial menu with the engine off. Changes apply to all vehicles of that model and persist in the savegame.
+- Administrators can correct vehicle model data from the bare-hand radial menu with the engine off. Applied settings are shared across saves in the same profile and can be exported by model.
 - Fluid stains persist across saves and sync in multiplayer. They fade with in-game time at a configurable rate that depends on the surface.
 - The dashboard shows transmission oil temperature on powershift and CVT vehicles from 1960. When the model year is unknown, instruments stay visible regardless of year.
 - Adjusted shop prices for jumper cables, both hydraulic jacks, the 200 L fluid dispenser and the compressor.
@@ -290,17 +295,22 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.0.0:
-- 3D-Editor für Servicepunkte im Vollbild. Aufruf mit ads_pointEditor aus der Kabine oder im Umkreis von 15 m um ein ADS-Fahrzeug. In der Ausstellung kennzeichnen farbige Ringe die Gruppen der Servicesymbole. Punkte lassen sich in der Seitenleiste filtern, auswählen und bearbeiten.
+- 3D-Editor für Servicepunkte im Vollbild. Aufruf mit ads_pointEditor aus der Kabine oder im Umkreis von 15 m um ein ADS-Fahrzeug. Filtermarkierungen, Symbole in der Punktliste und Ringe in der Vorschau verwenden dieselben Gruppenfarben. Die Vorschau schließt direkt an die Seitenleiste an. Darunter liegt eine kompakte Aktionsleiste.
+- Eigene Positionen für Flüssigkeitsanschlüsse, Ablässe, Filter und Inspektionszonen bleiben über Einzelspieler-Spielstände hinweg erhalten und gelten für passende Fahrzeugkonfigurationen.
+- Gespeicherte Servicepunkte lassen sich für die aktuelle Konfiguration exportieren. Geprüfte Positionen können als ADS-Standard veröffentlicht werden.
+- Der Servicepunkt-Editor lässt sich über das Radialmenü der Fahrzeugeinstellungen öffnen. Alle Standardpositionen der aktuellen Konfiguration lassen sich nach Bestätigung wiederherstellen.
+- Im Mehrspielermodus bearbeiten Administratoren Servicepunkte über den Server. Bestätigte Positionen werden an verbundene und neu beitretende Spieler übertragen.
 - ADS unterstützt jetzt Pflüge, Tiefenlockerer, Grubber, Scheibeneggen und Walzen. Die bestehenden Systeme für Verschleiß, Ausfälle, Inspektion, Wartung und Reparatur gelten nun auch für diese Geräte.
 - Die Vorschicht-Inspektion beschreibt sichtbare Schäden an Arbeitswerkzeugen, verzogene Rahmen und äußere Lecks an Hydraulikzylindern. Schläuche werden in der Nähe ihrer Anschlüsse geprüft.
 - Hydraulik-Autogas erhöht die Motordrehzahl, wenn die Hydraulik mehr Leistung braucht, als im Leerlauf verfügbar ist. Es lässt sich im Fahrzeug-Setup anpassen oder in der Werkstatt als stufiges System nachrüsten.
 - Ergebnisse der Vorschicht-Inspektion werden mit dem Hof geteilt und in der Werkstatt angezeigt. Zonenprüfungen mit dem Schlagschrauber speichern den Fortschritt laufend.
 - Die Leistungseinstellungen bieten getrennte Aktualisierungsintervalle für aktive und abgestellte Maschinen.
 - Das Fahrzeug-Radialmenü öffnet das Wartungsprotokoll, das Schlagschraubermenü die Vorschicht-Inspektion. Interaktionspunkte sind an Maschinen in der Nähe jetzt über deren gesamte Länge sichtbar.
-- Mehrspieler: Manuellen Teileinbau, Start von Schlagschrauber-Sitzungen sowie Zugriff auf Staufach und Werkzeuge der Feldservicestation nach dem Transport korrigiert.
+- Mehrspieler: Manuellen Teileinbau, Start von Schlagschrauber-Sitzungen sowie Zugriff auf Staufach und Werkzeuge der Feldservicestation nach dem Transport korrigiert. Die Schlagschrauber-Sitzung endet, wenn der Spieler beim Warten weggeht, den Schlagschrauber wegsteckt oder der Auftrag nicht rechtzeitig eintrifft.
 - Tankanzeige, Verbrauch, Verschleiß des Kraftstoffsystems und Betankung durch Helfer mit der Mod Red Diesel von The CMM Farmer korrigiert.
 - Hydraulikdurchfluss bei teilweiser Joystickbetätigung und Erkennung optionaler integrierter Frontlader korrigiert.
 - Ölzapfpistolen und Schläuche kehren beim Wechsel des Handwerkzeugs in ihre Halterungen zurück.
+- Fehlende Meldung beim Abbrechen eines nicht mehr aktiven Werkstattauftrags ergänzt. Im Mehrspielermodus erhalten Clients dabei den aktuellen Auftragsstatus.
 
 Changelog 0.12.2.2:
 - Die Einstellungen der eigenen Werkstatt (mit Lagerist) bieten jetzt den Modus „Zuerst aus dem Lager“ (aus dem Lager nehmen und fehlende Teile automatisch zukaufen) sowie die Regel „Gebrauchtteile einbauen“ (Nein / Alle / Über 50 % / Über 80 %).
@@ -379,7 +389,7 @@ Changelog 0.12.1.0:
 - Tragbare 20-l-Auffangwanne für Altöl und Kühlmittel hinzugefügt. Unter die Ablassschraube stellen und die aufgefangene Flüssigkeit dem Händler übergeben.
 - Transportable Feldservicestation mit 12 Schrankplätzen, Verzurrpunkten, Tankanzeigen und Arbeitslicht hinzugefügt. Mit den integrierten Werkzeugen vier Betriebsflüssigkeiten nachfüllen, Diesel mit 4 l/s tanken, Maschinen ausblasen und Batterien laden oder Starthilfe geben. Die Station lässt sich vom Fahrersitz aus Fässern, per Zapfpistole oder an der Tankstelle befüllen.
 - Öle und Kühlmittel lassen sich bis zu 25 % über MAX auffüllen, bevor sie überlaufen. Ab mehr als 5 % über MAX schäumt Öl, schmiert schlechter und beeinträchtigt je nach Kreislauf Motor, Getriebe oder Hydraulik. Überschüssiges Kühlmittel entweicht beim Warmlaufen. Mit der Ratsche lässt sich die Ablassschraube beim Ablassen wieder schließen, um gezielt den Überschuss abzulassen.
-- Administratoren können Fahrzeugdaten bei ausgeschaltetem Motor über das Radialmenü ohne Werkzeug korrigieren. Die Änderungen gelten für alle Fahrzeuge des Modells und werden gespeichert.
+- Administratoren können Fahrzeugdaten bei ausgeschaltetem Motor über das Radialmenü ohne Werkzeug korrigieren. Übernommene Einstellungen gelten in allen Spielständen desselben Profils und lassen sich pro Modell exportieren.
 - Flüssigkeitsflecken bleiben im Spielstand erhalten und werden im Mehrspieler synchronisiert. Sie verblassen in Spielzeit je nach Untergrund mit einstellbarer Geschwindigkeit.
 - Das Armaturenbrett zeigt bei Lastschalt- und stufenlosen Getrieben ab Baujahr 1960 die Getriebeöltemperatur. Bei unbekanntem Baujahr entfällt der Baujahrfilter für Instrumente.
 - Shoppreise für Starthilfekabel, beide hydraulischen Wagenheber, den 200-l-Flüssigkeitsspender und den Kompressor angepasst.
@@ -560,17 +570,22 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.0.0:
-- Ouvrez l’éditeur 3D plein écran des points d’entretien avec ads_pointEditor depuis la cabine ou à moins de 15 m d’un véhicule ADS. Dans le hall, un cercle de couleur distingue chaque groupe d’icônes. Filtrez, sélectionnez et modifiez les points dans le panneau latéral.
+- Ouvrez l’éditeur 3D plein écran des points d’entretien avec ads_pointEditor depuis la cabine ou à moins de 15 m d’un véhicule ADS. Les repères des filtres, les icônes de la liste et les cercles de l’aperçu reprennent les mêmes couleurs par groupe. L’aperçu jouxte le panneau latéral de modification et une barre d’actions compacte se trouve en bas.
+- Les positions personnalisées des points de remplissage, de vidange, de filtre et des zones d’inspection restent disponibles dans les sauvegardes solo pour les configurations de véhicule correspondantes.
+- Exportez les points d’entretien enregistrés de la configuration actuelle. Les positions validées peuvent être publiées comme valeurs par défaut d’ADS.
+- Ouvrez l’éditeur de points d’entretien depuis le menu radial de configuration du véhicule. Une confirmation permet de rétablir toutes les positions par défaut de la configuration actuelle.
+- En multijoueur, les administrateurs modifient les points d’entretien via le serveur. Les positions validées sont transmises aux joueurs connectés et à ceux qui rejoignent la partie.
 - ADS prend désormais en charge les charrues, décompacteurs, cultivateurs, déchaumeurs à disques et rouleaux. Les systèmes existants d’usure, de pannes, d’inspection, d’entretien et de réparation s’appliquent aussi à ces outils.
 - L’inspection avant prise de poste décrit les dégâts visibles sur les pièces travaillantes, les châssis déformés et les fuites externes des vérins. Les flexibles se contrôlent près de leurs raccords.
 - L’accélérateur auto hydraulique augmente le régime moteur lorsque le ralenti ne suffit pas à répondre à la demande hydraulique. Réglez-le dans la configuration du véhicule ou faites installer la version par paliers à l’atelier.
 - Les résultats des inspections avant prise de poste sont partagés avec la ferme et affichés à l’atelier. Les inspections par zone à la clé à chocs enregistrent la progression au fur et à mesure.
 - Les paramètres de performance permettent de régler séparément les intervalles de mise à jour des machines actives et à l’arrêt.
 - Le menu radial du véhicule ouvre le journal d’entretien ; celui de la clé à chocs ouvre l’inspection avant prise de poste. Les points d’interaction sont désormais visibles sur toute la longueur des machines à proximité.
-- Multijoueur : correction du montage manuel des pièces, du démarrage des interventions à la clé à chocs et de l’accès au coffre et aux outils de la station de service mobile après transport.
+- Multijoueur : correction du montage manuel des pièces, du démarrage des interventions à la clé à chocs et de l’accès au coffre et aux outils de la station de service mobile après transport. La session à la clé à chocs prend fin si le joueur s’éloigne, range l’outil ou si l’ordre de travail n’arrive pas à temps.
 - Correction de la jauge, de la consommation, de l’usure du circuit de carburant et du ravitaillement par les ouvriers avec le mod Red Diesel de The CMM Farmer.
 - Correction du débit hydraulique avec une commande partielle du joystick et de la détection des chargeurs frontaux intégrés en option.
 - Les pistolets et flexibles d’huile reviennent dans leur support lors d’un changement d’outil à main.
+- Correction du message affiché lors d’une tentative d’annulation d’un ordre de travail qui n’est plus actif. En multijoueur, le client reçoit alors l’état actualisé de l’ordre.
 
 Changelog 0.12.2.2:
 - Les paramètres de l’atelier personnel (avec magasinier) incluent désormais le mode « D’abord du stock » (prendre en stock et acheter automatiquement ce qui manque) et la règle « Monter des pièces d’occasion » (Non / Toutes / Plus de 50 % / Plus de 80 %).
@@ -649,7 +664,7 @@ Changelog 0.12.1.0:
 - Ajout d’un bac de vidange portable de 20 l pour l’huile usagée et le liquide de refroidissement. Placez-le sous le bouchon de vidange et remettez le liquide récupéré au concessionnaire.
 - Ajout d’une station de service transportable avec un casier de 12 places, des points d’arrimage, des afficheurs de niveau et un éclairage de travail. Ses outils permettent de faire l’appoint de quatre fluides, de ravitailler en gazole à 4 l/s, de nettoyer les machines et de démarrer ou recharger les batteries. La station se remplit depuis des fûts en restant au volant, au pistolet ou à la station-service.
 - Les huiles et le liquide de refroidissement peuvent être remplis jusqu’à 25 % au-dessus de MAX avant de déborder. Au-delà de +5 %, l’huile mousse, lubrifie moins bien et perturbe le moteur, la transmission ou l’hydraulique selon le circuit. L’excédent de liquide de refroidissement s’évacue à la chauffe. Une clé à cliquet permet de refermer le bouchon en cours de vidange pour retirer seulement l’excédent.
-- Les administrateurs peuvent corriger les données d’un modèle depuis le menu radial à mains nues, moteur coupé. Les changements s’appliquent à tous les véhicules du modèle et sont sauvegardés.
+- Les administrateurs peuvent corriger les données d’un modèle depuis le menu radial à mains nues, moteur coupé. Les réglages appliqués sont communs aux sauvegardes du même profil et peuvent être exportés par modèle.
 - Les taches de fluides sont sauvegardées et synchronisées en multijoueur. Elles s’estompent en temps de jeu à une vitesse réglable qui dépend de la surface.
 - Le tableau de bord affiche la température de l’huile de transmission des véhicules à boîte powershift ou à variation continue à partir de 1960. Si l’année est inconnue, les instruments restent visibles quel que soit le millésime.
 - Prix ajustés pour les câbles de démarrage, les deux crics hydrauliques, le distributeur de fluides de 200 l et le compresseur.

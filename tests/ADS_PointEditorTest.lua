@@ -153,6 +153,9 @@ assert(not previewScene.loading and previewScene.preview == preview and previewS
 assert(preview.physicsRemoved and preview.visible and linked[11] == 20 and linked[13] == 20)
 assert(linked[22] == 20 and coordinates[20][2] == -100)
 assert(edits[1].node == 13 and edits[1].xyz[1] == 0.25)
+local restored = {{sourceNode = 3, original = {0.5, 0, 1}}}
+sceneApi.bindPoints(previewScene, source, restored)
+assert(restored[1].node == 13 and restored[1].xyz[1] == 0.5 and previewScene.preview == preview)
 assert(linked[1] == nil and linked[3] == nil)
 sceneApi.setViewport(previewScene, {0.01, 0.1}, {0.72, 0.8})
 assert(previewScene.active and g_cameraManager.added == 21 and g_cameraManager.active == 21)
@@ -204,7 +207,63 @@ ADS_Consumables = {FIELD_FILTER_KEYS = {}, getConsumableNameKey = function(_, _,
 ADS_FieldServiceSkid = {getDieselTank = function() end}
 ADS_Maintenance = {getInspectionZones = function() return {} end}
 ADS_ServicePoints = {DRAIN_KEYS = {"motorOil"}, INSPECTION_POINT_KEYS = {}, BLOW_OUT_ZONE_KEYS = {}}
-ADS_ServicePoints.getInspectionFluidOffset = function() return catalogOffset end
+dofile("scripts/core/ADS_ServicePointOverrides.lua")
+local overrides = ADS_ServicePointOverrides
+local authored, blocked = {}, false
+local admin = true
+overrides.isLocalAdmin = function() return admin end
+overrides.canSave = function() return true end
+overrides.getEditVersion = function() return "tractor", 0 end
+overrides.getAnchor = function(_, node) return tostring(node) end
+overrides.getSaved = function(_, id) return authored[id] end
+overrides.canExport = function(target) return target ~= nil and next(authored) ~= nil end
+local exportMessage, exportVehicle, exports
+exports = 0
+overrides.export = function(vehicle)
+    exportVehicle = vehicle
+    exports = exports + 1
+    return "profile/exports/servicePointsExport.xml"
+end
+InfoDialog = {show = function(message) exportMessage = message end}
+local confirmRestore
+YesNoDialog = {show = function(callback, _, warning)
+    assert(warning == "ads_pointEditor_restoreConfirm")
+    confirmRestore = callback
+end}
+overrides.save = function(_, changes)
+    if changes == nil then
+        authored = {}
+    else
+        for id, value in pairs(changes) do authored[id] = value or nil end
+    end
+    return true
+end
+local function fluidOffset(role, defaultsOnly)
+    local saved = not defaultsOnly and authored[overrides.pointId("fluid", "motorOil", role)] or nil
+    return saved ~= nil and {saved[1], saved[2], saved[3], node = 3} or catalogOffset
+end
+ADS_ServicePoints.getInspectionFluidOffset = function(_, _, forInspection, defaultsOnly)
+    return fluidOffset(forInspection and "check" or "fill", defaultsOnly)
+end
+ADS_ServicePoints.getFluidAccessOffset = function(_, _, defaultsOnly) return fluidOffset("opening", defaultsOnly) end
+local invalidated = 0
+ADS_ServicePoints.resetGeometryCache = function() invalidated = invalidated + 1 end
+local asyncRequest
+overrides.requestChange = function(vehicle, key, revision, changes, requestId)
+    if asyncRequest ~= nil then
+        asyncRequest = {id = requestId, changes = changes}
+        return nil
+    end
+    if (changes ~= nil or next(authored) ~= nil) and blocked then return overrides.RESULT.BUSY end
+    if changes ~= nil or next(authored) ~= nil then
+        overrides.save(vehicle, changes)
+        ADS_ServicePoints.resetGeometryCache(vehicle)
+    end
+    return overrides.RESULT.OK, revision + 1
+end
+ADS_Main = {vehicles = {}}
+ADS_FieldDrain = {isActive = function() return blocked end}
+ADS_FieldFilters = {isActive = function() return false end}
 local inspectionMarker = {0, 0, 0}
 local drainOutlet = {0.6, 0.2, 0.5}
 local airOutlet = {0, 1, 0}
@@ -227,16 +286,21 @@ local function control()
         setPosition = function(self, x, y) self.position = {x, y} end,
         setSize = function(self, x, y) self.size = {x or self.size[1], y or self.size[2]} end,
         setText = function(self, text) self.text = text end,
+        setImageFilename = function(self, filename, icon) self.filename, self.icon = filename, icon end,
+        setImageColor = function(self, _, r, g, b, a) self.color = {r, g, b, a} end,
         getText = function(self) return self.text end
     }
 end
 
 local closed = false
-sceneApi.open = function(_, points)
+sceneApi.bindPoints = function(_, _, points)
     for _, entry in ipairs(points) do
         entry.node = entry.sourceNode
         entry.xyz = {unpack(entry.original)}
     end
+end
+sceneApi.open = function(target, points)
+    sceneApi.bindPoints(scene, target, points)
     return scene
 end
 sceneApi.close = function(value)
@@ -258,7 +322,8 @@ g_gui = {
             editor[id] = control()
         end
         xml:close()
-        editor.editorRoot.absSize = {1, 1}
+        editor.editorRoot.absPosition = {0.015, 0}
+        editor.editorRoot.absSize = {0.97, 1}
         editor.filters.size[2] = 0.18
         editor.pointsHeader.size[2] = 0.032
         editor.details.size[2] = 0.17
@@ -284,10 +349,21 @@ g_gui = {
     end
 }
 local vehicle = {rootNode = 1, spec_AdvancedDamageSystem = {}, getFullName = function() return "Tractor" end}
+ADS_Main.vehicles.tractor = vehicle
+admin = false
+assert(not ADS_PointEditor.open(vehicle))
+admin = true
 assert(ADS_PointEditor.open(vehicle))
 local editor = assert(g_gui.guis[screenName])
-assert(editor.header.size[1] == 1 and editor.footer.size[1] == 1)
-assert(editor.viewport.position[1] + editor.viewport.size[1] < editor.sidebar.position[1])
+assert(editor.header == nil and editor.modelText == nil)
+assert(editor.restoreDefault.icon == "images/icons/workshop/vehicle_setup_undo.dds")
+assert(editor.exportPoints.icon == "images/icons/workshop/workshop_export.dds")
+approx(editor.footer.size[1], editor.editorRoot.absSize[1])
+approx(editor.viewport.position[2], editor.footer.size[2])
+approx(editor.viewport.position[2] + editor.viewport.size[2], editor.editorRoot.absSize[2])
+approx(editor.editorRoot.absPosition[1] + editor.viewport.position[1], 0)
+approx(editor.viewport.position[1] + editor.viewport.size[1], editor.sidebar.position[1])
+approx(editor.editorRoot.absPosition[1] + editor.sidebar.position[1] + editor.sidebar.size[1], 1)
 assert(editor.filter1.text == "ads_pointEditor_fluids" and editor.filterSurface1.selected)
 approx(editor.pointList.position[2] + editor.pointList.size[2], editor.pointsHeader.position[2])
 assert(#editor.visiblePoints == 4, "expected inspection, shared check/fill, drain and air outlet")
@@ -312,6 +388,21 @@ approx(rendered[8].color[2], 0.69)
 approx(rendered[8].color[3], 0.26)
 approx(rendered[5].clip[3], 0.73)
 assert(editor.markers[2].radius > 0)
+
+-- Filter tags and recycled list rows match the existing 3D marker colors.
+local cell = {label = control(), pointIcon = control(), getAttribute = function(self, name) return self[name] end}
+for _, sample in ipairs({{2, 1, 5, 6}, {3, 2, 8, 9}, {4, 6, 11, 12}}) do
+    local row, filter, outline, symbol = unpack(sample)
+    editor:populateCellForItemInSection(nil, 1, row, cell)
+    assert(cell.pointIcon.visible and cell.pointIcon.filename == rendered[symbol].path)
+    for channel = 1, 4 do
+        approx(cell.pointIcon.color[channel], rendered[outline].color[channel])
+        approx(editor["filterMark" .. filter].color[channel], cell.pointIcon.color[channel])
+    end
+end
+editor:populateCellForItemInSection(nil, 1, 5, cell)
+assert(not cell.pointIcon.visible and cell.label.text == "")
+
 editor:selectPoint(2)
 local draft = editor.selected
 assert(draft.node == 3)
@@ -327,6 +418,7 @@ assert(editor.statusText.text == "ads_pointEditor_invalid")
 editor:onFilterClick(editor.filter1)
 assert(editor.selected == nil and #editor.visiblePoints == 3)
 assert(not editor.filterSurface1.selected)
+approx(editor.filterMark1.color[1], rendered[5].color[1])
 editor:onFilterClick(editor.filter1)
 editor:selectPoint(2)
 assert(editor.selected == draft)
@@ -336,5 +428,66 @@ editor:onClickBack()
 approx(draft.xyz[1], -2)
 editor:onResetPoint()
 approx(draft.xyz[1], 0.25)
+assert(editor.savePoints.disabled)
+assert(editor.exportPoints.disabled)
+editor:onExportPoints()
+assert(exports == 0)
+
+editor.coordX:setText("1.2")
+editor:onCoordEnter(editor.coordX)
+assert(not editor.savePoints.disabled)
+blocked = true
+editor:onSavePoints()
+assert(next(authored) == nil and invalidated == 0)
+assert(editor.statusText.text == "ads_pointEditor_saveBusy")
+blocked = false
+editor:onSavePoints()
+assert(invalidated == 1 and editor.savePoints.disabled and not editor.restoreDefault.disabled)
+assert(not editor.exportPoints.disabled)
+editor:onExportPoints()
+assert(exports == 1 and exportVehicle == vehicle and exportMessage == "ads_pointEditor_exportDone")
+for _, role in ipairs({"check", "fill", "opening"}) do
+    local record = assert(authored[overrides.pointId("fluid", "motorOil", role)])
+    approx(record[1], 1.2)
+    assert(record.anchor == "3")
+end
+ADS_PointEditor.close()
+assert(ADS_PointEditor.open(vehicle))
+editor:selectPoint(2)
+approx(editor.selected.xyz[1], 1.2)
+editor:onRestoreDefault()
+confirmRestore(false)
+approx(editor.selected.xyz[1], 1.2)
+assert(next(authored) ~= nil and invalidated == 1, "cancelling the reset preserves saved points")
+-- Reset is available with the saved points hidden and no selection.
+editor:onFilterClick(editor.filter1)
+assert(editor.selected == nil and not editor.restoreDefault.disabled)
+authored["zone/temporarilyMissing/marker"] = {1, 2, 3, anchor = "root"}
+editor:onRestoreDefault()
+confirmRestore(true)
+assert(next(authored) == nil and invalidated == 2 and editor.restoreDefault.disabled)
+assert(editor.scene == scene and editor.statusText.text == "ads_pointEditor_defaultsRestored")
+editor:onFilterClick(editor.filter1)
+editor:selectPoint(2)
+approx(editor.selected.xyz[1], 0.25)
+editor.coordX:setText("1.2")
+editor:onCoordEnter(editor.coordX)
+assert(not editor.restoreDefault.disabled and not editor.savePoints.disabled)
+editor:onRestoreDefault()
+confirmRestore(true)
+assert(editor.savePoints.disabled and invalidated == 2, "resetting a draft requires no saved-file write")
+editor:selectPoint(2)
+editor.coordX:setText("1.2")
+editor:onCoordEnter(editor.coordX)
+asyncRequest = {}
+editor:onSavePoints()
+assert(editor.pendingChange ~= nil and editor.savePoints.disabled and editor.coordX.disabled)
+ADS_PointEditor.onChangeResult(asyncRequest.id + 1, overrides.RESULT.OK, 42)
+assert(editor.pendingChange ~= nil and editor.revision ~= 42)
+ADS_PointEditor.onChangeResult(asyncRequest.id, overrides.RESULT.STALE)
+assert(editor.pendingChange == nil and not editor.savePoints.disabled)
+approx(editor.selected.xyz[1], 1.2)
+approx(editor.selected.original[1], 0.25)
+assert(editor.statusText.text == "ads_pointEditor_saveStale")
 ADS_PointEditor.close()
 assert(closed and editor.scene == nil and #editor.points == 0)

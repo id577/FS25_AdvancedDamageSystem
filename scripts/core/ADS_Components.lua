@@ -162,6 +162,7 @@ local function component(data)
         data.idleMode = false
     end
     data.applyFactorsInIdle = data.applyFactorsInIdle == true
+    data.idleWearFactors = type(data.idleWearFactors) == "table" and data.idleWearFactors or nil
     data.idleWear = math.max(tonumber(data.idleWear) or 0.0, 0.0)
     data.passiveWear = math.max(tonumber(data.passiveWear) or 0.05, 0.0)
     data.stressMultiplier = tonumber(data.stressMultiplier) or 20.0
@@ -172,22 +173,8 @@ local function component(data)
     data.secondaryDamage = data.secondaryDamage or {}
     data.workshop = data.workshop or {}
     data.workshop.laborHours = data.workshop.laborHours or {}
-    local maintenanceConfig = ADS_Config.MAINTENANCE
-    local minimumLaborHours = tonumber(maintenanceConfig.COMPONENT_MIN_LABOR_HOURS) or 0
-    local maximumLaborHours = math.max(
-        tonumber(maintenanceConfig.COMPONENT_MAX_LABOR_HOURS) or minimumLaborHours,
-        minimumLaborHours
-    )
-    data.workshop.laborHours.repair = math.clamp(
-        tonumber(data.workshop.laborHours.repair) or minimumLaborHours,
-        minimumLaborHours,
-        maximumLaborHours
-    )
-    data.workshop.laborHours.replacement = math.clamp(
-        tonumber(data.workshop.laborHours.replacement) or minimumLaborHours,
-        minimumLaborHours,
-        maximumLaborHours
-    )
+    data.workshop.laborHours.repair = math.max(tonumber(data.workshop.laborHours.repair) or 0, 0)
+    data.workshop.laborHours.replacement = math.max(tonumber(data.workshop.laborHours.replacement) or 0, 0)
     data.workshop.repairAllowed = data.workshop.repairAllowed ~= false
     -- The mobile quick fix patches a fault in the field. Components whose
     -- faults cannot be patched outside a workshop (engine internals, gear
@@ -3309,7 +3296,8 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleWear = 0.05,
-                applyFactorsInIdle = true,
+                applyFactorsInIdle = false,
+                idleWearFactors = { implementVibration = true },
                 passiveWear = 0.03,
                 nominalLife = 0.30,
                 stressMultiplier = 6.0,
@@ -3334,7 +3322,7 @@ M.REGISTRY = {
                     quickFixAllowed = true,
                     diagnosticDifficulty = 0.10,
                     laborHours = { repair = 1.0, replacement = 1.5 },
-                    priceRatio = 0.20,
+                    priceRatio = 0.22,
                     usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = { repair = 1, replacement = 1 }
@@ -3348,7 +3336,8 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleWear = 0.05,
-                applyFactorsInIdle = true,
+                applyFactorsInIdle = false,
+                idleWearFactors = { implementVibration = true },
                 passiveWear = 0.03,
                 nominalLife = 0.40,
                 stressMultiplier = 6.5,
@@ -3373,7 +3362,7 @@ M.REGISTRY = {
                     quickFixAllowed = true,
                     diagnosticDifficulty = 0.10,
                     laborHours = { repair = 1.0, replacement = 1.5 },
-                    priceRatio = 0.22,
+                    priceRatio = 0.24,
                     usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = { repair = 1, replacement = 1 }
@@ -3387,7 +3376,8 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleWear = 0.05,
-                applyFactorsInIdle = true,
+                applyFactorsInIdle = false,
+                idleWearFactors = { implementVibration = true },
                 passiveWear = 0.03,
                 nominalLife = 0.35,
                 stressMultiplier = 6.0,
@@ -3411,7 +3401,7 @@ M.REGISTRY = {
                     repairAllowed = true,
                     quickFixAllowed = true,
                     diagnosticDifficulty = 0.10,
-                    laborHours = { repair = 1.2, replacement = 1.8 },
+                    laborHours = { repair = 1.2, replacement = 1.6 },
                     priceRatio = 0.20,
                     usedInInitialHistory = true,
                     serviceClass = "field",
@@ -3426,7 +3416,8 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleWear = 0.05,
-                applyFactorsInIdle = true,
+                applyFactorsInIdle = false,
+                idleWearFactors = { implementVibration = true },
                 passiveWear = 0.03,
                 nominalLife = 0.50,
                 stressMultiplier = 6.0,
@@ -3450,7 +3441,7 @@ M.REGISTRY = {
                     repairAllowed = true,
                     quickFixAllowed = true,
                     diagnosticDifficulty = 0.10,
-                    laborHours = { repair = 1.4, replacement = 2.4 },
+                    laborHours = { repair = 1.4, replacement = 2.0 },
                     priceRatio = 0.22,
                     usedInInitialHistory = true,
                     serviceClass = "field",
@@ -3465,7 +3456,8 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleWear = 0.05,
-                applyFactorsInIdle = true,
+                applyFactorsInIdle = false,
+                idleWearFactors = { implementVibration = true },
                 passiveWear = 0.03,
                 nominalLife = 0.80,
                 stressMultiplier = 6.0,
@@ -3489,7 +3481,7 @@ M.REGISTRY = {
                     repairAllowed = true,
                     quickFixAllowed = true,
                     diagnosticDifficulty = 0.10,
-                    laborHours = { repair = 1.5, replacement = 2.5 },
+                    laborHours = { repair = 1.5, replacement = 2.0 },
                     priceRatio = 0.24,
                     usedInInitialHistory = true,
                     serviceClass = "field",
@@ -3504,7 +3496,8 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleWear = 0.05,
-                applyFactorsInIdle = true,
+                applyFactorsInIdle = false,
+                idleWearFactors = { implementVibration = true },
                 passiveWear = 0.02,
                 nominalLife = 0.65,
                 stressMultiplier = 9.0,
@@ -3527,7 +3520,7 @@ M.REGISTRY = {
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.25,
-                    laborHours = { repair = 1.5, replacement = 2.5 },
+                    laborHours = { repair = 1.5, replacement = 2.0 },
                     priceRatio = 0.14,
                     usedInInitialHistory = true,
                     serviceClass = "shop",
@@ -3544,12 +3537,13 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_MOTION,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_OR_TRANSPORT,
                 idleWear = 0.10,
-                applyFactorsInIdle = true,
+                applyFactorsInIdle = false,
+                idleWearFactors = { implementVibration = true },
                 passiveWear = 0.03,
                 nominalLife = 0.60,
                 stressMultiplier = 10.0,
                 wearFactors = {
-                    implementVibration = 3.0,
+                    implementVibration = 1.5,
                     implementJointGreaseDeficit = 4.0
                 },
                 eventWearFactors = {},
@@ -3569,7 +3563,7 @@ M.REGISTRY = {
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.25,
                     laborHours = { repair = 1.5, replacement = 1.2 },
-                    priceRatio = 0.14,
+                    priceRatio = 0.12,
                     usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = { repair = 2, replacement = 1 }
@@ -3583,12 +3577,13 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_MOTION,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_OR_TRANSPORT,
                 idleWear = 0.12,
-                applyFactorsInIdle = true,
+                applyFactorsInIdle = false,
+                idleWearFactors = { implementVibration = true },
                 passiveWear = 0.08,
                 nominalLife = 0.55,
                 stressMultiplier = 10.0,
                 wearFactors = {
-                    implementVibration = 4.5
+                    implementVibration = 2.0
                 },
                 eventWearFactors = {},
                 failureModes = { "IMPLEMENT_HYDRAULIC_HOSES_FAILURE" },
@@ -3606,8 +3601,8 @@ M.REGISTRY = {
                     repairAllowed = true,
                     quickFixAllowed = true,
                     diagnosticDifficulty = 0.20,
-                    laborHours = { repair = 0.6, replacement = 1.0 },
-                    priceRatio = 0.08,
+                    laborHours = { repair = 0.6, replacement = 0.8 },
+                    priceRatio = 0.05,
                     usedInInitialHistory = true,
                     serviceClass = "field",
                     requiredEquipmentLevel = { repair = 1, replacement = 1 }
@@ -3623,7 +3618,8 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_CONTACT,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleWear = 0.18,
-                applyFactorsInIdle = true,
+                applyFactorsInIdle = false,
+                idleWearFactors = { implementVibration = true },
                 passiveWear = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.PASSIVE_WEAR,
                 nominalLife = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.NOMINAL_LIFE,
                 stressMultiplier = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.STRESS_MULTIPLIER,
@@ -3644,8 +3640,8 @@ M.REGISTRY = {
                     requires = { repair = { "welding" }, replacement = { "heavyCrane", "welding" } },
                     repairAllowed = true,
                     quickFixAllowed = false,
-                    laborHours = { repair = 2.5, replacement = 5.0 },
-                    priceRatio = 0.30,
+                    laborHours = { repair = 2.0, replacement = 3.0 },
+                    priceRatio = 0.32,
                     usedInInitialHistory = false,
                     serviceClass = "shop",
                     requiredEquipmentLevel = { repair = 2, replacement = 2 }
@@ -4733,7 +4729,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local factorStressToAdd = 0.0
     local dominantFactorId = nil
     local dominantFactorRate = 0.0
-    local useOperatingFactors = isActive or (isIdle and definition.applyFactorsInIdle == true)
+    local idleAllowedFactors = (not isActive and isIdle and definition.applyFactorsInIdle ~= true)
+        and definition.idleWearFactors or nil
+    local useOperatingFactors = isActive
+        or (isIdle and (definition.applyFactorsInIdle == true or idleAllowedFactors ~= nil))
     if useOperatingFactors then
         -- Components lubricated by an oil take the protection of its film:
         -- the tier and the age of the oil scale their load, heat and cold
@@ -4746,17 +4745,19 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             oilStressScales, oilStressAging = ADS_Consumables.getOilStressProfile(vehicle, lubricatingOilKey)
         end
         for factorId, multiplier in pairs(definition.wearFactors or {}) do
-            local factorRate = getFactorRate(vehicle, factorId, multiplier)
-            local oilStressScale = oilStressScales ~= nil and tonumber(oilStressScales[factorId]) or nil
-            if oilStressScale ~= nil then
-                factorRate = factorRate * math.max(oilStressScale, 0) * oilStressAging
-            end
-            factorWearRate = factorWearRate + factorRate
-            factorStressToAdd = factorStressToAdd
-                + addOperationalStress(state, factorId, factorRate * factorStressScale, maintenanceFactors)
-            if factorRate > dominantFactorRate then
-                dominantFactorRate = factorRate
-                dominantFactorId = factorId
+            if idleAllowedFactors == nil or idleAllowedFactors[factorId] == true then
+                local factorRate = getFactorRate(vehicle, factorId, multiplier)
+                local oilStressScale = oilStressScales ~= nil and tonumber(oilStressScales[factorId]) or nil
+                if oilStressScale ~= nil then
+                    factorRate = factorRate * math.max(oilStressScale, 0) * oilStressAging
+                end
+                factorWearRate = factorWearRate + factorRate
+                factorStressToAdd = factorStressToAdd
+                    + addOperationalStress(state, factorId, factorRate * factorStressScale, maintenanceFactors)
+                if factorRate > dominantFactorRate then
+                    dominantFactorRate = factorRate
+                    dominantFactorId = factorId
+                end
             end
         end
     end
@@ -5970,7 +5971,7 @@ function M.isComponentIdle(vehicle, componentOrId)
     return rule ~= nil and rule(vehicle) == true
 end
 
-function M.doesComponentApplyFactors(vehicle, componentOrId)
+function M.doesComponentApplyFactors(vehicle, componentOrId, factorId)
     local definition = type(componentOrId) == "table"
         and componentOrId
         or M.getComponentDefinition(componentOrId)
@@ -5980,7 +5981,15 @@ function M.doesComponentApplyFactors(vehicle, componentOrId)
     if M.isComponentActive(vehicle, definition) then
         return true
     end
-    return definition.applyFactorsInIdle == true and M.isComponentIdle(vehicle, definition)
+    if not M.isComponentIdle(vehicle, definition) then
+        return false
+    end
+    if definition.applyFactorsInIdle == true then
+        return true
+    end
+    return factorId ~= nil
+        and definition.idleWearFactors ~= nil
+        and definition.idleWearFactors[factorId] == true
 end
 
 function M.isApplicable(vehicle, applicability)

@@ -1133,6 +1133,96 @@
         <text name="ads_ws_tip_component_injectorSet_wear" text="un’usura elevata fa oscillare il minimo, aumenta consumo e fumo e riduce la potenza; possono comparire difficoltà di avviamento e vuoti sotto carico."/>
         <text name="ads_ws_tip_component_injectorSet_failure" text="peggiorano il funzionamento irregolare, i vuoti di potenza e il fumo, il consumo aumenta e l’avviamento diventa più difficile. Il motore può spegnersi; un guasto grave ne impedisce il funzionamento."/>
         <text name="ads_ws_tip_component_injectorSet_service" text="evita di lavorare con il serbatoio quasi vuoto, scalda il motore prima di caricarlo ed evita il minimo prolungato, che favorisce i depositi. In caso di fumo, irregolarità o avviamento difficile, esegui una diagnosi con smontaggio. Sono disponibili riparazione e riparazione rapida; la sostituzione richiede un nuovo set di iniettori."/>
+        <text name="ads_ws_tip_component_plowShares_purpose" text="Cut and turn over the soil slice to loosen and invert the topsoil."/>
+        <text name="ads_ws_tip_component_plowShares_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_plowShares_activity" text="most wear occurs while the shares are working in soil or dragging across hard ground. During lifted road transport wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_plowShares_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_plowShares_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_plowShares_factors" text="dragging lowered shares across paved roads, working frozen or wet soil, sharp turns in soil, exceeding working speed, stone strikes and dropping the plow quickly at speed accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_plowShares_wear" text="severe wear increases draft resistance and lowers maximum working speed."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="draft resistance climbs further, working speed drops and the plow pulls off line while leaving unplowed strips and intermittent skips. Removing the shares blocks all soil work and stops hired workers."/>
+        <text name="ads_ws_tip_component_plowShares_service" text="lift the plow before driving onto roads, lower gently at headlands and avoid sharp turns with shares buried. Inspection reveals chipped or worn shares. Can be repaired or quick-repaired in the field (welding required) or replaced without heavy shop tools."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Shatter compacted subsoil layers at depth to improve drainage and root growth."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_activity" text="most wear occurs while shanks are engaged in soil or dragging on hard ground. During lifted transport wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_factors" text="hard-surface dragging, working frozen or overly wet soil, tight turns at depth, exceeding working speed, heavy stone impacts and fast lowering at speed accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_wear" text="severe wear significantly increases tractor draft demand and cuts maximum working speed."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="draft demand surges, the implement pulls sideways, working speed falls and untreated strips or bouncing skips appear. Removing the shanks blocks all soil work and stops hired workers."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_service" text="avoid deep turns in soil, frozen fields and rough drops at headlands, and raise the implement on roads. Inspection reveals bent shanks or sheared safety bolts. Supports field repair, quick repair (with welding) and replacement without crane equipment."/>
+        <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Loosen topsoil, break clods and cut weeds across the working width."/>
+        <text name="ads_ws_tip_component_cultivatorTines_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_cultivatorTines_activity" text="most wear occurs while tines are working in soil or dragging on hard surfaces. During lifted or folded transport wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_cultivatorTines_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_cultivatorTines_factors" text="hard-surface dragging, overspeeding in the field, sharp turns with tines in soil, frozen or wet soil, stone strikes and rough headland drops accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_cultivatorTines_wear" text="severe wear increases draft force and reduces maximum cultivation speed."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="draft resistance climbs, the cultivator pulls to the side, working speed slows and untreated strips or skips occur. Removing the tines prevents soil cultivation and stops hired workers."/>
+        <text name="ads_ws_tip_component_cultivatorTines_service" text="raise before roads, keep within working speed and avoid sharp turns while lowered. Inspection can spot misaligned sweeps or bent spring tines. Supports field repair with welding, quick repair and replacement without shop cranes."/>
+        <text name="ads_ws_tip_component_harrowDiscs_purpose" text="Cut crop residue and mix topsoil rapidly using angled concave discs."/>
+        <text name="ads_ws_tip_component_harrowDiscs_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_harrowDiscs_activity" text="most wear occurs while discs cut through soil or drag across hard surfaces. During lifted transport wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_harrowDiscs_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_harrowDiscs_factors" text="dragging across roads, sharp turns with discs in soil, working frozen or wet soil, overspeeding, stone strikes and lowering fast at headlands accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_harrowDiscs_wear" text="severe wear raises draft force and reduces allowable working speed."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="draft demand grows, the harrow pulls sideways, working speed drops and unworked strips or skips develop. Without discs mounted, soil work is blocked and hired workers stop."/>
+        <text name="ads_ws_tip_component_harrowDiscs_service" text="always raise before hard surfaces, avoid stony or frozen ground and keep turns wide when lowered. Inspection detects chipped or damaged discs. Field repair and quick repair require welding; disc replacement requires a light crane."/>
+        <text name="ads_ws_tip_component_rollerDrums_purpose" text="Firm the seedbed, press stones down and crush surface clods across the pass."/>
+        <text name="ads_ws_tip_component_rollerDrums_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_rollerDrums_activity" text="most wear occurs while drums or rings roll under soil contact or drag on hard ground. During lifted transport wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_rollerDrums_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_rollerDrums_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_rollerDrums_factors" text="hard-surface dragging, working frozen soil, sharp turns while lowered, field overspeeding, stone hits, road vibration and fast headland drops accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_rollerDrums_wear" text="severe wear increases rolling draft resistance and trims maximum working speed."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="draft drag rises, working speed drops further and unrolled strips or bouncing skips appear along the pass. Without drums mounted, field rolling is blocked and hired workers stop."/>
+        <text name="ads_ws_tip_component_rollerDrums_service" text="fold and lift before paved roads, slow down on rough or stony ground and avoid sharp turns with rings engaged. Inspection reveals dented drums or cracked roller rings. Field repair and quick repair need welding; replacement requires a light crane."/>
+        <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Support rotating disc hubs and roller shafts under heavy radial and axial loads."/>
+        <text name="ads_ws_tip_component_implementToolBearings_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_implementToolBearings_activity" text="most wear occurs while the implement rotates through soil or across hard ground. During lifted transport wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_implementToolBearings_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_implementToolBearings_factors" text="insufficient or wrong bearing grease, sharp turns in soil, hard-surface drag, overspeeding, stone strikes, harsh entry shocks and road vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_implementToolBearings_wear" text="severe wear increases rolling resistance and lowers allowable working speed."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="bearing drag rises sharply, work speed drops by up to half and intermittent skips or untreated strips appear. Dismantling the bearings blocks soil work and stops hired workers."/>
+        <text name="ads_ws_tip_component_implementToolBearings_service" text="lubricate bearing points regularly with bearing grease and raise the implement on roads and turns. Both repair and replacement require machining equipment in a workshop; quick repair is not supported."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Drive implement folding, plow turnover and hydraulic working-depth adjustments."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_activity" text="most wear occurs while the cylinders are actively folding, turning or moving. During field work or transport wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_factors" text="insufficient joint lubrication during cylinder motion and road vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_wear" text="severe wear slows hydraulic folding, plow turnover and tool actuation speed."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_failure" text="actuation slows further and external seal leaks begin draining the tractor hydraulic circuit; at complete failure hydraulic movement stalls completely and hired workers stop. Dismantling blocks folding, lowering and plow turnover."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_service" text="keep hinge and cylinder pins greased with water-resistant MoS2 grease and reduce speed on rough roads. Inspection detects exterior leaks once seals begin seeping externally. Repair needs workshop machining, while replacement requires a light crane; quick repair is not available."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_purpose" text="Carry pressurized hydraulic oil between the tractor couplers and the implement actuators."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_activity" text="most wear occurs while hydraulic actuators are pressurized and moving. During field work or transport wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_factors" text="strong vibration during road transport and folding cycles accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_wear" text="severe wear slightly reduces hydraulic folding and actuation speed."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_failure" text="hydraulic oil begins leaking from the tractor circuit and actuation slows down; at complete failure a line bursts with heavy oil loss, hydraulics stall completely and hired workers stop. Dismantling blocks hydraulic implement control."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_service" text="store under cover to curb rubber aging, avoid rough high-speed transport and check lines after heavy seasons. Inspection reveals weeping couplings early and damaged hoses later. Field repair, quick repair and replacement need no shop cranes."/>
+        <text name="ads_ws_tip_component_implementFrame_purpose" text="Bears draft forces, structural weight and hitch loads across the implement chassis."/>
+        <text name="ads_ws_tip_component_implementFrame_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_implementFrame_activity" text="most wear occurs under draft load with the implement working in soil. During lifted transport wear continues [b]more slowly[/b]."/>
+        <text name="ads_ws_tip_component_implementFrame_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_implementFrame_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_implementFrame_factors" text="sharp turns while lowered in soil, insufficient frame-joint grease, overspeeding, road vibration, stone hits and hard drops at headlands accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_implementFrame_wear" text="severe wear twists the frame slightly, leaving a narrow untreated edge strip during field passes."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="a structural crack limits both allowed working and transport speeds by up to 60% and weakens under turns and frozen ground. Dismantling prevents attaching the implement to any tractor."/>
+        <text name="ads_ws_tip_component_implementFrame_service" text="keep frame joints lubricated, lower smoothly at headlands and avoid sharp turns in hard or frozen ground. Inspection reveals developing frame cracks. Repair requires welding in a workshop, replacement needs welding and a heavy crane; quick repair is not available."/>
+        <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Supports trailed implement weight on wheels and axles during transport and headland turns."/>
+        <text name="ads_ws_tip_component_implementRunningGear_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_implementRunningGear_activity" text="most wear occurs while rolling during road and field transport. During soil work wear continues [b]more slowly[/b]."/>
+        <text name="ads_ws_tip_component_implementRunningGear_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_implementRunningGear_no_passive" text="There is no wear when parked unused, even outdoors."/>
+        <text name="ads_ws_tip_component_implementRunningGear_factors" text="strong road vibration, hard-surface drag, tight turns in soil, wet fields, overspeeding and stone hits accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_implementRunningGear_wear" text="severe wear increases rolling drag and stresses the axle assemblies during transport."/>
+        <text name="ads_ws_tip_component_implementRunningGear_failure" text="transport handling deteriorates as running-gear assemblies weaken; dismantling the running gear prevents attaching the implement."/>
+        <text name="ads_ws_tip_component_implementRunningGear_service" text="slow down on uneven roads and stony ground. Repair requires a light crane in a workshop and replacement requires a light crane with machining equipment; quick repair is not available."/>
         <text name="ads_ws_tip_component_life_warning" text="È un riferimento per l’usura naturale, non un tempo garantito prima del guasto. Condizioni sfavorevoli possono causare un guasto molto prima."/>
         <text name="ads_ws_tip_component_section_purpose" text="Funzione"/>
         <text name="ads_ws_tip_component_section_life" text="Vita utile"/>
@@ -1599,8 +1689,8 @@
         <text name="ads_inspection_tip_grease_name_original" text="Carichi pesanti"/>
         <text name="ads_inspection_tip_grease_name_premium" text="Cuscinetti"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Scelta equilibrata per diversi punti di ingrassaggio."/>
-        <text name="ads_inspection_tip_grease_type_original" text="Per perni, boccole e snodi caricati; resiste al dilavamento. Si consuma più rapidamente nei meccanismi veloci."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Per cuscinetti, catene e giunti cardanici. Si consuma più rapidamente negli snodi molto caricati."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Per perni, boccole, snodi caricati e snodi di chiusura/ribaltamento degli attrezzi; resiste al dilavamento. Si consuma più rapidamente nei meccanismi veloci."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Per cuscinetti, catene, giunti cardanici e cuscinetti di dischi o rulli degli attrezzi. Si consuma più rapidamente negli snodi molto caricati."/>
         <text name="ads_inspection_tip_grease_mixing" text="Il grasso nuovo si mescola al residuo: le proprietà dipendono dalla miscela, mentre il badge mostra il tipo prevalente. Continuando a pompare in un punto pieno si espelle il grasso vecchio."/>
         <text name="ads_inspection_tip_grease_wear" text="Il tipo influenza il consumo; l’usura aggiuntiva compare quando il grasso è insufficiente."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Questo veicolo non usa questo punto di ingrassaggio."/>
@@ -1870,7 +1960,7 @@
         <text name="ads_tutorial_self_service_title" text="Auto-manutenzione"/>
         <text name="ads_tutorial_self_service_message" text="A proposito: in ADS puoi mantenere alcune parti del veicolo da te: sostituire i materiali di consumo idonei, rabboccare i fluidi e lubrificare i componenti. Costa meno che andare in officina, ma richiede il tuo tempo. Puoi comprare materiali, ricambi e attrezzi nel negozio.&#10;&#10;Con la chiave a cricchetto in mano, guarda un punto di manutenzione e premi il pulsante principale dell’utensile per allentare il tappo.&#10;&#10;Per rabboccare, punta la tanica o la pistola del distributore dell’olio verso il bocchettone evidenziato e tieni premuto il pulsante principale dell’attrezzo. Durante l’ispezione manuale, usa il punto di ispezione per controllare il livello e la qualità del fluido.&#10;&#10;Seleziona Tubi di scarico nel menu radiale del veicolo e prendi il tubo del fluido. Dirigilo in un fusto per rifiuti, nel carrello da 65 l o nella vaschetta da 18 l. Il pulsante principale apre e chiude il tubo. Usa il cricchetto per i fluidi con tappo di scarico. Riponi il tubo con R o facendo clic sul punto da cui lo hai preso."/>
         <text name="ads_tutorial_grease_selection_title" text="Quale grasso scegliere?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Lo sapevate? Ogni grasso in ADS ha la sua funzione.&#10;&#10;Universale — adatto ovunque, comodo per lavori vari.&#10;Alta pressione (MoS2) — per carichi e umidità: perni di sterzo, assale anteriore, bracci del caricatore e agganci. Meno adatto per l&apos;uso ad alta velocità.&#10;Cuscinetti — per parti a rotazione rapida: unità lavorative delle trebbie e giunti della PTO. Meno adatto per urti.&#10;&#10;Un grasso inadeguato si consuma più in fretta di quello universale. Per sostituirlo, continuate a pompare nel punto saturo: il grasso nuovo spingerà via quello vecchio."/>
+        <text name="ads_tutorial_grease_selection_message" text="Lo sapevate? Ogni grasso in ADS ha la sua funzione.&#10;&#10;Universale — adatto ovunque, comodo per lavori vari.&#10;Alta pressione (MoS2) — per carichi e umidità: perni di sterzo, assale anteriore, bracci del caricatore, agganci e snodi di chiusura/ribaltamento degli attrezzi. Meno adatto per l&apos;uso ad alta velocità.&#10;Cuscinetti — per parti a rotazione rapida: unità lavorative delle trebbie, giunti della PTO e cuscinetti di dischi o rulli degli attrezzi. Meno adatto per urti.&#10;&#10;Un grasso inadeguato si consuma più in fretta di quello universale. Per sostituirlo, continuate a pompare nel punto saturo: il grasso nuovo spingerà via quello vecchio."/>
         <text name="ads_tutorial_part_tiers_title" text="Quali sono le differenze tra i ricambi?"/>
         <text name="ads_tutorial_part_tiers_message" text="A proposito, i ricambi costosi non sono sempre necessari — sceglili in base ai compiti del veicolo.&#10;Usato — il più economico, ma acquistarlo è un po&apos; una lotteria: i difetti nascosti sono più probabili e sopporta meno bene i carichi.&#10;Compatibile — più economico dell&apos;OEM, si usura un po&apos; più rapidamente ed è molto più sensibile ai carichi.&#10;OEM — una scelta equilibrata.&#10;Premium — più costoso, ma si usura più lentamente, sopporta meglio i carichi e ha meno probabilità di difetti.&#10;&#10;Per lavori leggeri, pagare di più per Premium potrebbe non convenire; con carichi pesanti, i suoi vantaggi diventano più evidenti."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Quali materiali di consumo scegliere?"/>
@@ -1967,6 +2057,24 @@
         <text name="ads_tutorial_battery_low_message" text="Sembra che la batteria della tua macchina sia quasi scarica. Può dipendere da un lungo periodo di inattività, dal freddo, dall'usura della batteria o da un guasto elettrico.&#10;&#10;Se il motore non parte, avvialo da un altro veicolo con i Cavi di avviamento, usa un Avviatore d'emergenza o sostituisci la batteria.&#10;&#10;In caso di sosta prolungata, scollega i morsetti nel sottomenu radiale di configurazione del veicolo per evitare che la batteria si scarichi. Ricollegali prima di avviare il motore."/>
         <text name="ads_tutorial_throttle_control_title" text="Controllo dell’acceleratore"/>
         <text name="ads_tutorial_throttle_control_message" text="Se giochi con la tastiera, puoi limitare l’acceleratore per ridurre lo sforzo del motore durante le accelerazioni intense. Per impostazione predefinita, tieni premuto Alt sinistro e usa la rotellina del mouse per impostare il limite desiderato, senza premere W. Puoi regolarlo da fermo, durante la guida o con il controllo della velocità attivo. Il nuovo limite si applica subito a W e al controllo della velocità, che rimane attivo. Per accelerare temporaneamente a fondo durante la guida manuale, tieni premuti W + Ctrl."/>
+        <text name="ads_tutorial_implement_turn_in_soil_title" text="Svolte con attrezzo abbassato"/>
+        <text name="ads_tutorial_implement_turn_in_soil_message" text="Attenzione in svolta! Sterzare bruscamente con un attrezzo da lavorazione interrato genera forti carichi laterali su telaio, organi lavoranti e cuscinetti — soprattutto in lavorazione profonda o sterzando contro il solco.&#10;&#10;Sollevate sempre l&apos;attrezzo prima delle manovre a fine campo e correggete la traiettoria dolcemente a velocità moderata."/>
+        <text name="ads_tutorial_implement_entry_shock_title" text="Abbassamento brusco in velocità"/>
+        <text name="ads_tutorial_implement_entry_shock_message" text="Ahi, che colpo sugli organi lavoranti! Calare nel terreno un attrezzo a piena velocità scarica un forte urto su telaio, vomeri/denti/dischi e cuscinetti, accelerando l&apos;usura e avvicinando i guasti.&#10;&#10;Rallentate prima di iniziare la passata (sotto metà della velocità di lavoro), abbassate l&apos;attrezzo con calma e solo dopo accelerate."/>
+        <text name="ads_tutorial_implement_hard_surface_drag_title" text="Trascinamento su fondo duro"/>
+        <text name="ads_tutorial_implement_hard_surface_drag_message" text="Sembra che abbiate dimenticato di sollevare l&apos;attrezzo! Trascinare gli organi lavoranti abbassati su asfalto, cemento o strade compatte li consuma rapidamente e stressa telaio e cuscinetti.&#10;&#10;Sollevate sempre completamente l&apos;attrezzo prima di uscire dal campo su strada o piazzale."/>
+        <text name="ads_tutorial_implement_stone_impact_title" text="Urti contro sassi nel campo"/>
+        <text name="ads_tutorial_implement_stone_impact_message" text="Attenzione — il campo è pietroso! Colpire i sassi provoca brusca usura da urto e stress su organi lavoranti, telaio e cuscinetti, e più alta è la velocità, più violenti sono gli impatti.&#10;&#10;Riducete la velocità nelle zone sassose o ripulite prima il campo con una spietratrice."/>
+        <text name="ads_tutorial_implement_work_overspeed_title" text="Velocità di lavoro superata"/>
+        <text name="ads_tutorial_implement_work_overspeed_message" text="Troppo veloce per questo attrezzo! Lavorare oltre la velocità nominale accelera sensibilmente l&apos;usura di organi lavoranti, cuscinetti e telaio e aumenta i carichi idraulici.&#10;&#10;Rispettate la velocità di lavoro nominale dell&apos;attrezzo: preserverete la durata e ridurrete il rischio di guasti improvvisi."/>
+        <text name="ads_tutorial_implement_wet_soil_title" text="Lavoro su terreno troppo bagnato"/>
+        <text name="ads_tutorial_implement_wet_soil_message" text="Il terreno è troppo bagnato! Su suolo pesante e umido gli organi lavoranti, il telaio e i cuscinetti si usurano più rapidamente e il grasso viene dilavato molto più in fretta.&#10;&#10;Se il lavoro non è urgente, attendete che il campo asciughi e poi controllate e ripristinate l&apos;ingrassaggio dell&apos;attrezzo."/>
+        <text name="ads_tutorial_implement_frozen_soil_title" text="Lavorazione su terreno gelato"/>
+        <text name="ads_tutorial_implement_frozen_soil_message" text="Il terreno è gelato! Lavorare su suolo ghiacciato aumenta bruscamente il carico su organi lavoranti, telaio e cuscinetti dell&apos;attrezzo, accelerando usura e rischio di rottura.&#10;&#10;Se possibile, attendete il disgelo e lavorate con temperature sopra zero."/>
+        <text name="ads_tutorial_implement_vibration_title" text="Sobbalzi dell&apos;attrezzo su strada"/>
+        <text name="ads_tutorial_implement_vibration_message" text="Prudenza con l&apos;attrezzo collegato! Guidare veloci su campi sconnessi o strade dissestate trasmette forti urti all&apos;attrezzo e accelera l&apos;usura di telaio, cilindri idraulici e tubi.&#10;&#10;Rallentate sui terreni accidentati: sia le sospensioni del trattore sia l&apos;attrezzatura dureranno molto più a lungo."/>
+        <text name="ads_tutorial_implement_needs_lubrication_title" text="L&apos;attrezzo richiede ingrassaggio"/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Sembra che al vostro attrezzo %s serva grasso fresco. In ADS gli attrezzi da lavorazione hanno propri punti di ingrassaggio: snodi di chiusura/ribaltamento (richiedono grasso MoS2 ad alta pressione) e cuscinetti di dischi o rulli (richiedono grasso per cuscinetti).&#10;&#10;Potete controllare il livello vicino all&apos;attrezzo tenendo premuto R e ingrassare con la pistola. Lavorare a secco consuma molto più in fretta snodi e cuscinetti."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistola ingrassatrice"/>
@@ -2578,6 +2686,7 @@
         <text name="ads_ws_error_actionNotFound" text="Questa azione non è disponibile."/>
         <text name="ads_ws_error_actionRejected" text="Questa azione è stata rifiutata."/>
         <text name="ads_ws_error_permissionDenied" text="Non sei autorizzato a farlo."/>
+        <text name="ads_ws_error_workOrderNotCancellable" text="L’ordine di lavoro non è più attivo e non può essere annullato."/>
         <text name="ads_ws_error_invalidPayload" text="I dati della richiesta non sono validi."/>
         <text name="ads_ws_error_invalidStateUpdate" text="L&apos;aggiornamento dello stato dell&apos;officina non è valido."/>
         <text name="ads_ws_error_stateDataInvalid" text="I dati di stato dell&apos;officina non sono validi."/>
@@ -2890,8 +2999,10 @@
         <text name="ads_vehicle_toolbox_unavailable" text="La cassetta degli attrezzi del veicolo non è disponibile"/>
         <text name="ads_vs_title" text="Configurazione veicolo"/>
         <text name="ads_vs_radial" text="Configurazione veicolo"/>
-        <text name="ads_vs_note" text="I valori valgono per tutte le macchine di questo modello in questo salvataggio. È un'impostazione, non una meccanica di gioco: usala una volta per correggere dati irrealistici."/>
-        <text name="ads_vs_warning_text" text="La configurazione del veicolo non è una meccanica di gioco. Permette a un amministratore di correggere una volta i dati costruttivi di un modello che ADS ha preso dal suo catalogo o stimato: anno, componenti, trasmissione, idraulica, capacità dei fluidi. Le modifiche sono gratuite, valgono per tutte le macchine del modello e vengono salvate con la partita. Usala solo quando i dati sono chiaramente irrealistici."/>
+        <text name="ads_vs_note" text="I valori applicati valgono per tutti i veicoli di questo modello nei salvataggi dello stesso profilo."/>
+        <text name="ads_vs_warning_text" text="Usa la configurazione del veicolo per correggere i dati del modello, come componenti, trasmissione, idraulica o capacità dei fluidi. Le modifiche applicate valgono nei salvataggi dello stesso profilo."/>
+        <text name="ads_vs_exportEmpty" text="Questo modello non ha impostazioni applicate da esportare."/>
+        <text name="ads_vs_result_saveFailed" text="Impossibile salvare le impostazioni del veicolo. Consulta il registro di gioco."/>
         <text name="ads_vs_button_close" text="Chiudi"/>
         <text name="ads_vs_tab_general" text="Generale"/>
         <text name="ads_vs_tab_engine" text="Motore"/>
@@ -2972,6 +3083,20 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Capacità di sollevamento anteriore"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Capacità di sollevamento del braccio"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Portata del braccio"/>
+        <text name="ads_vs_tab_tillage" text="Lavorazione terreno"/>
+        <text name="ads_vs_result_moving" text="Fermate prima l&apos;attrezzo."/>
+        <text name="ads_vs_field_tillage_profile" text="Profilo attrezzo"/>
+        <text name="ads_vs_field_tillage_hasRotatingSoilBearings" text="Cuscinetti dischi / rullo"/>
+        <text name="ads_vs_field_tillage_hasJointLubrication" text="Punto di ingrassaggio snodi chiusura / ribaltamento"/>
+        <text name="ads_vs_field_tillage_hasTransportChassis" text="Carrello di trasporto"/>
+        <text name="ads_vs_field_hydraulics_hasHydraulicLines" text="Tubi idraulici"/>
+        <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="Cilindri idraulici"/>
+        <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="Portata cilindri"/>
+        <text name="ads_vs_value_plow" text="Aratro"/>
+        <text name="ads_vs_value_subsoiler" text="Ripuntatore"/>
+        <text name="ads_vs_value_cultivator" text="Coltivatore"/>
+        <text name="ads_vs_value_discHarrow" text="Erpice a dischi"/>
+        <text name="ads_vs_value_roller" text="Rullo"/>
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Attacco a tre punti"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Attrezzatura di lavoro propria (braccio)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Dimensione della batteria"/>
@@ -2998,6 +3123,10 @@
         <text name="ads_ws_work_component_dismantled" text="Smontato"/>
         <text name="ads_ws_work_component_installed" text="Installato"/>
         <text name="ads_ws_component_description_dismantled" text="Il componente è smontato. Installa un ricambio prima di avviare il veicolo."/>
+        <text name="ads_implement_attach_missing_component" text="Attach blocked: %s is missing."/>
+        <text name="ads_implement_hydraulic_missing_component" text="Hydraulic control blocked: %s is missing."/>
+        <text name="ads_implement_work_missing_component" text="Field work blocked: %s is missing."/>
+        <text name="ads_ws_component_description_dismantled_implement" text="The component is dismantled. Install a replacement part before using this implement."/>
         <text name="ads_ws_error_componentDismantled" text="Questo componente è smontato e non può essere riparato."/>
         <text name="ads_ws_error_componentAlreadyDismantled" text="Questo componente è già smontato."/>
         <text name="ads_ws_error_componentAlreadyInstalled" text="Questo componente è già installato. Smontalo prima."/>
@@ -3036,6 +3165,20 @@
         <text name="ads_minigame_action_scan" text="Ispeziona punto"/>
         <text name="ads_ws_order_empty" text="Nessuna voce aggiunta"/>
         <text name="ads_ws_order_empty_self_service" text="Gli ordini di lavoro non sono disponibili in modalità fai-da-te. Esegui tutti gli interventi direttamente sul veicolo con la chiave a impulsi e gli altri strumenti."/>
+        <text name="ads_spec_system_implement_tillage" text="Tillage implement"/>
+        <text name="ads_component_assembly_implement_working_tools" text="Working tools"/>
+        <text name="ads_component_assembly_implement_hydraulics" text="Hydraulics"/>
+        <text name="ads_component_assembly_implement_chassis" text="Frame &amp; running gear"/>
+        <text name="ads_component_plow_shares" text="Plow shares &amp; moldboards"/>
+        <text name="ads_component_subsoiler_shanks" text="Subsoiler shanks &amp; points"/>
+        <text name="ads_component_cultivator_tines" text="Cultivator tines &amp; sweeps"/>
+        <text name="ads_component_harrow_discs" text="Harrow discs"/>
+        <text name="ads_component_roller_drums" text="Roller drums &amp; rings"/>
+        <text name="ads_component_implement_tool_bearings" text="Working tool bearings"/>
+        <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulic cylinders"/>
+        <text name="ads_component_implement_hydraulic_hoses" text="Hydraulic hoses &amp; lines"/>
+        <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
+        <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>
         <text name="ads_settings_section_performance" text="Prestazioni"/>
         <text name="ads_mainUpdateDelay_label" text="Ciclo principale di aggiornamento"/>
         <text name="ads_mainUpdateDelay_tooltip" text="Intervallo tra i calcoli dello stato dei veicoli in ADS. Un valore inferiore offre aggiornamenti più frequenti e fluidi e reazioni più rapide ai cambiamenti di carico e delle condizioni di lavoro.&#10;&#10;Un valore superiore riduce la frequenza dei calcoli e il carico sul sistema, ma rende le reazioni meno precise. Se il gioco rallenta, prova ad aumentare l’intervallo.&#10;&#10;Predefinito: 250 ms."/>
@@ -3075,6 +3218,22 @@
         <text name="ads_pointEditor_coordinates" text="Local coordinates (m)"/>
         <text name="ads_pointEditor_focus" text="Focus point"/>
         <text name="ads_pointEditor_resetPoint" text="Reset point"/>
+        <text name="ads_pointEditor_opening" text="Filler opening"/>
+        <text name="ads_pointEditor_restoreDefault" text="Restore default"/>
+        <text name="ads_pointEditor_save" text="Save"/>
+        <text name="ads_pointEditor_previewOnly" text="Preview-only point."/>
+        <text name="ads_pointEditor_saveBusy" text="Finish active service before saving."/>
+        <text name="ads_pointEditor_saveFailed" text="Could not save service points. See the game log."/>
+        <text name="ads_pointEditor_saved" text="Service points saved."/>
+        <text name="ads_pointEditor_export" text="Export"/>
+        <text name="ads_pointEditor_exportDone" text="Export created.&#10;%s"/>
+        <text name="ads_pointEditor_exportFailed" text="Could not write the export. See the game log."/>
+        <text name="ads_pointEditor_restoreConfirm" text="Restore the default service point positions for every vehicle with this configuration? Unsaved edits in the editor will also be discarded."/>
+        <text name="ads_pointEditor_defaultsRestored" text="Default service point positions restored."/>
+        <text name="ads_pointEditor_savePending" text="Waiting for the server…"/>
+        <text name="ads_pointEditor_saveUnavailable" text="The server could not edit this vehicle configuration."/>
+        <text name="ads_pointEditor_saveRejected" text="The server rejected a point or its coordinates."/>
+        <text name="ads_pointEditor_saveStale" text="These positions changed. Reopen the editor before saving."/>
     </texts>
 </l10n>
 

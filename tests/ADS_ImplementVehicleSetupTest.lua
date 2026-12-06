@@ -1,0 +1,312 @@
+-- Verifies implement vehicle setup (ADS_VehicleSetup, ADS_VehicleProfile,
+-- ADS_ImplementState, ADS_VehicleSetupDialog) and radial setup submenu
+-- (ADS_ServicePointHud) for supported tillage implements.
+
+local checks = 0
+local function equal(actual, expected, label)
+    checks = checks + 1
+    assert(actual == expected, label .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
+end
+
+local function approx(actual, expected, label)
+    checks = checks + 1
+    assert(math.abs((tonumber(actual) or 0) - expected) <= 1e-6,
+        label .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
+end
+
+math.clamp = function(value, minimum, maximum)
+    return math.min(math.max(value, minimum), maximum)
+end
+
+source = dofile
+addModEventListener = function() end
+addConsoleCommand = function() end
+g_currentModDirectory = ""
+g_currentModName = "FS25_AdvancedDamageSystem"
+g_modsDirectory = "C:/Mods/"
+g_baseDirectory = "C:/Game/"
+FillType = {ELECTRICCHARGE = 777, DIESEL = 1, METHANE = 2, DEF = 3, PETROL = 4, GASOLINE = 5}
+VehicleMotor = {TRANSMISSION_TYPE = {POWERSHIFT = 1}}
+AttacherJoints = {JOINTTYPE_IMPLEMENT = 1, JOINTTYPE_TRAILER = 2}
+WorkAreaType = {AUXILIARY = 99, CULTIVATOR = 2, PLOW = 1, ROLLER = 3}
+Logging = {warning = function() end}
+Class = function(class) return {__index = class} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+InitEventClass = function() end
+MessageDialog = {new = function(_, mt) return setmetatable({}, mt) end}
+HandToolHands = {onDraw = function() end}
+InfoDialog = {show = function() end}
+g_brandManager = {getBrandByIndex = function() return {name = "LIZARD"} end}
+
+local files = {}
+local function newXml(data, filename)
+    local xml = {data = data}
+    function xml:hasProperty(path)
+        for key in pairs(self.data) do
+            if key == path or key:sub(1, #path + 1) == path .. "." or key:sub(1, #path + 1) == path .. "#" then
+                return true
+            end
+        end
+        return false
+    end
+    function xml:getString(path) return self.data[path] end
+    function xml:getBool(path) return self.data[path] end
+    function xml:getFloat(path) return self.data[path] end
+    xml.getInt = xml.getFloat
+    function xml:setString(path, value) self.data[path] = value end
+    xml.setBool, xml.setFloat, xml.setInt = xml.setString, xml.setString, xml.setString
+    function xml:save() files[filename] = self.data end
+    function xml:delete() end
+    return xml
+end
+XMLFile = {
+    create = function(_, path) return newXml({}, path) end,
+    loadIfExists = function(_, path) return files[path] ~= nil and newXml(files[path]) or nil end
+}
+fileExists = function(path) return files[path] ~= nil end
+getUserProfileAppPath = function() return "C:/profile/" end
+createFolder = function() end
+
+local isServerMission = true
+local isMasterUser = true
+local missionVehicles = {}
+g_currentMission = {
+    time = 0,
+    isMasterUser = false,
+    missionInfo = {savegameDirectory = "C:/save1"},
+    missionDynamicInfo = {isMultiplayer = false},
+    getIsServer = function() return isServerMission end,
+    vehicleSystem = {vehicles = missionVehicles}
+}
+
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_Specialization.lua")
+dofile("scripts/core/ADS_ImplementState.lua")
+
+local broadcasts = {}
+ADS_VehicleSetupEvent = {
+    broadcastModel = function(key, values)
+        broadcasts[#broadcasts + 1] = {key = key, values = values}
+    end
+}
+ADS_Main = {vehicles = {}}
+
+local resetGeometryCalls = 0
+ADS_ServicePoints = {
+    resetGeometryCache = function() resetGeometryCalls = resetGeometryCalls + 1 end
+}
+
+local storeItems = {}
+g_storeManager = {getItemByXMLFilename = function(_, filename) return storeItems[filename] end}
+
+local cultivKey = "basegame:data/vehicles/test/cultivator_mod.xml"
+local trailerKey = "basegame:data/vehicles/test/trailer_mod.xml"
+storeItems["data/vehicles/test/cultivator_mod.xml"] = {specs = {year = 2018}}
+storeItems["data/vehicles/test/trailer_mod.xml"] = {specs = {year = 2019}}
+
+local function makeImplement(configPath, category, opts)
+    opts = opts or {}
+    local spec = {}
+    local v = {
+        uniqueId = opts.uniqueId or "impl_1",
+        isServer = true,
+        isDeleted = false,
+        configFileName = configPath,
+        speedKmh = opts.speedKmh or 0,
+        underService = opts.underService == true,
+        dirtyRaised = 0,
+        spec_AdvancedDamageSystemImplement = spec,
+        spec_cultivator = opts.isCultivator ~= false and {} or nil,
+        spec_workArea = opts.isCultivator ~= false and {workAreas = {{type = WorkAreaType.CULTIVATOR}}} or nil,
+        spec_trailer = opts.isTrailer == true and {tipSides = {{}}} or nil,
+        spec_connectionHoses = opts.hasLines == true and {hoseNodes = {{type = "hydraulicIn"}}} or nil,
+        spec_foldable = opts.hasFoldable == true and {hasFoldingParts = true, foldingParts = {{}}} or nil,
+        spec_attachable = {inputAttacherJoints = {{jointType = AttacherJoints.JOINTTYPE_IMPLEMENT}}},
+        getName = function() return opts.modelName or "TEST_MOD" end,
+        getFullName = function() return opts.fullName or "Test Cultivator" end,
+        getBrand = function() return 1 end,
+        getLastSpeed = function(self) return self.speedKmh end,
+        getTotalMass = function() return opts.massTonnes or 4.0 end,
+        isUnderService = function(self) return self.underService == true end,
+        raiseDirtyFlags = function(self) self.dirtyRaised = self.dirtyRaised + 1 end
+    }
+    spec.dirtyFlag = 1
+    spec.isExcludedByPlayer = false
+    ADS_ImplementState.initializeState(v)
+    ADS_VehicleProfile.resolveImplementProfile(v)
+    ADS_ImplementState.detectCapabilities(v)
+    if opts.initComponents ~= false then
+        spec.components = {}
+        spec.failures = {}
+        ADS_Components.finalizeLoadedState(v)
+        ADS_Consumables.normalizeImplementState(v)
+        ADS_Main.vehicles[v.uniqueId] = v
+    end
+    missionVehicles[v.uniqueId] = v
+    return v
+end
+
+local S = ADS_VehicleSetup
+local D = nil
+dofile("gui/dialogs/ADS_VehicleSetupDialog.lua")
+D = ADS_VehicleSetupDialog
+
+local cultiv = makeImplement("data/vehicles/test/cultivator_mod.xml", "CULTIVATORS", {
+    uniqueId = "cultiv_1",
+    fullName = "CultiMod 400",
+    massTonnes = 4.0,
+    hasFoldable = false,
+    hasLines = false
+})
+local trailer = makeImplement("data/vehicles/test/trailer_mod.xml", "TRAILERS", {
+    uniqueId = "trailer_1",
+    fullName = "TipperMod 1200",
+    isCultivator = false,
+    isTrailer = true,
+    initComponents = false
+})
+
+-- 1. Field states: supported implement gets general + tillage + hydraulics tabs (10 fields), unsupported rejected
+equal(S.getFieldStates(trailer), nil, "unsupported trailer has no setup field states")
+local states, modelKey = S.getFieldStates(cultiv)
+equal(modelKey, cultivKey, "implement catalog key resolved")
+equal(#states, 10, "implement has 10 setup fields")
+
+local byPath = {}
+for _, state in ipairs(states) do byPath[state.path] = state end
+equal(byPath["year"].value, 2018, "store year resolved as default")
+equal(byPath["tillage.profile"].value, "cultivator", "detected cultivator profile")
+equal(byPath["tillage.hasRotatingSoilBearings"].value, false, "cultivator default has no soil bearings")
+equal(byPath["tillage.hasJointLubrication"].value, false, "rigid cultivator default has no joint grease point")
+equal(byPath["tillage.hasTransportChassis"].value, false, "mounted cultivator default has no transport chassis")
+equal(byPath["hydraulics.hasHydraulicLines"].value, false, "default hydraulic lines false")
+equal(byPath["hydraulics.hasHydraulicCylinders"].value, false, "default hydraulic cylinders false")
+approx(byPath["hydraulics.strokeFlowLpm"].value, 120, "strokeFlowLpm estimated from mass (4t * 2.5 / 5 * 60)")
+equal(byPath["hydraulics.strokeFlowLpm"].field.labelKey, "ads_vs_field_hydraulics_implementStrokeFlowLpm",
+    "implement strokeFlowLpm uses cylinder flow label")
+
+-- 2. Dialog block reasons & validation
+isServerMission = false
+g_currentMission.isMasterUser = false
+equal(D.getBlockReason(cultiv), S.RESULTS.NO_ACCESS, "dialog blocks non-admin")
+equal(D.getBlockReason(trailer), S.RESULTS.NO_ACCESS, "dialog checks access first")
+g_currentMission.isMasterUser = true
+equal(D.getBlockReason(trailer), S.RESULTS.NO_VEHICLE, "dialog rejects unsupported implement")
+cultiv.speedKmh = 1.0
+equal(D.getBlockReason(cultiv), S.RESULTS.MOVING, "dialog blocks moving implement at 1.0 km/h")
+cultiv.speedKmh = 0.99
+equal(D.getBlockReason(cultiv), nil, "dialog allows implement below 1.0 km/h")
+
+isServerMission = true
+equal(S.handleRequest(cultiv, {["tillage.profile"] = "discHarrow"}, false), S.RESULTS.NO_ACCESS, "server rejects non-admin")
+cultiv.speedKmh = 1.5
+equal(S.handleRequest(cultiv, {["tillage.profile"] = "discHarrow"}, true), S.RESULTS.MOVING, "server rejects moving implement")
+cultiv.speedKmh = 0.0
+cultiv.underService = true
+equal(S.handleRequest(cultiv, {["tillage.profile"] = "discHarrow"}, true), S.RESULTS.MODEL_IN_SERVICE, "server rejects implement in service")
+cultiv.underService = false
+
+-- 3. Live apply: reclassifying cultivator -> discHarrow + enabling chassis, hydraulics & joint grease
+local geomBefore = resetGeometryCalls
+local dirtyBefore = cultiv.dirtyRaised
+local res = S.handleRequest(cultiv, {
+    year = 2005,
+    reliability = 1.45,
+    maintainability = 0.85,
+    ["tillage.profile"] = "discHarrow",
+    ["tillage.hasJointLubrication"] = true,
+    ["tillage.hasTransportChassis"] = true,
+    ["hydraulics.hasHydraulicLines"] = true,
+    ["hydraulics.hasHydraulicCylinders"] = true,
+    ["hydraulics.strokeFlowLpm"] = 65
+}, true)
+equal(res, S.RESULTS.OK, "valid implement setup request succeeds")
+equal(#broadcasts, 1, "model change broadcasts to peers")
+assert(resetGeometryCalls > geomBefore, "geometry cache reset on implement setup apply")
+assert(cultiv.dirtyRaised > dirtyBefore, "implement dirty flag raised after refresh")
+
+local cap = cultiv.spec_AdvancedDamageSystemImplement.implementCapabilities
+equal(cap.tillageProfile, "discHarrow", "implement profile overridden to discHarrow")
+equal(cap.hasRotatingSoilBearings, true, "discHarrow enables rotating soil bearings")
+equal(cap.hasJointLubrication, true, "joint lubrication enabled")
+equal(cap.hasTransportChassis, true, "transport chassis enabled")
+equal(cap.hasHydraulicLines, true, "hydraulic lines enabled")
+equal(cap.hasHydraulicCylinders, true, "hydraulic cylinders enabled")
+
+local spec = cultiv.spec_AdvancedDamageSystemImplement
+equal(spec.year, 2005, "implement year updated")
+approx(spec.reliability, 1.45, "implement reliability updated")
+approx(spec.maintainability, 0.85, "implement maintainability updated")
+equal(spec.components.cultivatorTines, nil, "old cultivatorTines removed on profile change")
+assert(spec.components.harrowDiscs ~= nil, "new harrowDiscs installed")
+assert(spec.components.implementToolBearings ~= nil, "new implementToolBearings installed")
+assert(spec.components.implementHydraulicHoses ~= nil, "new implementHydraulicHoses installed")
+assert(spec.components.implementHydraulicCylinders ~= nil, "new implementHydraulicCylinders installed")
+-- Note: implementRunningGear component is currently deferred in ADS_Components.lua, so hasTransportChassis updates capability cleanly without spawning a component yet.
+
+local flowVal, flowSource = ADS_Hydraulic.getDataValue(cultiv, "strokeFlowLpm")
+approx(flowVal, 65, "ADS_Hydraulic reads player-configured implement strokeFlowLpm")
+equal(flowSource, ADS_VehicleProfile.PLAYER_SOURCE, "ADS_Hydraulic reports player source")
+
+-- 4. Dialog locking rule: strokeFlowLpm locks only when both cylinders and lines are false
+local dialog = D.new()
+dialog:setVehicle(cultiv)
+local flowState, cylState, linesState
+for _, st in ipairs(dialog.states) do
+    if st.path == "hydraulics.strokeFlowLpm" then flowState = st
+    elseif st.path == "hydraulics.hasHydraulicCylinders" then cylState = st
+    elseif st.path == "hydraulics.hasHydraulicLines" then linesState = st end
+end
+assert(flowState ~= nil and cylState ~= nil and linesState ~= nil, "hydraulics states present in dialog")
+
+local function makeMockCell()
+    local attrs = {
+        fieldName = {setText = function(s, t) s.text = t end, setTextColor = function() end},
+        fieldDefault = {setText = function() end},
+        fieldValue = {setTexts = function() end, setState = function() end, setDisabled = function(s, d) s.disabled = d end},
+        fieldReset = {setVisible = function() end},
+        fieldResetIcon = {setImageFilename = function() end},
+        sourceBadge = {},
+        sourceBadgeText = {setText = function() end}
+    }
+    return {attrs = attrs, getAttribute = function(self, name) return self.attrs[name] end}
+end
+
+dialog.sections = {{items = {flowState}}}
+local cellOpen = makeMockCell()
+dialog:populateCellForItemInSection(nil, 1, 1, cellOpen)
+equal(cellOpen.attrs.fieldValue.disabled, false, "strokeFlowLpm editable while hydraulics fitted")
+
+dialog.draft["hydraulics.hasHydraulicCylinders"] = false
+dialog.draft["hydraulics.hasHydraulicLines"] = false
+local cellLocked = makeMockCell()
+dialog:populateCellForItemInSection(nil, 1, 1, cellLocked)
+equal(cellLocked.attrs.fieldValue.disabled, true, "strokeFlowLpm disabled when both cylinders and lines are false")
+
+-- 5. Radial menu (ADS_ServicePointHud): admin sees Vehicle setup -> {Vehicle setup, Point editor}; non-admin does not
+dofile("gui/hud/ADS_ServicePointHud.lua")
+local hud = ADS_ServicePointHud
+local pointEditorUsable = true
+ADS_PointEditor = {isUsable = function() return pointEditorUsable end}
+ADS_ServicePointOverrides = {isLocalAdmin = function() return isMasterUser end}
+
+isServerMission = false
+g_currentMission.isMasterUser = false
+isMasterUser = false
+local nonAdminOpts = hud.getSetupWheelOptions(cultiv)
+equal(#nonAdminOpts, 0, "non-admin sees no setup submenu options on implement")
+
+g_currentMission.isMasterUser = true
+isMasterUser = true
+local adminOpts = hud.getSetupWheelOptions(cultiv)
+equal(#adminOpts, 2, "admin sees 2 options in implement setup submenu")
+equal(adminOpts[1].action, "vehicleSetup", "first implement setup option opens VehicleSetupDialog")
+equal(adminOpts[2].action, "pointEditor", "second implement setup option opens PointEditor")
+
+pointEditorUsable = false
+local adminSetupOnly = hud.getSetupWheelOptions(cultiv)
+equal(#adminSetupOnly, 1, "when point editor is not usable only vehicleSetup remains")
+equal(adminSetupOnly[1].action, "vehicleSetup", "remaining option is vehicleSetup")
+
+print("Assertions: " .. checks)

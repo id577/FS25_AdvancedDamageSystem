@@ -1930,7 +1930,7 @@ function M.onSessionState(vehicle, active, reason)
     if active then
         M.localSession = {
             vehicle = vehicle,
-            awaitingOrder = not vehicle.isServer and M.getRunningSelfServiceOrder(vehicle) == nil
+            orderSyncElapsed = not vehicle.isServer and M.getRunningSelfServiceOrder(vehicle) == nil and 0 or nil
         }
         localCheckElapsed = 0
         localStopRequested = false
@@ -2001,6 +2001,21 @@ local function updateMenuPause()
     end
 end
 
+local function checkLocalStopReason(vehicle, dt)
+    if localStopRequested then
+        return
+    end
+    localCheckElapsed = localCheckElapsed + (dt or 0)
+    if localCheckElapsed < CLIENT_CHECK_INTERVAL then
+        return
+    end
+    localCheckElapsed = localCheckElapsed % CLIENT_CHECK_INTERVAL
+    local reason = M.getStopReason(getLocalPlayer(), vehicle)
+    if reason ~= nil then
+        M.requestSession(vehicle, false, reason)
+    end
+end
+
 --- Client, every frame (ADS_Main:update): watches the local player's work
 --- and shows its progress.
 function M.updateClient(dt)
@@ -2026,9 +2041,15 @@ function M.updateClient(dt)
     local order = M.getRunningSelfServiceOrder(vehicle)
     if order == nil then
         -- The session acknowledgement can arrive before the first dirty update.
-        -- A server stop or vehicle deletion also ends a session during that gap.
-        if session.awaitingOrder and not vehicle.isDeleted then
-            return
+        if session.orderSyncElapsed ~= nil and not vehicle.isDeleted then
+            session.orderSyncElapsed = session.orderSyncElapsed + (dt or 0)
+            if session.orderSyncElapsed < ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.ORDER_SYNC_TIMEOUT_MS then
+                checkLocalStopReason(vehicle, dt)
+                return
+            end
+            if not localStopRequested then
+                M.requestSession(vehicle, false, M.STOP_REASONS.ORDER)
+            end
         end
         stopMiniGameExtractSound()
         M.localSession = nil
@@ -2039,7 +2060,7 @@ function M.updateClient(dt)
         end
         return
     end
-    session.awaitingOrder = nil
+    session.orderSyncElapsed = nil
     local procedure = order.procedures[1]
     if procedure ~= nil and ADS_Hud ~= nil then
         local duration = math.max(tonumber(procedure.duration) or 0, 1)
@@ -2057,19 +2078,7 @@ function M.updateClient(dt)
         stopMiniGameExtractSound()
         miniGame = nil
     end
-    if localStopRequested then
-        return
-    end
-    localCheckElapsed = localCheckElapsed + (dt or 0)
-    if localCheckElapsed < CLIENT_CHECK_INTERVAL then
-        return
-    end
-    localCheckElapsed = 0
-    local reason = M.getStopReason(getLocalPlayer(), vehicle)
-    if reason ~= nil then
-        localStopRequested = true
-        M.requestSession(vehicle, false, reason)
-    end
+    checkLocalStopReason(vehicle, dt)
 end
 
 -- ----------------------------------------------------------

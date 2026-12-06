@@ -15,9 +15,37 @@ local function getConfig()
     return ADS_Config.SERVICE_POINTS.PARKED_LEAKS
 end
 
-local function getPlacement(vehicle, definition, fluid)
-    local offset = ADS_ServicePoints.getPointOffset(vehicle, definition.point)
-        or ADS_ServicePoints.getDrainOutletOffset(vehicle, fluid)
+local function getSpec(vehicle)
+    if vehicle == nil then
+        return nil, false
+    end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        return vehicle.spec_AdvancedDamageSystem, false
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return vehicle.spec_AdvancedDamageSystemImplement, true
+    end
+    return nil, false
+end
+
+local function isPressurizedByEngine(vehicle, spec, isImplement)
+    if not isImplement then
+        return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
+    end
+    local root = (spec.hitchContext ~= nil and spec.hitchContext.rootVehicle)
+        or (vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle())
+        or nil
+    return root ~= nil and root ~= vehicle
+        and root.getIsMotorStarted ~= nil and root:getIsMotorStarted()
+end
+
+local function getPlacement(vehicle, definition, fluid, isImplement)
+    local offset = (definition.point ~= nil and ADS_ServicePoints.getPointOffset ~= nil
+            and ADS_ServicePoints.getPointOffset(vehicle, definition.point))
+        or (definition.componentId ~= nil and ADS_ServicePoints.getFindingOffset ~= nil
+            and ADS_ServicePoints.getFindingOffset(vehicle, definition.componentId))
+        or (not isImplement and ADS_ServicePoints.getDrainOutletOffset ~= nil
+            and ADS_ServicePoints.getDrainOutletOffset(vehicle, fluid))
     local x, y, z
     if offset ~= nil then x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, offset) end
     if x == nil then
@@ -29,13 +57,22 @@ local function getPlacement(vehicle, definition, fluid)
     return {x = stainX, y = floorY, z = stainZ, nx = nx, ny = ny, nz = nz, object = object}
 end
 
-local function updateLeak(vehicle, leak, definition, progress, hours, config)
+local function updateLeak(vehicle, leak, definition, progress, hours, config, isImplement)
     leak.parkedHours = leak.parkedHours + hours
-    local fluid = definition.fluid or ADS_Consumables.getHydraulicOilKey(vehicle)
-    local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, fluid)
-    local available = capacity * level
-    if definition.residualLiters ~= nil then
-        available = math.min(available, definition.residualLiters - leak.releasedLiters)
+    local fluid = definition.fluid or (not isImplement and ADS_Consumables.getHydraulicOilKey(vehicle)) or "hydraulicOil"
+    local available, capacity, level
+    if isImplement then
+        if definition.residualLiters == nil then
+            leak.pendingLiters = 0
+            return
+        end
+        available = math.max(definition.residualLiters - leak.releasedLiters, 0)
+    else
+        _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, fluid)
+        available = capacity * level
+        if definition.residualLiters ~= nil then
+            available = math.min(available, definition.residualLiters - leak.releasedLiters)
+        end
     end
     if available <= 0 then
         leak.pendingLiters = 0
@@ -48,7 +85,7 @@ local function updateLeak(vehicle, leak, definition, progress, hours, config)
     if leak.parkedHours < config.DELAY_MINUTES / 60 or leak.pendingLiters <= 0
         or leak.pendingLiters < math.min(config.MIN_GROWTH_LITERS, available) then return end
 
-    local placement = leak.placement or getPlacement(vehicle, definition, fluid)
+    local placement = leak.placement or getPlacement(vehicle, definition, fluid, isImplement)
     if placement == nil then return end
     leak.placement = placement
     if leak.pendingLiters < ADS_Config.SERVICE_POINTS.FIELD_DRAIN.PUDDLE_MIN_LITERS
@@ -57,7 +94,11 @@ local function updateLeak(vehicle, leak, definition, progress, hours, config)
     -- Passive loss leaves the fluid's quality, service history and manual
     -- drain state alone. A capped source retains its used volume if towed.
     local liters = leak.pendingLiters
-    if ADS_Consumables.setFluidLevel(vehicle, fluid, math.max(level - liters / capacity, 0)) then
+    if isImplement then
+        ADS_Puddles.addLeakServer(fluid, placement, liters)
+        leak.pendingLiters = 0
+        leak.releasedLiters = leak.releasedLiters + liters
+    elseif ADS_Consumables.setFluidLevel(vehicle, fluid, math.max(level - liters / capacity, 0)) then
         ADS_Puddles.addLeakServer(fluid, placement, liters)
         leak.pendingLiters = 0
         if definition.residualLiters ~= nil then leak.releasedLiters = leak.releasedLiters + liters end
@@ -72,9 +113,14 @@ local function resetParking(state, x, y, z, now)
 end
 
 function M.updateServer(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if not vehicle.isServer or vehicle.rootNode == nil or vehicle.rootNode == 0 then return end
-    if (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted())
+    local spec, isImplement = getSpec(vehicle)
+    if spec == nil or not vehicle.isServer or vehicle.rootNode == nil or vehicle.rootNode == 0 then return end
+    if isImplement and ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
+        and not ADS_ImplementState.isSupportedImplement(vehicle) then
+        spec.parkedLeaks = nil
+        return
+    end
+    if isPressurizedByEngine(vehicle, spec, isImplement)
         or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)) then
         spec.parkedLeaks = nil
         return
@@ -89,7 +135,7 @@ function M.updateServer(vehicle)
     local config = getConfig()
     local now = ADS_Workshop.getAbsoluteHours()
     local moving = vehicle.getLastSpeed ~= nil and math.abs(vehicle:getLastSpeed()) > ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD
-    if moving or vehicle:isUnderService() then
+    if moving or (vehicle.isUnderService ~= nil and vehicle:isUnderService()) then
         if state ~= nil and state.x ~= nil then resetParking(state) end
         return
     end
@@ -113,7 +159,7 @@ function M.updateServer(vehicle)
             -- A new fault starts at discovery, including when added to an already parked machine.
             state.sources[definition.failure] = {parkedHours = 0, pendingLiters = 0, releasedLiters = 0}
         elseif hours > 0 then
-            updateLeak(vehicle, leak, definition, math.min(progress, 1), hours, config)
+            updateLeak(vehicle, leak, definition, math.min(progress, 1), hours, config, isImplement)
         end
     end
     spec.parkedLeaks = next(state.sources) ~= nil and state or nil
@@ -133,7 +179,8 @@ function M.registerSavegameSchema(schema, baseKey)
 end
 
 function M.saveState(vehicle, xmlFile, baseKey)
-    local state = vehicle.spec_AdvancedDamageSystem.parkedLeaks
+    local spec = getSpec(vehicle)
+    local state = spec ~= nil and spec.parkedLeaks or nil
     if state == nil then return end
     local key = baseKey .. SAVE_NODE
     if state.x ~= nil then xmlFile:setValue(key .. "#position", state.x, state.y, state.z) end
@@ -152,6 +199,8 @@ function M.saveState(vehicle, xmlFile, baseKey)
 end
 
 function M.loadState(vehicle, xmlFile, baseKey)
+    local spec = getSpec(vehicle)
+    if spec == nil then return end
     local key = baseKey .. SAVE_NODE
     local x, y, z = xmlFile:getValue(key .. "#position")
     local sources = {}
@@ -166,6 +215,6 @@ function M.loadState(vehicle, xmlFile, baseKey)
         }
     end
     if next(sources) ~= nil then
-        vehicle.spec_AdvancedDamageSystem.parkedLeaks = {x = x, y = y, z = z, sources = sources}
+        spec.parkedLeaks = {x = x, y = y, z = z, sources = sources}
     end
 end

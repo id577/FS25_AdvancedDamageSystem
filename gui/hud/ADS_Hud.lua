@@ -3432,8 +3432,13 @@ SpeedMeterDisplay.draw = function(self, ...)
 
     if selectedTool ~= nil then
         useCustomValue = true
-        if selectedTool.spec_AdvancedDamageSystem ~= nil and not self.adsDamageSelectionEnabled then
-            local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
+        local isSupportedADSTool = (selectedTool.spec_AdvancedDamageSystem ~= nil
+            and (selectedTool.getIsADSExcluded == nil or not selectedTool:getIsADSExcluded()))
+            or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
+                and ADS_ImplementState.isSupportedImplement(selectedTool))
+        if isSupportedADSTool and not self.adsDamageSelectionEnabled
+            and selectedTool.getLastInspectedCondition ~= nil then
+            local condition, isCompleteInspection = selectedTool:getLastInspectedCondition()
             if condition == nil then
                 customDamageAmount = 0
             elseif isCompleteInspection then
@@ -3510,24 +3515,33 @@ InputHelpDisplay.drawInputHelpElement = Utils.overwrittenFunction(
 -- =====================================================================================
 
 function ADS_Hud:showInfoVehicle(box)
-    if self.spec_AdvancedDamageSystem ~= nil and not self:getIsADSExcluded() then
-        local spec = self.spec_AdvancedDamageSystem
-        
-        box:addLine(g_i18n:getText('ads_ws_label_condition'), ADS_Utils.formatCondition(self:getLastInspectedCondition()))
+    local isMotorized = self.spec_AdvancedDamageSystem ~= nil
+        and (self.getIsADSExcluded == nil or not self:getIsADSExcluded())
+    local isImplement = not isMotorized
+        and ADS_ImplementState ~= nil
+        and ADS_ImplementState.isSupportedImplement ~= nil
+        and ADS_ImplementState.isSupportedImplement(self)
+    if not isMotorized and not isImplement then
+        return
+    end
+
+    local spec = isMotorized and self.spec_AdvancedDamageSystem or self.spec_AdvancedDamageSystemImplement
+    box:addLine(g_i18n:getText('ads_ws_label_condition'), ADS_Utils.formatCondition(self:getLastInspectedCondition()))
+    if isMotorized then
         box:addLine(g_i18n:getText("ads_ws_label_service_interval"), ADS_Utils.formatServiceInterval(self))
-        if spec.currentState ~= AdvancedDamageSystem.STATUS.READY and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN then
-            local workOrder = spec.workOrder
-            local finishText = workOrder ~= nil and workOrder.hold ~= nil
-                and ADS_Workshop.formatHoldStatus(workOrder.hold)
-                or ADS_Utils.formatFinishTime(self:getServiceFinishTime())
-            -- Self-service work has no finish clock: it shows the real time left.
-            local selfServiceText = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.getRemainingWorkText(self) or nil
-            local maintenanceStatusText = workOrder ~= nil and workOrder.hold ~= nil
-                and finishText
-                or selfServiceText
-                or string.format(g_i18n:getText("ads_spec_last_maintenance_until_format"), g_i18n:getText(spec.currentState), finishText)
-            box:addLine(maintenanceStatusText)
-        end
+    end
+    if spec ~= nil and spec.currentState ~= AdvancedDamageSystem.STATUS.READY and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN then
+        local workOrder = spec.workOrder
+        local finishText = workOrder ~= nil and workOrder.hold ~= nil
+            and ADS_Workshop.formatHoldStatus(workOrder.hold)
+            or ADS_Utils.formatFinishTime(self:getServiceFinishTime())
+        -- Self-service work has no finish clock: it shows the real time left.
+        local selfServiceText = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.getRemainingWorkText(self) or nil
+        local maintenanceStatusText = workOrder ~= nil and workOrder.hold ~= nil
+            and finishText
+            or selfServiceText
+            or string.format(g_i18n:getText("ads_spec_last_maintenance_until_format"), g_i18n:getText(spec.currentState), finishText)
+        box:addLine(maintenanceStatusText)
     end
 end
 

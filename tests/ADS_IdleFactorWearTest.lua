@@ -493,4 +493,131 @@ do
         "low work unit grease with harvest drive on triggers maintenance violation")
 end
 
+-- 8. Implement components: applyFactorsInIdle = false, only implementVibration stays active in TRANSPORT idle,
+--    dry grease does NOT damage idle bearings/cylinders/frame, and frame entryShock stress is rebalanced.
+do
+    for _, id in ipairs({
+        "plowShares", "subsoilerShanks", "cultivatorTines", "harrowDiscs", "rollerDrums",
+        "implementToolBearings", "implementHydraulicCylinders", "implementHydraulicHoses", "implementFrame"
+    }) do
+        local def = M.getComponentDefinition(id)
+        assertTrue(def ~= nil, id .. " definition exists")
+        equal(def.applyFactorsInIdle, false, id .. " has applyFactorsInIdle = false")
+        assertTrue(def.idleWearFactors ~= nil and def.idleWearFactors.implementVibration == true,
+            id .. " allows implementVibration in idle")
+    end
+
+    equal(ADS_Config.COMPONENTS.IMPLEMENT_FRAME.EVENT_WEAR_FACTORS.implementEntryShock.stress, 0.0012,
+        "implementFrame entryShock stress raised durability to 0.0012")
+    equal(ADS_Config.COMPONENTS.IMPLEMENT_FRAME.EVENT_WEAR_FACTORS.implementEntryShock.resourceLoss, 0.00010,
+        "implementFrame entryShock resourceLoss set to 0.00010")
+    equal(M.getComponentDefinition("implementHydraulicCylinders").wearFactors.implementVibration, 1.5,
+        "implementHydraulicCylinders vibration factor softened to 1.5")
+    equal(M.getComponentDefinition("implementHydraulicHoses").wearFactors.implementVibration, 2.0,
+        "implementHydraulicHoses vibration factor softened to 2.0")
+
+    local function makeImplementVehicle(operatingMode, factors, greaseLevels)
+        local impl = {
+            isServer = true,
+            spec_plow = {},
+            spec_cultivator = {},
+            spec_AdvancedDamageSystemImplement = {
+                reliability = 1.0,
+                maintainability = 1.0,
+                operatingState = {
+                    operatingMode = operatingMode,
+                    componentWearMode = operatingMode == "STATIC" and "passive" or "idle",
+                    hasWorkContact = operatingMode == "WORK_CONTACT",
+                    hasHardSurfaceContact = false,
+                    hasHydraulicMotion = operatingMode == "HYDRAULIC_MOTION"
+                },
+                implementCapabilities = {
+                    tillageProfile = "discHarrow",
+                    hasRotatingSoilBearings = true,
+                    hasHydraulics = true,
+                    hasHydraulicCylinders = true,
+                    jointLubricationEnabled = true,
+                    bearingLubricationEnabled = true
+                },
+                components = {
+                    implementToolBearings = { resource = 1.0, stress = 0.0 },
+                    implementHydraulicCylinders = { resource = 1.0, stress = 0.0 },
+                    implementHydraulicHoses = { resource = 1.0, stress = 0.0 },
+                    implementFrame = { resource = 1.0, stress = 0.0 }
+                },
+                componentDebug = {},
+                consumables = {
+                    implementJointLubrication = { level = greaseLevels and greaseLevels.joint or 0.0 },
+                    implementBearingLubrication = { level = greaseLevels and greaseLevels.bearing or 0.0 }
+                }
+            },
+            factors = factors or {},
+            getIsADSExcluded = function() return false end,
+            getLastSpeed = function() return 15 end
+        }
+        impl.getRootVehicle = function() return impl end
+        return impl
+    end
+
+    -- 8a) TRANSPORT (idle) with dry grease ONLY (vibration = 0): zero factor wear & zero maintenance violation.
+    local dryTransport = makeImplementVehicle("TRANSPORT", {
+        implementBearingGreaseDeficit = 1.0,
+        implementJointGreaseDeficit = 1.0,
+        implementVibration = 0.0
+    })
+    equal(M.doesComponentApplyFactors(dryTransport, "implementToolBearings", "implementBearingGreaseDeficit"), false,
+        "bearings do not apply grease deficit in TRANSPORT idle")
+    equal(M.doesComponentApplyFactors(dryTransport, "implementHydraulicCylinders", "implementJointGreaseDeficit"), false,
+        "cylinders do not apply grease deficit in TRANSPORT idle")
+    equal(M.doesComponentApplyFactors(dryTransport, "implementToolBearings", "implementVibration"), true,
+        "bearings still allow implementVibration in TRANSPORT idle")
+    equal(M.update(dryTransport, 10000), true, "dry TRANSPORT implement update succeeds")
+    for _, id in ipairs({ "implementToolBearings", "implementHydraulicCylinders", "implementFrame" }) do
+        equal(dryTransport.spec_AdvancedDamageSystemImplement.componentDebug[id].factorWearRate, 0,
+            id .. " takes zero factorWearRate from dry grease while in TRANSPORT idle")
+        equal(dryTransport.spec_AdvancedDamageSystemImplement.components[id].stress, 0,
+            id .. " takes zero stress from dry grease while in TRANSPORT idle")
+    end
+    equal(M.doesComponentApplyFactors(dryTransport, "implementHydraulicHoses", "implementVibration"), true,
+        "hoses still allow implementVibration in TRANSPORT idle")
+
+    -- 8b) TRANSPORT (idle) with vibration > 0: implementVibration DOES apply in idle.
+    local vibTransport = makeImplementVehicle("TRANSPORT", {
+        implementVibration = 1.0
+    }, { joint = 1.0, bearing = 1.0 })
+    equal(M.update(vibTransport, 10000), true, "vibration TRANSPORT implement update succeeds")
+    for _, id in ipairs({
+        "implementToolBearings", "implementHydraulicCylinders", "implementHydraulicHoses", "implementFrame"
+    }) do
+        assertTrue(vibTransport.spec_AdvancedDamageSystemImplement.componentDebug[id].factorWearRate > 0,
+            id .. " still receives implementVibration wear in TRANSPORT idle")
+    end
+
+    -- 8c) Active hydraulic motion -> cylinders apply implementJointGreaseDeficit and trigger violation;
+    --     active soil work -> bearings apply implementBearingGreaseDeficit and trigger violation.
+    local activeHyd = makeImplementVehicle("HYDRAULIC_MOTION", {
+        implementJointGreaseDeficit = 1.0
+    }, { joint = 0.0, bearing = 1.0 })
+    activeHyd.spec_AdvancedDamageSystemImplement.operatingState.componentWearMode = "active"
+    equal(M.update(activeHyd, 10000), true, "active hydraulic motion update succeeds")
+    assertTrue(activeHyd.spec_AdvancedDamageSystemImplement.componentDebug.implementHydraulicCylinders.factorWearRate > 0,
+        "active cylinders take joint grease deficit wear")
+    assertTrue(activeHyd.spec_AdvancedDamageSystemImplement.components.implementHydraulicCylinders.stress > 0,
+        "active cylinders accumulate grease deficit stress")
+    equal(M.doesComponentApplyFactors(activeHyd, "implementHydraulicCylinders", "implementJointGreaseDeficit"), true,
+        "doesComponentApplyFactors enables joint grease deficit during hydraulic motion")
+
+    local activeWork = makeImplementVehicle("WORK_CONTACT", {
+        implementBearingGreaseDeficit = 1.0
+    }, { joint = 1.0, bearing = 0.0 })
+    activeWork.spec_AdvancedDamageSystemImplement.operatingState.componentWearMode = "active"
+    equal(M.update(activeWork, 10000), true, "active soil work update succeeds")
+    assertTrue(activeWork.spec_AdvancedDamageSystemImplement.componentDebug.implementToolBearings.factorWearRate > 0,
+        "active bearings take bearing grease deficit wear")
+    assertTrue(activeWork.spec_AdvancedDamageSystemImplement.components.implementToolBearings.stress > 0,
+        "active bearings accumulate grease deficit stress")
+    equal(M.doesComponentApplyFactors(activeWork, "implementToolBearings", "implementBearingGreaseDeficit"), true,
+        "doesComponentApplyFactors enables bearing grease deficit during soil work")
+end
+
 print("ADS_IdleFactorWearTest: " .. checks .. " checks passed")

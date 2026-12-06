@@ -1145,6 +1145,17 @@ end
 
 function AdvancedDamageSystem.ConsoleCommands:vehicleSetup(action, path, rawValue)
     action = string.lower(tostring(action or "info"))
+    if action == "export" then
+        if not ADS_VehicleSetup.isLocalAdmin() then return "ADS VehicleSetup: only an administrator can export settings." end
+        if path ~= nil and string.lower(tostring(path)) ~= "current" then return "Usage: ads_vehicleSetup export" end
+        local vehicle = self:getTargetVehicle()
+        if vehicle == nil then return end
+        local key = ADS_VehicleProfile.getCatalogKey(vehicle)
+        if key == nil then return "ADS VehicleSetup: could not identify the current model." end
+        if not ADS_VehicleSetup.canExport(key) then return "ADS VehicleSetup: no applied settings for this model." end
+        local filename = ADS_VehicleSetup.export(key)
+        return filename ~= nil and ("ADS VehicleSetup: " .. filename) or "ADS VehicleSetup: could not write the export."
+    end
     if action == "list" then
         local keys = ADS_VehicleSetup.getModelKeys()
         print(string.format("ADS VehicleSetup: %d model(s) with player values", #keys))
@@ -1206,7 +1217,7 @@ function AdvancedDamageSystem.ConsoleCommands:vehicleSetup(action, path, rawValu
         end
         result = ADS_VehicleSetup.requestValue(vehicle, path, value)
     else
-        print("Usage: ads_vehicleSetup [open | info [tab|text] | set <field> <value|clear> | reset | list]")
+        print("Usage: ads_vehicleSetup [open | info [tab|text] | set <field> <value|clear> | reset | list | export]")
         return
     end
     if result == nil then
@@ -4200,6 +4211,13 @@ function AdvancedDamageSystem.ConsoleCommands:spawnTestVehicle(rawArgs, ...)
     end
 end
 
+local function isPointTarget(object)
+    return object ~= nil
+        and (object.spec_AdvancedDamageSystem ~= nil
+            or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
+                and ADS_ImplementState.isSupportedImplement(object)))
+end
+
 -- Vehicle the player sits in, else the nearest ADS vehicle within maxDistance.
 local function findInspectionPointsVehicle(maxDistance, accepts)
     local mission = g_currentMission
@@ -4208,7 +4226,7 @@ local function findInspectionPointsVehicle(maxDistance, accepts)
     end
     local player = g_localPlayer
     local current = player ~= nil and player.getCurrentVehicle ~= nil and player:getCurrentVehicle() or nil
-    if current ~= nil and current.spec_AdvancedDamageSystem ~= nil and (accepts == nil or accepts(current)) then
+    if isPointTarget(current) and (accepts == nil or accepts(current)) then
         return current
     end
     if player == nil or player.getPosition == nil or mission.vehicleSystem == nil then
@@ -4217,7 +4235,7 @@ local function findInspectionPointsVehicle(maxDistance, accepts)
     local px, py, pz = player:getPosition()
     local nearest, nearestDistance = nil, maxDistance
     for _, object in pairs(mission.vehicleSystem.vehicles) do
-        if object.spec_AdvancedDamageSystem ~= nil and object.rootNode ~= nil
+        if isPointTarget(object) and object.rootNode ~= nil
             and (accepts == nil or accepts(object)) then
             local x, y, z = getWorldTranslation(object.rootNode)
             local distance = MathUtil.vector3Length(x - px, y - py, z - pz)
@@ -4342,6 +4360,27 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
         end
         print(line)
     end
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil and vehicle.spec_AdvancedDamageSystem == nil then
+        local marker = ADS_ServicePoints.getInspectionOffset(vehicle)
+        if marker ~= nil then
+            local wx, wy, wz = ADS_ServicePoints.getOffsetPosition(vehicle, marker)
+            print(string.format("  %-26s local=(%.2f, %.2f, %.2f) world=(%.2f, %.2f, %.2f) node=%s",
+                "inspection", marker[1], marker[2], marker[3], wx, wy, wz,
+                marker.node ~= nil and "component" or "root"))
+        end
+        for _, key in ipairs({"implementJointLubrication", "implementBearingLubrication"}) do
+            local grease = ADS_ServicePoints.getLubricationPointOffset(vehicle, key)
+            if grease == nil then
+                print(string.format("  %-26s n/a", key))
+            else
+                local wx, wy, wz = ADS_ServicePoints.getOffsetPosition(vehicle, grease)
+                print(string.format("  %-26s local=(%.2f, %.2f, %.2f) world=(%.2f, %.2f, %.2f) node=%s",
+                    key, grease[1], grease[2], grease[3], wx, wy, wz,
+                    grease.node ~= nil and "component" or "root"))
+            end
+        end
+        return
+    end
     for _, key in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
         describe(key, ADS_ServicePoints.getFluidPointInfo(vehicle, key))
     end
@@ -4374,6 +4413,9 @@ end
 function AdvancedDamageSystem.ConsoleCommands:pointEditor()
     if g_dedicatedServer ~= nil or g_localPlayer == nil or ADS_PointEditor == nil then
         return "ADS point editor: run this command in a game client."
+    end
+    if not ADS_ServicePointOverrides.isLocalAdmin() then
+        return "ADS point editor: only a server administrator can open the editor."
     end
     local vehicle = findInspectionPointsVehicle(15, ADS_PointEditor.isUsable)
     if vehicle == nil then return "ADS point editor: sit in an ADS vehicle or stand within 15 m of one." end
@@ -4511,7 +4553,7 @@ addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state v
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reinitializeVehicle", "Generates ownership history and resets the log. Usage: ads_reinitializeVehicle [random|normal|careful|economical|neglected] [seed]", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_vehicleSetup", "Vehicle setup of the current vehicle's model: default and effective construction values with sources; set/reset change the model (admin, engine off). Usage: ads_vehicleSetup [open | info [tab|text] | set <field> <value|clear> | reset | list]", "vehicleSetup", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_vehicleSetup", "Vehicle setup of the current vehicle's model: default and effective construction values with sources; set/reset change the model (admin, engine off). Usage: ads_vehicleSetup [open | info [tab|text] | set <field> <value|clear> | reset | list | export]", "vehicleSetup", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_vehicleProfileInfo", "Prints construction features, catalog identity, configurations and resolution sources.", "vehicleProfileInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_harvestInfo", "Prints harvest profile and cached drive/crop/unloading activity on the host.", "harvestInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_hydraulicInfo", "Prints implement hydraulic strokes, their command source, the stroke guard and hydraulic heat on the host.", "hydraulicInfo", AdvancedDamageSystem.ConsoleCommands)

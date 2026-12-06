@@ -7,6 +7,7 @@
 -- and where the shown value comes from. Edits are a draft for the whole
 -- model; Apply sends it, "Defaults" empties it, Back discards it. A value set
 -- back to its default is no player value. Components can only be removed.
+-- Exports contain the applied model values from the active profile.
 -- The first opening on this profile explains that this is a one-time
 -- correction, not a game mechanic (HUD.VEHICLE_SETUP_WARNING_SEEN).
 ADS_VehicleSetupDialog = ADS_VehicleSetupDialog or {}
@@ -17,6 +18,7 @@ local modDirectory = g_currentModDirectory
 local ICON_DIRECTORY = "images/icons/workshop/"
 local TAB_ICONS = {
     general = ICON_DIRECTORY .. "workshop_vehicle_reliability.dds",
+    tillage = ICON_DIRECTORY .. "workshop_components.dds",
     engine = ICON_DIRECTORY .. "workshop_performance_engine_power.dds",
     transmission = ICON_DIRECTORY .. "workshop_performance_transmission.dds",
     hydraulics = ICON_DIRECTORY .. "workshop_performance_hydraulics.dds",
@@ -170,9 +172,7 @@ end
 
 -- The host and single player are always the admin.
 local function isLocalAdmin()
-    if g_currentMission == nil then return false end
-    if g_currentMission.getIsServer ~= nil and g_currentMission:getIsServer() then return true end
-    return g_currentMission.isMasterUser == true
+    return ADS_VehicleSetup.isLocalAdmin()
 end
 
 --- Whether the local player may open the window (the radial menu offers it only then).
@@ -198,9 +198,20 @@ end
 --- ADS_VehicleSetup.RESULTS value) or nil. The server checks again on Apply.
 function M.getBlockReason(vehicle)
     if not isLocalAdmin() then return ADS_VehicleSetup.RESULTS.NO_ACCESS end
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then return ADS_VehicleSetup.RESULTS.NO_VEHICLE end
-    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
-        return ADS_VehicleSetup.RESULTS.ENGINE_RUNNING
+    local isSupportedImpl = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
+        and ADS_ImplementState.isSupportedImplement(vehicle) == true
+    if vehicle == nil or (vehicle.spec_AdvancedDamageSystem == nil and not isSupportedImpl) then
+        return ADS_VehicleSetup.RESULTS.NO_VEHICLE
+    end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+            return ADS_VehicleSetup.RESULTS.ENGINE_RUNNING
+        end
+    else
+        local speed = vehicle.getLastSpeed ~= nil and (tonumber(vehicle:getLastSpeed()) or 0) or 0
+        if math.abs(speed) >= (ADS_VehicleSetup.IMPLEMENT_MAX_SPEED_KMH or 1.0) then
+            return ADS_VehicleSetup.RESULTS.MOVING
+        end
     end
     if ADS_VehicleProfile.getCatalogKey(vehicle) == nil then return ADS_VehicleSetup.RESULTS.UNKNOWN_MODEL end
     return nil
@@ -330,6 +341,11 @@ local function isFieldLocked(self, state)
         local enabled = getShownByPath(self, HYDRAULICS_SWITCH)
         if enabled ~= nil and enabled ~= true then return true end
     end
+    if path == "hydraulics.strokeFlowLpm" and findState(self, "hydraulics.hasHydraulicCylinders") ~= nil then
+        local hasCylinders = getShownByPath(self, "hydraulics.hasHydraulicCylinders")
+        local hasLines = getShownByPath(self, "hydraulics.hasHydraulicLines")
+        if hasCylinders == false and hasLines == false then return true end
+    end
     if path == SEPARATE_HYDRAULIC_OIL then
         local enabled = getShownByPath(self, HYDRAULICS_SWITCH)
         if enabled ~= nil and enabled ~= true then return true end
@@ -429,7 +445,7 @@ function M:populateCellForItemInSection(list, section, index, cell)
 
     local name = cell:getAttribute("fieldName")
     if name ~= nil then
-        local key = field.componentId ~= nil and field.name or "ads_vs_field_" .. state.path:gsub("%.", "_")
+        local key = field.labelKey or (field.componentId ~= nil and field.name or "ads_vs_field_" .. state.path:gsub("%.", "_"))
         name:setText(getText(key, state.path))
         if name.setTextColor ~= nil then
             local color = locked and FIELD_NAME_DISABLED_COLOR or FIELD_NAME_COLOR
@@ -523,6 +539,19 @@ function M:onClickApply()
     end
     -- The window stays open; it shows the applied values once the answer comes.
     ADS_VehicleSetup.requestModelValues(vehicle, self.draft)
+end
+
+function M:onClickExport()
+    if not isLocalAdmin() then return end
+    local key = self.modelKey
+    if not ADS_VehicleSetup.canExport(key) then
+        InfoDialog.show(getText("ads_vs_exportEmpty"))
+        return
+    end
+    local path = ADS_VehicleSetup.export(key)
+    local message = path ~= nil and string.format(getText("ads_pointEditor_exportDone"), path)
+        or getText("ads_pointEditor_exportFailed")
+    InfoDialog.show(message)
 end
 
 function M:onClickClose()

@@ -1,5 +1,5 @@
 -- Vehicle setup: player layer precedence and constraints, defaults vs effective
--- values, runtime component reconciliation, request rules, savegame and stream symmetry.
+-- values, runtime reconciliation, requests, shared profile migration, exports and streams.
 -- Run: python tests/run_tests.py ADS_VehicleSetupTest.lua
 local checks = 0
 local function equal(actual, expected, label)
@@ -25,8 +25,8 @@ Logging = {warning = function() end}
 g_brandManager = {getBrandByIndex = function() return {name = "LIZARD"} end}
 
 -- In-memory XML files for the savegame round trip.
-local files = {}
-local function newXml(data)
+local files, failedSave = {}, nil
+local function newXml(data, filename)
     local xml = {data = data}
     function xml:hasProperty(path)
         for key in pairs(self.data) do
@@ -39,21 +39,32 @@ local function newXml(data)
     function xml:getString(path) return self.data[path] end
     function xml:getBool(path) return self.data[path] end
     function xml:getFloat(path) return self.data[path] end
+    xml.getInt = xml.getFloat
     function xml:setString(path, value) self.data[path] = value end
     xml.setBool, xml.setFloat, xml.setInt = xml.setString, xml.setString, xml.setString
-    function xml:save() end
+    function xml:save()
+        if failedSave == filename then
+            failedSave = nil
+            files[filename] = {}
+            return false
+        end
+        files[filename] = self.data
+    end
     function xml:delete() end
     return xml
 end
 XMLFile = {
-    create = function(_, path) files[path] = {}; return newXml(files[path]) end,
+    create = function(_, path) return newXml({}, path) end,
     loadIfExists = function(_, path) return files[path] ~= nil and newXml(files[path]) or nil end
 }
 fileExists = function(path) return files[path] ~= nil end
+getUserProfileAppPath = function() return "C:/profile/" end
+createFolder = function() end
 
 local isServerMission = true
 local missionVehicles = {}
 g_currentMission = {time = 0, missionInfo = {savegameDirectory = "C:/save1"},
+    missionDynamicInfo = {isMultiplayer = false},
     getIsServer = function() return isServerMission end,
     vehicleSystem = {vehicles = missionVehicles}}
 
@@ -253,29 +264,86 @@ equal(#broadcasts, 1, "applied model broadcast")
 equal(broadcasts[1][1], key, "broadcast model key")
 equal(broadcasts[1][2].year, 2001, "broadcast values")
 equal(spec(other).year, 2001, "server machines follow")
+local directory = getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory
+local sharedPath = directory .. S.FILE_NAME
+assert(files[sharedPath] ~= nil, "Apply persists before the next game save")
+failedSave = sharedPath
+equal(S.handleRequest(vehicle, {year = 2010}, true), S.RESULTS.SAVE_FAILED, "failed writes are reported")
+equal(#broadcasts, 1, "failed writes do not broadcast")
+equal(spec(other).year, 2001, "failed writes leave the active model unchanged")
 equal(S.requestValue(vehicle, "year", nil), S.RESULTS.OK, "host request of one value")
 equal(S.getOverrides(key).year, nil, "single value cleared")
 equal(S.getOverrides(key)["engine.turbocharger"], false, "other values kept")
 
--- Savegame round trip; another mission reloads from its own file.
+-- Profile round trip; opening an old save adds unknown models and leaves
+-- conflicts to the already confirmed profile.
 S.applyModelValues(key, {year = 1999, ["hydraulics.reliefPressureBar"] = 190,
     ["engine.fuelType"] = "petrol", ["components.thermostat"] = false})
-S.applyModelValues("fs25_mod:vehicles/other.xml", {["consumableGrades.airFilter"] = "S"})
+local otherKey = "fs25_mod:vehicles/other.xml"
+S.applyModelValues(otherKey, {["consumableGrades.airFilter"] = "S"})
 equal(S.saveToXMLFile(), true, "saved")
-g_currentMission = {time = 0, missionInfo = {savegameDirectory = "C:/save1"},
-    getIsServer = function() return true end, vehicleSystem = {vehicles = {}}}
+local function switchMission(save, multiplayer, server, admin)
+    g_currentMission = {time = 0, missionInfo = {savegameDirectory = save},
+        missionDynamicInfo = {isMultiplayer = multiplayer}, isMasterUser = admin,
+        getIsServer = function() return server end, vehicleSystem = {vehicles = {}}}
+end
+switchMission("C:/save1", false, true)
 local loaded = S.getOverrides(key)
 equal(loaded.year, 1999, "loaded number")
 equal(loaded["hydraulics.reliefPressureBar"], 190, "loaded hydraulic value")
 equal(loaded["engine.fuelType"], "petrol", "loaded string")
 equal(loaded["components.thermostat"], false, "loaded component presence")
-equal(S.getOverrides("fs25_mod:vehicles/other.xml")["consumableGrades.airFilter"], "S", "models not in the mission kept")
-g_currentMission = {time = 0, missionInfo = {savegameDirectory = "C:/save2"},
-    getIsServer = function() return true end, vehicleSystem = {vehicles = {}}}
-equal(S.getOverrides(key), nil, "another savegame starts empty")
-g_currentMission = {time = 0, missionInfo = {savegameDirectory = "C:/save1"},
-    getIsServer = function() return false end, vehicleSystem = {vehicles = {}}}
+equal(S.getOverrides(otherKey)["consumableGrades.airFilter"], "S", "models not in the mission kept")
+local legacyKey = "fs25_mod:vehicles/legacy.xml"
+local legacyPath = "C:/save2/" .. S.FILE_NAME
+local legacy = {[S.FILE_ROOT .. "#version"] = 1}
+for i, model in ipairs({key, legacyKey}) do
+    local entry = string.format("%s.model(%d)", S.FILE_ROOT, i - 1)
+    legacy[entry .. "#key"] = model
+    legacy[entry .. ".value(0)#path"] = "year"
+    legacy[entry .. ".value(0)#type"] = "number"
+    legacy[entry .. ".value(0)#value"] = 1985
+end
+files[legacyPath] = legacy
+switchMission("C:/save2", false, true)
+equal(S.getOverrides(key).year, 1999, "confirmed model remains the same in another save")
+equal(S.getOverrides(legacyKey).year, 1985, "old save adds previously unconfigured models")
+equal(files[legacyPath], legacy, "legacy file is preserved")
+switchMission("C:/save3", false, true)
+equal(S.getOverrides(legacyKey).year, 1985, "imported settings are shared")
+local selectedExport, otherExport = assert(S.export(key)), assert(S.export(otherKey))
+equal(S.export(), nil, "export requires a model")
+equal(selectedExport, directory .. "exports/vehicleSetupExport.xml", "model export path")
+equal(otherExport, directory .. "exports/vehicleSetupExport-2.xml", "exports preserve earlier files")
+local exportPrefix = S.FILE_ROOT .. ".model"
+equal(files[selectedExport][exportPrefix .. "(0)#key"], key, "selected model export")
+equal(files[selectedExport][exportPrefix .. "(0).value(0)#value"], false, "export preserves a false value")
+equal(files[selectedExport][exportPrefix .. "(1)#key"], nil, "current model export excludes other models")
+equal(files[otherExport][exportPrefix .. "(0)#key"], otherKey, "the second file contains its model")
+equal(files[otherExport][exportPrefix .. "(1)#key"], nil, "the second file also excludes other models")
+equal(S.handleRequest(vehicle, {}, true), S.RESULTS.OK, "reset an existing shared model")
+switchMission("C:/save2", false, true)
+equal(S.getOverrides(key), nil, "an older save cannot resurrect explicit resets")
+equal(#S.getModelKeys(), 2, "reset models are absent from export and the configured model list")
+
+local personal = files[sharedPath]
+switchMission("C:/server1", true, true)
+equal(S.getOverrides(legacyKey), nil, "multiplayer starts from its own profile")
+equal(S.handleRequest(vehicle, {year = 2002}, true), S.RESULTS.OK, "server admin persists in the server file")
+assert(files[sharedPath] == personal and files[directory .. "ads_vehicleSetupServer.xml"] ~= nil)
+switchMission("C:/server2", true, true)
+equal(S.getOverrides(key).year, 2002, "settings follow the server to a second save")
+local serverProfile = files[directory .. "ads_vehicleSetupServer.xml"]
+serverProfile[exportPrefix .. "(0).value(0)#value"] = "2003"
+equal(S.handleRequest(vehicle, {year = 2004}, true), S.RESULTS.SAVE_FAILED,
+    "an external save is not overwritten by an older running mission")
+equal(serverProfile[exportPrefix .. "(0).value(0)#value"], "2003", "outside change is preserved")
+switchMission("C:/save1", true, false)
 equal(S.getOverrides(key), nil, "clients never read the file")
+S.applyModelValues(key, {year = 2002})
+equal(S.export(key), nil, "ordinary clients cannot export shared settings")
+g_currentMission.isMasterUser = true
+assert(S.export(key), "an administrator exports the settings received from the server")
 
 -- Stream symmetry of every event kind.
 local stream = {}
@@ -370,5 +438,23 @@ dialog.states[3].value, dialog.states[3].source = 45, "calculated"
 dialog:populateCellForItemInSection(nil, 1, 1, cell)
 equal(cell.attrs.fieldValue.disabled, false, "applied separate circuit keeps hydraulic oil editable")
 equal(cell.attrs.fieldValue.adsChoices[cell.attrs.fieldValue.state], 45, "dialog shows effective calculated hydraulic oil")
+
+-- The export button uses the applied server values even with a pending draft.
+local feedback
+InfoDialog = {show = function(message) feedback = message end}
+g_i18n = {
+    hasText = function() return true end,
+    getText = function(_, textKey)
+        if textKey == "ads_pointEditor_exportDone" then return "%s" end
+        return textKey
+    end
+}
+dialog.modelKey, dialog.draft.year = key, 2012
+dialog:onClickExport()
+equal(files[feedback][exportPrefix .. "(0).value(0)#value"], "2002", "export uses the applied value")
+equal(dialog.draft.year, 2012, "export leaves the pending edit available")
+dialog.modelKey = otherKey
+dialog:onClickExport()
+equal(feedback, "ads_vs_exportEmpty", "an unconfigured model gives feedback even when another model has settings")
 
 print("ADS_VehicleSetupTest: PASS (" .. checks .. " checks)")

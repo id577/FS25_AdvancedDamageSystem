@@ -228,4 +228,60 @@ ADS_VehicleChangeStatusEvent.new(vehicle, "Motorized notice"):run(serverConnecti
 assertEqual(reconcileCalls, 1, "motorized vehicle calls reconcileEffectLifecycle")
 assertEqual(#invalidatedVehicles, 0, "motorized vehicle does not use fallback invalidation")
 
+-- A client may still show an order that the server has already closed.
+dofile("scripts/events/ADS_WorkOrderRequestEvent.lua")
+dofile("scripts/events/ADS_WorkOrderCancelEvent.lua")
+
+local cancellationMessageKey = "ads_ws_error_workOrderNotCancellable"
+local resyncCount, cancellationCount = 0, 0
+local requestFarmId = vehicle:getOwnerFarmId()
+g_currentMission.userManager = {getUserIdByConnection = function() return 1 end}
+g_farmManager.getFarmByUserId = function() return {farmId = requestFarmId} end
+FarmManager = {SPECTATOR_FARM_ID = 0}
+ADS_Maintenance.raiseDirty = function(target)
+    assertEqual(target, vehicle, "resync targets the vehicle whose order was shown")
+    resyncCount = resyncCount + 1
+end
+local cancelSuccess, cancelResult = false, "workOrderNotCancellable"
+function vehicle:cancelWorkOrder()
+    cancellationCount = cancellationCount + 1
+    return cancelSuccess, cancelResult
+end
+local reply
+local clientConnection = {
+    getIsServer = function() return false end,
+    sendEvent = function(_, event) reply = event end
+}
+local cancelEvent = ADS_WorkOrderCancelEvent.new(vehicle)
+
+cancelEvent:run(clientConnection)
+assertEqual(resyncCount, 1, "an already closed order triggers an authoritative refresh")
+assertEqual(reply.errorCode, "workOrderNotCancellable", "stale cancellation retains the server reason")
+
+local locale = assert(io.open("translations/l10n_it.xml", "r"))
+local italianText = locale:read("*a"):match('name="' .. cancellationMessageKey .. '" text="([^"]+)"')
+locale:close()
+assert(italianText ~= nil, "the cancellation error is translated in Italian")
+translations[cancellationMessageKey] = italianText
+local displayedMessage
+InfoDialog = {show = function(message) displayedMessage = message end}
+reply:run(serverConnection)
+assertEqual(displayedMessage, italianText, "client shows the localized cancellation error")
+
+cancelResult = "refundFailed"
+cancelEvent:run(clientConnection)
+assertEqual(resyncCount, 1, "another cancellation error does not request a refresh")
+assertEqual(reply.errorCode, "refundFailed", "another cancellation error is passed through")
+
+cancelSuccess, cancelResult = true, 0
+cancelEvent:run(clientConnection)
+assertEqual(resyncCount, 1, "successful cancellation uses its normal lifecycle update")
+assertEqual(reply.success, true, "successful cancellation is acknowledged")
+
+requestFarmId = 7
+cancelEvent:run(clientConnection)
+assertEqual(cancellationCount, 3, "a different farm cannot cancel the order")
+assertEqual(resyncCount, 1, "a rejected permission check does not trigger a refresh")
+assertEqual(reply.errorCode, "permissionDenied", "access rules still apply")
+
 print("ADS_WorkshopNotificationEventTest: PASS")

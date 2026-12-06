@@ -345,6 +345,11 @@ local COMPONENT_STATUS_DESCRIPTIONS = {
     }
 }
 
+local IMPLEMENT_DISMOUNTED_DESCRIPTION = {
+    key = "ads_ws_component_description_dismantled_implement",
+    fallback = "The component is dismantled. Install a replacement part before using this implement."
+}
+
 -- The same status speaks differently about its finding: an accumulated load
 -- hints at a failure and names the preventive repair the workshop can offer,
 -- while wear only asks for monitoring.
@@ -747,13 +752,16 @@ function ADS_WorkshopDialog.getComponentStatusView(vehicle, report, componentId)
         and not ADS_Components.isComponentInstalled(vehicle, componentId) then
         local statusId = COMPONENT_STATUS.DISMOUNTED
         local presentation, text = getComponentStatusPresentation(statusId)
+        local descriptionText = vehicle.spec_AdvancedDamageSystemImplement ~= nil
+            and getLocalizedText(IMPLEMENT_DISMOUNTED_DESCRIPTION.key, IMPLEMENT_DISMOUNTED_DESCRIPTION.fallback)
+            or getComponentStatusDescription(statusId, nil)
         return {
             statusId = statusId,
             trigger = nil,
             presentation = presentation,
             text = text,
             color = presentation.color,
-            description = getComponentStatusDescription(statusId, nil),
+            description = descriptionText,
             metrics = {},
             resource = nil,
             stressRatio = nil,
@@ -5678,7 +5686,9 @@ function ADS_WorkshopDialog:updateInspectionState()
     setElementBoundsPx(self.overviewList, 20, 20, 770, overviewListHeight)
     setElementBoundsPx(self.repairList, 20, 20, 770, sideListHeight)
     -- Without service packages the maintenance list takes their space.
-    local showPackages = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil
+    local showPackages = ADS_Maintenance ~= nil
+        and ADS_Maintenance.supportsServicePackages ~= nil
+        and ADS_Maintenance.supportsServicePackages(self.vehicle)
         and ADS_Workshop.offersServicePackages(getWorkshopContext(self))
     setElementBoundsPx(self.maintenanceList, 20, 20, 770,
         showPackages and (warningText ~= nil and 310 or 351) or sideListHeight)
@@ -6384,7 +6394,9 @@ function ADS_WorkshopDialog:onClickOrderAction(button)
 end
 
 function ADS_WorkshopDialog:onClickServicePackage(button)
-    if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
+    if (ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)))
+        or (ADS_Maintenance ~= nil and ADS_Maintenance.supportsServicePackages ~= nil
+            and not ADS_Maintenance.supportsServicePackages(self.vehicle)) then
         return
     end
     local packageId = button ~= nil and (button.adsServicePackageId or button.name) or nil
@@ -6788,6 +6800,7 @@ function ADS_WorkshopDialog:onClickStartWork()
         mode = "start",
         vehicle = self.vehicle,
         workshopType = self.workshopType,
+        showResetServiceInterval = self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystemImplement == nil,
         resetServiceInterval = resetServiceIntervalByDefault,
         title = getLocalizedText("ads_ws_start_title", "Start work"),
         question = getLocalizedText(

@@ -128,12 +128,43 @@ function ADS_InspectionSetupDialog:updateContent()
     -- A listed UEY vehicle allows the inspection alone: no follow-up work.
     local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self.vehicle)
     local showFollowUp = not selfService and not forSale
+    local supportsPackages = ADS_Maintenance == nil
+        or ADS_Maintenance.supportsServicePackages == nil
+        or ADS_Maintenance.supportsServicePackages(self.vehicle)
+    local showMaintenanceFollowUp = showFollowUp and supportsPackages
     self.followupSection:setVisible(showFollowUp)
     self.selfServiceHint:setVisible(selfService)
     self:updateLayout(showFollowUp)
+    if self.maintenanceOptionLabel ~= nil then
+        self.maintenanceOptionLabel:setVisible(showMaintenanceFollowUp)
+    end
+    if self.maintenanceOption ~= nil then
+        self.maintenanceOption:setVisible(showMaintenanceFollowUp)
+    end
+    if self.repairOption ~= nil then
+        if self.baseRepairRowY == nil then
+            self.baseRepairRowY = {
+                label = self.repairOptionLabel ~= nil and self.repairOptionLabel.position[2] or nil,
+                option = self.repairOption.position[2]
+            }
+        end
+        if showFollowUp and not showMaintenanceFollowUp then
+            if self.repairOptionLabel ~= nil and self.baseRepairRowY.label ~= nil then
+                self.repairOptionLabel:setPosition(nil, 29)
+            end
+            self.repairOption:setPosition(nil, 26)
+        else
+            if self.repairOptionLabel ~= nil and self.baseRepairRowY.label ~= nil then
+                self.repairOptionLabel:setPosition(nil, self.baseRepairRowY.label)
+            end
+            self.repairOption:setPosition(nil, self.baseRepairRowY.option)
+        end
+    end
     if not showFollowUp then
         -- The shared dialog can retain options from a previous staff inspection.
         self.repairFollowupState = 1
+        self.maintenanceFollowupState = 1
+    elseif not showMaintenanceFollowUp then
         self.maintenanceFollowupState = 1
     end
 
@@ -367,7 +398,10 @@ function ADS_InspectionSetupDialog:onClickStart()
         inspectionLevel = definition.level
     }}
     local repairLevel = toFollowUpLevel(self.repairFollowupState)
-    local maintenanceLevel = toFollowUpLevel(self.maintenanceFollowupState)
+    local supportsPackages = ADS_Maintenance == nil
+        or ADS_Maintenance.supportsServicePackages == nil
+        or ADS_Maintenance.supportsServicePackages(self.vehicle)
+    local maintenanceLevel = supportsPackages and toFollowUpLevel(self.maintenanceFollowupState) or 0
     local totalPrice, confirmation = buildInspectionConfirmation(self, definition, {})
 
     ADS_WorkOrderConfirmationDialog.show({
@@ -448,7 +482,10 @@ function ADS_InspectionSetupDialog:onClickRepairOption(state)
 end
 
 function ADS_InspectionSetupDialog:onClickMaintenanceOption(state)
-    self.maintenanceFollowupState = state
+    local supportsPackages = ADS_Maintenance == nil
+        or ADS_Maintenance.supportsServicePackages == nil
+        or ADS_Maintenance.supportsServicePackages(self.vehicle)
+    self.maintenanceFollowupState = supportsPackages and state or 1
     self:setInspectionType(self.inspectionType)
 end
 

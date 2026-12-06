@@ -741,6 +741,36 @@ do
     hud.startAction(player)
     assert(openedFan == 1, "installed fan opens its settings dialog")
     assert(lastSound == "ui.radial.select", "available fan settings play the radial selection sound")
+
+    -- The Point Editor is appended for usable vehicles without moving the other actions.
+    local openedEditor = 0
+    ADS_PointEditor = {
+        isUsable = function(target) return target == tractor end,
+        open = function(target) assert(target == tractor); openedEditor = openedEditor + 1; return true end
+    }
+    ADS_ServicePointOverrides = {isLocalAdmin = function() return isAdmin end}
+    assert(#hud.getSetupWheelOptions() == 2)
+    assert(#hud.getSetupWheelOptions(tractor) == 2, "ordinary players do not see the editor")
+    isAdmin = true
+    local options = hud.getSetupWheelOptions(tractor)
+    assert(#options == 4 and options[4].icon == "images/icons/service/radial/servicePointEditor.dds")
+    boxX, boxY = 0.5, 0.5
+    g_time = g_time + 1000
+    hud.update(player, nil, true)
+    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+    boxX = 0.5 + math.sin(setupAngle) * 0.092 / g_screenAspectRatio
+    boxY = 0.5 - math.cos(setupAngle) * 0.092
+    hud.update(player, nil, true)
+    hud.startAction(player)
+    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS * 2
+    local editorAngle = 3 * math.pi / 2
+    boxX = 0.5 + math.sin(editorAngle) * 0.092 / g_screenAspectRatio
+    boxY = 0.5 - math.cos(editorAngle) * 0.092
+    hud.update(player, nil, true)
+    assert(select(3, hud.getFocus()) == "ads_pointEditor_title")
+    hud.startAction(player)
+    assert(openedEditor == 1 and not hud.isSetupWheelShown())
+    ADS_PointEditor, ADS_ServicePointOverrides = nil, nil
 end
 
 print("ADS_RadialMenuBadgesTest: passed")

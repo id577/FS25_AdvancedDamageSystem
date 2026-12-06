@@ -26,6 +26,7 @@ source(modDirectory .. "scripts/ADS_Tutorial.lua")
 source(modDirectory .. "scripts/items/ADS_Canisters.lua")
 source(modDirectory .. "scripts/items/ADS_VehicleToolBox.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
+source(modDirectory .. "scripts/core/ADS_ServicePointOverrides.lua")
 source(modDirectory .. "scripts/core/ADS_ServicePoints.lua")
 source(modDirectory .. "scripts/core/ADS_Puddles.lua")
 source(modDirectory .. "scripts/core/ADS_FieldDrain.lua")
@@ -104,6 +105,7 @@ source(modDirectory .. "scripts/events/ADS_ConsumableActionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PartsPurchaseEvent.lua")
 source(modDirectory .. "scripts/events/ADS_SettingsSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_VehicleSetupEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ServicePointOverridesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_EffectSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PuddleEvent.lua")
 source(modDirectory .. "scripts/events/ADS_LogEntrySyncEvent.lua")
@@ -235,7 +237,9 @@ local function updateOpenWorkshopDialog()
     if dialog == nil
             or not dialog.isDialogOpen
             or dialog.vehicle == nil
-            or dialog.vehicle.spec_AdvancedDamageSystem == nil then
+            or (dialog.vehicle.spec_AdvancedDamageSystem == nil
+                and dialog.vehicle.spec_AdvancedDamageSystemImplement == nil)
+            or dialog.vehicle.getCurrentStatus == nil then
         return
     end
 
@@ -245,6 +249,18 @@ local function updateOpenWorkshopDialog()
     elseif currentStatus ~= AdvancedDamageSystem.STATUS.READY then
         dialog:updateServiceProgressText()
     end
+end
+
+local function isADSMaintainedVehicle(vehicle)
+    if vehicle == nil or vehicle.isDeleted == true then
+        return false
+    end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        return vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded()
+    end
+    return ADS_ImplementState ~= nil
+        and ADS_ImplementState.isSupportedImplement ~= nil
+        and ADS_ImplementState.isSupportedImplement(vehicle)
 end
 
 -- ==========================================================
@@ -477,7 +493,7 @@ function M:onStartMission()
         if spec.name == 'wearable' then
             local origFunc = spec.getValueFunc
             spec.getValueFunc = function(s, v)
-                if v ~= nil and v.spec_AdvancedDamageSystem ~= nil and not v:getIsADSExcluded() then
+                if isADSMaintainedVehicle(v) and v.getLastMaintenanceDate ~= nil then
                     return ADS_Utils.formatTimeAgo(v:getLastMaintenanceDate())
                 else
                     return origFunc(s, v)
@@ -614,8 +630,7 @@ end
 local SHOP_PARTS_BUTTON_PROFILE = "buttonExtra1"
 
 local function isADSVehicle(vehicle)
-    return vehicle ~= nil and vehicle.isDeleted ~= true and vehicle.spec_AdvancedDamageSystem ~= nil
-        and not vehicle:getIsADSExcluded()
+    return isADSMaintainedVehicle(vehicle)
 end
 
 -- The shop's ADS preview of the store item on display, or nil.
@@ -670,11 +685,11 @@ function M.updateShopPartsButton(screen)
 end
 
 function M.processAttributeData(self, storeItem, vehicle, saleItem)
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
+    if vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem ~= nil or isADSMaintainedVehicle(vehicle)) then
         self.adsPartsPreviewVehicle = vehicle
         M.updateShopPartsButton(self)
     end
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+    if isADSMaintainedVehicle(vehicle) then
         local reliabilityItemElement = self.attributeItem:clone(self.attributesLayout)
         local reliabilityIconElement = reliabilityItemElement:getDescendantByName("icon")
         local reliabilityTextElement = reliabilityItemElement:getDescendantByName("text")
@@ -702,13 +717,13 @@ function M.setStatusBarValue(screenInstance, superFunc, bar, value)
     end
     local vehicle = nil
 
-    for _, v in screenInstance.vehicles do
+    for _, v in pairs(screenInstance.vehicles) do
         if v ~= nil and v.getDamageAmount ~= nil and v:getDamageAmount() == 1 - value then
             vehicle = v
         end
     end
 
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+    if isADSMaintainedVehicle(vehicle) and vehicle.getLastInspectedCondition ~= nil then
         local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
         if isCompleteInspection then
             value = math.clamp(condition or 0, 0, 1)
@@ -861,7 +876,9 @@ function M:onUEYPlayerHUDUpdate(dt)
     end
 
     local vehicle = self.object
-    local spec = vehicle.spec_AdvancedDamageSystem
+    local spec = isADSMaintainedVehicle(vehicle)
+        and ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec ~= nil
+        and ADS_Maintenance.getVehicleSpec(vehicle) or nil
     local item = AdvancedDamageSystem.getUEYItem(vehicle)
     if spec == nil or item == nil then
         return
@@ -1004,8 +1021,7 @@ function M.onRedTapeVehicleLoaded(scheme, vehicles, vehicleLoadState, loadingInf
 
     for _, vehicle in pairs(vehicles) do
         if vehicle ~= nil
-                and vehicle.isDeleted ~= true
-                and vehicle.spec_AdvancedDamageSystem ~= nil then
+                and isADSMaintainedVehicle(vehicle) then
             AdvancedDamageSystem.initializeRedTapeVehicle(vehicle, scheme, false)
         end
     end
@@ -1071,11 +1087,10 @@ function M:syncActiveRedTapeVehicles(dt)
     for _, schemes in pairs(schemeSystem.activeSchemesByFarm) do
         for _, scheme in pairs(schemes or {}) do
             for _, vehicle in pairs(scheme.vehicles or {}) do
-                if vehicle ~= nil
-                        and vehicle.isDeleted ~= true
-                        and vehicle.spec_AdvancedDamageSystem ~= nil
-                        and vehicle.spec_AdvancedDamageSystem.redTapeInitialized ~= true
-                        and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded()) then
+                local spec = isADSMaintainedVehicle(vehicle)
+                    and ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec ~= nil
+                    and ADS_Maintenance.getVehicleSpec(vehicle) or nil
+                if spec ~= nil and spec.redTapeInitialized ~= true then
                     AdvancedDamageSystem.initializeRedTapeVehicle(vehicle, scheme, true)
                 end
             end
@@ -1367,6 +1382,7 @@ local function installHooks()
         function()
             log_dbg("Mission00.loadMission00Finished hook fired")
             ADS_Config.loadFromXMLFile()
+            ADS_VehicleSetup.loadPersistentState()
             -- The workshop state loads with the settings, before the first
             -- update tick can resolve a workshop context.
             if ADS_WorkshopState ~= nil then
@@ -1385,6 +1401,7 @@ local function installHooks()
                 end
                 ADS_VehicleToolBox.synchronize(connection)
                 ADS_VehicleSetup.synchronize(connection)
+                ADS_ServicePointOverrides.synchronize(connection)
                 ADS_Puddles.synchronize(connection)
             end
         end

@@ -89,7 +89,12 @@ g_i18n = {getText = function(_, key)
         or key == "ads_ws_tip_component_unloadingConveyor_life" or key == "ads_ws_tip_component_cottonModuleHandlingUnit_life"
         or key == "ads_ws_tip_component_cylinderPistonCranktrain_life" or key == "ads_ws_tip_component_cylinderHeadValveTrain_life"
         or key == "ads_ws_tip_component_turbocharger_life" or key == "ads_ws_tip_component_engineOilPump_life"
-        or key == "ads_ws_tip_component_highPressureFuelPump_life" or key == "ads_ws_tip_component_injectorSet_life" then
+        or key == "ads_ws_tip_component_highPressureFuelPump_life" or key == "ads_ws_tip_component_injectorSet_life"
+        or key == "ads_ws_tip_component_plowShares_life" or key == "ads_ws_tip_component_subsoilerShanks_life"
+        or key == "ads_ws_tip_component_cultivatorTines_life" or key == "ads_ws_tip_component_harrowDiscs_life"
+        or key == "ads_ws_tip_component_rollerDrums_life" or key == "ads_ws_tip_component_implementToolBearings_life"
+        or key == "ads_ws_tip_component_implementHydraulicCylinders_life" or key == "ads_ws_tip_component_implementHydraulicHoses_life"
+        or key == "ads_ws_tip_component_implementFrame_life" or key == "ads_ws_tip_component_implementRunningGear_life" then
         return key .. " [b]%s active hours[/b]"
     end
     if key == "ads_ws_tip_component_starterMotor_life" then return key .. " [b]%s attempts[/b]" end
@@ -183,7 +188,13 @@ ADS_Components = {
             or id == "cottonModuleHandlingUnit" and ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.NOMINAL_LIFE
             or id == "cylinderPistonCranktrain" and 1.2 or id == "cylinderHeadValveTrain" and 1.15
             or id == "turbocharger" and 0.9 or id == "engineOilPump" and 1.05
-            or id == "highPressureFuelPump" and 0.95 or id == "injectorSet" and 0.85 or nil
+            or id == "highPressureFuelPump" and 0.95 or id == "injectorSet" and 0.85
+            or id == "plowShares" and 0.30 or id == "subsoilerShanks" and 0.40
+            or id == "cultivatorTines" and 0.35 or id == "harrowDiscs" and 0.50
+            or id == "rollerDrums" and 0.80 or id == "implementToolBearings" and 0.65
+            or id == "implementHydraulicCylinders" and 0.60 or id == "implementHydraulicHoses" and 0.55
+            or id == "implementFrame" and ADS_Config.COMPONENTS.IMPLEMENT_FRAME.NOMINAL_LIFE
+            or id == "implementRunningGear" and 1.30 or nil
         return factor ~= nil and factor * ADS_Config.COMPONENTS.VEHICLE_LIFESPAN or nil
     end,
     getComponentNominalLifeCycles = function(id)
@@ -224,8 +235,14 @@ ADS_Components = {
             or id == "unloadingConveyor" and {passiveWear = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.PASSIVE_WEAR}
             or id == "cottonModuleHandlingUnit" and {passiveWear = ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.PASSIVE_WEAR}
             or (id == "powershiftClutchPack" or id == "torqueConverter" or id == "cvtVariator" or id == "manualGearSet"
-                or id == "powershiftGearSet" or id == "automaticGearSet" or id == "transmissionHydraulicControl" or id == "ptoClutch")
-                and {passiveWear = 0} or nil
+                or id == "powershiftGearSet" or id == "automaticGearSet" or id == "transmissionHydraulicControl" or id == "ptoClutch"
+                or id == "implementRunningGear")
+                and {passiveWear = 0}
+            or (id == "plowShares" or id == "subsoilerShanks" or id == "cultivatorTines" or id == "harrowDiscs"
+                or id == "rollerDrums" or id == "implementHydraulicCylinders") and {passiveWear = 0.03}
+            or id == "implementToolBearings" and {passiveWear = 0.02}
+            or id == "implementHydraulicHoses" and {passiveWear = 0.08}
+            or id == "implementFrame" and {passiveWear = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.PASSIVE_WEAR} or nil
     end
 }
 dofile("gui/elements/ADS_ConsumableTooltip.lua")
@@ -1705,7 +1722,17 @@ for _, component in ipairs({
     {id = "turbocharger", name = "Turbocharger", hours = 90, scaledHours = 360, passive = true},
     {id = "engineOilPump", name = "Engine oil pump", hours = 105, scaledHours = 420, passive = false},
     {id = "highPressureFuelPump", name = "High-pressure fuel pump", hours = 95, scaledHours = 380, passive = false},
-    {id = "injectorSet", name = "Injector set", hours = 85, scaledHours = 340, passive = true}
+    {id = "injectorSet", name = "Injector set", hours = 85, scaledHours = 340, passive = true},
+    {id = "plowShares", name = "Plow shares & moldboards", hours = 30, scaledHours = 120, passive = true},
+    {id = "subsoilerShanks", name = "Subsoiler shanks & points", hours = 40, scaledHours = 160, passive = true},
+    {id = "cultivatorTines", name = "Cultivator tines & sweeps", hours = 35, scaledHours = 140, passive = true},
+    {id = "harrowDiscs", name = "Harrow discs", hours = 50, scaledHours = 200, passive = true},
+    {id = "rollerDrums", name = "Roller drums & rings", hours = 80, scaledHours = 320, passive = true},
+    {id = "implementToolBearings", name = "Working tool bearings", hours = 65, scaledHours = 260, passive = true},
+    {id = "implementHydraulicCylinders", name = "Hydraulic cylinders", hours = 60, scaledHours = 240, passive = true},
+    {id = "implementHydraulicHoses", name = "Hydraulic hoses & lines", hours = 55, scaledHours = 220, passive = true},
+    {id = "implementFrame", name = "Implement frame & hitch", hours = 300, scaledHours = 1200, passive = true},
+    {id = "implementRunningGear", name = "Running gear & axles", hours = 130, scaledHours = 520, passive = false}
 }) do
     local infoRow = {}
     for key, value in pairs(componentRow) do infoRow[key] = value end
@@ -2212,6 +2239,86 @@ do
         "bearing lubrication row exposes tooltip consumable key")
     check(compact.findingsData[1].isImplement and compact.findingsData[1].text == "ads_inspection_finding_plow_shares_chipped",
         "implement report presents the same visible symptom as the manual point")
+
+    -- Step 11: implement lubrication row template badges, getInspectionPointDetails support, and dialog tooltips.
+    local implTemplateBlock = xml:match('name="implementLubricationRowTemplate".-</ListItem>') or ""
+    check(implTemplateBlock:find('name="tierBadge"', 1, true) ~= nil
+        and implTemplateBlock:find('name="tierBadgeText"', 1, true) ~= nil,
+        "implementLubricationRowTemplate declares tierBadge and tierBadgeText")
+
+    local savedGetStateTier = ADS_Consumables.getStateTier
+    local savedGetTierBadge = ADS_Utils.getTierBadge
+    ADS_Consumables.getStateTier = function(st) return st and st.tier end
+    ADS_Utils.getTierBadge = function(_, tier, _)
+        if tier == nil then return nil end
+        return { text = tostring(tier), color = {0.2, 0.4, 0.8, 1}, textColor = {1, 1, 1, 1} }
+    end
+    local implForDetails = {
+        spec_AdvancedDamageSystemImplement = {
+            consumables = {
+                [joint] = { level = 0.9, tier = "ORIGINAL" },
+                [bearing] = { level = 0.8, tier = "PREMIUM" }
+            }
+        }
+    }
+    local jointDetails = ADS_InspectionDialog.getInspectionPointDetails(implForDetails, joint)
+    local bearingDetails = ADS_InspectionDialog.getInspectionPointDetails(implForDetails, bearing)
+    check(jointDetails ~= nil and jointDetails.badges[1] ~= nil and jointDetails.badges[1].text == "ORIGINAL",
+        "getInspectionPointDetails returns ORIGINAL tier badge for implement joint lubrication")
+    check(bearingDetails ~= nil and bearingDetails.badges[1] ~= nil and bearingDetails.badges[1].text == "PREMIUM",
+        "getInspectionPointDetails returns PREMIUM tier badge for implement bearing lubrication")
+
+    -- Re-run updateImplementRows with tier data and verify badge layout on wider implement row.
+    compact.vehicle = implForDetails
+    compact.vehicle.spec_AdvancedDamageSystemImplement.reliability = 1
+    compact.vehicle.spec_AdvancedDamageSystemImplement.maintainability = 1.15
+    compact:updateImplementRows()
+    local implRowCell = {
+        attrs = {
+            inspectionIcon = element(0, 0),
+            inspectionTitle = element(55 / 1920, 0),
+            tierBadge = element(55 / 1920, 0),
+            tierBadgeText = element(55 / 1920, 0),
+            inspectionCondition = element(495 / 1920, 0)
+        },
+        getAttribute = function(self, name) return self.attrs[name] end
+    }
+    implRowCell.attrs.inspectionTitle.size = {420 / 1920, 37 / 1080}
+    implRowCell.attrs.tierBadge.setColor = function() end
+    compact:populateCellForItemInSection(compact.lubricationList, 1, 1, implRowCell)
+    check(implRowCell.attrs.tierBadge.visible and implRowCell.attrs.tierBadgeText.text == "ORIGINAL",
+        "implement lubrication row renders grease tierBadge")
+    check(implRowCell.attrs.inspectionTitle.size[1] > (270 - 55) / 1920,
+        "implement lubrication row preserves wider implement title column")
+    check(implRowCell.attrs.tierBadge.position[1] + implRowCell.attrs.tierBadge.size[1] <= 485 / 1920 + 0.0001,
+        "implement lubrication tierBadge stays before condition column at 495px")
+
+    local summaryUpdated, fluidTooltipUpdated, dateUpdated = 0, 0, 0
+    local savedSummaryTooltip = ADS_VehicleSummaryTooltip
+    local savedSuperClass = ADS_InspectionDialog.superClass
+    ADS_InspectionDialog.superClass = function()
+        return { update = function() end }
+    end
+    ADS_VehicleSummaryTooltip = {
+        update = function() summaryUpdated = summaryUpdated + 1 end,
+        hide = function() end
+    }
+    compact.updateFluidConditionTooltip = function() fluidTooltipUpdated = fluidTooltipUpdated + 1 end
+    compact.updateInspectionDate = function(self)
+        dateUpdated = dateUpdated + 1
+        self.inspectionStateRevision = ADS_Workshop.getRevision()
+    end
+    compact.inspectionStateRevision = -1
+    compact:update(16)
+    check(dateUpdated == 1, "implement inspection dialog still refreshes confirmed inspection date")
+    check(summaryUpdated == 1 and fluidTooltipUpdated == 1,
+        "implement inspection dialog updates summary and consumable tooltips in update(dt)")
+
+    ADS_InspectionDialog.superClass = savedSuperClass
+    ADS_VehicleSummaryTooltip = savedSummaryTooltip
+    ADS_Consumables.getStateTier = savedGetStateTier
+    ADS_Utils.getTierBadge = savedGetTierBadge
+
     points = {}
     compact:updateImplementRows()
     check(#compact.lubricationData == 1 and compact.lubricationData[1].showCondition == false,

@@ -111,7 +111,7 @@ M.TRANSMISSION_CAPACITY_FACTORS = {
 -- ==========================================================
 
 local function getProfile(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local spec = vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement) or nil
     if spec == nil then
         return nil
     end
@@ -167,6 +167,10 @@ local FEATURE_RULES = {
     ["servicePoints.loaderLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.workUnitLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.implementJointLubricationNode"] = {kind = "string"},
+    ["tillage.profile"] = {values = enum("plow", "subsoiler", "cultivator", "discHarrow", "roller")},
+    ["tillage.hasRotatingSoilBearings"] = {kind = "boolean"},
+    ["tillage.hasJointLubrication"] = {kind = "boolean"},
+    ["tillage.hasTransportChassis"] = {kind = "boolean"},
     ["tillage.workingTool"] = {values = enum("tines", "rollerRings")},
     ["transmission.type"] = {values = enum("manual", "manual_powershift", "powershift", "automatic", "variable", "unknown")},
     ["cooling.thermostatType"] = {values = enum("mechanical", "electronic")},
@@ -200,6 +204,8 @@ FEATURE_RULES["hydraulics.autoThrottle"] = {values = enum("none", "proportional"
 FEATURE_RULES["hydraulics.separateSteeringPump"] = {kind = "boolean"}
 FEATURE_RULES["hydraulics.powerSteering"] = {kind = "boolean"}
 FEATURE_RULES["hydraulics.sharedTransmissionCircuit"] = {kind = "boolean"}
+FEATURE_RULES["hydraulics.hasHydraulicLines"] = {kind = "boolean"}
+FEATURE_RULES["hydraulics.hasHydraulicCylinders"] = {kind = "boolean"}
 for _, key in ipairs({"pumpFlowLpm", "reliefPressureBar", "ratedRpm", "rearLiftCapacityKg", "frontLiftCapacityKg",
     "boomLiftCapacityKg", "liftCapacityKg", "strokeFlowLpm", "motorFlowLpm", "motorPressureBar", "steeringFlowLpm"}) do
     FEATURE_RULES["hydraulics." .. key] = {kind = "number", minimum = 0, maximum = 100000, exclusiveMinimum = true}
@@ -830,7 +836,9 @@ end
 -- catalog cache of their own; vehicles with ADS reuse their profile.
 function M.getObjectCatalogValue(object, path)
     if object == nil then return nil end
-    if object.spec_AdvancedDamageSystem ~= nil then return M.getCatalogValue(object, path) end
+    if object.spec_AdvancedDamageSystem ~= nil or object.spec_AdvancedDamageSystemImplement ~= nil then
+        return M.getCatalogValue(object, path)
+    end
     local cache = object.adsCatalogProfile
     if cache == nil then
         cache = {catalogKey = M.getCatalogKey(object)}
@@ -2463,6 +2471,24 @@ function M.finalizeLoadedState(vehicle)
             end
         end
     end
+end
+
+function M.resolveImplementProfile(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil then return end
+
+    M.refreshCatalog(vehicle)
+    local profile = getProfile(vehicle)
+    local yearSource
+    profile.year, yearSource = resolveVehicleYear(vehicle)
+    profile.isYearKnown = yearSource ~= "default"
+    profile.reliability, profile.maintainability = M.getBrandReliability(vehicle)
+
+    spec.year = profile.year
+    spec.isYearKnown = profile.isYearKnown
+    spec.reliability = tonumber(profile.reliability) or 1.0
+    spec.maintainability = tonumber(profile.maintainability) or 1.0
+    vehicle.adsCatalogProfile = nil
 end
 
 -- ==========================================================

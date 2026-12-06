@@ -339,8 +339,11 @@ function M.applyPendingConfigSideEffects(oldConfig, newConfig)
     local states = AdvancedDamageSystem.STATUS
 
     for _, vehicle in pairs(ADS_Main.vehicles) do
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
-            local spec = vehicle.spec_AdvancedDamageSystem
+        local spec = ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec ~= nil
+            and ADS_Maintenance.getVehicleSpec(vehicle)
+            or (vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement) or nil)
+        if vehicle ~= nil and spec ~= nil
+            and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded()) then
             local currentState = spec.currentState
 
             if parkVehicleChanged

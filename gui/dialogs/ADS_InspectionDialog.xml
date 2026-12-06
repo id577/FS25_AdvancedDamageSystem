@@ -207,6 +207,8 @@
                             <ListItem profile="adsInspectionWsListItem" name="implementLubricationRowTemplate" size="995px 37px">
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
                                 <Text profile="adsInspectionWsCell" position="55px 0px" size="420px 37px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                                <RoundCorner profile="ads_tierBadge" name="tierBadge" position="55px 12.5px" visible="false"/>
+                                <Text profile="ads_tierBadgeText" name="tierBadgeText" position="55px 12.5px" visible="false"/>
                                 <Text profile="adsInspectionWsStatusValue" position="495px 0px" size="480px 37px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
                             </ListItem>
                         </SmoothList>

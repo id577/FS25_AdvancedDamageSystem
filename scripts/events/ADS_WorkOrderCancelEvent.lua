@@ -41,6 +41,10 @@ end
 function ADS_WorkOrderCancelEvent:run(connection)
     if canManageVehicle(connection, self.vehicle) then
         local success, result = self.vehicle:cancelWorkOrder()
+        if not success and result == "workOrderNotCancellable" then
+            -- The client may still display an order that has already ended on the server.
+            ADS_Maintenance.raiseDirty(self.vehicle)
+        end
         connection:sendEvent(ADS_WorkOrderResultEvent.new(
             success,
             success and "" or tostring(result or "workOrderFailed")

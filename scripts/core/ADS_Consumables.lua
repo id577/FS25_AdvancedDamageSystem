@@ -759,6 +759,9 @@ local function isImplementLubricationPointApplicable(vehicle, consumableKey)
     if consumableKey == "implementBearingLubrication" then
         return caps.hasRotatingSoilBearings == true
     end
+    if caps.hasJointLubrication ~= nil then
+        return caps.hasJointLubrication == true
+    end
     local plow = vehicle.spec_plow
     return caps.hasFoldable == true or (plow ~= nil and plow.rotationPart ~= nil and plow.rotationPart.turnAnimation ~= nil)
 end
@@ -1332,14 +1335,56 @@ local function getHistoryDegradationRate(target, tierName)
     return getBaseDegradationRate(target.rateKey) * (tonumber(tier[target.tierRate]) or 1)
 end
 
+local function initializeGreasePointFromHistory(vehicle, spec, key, history, config, interval)
+    if not M.isConsumableApplicable(vehicle, key) then
+        return
+    end
+    local state = spec.consumables[key]
+    if state == nil then
+        return
+    end
+    local recommended = M.getRecommendedGreaseType(key)
+    local tier = recommended
+    if history.maturity > 0 and history.random() > history.pattern.RECOMMENDED_GREASE_CHANCE then
+        tier = "LIZARD"
+    end
+    local phase = math.min(history.operatingHours / interval, history.servicePhase)
+    state.level = math.clamp(1 - phase * config.GREASE_DEPLETION_PER_SERVICE, config.MIN_CONSUMABLE_CONDITION, 1)
+    local shares = createGreaseShares(tier)
+    if history.maturity > 0 and history.random() < config.GREASE_MIX_CHANCE then
+        local oldTier = tier == recommended and "LIZARD" or recommended
+        if oldTier ~= tier then
+            local share = history.range(config.GREASE_PREVIOUS_SHARE)
+            shares[tier], shares[oldTier] = 1 - share, share
+        end
+    end
+    setGreaseShares(state, shares)
+    state.lastReplacementOperatingHours = math.max(history.operatingHours - phase * interval, 0)
+end
+
 --- Service groups share the last visit and material choice; independent
 --- groups have their own ages. No calendar dates or repair receipts are
 --- invented, only the existing replacement-hour fields are populated.
 function M.initializeFromHistory(vehicle, history)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or not vehicle.isServer or history == nil then return false end
+    if vehicle == nil or not vehicle.isServer or history == nil then
+        return false
+    end
     local config = ADS_Config.VEHICLE_INITIALIZATION
     local interval = ADS_Config.getConsumablesWearIntervalHours()
+
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil and vehicle.spec_AdvancedDamageSystem == nil then
+        local implSpec = vehicle.spec_AdvancedDamageSystemImplement
+        implSpec.consumables = createImplementConsumablesState()
+        ensureImplementDebugData(implSpec)
+        for _, key in ipairs(M.IMPLEMENT_LUBRICATION_KEYS) do
+            initializeGreasePointFromHistory(vehicle, implSpec, key, history, config, interval)
+        end
+        M.raiseDirty(vehicle)
+        return true
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then return false end
     spec.consumables = createConsumablesState()
     spec.fieldInspection = createFieldInspectionState()
     local groups = {}
@@ -1390,24 +1435,7 @@ function M.initializeFromHistory(vehicle, history)
     end
     history.serviceElapsedHours = groups.engine ~= nil and groups.engine.hours or 0
     for _, key in ipairs(GREASE_POINT_KEYS) do
-        if M.isConsumableApplicable(vehicle, key) then
-            local state = spec.consumables[key]
-            local recommended = M.getRecommendedGreaseType(key)
-            local tier = recommended
-            if history.maturity > 0 and history.random() > history.pattern.RECOMMENDED_GREASE_CHANCE then tier = "LIZARD" end
-            local phase = math.min(history.operatingHours / interval, history.servicePhase)
-            state.level = math.clamp(1 - phase * config.GREASE_DEPLETION_PER_SERVICE, config.MIN_CONSUMABLE_CONDITION, 1)
-            local shares = createGreaseShares(tier)
-            if history.maturity > 0 and history.random() < config.GREASE_MIX_CHANCE then
-                local oldTier = tier == recommended and "LIZARD" or recommended
-                if oldTier ~= tier then
-                    local share = history.range(config.GREASE_PREVIOUS_SHARE)
-                    shares[tier], shares[oldTier] = 1 - share, share
-                end
-            end
-            setGreaseShares(state, shares)
-            state.lastReplacementOperatingHours = math.max(history.operatingHours - phase * interval, 0)
-        end
+        initializeGreasePointFromHistory(vehicle, spec, key, history, config, interval)
     end
     spec.consumables.engineDeposits.level = config.MAX_DEPOSITS * history.neglect * history.random()
     spec.airIntakeClogging = config.MAX_EXTERNAL_CLOGGING * history.neglect * history.random()
@@ -1798,14 +1826,16 @@ local function getMaintenanceDependencies(vehicle)
     local result = {}
     local factors = getMaintenanceConfig().COMPONENT_FACTORS or {}
     for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
-        local active = ADS_Components.doesComponentApplyFactors ~= nil
-            and ADS_Components.doesComponentApplyFactors(vehicle, definition)
-            or ADS_Components.isComponentActive(vehicle, definition)
+        local isComponentActive = ADS_Components.isComponentActive(vehicle, definition)
         for consumableKey in pairs(factors) do
             local factorIds = M.isConsumableApplicable(vehicle, consumableKey)
                 and M.getMaintenanceFactorIds(vehicle, consumableKey, factors) or {}
             for _, factorId in ipairs(factorIds) do
                 if definition.wearFactors ~= nil and definition.wearFactors[factorId] ~= nil then
+                    local active = isComponentActive
+                    if ADS_Components.doesComponentApplyFactors ~= nil then
+                        active = ADS_Components.doesComponentApplyFactors(vehicle, definition, factorId)
+                    end
                     result[consumableKey] = result[consumableKey] or {}
                     result[consumableKey][#result[consumableKey] + 1] = {
                         id = definition.id, active = active
@@ -6465,7 +6495,23 @@ function M.getLowestSupportedLubricationLevel(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
     if capabilities == nil then
-        return 1.0, false
+        local implSpec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+        if implSpec == nil or implSpec.consumables == nil then
+            return 1.0, false
+        end
+
+        local lowestLevel = 1.0
+        local hasLubricationPoint = false
+        for _, key in ipairs(M.IMPLEMENT_LUBRICATION_KEYS) do
+            if isImplementLubricationPointApplicable(vehicle, key) and implSpec.consumables[key] ~= nil then
+                lowestLevel = math.min(
+                    lowestLevel,
+                    sanitizeNumber(implSpec.consumables[key].level, 1.0, 0.0, 1.0)
+                )
+                hasLubricationPoint = true
+            end
+        end
+        return lowestLevel, hasLubricationPoint
     end
 
     local lowestLevel = 1.0

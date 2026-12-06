@@ -2,16 +2,6 @@
 <GUI onOpen="onOpen" onClose="onClose">
     <GuiElement profile="newLayer"/>
     <GuiElement profile="adsPeRoot" id="editorRoot">
-        <RoundCorner profile="adsPeHeader" id="header">
-            <GuiElement profile="fs25_menuHeaderPanel" anchors="0 0 0 0" pivot="0 0" position="16px 8px" size="730px 80px">
-                <Bitmap profile="fs25_menuHeaderIconBg">
-                    <Bitmap profile="fs25_menuHeaderIcon" imageSliceId="gui.icon_vehicleDealer_machines"/>
-                </Bitmap>
-                <Text profile="fs25_menuHeaderTitle" text="$l10n_ads_pointEditor_title"/>
-            </GuiElement>
-            <Text profile="adsPeMutedLabel" id="modelText" position="756px 34px" size="580px 26px"/>
-        </RoundCorner>
-
         <GuiElement profile="adsPeViewport" id="viewport"/>
 
         <RoundCorner profile="adsPeSidebar" id="sidebar">
@@ -21,24 +11,31 @@
                 <Bitmap profile="adsPeSectionDivider" position="14px 159px"/>
                 <Button profile="adsPeFilter" id="filter1" position="14px 116px" onClick="onFilterClick">
                     <RoundCorner profile="adsPeFilterBorder"><RoundCorner profile="adsPeFilterSurface" id="filterSurface1"/></RoundCorner>
+                    <RoundCorner profile="adsPeFilterMark" id="filterMark1"/>
                 </Button>
                 <Button profile="adsPeFilter" id="filter2" position="225px 116px" onClick="onFilterClick">
                     <RoundCorner profile="adsPeFilterBorder"><RoundCorner profile="adsPeFilterSurface" id="filterSurface2"/></RoundCorner>
+                    <RoundCorner profile="adsPeFilterMark" id="filterMark2"/>
                 </Button>
                 <Button profile="adsPeFilter" id="filter3" position="14px 78px" onClick="onFilterClick">
                     <RoundCorner profile="adsPeFilterBorder"><RoundCorner profile="adsPeFilterSurface" id="filterSurface3"/></RoundCorner>
+                    <RoundCorner profile="adsPeFilterMark" id="filterMark3"/>
                 </Button>
                 <Button profile="adsPeFilter" id="filter4" position="225px 78px" onClick="onFilterClick">
                     <RoundCorner profile="adsPeFilterBorder"><RoundCorner profile="adsPeFilterSurface" id="filterSurface4"/></RoundCorner>
+                    <RoundCorner profile="adsPeFilterMark" id="filterMark4"/>
                 </Button>
                 <Button profile="adsPeFilter" id="filter5" position="14px 40px" onClick="onFilterClick">
                     <RoundCorner profile="adsPeFilterBorder"><RoundCorner profile="adsPeFilterSurface" id="filterSurface5"/></RoundCorner>
+                    <RoundCorner profile="adsPeFilterMark" id="filterMark5"/>
                 </Button>
                 <Button profile="adsPeFilter" id="filter6" position="225px 40px" onClick="onFilterClick">
                     <RoundCorner profile="adsPeFilterBorder"><RoundCorner profile="adsPeFilterSurface" id="filterSurface6"/></RoundCorner>
+                    <RoundCorner profile="adsPeFilterMark" id="filterMark6"/>
                 </Button>
                 <Button profile="adsPeFilter" id="filter7" position="14px 2px" onClick="onFilterClick">
                     <RoundCorner profile="adsPeFilterBorder"><RoundCorner profile="adsPeFilterSurface" id="filterSurface7"/></RoundCorner>
+                    <RoundCorner profile="adsPeFilterMark" id="filterMark7"/>
                 </Button>
             </GuiElement>
 
@@ -49,8 +46,8 @@
             <SmoothList profile="adsPeList" id="pointList" onClick="onPointClick">
                 <ListItem profile="adsPeRow" name="pointRow">
                     <RoundCorner profile="adsPeRowSurface">
-                        <RoundCorner profile="adsPeRowMark" name="groupMark"/>
-                        <Text profile="adsPeCell" name="label" position="24px 0px" size="368px 32px"/>
+                        <Bitmap profile="adsPePointIcon" name="pointIcon"/>
+                        <Text profile="adsPeCell" name="label" position="34px 0px" size="358px 32px"/>
                     </RoundCorner>
                 </ListItem>
             </SmoothList>
@@ -72,23 +69,30 @@
             </GuiElement>
         </RoundCorner>
 
-        <RoundCorner profile="adsPeFooter" id="footer">
-            <Text profile="adsPeMutedLabel" position="24px 51px" size="1100px 23px" text="$l10n_ads_pointEditor_controls"/>
-            <BoxLayout profile="adsPeActionBar">
-                <Button profile="buttonBack" inputAction="MENU_BACK" onClick="onClickBack" text="$l10n_button_close"/>
+        <Bitmap profile="adsPeFooter" id="footer">
+            <BoxLayout profile="adsPeActionBar" id="actionBar">
                 <Button profile="buttonExtra1" onClick="onResetView" text="$l10n_ads_pointEditor_resetView"/>
+                <Bitmap profile="adsPeActionDivider"/>
                 <Button profile="buttonActivate" id="focusPoint" onClick="onFocusPoint" text="$l10n_ads_pointEditor_focus"/>
+                <Bitmap profile="adsPeActionDivider"/>
                 <Button profile="buttonExtra1" id="resetPoint" inputAction="MENU_EXTRA_2" onClick="onResetPoint" text="$l10n_ads_pointEditor_resetPoint"/>
+                <Bitmap profile="adsPeActionDivider"/>
+                <Button profile="adsPeRestoreButton" id="restoreDefault" onClick="onRestoreDefault" text="$l10n_ads_pointEditor_restoreDefault"/>
+                <Bitmap profile="adsPeActionDivider"/>
+                <Button profile="buttonOK" id="savePoints" onClick="onSavePoints" text="$l10n_ads_pointEditor_save"/>
+                <Bitmap profile="adsPeActionDivider"/>
+                <Button profile="adsPeExportButton" id="exportPoints" onClick="onExportPoints" text="$l10n_ads_pointEditor_export"/>
+                <Bitmap profile="adsPeActionDivider"/>
+                <Button profile="buttonBack" inputAction="MENU_BACK" onClick="onClickBack" text="$l10n_button_back"/>
             </BoxLayout>
-        </RoundCorner>
+        </Bitmap>
     </GuiElement>
 
     <GuiProfiles>
         <Profile name="adsPeRoot" extends="emptyPanel"><anchors value="0 1 0 1"/><pivot value="0 0"/><size value="100% 100%"/></Profile>
         <Profile name="adsPePane" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/></Profile>
         <Profile name="adsPeSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><imageSliceId value="gui.colorPreset"/></Profile>
-        <Profile name="adsPeHeader" extends="adsWsMainPanelBorder"><size value="100% 94px"/></Profile>
-        <Profile name="adsPeFooter" extends="adsWsMainPanelBorder"><size value="100% 80px"/></Profile>
+        <Profile name="adsPeFooter" extends="adsPeSurface"><size value="100% 40px"/><imageColor value="0.004 0.004 0.004 1"/></Profile>
         <Profile name="adsPeViewport" extends="adsPePane"><size value="1200px 720px"/></Profile>
         <Profile name="adsPeSidebar" extends="adsWsMainPanelBorder"><size value="442px 720px"/></Profile>
         <Profile name="adsPeSidebarSurface" extends="adsWsMainPanelSurface"><size value="438px 716px"/></Profile>
@@ -101,13 +105,14 @@
         <Profile name="adsPeMutedLabel" extends="adsPeLabel"><textSize value="15px"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
         <Profile name="adsPeFilter" extends="adsWsNavButton">
             <size value="203px 32px"/><textSize value="15px"/><textColor value="$preset_adsInspectionText"/>
-            <textAlignment value="left"/><textVerticalAlignment value="middle"/><textOffset value="15px 0px"/>
+            <textAlignment value="left"/><textVerticalAlignment value="middle"/><textOffset value="24px 0px"/>
             <imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/>
         </Profile>
         <Profile name="adsPeFilterBorder" extends="adsWsNavButtonBorder"><size value="203px 32px"/></Profile>
         <Profile name="adsPeFilterSurface" extends="adsWsNavButtonSurface">
             <size value="199px 28px"/><colorSelected value="0.11 0.17 0.055 1"/>
         </Profile>
+        <Profile name="adsPeFilterMark" extends="adsWsNavButtonSelected"><position value="6px 6px"/><size value="4px 20px"/></Profile>
         <Profile name="adsPeList" extends="adsPePane"><size value="402px 382px"/><listItemSpacing value="3px"/></Profile>
         <Profile name="adsPeScrollbar" extends="fs25_sliderDocked"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="10px 382px"/></Profile>
         <Profile name="adsPeRow" extends="adsWsServiceListItem">
@@ -116,12 +121,22 @@
         <Profile name="adsPeRowSurface" extends="adsWsRowSurface">
             <colorHighlighted value="$preset_adsInspectionPanel"/><colorSelected value="0.072 0.108 0.042 1"/>
         </Profile>
-        <Profile name="adsPeRowMark" extends="adsWsNavButtonSelected"><position value="4px 6px"/><size value="4px 20px"/></Profile>
+        <Profile name="adsPePointIcon" extends="adsWsPartIcon"><position value="8px 7px"/><size value="18px 18px"/></Profile>
         <Profile name="adsPeCell" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="15px"/><textLayoutMode value="scrolling"/></Profile>
         <Profile name="adsPeActionBar" extends="fs25_dialogButtonBox">
-            <anchors value="0 0 0 0"/><pivot value="0 0"/><position value="24px 6px"/>
-            <size value="100% 42px"/><alignmentX value="left"/><alignmentY value="middle"/>
+            <anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 0px"/>
+            <size value="100% 40px"/><alignmentX value="right"/><alignmentY value="middle"/>
+            <elementSpacing value="8px"/>
         </Profile>
+        <Profile name="adsPeActionDivider" extends="ads_divider"><size value="1px 20px"/></Profile>
+        <Profile name="adsPeRestoreButton" extends="adsWsActionButton">
+            <position value="0px 0px"/><size value="198px 40px"/><textSize value="14px"/><textUpperCase value="true"/>
+            <iconSize value="22px 22px"/><iconTextOffset value="-7px 0px"/>
+            <iconColor value="$preset_fs25_colorMainHighlight"/><iconDisabledColor value="$preset_adsInspectionMutedText"/>
+            <textFocusedColor value="$preset_fs25_colorMainHighlight"/><textHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+            <textDisabledColor value="$preset_adsInspectionMutedText"/>
+        </Profile>
+        <Profile name="adsPeExportButton" extends="adsPeRestoreButton"><size value="122px 40px"/></Profile>
         <Profile name="adsPeCoordinate" extends="adsPeSurface">
             <size value="117px 31px"/><textSize value="18px"/><textColor value="$preset_adsInspectionText"/>
             <textVerticalAlignment value="middle"/><textAlignment value="left"/><maxInputTextWidth value="105px"/>

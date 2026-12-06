@@ -676,8 +676,8 @@ wrench.DISMANTLED_OPTIONS = {
 -- The options are checked again on this interval while the menu is open (parts nearby, money).
 wrench.REPAIR_CHECK_MS = 1000
 
--- Vehicle setup submenu opened from the bare-hand wheel: Service interval,
--- battery terminals, reversible fan and the administrator's Vehicle setup.
+-- Vehicle setup submenu opened from the bare-hand wheel: service interval,
+-- battery terminals, reversible fan, vehicle setup and service point editing.
 -- No new locals here: this chunk is at Lua's limit of 200 locals.
 M.setupWheel = {}
 M.SETUP_WHEEL_SERVICE_INTERVAL = {
@@ -690,6 +690,13 @@ M.SETUP_WHEEL_VEHICLE_SETUP = {
     icon = "images/icons/workshop/workshop_components.dds",
     action = "vehicleSetup"
 }
+M.SETUP_WHEEL_POINT_EDITOR = {
+    label = "ads_pointEditor_title",
+    icon = WHEEL_ICON_DIRECTORY .. "servicePointEditor.dds",
+    action = "pointEditor"
+}
+M.setupWheelEditorOptions = {}
+M.setupWheelImplementOptions = {}
 M.SETUP_WHEEL_BATTERY_DISCONNECT = {
     label = "ads_battery_terminals_disconnect",
     icon = WHEEL_ICON_DIRECTORY .. "batteryTerminalsDisconnect.dds",
@@ -719,12 +726,35 @@ M.SETUP_WHEEL_ADMIN_BATTERY_OPTIONS = {
 }
 
 function M.getSetupWheelOptions(target)
-    local isAdmin = ADS_VehicleSetupDialog ~= nil and ADS_VehicleSetupDialog.isLocalAdmin()
-    if ADS_Electrical ~= nil and ADS_Electrical.hasBatteryTerminals(target) then
-        local options = isAdmin and M.SETUP_WHEEL_ADMIN_BATTERY_OPTIONS or M.SETUP_WHEEL_BATTERY_OPTIONS
-        return options[ADS_Electrical.areBatteryTerminalsDisconnected(target)]
+    if target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil then
+        local hasSetup = ADS_VehicleSetupDialog ~= nil and ADS_VehicleSetupDialog.isLocalAdmin()
+        local hasEditor = ADS_PointEditor ~= nil and ADS_ServicePointOverrides ~= nil
+            and ADS_ServicePointOverrides.isLocalAdmin() and ADS_PointEditor.isUsable(target)
+        local mask = (hasSetup and 1 or 0) + (hasEditor and 2 or 0)
+        local cached = M.setupWheelImplementOptions[mask]
+        if cached == nil then
+            cached = {}
+            if hasSetup then cached[#cached + 1] = M.SETUP_WHEEL_VEHICLE_SETUP end
+            if hasEditor then cached[#cached + 1] = M.SETUP_WHEEL_POINT_EDITOR end
+            M.setupWheelImplementOptions[mask] = cached
+        end
+        return cached
     end
-    return isAdmin and M.SETUP_WHEEL_ADMIN_OPTIONS or M.SETUP_WHEEL_OPTIONS
+    local isAdmin = ADS_VehicleSetupDialog ~= nil and ADS_VehicleSetupDialog.isLocalAdmin()
+    local options = isAdmin and M.SETUP_WHEEL_ADMIN_OPTIONS or M.SETUP_WHEEL_OPTIONS
+    if ADS_Electrical ~= nil and ADS_Electrical.hasBatteryTerminals(target) then
+        local variants = isAdmin and M.SETUP_WHEEL_ADMIN_BATTERY_OPTIONS or M.SETUP_WHEEL_BATTERY_OPTIONS
+        options = variants[ADS_Electrical.areBatteryTerminalsDisconnected(target)]
+    end
+    if ADS_PointEditor == nil or not ADS_ServicePointOverrides.isLocalAdmin()
+        or not ADS_PointEditor.isUsable(target) then return options end
+    local withEditor = M.setupWheelEditorOptions[options]
+    if withEditor == nil then
+        withEditor = {unpack(options)}
+        withEditor[#withEditor + 1] = M.SETUP_WHEEL_POINT_EDITOR
+        M.setupWheelEditorOptions[options] = withEditor
+    end
+    return withEditor
 end
 
 M.evacuationOption = {label = "ads_ws_evacuation", icon = WHEEL_ICON_DIRECTORY .. "evacuation.dds",
@@ -733,6 +763,14 @@ M.implementInspectionOptions = {
     inspectionOptions[1],
     M.evacuationOption,
     inspectionOptions[5],
+    inspectionOptions[3],
+    inspectionOptions[7]
+}
+M.implementInspectionOptionsWithSetup = {
+    inspectionOptions[1],
+    M.evacuationOption,
+    inspectionOptions[5],
+    inspectionOptions[4],
     inspectionOptions[3],
     inspectionOptions[7]
 }
@@ -763,8 +801,10 @@ end
 
 local function getInspectionOptions()
     if wrench.tool ~= nil then return wrench.options end
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then return M.implementInspectionOptions end
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return inspectionOptionsForSale end
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        return #M.getSetupWheelOptions(vehicle) > 0 and M.implementInspectionOptionsWithSetup or M.implementInspectionOptions
+    end
     if not hasToolBox(vehicle) then return M.getVehicleInspectionOptions(inspectionOptionsWithoutBox) end
     return M.getVehicleInspectionOptions(airGun.hasServiceAir(vehicle) and airGun.inspectionOptions or inspectionOptions)
 end
@@ -3417,6 +3457,8 @@ function M.startAction(player)
             ADS_RadiatorFanSettingsDialog.show(target)
         elseif option.action == "vehicleSetup" then
             ADS_VehicleSetupDialog.open(target)
+        elseif option.action == "pointEditor" then
+            if not ADS_PointEditor.open(target) then M.playDenied() end
         end
         return
     end
@@ -5597,7 +5639,7 @@ function M.delete()
     for _, option in ipairs(M.implementInspectionOptions) do
         if option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
     end
-    for _, option in ipairs({M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_VEHICLE_SETUP,
+    for _, option in ipairs({M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_VEHICLE_SETUP, M.SETUP_WHEEL_POINT_EDITOR,
             M.SETUP_WHEEL_BATTERY_DISCONNECT, M.SETUP_WHEEL_BATTERY_CONNECT}) do
         if option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
     end

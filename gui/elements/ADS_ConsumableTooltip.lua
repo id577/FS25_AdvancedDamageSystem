@@ -59,7 +59,10 @@ local COMPONENT_INFO_TOOLTIP_TARGETS = {
     vegetableHarvestingUnit = true, sugarcaneChoppingUnit = true, vineShakingUnit = true, cottonPickingUnit = true,
     hopperUnloadingMechanism = true, unloadingConveyor = true, cottonModuleHandlingUnit = true,
     cylinderPistonCranktrain = true, cylinderHeadValveTrain = true, turbocharger = true, engineOilPump = true,
-    highPressureFuelPump = true, injectorSet = true
+    highPressureFuelPump = true, injectorSet = true,
+    plowShares = true, subsoilerShanks = true, cultivatorTines = true, harrowDiscs = true,
+    rollerDrums = true, implementToolBearings = true, implementHydraulicCylinders = true,
+    implementHydraulicHoses = true, implementFrame = true, implementRunningGear = true
 }
 local COMPONENT_TOOLTIP_STATUSES = {"noVisibleDefects", "normal", "attention", "preventiveRepair",
     "replacement", "fault", "defect", "notInspected"}
