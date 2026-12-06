@@ -203,6 +203,12 @@ local function isTargetAdsExcluded(vehicle, isImplement)
         return true
     end
     if isImplement then
+        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil then
+            return not ADS_ImplementState.isSupportedImplement(vehicle)
+        end
+        if vehicle.getIsADSExcluded ~= nil then
+            return vehicle:getIsADSExcluded() == true
+        end
         return vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() == true
     end
     return vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() == true
@@ -7626,64 +7632,217 @@ end
 --              EFFECT RESPONSES AND NOTIFICATIONS
 -- ==========================================================
 
-function M.syncDisableAiWorkers(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isServer then
-        return
+do
+    local cachedImplementEffectIds
+
+    local function getImplementEffectIds()
+        if cachedImplementEffectIds ~= nil then
+            return cachedImplementEffectIds
+        end
+        cachedImplementEffectIds = {}
+        for effectId, definition in pairs(M.EffectRegistry or {}) do
+            if definition ~= nil and definition.domain == "implement" then
+                table.insert(cachedImplementEffectIds, effectId)
+            end
+        end
+        table.sort(cachedImplementEffectIds)
+        return cachedImplementEffectIds
     end
 
-    for effectId, _ in pairs(M.EffectRegistry) do
-        local effectData = M.resolveEffect(vehicle, effectId)
-        if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.disableAi then
-                local autoDriveActive = vehicle.ad ~= nil
-                    and vehicle.ad.stateModule ~= nil
-                    and vehicle.ad.stateModule.isActive ~= nil
-                    and vehicle.ad.stateModule:isActive()
+    local function isSupportedAttachedImplement(object)
+        if object == nil or object.spec_AdvancedDamageSystemImplement == nil then
+            return false
+        end
+        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil then
+            return ADS_ImplementState.isSupportedImplement(object)
+        end
+        return not (object.getIsADSExcluded ~= nil and object:getIsADSExcluded())
+    end
 
-                if autoDriveActive and vehicle.stopAutoDrive ~= nil then
-                    vehicle.ad.isStoppingWithError = true
-
-                    if vehicle.ad.stateModule.setLoopsDone ~= nil then
-                        vehicle.ad.stateModule:setLoopsDone(0)
-                    end
-
-                    vehicle:stopAutoDrive()
+    local function collectAttachedSupportedImplements(rootVehicle)
+        local result, visited = {}, {}
+        local function visit(node)
+            if node == nil or visited[node] then
+                return
+            end
+            visited[node] = true
+            if node ~= rootVehicle and isSupportedAttachedImplement(node) then
+                table.insert(result, node)
+            end
+            local attached = node.getAttachedImplements ~= nil and node:getAttachedImplements()
+                or (node.spec_attacherJoints ~= nil and node.spec_attacherJoints.attachedImplements or nil)
+            for _, entry in pairs(attached or {}) do
+                if entry ~= nil and entry.object ~= nil then
+                    visit(entry.object)
                 end
+            end
+        end
+        visit(rootVehicle)
+        return result
+    end
 
-                if vehicle:getIsAIActive() and vehicle.stopCurrentAIJob ~= nil then
-                    vehicle:stopCurrentAIJob(AIMessageErrorVehicleBroken.new())
-                end
+    local function stopAiOnVehicle(vehicle)
+        local autoDriveActive = vehicle.ad ~= nil
+            and vehicle.ad.stateModule ~= nil
+            and vehicle.ad.stateModule.isActive ~= nil
+            and vehicle.ad.stateModule:isActive()
 
-            return
+        if autoDriveActive and vehicle.stopAutoDrive ~= nil then
+            vehicle.ad.isStoppingWithError = true
+
+            if vehicle.ad.stateModule.setLoopsDone ~= nil then
+                vehicle.ad.stateModule:setLoopsDone(0)
+            end
+
+            vehicle:stopAutoDrive()
+        end
+
+        if vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() and vehicle.stopCurrentAIJob ~= nil then
+            local msg = AIMessageErrorVehicleBroken ~= nil and AIMessageErrorVehicleBroken.new() or nil
+            vehicle:stopCurrentAIJob(msg)
         end
     end
-end
 
-function M.syncSideNotifications(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isClient then
-        return
+    local function hasImplementDisableAiEffect(implement)
+        for _, effectId in ipairs(getImplementEffectIds()) do
+            local effectData = M.resolveEffect(implement, effectId)
+            if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.disableAi then
+                return true
+            end
+        end
+        return false
     end
 
-    if not AdvancedDamageSystem.getWarningMessagesEnabled() then
-        return
+    function M.syncDisableAiWorkers(vehicle)
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if spec == nil or not vehicle.isServer then
+            return
+        end
+
+        for effectId, _ in pairs(M.EffectRegistry) do
+            local effectData = M.resolveEffect(vehicle, effectId)
+            if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.disableAi then
+                stopAiOnVehicle(vehicle)
+                return
+            end
+        end
+
+        for _, implement in ipairs(collectAttachedSupportedImplements(vehicle)) do
+            if hasImplementDisableAiEffect(implement) then
+                stopAiOnVehicle(vehicle)
+                return
+            end
+        end
     end
 
-    if spec.pendingSideNotifications == nil or next(spec.pendingSideNotifications) == nil then
-        return
+    function M.syncDisableAiWorkersForImplement(implement)
+        if implement == nil or not implement.isServer or isTargetAdsExcluded(implement, true) then
+            return
+        end
+        if not hasImplementDisableAiEffect(implement) then
+            return
+        end
+        local root = implement.getRootVehicle ~= nil and implement:getRootVehicle() or nil
+        if root ~= nil and root ~= implement then
+            stopAiOnVehicle(root)
+        end
     end
 
-    if vehicle:getOwnerFarmId() ~= g_currentMission:getFarmId()
-            or g_currentMission.hud == nil
-            or g_currentMission.hud.addSideNotification == nil then
-        return
+    function M.getImplementWarningMessage(vehicle)
+        if vehicle == nil then
+            return nil
+        end
+        for _, implement in ipairs(collectAttachedSupportedImplements(vehicle)) do
+            for _, effectId in ipairs(getImplementEffectIds()) do
+                local effectData = M.resolveEffect(implement, effectId)
+                if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message ~= nil then
+                    return effectData.metadata.message
+                end
+            end
+        end
+        return nil
     end
 
-    for _, notificationText in ipairs(spec.pendingSideNotifications) do
-        g_currentMission.hud:addSideNotification(ADS_VehiclePerformance.COLORS.WARNING, vehicle:getFullName() .. ": " .. notificationText)
+    function M.syncImplementNotifications(implement, suppressInitial)
+        local spec = implement ~= nil and implement.spec_AdvancedDamageSystemImplement or nil
+        if spec == nil then
+            return
+        end
+
+        if isTargetAdsExcluded(implement, true) then
+            spec.lastImplementNotificationMessages = {}
+            spec.pendingSideNotifications = {}
+            return
+        end
+
+        spec.lastImplementNotificationMessages = spec.lastImplementNotificationMessages or {}
+        for _, effectId in ipairs(getImplementEffectIds()) do
+            local effectData = M.resolveEffect(implement, effectId)
+            local currentMessage = effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message or nil
+            local previousMessage = spec.lastImplementNotificationMessages[effectId]
+
+            if not suppressInitial and implement.isClient and currentMessage ~= nil and currentMessage ~= previousMessage then
+                local rootVehicle = (implement.getRootVehicle ~= nil and implement:getRootVehicle()) or implement
+                if not hasEnteredPlayerInVehicleChain(rootVehicle) then
+                    spec.pendingSideNotifications = spec.pendingSideNotifications or {}
+                    local text = g_i18n ~= nil and g_i18n:getText(currentMessage) or tostring(currentMessage)
+                    table.insert(spec.pendingSideNotifications, text)
+                end
+            end
+            spec.lastImplementNotificationMessages[effectId] = currentMessage
+        end
+
+        if not suppressInitial and implement.isClient
+            and spec.pendingSideNotifications ~= nil and next(spec.pendingSideNotifications) ~= nil then
+            if (AdvancedDamageSystem == nil or AdvancedDamageSystem.getWarningMessagesEnabled == nil
+                    or AdvancedDamageSystem.getWarningMessagesEnabled())
+                and g_currentMission ~= nil and g_currentMission.hud ~= nil
+                and g_currentMission.hud.addSideNotification ~= nil
+                and (implement.getOwnerFarmId == nil or implement:getOwnerFarmId() == g_currentMission:getFarmId()) then
+                local displayName = (implement.getFullName ~= nil and implement:getFullName())
+                    or (implement.getName ~= nil and implement:getName())
+                    or tostring(implement.name or "Implement")
+                for _, notificationText in ipairs(spec.pendingSideNotifications) do
+                    g_currentMission.hud:addSideNotification(
+                        ADS_VehiclePerformance.COLORS.WARNING,
+                        displayName .. ": " .. notificationText
+                    )
+                end
+            end
+            spec.pendingSideNotifications = {}
+        end
     end
 
-    spec.pendingSideNotifications = {}
+    function M.syncSideNotifications(vehicle)
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if spec == nil or not vehicle.isClient then
+            return
+        end
+
+        if not AdvancedDamageSystem.getWarningMessagesEnabled() then
+            return
+        end
+
+        for _, implement in ipairs(collectAttachedSupportedImplements(vehicle)) do
+            M.syncImplementNotifications(implement, false)
+        end
+
+        if spec.pendingSideNotifications == nil or next(spec.pendingSideNotifications) == nil then
+            return
+        end
+
+        if vehicle:getOwnerFarmId() ~= g_currentMission:getFarmId()
+                or g_currentMission.hud == nil
+                or g_currentMission.hud.addSideNotification == nil then
+            return
+        end
+
+        for _, notificationText in ipairs(spec.pendingSideNotifications) do
+            g_currentMission.hud:addSideNotification(ADS_VehiclePerformance.COLORS.WARNING, vehicle:getFullName() .. ": " .. notificationText)
+        end
+
+        spec.pendingSideNotifications = {}
+    end
 end
 
 -- ==========================================================

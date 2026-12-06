@@ -294,6 +294,7 @@ local function makeImplementVehicle(opts)
         spec_connectionHoses = opts.spec_connectionHoses,
         spec_cylindered = opts.spec_cylindered,
         spec_plow = opts.spec_plow,
+        spec_cultivator = opts.spec_cultivator,
         spec_trailer = opts.spec_trailer,
         spec_attachable = opts.spec_attachable
     }
@@ -389,6 +390,7 @@ local function makeAkp122Cultivator(uniqueId)
         uniqueId = uniqueId or "akp122",
         name = "Akpil AKP 122",
         rootNode = {},
+        spec_cultivator = {},
         spec_workArea = { workAreas = { area } },
         spec_powerConsumer = { forceNode = 1 },
         spec_cylindered = { movingParts = {}, movingTools = {} },
@@ -933,6 +935,7 @@ local comboImpl = makeImplementVehicle({
     chainLowered = true,
     lowered = true,
     speedTrue = 10.0,
+    spec_cultivator = {},
     spec_workArea = { workAreas = { comboArea } },
     spec_foldable = { foldingParts = { { animationName = "foldWings", animCharSet = 0 } } }
 })
@@ -1121,6 +1124,7 @@ local dbgFolder = makeImplementVehicle({
     name = "Debug Folding Cultivator",
     attacherVehicle = tractor,
     rootVehicle = tractor,
+    spec_cultivator = {},
     spec_foldable = { foldingParts = { { animationName = "foldWings", animCharSet = 0 } } }
 })
 spawnAndRegister(dbgFolder)

@@ -342,6 +342,8 @@ local function makeImplement(opts)
         spec_attachable = opts.spec_attachable,
         spec_stonePicker = opts.spec_stonePicker,
         spec_sowingMachine = opts.spec_sowingMachine,
+        spec_planter = opts.spec_planter,
+        spec_weeder = opts.spec_weeder,
         spec_speedRotatingParts = opts.spec_speedRotatingParts,
         i3dMappings = opts.i3dMappings,
         spec_AdvancedDamageSystemImplement = {},
@@ -516,6 +518,42 @@ local seeder = makeImplement({
     spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
 })
 equal(#ADS_Components.getApplicableComponents(seeder), 0, "seeder gets 0 tillage components")
+
+local cultivatingSeeder = makeImplement({
+    uniqueId = "imp_cult_seed",
+    configFileName = "xml/seeder.xml",
+    spec_sowingMachine = {},
+    spec_cultivator = {},
+    spec_workArea = { workAreas = { { type = WorkAreaType.CULTIVATOR }, { type = WorkAreaType.SOWINGMACHINE } } }
+})
+equal(cultivatingSeeder.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile, "none",
+    "direct-drill cultivatingSowingMachine stays excluded (tillageProfile=none)")
+equal(#ADS_Components.getApplicableComponents(cultivatingSeeder), 0,
+    "direct-drill cultivatingSowingMachine gets 0 ADS components")
+
+local seedingRoller = makeImplement({
+    uniqueId = "imp_seed_roller",
+    configFileName = "xml/seeder.xml",
+    spec_sowingMachine = {},
+    spec_roller = {},
+    spec_workArea = { workAreas = { { type = WorkAreaType.ROLLER }, { type = WorkAreaType.SOWINGMACHINE } } }
+})
+equal(seedingRoller.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile, "none",
+    "seedingRoller stays excluded (tillageProfile=none)")
+equal(#ADS_Components.getApplicableComponents(seedingRoller), 0,
+    "seedingRoller gets 0 ADS components")
+
+local weederSeeder = makeImplement({
+    uniqueId = "imp_weeder_seed",
+    configFileName = "xml/seeder.xml",
+    spec_sowingMachine = {},
+    spec_weeder = {},
+    spec_workArea = { workAreas = { { type = WorkAreaType.WEEDER }, { type = WorkAreaType.SOWINGMACHINE } } }
+})
+equal(weederSeeder.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile, "none",
+    "weederSowingmachine stays excluded (tillageProfile=none)")
+equal(#ADS_Components.getApplicableComponents(weederSeeder), 0,
+    "weederSowingmachine gets 0 ADS components")
 
 -- ==========================================================
 -- 2. DOMAIN ISOLATION (MOTORIZED VS IMPLEMENT)

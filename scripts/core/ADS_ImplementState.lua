@@ -52,6 +52,22 @@ local cachedGroundTypeNames
 --                         HELPERS
 -- ==========================================================
 
+--- Single source of truth for implement profiles currently simulated by ADS.
+--- Extend this check when adding new implement categories (seeders, trailers,
+--- sprayers, balers, headers, etc.) in future releases.
+function M.isSupportedImplementProfile(capabilities)
+    return capabilities ~= nil
+        and capabilities.tillageProfile ~= nil
+        and capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE
+end
+
+function M.isSupportedImplement(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    local capabilities = spec ~= nil and spec.implementCapabilities or nil
+    return capabilities ~= nil and not vehicle.isDeleted and not spec.isExcludedByPlayer
+        and M.isSupportedImplementProfile(capabilities)
+end
+
 function M.isSupportedTillageImplement(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     local capabilities = spec ~= nil and spec.implementCapabilities or nil
@@ -144,6 +160,8 @@ local function resolveDirectionNode(vehicle)
     end
     return nil
 end
+
+M.getDirectionNode = resolveDirectionNode
 
 local function sampleGroundTypeAtPos(x, y, z)
     if x == nil or y == nil or z == nil then
@@ -408,6 +426,14 @@ local function detectTillageProfile(vehicle, hasRollerWorkArea)
 
     local category, typeName, configName = getVehicleStoreMetadata(vehicle)
 
+    -- Combined seeders/planters (direct drills, seeding rollers, seeding weeders)
+    -- stay in vanilla until seeders/planters receive dedicated ADS support.
+    if vehicle.spec_sowingMachine ~= nil or vehicle.spec_planter ~= nil
+        or category == "SEEDERS" or category == "SEEDER"
+        or category == "PLANTERS" or category == "PLANTER" then
+        return M.TILLAGE_PROFILES.NONE
+    end
+
     -- Rollers (cambridge/cultipacker/grass rollers) are checked before generic soil tools
     -- when spec_roller or ROLLER category is present without primary plow/cultivator specs.
     if vehicle.spec_roller ~= nil or hasRollerWorkArea == true or category == "ROLLERS" or category == "ROLLER" then
@@ -453,10 +479,6 @@ local function detectTillageProfile(vehicle, hasRollerWorkArea)
             return M.TILLAGE_PROFILES.DISC_HARROW
         end
         return M.TILLAGE_PROFILES.CULTIVATOR
-    end
-
-    if vehicle.spec_roller ~= nil or hasRollerWorkArea == true then
-        return M.TILLAGE_PROFILES.ROLLER
     end
 
     return M.TILLAGE_PROFILES.NONE

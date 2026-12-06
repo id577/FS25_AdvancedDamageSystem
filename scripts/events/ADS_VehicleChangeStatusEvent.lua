@@ -182,7 +182,11 @@ function ADS_VehicleChangeStatusEvent:run(connection)
         if not isValidVehicle(self.vehicle) then
             return
         end
-        self.vehicle:reconcileEffectLifecycle()
+        if self.vehicle.reconcileEffectLifecycle ~= nil then
+            self.vehicle:reconcileEffectLifecycle()
+        elseif ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+            ADS_VehiclePerformance.invalidateResolvedEffects(self.vehicle)
+        end
         notifyOwner(self.vehicle, self.notificationText)
         g_messageCenter:publish(MessageType.ADS_VEHICLE_CHANGE_STATUS, self.vehicle)
         return

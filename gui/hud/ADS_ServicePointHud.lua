@@ -293,11 +293,8 @@ function manualPoints.buildKeys(target)
         if points[key] == nil then
             local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
                 and ADS_Components.getComponentDefinition(finding.componentId) or nil
-            local icon = COMPONENT_ICON_DIRECTORY .. finding.componentId .. ".dds"
-            if fileExists ~= nil and not fileExists(modDirectory .. icon) then
-                icon = "images/icons/workshop/workshop_status_attention.dds"
-            end
-            points[key] = {key = key, finding = true, componentId = finding.componentId, icon = icon,
+            points[key] = {key = key, finding = true, componentId = finding.componentId,
+                icon = M.getFindingIconPath(finding.componentId),
                 title = definition ~= nil and definition.name or FINDING_UNKNOWN_TITLE,
                 nextProbe = 0, nextBlockCheck = 0}
         end
@@ -408,7 +405,7 @@ function wrench.getKeys(target)
         local point = points[key]
         if point == nil then
             point = {key = key, zone = true, zoneId = zone.id, title = zone.definition.label or "ads_inspection_zone_" .. zone.id,
-                icon = COMPONENT_ICON_DIRECTORY .. (zone.definition.icon or zone.components[1].id) .. ".dds",
+                icon = M.getZoneIconPath(zone),
                 nextProbe = 0, nextBlockCheck = 0, sections = {}}
             points[key] = point
         end
@@ -569,7 +566,7 @@ function manualPoints.finishImplementInspection(target)
 end
 
 function manualPoints.submitObservation(target, key)
-    if ADS_PreShiftInspectionEvent ~= nil and target.spec_AdvancedDamageSystemImplement == nil then
+    if ADS_PreShiftInspectionEvent ~= nil then
         ADS_PreShiftInspectionEvent.send(target, key)
     end
 end
@@ -3565,12 +3562,12 @@ end
 local SCALE_LEVEL_MARK = {0.8513, 0.8513, 0.8513}
 local SCALE_LIMIT_MARK = {0.62, 0.62, 0.62}
 
-local function drawCentered(overlay, x, y, height, color, alpha)
+local function drawCentered(overlay, x, y, height, color, alpha, ...)
     local width = height / g_screenAspectRatio
     overlay:setPosition(x - width * 0.5, y - height * 0.5)
     overlay:setDimension(width, height)
     overlay:setColor(color[1], color[2], color[3], alpha)
-    overlay:render()
+    overlay:render(...)
 end
 
 local function createMask(column, row)
@@ -3622,9 +3619,30 @@ local function getPathIcon(path)
     return pathIcons[path]
 end
 
+function M.getPointIconPath(key, target)
+    if key == "diesel" then return "images/icons/hud/hud_fuel_level.dds" end
+    if key == "inspection" and target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil then
+        return "images/icons/vehicles/tillagePlow.dds"
+    end
+    local point = points[key]
+    return (point ~= nil and point.icon) or (ICON_DIRECTORY .. key .. ".dds")
+end
+
+function M.getZoneIconPath(zone)
+    return COMPONENT_ICON_DIRECTORY .. (zone.definition.icon or zone.components[1].id) .. ".dds"
+end
+
+function M.getFindingIconPath(componentId)
+    local icon = COMPONENT_ICON_DIRECTORY .. componentId .. ".dds"
+    if fileExists ~= nil and not fileExists(modDirectory .. icon) then
+        return "images/icons/workshop/workshop_status_attention.dds"
+    end
+    return icon
+end
+
 local function getIcon(point)
     if point == points.inspection and vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-        return getPathIcon("images/icons/vehicles/tillagePlow.dds")
+        return getPathIcon(M.getPointIconPath("inspection", vehicle))
     end
     if point.caseTile ~= nil then return getCaseIcon(point.caseTile) end
     if point.overlay == nil then
@@ -4417,6 +4435,14 @@ local function ensureMarkerOverlays()
         outline = createMask(1)
         mainRing = Overlay.new(modDirectory .. MAIN_RING_TEXTURE, 0, 0, 0, 0)
     end
+end
+
+--- Draw the HUD's round service badge with the caller's outline color.
+function M.drawPointBadge(iconPath, x, y, diameter, accent, ...)
+    ensureMarkerOverlays()
+    drawCentered(background, x, y, diameter, MARKER_BACKGROUND, 0.98, ...)
+    drawCentered(outline, x, y, diameter, accent, 1, ...)
+    drawCentered(getPathIcon(iconPath), x, y, diameter * 0.59, CREAM, 1, ...)
 end
 
 -- A zone marker: grey until a component is known, then the colour of its worst status.
@@ -5370,7 +5396,7 @@ function M.drawSkidGunPoint(point)
     drawMarker({
         x = point.sx, y = point.sy,
         skidFiller = true, aimed = point.aimed, fillType = point.fillType,
-        icon = point.vehicle ~= nil and "images/icons/hud/hud_fuel_level.dds" or nil,
+        icon = point.vehicle ~= nil and M.getPointIconPath("diesel") or nil,
         title = point.vehicle ~= nil and "ads_skid_gun_refuel" or nil
     }, getOutlinePulse(M.skidFillerPulseStartedAt), M.skidFillerPulseStartedAt)
 end

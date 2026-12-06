@@ -82,8 +82,15 @@ end
 
 local function canManageVehicle(connection, vehicle, operation)
     if connection == nil or connection:getIsServer() or vehicle == nil
-        or not vehicle:getIsSynchronized()
-        or vehicle.spec_AdvancedDamageSystem == nil then
+        or not vehicle:getIsSynchronized() then
+        return false
+    end
+    local isMotorized = vehicle.spec_AdvancedDamageSystem ~= nil
+    local isSupportedImplement = not isMotorized
+        and operation == OPERATION_SET_REPLACEMENT_HOURS
+        and ADS_ImplementState ~= nil
+        and ADS_ImplementState.isSupportedImplement(vehicle)
+    if not isMotorized and not isSupportedImplement then
         return false
     end
 

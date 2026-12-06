@@ -1,0 +1,340 @@
+local root = "gui/dialogs/pointEditor/"
+dofile(root .. "ADS_PointEditorScene.lua")
+
+local sceneApi = ADS_PointEditorScene
+math.clamp = math.clamp or function(value, min, max) return math.max(min, math.min(value, max)) end
+local fov = math.tan(math.rad(21))
+local coordinates = {
+    [1] = {0, 0, 0}, -- Root frame
+    [2] = {0, 0, 5}, -- Camera looking down -Z
+    [3] = {1, 0, 0} -- Component with local X pointing along world Y
+}
+
+function localDirectionToWorld(node, x, y, z)
+    if node == 3 then return -y, 2 * x, z end
+    return x, y, z
+end
+
+function getWorldTranslation(node)
+    return unpack(coordinates[node])
+end
+
+function localToWorld(node, x, y, z)
+    local ox, oy, oz = getWorldTranslation(node)
+    local dx, dy, dz = localDirectionToWorld(node, x, y, z)
+    return ox + dx, oy + dy, oz + dz
+end
+
+local function approx(actual, expected)
+    assert(math.abs(actual - expected) < 1e-8, string.format("expected %.8f, got %.8f", expected, actual))
+end
+
+local scene = {camera = 2, aspect = 1.6, viewX = 0, viewY = 0, viewW = 1, viewH = 1}
+local point = {node = 1, xyz = {-0.2, 0.6, 0}}
+local u = 0.5 + point.xyz[1] / (10 * fov * scene.aspect)
+local v = 0.5 + point.xyz[2] / (10 * fov)
+local drag = assert(sceneApi.beginDrag(scene, point, 1, u, v))
+sceneApi.drag(scene, drag, u + 0.9 / (10 * fov * scene.aspect), v)
+approx(point.xyz[1], 0.7)
+approx(point.xyz[2], 0.6)
+approx(point.xyz[3], 0)
+sceneApi.drag(scene, drag, u, v)
+approx(point.xyz[1], -0.2)
+
+point = {node = 3, xyz = {0, 0, 0}}
+u = 0.5 + 1 / (10 * fov * scene.aspect)
+drag = assert(sceneApi.beginDrag(scene, point, 1, u, 0.5))
+sceneApi.drag(scene, drag, u, 0.5 + 1.2 / (10 * fov))
+approx(point.xyz[1], 0.6)
+approx(point.xyz[2], 0)
+approx(point.xyz[3], 0)
+
+point = {node = 1, xyz = {0, 0, 0}}
+assert(sceneApi.beginDrag(scene, point, 3, 0.5, 0.5) == nil)
+
+-- Projecting and dragging use the same screen coordinates when the model pane
+-- occupies an off-center portion of the active game camera.
+function worldToLocal(node, x, y, z)
+    local ox, oy, oz = getWorldTranslation(node)
+    return x - ox, y - oy, z - oz
+end
+function projectToCamera(node, aspect, x, y, z)
+    local lx, ly, lz = worldToLocal(node, x, y, z)
+    return 0.5 + lx / (-2 * lz * fov * aspect), 0.5 + ly / (-2 * lz * fov)
+end
+local inset = {camera = 2, aspect = 1.6, viewX = 0.02, viewY = 0.1, viewW = 0.72, viewH = 0.8}
+u, v = sceneApi.project(inset, 0, 0, 0)
+approx(inset.viewX + u * inset.viewW, 0.5)
+approx(inset.viewY + v * inset.viewH, 0.5)
+drag = assert(sceneApi.beginDrag(inset, point, 1, u, v))
+sceneApi.drag(inset, drag, u + 0.5 / (10 * fov * inset.aspect * inset.viewW), v)
+approx(point.xyz[1], 0.5)
+
+-- A shop preview retains the loaded component trees and is owned by one screen.
+g_currentMission = {}
+VehiclePropertyState = {SHOP_CONFIG = 1}
+VehicleLoadingState = {OK = 1}
+LightType = {SPOT = 1}
+local storeItem = {}
+g_storeManager = {getItemByXMLFilename = function(_, filename)
+    assert(filename == "tractor.xml")
+    return storeItem
+end}
+local loadRequest
+VehicleLoadingData = {new = function()
+    return setmetatable({}, {__index = function(_, method)
+        if method == "load" then
+            return function(self, callback, target, args)
+                loadRequest = {data = self, finish = function(vehicles)
+                    callback(target, vehicles, VehicleLoadingState.OK, args)
+                end}
+            end
+        end
+        return function(self, ...) self[method] = {...} end
+    end})
+end}
+local linked, deleted = {}, {}
+local releasedShowroom
+g_i3DManager = {
+    loadSharedI3DFile = function(_, filename, callOnCreate, withPhysics)
+        assert(filename == "data/store/ui/shop.i3d" and not callOnCreate and not withPhysics)
+        return 22, 23
+    end,
+    releaseSharedI3DFile = function(_, request) releasedShowroom = request end
+}
+g_pixelSizeX, g_pixelSizeY = 1 / 1920, 1 / 1080
+g_cameraManager = {
+    active = 9,
+    getActiveCamera = function(self) return self.active end,
+    addCamera = function(self, camera) self.added = camera end,
+    setActiveCamera = function(self, camera) self.active = camera end,
+    removeCamera = function(self, camera) self.removed = camera end
+}
+function getRootNode() return 100 end
+function createTransformGroup() return 20 end
+function createCamera() return 21 end
+function createLightSource() return 0 end
+function link(parent, child) linked[child] = parent end
+function setVisibility() end
+function setRotation() end
+function setDirection() end
+function setTranslation(node, x, y, z) coordinates[node] = {x, y, z} end
+function entityExists(node) return coordinates[node] ~= nil end
+function delete(node) deleted[#deleted + 1] = node end
+function localToLocal(node, parent, x, y, z)
+    local wx, wy, wz = localToWorld(node, x, y, z)
+    local px, py, pz = getWorldTranslation(parent)
+    return wx - px, wy - py, wz - pz
+end
+function localRotationToLocal() return 0, 0, 0 end
+
+local source = {configFileName = "tractor.xml", rootNode = 1,
+    components = {{node = 1}, {node = 3}}, configurations = {wheel = 2}}
+local preview = {rootNode = 11, components = {{node = 11}, {node = 13}},
+    removeFromPhysics = function(self) self.physicsRemoved = true end,
+    setVisibility = function(self, visible) self.visible = visible end,
+    delete = function(self, immediate)
+        assert(immediate)
+        self.isDeleted = true
+        deleted[#deleted + 1] = self.rootNode
+    end
+}
+coordinates[11], coordinates[13] = {0, -100, 0}, {1, -100, 0}
+local edits = {{sourceNode = 3, original = {0.25, 0, 1}}}
+local previewScene = assert(sceneApi.open(source, edits))
+assert(previewScene.loading and previewScene.camera == nil)
+assert(loadRequest.data.setStoreItem[1] == storeItem)
+assert(loadRequest.data.setConfigurations[1] == source.configurations)
+assert(loadRequest.data.setPropertyState[1] == VehiclePropertyState.SHOP_CONFIG)
+assert(loadRequest.data.setIsRegistered[1] == false and loadRequest.data.setIsSaved[1] == false)
+assert(loadRequest.data.setAddToPhysics[1] == false)
+loadRequest.finish({preview})
+assert(not previewScene.loading and previewScene.preview == preview and previewScene.camera == 21)
+assert(preview.physicsRemoved and preview.visible and linked[11] == 20 and linked[13] == 20)
+assert(linked[22] == 20 and coordinates[20][2] == -100)
+assert(edits[1].node == 13 and edits[1].xyz[1] == 0.25)
+assert(linked[1] == nil and linked[3] == nil)
+sceneApi.setViewport(previewScene, {0.01, 0.1}, {0.72, 0.8})
+assert(previewScene.active and g_cameraManager.added == 21 and g_cameraManager.active == 21)
+assert(previewScene.previousCamera == 9)
+sceneApi.close(previewScene)
+assert(deleted[1] == 11 and deleted[2] == 20, "vehicle should be freed before its preview root")
+assert(g_cameraManager.active == 9 and g_cameraManager.removed == 21 and releasedShowroom == 23)
+
+local pendingScene = sceneApi.open(source, {})
+sceneApi.close(pendingScene)
+local latePreview = {rootNode = 31, delete = preview.delete}
+loadRequest.finish({latePreview})
+assert(latePreview.isDeleted and pendingScene.root == nil)
+
+-- Exercise the editor against offsets shared with the source vehicle/catalog.
+-- The GUI and renderer are mocked, while draft and filter behavior is real.
+ScreenElement = {
+    new = function(_, mt) return setmetatable({}, mt) end,
+    onOpen = function() end,
+    onClose = function() end,
+    draw = function() end
+}
+function Class(class, base)
+    function class.superClass() return base end
+    return {__index = setmetatable(class, {__index = base})}
+end
+g_currentModDirectory = ""
+g_i18n = {getText = function(_, key) return key end}
+
+local rendered = {}
+g_screenAspectRatio = g_pixelSizeY / g_pixelSizeX
+GuiUtils = {getUVs = function(bounds) return bounds end}
+Overlay = {new = function(path)
+    return {
+        setUVs = function(self, uv) self.uv = uv end,
+        setPosition = function() end,
+        setDimension = function() end,
+        setColor = function(self, ...) self.color = {...} end,
+        render = function(self, ...) rendered[#rendered + 1] = {
+            path = path, uv = self.uv, color = self.color, clip = {...}
+        } end
+    }
+end}
+drawFilledRect = function() end
+dofile("gui/hud/ADS_ServicePointHud.lua")
+
+local catalogOffset = {0.25, 0, 1.5, node = 3}
+ADS_Consumables = {FIELD_FILTER_KEYS = {}, getConsumableNameKey = function(_, _, key) return key end}
+ADS_FieldServiceSkid = {getDieselTank = function() end}
+ADS_Maintenance = {getInspectionZones = function() return {} end}
+ADS_ServicePoints = {DRAIN_KEYS = {"motorOil"}, INSPECTION_POINT_KEYS = {}, BLOW_OUT_ZONE_KEYS = {}}
+ADS_ServicePoints.getInspectionFluidOffset = function() return catalogOffset end
+local inspectionMarker = {0, 0, 0}
+local drainOutlet = {0.6, 0.2, 0.5}
+local airOutlet = {0, 1, 0}
+-- The game-facing getters can return a second position for the reach check.
+ADS_ServicePoints.getInspectionOffset = function() return inspectionMarker, inspectionMarker end
+ADS_ServicePoints.getAirSupplyOffset = function() return airOutlet, airOutlet end
+ADS_ServicePoints.getVisualFindings = function() return {} end
+ADS_ServicePoints.getDrainOutletOffset = function() return drainOutlet end
+ADS_ServicePoints.getDrainInteractionOffset = function() return drainOutlet, drainOutlet end
+ADS_ServicePoints.getDrainOffset = function() return drainOutlet end
+ADS_ServicePoints.getBlowOutZones = function() end
+
+function getName(node) return tostring(node) end
+local function control()
+    return {
+        size = {0.2, 0.08}, position = {0, 0},
+        setDisabled = function(self, disabled) self.disabled = disabled end,
+        setVisible = function(self, visible) self.visible = visible end,
+        setSelected = function(self, selected) self.selected = selected end,
+        setPosition = function(self, x, y) self.position = {x, y} end,
+        setSize = function(self, x, y) self.size = {x or self.size[1], y or self.size[2]} end,
+        setText = function(self, text) self.text = text end,
+        getText = function(self) return self.text end
+    }
+end
+
+local closed = false
+sceneApi.open = function(_, points)
+    for _, entry in ipairs(points) do
+        entry.node = entry.sourceNode
+        entry.xyz = {unpack(entry.original)}
+    end
+    return scene
+end
+sceneApi.close = function(value)
+    assert(value == scene)
+    closed = true
+end
+
+dofile(root .. "ADS_PointEditor.lua")
+local screenName = "ADS_PointEditor"
+g_gui = {
+    guis = {},
+    getIsGuiVisible = function(self) return self.currentGuiName ~= nil end,
+    loadGui = function(self, path, name, editor)
+        assert(path == root .. "ADS_PointEditor.xml" and name == screenName)
+        -- FS25 attaches all XML controls by ID before opening the screen.
+        local xml = assert(io.open(path, "r"))
+        local layout = xml:read("*a")
+        for id in layout:gmatch(' id="([^"]+)"') do
+            editor[id] = control()
+        end
+        xml:close()
+        editor.editorRoot.absSize = {1, 1}
+        editor.filters.size[2] = 0.18
+        editor.pointsHeader.size[2] = 0.032
+        editor.details.size[2] = 0.17
+        local coordinateProfile = assert(layout:match('<Profile name="adsPeCoordinate"[^>]*>(.-)</Profile>'))
+        local surfaceProfile = assert(layout:match('<Profile name="adsPeSurface"[^>]*>(.-)</Profile>'))
+        assert(coordinateProfile:match('<maxInputTextWidth value="%d+px"'))
+        assert(surfaceProfile:match('<imageSliceId value="gui%.colorPreset"'))
+        assert(coordinateProfile:match('<cursorSliceId value="gui%.colorPreset"'))
+        assert(editor.pointList ~= nil)
+        editor.pointList.setDataSource = function() end
+        editor.pointList.setDelegate = function() end
+        editor.pointList.reloadData = function() end
+        self.guis[name] = editor
+        return editor
+    end,
+    showGui = function(self, name)
+        local previous = self.guis[self.currentGuiName]
+        if previous ~= nil then previous:onClose() end
+        self.currentGuiName = name
+        local screen = self.guis[name]
+        if screen ~= nil then screen:onOpen() end
+        return screen
+    end
+}
+local vehicle = {rootNode = 1, spec_AdvancedDamageSystem = {}, getFullName = function() return "Tractor" end}
+assert(ADS_PointEditor.open(vehicle))
+local editor = assert(g_gui.guis[screenName])
+assert(editor.header.size[1] == 1 and editor.footer.size[1] == 1)
+assert(editor.viewport.position[1] + editor.viewport.size[1] < editor.sidebar.position[1])
+assert(editor.filter1.text == "ads_pointEditor_fluids" and editor.filterSurface1.selected)
+approx(editor.pointList.position[2] + editor.pointList.size[2], editor.pointsHeader.position[2])
+assert(#editor.visiblePoints == 4, "expected inspection, shared check/fill, drain and air outlet")
+assert(editor.visiblePoints[1].label == "ads_inspection_manual")
+assert(editor.visiblePoints[4].label == "ads_air_supply_point")
+scene.active = true
+editor.viewport.absPosition, editor.viewport.absSize = {0.01, 0.1}, {0.72, 0.8}
+scene.width, scene.heightPixels = 0.72 / g_pixelSizeX, 0.8 / g_pixelSizeY
+editor:draw()
+assert(#rendered == 12, "each point should draw the HUD fill, outline and icon")
+assert(rendered[1].path == "images/textures/ui/servicePointMarker.dds" and rendered[1].uv[1] == 0)
+assert(rendered[2].path == rendered[1].path and rendered[2].uv[1] == 256)
+assert(rendered[3].path == "images/icons/vehicles/tractor_medium.dds")
+assert(rendered[6].path == "images/icons/service/consumables/motorOil.dds")
+assert(rendered[9].path == rendered[6].path, "fill and drain use the same fluid symbol")
+assert(rendered[12].path == "images/icons/service/radial/airBlower.dds")
+approx(rendered[5].color[1], 0.32)
+approx(rendered[5].color[2], 0.74)
+approx(rendered[5].color[3], 1)
+approx(rendered[8].color[1], 1)
+approx(rendered[8].color[2], 0.69)
+approx(rendered[8].color[3], 0.26)
+approx(rendered[5].clip[3], 0.73)
+assert(editor.markers[2].radius > 0)
+editor:selectPoint(2)
+local draft = editor.selected
+assert(draft.node == 3)
+editor.coordX:setText("-1,25")
+editor:onCoordEnter(editor.coordX)
+approx(draft.xyz[1], -1.25)
+approx(catalogOffset[1], 0.25)
+editor.coordX:setText("1,2.3")
+editor:onCoordEnter(editor.coordX)
+approx(draft.xyz[1], -1.25)
+assert(editor.statusText.text == "ads_pointEditor_invalid")
+
+editor:onFilterClick(editor.filter1)
+assert(editor.selected == nil and #editor.visiblePoints == 3)
+assert(not editor.filterSurface1.selected)
+editor:onFilterClick(editor.filter1)
+editor:selectPoint(2)
+assert(editor.selected == draft)
+approx(draft.xyz[1], -1.25)
+editor.drag = {point = draft, axis = 1, original = -2}
+editor:onClickBack()
+approx(draft.xyz[1], -2)
+editor:onResetPoint()
+approx(draft.xyz[1], 0.25)
+ADS_PointEditor.close()
+assert(closed and editor.scene == nil and #editor.points == 0)

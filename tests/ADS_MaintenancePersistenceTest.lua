@@ -399,6 +399,95 @@ do
     local implEmpty, implAfterReset = M.getWorkshopReceipts(reloadedImpl)
     equal(#implEmpty, 0, "implement reset drops historical evidence")
     equal(implAfterReset, implLatest, "implement log reset preserves receipt cursor")
+
+    -- Baseline entry created after Vehicle:register() syncs to connected MP clients
+    -- for both newly bought implements (id=1) and migrated legacy implements (id=0).
+    local savedClass, savedEvent, savedInitEvent = Class, Event, InitEventClass
+    local savedNetworkUtil, savedServer, savedComponents = NetworkUtil, g_server, ADS_Components
+    local savedInspectionTypes = AdvancedDamageSystem.INSPECTION_TYPES
+    local savedCreateEffectSnapshot = ADS_VehiclePerformance.createEffectSnapshot
+    AdvancedDamageSystem.INSPECTION_TYPES = savedInspectionTypes or {STANDARD = "standard"}
+    ADS_VehiclePerformance.createEffectSnapshot = savedCreateEffectSnapshot or function() return {} end
+    Class = function(members) return {__index = members} end
+    Event = {new = function(mt) return setmetatable({}, mt) end}
+    InitEventClass = function() end
+    ADS_Components.createComponentSnapshot = function() return {plowShares = {resource = 1.0}} end
+    local streamedVehicle = nil
+    NetworkUtil = {
+        writeNodeObject = function(_, v) streamedVehicle = v end,
+        readNodeObject = function() return streamedVehicle end
+    }
+    local clientFromServer = {getIsServer = function() return true end}
+    local broadcastedEvents = {}
+    g_server = {
+        broadcastEvent = function(_, event)
+            broadcastedEvents[#broadcastedEvents + 1] = event
+        end
+    }
+    dofile("scripts/events/ADS_LogEntrySyncEvent.lua")
+
+    local function makeNetImpl(isServer)
+        local impl = implement()
+        impl.isServer = isServer
+        impl.isRegistered = true
+        impl.getIsSynchronized = function() return true end
+        impl.getConditionLevel = function() return 1.0 end
+        impl.getActiveBreakdowns = function() return {} end
+        impl.addEntryToMaintenanceLog = M.addEntryToMaintenanceLog
+        impl.getServicePrice = function() return 0 end
+        return impl
+    end
+
+    local serverBought = makeNetImpl(true)
+    local clientBought = makeNetImpl(false)
+    local baselineEntry = M.ensureBaselineLogEntry(serverBought)
+    assert(baselineEntry ~= nil, "server creates baseline entry on newly registered implement")
+    equal(#broadcastedEvents, 1, "ensureBaselineLogEntry broadcasts baseline for new implement")
+
+    tokens, cursor = {}, 1
+    broadcastedEvents[1]:writeStream(1, clientFromServer)
+    local origVehicle = broadcastedEvents[1].vehicle
+    streamedVehicle = clientBought
+    ADS_LogEntrySyncEvent.emptyNew():readStream(1, clientFromServer)
+    equal(cursor, #tokens + 1, "baseline log sync packet consumed")
+    equal(#clientBought.spec_AdvancedDamageSystemImplement.maintenanceLog, 1,
+        "MP client receives baseline entry for newly bought implement")
+    equal(clientBought.spec_AdvancedDamageSystemImplement.maintenanceLog[1].id, 1,
+        "MP client baseline entry preserves id=1")
+
+    -- Migrated legacy implement with existing history inserts id=0 at index 1 without losing lastLogEntry.
+    broadcastedEvents = {}
+    local serverLegacy = makeNetImpl(true)
+    local clientLegacy = makeNetImpl(false)
+    local existingServer = {id = 1, type = "repair", price = 50, isCompleted = true, date = {day = 1, month = 1, year = 4}, conditionData = {}}
+    local existingClient = {id = 1, type = "repair", price = 50, isCompleted = true, date = {day = 1, month = 1, year = 4}, conditionData = {}}
+    serverLegacy.spec_AdvancedDamageSystemImplement.maintenanceLog = {existingServer}
+    serverLegacy.spec_AdvancedDamageSystemImplement.lastLogEntry = existingServer
+    clientLegacy.spec_AdvancedDamageSystemImplement.maintenanceLog = {existingClient}
+    clientLegacy.spec_AdvancedDamageSystemImplement.lastLogEntry = existingClient
+
+    local reservedBaseline = M.ensureBaselineLogEntry(serverLegacy)
+    equal(reservedBaseline.id, 0, "legacy implement inserts reserved baseline id=0")
+    equal(#broadcastedEvents, 1, "ensureBaselineLogEntry broadcasts reserved baseline for legacy implement")
+
+    tokens, cursor = {}, 1
+    broadcastedEvents[1]:writeStream(1, clientFromServer)
+    streamedVehicle = clientLegacy
+    ADS_LogEntrySyncEvent.emptyNew():readStream(1, clientFromServer)
+    equal(#clientLegacy.spec_AdvancedDamageSystemImplement.maintenanceLog, 2,
+        "MP client prepends reserved baseline to legacy history")
+    equal(clientLegacy.spec_AdvancedDamageSystemImplement.maintenanceLog[1].id, 0,
+        "MP client places reserved baseline id=0 at index 1")
+    equal(clientLegacy.spec_AdvancedDamageSystemImplement.maintenanceLog[2].id, 1,
+        "MP client retains existing legacy entry")
+    equal(clientLegacy.spec_AdvancedDamageSystemImplement.lastLogEntry, existingClient,
+        "MP client preserves lastLogEntry when prepending reserved baseline")
+
+    Class, Event, InitEventClass = savedClass, savedEvent, savedInitEvent
+    NetworkUtil, g_server, ADS_Components = savedNetworkUtil, savedServer, savedComponents
+    AdvancedDamageSystem.INSPECTION_TYPES = savedInspectionTypes
+    ADS_VehiclePerformance.createEffectSnapshot = savedCreateEffectSnapshot
+    local _ = origVehicle
 end
 
 print("ADS maintenance persistence tests passed")

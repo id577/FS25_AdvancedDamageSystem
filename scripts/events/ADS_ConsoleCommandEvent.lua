@@ -18,12 +18,12 @@ local COMMAND_RULES = {
     addBreakdown = {},
     addEffect = {},
     removeEffect = {},
-    implAddEffect = {},
-    implRemoveEffect = {},
-    implSetComponentResource = {},
-    implAddBreakdown = {},
-    implRemoveBreakdown = {},
-    implSetBreakdownProgress = {},
+    implAddEffect = { syncImplements = true },
+    implRemoveEffect = { syncImplements = true },
+    implSetComponentResource = { syncImplements = true },
+    implAddBreakdown = { syncImplements = true },
+    implRemoveBreakdown = { syncImplements = true },
+    implSetBreakdownProgress = { syncImplements = true },
     removeBreakdown = {},
     setBreakdownProgress = {},
     startMaintance = {},
@@ -42,7 +42,7 @@ local COMMAND_RULES = {
     reverseFan = {},
     setSpecVar = {},
     setConfigVar = { syncSettings = true },
-    setExcluded = {},
+    setExcluded = { syncImplements = true },
     debug = { syncSettings = true }
 }
 
@@ -133,6 +133,54 @@ function ADS_ConsoleCommandEvent:readStream(streamId, connection)
 end
 
 
+local function raiseImplementDirtyFlags(implement)
+    local spec = implement ~= nil and implement.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or implement.raiseDirtyFlags == nil then
+        return
+    end
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil
+        and not ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities) then
+        return
+    end
+    for _, flagName in ipairs({
+        "dirtyFlag",
+        "adsDirtyFlag_consumables",
+        "adsDirtyFlag_components",
+        "adsDirtyFlag_effects",
+        "adsDirtyFlag_maintenance"
+    }) do
+        local flag = spec[flagName]
+        if flag ~= nil then
+            implement:raiseDirtyFlags(flag)
+        end
+    end
+end
+
+local function raiseAttachedImplementDirtyFlags(rootVehicle)
+    local visited = {}
+    local function visit(nodeVehicle)
+        if nodeVehicle == nil or visited[nodeVehicle] then
+            return
+        end
+        visited[nodeVehicle] = true
+        if nodeVehicle ~= rootVehicle and nodeVehicle.spec_AdvancedDamageSystemImplement ~= nil then
+            raiseImplementDirtyFlags(nodeVehicle)
+        end
+        local attached = nil
+        if nodeVehicle.getAttachedImplements ~= nil then
+            attached = nodeVehicle:getAttachedImplements()
+        elseif nodeVehicle.spec_attacherJoints ~= nil then
+            attached = nodeVehicle.spec_attacherJoints.attachedImplements
+        end
+        for _, entry in pairs(attached or {}) do
+            if entry ~= nil and entry.object ~= nil then
+                visit(entry.object)
+            end
+        end
+    end
+    visit(rootVehicle)
+end
+
 function ADS_ConsoleCommandEvent:run(connection)
     if connection == nil or connection:getIsServer() then
         return
@@ -148,8 +196,15 @@ function ADS_ConsoleCommandEvent:run(connection)
         return
     end
 
-    if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
-        AdvancedDamageSystem.raiseAllADSDirtyFlags(self.vehicle)
+    if self.vehicle ~= nil then
+        if self.vehicle.spec_AdvancedDamageSystem ~= nil then
+            AdvancedDamageSystem.raiseAllADSDirtyFlags(self.vehicle)
+            if rule.syncImplements then
+                raiseAttachedImplementDirtyFlags(self.vehicle)
+            end
+        elseif self.vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+            raiseImplementDirtyFlags(self.vehicle)
+        end
     end
     if rule.syncSettings then
         ADS_SettingsSyncEvent.synchronize()

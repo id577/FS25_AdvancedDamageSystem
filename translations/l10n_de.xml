@@ -3044,6 +3044,37 @@
         <text name="ads_updateDelay_disabled" text="Aus"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d s"/>
+        <text name="ads_pointEditor_title" text="Servicepunkt-Editor"/>
+        <text name="ads_pointEditor_fluids" text="Flüssigkeiten"/>
+        <text name="ads_pointEditor_drains" text="Ablässe"/>
+        <text name="ads_pointEditor_filters" text="Filter"/>
+        <text name="ads_pointEditor_inspection" text="Inspektion"/>
+        <text name="ads_pointEditor_grease" text="Schmierung"/>
+        <text name="ads_pointEditor_air" text="Druckluft"/>
+        <text name="ads_pointEditor_zones" text="Zonen"/>
+        <text name="ads_pointEditor_checkFill" text="Prüfen / Befüllen"/>
+        <text name="ads_pointEditor_check" text="Prüfen"/>
+        <text name="ads_pointEditor_fill" text="Befüllen"/>
+        <text name="ads_pointEditor_markerOutlet" text="Markierung / Austritt"/>
+        <text name="ads_pointEditor_outlet" text="Austritt"/>
+        <text name="ads_pointEditor_marker" text="Markierung"/>
+        <text name="ads_pointEditor_reach" text="Werkzeugzugang"/>
+        <text name="ads_pointEditor_plug" text="Ablassschraube"/>
+        <text name="ads_pointEditor_body" text="Filtergehäuse"/>
+        <text name="ads_pointEditor_blowOut" text="Mitte der Ausblaszone"/>
+        <text name="ads_pointEditor_finding" text="Sichtbarer Defekt"/>
+        <text name="ads_pointEditor_points" text="Punkte"/>
+        <text name="ads_pointEditor_details" text="Punktdetails"/>
+        <text name="ads_pointEditor_select" text="Punkt auswählen"/>
+        <text name="ads_pointEditor_loading" text="Fahrzeugvorschau wird geladen…"/>
+        <text name="ads_pointEditor_previewError" text="Die Fahrzeugvorschau konnte nicht angezeigt werden."/>
+        <text name="ads_pointEditor_empty" text="Keine Punkte in den ausgewählten Gruppen."/>
+        <text name="ads_pointEditor_invalid" text="Eine gültige Koordinate eingeben."/>
+        <text name="ads_pointEditor_resetView" text="Ganzes Fahrzeug"/>
+        <text name="ads_pointEditor_controls" text="Mittlere Maustaste drehen · Umschalt + mittlere Maustaste verschieben · Mausrad zoomen · F fokussieren"/>
+        <text name="ads_pointEditor_coordinates" text="Lokale Koordinaten (m)"/>
+        <text name="ads_pointEditor_focus" text="Punkt fokussieren"/>
+        <text name="ads_pointEditor_resetPoint" text="Punkt zurücksetzen"/>
     </texts>
 </l10n>
 

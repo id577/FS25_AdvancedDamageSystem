@@ -387,6 +387,7 @@ local function makePlow(opts)
     obj.adsImplementUpdate = AdvancedDamageSystemImplement.adsImplementUpdate
     obj.setADSImplementPlayerExcluded = AdvancedDamageSystemImplement.setADSImplementPlayerExcluded
     obj.getIsADSImplementExcluded = AdvancedDamageSystemImplement.getIsADSImplementExcluded
+    obj.getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded
     obj.onLoad = AdvancedDamageSystemImplement.onLoad
     obj.onPostLoad = AdvancedDamageSystemImplement.onPostLoad
     obj.onLoadEnd = AdvancedDamageSystemImplement.onLoadEnd
@@ -757,7 +758,8 @@ check(registeredConsoleCommands["ads_implAddEffect"] ~= nil, "ads_implAddEffect 
 check(registeredConsoleCommands["ads_implRemoveEffect"] ~= nil, "ads_implRemoveEffect registered")
 check(registeredConsoleCommands["ads_implEffects"] ~= nil, "ads_implEffects registered")
 
--- Simulate a tractor carrying a front weight [1] (currently selected) and the rear plow [2].
+-- Simulate a tractor carrying a front weight [1] (unsupported) and two supported implements:
+-- front cultivator [2] and rear plow [3].
 local frontWeight = {
     isServer = true,
     spec_AdvancedDamageSystemImplement = {
@@ -771,20 +773,39 @@ local frontWeight = {
     getFullName = function() return "AGCO 650" end,
     getName = function() return "AGCO 650" end,
     getIsADSImplementExcluded = function() return false end,
+    getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded,
+    getNextDirtyFlag = function() return 1 end,
+    raiseDirtyFlags = noop
+}
+local frontRoller = {
+    isServer = true,
+    spec_AdvancedDamageSystemImplement = {
+        isExcludedByPlayer = false,
+        implementCapabilities = { tillageProfile = "roller", hasSoilTools = true },
+        debugEffects = {},
+        effectRevision = 0,
+        resolvedEffectCache = {},
+        effectRuntime = {}
+    },
+    getFullName = function() return "Front Roller 300" end,
+    getName = function() return "Front Roller 300" end,
+    getIsADSImplementExcluded = function() return false end,
+    getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded,
     getNextDirtyFlag = function() return 1 end,
     raiseDirtyFlags = noop
 }
 tractor.getAttachedImplements = function()
-    return { { object = frontWeight }, { object = plow } }
+    return { { object = frontWeight }, { object = plow }, { object = frontRoller } }
 end
 tractor.getSelectedImplement = function()
     return { object = frontWeight }
 end
 tractor.spec_AdvancedDamageSystem.implements = {
     { name = "AGCO 650", mass = 650, jointTypeId = 1 },
-    { name = "Lemken Juwel 8", mass = 2500, jointTypeId = 1 }
+    { name = "Lemken Juwel 8", mass = 2500, jointTypeId = 1 },
+    { name = "Front Roller 300", mass = 900, jointTypeId = 1 }
 }
-tractor.spec_AdvancedDamageSystem.implementObjects = { frontWeight, plow }
+tractor.spec_AdvancedDamageSystem.implementObjects = { frontWeight, plow, frontRoller }
 
 local cmd = AdvancedDamageSystem.ConsoleCommands
 local savedLocalPlayer = g_localPlayer
@@ -801,7 +822,7 @@ cmd:implAddEffect("2")
 equal(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
     "plow [2] untouched when effect argument is missing")
 
--- Explicit index 2 targets rear plow [2]; explicit index 1 targets front weight [1].
+-- Explicit index 2 targets rear plow [2]; unsupported front weight [1] never resolves ADS effects.
 cmd:implAddEffect("2", "IMPLEMENT_DRAFT_FORCE_MODIFIER", "0.60")
 equal(ADS_VehiclePerformance.resolveEffect(frontWeight, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
     "front weight [1] untouched when targeting index 2")
@@ -809,9 +830,14 @@ near(ADS_VehiclePerformance.resolveEffect(plow, "IMPLEMENT_DRAFT_FORCE_MODIFIER"
     "ads_implAddEffect targets plow [2] by explicit index 2")
 
 cmd:implAddEffect("1", "309", "0.25")
-near(ADS_VehiclePerformance.resolveEffect(frontWeight, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.25,
-    "explicit index 1 targets front weight [1]")
+equal(ADS_VehiclePerformance.resolveEffect(frontWeight, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+    "unsupported front weight [1] never resolves ADS draft effect")
 ADS_VehiclePerformance.clearDebugEffects(frontWeight)
+
+cmd:implAddEffect("3", "309", "0.25")
+near(ADS_VehiclePerformance.resolveEffect(frontRoller, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.25,
+    "explicit index 3 targets supported front roller [3]")
+ADS_VehiclePerformance.clearDebugEffects(frontRoller)
 
 local skipId = tostring(ADS_VehiclePerformance.EffectRegistry.IMPLEMENT_WORK_AREA_SKIP.registryId)
 cmd:addEffect(skipId, "0.35", "mode=2", "pos=0.7")
@@ -1392,6 +1418,31 @@ do
     local limit, active = frameTool:getSpeedLimit(true)
     near(limit, 50 * (1 - config.CRACK_MAX_SPEED_REDUCTION * 0.5^2), "raised implement caps its carrier's transport speed")
     equal(active, true, "transport speed propagates to the carrier")
+    local transportRuntime = frameSpec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER
+    check(transportRuntime ~= nil and transportRuntime.status == "ACTIVE" and transportRuntime.active == true,
+        "transport speed limit populates ACTIVE runtime state")
+    near(transportRuntime.appliedLimitKmh, limit, "transport runtime records appliedLimitKmh")
+
+    -- Severe transport reduction clamps at MIN_SPEED_LIMIT_FACTOR.
+    local savedMinFactor = ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.MIN_SPEED_LIMIT_FACTOR
+    ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.MIN_SPEED_LIMIT_FACTOR = 0.35
+    check(ADS_VehiclePerformance.setDebugEffect(frameTool, "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER", { value = -0.80 }),
+        "debug transport speed limit sets -0.80")
+    local clampedLimit, clampedActive = frameTool:getSpeedLimit(true)
+    near(clampedLimit, 50 * 0.35, "transport speed limit clamps at MIN_SPEED_LIMIT_FACTOR")
+    equal(clampedActive, true, "clamped transport speed limit activates")
+    ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.MIN_SPEED_LIMIT_FACTOR = savedMinFactor
+
+    -- Transitioning back to working marks transport speed runtime IDLE.
+    frameTool.baseDoCheckSpeedLimit, frameTool.baseSpeedLimit = true, 12.0
+    frameTool:getSpeedLimit(true)
+    equal(frameSpec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER.status, "IDLE",
+        "transport speed runtime switches to IDLE while working")
+
+    ADS_VehiclePerformance.clearDebugEffects(frameTool)
+    frameTool.baseDoCheckSpeedLimit, frameTool.baseSpeedLimit = false, math.huge
+    frameTool:setBreakdownProgress(crack, 0.5)
+    frameTool:getSpeedLimit(true)
     getDeformation(0.10)
     local saved = makeXml()
     frameTool:saveToXMLFile(saved, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
@@ -2205,6 +2256,222 @@ do
     remote:onReadUpdateStream(flags, 0, c2sConn)
     check(not remote:getIsADSImplementExcluded(), "the client also sees the implement re-enabled")
     ADS_Utils.getConnectionUser = getUser
+end
+
+-- ==========================================================
+-- 10. UNSUPPORTED HYDRAULIC TRAILER / SEEDER ISOLATION
+-- ==========================================================
+
+do
+    local hydraulicTrailer = makePlow({
+        uniqueId = "imp_hyd_trailer_isolated",
+        configFileName = "xml/hyd_trailer.xml",
+        spec_plow = false,
+        nativeDamage = 0.35,
+        basePowerMult = 1.25,
+        baseSpeedLimit = 40.0,
+        doCheckSpeedLimit = true
+    })
+    hydraulicTrailer.spec_trailer = { tipSides = { { animationName = "tip" } } }
+    hydraulicTrailer.spec_foldable = { hasFoldingParts = true, foldingParts = { { animName = "fold" } } }
+    hydraulicTrailer.spec_cylindered = { movingParts = { { translatingParts = { { node = 1 } }, playSound = true } } }
+    hydraulicTrailer.spec_connectionHoses = { hoseNodes = { { type = "hydraulicIn" }, { type = "hydraulicOut" } } }
+    hydraulicTrailer:onPostLoad(nil)
+
+    local caps = hydraulicTrailer.spec_AdvancedDamageSystemImplement.implementCapabilities
+    equal(caps.tillageProfile, "none", "hydraulic trailer keeps tillageProfile=none")
+    equal(caps.hasHydraulicCylinders, true, "hydraulic trailer retains generic hasHydraulicCylinders")
+    equal(caps.hasHydraulicLines, true, "hydraulic trailer retains generic hasHydraulicLines")
+    equal(ADS_Components.isApplicable(hydraulicTrailer, "implementHydraulicCylinders"), false,
+        "unsupported trailer is not applicable for implementHydraulicCylinders")
+    equal(ADS_Components.isApplicable(hydraulicTrailer, "implementHydraulicLines"), false,
+        "unsupported trailer is not applicable for implementHydraulicLines")
+    equal(#ADS_Components.getApplicableComponents(hydraulicTrailer), 0,
+        "unsupported trailer has zero ADS components")
+    equal(hydraulicTrailer:addBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", { breakdownProgress = 0.5 }), false,
+        "unsupported trailer rejects IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE")
+    equal(hydraulicTrailer:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", { breakdownProgress = 0.5 }), false,
+        "unsupported trailer rejects IMPLEMENT_HYDRAULIC_HOSES_FAILURE")
+    equal(ADS_VehiclePerformance.resolveEffect(hydraulicTrailer, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER"), nil,
+        "unsupported trailer resolves no hydraulic speed modifier")
+    equal(ADS_VehiclePerformance.resolveEffect(hydraulicTrailer, "IMPLEMENT_HYDRAULIC_LEAK_RATE"), nil,
+        "unsupported trailer resolves no hydraulic leak rate")
+    near(hydraulicTrailer:getPowerMultiplier(), 1.25,
+        "unsupported trailer returns vanilla getPowerMultiplier untouched")
+    local speedLimit, doCheck = hydraulicTrailer:getSpeedLimit(true)
+    near(speedLimit, 40.0, "unsupported trailer returns vanilla getSpeedLimit untouched")
+    equal(doCheck, true, "unsupported trailer preserves vanilla doCheckSpeedLimit")
+    equal(hydraulicTrailer.nativeDamage, 0.35, "unsupported trailer keeps vanilla damage untouched")
+end
+
+-- ==========================================================
+-- 11. IMPLEMENT AI WORKER STOP & BREAKDOWN NOTIFICATIONS
+-- ==========================================================
+
+do
+    local savedAiMessage = AIMessageErrorVehicleBroken
+    local savedI18n = g_i18n
+    local savedHud = g_currentMission.hud
+    local savedGetFarmId = g_currentMission.getFarmId
+    local savedGetWarnEnabled = AdvancedDamageSystem.getWarningMessagesEnabled
+
+    local aiMessageInstances = 0
+    AIMessageErrorVehicleBroken = {
+        new = function()
+            aiMessageInstances = aiMessageInstances + 1
+            return { tag = "broken" }
+        end
+    }
+    g_i18n = {
+        getText = function(_, key)
+            return "L10N:" .. tostring(key)
+        end
+    }
+    local sideNotifications = {}
+    g_currentMission.hud = {
+        addSideNotification = function(_, color, text)
+            table.insert(sideNotifications, { color = color, text = text })
+        end
+    }
+    g_currentMission.getFarmId = function() return 1 end
+    AdvancedDamageSystem.getWarningMessagesEnabled = function() return true end
+
+    local register = SpecializationUtil.registerFunction
+    SpecializationUtil.registerFunction = function(target, name, fn) target[name] = fn end
+    local methods = {}
+    AdvancedDamageSystemImplement.registerFunctions(methods)
+    SpecializationUtil.registerFunction = register
+
+    local hydImplement = makePlow({
+        uniqueId = "imp_ai_notif_plow",
+        name = "Lemken Juwel 8",
+        configFileName = "xml/mounted_plow.xml",
+        isServer = true,
+        isClient = true,
+        workshopMethods = methods
+    })
+    hydImplement.spec_foldable = { hasFoldingParts = true, foldingParts = { { animationName = "fold" } } }
+    hydImplement.spec_connectionHoses = { hoseNodes = { { type = "hydraulicIn" }, { type = "hydraulicOut" } } }
+    hydImplement:onPostLoad(nil)
+
+    local loopsDoneSet = nil
+    local autoDriveStopCalls = 0
+    local aiStopCalls = 0
+    local aiActive = true
+    local entered = false
+    local carrierTractor = {
+        isServer = true,
+        isClient = true,
+        spec_AdvancedDamageSystem = {
+            effectRuntime = {},
+            pendingSideNotifications = {},
+            activeBreakdowns = {},
+            debugEffects = {},
+            resolvedEffectCache = {},
+            effectRevision = 0
+        },
+        getIsADSExcluded = function() return false end,
+        getIsAIActive = function() return aiActive end,
+        getIsEntered = function() return entered end,
+        getOwnerFarmId = function() return 1 end,
+        getFullName = function() return "Test Tractor" end,
+        getAttachedImplements = function() return { { object = hydImplement } } end,
+        stopCurrentAIJob = function(_, msg)
+            aiStopCalls = aiStopCalls + 1
+            check(msg ~= nil and msg.tag == "broken", "stopCurrentAIJob receives AIMessageErrorVehicleBroken")
+        end,
+        ad = {
+            stateModule = {
+                isActive = function() return true end,
+                setLoopsDone = function(_, v) loopsDoneSet = v end
+            }
+        },
+        stopAutoDrive = function()
+            autoDriveStopCalls = autoDriveStopCalls + 1
+        end
+    }
+    hydImplement.attacherVehicle = carrierTractor
+    hydImplement.getRootVehicle = function() return carrierTractor end
+
+    -- Initial stage-4 failure suppressed on load/join when suppressInitial=true.
+    check(hydImplement:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", { breakdownProgress = 1.0 }),
+        "stage-4 hose failure added to implement")
+    ADS_VehiclePerformance.syncImplementNotifications(hydImplement, true)
+    equal(#sideNotifications, 0, "suppressInitial prevents load/join notification spam")
+
+    -- Stage-4 hose burst stops AI worker and AutoDrive via tractor syncDisableAiWorkers.
+    ADS_VehiclePerformance.syncDisableAiWorkers(carrierTractor)
+    equal(aiStopCalls, 1, "stage-4 implement hose burst stops AIJob via carrier")
+    equal(autoDriveStopCalls, 1, "stage-4 implement hose burst stops AutoDrive via carrier")
+    equal(loopsDoneSet, 0, "AutoDrive loopsDone reset on implement breakdown")
+    equal(carrierTractor.ad.isStoppingWithError, true, "AutoDrive marked stopping with error")
+    equal(ADS_VehiclePerformance.getImplementWarningMessage(carrierTractor),
+        "ads_breakdowns_hydraulic_hose_burst_message",
+        "getImplementWarningMessage returns stage-4 hose burst message for blinking warning")
+
+    -- Non-ADS carrier tractor is also stopped via syncDisableAiWorkersForImplement.
+    local nonAdsAutoDriveStops, nonAdsAiStops = 0, 0
+    local nonAdsCarrier = {
+        isServer = true,
+        getIsAIActive = function() return true end,
+        stopCurrentAIJob = function() nonAdsAiStops = nonAdsAiStops + 1 end,
+        ad = { stateModule = { isActive = function() return true end } },
+        stopAutoDrive = function() nonAdsAutoDriveStops = nonAdsAutoDriveStops + 1 end
+    }
+    hydImplement.getRootVehicle = function() return nonAdsCarrier end
+    ADS_VehiclePerformance.syncDisableAiWorkersForImplement(hydImplement)
+    equal(nonAdsAiStops, 1, "syncDisableAiWorkersForImplement stops AIJob on non-ADS carrier")
+    equal(nonAdsAutoDriveStops, 1, "syncDisableAiWorkersForImplement stops AutoDrive on non-ADS carrier")
+    hydImplement.getRootVehicle = function() return carrierTractor end
+
+    -- Clear hose burst, reset notification baseline, then trigger stage-4 cylinder leak while nobody is entered.
+    hydImplement:removeBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE")
+    ADS_VehiclePerformance.syncImplementNotifications(hydImplement, false)
+    equal(#sideNotifications, 0, "clearing breakdown does not emit notification")
+
+    check(hydImplement:addBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", { breakdownProgress = 1.0 }),
+        "stage-4 cylinder failure added to implement")
+    ADS_VehiclePerformance.syncSideNotifications(carrierTractor)
+    equal(#sideNotifications, 1, "new stage-4 implement failure emits exactly one side notification")
+    equal(sideNotifications[1].text,
+        "Lemken Juwel 8: L10N:ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message",
+        "implement side notification includes implement name and localized breakdown text")
+
+    -- Repeated tick does not duplicate the same notification.
+    ADS_VehiclePerformance.syncSideNotifications(carrierTractor)
+    equal(#sideNotifications, 1, "repeated tick does not duplicate implement side notification")
+
+    -- When player is entered in carrier tractor, side notification is suppressed (blinking warning handles it).
+    hydImplement:removeBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE")
+    ADS_VehiclePerformance.syncImplementNotifications(hydImplement, false)
+    entered = true
+    hydImplement:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", { breakdownProgress = 1.0 })
+    ADS_VehiclePerformance.syncSideNotifications(carrierTractor)
+    equal(#sideNotifications, 1, "entered player receives blinking warning instead of side notification")
+
+    -- Unsupported trailer attached to tractor never stops AI or emits warnings.
+    hydImplement:removeBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE")
+    local ignoredTrailer = makePlow({
+        uniqueId = "imp_ai_ignored_trailer",
+        configFileName = "xml/hyd_trailer.xml",
+        spec_plow = false,
+        isServer = true,
+        isClient = true
+    })
+    ignoredTrailer.spec_trailer = { tipSides = { { animationName = "tip" } } }
+    ignoredTrailer.spec_foldable = { hasFoldingParts = true, foldingParts = { { animationName = "fold" } } }
+    ignoredTrailer:onPostLoad(nil)
+    carrierTractor.getAttachedImplements = function() return { { object = ignoredTrailer } } end
+    ADS_VehiclePerformance.syncDisableAiWorkers(carrierTractor)
+    equal(aiStopCalls, 1, "unsupported trailer does not stop AI worker")
+    equal(ADS_VehiclePerformance.getImplementWarningMessage(carrierTractor), nil,
+        "unsupported trailer exposes no implement warning message")
+
+    AIMessageErrorVehicleBroken = savedAiMessage
+    g_i18n = savedI18n
+    g_currentMission.hud = savedHud
+    g_currentMission.getFarmId = savedGetFarmId
+    AdvancedDamageSystem.getWarningMessagesEnabled = savedGetWarnEnabled
 end
 
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

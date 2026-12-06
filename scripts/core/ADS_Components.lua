@@ -499,6 +499,12 @@ local function isVehicleExcluded(vehicle, domain)
         return true
     end
     if domain == "implement" then
+        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil then
+            return not ADS_ImplementState.isSupportedImplement(vehicle)
+        end
+        if vehicle.getIsADSExcluded ~= nil then
+            return vehicle:getIsADSExcluded() == true
+        end
         return vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() == true
     end
     return vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() == true
@@ -519,7 +525,7 @@ local function getActiveImplementOperatingState(vehicle)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystemImplement == nil then
         return nil
     end
-    if vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() then
+    if isVehicleExcluded(vehicle, "implement") then
         return nil
     end
     return vehicle.spec_AdvancedDamageSystemImplement.operatingState
@@ -997,19 +1003,31 @@ M.APPLICABILITY_RULES = {
     end,
     [M.APPLICABILITY.IMPLEMENT_ROTATING_SOIL_BEARINGS] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        return caps ~= nil and caps.hasRotatingSoilBearings == true
+        local supported = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil
+            and ADS_ImplementState.isSupportedImplementProfile(caps)
+            or (caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none")
+        return supported and caps.hasRotatingSoilBearings == true
     end,
     [M.APPLICABILITY.IMPLEMENT_HYDRAULIC_CYLINDERS] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        return caps ~= nil and caps.hasHydraulicCylinders == true
+        local supported = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil
+            and ADS_ImplementState.isSupportedImplementProfile(caps)
+            or (caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none")
+        return supported and caps.hasHydraulicCylinders == true
     end,
     [M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        return caps ~= nil and (caps.hasHydraulicLines == true or caps.hasHydraulicCylinders == true)
+        local supported = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil
+            and ADS_ImplementState.isSupportedImplementProfile(caps)
+            or (caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none")
+        return supported and (caps.hasHydraulicLines == true or caps.hasHydraulicCylinders == true)
     end,
     [M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        return caps ~= nil and caps.hasTransportChassis == true
+        local supported = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil
+            and ADS_ImplementState.isSupportedImplementProfile(caps)
+            or (caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none")
+        return supported and caps.hasTransportChassis == true
     end
 }
 
@@ -5737,8 +5755,14 @@ end
 
 local function getSupportedComponentSpec(vehicle)
     local spec, domain = getComponentSpec(vehicle)
-    if domain == "implement" and (ADS_ImplementState == nil or not ADS_ImplementState.isSupportedTillageImplement(vehicle)) then
-        return nil
+    if domain == "implement" then
+        local supported = ADS_ImplementState ~= nil and (
+            (ADS_ImplementState.isSupportedImplement ~= nil and ADS_ImplementState.isSupportedImplement(vehicle))
+            or (ADS_ImplementState.isSupportedImplement == nil and ADS_ImplementState.isSupportedTillageImplement(vehicle))
+        )
+        if not supported then
+            return nil
+        end
     end
     return spec
 end

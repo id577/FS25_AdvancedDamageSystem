@@ -13,6 +13,7 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.0.0:
+- Open the full-screen 3D service point editor with ads_pointEditor from the cab or within 15 m of an ADS vehicle. In the showroom, service icons have a colored ring for each point group. Filter, select and edit points in the sidebar.
 - ADS now supports plows, subsoilers, cultivators, disc harrows and rollers, extending its existing wear, breakdown, inspection, maintenance and repair systems to these implements.
 - Pre-shift inspections of tillage implements describe visible tool damage, bent frames and external cylinder leaks. Hose checks are located near their connections.
 - Hydraulic auto-throttle raises engine RPM when idle speed is not enough to meet hydraulic demand. Adjust it in Vehicle Setup or retrofit the stepped version in the workshop.
@@ -289,6 +290,7 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.0.0:
+- 3D-Editor für Servicepunkte im Vollbild. Aufruf mit ads_pointEditor aus der Kabine oder im Umkreis von 15 m um ein ADS-Fahrzeug. In der Ausstellung kennzeichnen farbige Ringe die Gruppen der Servicesymbole. Punkte lassen sich in der Seitenleiste filtern, auswählen und bearbeiten.
 - ADS unterstützt jetzt Pflüge, Tiefenlockerer, Grubber, Scheibeneggen und Walzen. Die bestehenden Systeme für Verschleiß, Ausfälle, Inspektion, Wartung und Reparatur gelten nun auch für diese Geräte.
 - Die Vorschicht-Inspektion beschreibt sichtbare Schäden an Arbeitswerkzeugen, verzogene Rahmen und äußere Lecks an Hydraulikzylindern. Schläuche werden in der Nähe ihrer Anschlüsse geprüft.
 - Hydraulik-Autogas erhöht die Motordrehzahl, wenn die Hydraulik mehr Leistung braucht, als im Leerlauf verfügbar ist. Es lässt sich im Fahrzeug-Setup anpassen oder in der Werkstatt als stufiges System nachrüsten.
@@ -558,6 +560,7 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.0.0:
+- Ouvrez l’éditeur 3D plein écran des points d’entretien avec ads_pointEditor depuis la cabine ou à moins de 15 m d’un véhicule ADS. Dans le hall, un cercle de couleur distingue chaque groupe d’icônes. Filtrez, sélectionnez et modifiez les points dans le panneau latéral.
 - ADS prend désormais en charge les charrues, décompacteurs, cultivateurs, déchaumeurs à disques et rouleaux. Les systèmes existants d’usure, de pannes, d’inspection, d’entretien et de réparation s’appliquent aussi à ces outils.
 - L’inspection avant prise de poste décrit les dégâts visibles sur les pièces travaillantes, les châssis déformés et les fuites externes des vérins. Les flexibles se contrôlent près de leurs raccords.
 - L’accélérateur auto hydraulique augmente le régime moteur lorsque le ralenti ne suffit pas à répondre à la demande hydraulique. Réglez-le dans la configuration du véhicule ou faites installer la version par paliers à l’atelier.

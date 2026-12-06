@@ -164,3 +164,149 @@ equal(readIndex, #wire, "whole request consumed")
 equal(readEvent.vehicle, vehicle, "event vehicle")
 equal(readEvent.pointId, "motorOil", "event point")
 
+-- Implement pre-shift observations: individual points, visual findings,
+-- completed sweep + date, XML persistence, MP stream sync, and unsupported rejection.
+do
+    local savedGetInspectionPointOffset = P.getInspectionPointOffset
+    local savedGetLubricationPointOffset = P.getLubricationPointOffset
+    local savedGetVisualFindings = P.getVisualFindings
+    local savedConsumables = ADS_Consumables
+
+    local function makeImplement(server)
+        local impl = {
+            uniqueId = "testPlowObs",
+            isServer = server,
+            rootNode = 7,
+            hours = 14,
+            spec_AdvancedDamageSystemImplement = {
+                adsDirtyFlag_maintenance = 8,
+                implementCapabilities = {tillageProfile = "plow"},
+                consumables = {
+                    implementJointLubrication = {level = 0.72},
+                    implementBearingLubrication = {level = 0.28}
+                }
+            },
+            getIsSynchronized = function() return true end,
+            getOwnerFarmId = function() return 2 end,
+            getIsADSExcluded = function(self) return self.excluded == true end,
+            getOperatingTime = function(self) return self.hours * 3600000 end,
+            getActiveBreakdowns = function(self) return self.faults or {} end,
+            raiseDirtyFlags = function(self, flag) self.dirty = flag end
+        }
+        M.initializeState(impl)
+        return impl
+    end
+
+    local impl = makeImplement(true)
+    impl.faults = {PLOW_SHARES_FAILURE = {isVisible = true, breakdownProgress = 0.35}}
+
+    P.getInspectionPointOffset = function(target, key)
+        if target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil then
+            return P.getLubricationPointOffset(target, key)
+        end
+        return savedGetInspectionPointOffset(target, key)
+    end
+    P.getLubricationPointOffset = function(target, key)
+        if target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil
+            and (key == "implementJointLubrication" or key == "implementBearingLubrication") then
+            return {0.5, 0.8, 0}
+        end
+        return nil
+    end
+    P.getVisualFindings = function(target)
+        if target == impl then
+            return {{componentId = "plowShares", textKey = "ads_inspection_finding_plow_shares_chipped"}}
+        end
+        return {}
+    end
+    ADS_Consumables = {
+        getLubricationLevel = function(target, keys)
+            local consumables = target.spec_AdvancedDamageSystemImplement.consumables or {}
+            local state = consumables[keys[1]]
+            return state ~= nil and state.level or 1.0
+        end
+    }
+
+    -- 1. Individual grease observation records knowledge & raises dirty flag without setting completion date.
+    equal(E.new(impl, "implementJointLubrication"):run(clientConnection), true,
+        "client submits individual implement grease observation")
+    equal(impl.dirty, 8, "server marks implement maintenance dirty on individual observation")
+    equal(M.getLastInspectionDate(impl), nil, "individual observation does not prematurely set inspection date")
+    local implReport = M.getLastInspectionReport(impl)
+    equal(implReport.items.consumables.implementJointLubrication.fields.level,
+        P.getLubricationCondition(0.72), "server records implement joint lubrication condition")
+
+    -- 2. Individual visual finding observation records finding in inspectionKnowledge.
+    impl.dirty = nil
+    equal(E.new(impl, "finding:plowShares"):run(clientConnection), true,
+        "client submits individual implement visual finding")
+    equal(impl.dirty, 8, "server marks implement maintenance dirty on visual finding")
+    implReport = M.getLastInspectionReport(impl)
+    equal(implReport.items.components.plowShares.fields.visualFinding,
+        "ads_inspection_finding_plow_shares_chipped",
+        "server records implement visual finding in inspectionKnowledge")
+
+    -- 3. Completed inspection sweeps remaining points & sets completion date.
+    environment.currentDayInPeriod = environment.currentDayInPeriod + 2
+    assert(E.send(impl, E.IMPLEMENT_REPORT), "implement report sweeps remaining points and stores date")
+    implReport = M.getLastInspectionReport(impl)
+    equal(implReport.items.consumables.implementBearingLubrication.fields.level,
+        P.getLubricationCondition(0.28), "completed sweep records remaining bearing lubrication condition")
+    equal(M.getLastInspectionDate(impl).day, environment.currentDayInPeriod,
+        "completed sweep sets implement inspection calendar date")
+
+    -- 4. Savegame XML persistence round-trip for implement inspectionKnowledge.
+    local implValues = {}
+    local implXml = {
+        setValue = function(_, key, value) implValues[key] = value end,
+        getValue = function(_, key, default) if implValues[key] == nil then return default end return implValues[key] end
+    }
+    M.saveState(impl, implXml, "vehicle.ADSImplement")
+    local implXmlRestored = makeImplement(false)
+    M.loadState(implXmlRestored, implXml, "vehicle.ADSImplement")
+    local restoredReport = M.getLastInspectionReport(implXmlRestored)
+    equal(restoredReport.items.consumables.implementJointLubrication.fields.level,
+        P.getLubricationCondition(0.72), "XML restores implement joint lubrication observation")
+    equal(restoredReport.items.components.plowShares.fields.visualFinding,
+        "ads_inspection_finding_plow_shares_chipped", "XML restores implement visual finding")
+
+    -- 5. Initial & update MP stream round-trip for implement inspectionKnowledge.
+    local remoteImpl = makeImplement(false)
+    for _, update in ipairs({false, true}) do
+        wire, readIndex = {}, 0
+        if update then
+            M.writeUpdateStream(impl, 1, 8)
+            M.readUpdateStream(remoteImpl, 1)
+        else
+            M.writeStream(impl, 1)
+            M.readStream(remoteImpl, 1)
+        end
+        equal(readIndex, #wire, "implement knowledge stream packet consumed")
+        local remoteReport = M.getLastInspectionReport(remoteImpl)
+        equal(remoteReport.items.consumables.implementBearingLubrication.fields.level,
+            P.getLubricationCondition(0.28), "remote client receives implement lubrication observation")
+        equal(remoteReport.items.components.plowShares.fields.visualFinding,
+            "ads_inspection_finding_plow_shares_chipped", "remote client receives implement visual finding")
+        remoteImpl = makeImplement(false)
+    end
+
+    -- 6. Unsupported trailer (tillageProfile == "none") is rejected for both point & report events.
+    local unsupportedTrailer = {
+        uniqueId = "testTrailerObs",
+        isServer = true,
+        rootNode = 9,
+        spec_AdvancedDamageSystemImplement = {implementCapabilities = {tillageProfile = "none"}},
+        getIsSynchronized = function() return true end,
+        getOwnerFarmId = function() return 2 end
+    }
+    equal(E.new(unsupportedTrailer, "implementJointLubrication"):run(clientConnection), false,
+        "unsupported trailer rejects individual implement inspection event")
+    equal(E.new(unsupportedTrailer, E.IMPLEMENT_REPORT):run(clientConnection), false,
+        "unsupported trailer rejects IMPLEMENT_REPORT event")
+
+    P.getInspectionPointOffset = savedGetInspectionPointOffset
+    P.getLubricationPointOffset = savedGetLubricationPointOffset
+    P.getVisualFindings = savedGetVisualFindings
+    ADS_Consumables = savedConsumables
+end
+

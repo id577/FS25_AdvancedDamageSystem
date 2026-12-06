@@ -1,5 +1,6 @@
 -- Client -> server: a finished pre-shift point, or an empty point ID for
--- the hidden-marker sweep. Implements submit their date after a completed inspection.
+-- the hidden-marker sweep. Implements submit individual observations as well
+-- as IMPLEMENT_REPORT on a completed inspection.
 -- Only the server measures and stores observations.
 
 ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport"}
@@ -37,12 +38,22 @@ local function apply(vehicle, pointId, player, farmId)
         or farmId == nil or farmId == FarmManager.SPECTATOR_FARM_ID
         or type(pointId) ~= "string" or #pointId > 96 then return false end
 
-    local implement = pointId == ADS_PreShiftInspectionEvent.IMPLEMENT_REPORT
-    if implement then
-        if vehicle.spec_AdvancedDamageSystem ~= nil or ADS_ImplementState == nil
-            or not ADS_ImplementState.isSupportedTillageImplement(vehicle)
-            or not ADS_ServicePoints.canOpenVehicleMenu(vehicle, player) then return false end
-    elseif vehicle.spec_AdvancedDamageSystem == nil or not ADS_ServicePoints.canInspect(vehicle, player) then
+    local implementReport = pointId == ADS_PreShiftInspectionEvent.IMPLEMENT_REPORT
+    local isSupportedImplement = vehicle.spec_AdvancedDamageSystem == nil
+        and ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle)
+    if implementReport then
+        if not isSupportedImplement or not ADS_ServicePoints.canOpenVehicleMenu(vehicle, player) then
+            return false
+        end
+    elseif vehicle.spec_AdvancedDamageSystem ~= nil then
+        if not ADS_ServicePoints.canInspect(vehicle, player) then
+            return false
+        end
+    elseif isSupportedImplement and pointId ~= "" then
+        if not ADS_ServicePoints.canInspect(vehicle, player) then
+            return false
+        end
+    else
         return false
     end
     if (player.getIsInVehicle ~= nil and player:getIsInVehicle())
@@ -58,7 +69,11 @@ local function apply(vehicle, pointId, player, farmId)
     if distance == nil or distance > ADS_Config.SERVICE_POINTS.INSPECTION_USE_DISTANCE + DISTANCE_TOLERANCE then
         return false
     end
-    if implement then return ADS_Maintenance.recordImplementPreShiftInspection(vehicle) end
+    if implementReport then
+        local recordedKnowledge = ADS_Maintenance.recordPreShiftInspection(vehicle, "")
+        local recordedDate = ADS_Maintenance.recordImplementPreShiftInspection(vehicle)
+        return recordedDate or recordedKnowledge
+    end
     return ADS_Maintenance.recordPreShiftInspection(vehicle, pointId)
 end
 

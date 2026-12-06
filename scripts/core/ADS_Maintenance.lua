@@ -60,8 +60,8 @@ function M.getVehicleSpec(vehicle)
     if vehicle == nil then return nil end
     if vehicle.spec_AdvancedDamageSystem ~= nil then return vehicle.spec_AdvancedDamageSystem end
     local spec = vehicle.spec_AdvancedDamageSystemImplement
-    local profile = spec ~= nil and spec.implementCapabilities ~= nil and spec.implementCapabilities.tillageProfile or nil
-    if profile ~= nil and ADS_ImplementState ~= nil and profile ~= ADS_ImplementState.TILLAGE_PROFILES.NONE then
+    if spec ~= nil and ADS_ImplementState ~= nil
+        and ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities) then
         return spec
     end
     return nil
@@ -1852,7 +1852,13 @@ function M.ensureBaselineLogEntry(vehicle)
     local spec = M.getVehicleSpec(vehicle)
     local log = spec.maintenanceLog
     if log == nil or #log == 0 then
-        return M.addBaselineLogEntry(vehicle)
+        local entry = M.addBaselineLogEntry(vehicle)
+        if entry ~= nil and vehicle.isServer and vehicle.isRegistered ~= false
+            and (vehicle.getIsSynchronized == nil or vehicle:getIsSynchronized())
+            and ADS_LogEntrySyncEvent ~= nil and ADS_LogEntrySyncEvent.replaceOnClients ~= nil then
+            ADS_LogEntrySyncEvent.replaceOnClients(vehicle, entry)
+        end
+        return entry
     end
     if vehicle.spec_AdvancedDamageSystemImplement ~= nil and M.getBaselineLogEntry(vehicle) == nil then
         -- Older implements may already have workshop history. A reserved ID preserves
@@ -1864,6 +1870,11 @@ function M.ensureBaselineLogEntry(vehicle)
             entry.id = 0
             table.insert(log, 1, entry)
             spec.lastLogEntry = latest
+            if vehicle.isServer and vehicle.isRegistered ~= false
+                and (vehicle.getIsSynchronized == nil or vehicle:getIsSynchronized())
+                and ADS_LogEntrySyncEvent ~= nil and ADS_LogEntrySyncEvent.updateOnClients ~= nil then
+                ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
+            end
         end
         return entry
     end
@@ -5906,7 +5917,7 @@ end
 
 -- The compact report only records its completion date.
 function M.recordImplementPreShiftInspection(vehicle)
-    if ADS_ImplementState == nil or not ADS_ImplementState.isSupportedTillageImplement(vehicle)
+    if ADS_ImplementState == nil or not ADS_ImplementState.isSupportedImplement(vehicle)
         or not vehicle.isServer then return false end
 
     local env = g_currentMission ~= nil and g_currentMission.environment or nil
@@ -5958,8 +5969,12 @@ function M.recordPreShiftInspection(vehicle, pointId)
         return rememberFields(vehicle, "consumables", id, {[field] = value}, verbal)
     end
     if pointId == "" then
-        for _, id in ipairs(ADS_ServicePoints.DRAIN_KEYS) do changed = rememberPoint(id) or changed end
-        for _, id in ipairs(ADS_ServicePoints.INSPECTION_POINT_KEYS) do changed = rememberPoint(id) or changed end
+        if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+            for _, id in ipairs(ADS_ServicePoints.LUBRICATION_POINT_KEYS) do changed = rememberPoint(id) or changed end
+        else
+            for _, id in ipairs(ADS_ServicePoints.DRAIN_KEYS) do changed = rememberPoint(id) or changed end
+            for _, id in ipairs(ADS_ServicePoints.INSPECTION_POINT_KEYS) do changed = rememberPoint(id) or changed end
+        end
     elseif not pointId:find("^finding:") then
         changed = rememberPoint(pointId)
     end
@@ -8400,7 +8415,9 @@ function M.completeService(vehicle)
     end
 
     spec.pendingSelectedBreakdowns = selectedBreakdowns
-    vehicle:reconcileEffectLifecycle()
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
     vehicle:addEntryToMaintenanceLog(
         serviceType,
         optionOne,
@@ -8608,7 +8625,9 @@ function M.cancelService(vehicle)
     local optionTwo = spec.serviceOptionTwo
     local optionThree = spec.serviceOptionThree
     spec.pendingSelectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {})
-    vehicle:reconcileEffectLifecycle()
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
     vehicle:addEntryToMaintenanceLog(
         serviceType,
         optionOne,

@@ -57,6 +57,10 @@ source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ReplacementHoursDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_SmokeSettingsDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_VehicleSetupDialog.lua")
+if g_dedicatedServer == nil then
+    source(modDirectory .. "gui/dialogs/pointEditor/ADS_PointEditorScene.lua")
+    source(modDirectory .. "gui/dialogs/pointEditor/ADS_PointEditor.lua")
+end
 source(modDirectory .. "gui/dialogs/ADS_PartsDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_DisposalDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_InspectionSetupDialog.lua")
@@ -1224,7 +1228,8 @@ function M:update(dt)
         end
 
         if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
-                and not vehicle:getIsADSImplementExcluded() then
+                and not (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()
+                    or vehicle:getIsADSImplementExcluded()) then
             AdvancedDamageSystemImplement.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
         elseif vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
             AdvancedDamageSystem.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
@@ -1285,6 +1290,7 @@ function M:loadMap()
 end
 
 function M:deleteMap()
+    if ADS_PointEditor ~= nil then ADS_PointEditor.close() end
     M.vehicles = {}
     M.numVehicles = 0
     M.previousKey = nil

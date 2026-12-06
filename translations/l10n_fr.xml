@@ -3044,6 +3044,37 @@
         <text name="ads_updateDelay_disabled" text="Désactivé"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d s"/>
+        <text name="ads_pointEditor_title" text="Éditeur de points d’entretien"/>
+        <text name="ads_pointEditor_fluids" text="Fluides"/>
+        <text name="ads_pointEditor_drains" text="Vidange"/>
+        <text name="ads_pointEditor_filters" text="Filtres"/>
+        <text name="ads_pointEditor_inspection" text="Inspection"/>
+        <text name="ads_pointEditor_grease" text="Graissage"/>
+        <text name="ads_pointEditor_air" text="Air"/>
+        <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_checkFill" text="Contrôle / remplissage"/>
+        <text name="ads_pointEditor_check" text="Contrôle"/>
+        <text name="ads_pointEditor_fill" text="Remplissage"/>
+        <text name="ads_pointEditor_markerOutlet" text="Repère / sortie"/>
+        <text name="ads_pointEditor_outlet" text="Sortie"/>
+        <text name="ads_pointEditor_marker" text="Repère"/>
+        <text name="ads_pointEditor_reach" text="Accès avec l’outil"/>
+        <text name="ads_pointEditor_plug" text="Bouchon de vidange"/>
+        <text name="ads_pointEditor_body" text="Corps du filtre"/>
+        <text name="ads_pointEditor_blowOut" text="Centre de soufflage"/>
+        <text name="ads_pointEditor_finding" text="Défaut visible"/>
+        <text name="ads_pointEditor_points" text="Points"/>
+        <text name="ads_pointEditor_details" text="Détails du point"/>
+        <text name="ads_pointEditor_select" text="Sélectionnez un point"/>
+        <text name="ads_pointEditor_loading" text="Chargement de l’aperçu du véhicule…"/>
+        <text name="ads_pointEditor_previewError" text="Impossible d’afficher l’aperçu du véhicule."/>
+        <text name="ads_pointEditor_empty" text="Aucun point dans les groupes sélectionnés."/>
+        <text name="ads_pointEditor_invalid" text="Saisissez une coordonnée valide."/>
+        <text name="ads_pointEditor_resetView" text="Cadrer le véhicule"/>
+        <text name="ads_pointEditor_controls" text="Bouton du milieu pour tourner · Maj + bouton du milieu pour déplacer · Molette pour zoomer · F pour centrer"/>
+        <text name="ads_pointEditor_coordinates" text="Coordonnées locales (m)"/>
+        <text name="ads_pointEditor_focus" text="Centrer sur le point"/>
+        <text name="ads_pointEditor_resetPoint" text="Réinitialiser le point"/>
     </texts>
 </l10n>
 

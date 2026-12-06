@@ -1082,6 +1082,9 @@ end
 -- ==========================================================
 
 function AdvancedDamageSystem:onLoad(savegame)
+    local loadingData = self.vehicleLoadingData
+    self.adsPointEditorPreview = loadingData ~= nil and loadingData.getCustomParameter ~= nil
+        and loadingData:getCustomParameter("adsPointEditorPreview") == true
     log_dbg("onLoad called for vehicle:", self:getFullName())
     local spec = self.spec_AdvancedDamageSystem
 
@@ -1660,6 +1663,11 @@ local function syncBlinkingWarning(vehicle, dt)
         end
     end
 
+    if candidateMessage == nil and isActiveForInput and not isUnderService
+        and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.getImplementWarningMessage ~= nil then
+        candidateMessage = ADS_VehiclePerformance.getImplementWarningMessage(vehicle)
+    end
+
     -- A running engine without its air filter: warned like a critical breakdown, after them.
     if candidateMessage == nil and isMotorStarted and isActiveForInput and not isUnderService
         and ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
@@ -1683,6 +1691,7 @@ end
 -- ==========================================================
 
 function AdvancedDamageSystem:onUpdate(dt, ...)
+    if self.adsPointEditorPreview then return end
     local spec = self.spec_AdvancedDamageSystem
     ADS_ThrottleControl.update(self)
     if self:getIsADSExcluded() then

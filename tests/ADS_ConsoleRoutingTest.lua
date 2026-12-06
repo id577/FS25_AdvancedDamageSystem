@@ -132,4 +132,82 @@ equal(commands._overrideVehicle, nil, "failure clears context")
 equal(dirtyCalls, 2, "failed request does not mark dirty")
 ADS_ConsoleCommandEvent.new("debug"):run(admin)
 equal(settingsSends, 1, "settings use common synchronization")
+
+-- Implement remote dirty flags and ads_setExcluded impl <index> <true|false>
+do
+    dofile("scripts/core/ADS_ImplementState.lua")
+    local function makeAttachedImplement(profile)
+        local impl = {
+            spec_AdvancedDamageSystemImplement = {
+                isExcludedByPlayer = false,
+                implementCapabilities = { tillageProfile = profile },
+                dirtyFlag = 1,
+                adsDirtyFlag_consumables = 2,
+                adsDirtyFlag_components = 4,
+                adsDirtyFlag_effects = 8,
+                adsDirtyFlag_maintenance = 16
+            },
+            raised = {},
+            raiseDirtyFlags = function(self, flag)
+                self.raised[flag] = (self.raised[flag] or 0) + 1
+            end,
+            setADSImplementPlayerExcluded = function(self, excluded)
+                if self.spec_AdvancedDamageSystemImplement.isExcludedByPlayer == excluded then
+                    return false
+                end
+                self.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = excluded
+                return true
+            end,
+            getIsADSImplementExcluded = function(self)
+                return self.spec_AdvancedDamageSystemImplement.isExcludedByPlayer == true
+            end,
+            getIsADSExcluded = function(self)
+                return not ADS_ImplementState.isSupportedImplement(self)
+            end,
+            getFullName = function() return "Impl " .. profile end
+        }
+        return impl
+    end
+
+    local plow = makeAttachedImplement("plow")
+    local trailer = makeAttachedImplement("none")
+    selectedVehicle.getAttachedImplements = function()
+        return { { object = plow }, { object = trailer } }
+    end
+
+    -- Client forwards "ads_setExcluded impl 1 true" as single string arg.
+    isServer = false
+    g_currentMission.isMasterUser = true
+    requests = {}
+    commands:setExcluded("impl", "1", "true")
+    equal(#requests, 1, "client forwards ads_setExcluded impl command")
+    equal(requests[1].commandName, "setExcluded", "forwarded command name is setExcluded")
+    equal(requests[1].argsOne, "impl 1 true", "forwarded impl args joined")
+
+    -- Server executes forwarded ads_setExcluded impl and raises implement dirty flags.
+    isServer = true
+    ADS_ConsoleCommandEvent.new("setExcluded", "impl 1 true", nil, selectedVehicle):run(admin)
+    equal(plow.spec_AdvancedDamageSystemImplement.isExcludedByPlayer, true,
+        "server toggles supported implement exclusion via remote ads_setExcluded")
+    equal(plow.raised[1], 1, "supported implement dirtyFlag raised after setExcluded")
+    equal(plow.raised[8], 1, "supported implement effects dirtyFlag raised after setExcluded")
+    equal(trailer.raised[1], nil, "unsupported trailer dirtyFlag stays untouched")
+
+    -- Server rejects toggling an unsupported trailer via ads_setExcluded impl 2 true.
+    commands:setExcluded("impl", "2", "true")
+    equal(trailer.spec_AdvancedDamageSystemImplement.isExcludedByPlayer, false,
+        "unsupported trailer cannot be toggled by ads_setExcluded")
+
+    -- Server raises attached implement dirty flags on implAddEffect remote commands.
+    local savedImplAddEffect = commands.implAddEffect
+    local implCalls = 0
+    commands.implAddEffect = function() implCalls = implCalls + 1 end
+    ADS_ConsoleCommandEvent.new("implAddEffect", "1 309 0.5", nil, selectedVehicle):run(admin)
+    equal(implCalls, 1, "implAddEffect executed via remote event")
+    equal(plow.raised[8], 2, "implAddEffect raises supported implement effects dirty flag")
+    equal(trailer.raised[8], nil, "implAddEffect does not raise unsupported trailer dirty flag")
+    commands.implAddEffect = savedImplAddEffect
+    selectedVehicle.getAttachedImplements = nil
+end
+
 print("ADS console routing tests passed")

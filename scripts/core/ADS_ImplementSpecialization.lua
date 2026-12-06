@@ -186,7 +186,8 @@ local function getWorkAreaProxyTable(spec, workArea, proxyNodes)
 end
 
 local function applyImplementSidePullForce(self, spec, dt)
-    if spec == nil or spec.isExcludedByPlayer == true or self.isServer ~= true then
+    if spec == nil or spec.isExcludedByPlayer == true or self.isServer ~= true
+        or (ADS_ImplementState ~= nil and not ADS_ImplementState.isSupportedImplement(self)) then
         return
     end
 
@@ -355,6 +356,9 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSpeedLimit", M.getSpeedLimit)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processPlowArea", M.processSoilWorkArea)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processCultivatorArea", M.processSoilWorkArea)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "processVineCultivatorArea", M.processSoilWorkArea)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "processWeederArea", M.processSoilWorkArea)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "processRidgeFormerArea", M.processSoilWorkArea)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processRollerArea", M.processSoilWorkArea)
     if ADS_Components ~= nil then
         ADS_Components.registerOverwrittenFunctions(vehicleType)
@@ -365,7 +369,7 @@ end
 function M:repairVehicle(superFunc, ...)
     -- The workshop button opens ADS. A direct native repair would only reset
     -- Wearable damage, and could charge for work that leaves ADS faults intact.
-    if not ADS_ImplementState.isSupportedTillageImplement(self) then
+    if not ADS_ImplementState.isSupportedImplement(self) then
         return superFunc(self, ...)
     end
 end
@@ -524,6 +528,10 @@ local function canTrackImplement(vehicle)
     if vehicle.isDeleted == true or vehicle.isDeleting == true then
         return false
     end
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    if spec == nil or not ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities) then
+        return false
+    end
     if vehicle.uniqueId == nil then
         return false
     end
@@ -572,7 +580,7 @@ local function canTrackImplement(vehicle)
 end
 
 local function clearNativeDamage(vehicle)
-    if ADS_ImplementState.isSupportedTillageImplement(vehicle) and vehicle.getDamageAmount ~= nil
+    if ADS_ImplementState.isSupportedImplement(vehicle) and vehicle.getDamageAmount ~= nil
         and vehicle.setDamageAmount ~= nil and vehicle:getDamageAmount() ~= 0 then
         vehicle:setDamageAmount(0, true)
     end
@@ -714,8 +722,13 @@ function M:onPostLoad(savegame)
             ADS_Components.initializeSyncState(self)
         end
     end
-    if self.isServer and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.initializeSyncState ~= nil then
-        ADS_VehiclePerformance.initializeSyncState(self)
+    if ADS_VehiclePerformance ~= nil then
+        if self.isServer and ADS_VehiclePerformance.initializeSyncState ~= nil then
+            ADS_VehiclePerformance.initializeSyncState(self)
+        end
+        if ADS_VehiclePerformance.syncImplementNotifications ~= nil then
+            ADS_VehiclePerformance.syncImplementNotifications(self, true)
+        end
     end
 
     if spec.isExcludedByPlayer then
@@ -749,7 +762,8 @@ end
 
 function M:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSelection, isSelected)
     local spec = self.spec_AdvancedDamageSystemImplement
-    if spec == nil or not self.isServer then
+    if spec == nil or not self.isServer
+        or not ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities) then
         return
     end
     if spec.registeredUniqueId == nil then
@@ -849,6 +863,14 @@ function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, opti
     if ADS_Components ~= nil and ADS_Components.update ~= nil then
         ADS_Components.update(self, dt, { inactive = isInactive == true })
     end
+    if ADS_VehiclePerformance ~= nil then
+        if ADS_VehiclePerformance.syncDisableAiWorkersForImplement ~= nil then
+            ADS_VehiclePerformance.syncDisableAiWorkersForImplement(self)
+        end
+        if self.isClient and ADS_VehiclePerformance.syncImplementNotifications ~= nil then
+            ADS_VehiclePerformance.syncImplementNotifications(self, false)
+        end
+    end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
         ADS_Maintenance.processWorkOrder(self, dt)
     end
@@ -922,7 +944,8 @@ function M.updateScheduledSimulation(vehicle, initialDt)
     local inactive = ADS_ImplementState.isSimulationInactive(vehicle)
         and (ADS_Maintenance == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil
             or not ADS_Maintenance.isUnderService(vehicle))
-    local isUnderRoof = ADS_VehicleState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)
+    local isUnderRoof = ADS_VehicleState ~= nil and ADS_VehicleState.isUnderRoof ~= nil
+        and ADS_ImplementState.isSupportedImplement(vehicle)
         and ADS_VehicleState.isUnderRoof(vehicle)
     local calendarTime = getLubricationCalendarTime()
     local config = ADS_Config.MAIN
@@ -1019,8 +1042,9 @@ function M:saveToXMLFile(xmlFile, key, usedModNames)
     local schedule = spec.adsUpdateSchedule
     local inactiveMode = (schedule ~= nil and schedule.slow == true)
         or (schedule == nil and spec.adsUpdateInactiveOnLoad == true)
+    local isExcluded = self.getIsADSExcluded ~= nil and self:getIsADSExcluded() or self:getIsADSImplementExcluded()
     xmlFile:setValue(saveKey .. "#isSimulationInactive",
-        self.isServer == true and not self:getIsADSImplementExcluded() and inactiveMode)
+        self.isServer == true and not isExcluded and inactiveMode)
     xmlFile:setValue(saveKey .. "#breakdowns", serializeImplementPerformanceState(spec, true))
     if ADS_Consumables ~= nil and ADS_Consumables.saveImplementState ~= nil then
         ADS_Consumables.saveImplementState(self, xmlFile, saveKey)
@@ -1055,9 +1079,6 @@ function M:onWriteStream(streamId, connection)
     if ADS_VehiclePerformance ~= nil
         and (ADS_VehiclePerformance.serializeImplementState ~= nil or ADS_VehiclePerformance.serializeDebugEffects ~= nil) then
         streamWriteString(streamId, serializeImplementPerformanceState(spec, false))
-        if self.isServer and ADS_VehiclePerformance.initializeSyncState ~= nil then
-            ADS_VehiclePerformance.initializeSyncState(self)
-        end
     end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
         ADS_Maintenance.writeStream(self, streamId)
@@ -1083,6 +1104,9 @@ function M:onReadStream(streamId, connection)
     if ADS_VehiclePerformance ~= nil
         and (ADS_VehiclePerformance.deserializeImplementState ~= nil or ADS_VehiclePerformance.deserializeDebugEffects ~= nil) then
         deserializeImplementPerformanceState(self, streamReadString(streamId))
+        if ADS_VehiclePerformance.syncImplementNotifications ~= nil then
+            ADS_VehiclePerformance.syncImplementNotifications(self, true)
+        end
     end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
         ADS_Maintenance.readStream(self, streamId)
@@ -1090,6 +1114,8 @@ function M:onReadStream(streamId, connection)
     end
     if spec.isExcludedByPlayer then
         resetExcludedImplementState(self, spec)
+    else
+        clearNativeDamage(self)
     end
 end
 
@@ -1140,6 +1166,11 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
             spec.isExcludedByPlayer = excluded
             if excluded then
                 resetExcludedImplementState(self, spec)
+            else
+                clearNativeDamage(self)
+                if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+                    ADS_VehiclePerformance.invalidateResolvedEffects(self)
+                end
             end
         end
     end
@@ -1155,6 +1186,9 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
         if isEffectsDirty then
             local serialized = streamReadString(streamId)
             deserializeImplementPerformanceState(self, serialized)
+            if ADS_VehiclePerformance.syncImplementNotifications ~= nil then
+                ADS_VehiclePerformance.syncImplementNotifications(self, false)
+            end
         end
     end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
@@ -1195,7 +1229,7 @@ function M:setADSImplementPlayerExcluded(excluded)
 end
 
 function M:getIsADSExcluded()
-    return not ADS_ImplementState.isSupportedTillageImplement(self)
+    return not ADS_ImplementState.isSupportedImplement(self)
 end
 
 function M:getIsADSImplementExcluded()
@@ -1207,10 +1241,23 @@ end
 --                     IMPLEMENT EFFECTS
 -- ==========================================================
 
+local function isImplementEffectsExcluded(vehicle)
+    if vehicle == nil then
+        return true
+    end
+    if vehicle.getIsADSExcluded ~= nil then
+        return vehicle:getIsADSExcluded() == true
+    end
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil then
+        return not ADS_ImplementState.isSupportedImplement(vehicle)
+    end
+    return vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() == true
+end
+
 function M:getPowerMultiplier(superFunc)
     local base = superFunc ~= nil and (tonumber(superFunc(self)) or 0) or 0
     local spec = self.spec_AdvancedDamageSystemImplement
-    if base <= 0 or (self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded()) then
+    if base <= 0 or isImplementEffectsExcluded(self) then
         if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_DRAFT_FORCE_MODIFIER ~= nil then
             local pc = self.spec_powerConsumer
             local maxForce = (pc ~= nil and tonumber(pc.maxForce)) or 0
@@ -1260,7 +1307,12 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
     end
 
     local spec = self.spec_AdvancedDamageSystemImplement
-    local excluded = self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded()
+    local excluded = isImplementEffectsExcluded(self)
+    local implEffectsCfg = ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
+        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS
+        or nil
+    local minFactor = (implEffectsCfg ~= nil and tonumber(implEffectsCfg.MIN_SPEED_LIMIT_FACTOR)) or 0.20
+
     if excluded
         or not doCheckSpeedLimit
         or speedLimit == nil
@@ -1282,11 +1334,41 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
                 local maxSpeed = motor ~= nil and motor.getMaximumForwardSpeed ~= nil and motor:getMaximumForwardSpeed() or 0
                 if maxSpeed > 0 then
                     local nativeLimit = speedLimit ~= nil and speedLimit > 0 and speedLimit or math.huge
-                    return math.min(nativeLimit, maxSpeed * 3.6 * (1 + transport.value)), true
+                    local scale = math.clamp(1 + (tonumber(transport.value) or 0), minFactor, 1.0)
+                    local baseLimitKmh = math.min(nativeLimit, maxSpeed * 3.6)
+                    local appliedLimit = math.min(nativeLimit, maxSpeed * 3.6 * scale)
+                    if spec ~= nil then
+                        spec.effectRuntime = spec.effectRuntime or {}
+                        spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = {
+                            status = "ACTIVE",
+                            active = true,
+                            baseLimitKmh = baseLimitKmh,
+                            appliedLimitKmh = appliedLimit
+                        }
+                    end
+                    return appliedLimit, true
                 end
+            elseif spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER ~= nil then
+                spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = nil
             end
+        elseif spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER ~= nil then
+            spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = {
+                status = "IDLE",
+                active = false,
+                baseLimitKmh = 0,
+                appliedLimitKmh = 0
+            }
         end
         return speedLimit, doCheckSpeedLimit
+    end
+
+    if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER ~= nil then
+        spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = {
+            status = "IDLE",
+            active = false,
+            baseLimitKmh = 0,
+            appliedLimitKmh = 0
+        }
     end
 
     local effect = resolveImplementEffect(self, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER")
@@ -1297,10 +1379,6 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
         return speedLimit, doCheckSpeedLimit
     end
 
-    local implEffectsCfg = ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
-        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS
-        or nil
-    local minFactor = (implEffectsCfg ~= nil and tonumber(implEffectsCfg.MIN_SPEED_LIMIT_FACTOR)) or 0.20
     local scale = math.clamp(1 + (tonumber(effect.value) or 0), minFactor, 1.0)
     local appliedLimit = speedLimit * scale
     if spec ~= nil then
@@ -1320,7 +1398,7 @@ function M:processSoilWorkArea(superFunc, workArea, dt)
         return 0, 0
     end
     local spec = self.spec_AdvancedDamageSystemImplement
-    if spec == nil or workArea == nil or (self.getIsADSImplementExcluded ~= nil and self:getIsADSImplementExcluded()) then
+    if spec == nil or workArea == nil or isImplementEffectsExcluded(self) then
         return superFunc(self, workArea, dt)
     end
 

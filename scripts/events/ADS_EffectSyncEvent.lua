@@ -233,7 +233,8 @@ function ADS_EffectSyncEvent:run(connection)
     end
 
     local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or vehicle:getIsADSExcluded() then
+        or (ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) or nil)
+    if spec == nil or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
         return
     end
 

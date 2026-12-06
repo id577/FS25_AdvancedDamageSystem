@@ -661,6 +661,104 @@ assertEqual(broadcastCalls[1].sendLocal, nil, "hard-start relay sendLocal")
 assertEqual(broadcastCalls[1].ignoreConnection, ownerConnection, "hard-start relay excludes sender")
 assertEqual(broadcastCalls[1].relevantObject, vehicle, "hard-start relay relevant object")
 
+-- Step 5: ADS_EffectSyncEvent & ADS_ConsumableActionRequestEvent implement support
+do
+    dofile("scripts/core/ADS_ImplementState.lua")
+    dofile("scripts/events/ADS_ConsumableActionEvent.lua")
+
+    local savedConsumables = ADS_Consumables
+    local savedPerfRuntime = ADS_VehiclePerformance.getEffectRuntime
+    local savedMaintenanceSpec = ADS_Maintenance.getVehicleSpec
+
+    local implRuntime = { AUDIO = {} }
+    ADS_VehiclePerformance.getEffectRuntime = function(target, effectId)
+        if target.spec_AdvancedDamageSystemImplement ~= nil then
+            return implRuntime[effectId]
+        end
+        return savedPerfRuntime(target, effectId)
+    end
+    ADS_Maintenance.getVehicleSpec = function(target)
+        if target ~= nil and target.spec_AdvancedDamageSystem ~= nil then
+            return target.spec_AdvancedDamageSystem
+        end
+        local spec = target ~= nil and target.spec_AdvancedDamageSystemImplement or nil
+        if spec ~= nil and ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities) then
+            return spec
+        end
+        return nil
+    end
+
+    local audioPlayed = {}
+    local savedAudioPlay = ADS_Audio.play
+    ADS_Audio.play = function(target, soundId)
+        audioPlayed[#audioPlayed + 1] = { target = target, soundId = soundId }
+    end
+
+    local impl = {
+        isServer = true,
+        spec_AdvancedDamageSystemImplement = {
+            isExcludedByPlayer = false,
+            implementCapabilities = { tillageProfile = "plow" },
+            consumables = {
+                implementJointLubrication = { level = 0.8, lastReplacementOperatingHours = 12 }
+            }
+        },
+        getIsSynchronized = function() return true end,
+        getOwnerFarmId = function() return 10 end,
+        getIsADSExcluded = function(self) return not ADS_ImplementState.isSupportedImplement(self) end
+    }
+    local unsupportedTrailer = {
+        isServer = true,
+        spec_AdvancedDamageSystemImplement = {
+            isExcludedByPlayer = false,
+            implementCapabilities = { tillageProfile = "none" }
+        },
+        getIsSynchronized = function() return true end,
+        getOwnerFarmId = function() return 10 end,
+        getIsADSExcluded = function(self) return not ADS_ImplementState.isSupportedImplement(self) end
+    }
+
+    -- ADS_EffectSyncEvent runs BREAKDOWN_SOUND for supported implement and rejects unsupported trailer.
+    ADS_EffectSyncEvent.new(impl, "BREAKDOWN_SOUND", "impl.sound", 0, 0, 0):run(serverConnection)
+    assertEqual(#audioPlayed, 1, "ADS_EffectSyncEvent runs for supported implement")
+    assertEqual(audioPlayed[1].target, impl, "ADS_EffectSyncEvent targets supported implement")
+    ADS_EffectSyncEvent.new(unsupportedTrailer, "BREAKDOWN_SOUND", "impl.sound", 0, 0, 0):run(serverConnection)
+    assertEqual(#audioPlayed, 1, "ADS_EffectSyncEvent ignores unsupported trailer")
+
+    -- ADS_ConsumableActionRequestEvent allows setReplacementHours on supported implement,
+    -- rejects drain on implement, and rejects unsupported trailer.
+    local setHoursCalls = {}
+    ADS_Consumables = {
+        setReplacementHours = function(target, key, hours)
+            setHoursCalls[#setHoursCalls + 1] = { target = target, key = key, hours = hours }
+            target.spec_AdvancedDamageSystemImplement.consumables[key].lastReplacementOperatingHours = hours
+            return true
+        end,
+        drainFluid = function()
+            error("drainFluid must never run for an implement")
+        end,
+        getConsumableState = function(target, key)
+            return target.spec_AdvancedDamageSystemImplement.consumables[key]
+        end
+    }
+    broadcastCalls = {}
+    ADS_ConsumableActionRequestEvent.new(impl, "implementJointLubrication", "setReplacementHours", 42):run(ownerConnection)
+    assertEqual(#setHoursCalls, 1, "supported implement accepts setReplacementHours request")
+    assertEqual(setHoursCalls[1].hours, 42, "supported implement updates replacement hours")
+    assertEqual(#broadcastCalls, 1, "setReplacementHours broadcasts sync event for implement")
+
+    ADS_ConsumableActionRequestEvent.new(impl, "implementJointLubrication", "drain", -1):run(ownerConnection)
+    assertEqual(#broadcastCalls, 1, "drain request rejected for implement")
+
+    ADS_ConsumableActionRequestEvent.new(unsupportedTrailer, "implementJointLubrication", "setReplacementHours", 99):run(ownerConnection)
+    assertEqual(#setHoursCalls, 1, "unsupported trailer rejects setReplacementHours request")
+
+    ADS_Audio.play = savedAudioPlay
+    ADS_Consumables = savedConsumables
+    ADS_VehiclePerformance.getEffectRuntime = savedPerfRuntime
+    ADS_Maintenance.getVehicleSpec = savedMaintenanceSpec
+end
+
 dofile("scripts/core/workshop/ADS_Workshop.lua")
 
 local mainFile = assert(io.open("scripts/ADS_Main.lua", "r"))

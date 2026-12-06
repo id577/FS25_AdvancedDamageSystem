@@ -1261,14 +1261,18 @@ do
     ADS_Workshop = {hasServicePartner = function() return false end}
     local destination, partsVehicle, inspectedVehicle
     ADS_Evacuation = {getPending = function() return nil end, hasPending = function() return false end}
-    local implementReports, completed = 0, 0
+    local implementReports, completed, observations = 0, 0, {}
     ADS_InspectionDialog.show = function(target)
         assert(target == vehicle)
         inspectedVehicle, implementReports = target, implementReports + 1
     end
     ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport", send = function(target, token)
-        assert(target == vehicle and token == "implementReport", "implements submit only a completed inspection")
-        completed = completed + 1
+        assert(target == vehicle, "pre-shift inspection submits against the target implement")
+        if token == "implementReport" then
+            completed = completed + 1
+        else
+            observations[#observations + 1] = token
+        end
     end}
     ADS_EvacuationDialog = {show = function(target) destination = target end}
     ADS_PartsDialog = {show = function(target) partsVehicle = target end}
@@ -1363,6 +1367,8 @@ do
     step()
     assert(hud.getRemainingPreShiftPointCount(vehicle) == 1 and completed == 0,
         "an individual check is cached without completing the inspection")
+    assert(#observations == 1 and observations[1] == "implementJointLubrication",
+        "individual implement point observation is sent to the server")
     assert(select(2, hud.getFocus()) == "ads_inspection_point_unchanged", "an unchanged result is not scanned again")
 
     -- Real R input on a partially cached report scans only the second point.

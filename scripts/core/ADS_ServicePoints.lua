@@ -1953,7 +1953,8 @@ end
 function M.getVisualPointCondition(vehicle, key, opened)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
-        if M.isLubricationPointKey(key) and M.getLubricationPointOffset(vehicle, key) ~= nil then
+        if M.isLubricationPointKey(key) and M.getLubricationPointOffset(vehicle, key) ~= nil
+            and ADS_Consumables ~= nil and ADS_Consumables.getLubricationLevel ~= nil then
             return M.getLubricationCondition(ADS_Consumables.getLubricationLevel(vehicle, {key}))
         end
         return nil

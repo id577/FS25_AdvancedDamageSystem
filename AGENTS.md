@@ -50,6 +50,10 @@ Natural wear is acceptable even under proper operation, but careful use must not
 
 Players must be able to recognize that their decisions affect a machine's service life and reliability, and maintenance and repairs must remain meaningful throughout its use.
 
+### 7. Configurable mechanics
+
+When adding a mechanic or feature that can be disabled without disrupting the rest of the simulation, include a setting to turn it off. If its degree of impact can be scaled, include a setting to adjust it as well.
+
 ## Repository Workflow and Scope
 
 - Target Pull Requests at the **`dev`** branch. The `main` branch is a clean release branch containing only runtime mod files.

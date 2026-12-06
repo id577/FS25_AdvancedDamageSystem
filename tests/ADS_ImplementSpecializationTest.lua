@@ -59,6 +59,7 @@ Utils = {
 
 local registeredEventListeners = {}
 local registeredFunctions = {}
+local registeredOverwritten = {}
 SpecializationUtil = {
     hasSpecialization = function(spec, specializations)
         for _, candidate in ipairs(specializations) do
@@ -75,6 +76,10 @@ SpecializationUtil = {
     registerFunction = function(vehicleType, funcName, func)
         registeredFunctions[vehicleType] = registeredFunctions[vehicleType] or {}
         registeredFunctions[vehicleType][funcName] = func
+    end,
+    registerOverwrittenFunction = function(vehicleType, funcName, func)
+        registeredOverwritten[vehicleType] = registeredOverwritten[vehicleType] or {}
+        registeredOverwritten[vehicleType][funcName] = func
     end
 }
 
@@ -319,6 +324,11 @@ local function makeImplementVehicle(opts)
     vehicle.saveToXMLFile = AdvancedDamageSystemImplement.saveToXMLFile
     vehicle.setADSImplementPlayerExcluded = AdvancedDamageSystemImplement.setADSImplementPlayerExcluded
     vehicle.getIsADSImplementExcluded = AdvancedDamageSystemImplement.getIsADSImplementExcluded
+    vehicle.getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded
+    vehicle.repairVehicle = Utils.overwrittenFunction(
+        opts.nativeRepair or function(self) self.nativeRepairCalls = (self.nativeRepairCalls or 0) + 1 end,
+        AdvancedDamageSystemImplement.repairVehicle
+    )
     vehicle.adsImplementUpdate = function(self, dt, isInactive, calendarTime)
         table.insert(self.updateCalls, { dt = dt, isInactive = isInactive, calendarTime = calendarTime })
         AdvancedDamageSystemImplement.adsImplementUpdate(self, dt, isInactive, calendarTime)
@@ -357,6 +367,26 @@ for _, expectedFunc in ipairs({
 }) do
     check(type(registeredFunctions[funcType][expectedFunc]) == "function", "function registered: " .. expectedFunc)
 end
+
+local overwrittenType = {}
+AdvancedDamageSystemImplement.registerOverwrittenFunctions(overwrittenType)
+for _, expectedOverwritten in ipairs({
+    "getPowerMultiplier", "getSpeedLimit",
+    "processPlowArea", "processCultivatorArea", "processVineCultivatorArea",
+    "processWeederArea", "processRidgeFormerArea", "processRollerArea",
+    "repairVehicle"
+}) do
+    check(type(registeredOverwritten[overwrittenType][expectedOverwritten]) == "function",
+        "overwritten function registered: " .. expectedOverwritten)
+end
+
+check(type(ADS_ImplementState.getDirectionNode) == "function", "ADS_ImplementState.getDirectionNode is exported")
+equal(ADS_ImplementState.getDirectionNode({ spec_plow = { directionNode = 41 }, rootNode = 99 }), 41,
+    "getDirectionNode prefers plow directionNode")
+equal(ADS_ImplementState.getDirectionNode({ spec_cultivator = { directionNode = 42 }, rootNode = 99 }), 42,
+    "getDirectionNode falls back to cultivator directionNode")
+equal(ADS_ImplementState.getDirectionNode({ rootNode = 99 }), 99,
+    "getDirectionNode falls back to rootNode")
 
 local function makeTypeEntry(specNames)
     local byName = {}
@@ -411,7 +441,7 @@ ADS_Main:deleteMap()
 vehiclesByUniqueId = {}
 
 -- Loaded implement already has uniqueId before onLoad/onLoadEnd.
-local loadedImplement = makeImplementVehicle({ uniqueId = "imp_loaded" })
+local loadedImplement = makeImplementVehicle({ uniqueId = "imp_loaded", spec_plow = {} })
 vehiclesByUniqueId["imp_loaded"] = loadedImplement
 loadedImplement:onLoad(nil)
 loadedImplement:onPostLoad(nil)
@@ -421,7 +451,7 @@ equal(ADS_Main.numVehicles, 1, "numVehicles increments for loaded implement")
 equal(loadedImplement.spec_AdvancedDamageSystemImplement.registeredUniqueId, "imp_loaded", "registeredUniqueId saved")
 
 -- Newly bought implement gets uniqueId only after onPostLoad and before onLoadEnd.
-local boughtImplement = makeImplementVehicle({ uniqueId = nil })
+local boughtImplement = makeImplementVehicle({ uniqueId = nil, spec_plow = {} })
 boughtImplement:onLoad(nil)
 boughtImplement:onPostLoad(nil)
 equal(ADS_Main.numVehicles, 1, "unassigned uniqueId does not register during onPostLoad")
@@ -432,7 +462,7 @@ equal(ADS_Main.vehicles["imp_bought"], boughtImplement, "bought implement regist
 equal(ADS_Main.numVehicles, 2, "numVehicles increments for bought implement")
 
 -- Late-assigned uniqueId registers via onUpdate fallback once.
-local lateImplement = makeImplementVehicle({ uniqueId = nil })
+local lateImplement = makeImplementVehicle({ uniqueId = nil, spec_plow = {} })
 lateImplement:onLoad(nil)
 lateImplement:onPostLoad(nil)
 lateImplement:onLoadEnd(nil)
@@ -512,7 +542,7 @@ local tractor = {
     getIsADSExcluded = function() return false end,
     isUnderRoof = function() return false end
 }
-local simImplement = makeImplementVehicle({ uniqueId = "imp_sim" })
+local simImplement = makeImplementVehicle({ uniqueId = "imp_sim", spec_plow = {} })
 vehiclesByUniqueId["imp_sim"] = simImplement
 simImplement:onLoad(nil)
 simImplement:onPostLoad(nil)
@@ -824,7 +854,7 @@ equal(registeredSchemaKeys["vehicles.vehicle(?).ADSImplement#isSimulationInactiv
     false, "schema defaults isSimulationInactive to false")
 
 -- Legacy savegame without ADSImplement section loads defaults.
-local legacyImp = makeImplementVehicle({ uniqueId = "imp_legacy" })
+local legacyImp = makeImplementVehicle({ uniqueId = "imp_legacy", spec_plow = {} })
 legacyImp:onLoad({ xmlFile = createXmlStorage({}), key = "vehicles.vehicle(0)", resetVehicles = false })
 legacyImp:onPostLoad({ xmlFile = createXmlStorage({}), key = "vehicles.vehicle(0)", resetVehicles = false })
 equal(legacyImp.spec_AdvancedDamageSystemImplement.isExcludedByPlayer, false, "legacy load defaults isExcludedByPlayer")
@@ -832,7 +862,7 @@ equal(legacyImp.spec_AdvancedDamageSystemImplement.isSimulationInactive, false, 
 equal(legacyImp.spec_AdvancedDamageSystemImplement.adsUpdateInactiveOnLoad, false, "legacy load defaults inactiveOnLoad")
 
 -- Save + reload round-trip for plain and namespaced specialization keys.
-local saveImp = makeImplementVehicle({ uniqueId = "imp_save" })
+local saveImp = makeImplementVehicle({ uniqueId = "imp_save", spec_plow = {} })
 saveImp:onLoad(nil)
 saveImp:onPostLoad(nil)
 saveImp.spec_AdvancedDamageSystemImplement.adsUpdateSchedule = {
@@ -854,7 +884,7 @@ equal(nsXml.values["vehicles.vehicle(0).ADSImplement#isExcludedByPlayer"], false
 equal(nsXml.values["vehicles.vehicle(0).ADSImplement#isSimulationInactive"], true,
     "namespaced key writes ADSImplement#isSimulationInactive")
 
-local reloadedImp = makeImplementVehicle({ uniqueId = "imp_reloaded" })
+local reloadedImp = makeImplementVehicle({ uniqueId = "imp_reloaded", spec_plow = {} })
 local reloadSave = { xmlFile = nsXml, key = "vehicles.vehicle(0)", resetVehicles = false }
 reloadedImp:onLoad(reloadSave)
 reloadedImp:onPostLoad(reloadSave)
@@ -874,7 +904,7 @@ local resetXml = createXmlStorage({
     ["vehicles.vehicle(0).ADSImplement#isExcludedByPlayer"] = true,
     ["vehicles.vehicle(0).ADSImplement#isSimulationInactive"] = true
 })
-local resetImp = makeImplementVehicle({ uniqueId = "imp_reset" })
+local resetImp = makeImplementVehicle({ uniqueId = "imp_reset", spec_plow = {} })
 local resetSave = { xmlFile = resetXml, key = "vehicles.vehicle(0)", resetVehicles = true }
 resetImp:onLoad(resetSave)
 resetImp:onPostLoad(resetSave)
@@ -883,8 +913,8 @@ equal(resetImp.spec_AdvancedDamageSystemImplement.isSimulationInactive, false, "
 equal(resetImp.spec_AdvancedDamageSystemImplement.adsUpdateInactiveOnLoad, false, "resetVehicles resets adsUpdateInactiveOnLoad")
 
 -- Network stream symmetry (onWriteStream / onReadStream).
-local netServer = makeImplementVehicle({ uniqueId = "imp_net_1", isServer = true })
-local netClient = makeImplementVehicle({ uniqueId = "imp_net_local", isServer = false })
+local netServer = makeImplementVehicle({ uniqueId = "imp_net_1", isServer = true, spec_plow = {} })
+local netClient = makeImplementVehicle({ uniqueId = "imp_net_local", isServer = false, spec_plow = {} })
 netServer:onLoad(nil)
 netServer:onPostLoad(nil)
 netClient:onLoad(nil)
@@ -901,7 +931,7 @@ equal(netClient.spec_AdvancedDamageSystemImplement.isExcludedByPlayer, true, "cl
 equal(netClient.spec_AdvancedDamageSystemImplement.hitchContext.isAttached, false, "client resets hitchContext when excluded")
 
 -- Empty uniqueId + excluded=false stream round-trip.
-local netServerEmpty = makeImplementVehicle({ uniqueId = nil, isServer = true })
+local netServerEmpty = makeImplementVehicle({ uniqueId = nil, isServer = true, spec_plow = {} })
 netServerEmpty:onLoad(nil)
 netServerEmpty:onPostLoad(nil)
 local emptyJoinStream = createStream()
@@ -962,6 +992,41 @@ equal(netServer.spec_AdvancedDamageSystemImplement.isSimulationInactive, false, 
 equal(netServer.spec_AdvancedDamageSystemImplement.adsUpdateSchedule, nil, "exclusion change clears adsUpdateSchedule")
 equal(netServer.spec_AdvancedDamageSystemImplement.adsUpdateInactiveOnLoad, false, "exclusion change clears adsUpdateInactiveOnLoad")
 
+-- Re-including over update stream clears client native damage and invalidates effects,
+-- and onWriteStream never resets ADS_VehiclePerformance sync state.
+do
+    local savedPerf = ADS_VehiclePerformance
+    local syncInitCalls, invalidatedClient = 0, nil
+    ADS_VehiclePerformance = {
+        serializeImplementState = function() return "" end,
+        deserializeImplementState = function() end,
+        initializeSyncState = function() syncInitCalls = syncInitCalls + 1 end,
+        invalidateResolvedEffects = function(v) invalidatedClient = v end
+    }
+    local clientDamageCalls = {}
+    netClient.damageAmount = 0.35
+    netClient.getDamageAmount = function(self) return self.damageAmount end
+    netClient.setDamageAmount = function(self, value, noEventSend)
+        self.damageAmount = value
+        table.insert(clientDamageCalls, { value = value, noEventSend = noEventSend })
+    end
+
+    local reenableStream = createStream()
+    netServer:onWriteUpdateStream(reenableStream, serverToClientConn, dirtyFlag)
+    netClient:onReadUpdateStream(reenableStream, 0, clientFromServerConn)
+    equal(netClient.spec_AdvancedDamageSystemImplement.isExcludedByPlayer, false,
+        "client receives re-included state over update stream")
+    equal(netClient.damageAmount, 0, "re-included client implement clears stale native damage")
+    equal(#clientDamageCalls, 1, "client clearNativeDamage called once")
+    equal(clientDamageCalls[1].noEventSend, true, "client clears native damage locally with noEventSend=true")
+    equal(invalidatedClient, netClient, "re-included client invalidates resolved effects")
+
+    local lateJoinStream = createStream()
+    netServer:onWriteStream(lateJoinStream, {})
+    equal(syncInitCalls, 0, "onWriteStream does not reset server ADS_VehiclePerformance sync state")
+    ADS_VehiclePerformance = savedPerf
+end
+
 -- ==========================================================
 -- 6. CONSUMER ISOLATION (ADS_UsedVehicles.reinitializeAllVehicles)
 -- ==========================================================
@@ -970,7 +1035,7 @@ ADS_Main:deleteMap()
 vehiclesByUniqueId = {}
 missionIsServer = true
 
-local isoImplement = makeImplementVehicle({ uniqueId = "imp_iso" })
+local isoImplement = makeImplementVehicle({ uniqueId = "imp_iso", spec_plow = {} })
 vehiclesByUniqueId["imp_iso"] = isoImplement
 isoImplement:onLoad(nil)
 isoImplement:onPostLoad(nil)
@@ -1001,5 +1066,42 @@ equal(reinitCalls[1], isoTractor, "reinitializeAllVehicles targets only the trac
 equal(reinitializedCount, 1, "reinitializedCount counts tractor")
 equal(busyCount, 0, "busyCount is 0")
 equal(skippedCount, 0, "implement does not increment skippedCount")
+
+-- ==========================================================
+-- 7. UNSUPPORTED IMPLEMENT ISOLATION (VANILLA BEHAVIOR)
+-- ==========================================================
+
+ADS_Main:deleteMap()
+vehiclesByUniqueId = {}
+
+local unsupportedTrailer = makeImplementVehicle({
+    uniqueId = "imp_trailer_unsupported",
+    spec_trailer = { tipSides = { { animationName = "tip" } } },
+    spec_foldable = { hasFoldingParts = true, foldingParts = { { animName = "fold" } } },
+    spec_cylindered = { movingParts = { { translatingParts = { { node = 1 } }, playSound = true } } },
+    spec_connectionHoses = { hoseNodes = { { type = "hydraulicIn" } } },
+    spec_wheels = { wheels = { { visualWheels = { {} }, physics = { radius = 0.55 } } } },
+    spec_attachable = { inputAttacherJoints = { { jointType = AttacherJoints.JOINTTYPE_TRAILER } } }
+})
+unsupportedTrailer.damageAmount = 0.42
+unsupportedTrailer.getDamageAmount = function(self) return self.damageAmount end
+unsupportedTrailer.setDamageAmount = function(self, value) self.damageAmount = value end
+
+vehiclesByUniqueId["imp_trailer_unsupported"] = unsupportedTrailer
+unsupportedTrailer:onLoad(nil)
+unsupportedTrailer:onPostLoad(nil)
+unsupportedTrailer:onLoadEnd(nil)
+unsupportedTrailer:onUpdate(250)
+
+local trailerCaps = unsupportedTrailer.spec_AdvancedDamageSystemImplement.implementCapabilities
+equal(trailerCaps.tillageProfile, "none", "unsupported trailer keeps tillageProfile=none")
+equal(trailerCaps.hasFoldable, true, "unsupported trailer still detects generic foldable capability")
+equal(trailerCaps.hasHydraulicCylinders, true, "unsupported trailer still detects generic hydraulic cylinder capability")
+equal(unsupportedTrailer:getIsADSExcluded(), true, "unsupported trailer reports getIsADSExcluded=true")
+equal(ADS_Main.vehicles["imp_trailer_unsupported"], nil, "unsupported trailer is never registered in ADS_Main.vehicles")
+equal(ADS_Main.numVehicles, 0, "unsupported trailer does not increment ADS_Main.numVehicles")
+equal(unsupportedTrailer.damageAmount, 0.42, "unsupported trailer preserves native FS25 damageAmount")
+unsupportedTrailer:repairVehicle()
+equal(unsupportedTrailer.nativeRepairCalls, 1, "unsupported trailer passes repairVehicle through to vanilla superFunc")
 
 print("ADS_ImplementSpecializationTest: " .. checks .. " checks passed")

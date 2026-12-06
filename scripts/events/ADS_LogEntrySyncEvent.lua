@@ -50,8 +50,12 @@ local function applyEntry(vehicle, serializedEntry, replaceLog, updateEntry)
             end
         end
         if not updated then
-            spec.maintenanceLog[#spec.maintenanceLog + 1] = entry
-            spec.lastLogEntry = entry
+            if entry.id == 0 and #spec.maintenanceLog > 0 then
+                table.insert(spec.maintenanceLog, 1, entry)
+            else
+                spec.maintenanceLog[#spec.maintenanceLog + 1] = entry
+                spec.lastLogEntry = entry
+            end
         elseif updatedIndex == #spec.maintenanceLog then
             spec.lastLogEntry = entry
         end

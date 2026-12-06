@@ -3043,6 +3043,37 @@
         <text name="ads_updateDelay_disabled" text="Desativado"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d s"/>
+        <text name="ads_pointEditor_title" text="Service Point Editor"/>
+        <text name="ads_pointEditor_fluids" text="Fluids"/>
+        <text name="ads_pointEditor_drains" text="Drains"/>
+        <text name="ads_pointEditor_filters" text="Filters"/>
+        <text name="ads_pointEditor_inspection" text="Inspection"/>
+        <text name="ads_pointEditor_grease" text="Grease"/>
+        <text name="ads_pointEditor_air" text="Air"/>
+        <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_checkFill" text="Check / fill"/>
+        <text name="ads_pointEditor_check" text="Check"/>
+        <text name="ads_pointEditor_fill" text="Fill"/>
+        <text name="ads_pointEditor_markerOutlet" text="Marker / outlet"/>
+        <text name="ads_pointEditor_outlet" text="Outlet"/>
+        <text name="ads_pointEditor_marker" text="Marker"/>
+        <text name="ads_pointEditor_reach" text="Tool reach"/>
+        <text name="ads_pointEditor_plug" text="Drain plug"/>
+        <text name="ads_pointEditor_body" text="Filter body"/>
+        <text name="ads_pointEditor_blowOut" text="Blow-out center"/>
+        <text name="ads_pointEditor_finding" text="Visible fault"/>
+        <text name="ads_pointEditor_points" text="Pontos"/>
+        <text name="ads_pointEditor_details" text="Detalhes do ponto"/>
+        <text name="ads_pointEditor_select" text="Select a point"/>
+        <text name="ads_pointEditor_loading" text="Loading vehicle preview…"/>
+        <text name="ads_pointEditor_previewError" text="Could not render the vehicle preview."/>
+        <text name="ads_pointEditor_empty" text="No points in the selected groups."/>
+        <text name="ads_pointEditor_invalid" text="Enter a valid coordinate."/>
+        <text name="ads_pointEditor_resetView" text="Frame vehicle"/>
+        <text name="ads_pointEditor_controls" text="Middle mouse drag to orbit · Shift + middle mouse to pan · Wheel to zoom · F to focus"/>
+        <text name="ads_pointEditor_coordinates" text="Local coordinates (m)"/>
+        <text name="ads_pointEditor_focus" text="Focus point"/>
+        <text name="ads_pointEditor_resetPoint" text="Reset point"/>
     </texts>
 </l10n>
 

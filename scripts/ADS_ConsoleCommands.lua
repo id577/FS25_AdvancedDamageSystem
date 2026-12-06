@@ -1680,16 +1680,78 @@ function AdvancedDamageSystem.ConsoleCommands:setPlowMaxForce(rawArgs)
     ))
 end
 
-function AdvancedDamageSystem.ConsoleCommands:setExcluded(rawArgs)
-    if forwardRemoteCommand(self, "setExcluded", rawArgs, nil) then
+local collectAttachedAdsImplements
+local resolveTargetImplement
+
+function AdvancedDamageSystem.ConsoleCommands:setExcluded(rawArgs, ...)
+    local firstToken = parseArguments(rawArgs)[1]
+    local forwardedArgs = rawArgs
+    if firstToken ~= nil and string.lower(firstToken) == "impl" then
+        forwardedArgs = table.concat(parseArguments(rawArgs, ...), " ")
+    end
+    if forwardRemoteCommand(self, "setExcluded", forwardedArgs, nil) then
         return
     end
 
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
 
+    local args = parseArguments(rawArgs, ...)
+    if args[1] ~= nil and string.lower(tostring(args[1])) == "impl" then
+        local target, err = resolveTargetImplement(vehicle, args[2])
+        if target == nil then
+            print("ADS Error: " .. tostring(err))
+            return
+        end
+
+        local implSpec = target.spec_AdvancedDamageSystemImplement
+        local supported = implSpec ~= nil and (
+            ADS_ImplementState == nil
+            or ADS_ImplementState.isSupportedImplementProfile(implSpec.implementCapabilities)
+        )
+        local displayName = (target.getFullName ~= nil and target:getFullName())
+            or (target.getName ~= nil and target:getName())
+            or tostring(target.uniqueId or "Implement")
+
+        local rawImplValue = args[3] and string.lower(tostring(args[3])) or nil
+        if rawImplValue == nil then
+            local effectiveExcluded = target.getIsADSExcluded ~= nil and target:getIsADSExcluded()
+                or (target.getIsADSImplementExcluded ~= nil and target:getIsADSImplementExcluded())
+            print(string.format(
+                "ADS: Implement '%s' exclusion state: player=%s, supported=%s, effective=%s. Usage: ads_setExcluded impl <index> <true|false>",
+                displayName,
+                tostring(implSpec ~= nil and implSpec.isExcludedByPlayer == true),
+                tostring(supported),
+                tostring(effectiveExcluded)
+            ))
+            return
+        end
+
+        if not supported then
+            print(string.format("ADS: '%s' is not a supported ADS implement type and cannot be managed by this command.", displayName))
+            return
+        end
+
+        local isExcluded
+        if rawImplValue == "true" or rawImplValue == "1" or rawImplValue == "on" or rawImplValue == "yes" then
+            isExcluded = true
+        elseif rawImplValue == "false" or rawImplValue == "0" or rawImplValue == "off" or rawImplValue == "no" then
+            isExcluded = false
+        else
+            print("ADS Error: Usage: ads_setExcluded impl <index> <true|false>")
+            return
+        end
+
+        if target.setADSImplementPlayerExcluded == nil or not target:setADSImplementPlayerExcluded(isExcluded) then
+            print(string.format("ADS: Implement '%s' is already %s by the user flag.", displayName, isExcluded and "excluded" or "included"))
+            return
+        end
+
+        print(string.format("ADS: Implement '%s' is now %s.", displayName, isExcluded and "excluded from ADS" or "managed by ADS"))
+        return
+    end
+
     local spec = vehicle.spec_AdvancedDamageSystem
-    local args = parseArguments(rawArgs)
     local rawValue = args and args[1] and string.lower(tostring(args[1])) or nil
 
     if rawValue == nil then
@@ -1922,7 +1984,7 @@ local function getVehicleDisplayName(vehicle)
     return tostring(vehicle.configFileName or vehicle.uniqueId or "implement")
 end
 
-local function collectAttachedAdsImplements(rootVehicle)
+function collectAttachedAdsImplements(rootVehicle)
     local result = {}
     local visited = {}
 
@@ -1952,7 +2014,7 @@ local function collectAttachedAdsImplements(rootVehicle)
     return result
 end
 
-local function resolveTargetImplement(vehicle, requestedIndex)
+function resolveTargetImplement(vehicle, requestedIndex)
     local attached = collectAttachedAdsImplements(vehicle)
     if #attached == 0 then
         return nil, string.format("No attached ADS-supported implement found for '%s'.", getVehicleDisplayName(vehicle)), attached
@@ -4139,23 +4201,24 @@ function AdvancedDamageSystem.ConsoleCommands:spawnTestVehicle(rawArgs, ...)
 end
 
 -- Vehicle the player sits in, else the nearest ADS vehicle within maxDistance.
-local function findInspectionPointsVehicle(maxDistance)
+local function findInspectionPointsVehicle(maxDistance, accepts)
     local mission = g_currentMission
     if mission == nil then
         return nil
     end
     local player = g_localPlayer
     local current = player ~= nil and player.getCurrentVehicle ~= nil and player:getCurrentVehicle() or nil
-    if current ~= nil and current.spec_AdvancedDamageSystem ~= nil then
+    if current ~= nil and current.spec_AdvancedDamageSystem ~= nil and (accepts == nil or accepts(current)) then
         return current
     end
-    if player == nil or player.getPosition == nil then
+    if player == nil or player.getPosition == nil or mission.vehicleSystem == nil then
         return nil
     end
     local px, py, pz = player:getPosition()
     local nearest, nearestDistance = nil, maxDistance
     for _, object in pairs(mission.vehicleSystem.vehicles) do
-        if object.spec_AdvancedDamageSystem ~= nil and object.rootNode ~= nil then
+        if object.spec_AdvancedDamageSystem ~= nil and object.rootNode ~= nil
+            and (accepts == nil or accepts(object)) then
             local x, y, z = getWorldTranslation(object.rootNode)
             local distance = MathUtil.vector3Length(x - px, y - py, z - pz)
             if distance <= nearestDistance then
@@ -4308,6 +4371,17 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
     end
 end
 
+function AdvancedDamageSystem.ConsoleCommands:pointEditor()
+    if g_dedicatedServer ~= nil or g_localPlayer == nil or ADS_PointEditor == nil then
+        return "ADS point editor: run this command in a game client."
+    end
+    local vehicle = findInspectionPointsVehicle(15, ADS_PointEditor.isUsable)
+    if vehicle == nil then return "ADS point editor: sit in an ADS vehicle or stand within 15 m of one." end
+    if not ADS_PointEditor.open(vehicle) then
+        return "ADS point editor: close the current menu and try again."
+    end
+end
+
 -- Zones of the impact wrench inspection (ADS_Maintenance, FIELD ZONE
 -- INSPECTION): their components, scan times per depth, why a depth is refused,
 -- and what the confirmed data now shows for each component. "scan" records a
@@ -4418,6 +4492,7 @@ addConsoleCommand("ads_vehicleToolBox", "Tool box of the current or nearest vehi
 addConsoleCommand("ads_inspectionZones", "Impact wrench inspection zones of the current or nearest vehicle: components, scan times, depth availability and confirmed status; draw shows the zone points; scan records a zone at once (host). Usage: ads_inspectionZones [info|draw on|draw off|scan <zoneId|all> [1|2|3] [componentCount]]", "inspectionZones", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_spawn", "Spawns temporary shop vehicles for testing and shows their service points. " .. SPAWN_USAGE, "spawnTestVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_inspectionPoints", "Lists where the manual inspection points sit (source, coordinates, shifts) or draws them as gizmos. Usage: ads_inspectionPoints [info|draw on|draw off]", "inspectionPoints", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_pointEditor", "Opens a temporary service-point editor for the current or nearest ADS vehicle.", "pointEditor", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_aiWorker", "Hired-worker shift rules of the current vehicle: what self-service would do and why the worker would refuse; service applies self-service now. Usage: ads_aiWorker [status|service]", "aiWorker", AdvancedDamageSystem.ConsoleCommands)

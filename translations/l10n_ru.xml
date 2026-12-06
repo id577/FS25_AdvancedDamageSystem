@@ -3058,6 +3058,37 @@
         <text name="ads_updateDelay_disabled" text="Отключён"/>
         <text name="ads_updateDelay_milliseconds" text="%d мс"/>
         <text name="ads_updateDelay_seconds" text="%d с"/>
+        <text name="ads_pointEditor_title" text="Редактор точек обслуживания"/>
+        <text name="ads_pointEditor_fluids" text="Жидкости"/>
+        <text name="ads_pointEditor_drains" text="Слив"/>
+        <text name="ads_pointEditor_filters" text="Фильтры"/>
+        <text name="ads_pointEditor_inspection" text="Осмотр"/>
+        <text name="ads_pointEditor_grease" text="Смазка"/>
+        <text name="ads_pointEditor_air" text="Воздух"/>
+        <text name="ads_pointEditor_zones" text="Зоны"/>
+        <text name="ads_pointEditor_checkFill" text="Проверка / заливка"/>
+        <text name="ads_pointEditor_check" text="Проверка"/>
+        <text name="ads_pointEditor_fill" text="Заливка"/>
+        <text name="ads_pointEditor_markerOutlet" text="Маркер / выход струи"/>
+        <text name="ads_pointEditor_outlet" text="Выход струи"/>
+        <text name="ads_pointEditor_marker" text="Маркер"/>
+        <text name="ads_pointEditor_reach" text="Доступ инструментом"/>
+        <text name="ads_pointEditor_plug" text="Сливная пробка"/>
+        <text name="ads_pointEditor_body" text="Корпус фильтра"/>
+        <text name="ads_pointEditor_blowOut" text="Центр зоны продувки"/>
+        <text name="ads_pointEditor_finding" text="Видимый признак поломки"/>
+        <text name="ads_pointEditor_points" text="Точки"/>
+        <text name="ads_pointEditor_details" text="Свойства точки"/>
+        <text name="ads_pointEditor_select" text="Выберите точку"/>
+        <text name="ads_pointEditor_loading" text="Загрузка модели техники…"/>
+        <text name="ads_pointEditor_previewError" text="Не удалось показать модель техники."/>
+        <text name="ads_pointEditor_empty" text="В выбранных группах нет точек."/>
+        <text name="ads_pointEditor_invalid" text="Введите корректную координату."/>
+        <text name="ads_pointEditor_resetView" text="Показать машину"/>
+        <text name="ads_pointEditor_controls" text="СКМ — вращение · Shift + СКМ — сдвиг · Колесо — масштаб · F — фокус"/>
+        <text name="ads_pointEditor_coordinates" text="Локальные координаты (м)"/>
+        <text name="ads_pointEditor_focus" text="Фокус на точке"/>
+        <text name="ads_pointEditor_resetPoint" text="Сбросить точку"/>
     </texts>
 </l10n>
 
