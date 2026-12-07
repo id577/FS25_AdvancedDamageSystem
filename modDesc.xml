@@ -23,6 +23,8 @@ Changelog 0.13.0.0:
 - Fixed multiplayer issues with part installation, impact-wrench sessions, order cancellation and field service station tools after transport.
 - Fixed compatibility with The CMM Farmer's Red Diesel mod, hydraulic flow at partial joystick input and detection of optional built-in front loaders.
 - Oil dispensing guns and hoses now return to their holders when switching hand tools.
+- Fixed the vehicle being lifted into the hands when a hand-carried part finished installing while super strength was enabled.
+- Fixed filter pliers and other service tools not responding when taken near a door or gate; aimed at a service point the click now goes to the tool, elsewhere it still opens the door.
 
 Changelog 0.12.2.2:
 - Own workshop settings (with a storekeeper) now include a "Storage first" parts mode (use stock first and automatically buy missing parts) and an "Install used parts" policy (No / Any / Above 50% / Above 80%).
@@ -299,6 +301,8 @@ Changelog 0.13.0.0:
 - Mehrspielerprobleme beim Teileinbau, bei Schlagschrauber-Sitzungen, beim Abbrechen von Aufträgen und beim Zugriff auf Werkzeuge der Feldservicestation nach dem Transport behoben.
 - Kompatibilität mit der Mod Red Diesel von The CMM Farmer, Hydraulikdurchfluss bei teilweiser Joystickbetätigung und Erkennung optionaler integrierter Frontlader korrigiert.
 - Ölzapfpistolen und Schläuche kehren beim Wechsel des Handwerkzeugs in ihre Halterungen zurück.
+- Behoben: Mit aktivierter Superkraft wurde das Fahrzeug in die Hände genommen, sobald der Einbau eines von Hand getragenen Teils abgeschlossen war.
+- Behoben: Filterzange und andere Servicewerkzeuge reagierten nicht, wenn sie in der Nähe eines Tors oder einer Tür aufgenommen wurden; auf einen Servicepunkt gerichtet geht der Klick jetzt an das Werkzeug, sonst öffnet er weiterhin das Tor.
 
 Changelog 0.12.2.2:
 - Die Einstellungen der eigenen Werkstatt (mit Lagerist) bieten jetzt den Modus „Zuerst aus dem Lager“ (aus dem Lager nehmen und fehlende Teile automatisch zukaufen) sowie die Regel „Gebrauchtteile einbauen“ (Nein / Alle / Über 50 % / Über 80 %).
@@ -568,6 +572,8 @@ Changelog 0.13.0.0:
 - Correction de problèmes multijoueur liés au montage des pièces, aux interventions à la clé à chocs, à l'annulation des ordres et aux outils de la station de service mobile après transport.
 - Correction de la compatibilité avec le mod Red Diesel de The CMM Farmer, du débit hydraulique avec une commande partielle du joystick et de la détection des chargeurs frontaux intégrés en option.
 - Les pistolets et flexibles de distribution d'huile retournent dans leur support lors d'un changement d'outil à main.
+- Correction : avec la super force activée, le véhicule se retrouvait dans les mains à la fin de la pose d'une pièce portée à la main.
+- Correction : la pince à filtre et les autres outils d'entretien ne réagissaient plus s'ils étaient pris près d'une porte ou d'un portail ; visant un point d'entretien, le clic va désormais à l'outil, ailleurs il ouvre toujours la porte.
 
 Changelog 0.12.2.2:
 - Les paramètres de l’atelier personnel (avec magasinier) incluent désormais le mode « D’abord du stock » (prendre en stock et acheter automatiquement ce qui manque) et la règle « Monter des pièces d’occasion » (Non / Toutes / Plus de 50 % / Plus de 80 %).
