@@ -284,4 +284,97 @@ click(hands)
 assert(pickupRequests == 1 and pickups == pickupBeforePoint + 1, "pickup marker press consumes the native release")
 click(hands)
 assert(pickups == pickupBeforePoint + 2, "native pickup still works away from a marker")
+
+-- A part install that ends mid-click gives primary input back to the hands
+-- while the button is still down. That release must not pick up the aimed
+-- object: under super strength it is the vehicle the part went into.
+local function primaryOf(tool)
+    for _, event in pairs(events) do
+        if event.action == "primary" and event.target == tool then return event end
+    end
+end
+equip(part)
+primaryOf(part).callback(part, "primary", 1)
+equip(hands)
+local pickupBeforeInstall = pickups
+primaryOf(hands).callback(hands, "primary", 0)
+assert(pickups == pickupBeforeInstall, "a release whose press began on the part picks nothing up")
+click(hands)
+assert(pickups == pickupBeforeInstall + 1, "the next full hands click still picks up")
+
+-- Doors and gates in range share left click with the held tool. The input
+-- refuses a second event with the same action and trigger setup, and a press
+-- goes to the first registered of the active events (seen in game logs).
+local registerEvent = g_inputBinding.registerActionEvent
+g_inputBinding.registerActionEvent = function(binding, action, target, callback, up, down, always, active)
+    for _, event in pairs(events) do
+        if action == "primary" and event.action == action and event.up == up and event.down == down then
+            return false, ""
+        end
+    end
+    return registerEvent(binding, action, target, callback, up, down, always, active)
+end
+local function pressPrimary()
+    local first
+    for id, event in pairs(events) do
+        if event.action == "primary" and event.active and event.down and (first == nil or id < first) then first = id end
+    end
+    events[first].callback(events[first].target, "primary", 1)
+    for _, event in pairs(events) do
+        if event.action == "primary" and event.active and event.up then event.callback(event.target, "primary", 0) end
+    end
+end
+local door, doorEvent, doorClicks = {}, nil, 0
+local function registerDoor()
+    local ok, id = g_inputBinding:registerActionEvent("primary", door, function() doorClicks = doorClicks + 1 end,
+        false, true, false, true)
+    doorEvent = ok and id or nil
+end
+g_currentMission.activatableObjectsSystem = {
+    getActivatable = function(self) return self.current end,
+    removeActivatable = function(self, activatable)
+        assert(activatable == door)
+        if doorEvent ~= nil then events[doorEvent] = nil end
+        doorEvent, self.current = nil, nil
+    end,
+    addActivatable = function(self, activatable)
+        assert(activatable == door)
+        self.current = activatable
+        registerDoor()
+    end
+}
+local filterClicks, aimed = 0, true
+ADS_ServicePointHud.getFocus = function()
+    if aimed and player.currentHandTool == pliers then return vehicle, nil, ADS_FieldFilters.getActionLabel(pliers) end
+end
+ADS_ServicePointHud.startAction = function(p)
+    assert(p == player and p.currentHandTool == pliers)
+    filterClicks = filterClicks + 1
+end
+equip(hands)
+g_currentMission.activatableObjectsSystem:addActivatable(door)
+equip(pliers)
+assert(primaryOf(pliers) ~= nil and doorEvent ~= nil, "pliers taken near a door get left click and the door keeps its own")
+pressPrimary()
+assert(filterClicks == 1 and doorClicks == 0, "an aimed filter takes the click from the door registered earlier")
+aimed = false
+tick()
+pressPrimary()
+assert(filterClicks == 1 and doorClicks == 1, "away from a service point the click opens the door")
+g_currentMission.activatableObjectsSystem:removeActivatable(door)
+g_currentMission.activatableObjectsSystem:addActivatable(door)
+assert(doorEvent ~= nil, "a door coming into range while the pliers are held still registers")
+g_currentMission.activatableObjectsSystem:removeActivatable(door)
+
+-- A tool whose registration is refused anyway retries until the blocking event is gone.
+clearTool()
+local _, blockerId = g_inputBinding:registerActionEvent("primary", {}, function() end, true, true, false, false)
+aimed = true
+equip(pliers)
+assert(primaryOf(pliers) == nil, "a refused registration leaves no event")
+events[blockerId] = nil
+tick(); tick(); tick()
+click(pliers)
+assert(filterClicks == 2, "the pliers register again once the blocking event is gone")
+g_inputBinding.registerActionEvent = registerEvent
 print("ADS_HandToolPrimaryInputTest: PASS")
