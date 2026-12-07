@@ -121,6 +121,11 @@ M.REPLACEABLE_KEYS = {
 }
 
 M.IMPLEMENT_LUBRICATION_KEYS = {"implementJointLubrication", "implementBearingLubrication"}
+M.IMPLEMENT_FASTENERS_KEY = "implementFasteners"
+M.FASTENERS_KEYS = {
+    implementFasteners = true
+}
+M.IMPLEMENT_CONSUMABLE_KEYS = {"implementJointLubrication", "implementBearingLubrication", "implementFasteners"}
 
 local implementLubricationKeys = {}
 M.LUBRICATION_KEYS = {
@@ -687,8 +692,19 @@ end
 local function createImplementConsumablesState()
     return {
         implementJointLubrication = createLubricationState("implementJointLubrication"),
-        implementBearingLubrication = createLubricationState("implementBearingLubrication")
+        implementBearingLubrication = createLubricationState("implementBearingLubrication"),
+        implementFasteners = {
+            level = M.DEFAULTS.LEVEL,
+            lastReplacementOperatingHours = nil
+        }
     }
+end
+
+local function normalizeFastenersState(state, defaultState)
+    state.level = sanitizeNumber(state.level, defaultState.level, 0, 1)
+    if state.lastReplacementOperatingHours ~= nil then
+        state.lastReplacementOperatingHours = math.max(tonumber(state.lastReplacementOperatingHours) or 0, 0)
+    end
 end
 
 local function normalizeLubricationState(state, defaultState)
@@ -711,6 +727,12 @@ local function ensureImplementConsumables(spec)
         spec.consumables[key] = spec.consumables[key] or defaults[key]
         normalizeLubricationState(spec.consumables[key], defaults[key])
     end
+    spec.consumables[M.IMPLEMENT_FASTENERS_KEY] =
+        spec.consumables[M.IMPLEMENT_FASTENERS_KEY] or defaults[M.IMPLEMENT_FASTENERS_KEY]
+    normalizeFastenersState(
+        spec.consumables[M.IMPLEMENT_FASTENERS_KEY],
+        defaults[M.IMPLEMENT_FASTENERS_KEY]
+    )
     return spec.consumables
 end
 
@@ -741,6 +763,20 @@ local function ensureImplementDebugData(spec)
         spec.debugData.lubricationPoints[debugKey] =
             spec.debugData.lubricationPoints[debugKey] or createLubricationPointDebugData()
     end
+    spec.debugData.implementFasteners =
+        spec.debugData.implementFasteners or createLubricationPointDebugData()
+end
+
+local function isImplementFastenersApplicable(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or vehicle.isDeleted == true or spec.isExcludedByPlayer == true then
+        return false
+    end
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement ~= nil then
+        return ADS_ImplementState.isSupportedTillageImplement(vehicle) == true
+    end
+    local caps = spec.implementCapabilities
+    return caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none"
 end
 
 local function isImplementLubricationPointApplicable(vehicle, consumableKey)
@@ -1174,6 +1210,13 @@ function M.registerImplementSavegameSchema(schemaSavegame, baseKey)
             "Operating hours at the last implement lubrication"
         )
     end
+    local fastenersKey = baseKey .. ".consumables." .. M.IMPLEMENT_FASTENERS_KEY
+    schemaSavegame:register(XMLValueType.FLOAT, fastenersKey .. "#level", "Implement bolted fastener tightness level")
+    schemaSavegame:register(
+        XMLValueType.FLOAT,
+        fastenersKey .. "#replacementHours",
+        "Operating hours at the last implement fastener tightening"
+    )
 end
 
 -- ==========================================================
@@ -1362,6 +1405,21 @@ local function initializeGreasePointFromHistory(vehicle, spec, key, history, con
     state.lastReplacementOperatingHours = math.max(history.operatingHours - phase * interval, 0)
 end
 
+local function initializeFastenersFromHistory(vehicle, spec, history, config, interval)
+    if not M.isConsumableApplicable(vehicle, M.IMPLEMENT_FASTENERS_KEY) then
+        return
+    end
+    local state = spec.consumables[M.IMPLEMENT_FASTENERS_KEY]
+    if state == nil then
+        return
+    end
+    local operatingHours = tonumber(history.operatingHours) or 0
+    local servicePhase = tonumber(history.servicePhase) or 0
+    local phase = math.min(operatingHours / math.max(interval or 5, 0.0001), servicePhase)
+    state.level = math.clamp(1 - phase * config.GREASE_DEPLETION_PER_SERVICE, config.MIN_CONSUMABLE_CONDITION, 1)
+    state.lastReplacementOperatingHours = math.max(operatingHours - phase * interval, 0)
+end
+
 --- Service groups share the last visit and material choice; independent
 --- groups have their own ages. No calendar dates or repair receipts are
 --- invented, only the existing replacement-hour fields are populated.
@@ -1379,6 +1437,7 @@ function M.initializeFromHistory(vehicle, history)
         for _, key in ipairs(M.IMPLEMENT_LUBRICATION_KEYS) do
             initializeGreasePointFromHistory(vehicle, implSpec, key, history, config, interval)
         end
+        initializeFastenersFromHistory(vehicle, implSpec, history, config, interval)
         M.raiseDirty(vehicle)
         return true
     end
@@ -1603,7 +1662,11 @@ end
 
 function M.getConsumableState(vehicle, consumableKey)
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-        if not isImplementLubricationPointApplicable(vehicle, consumableKey) then
+        if M.FASTENERS_KEYS[consumableKey] == true then
+            if not isImplementFastenersApplicable(vehicle) then
+                return nil
+            end
+        elseif not isImplementLubricationPointApplicable(vehicle, consumableKey) then
             return nil
         end
         local consumables = ensureImplementConsumables(vehicle.spec_AdvancedDamageSystemImplement)
@@ -1616,11 +1679,13 @@ function M.getConsumableState(vehicle, consumableKey)
 end
 
 --- Consumable category shared by the workshop presentation and the service
---- rules: lubrication points first, then fluids, then the battery, and the
---- remaining replaceable keys are filters.
+--- rules: lubrication points first, then fasteners, then fluids, then the
+--- battery, and the remaining replaceable keys are filters.
 function M.getConsumableKind(consumableKey)
     if M.LUBRICATION_KEYS[consumableKey] == true then
         return "lubrication"
+    elseif M.FASTENERS_KEYS[consumableKey] == true then
+        return "fasteners"
     elseif M.FLUID_KEYS[consumableKey] == true then
         return "fluid"
     elseif consumableKey == "battery" then
@@ -1676,7 +1741,7 @@ function M.isConsumableApplicable(vehicle, consumableKey)
         return false
     end
 
-    if implementLubricationKeys[consumableKey] then
+    if implementLubricationKeys[consumableKey] or M.FASTENERS_KEYS[consumableKey] == true then
         return true
     end
     local rule = M.APPLICABILITY_BY_KEY[consumableKey]
@@ -1773,7 +1838,9 @@ function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
         condition = sanitizeNumber(state.level, 1, 0, 1)
     end
     local severity = math.max((minimum - condition) / minimum, 0)
-    local operation = kind == "lubrication" and "lubricate" or "replace"
+    local operation = kind == "lubrication" and "lubricate"
+        or kind == "fasteners" and "tighten"
+        or "replace"
     if kind == "fluid" then
         local level = sanitizeNumber(state.level, 1, 0, 1)
         local minimumLevel = math.max(sanitizeNumber(config.MIN_FLUID_LEVEL, 0.8, 0.001, 1) - tolerance, 0.001)
@@ -2535,6 +2602,55 @@ function M.lubricatePoint(vehicle, consumableKey, quality)
     return true
 end
 
+function M.tightenFasteners(vehicle, consumableKey, deltaLevel, options)
+    local key = consumableKey or M.IMPLEMENT_FASTENERS_KEY
+    local state = M.getConsumableState(vehicle, key)
+    if state == nil or state.level == nil
+        or M.FASTENERS_KEYS[key] ~= true
+        or not vehicle.isServer then
+        return false
+    end
+
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale ~= nil
+        and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return false
+    end
+    if options == nil or options.ignoreContract ~= true then
+        if isContractWorkLocked(vehicle) then
+            return false
+        end
+    end
+
+    local implSpec = vehicle.spec_AdvancedDamageSystemImplement
+    if implSpec ~= nil and (options == nil or options.skipFlush ~= true)
+        and AdvancedDamageSystemImplement ~= nil
+        and AdvancedDamageSystemImplement.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystemImplement.flushInactiveSimulation(vehicle)
+    end
+
+    local currentLevel = sanitizeNumber(state.level, M.DEFAULTS.LEVEL, 0.0, 1.0)
+    local newLevel = 1.0
+    if deltaLevel ~= nil then
+        local delta = tonumber(deltaLevel) or 0
+        if delta <= 0 or currentLevel >= 1.0 then
+            return false
+        end
+        newLevel = math.clamp(currentLevel + delta, 0.0, 1.0)
+    elseif currentLevel >= 1.0 then
+        return false
+    end
+
+    state.level = newLevel
+    if newLevel >= 0.999 or deltaLevel == nil then
+        state.level = 1.0
+        state.lastReplacementOperatingHours = getCurrentOperatingHours(vehicle, implSpec)
+    end
+    if options == nil or options.deferDirty ~= true then
+        M.raiseDirty(vehicle)
+    end
+    return true
+end
+
 function M.restoreEngineConsumables(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -3024,6 +3140,18 @@ function M.saveImplementState(vehicle, xmlFile, key)
             xmlFile:setValue(pointKey .. "#replacementHours", sanitizeNumber(state.lastReplacementOperatingHours, 0, 0))
         end
     end
+    local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
+    local fastenersKey = consumablesKey .. "." .. M.IMPLEMENT_FASTENERS_KEY
+    xmlFile:setValue(
+        fastenersKey .. "#level",
+        sanitizeNumber(fastenersState.level, M.DEFAULTS.LEVEL, 0.0, 1.0)
+    )
+    if fastenersState.lastReplacementOperatingHours ~= nil then
+        xmlFile:setValue(
+            fastenersKey .. "#replacementHours",
+            sanitizeNumber(fastenersState.lastReplacementOperatingHours, 0, 0)
+        )
+    end
 end
 
 function M.loadImplementState(vehicle, xmlFile, key)
@@ -3058,6 +3186,17 @@ function M.loadImplementState(vehicle, xmlFile, key)
         local replacementHours = tonumber(xmlFile:getValue(pointKey .. "#replacementHours"))
         state.lastReplacementOperatingHours = replacementHours ~= nil and math.max(replacementHours, 0) or nil
     end
+    local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
+    local fastenersKey = consumablesKey .. "." .. M.IMPLEMENT_FASTENERS_KEY
+    fastenersState.level = sanitizeNumber(
+        xmlFile:getValue(fastenersKey .. "#level", M.DEFAULTS.LEVEL),
+        M.DEFAULTS.LEVEL,
+        0.0,
+        1.0
+    )
+    local fastenersReplacementHours = tonumber(xmlFile:getValue(fastenersKey .. "#replacementHours"))
+    fastenersState.lastReplacementOperatingHours =
+        fastenersReplacementHours ~= nil and math.max(fastenersReplacementHours, 0) or nil
     M.normalizeImplementState(vehicle)
 end
 
@@ -3242,6 +3381,9 @@ function M.writeImplementStream(vehicle, streamId)
         end
         streamWriteFloat32(streamId, sanitizeNumber(state.lastReplacementOperatingHours, -1, -1))
     end
+    local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
+    streamWriteFloat32(streamId, sanitizeNumber(fastenersState.level, M.DEFAULTS.LEVEL, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(fastenersState.lastReplacementOperatingHours, -1, -1))
 end
 
 function M.readImplementStream(vehicle, streamId)
@@ -3261,6 +3403,11 @@ function M.readImplementStream(vehicle, streamId)
         local replacementHours = sanitizeNumber(streamReadFloat32(streamId), -1, -1)
         state.lastReplacementOperatingHours = replacementHours >= 0 and replacementHours or nil
     end
+    local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
+    fastenersState.level = sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.LEVEL, 0.0, 1.0)
+    local fastenersReplacementHours = sanitizeNumber(streamReadFloat32(streamId), -1, -1)
+    fastenersState.lastReplacementOperatingHours =
+        fastenersReplacementHours >= 0 and fastenersReplacementHours or nil
     M.normalizeImplementState(vehicle)
 end
 
@@ -3366,6 +3513,9 @@ function M.initializeImplementSyncState(vehicle)
         end
         syncState[consumableKey .. "ReplacementHours"] = state.lastReplacementOperatingHours
     end
+    local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
+    syncState[M.IMPLEMENT_FASTENERS_KEY .. "Level"] = fastenersState.level
+    syncState[M.IMPLEMENT_FASTENERS_KEY .. "ReplacementHours"] = fastenersState.lastReplacementOperatingHours
 end
 
 function M.raiseDirty(vehicle)
@@ -3423,6 +3573,14 @@ function M.markImplementDirty(vehicle)
                 return M.raiseDirty(vehicle)
             end
         end
+    end
+    local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
+    if syncFloatChanged(syncState[M.IMPLEMENT_FASTENERS_KEY .. "Level"], fastenersState.level, M.SYNC_EPSILON)
+        or syncReplacementHoursChanged(
+            syncState[M.IMPLEMENT_FASTENERS_KEY .. "ReplacementHours"],
+            fastenersState.lastReplacementOperatingHours
+        ) then
+        return M.raiseDirty(vehicle)
     end
     return false
 end
@@ -6442,6 +6600,107 @@ function M.updateImplementLubricationPoints(self, dt, options)
             options
         )
     end
+
+    M.markImplementDirty(self)
+end
+
+local function calculateImplementFastenersMultipliers(vehicle, spec, options)
+    local C = ADS_Config.CONSUMABLES
+    local cfg = C.IMPLEMENT_FASTENERS or {}
+    local function setting(name, default)
+        return math.max(tonumber(cfg[name]) or default, 0)
+    end
+
+    local state = spec.operatingState or {}
+    local mode = state.operatingMode or "STATIC"
+    if (options ~= nil and options.inactive == true) or mode == "STATIC" then
+        return 1.0, 0.0, 0.0, false, "static"
+    end
+
+    local activeMultiplier = 0.0
+    local desc = "transport"
+    if mode == "WORK_CONTACT" then
+        local lightPower = setting("LIGHT_POWER_MULTIPLIER", 0.3)
+        local heavyPower = math.max(setting("HEAVY_POWER_MULTIPLIER", 0.9), lightPower + 0.001)
+        local powerMult = sanitizeNumber(state.powerMultiplier, 0, 0, 1)
+        local heaviness = math.clamp((powerMult - lightPower) / (heavyPower - lightPower), 0, 1)
+        local light = setting("WORK_LIGHT", 0.85)
+        activeMultiplier = light + (setting("WORK_HEAVY", 1.30) - light) * heaviness
+        activeMultiplier = activeMultiplier + setting("TURN_LOAD_MAX", 0.60) * getImplementTurnCurvatureRatio(state)
+
+        local factors = ADS_Factors ~= nil and ADS_Factors.getImplementFrame ~= nil
+            and ADS_Factors.getImplementFrame(vehicle) or spec.factorFrame
+        local factorValues = factors ~= nil and factors.factors or nil
+        if factorValues ~= nil then
+            activeMultiplier = activeMultiplier
+                + setting("FROZEN_SOIL_BONUS", 0.50) * sanitizeNumber(factorValues.implementFrozenSoil, 0, 0, 1)
+                + setting("OVERSPEED_BONUS", 0.50) * sanitizeNumber(factorValues.implementWorkOverspeed, 0, 0, 1)
+                + setting("HARD_SURFACE_BONUS", 2.50) * sanitizeNumber(factorValues.implementHardSurfaceDrag, 0, 0, 1)
+        end
+        desc = string.format("work, load %.0f%%", powerMult * 100)
+    else
+        local factors = ADS_Factors ~= nil and ADS_Factors.getImplementFrame ~= nil
+            and ADS_Factors.getImplementFrame(vehicle) or spec.factorFrame
+        local vib = factors ~= nil and factors.factors ~= nil
+            and sanitizeNumber(factors.factors.implementVibration, 0, 0, 1)
+            or 0
+        if state.isMoving == true or mode == "TRANSPORT" or vib > 0 then
+            activeMultiplier = setting("TRANSPORT_BASE", 0.05) + setting("VIBRATION_BONUS", 1.20) * vib
+            desc = string.format("transport, vib %.2f", vib)
+        else
+            return 1.0, 0.0, 0.0, false, "idle"
+        end
+    end
+
+    local fastenersState = spec.consumables[M.IMPLEMENT_FASTENERS_KEY]
+    local currentLevel = sanitizeNumber(fastenersState ~= nil and fastenersState.level, M.DEFAULTS.LEVEL, 0.0, 1.0)
+    local selfAccelThreshold = setting("LOW_TIGHTNESS_THRESHOLD", 0.50)
+    local selfAccelMult = currentLevel < selfAccelThreshold and setting("LOW_TIGHTNESS_MULTIPLIER", 1.35) or 1.0
+    return selfAccelMult, activeMultiplier, selfAccelMult * activeMultiplier, true, desc
+end
+
+function M.updateImplementFasteners(self, dt, options)
+    local spec = self ~= nil and self.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or not self.isServer or spec.isExcludedByPlayer == true
+        or (self.getIsADSExcluded ~= nil and self:getIsADSExcluded()) then
+        return
+    end
+    if self.isUnderService ~= nil and self:isUnderService() then
+        return
+    end
+    if not isImplementFastenersApplicable(self) then
+        return
+    end
+
+    ensureImplementConsumables(spec)
+    ensureImplementDebugData(spec)
+
+    local C = ADS_Config.CONSUMABLES
+    local dtMultiplier = getLubricationDtMultiplier(dt)
+    local fastenersState = spec.consumables[M.IMPLEMENT_FASTENERS_KEY]
+    local dbg = spec.debugData.implementFasteners
+    local envMultiplier, activeMultiplier, totalMultiplier, isActive, mode =
+        calculateImplementFastenersMultipliers(self, spec, options)
+    local baseRate = math.max(tonumber(C.IMPLEMENT_FASTENERS_REDUCE_RATE) or 0.50, 0)
+    local lossPerInterval = baseRate * totalMultiplier
+    local levelToReduce = lossPerInterval * dtMultiplier
+
+    fastenersState.level = math.max(
+        sanitizeNumber(fastenersState.level, M.DEFAULTS.LEVEL, 0.0, 1.0) - levelToReduce,
+        0.0
+    )
+
+    dbg.mode = mode
+    dbg.baseRate = baseRate
+    dbg.envMultiplier = envMultiplier
+    dbg.activeMultiplier = activeMultiplier
+    dbg.totalMultiplier = totalMultiplier
+    dbg.isUnderRoof = getIsVehicleUnderRoof(self, spec, options)
+    dbg.isWet = false
+    dbg.isActive = isActive
+    dbg.levelToReduce = levelToReduce
+    dbg.levelToReducePerInterval = lossPerInterval
+    dbg.level = fastenersState.level
 
     M.markImplementDirty(self)
 end

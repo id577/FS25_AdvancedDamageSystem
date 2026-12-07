@@ -29,6 +29,7 @@ local CONSUMABLE_NAMES = {
     hitchLubrication = "ads_ws_consumable_hitch_lubrication",
     implementJointLubrication = "ads_lubrication_point_implement_joints",
     implementBearingLubrication = "ads_lubrication_point_implement_bearings",
+    implementFasteners = "ads_fasteners_point_implement",
     battery = "ads_ws_consumable_battery"
 }
 
@@ -43,6 +44,7 @@ local PROCEDURE_NAME_KEYS = {
     replaceFluid = "ads_ws_detail_replace",
     replaceConsumable = "ads_ws_detail_replace",
     lubricate = "ads_ws_detail_lubricate",
+    tightenFasteners = "ads_ws_detail_tighten",
     additionalWork = "ads_ws_additional_work",
     -- Hired-worker self-service only (ADS_Maintenance.BLOW_OUT_LOG_PROCEDURE_TYPE).
     blowOut = "ads_log_work_blow_out"
@@ -60,6 +62,9 @@ local CONSUMABLE_SECTIONS = {
         workUnitLubrication = true, chassisLubrication = true,
         loaderLubrication = true, hitchLubrication = true,
         implementJointLubrication = true, implementBearingLubrication = true
+    }},
+    {id = "other", titleKey = "ads_ws_section_other", ids = {
+        implementFasteners = true
     }}
 }
 
@@ -69,7 +74,8 @@ local CONSUMABLE_KINDS = {
     airFilter = "filter", fuelFilter = "filter", battery = "battery",
     workUnitLubrication = "lubrication", chassisLubrication = "lubrication",
     loaderLubrication = "lubrication", hitchLubrication = "lubrication",
-    implementJointLubrication = "lubrication", implementBearingLubrication = "lubrication"
+    implementJointLubrication = "lubrication", implementBearingLubrication = "lubrication",
+    implementFasteners = "fasteners"
 }
 
 -- Mirrors the workshop status palette so both dialogs describe a part identically.
@@ -104,6 +110,7 @@ local CONSUMABLE_STATUS_TEXT_KEYS = {
     replace = "ads_ws_component_status_replacement",
     topUp = "ads_state_fluid_overall_top_up_required",
     lubricate = "ads_state_lubrication_level_required",
+    tighten = "ads_ws_status_tighten",
     attention = "ads_ws_component_status_attention",
     normal = "ads_ws_component_status_normal"
 }
@@ -426,6 +433,10 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
                         state.clogging ~= nil and (1 - (tonumber(state.clogging) or 0)) or nil,
                         false, isExact("clogging"))
                 }
+            elseif kind == "fasteners" then
+                metrics = {
+                    createMetric("ads_ws_detail_fasteners", "Tightness", state.level, false, true)
+                }
             else
                 metrics = {
                     createMetric("ads_ws_detail_level", "Level", state.level),
@@ -434,12 +445,15 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
             end
             local recommendation, statusKind = ADS_Maintenance.getConsumableRecommendation(
                 state, kind, id)
+            local iconFilename = kind == "fasteners"
+                and (SERVICE_ICON_DIRECTORY .. "components/implementFrame.dds")
+                or (SERVICE_ICON_DIRECTORY .. "consumables/" .. id .. ".dds")
             local row = {
                 name = getText(ADS_Consumables.getConsumableNameKey(vehicle, id, CONSUMABLE_NAMES[id]), id),
-                sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, id),
-                tierBadge = ADS_Utils.getTierBadge("consumable",
-                    getConsumableTier(vehicle, id, state), id),
-                icon = SERVICE_ICON_DIRECTORY .. "consumables/" .. id .. ".dds",
+                sizeBadge = kind ~= "fasteners" and ADS_Utils.getConsumableSizeBadge(vehicle, id) or nil,
+                tierBadge = kind ~= "fasteners" and ADS_Utils.getTierBadge("consumable",
+                    getConsumableTier(vehicle, id, state), id) or nil,
+                icon = iconFilename,
                 metrics = metrics,
                 description = getText("ads_ws_detail_consumable_unknown_description",
                     "The consumable state at this entry is unavailable.")

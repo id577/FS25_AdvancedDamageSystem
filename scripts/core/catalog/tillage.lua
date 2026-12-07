@@ -225,3 +225,72 @@ vehicles["basegame:data/vehicles/johnDeere/cultivator980/cultivator980.xml"] = {
     },
     references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
 }
+
+-- Summers Superchisel CP2050 folding chisel cultivator, 18.28 m.
+vehicles["basegame:data/vehicles/summersMfg/superChisel/superChisel.xml"] = {
+    features = {
+        tillage = {workingTool = "tines"},
+        hydraulics = {strokeFlowLpm = 80}
+    },
+    references = {"GIANTS vehicle XML: 18.28 m multi-section folding chisel cultivator"}
+}
+
+-- Kinze Mach Till 412 high-speed folding disc harrow, 12.0 m.
+vehicles["basegame:data/vehicles/kinze/machTill401/machTill401.xml"] = {
+    features = {
+        hydraulics = {strokeFlowLpm = 65}
+    },
+    references = {"GIANTS vehicle XML: 12 m 16.1 t folding high-speed disc harrow"}
+}
+
+-- Knoche Crossmax 300 rigid disc harrow: hydraulic rear roller arm pivots on rollArm.
+vehicles["basegame:data/vehicles/knoche/crossmax300/crossmax300.xml"] = {
+    features = {
+        hydraulics = {strokeFlowLpm = 20},
+        servicePoints = {implementJointLubricationNode = "rollArm"}
+    },
+    references = {"GIANTS vehicle XML/I3D: rollArm rear roller linkage"}
+}
+
+-- Horsch Kredo 3 power harrow: hydraulic ridge markers.
+vehicles["basegame:data/vehicles/horsch/versa3KR/kredo.xml"] = {
+    features = {
+        hydraulics = {strokeFlowLpm = 20}
+    },
+    references = {"GIANTS vehicle XML: rigid 3 m power harrow with hydraulic ridge markers"}
+}
+
+-- Elmer's Super 7 multi-section folding tine harrow/weeder.
+vehicles["basegame:data/vehicles/elmersMfg/super7/super7.xml"] = {
+    features = {
+        tillage = {workingTool = "tines"},
+        hydraulics = {strokeFlowLpm = 75}
+    },
+    references = {"GIANTS vehicle XML: 3-part multi-section folding tine harrow"}
+}
+
+-- Gorenc Puler 600 folding tine weeder, 6.0 m.
+vehicles["basegame:data/vehicles/gorenc/puler600/puler600.xml"] = {
+    features = {
+        tillage = {workingTool = "tines"},
+        hydraulics = {strokeFlowLpm = 25}
+    },
+    references = {"GIANTS vehicle XML: 6 m folding tine weeder"}
+}
+
+-- Pöttinger Rotocare V 12400 folding rotary hoe weeder, 12.4 m.
+vehicles["basegame:data/vehicles/poettinger/rotocareV12400/rotocareV12400.xml"] = {
+    features = {
+        hydraulics = {strokeFlowLpm = 45}
+    },
+    references = {"GIANTS vehicle XML: 12.4 m folding rotary hoe weeder"}
+}
+
+-- Dalbo MaxiRoll 630 Greenline folding Cambridge roller, 6.3 m.
+vehicles["basegame:data/vehicles/dalbo/maxiroll630Greenline/maxiroll630Greenline.xml"] = {
+    features = {
+        tillage = {workingTool = "rollerRings"},
+        hydraulics = {strokeFlowLpm = 45}
+    },
+    references = {"GIANTS vehicle XML: 6.3 m folding Cambridge roller"}
+}

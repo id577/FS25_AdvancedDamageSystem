@@ -78,3 +78,37 @@ vehicles["basegame:data/vehicles/farmax/rapidTrailed/rapidTrailed.xml"] = {
     },
     references = {"Claude estimate: strokeFlowLpm (furrow count and frame size)"}
 }
+
+-- Pöttinger SERVO 25 mounted reversible plow: hydraulic turnover.
+vehicles["basegame:data/vehicles/poettinger/servo25/servo25.xml"] = {
+    features = {
+        hydraulics = {strokeFlowLpm = 20}
+    },
+    references = {"GIANTS vehicle XML: rotatePlow turnover cylinder"}
+}
+
+-- Alpego K-Dyno 5-200 rigid subsoiler: hydraulic rear roller frame pivots on rollerFrame.
+vehicles["basegame:data/vehicles/alpego/kDyno200/kDyno200.xml"] = {
+    features = {
+        hydraulics = {strokeFlowLpm = 20},
+        servicePoints = {implementJointLubricationNode = "rollerFrame"}
+    },
+    references = {"GIANTS vehicle XML/I3D: rollerFrame rear roller linkage and hydraulic depth adjustment"}
+}
+
+-- Alpego K-Force 400 rigid subsoiler: hydraulic rear roller frame pivots on rollerPart02.
+vehicles["basegame:data/vehicles/alpego/kForce400/kForce400.xml"] = {
+    features = {
+        hydraulics = {strokeFlowLpm = 25},
+        servicePoints = {implementJointLubricationNode = "rollerPart02"}
+    },
+    references = {"GIANTS vehicle XML/I3D: rollerPart02 rear roller linkage and hydraulic depth adjustment"}
+}
+
+-- Alpego K-Extreme 11-500 folding subsoiler: folding wings + dual rear roller hydraulics.
+vehicles["basegame:data/vehicles/alpego/kExtreme500/kExtreme500.xml"] = {
+    features = {
+        hydraulics = {strokeFlowLpm = 40}
+    },
+    references = {"GIANTS vehicle XML: 5 m folding frame and hydraulic rear rollers"}
+}

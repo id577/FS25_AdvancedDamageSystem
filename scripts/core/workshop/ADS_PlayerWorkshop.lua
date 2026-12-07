@@ -136,7 +136,7 @@ function M.isBoxAllowed(box, usedPartsMode)
         ADS_SparePartsBox.isUsed(box),
         state.resource,
         state.stress,
-        state.defect,
+        state.defectRevealed,
         state.breakdowns
     )
 end
@@ -415,6 +415,9 @@ local function isBetterPartsBox(a, b)
     if aResource ~= bResource then return aResource > bResource end
     local aStress, bStress = tonumber(aState.stress) or math.huge, tonumber(bState.stress) or math.huge
     if aStress ~= bStress then return aStress < bStress end
+    if (aState.defectRevealed == true) ~= (bState.defectRevealed == true) then
+        return aState.defectRevealed ~= true
+    end
     return tostring(a.uniqueId or a) < tostring(b.uniqueId or b)
 end
 
@@ -1833,6 +1836,7 @@ end)
 
 local updateImpactWrenchAnimation
 local updateDrainRatchet, poseDrainRatchet
+local updateFastenerSessionsServer, updateLocalFastenerTighten
 local stopMiniGameWrenchSound, stopMiniGameExtractSound
 
 local function getLocalPlayer()
@@ -2020,6 +2024,7 @@ end
 --- and shows its progress.
 function M.updateClient(dt)
     M.updateWorkSounds(dt)
+    updateLocalFastenerTighten(dt)
     updateImpactWrenchAnimation(dt)
     updateDrainRatchet(dt)
     updateMenuPause()
@@ -3514,6 +3519,12 @@ updateImpactWrenchAnimation = function(dt)
     if not working and held and inspected ~= nil and not inspected.isDeleted and not isGuiOpen() then
         vehicle, working = inspected, true
     end
+    local fastenerHolding = not working and held and localFastenerTighten ~= nil
+        and not localFastenerTighten.isRatchet and localFastenerTighten.handTool == handTool
+        and not localFastenerTighten.vehicle.isDeleted and not isGuiOpen()
+    if fastenerHolding then
+        vehicle, working = localFastenerTighten.vehicle, true
+    end
     if wrenchAnimation == nil then
         if not working then
             return
@@ -3530,9 +3541,10 @@ updateImpactWrenchAnimation = function(dt)
     local step = math.max(dt or 0, 0) / duration
     local nextProgress = working and math.min(progress + step, 1) or math.max(progress - step, 0)
     local sound = working and soundStates[vehicle] or nil
-    local impact = miniGameHolding or (sound ~= nil and sound.playing ~= nil and sound.isWrenchAccent == true)
+    local impact = miniGameHolding or fastenerHolding
+        or (sound ~= nil and sound.playing ~= nil and sound.isWrenchAccent == true)
     local impactElapsed = 0
-    if miniGameHolding then
+    if miniGameHolding or fastenerHolding then
         animation.miniGameImpactElapsed = (animation.miniGameImpactElapsed or 0) + math.max(dt or 0, 0)
         impactElapsed = animation.miniGameImpactElapsed
     else
@@ -3627,12 +3639,339 @@ end
 
 --- Server, every frame (ADS_Main:update).
 function M.updateServer(dt)
+    updateFastenerSessionsServer(dt)
     sweepElapsed = sweepElapsed + (dt or 0)
     if sweepElapsed < RESERVATION_SWEEP_INTERVAL then
         return
     end
     sweepElapsed = 0
     M.releaseStaleReservations()
+end
+
+-- ==========================================================
+--               IMPLEMENT FASTENER TIGHTENING
+-- ==========================================================
+
+local FASTENER_SYNC_INTERVAL_MS = 150
+local fastenerSessions = {}
+local localFastenerTighten = nil
+
+local function getFastenerFullDurationMs(handTool)
+    local cfg = ADS_Config ~= nil and ADS_Config.SERVICE_POINTS ~= nil
+        and ADS_Config.SERVICE_POINTS.FASTENERS or nil
+    if ADS_ServicePoints ~= nil and ADS_ServicePoints.isDrainTool ~= nil
+        and ADS_ServicePoints.isDrainTool(handTool) then
+        return math.max(tonumber(cfg ~= nil and cfg.RATCHET_FULL_DURATION_MS) or 8000, 100)
+    end
+    if M.isImpactWrench(handTool) then
+        return math.max(tonumber(cfg ~= nil and cfg.WRENCH_FULL_DURATION_MS) or 4000, 100)
+    end
+    return nil
+end
+
+local function isFastenerSessionValid(vehicle, player, handTool, checkFullLevel)
+    if vehicle == nil or vehicle.isDeleted or player == nil or player.isDeleted
+        or player.rootNode == nil or player.rootNode == 0 or player:getIsInVehicle() then
+        return false
+    end
+    if getHeldHandTool(player) ~= handTool or getFastenerFullDurationMs(handTool) == nil then
+        return false
+    end
+    if ADS_ServicePoints == nil or not ADS_ServicePoints.canAccess(vehicle, player) then
+        return false
+    end
+    if vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
+        return false
+    end
+    local cfg = ADS_Config.SERVICE_POINTS.FASTENERS or {}
+    local maxSpeed = tonumber(cfg.MAX_SPEED_KMH) or 1.0
+    local speedKmh = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    if speedKmh >= maxSpeed then
+        return false
+    end
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    local tolerance = ADS_Config.HAND_TOOLS ~= nil and ADS_Config.HAND_TOOLS.GREASE_POINT_SERVER_TOLERANCE or 1.0
+    if not ADS_ServicePoints.isFastenersPointWithinReach(vehicle, px, py, pz, tolerance) then
+        return false
+    end
+    local state = ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, ADS_Consumables.IMPLEMENT_FASTENERS_KEY) or nil
+    if state == nil then
+        return false
+    end
+    local level = tonumber(state.level) or 1.0
+    if checkFullLevel and level >= (tonumber(cfg.FULL_LEVEL) or 0.99) then
+        return false
+    end
+    return level < 1.0
+end
+
+local function stopFastenerSessionServer(player)
+    local session = fastenerSessions[player]
+    if session == nil then
+        return false
+    end
+    fastenerSessions[player] = nil
+    local vehicle = session.vehicle
+    if vehicle ~= nil and not vehicle.isDeleted and (session.appliedDelta or 0) > 0 then
+        ADS_Consumables.raiseDirty(vehicle)
+        if ADS_Maintenance ~= nil and ADS_Maintenance.recordManualService ~= nil then
+            ADS_Maintenance.recordManualService(
+                vehicle,
+                ADS_Maintenance.PROCEDURE_TYPES.TIGHTEN_FASTENERS,
+                ADS_Consumables.IMPLEMENT_FASTENERS_KEY,
+                nil,
+                0,
+                nil,
+                true
+            )
+        end
+        if ADS_ConsumableActionEvent ~= nil and ADS_ConsumableActionEvent.refreshDialogs ~= nil then
+            ADS_ConsumableActionEvent.refreshDialogs(vehicle)
+        end
+    end
+    return true
+end
+
+function M.setFastenerTightenServer(vehicle, player, active)
+    if player == nil or (g_server == nil and (vehicle == nil or not vehicle.isServer)) then
+        return false
+    end
+    if not active then
+        return stopFastenerSessionServer(player)
+    end
+    stopFastenerSessionServer(player)
+    local tool = getHeldHandTool(player)
+    local fullDurationMs = getFastenerFullDurationMs(tool)
+    if fullDurationMs == nil or not isFastenerSessionValid(vehicle, player, tool, true) then
+        return false
+    end
+    fastenerSessions[player] = {
+        vehicle = vehicle,
+        tool = tool,
+        fullDurationMs = fullDurationMs,
+        appliedDelta = 0,
+        syncElapsed = 0
+    }
+    return true
+end
+
+function M.isFastenerSessionActiveServer(player)
+    return player ~= nil and fastenerSessions[player] ~= nil
+end
+
+updateFastenerSessionsServer = function(dt)
+    local toStop = nil
+    for player, session in pairs(fastenerSessions) do
+        local vehicle = session.vehicle
+        if not isFastenerSessionValid(vehicle, player, session.tool, false) then
+            toStop = toStop or {}
+            toStop[#toStop + 1] = player
+        else
+            local stepMs = math.max(dt or 0, 0)
+            if stepMs > 0 then
+                local delta = stepMs / session.fullDurationMs
+                local applied = ADS_Consumables.tightenFasteners(
+                    vehicle,
+                    ADS_Consumables.IMPLEMENT_FASTENERS_KEY,
+                    delta,
+                    {skipFlush = true, deferDirty = true}
+                )
+                if applied then
+                    session.appliedDelta = (session.appliedDelta or 0) + delta
+                    local state = ADS_Consumables.getConsumableState(vehicle, ADS_Consumables.IMPLEMENT_FASTENERS_KEY)
+                    if state == nil or (tonumber(state.level) or 1.0) >= 1.0 then
+                        toStop = toStop or {}
+                        toStop[#toStop + 1] = player
+                    else
+                        session.syncElapsed = (session.syncElapsed or 0) + stepMs
+                        if session.syncElapsed >= FASTENER_SYNC_INTERVAL_MS then
+                            session.syncElapsed = 0
+                            ADS_Consumables.raiseDirty(vehicle)
+                        end
+                    end
+                else
+                    toStop = toStop or {}
+                    toStop[#toStop + 1] = player
+                end
+            end
+        end
+    end
+    if toStop ~= nil then
+        for _, player in ipairs(toStop) do
+            stopFastenerSessionServer(player)
+        end
+    end
+end
+
+function M.isFastenerTightening()
+    return localFastenerTighten ~= nil
+end
+
+function M.getFastenerTightenProgress()
+    if localFastenerTighten == nil then
+        return nil
+    end
+    return math.clamp(
+        localFastenerTighten.startLevel + localFastenerTighten.elapsed / localFastenerTighten.fullDurationMs,
+        0,
+        1
+    )
+end
+
+function M.stopFastenerTighten(skipEvent)
+    local state = localFastenerTighten
+    if state == nil then
+        return false
+    end
+    localFastenerTighten = nil
+    if state.ratchetPlaying and ADS_Audio ~= nil and ADS_Audio.stop ~= nil then
+        ADS_Audio.stop(nil, SOUND_DRAIN_RATCHET)
+    end
+    if state.ratchetAnim ~= nil and state.handTool ~= nil and not state.handTool.isDeleted then
+        local graphics, pivot = state.ratchetAnim.graphics, state.ratchetAnim.pivot
+        setTranslation(graphics.node, graphics.x, graphics.y, graphics.z)
+        setRotation(pivot.node, pivot.rx, pivot.ry, pivot.rz)
+    end
+    if state.wrenchSound ~= nil then
+        stopMiniGameAccent(state.wrenchSound)
+    end
+    if not skipEvent and state.vehicle ~= nil and not state.vehicle.isDeleted
+        and ADS_ConsumableActionRequestEvent ~= nil then
+        ADS_ConsumableActionRequestEvent.send(
+            state.vehicle,
+            ADS_Consumables.IMPLEMENT_FASTENERS_KEY,
+            ADS_ConsumableActionRequestEvent.STOP_TIGHTEN
+        )
+    end
+    return true
+end
+
+function M.startFastenerTighten(vehicle, handTool)
+    local player = getLocalPlayer()
+    local fullDurationMs = getFastenerFullDurationMs(handTool)
+    if vehicle == nil or vehicle.isDeleted or player == nil or fullDurationMs == nil
+        or localFastenerTighten ~= nil or M.isLocalWorking() or drainRatchet ~= nil then
+        return false
+    end
+    if ADS_ServicePoints == nil
+        or ADS_ServicePoints.getFastenersBlockKey(vehicle, player, handTool) ~= nil then
+        return false
+    end
+    local state = ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, ADS_Consumables.IMPLEMENT_FASTENERS_KEY) or nil
+    if state == nil then
+        return false
+    end
+
+    local isRatchet = ADS_ServicePoints.isDrainTool(handTool)
+    local ratchetAnim = nil
+    if isRatchet then
+        local graphics = captureToolNode(handTool, "graphics")
+        local pivot = captureToolNode(handTool, "drainPivot")
+        if graphics ~= nil and pivot ~= nil then
+            ratchetAnim = {
+                graphics = graphics,
+                pivot = pivot,
+                stroke = 1,
+                elapsed = 0
+            }
+        end
+    end
+
+    local startLevel = math.clamp(tonumber(state.level) or 0, 0, 1)
+    localFastenerTighten = {
+        vehicle = vehicle,
+        handTool = handTool,
+        isRatchet = isRatchet,
+        fullDurationMs = fullDurationMs,
+        startLevel = startLevel,
+        elapsed = 0,
+        ratchetAnim = ratchetAnim,
+        ratchetPlaying = false,
+        wrenchSound = nil
+    }
+    if ADS_ConsumableActionRequestEvent ~= nil
+        and not ADS_ConsumableActionRequestEvent.send(
+            vehicle,
+            ADS_Consumables.IMPLEMENT_FASTENERS_KEY,
+            ADS_ConsumableActionRequestEvent.START_TIGHTEN
+        ) then
+        M.stopFastenerTighten(true)
+        return false
+    end
+    return true
+end
+
+updateLocalFastenerTighten = function(dt)
+    local state = localFastenerTighten
+    if state == nil then
+        return
+    end
+    local player = getLocalPlayer()
+    local vehicle = state.vehicle
+    if player == nil or player:getIsInVehicle() or getHeldHandTool(player) ~= state.handTool
+        or state.handTool.isDeleted or vehicle == nil or vehicle.isDeleted
+        or isGuiOpen() or M.isLocalWorking() then
+        M.stopFastenerTighten()
+        return
+    end
+    if vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
+        M.stopFastenerTighten()
+        return
+    end
+    local cfg = ADS_Config.SERVICE_POINTS.FASTENERS or {}
+    local maxSpeed = tonumber(cfg.MAX_SPEED_KMH) or 1.0
+    local speedKmh = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    if speedKmh >= maxSpeed then
+        M.stopFastenerTighten()
+        return
+    end
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    if not ADS_ServicePoints.isFastenersPointWithinReach(vehicle, px, py, pz) then
+        M.stopFastenerTighten()
+        return
+    end
+
+    local stepMs = math.max(dt or 0, 0)
+    state.elapsed = state.elapsed + stepMs
+
+    if state.isRatchet then
+        local anim = state.ratchetAnim
+        if anim ~= nil then
+            local config = ADS_Config.SERVICE_POINTS.RATCHET
+            local lastStroke = config.STROKES_MS[#config.STROKES_MS]
+            local cycleDuration = config.RAISE_MS + lastStroke[3]
+            local prevElapsed = anim.elapsed
+            local nextElapsed = prevElapsed + stepMs
+            if nextElapsed >= cycleDuration then
+                if state.ratchetPlaying and ADS_Audio ~= nil and ADS_Audio.stop ~= nil then
+                    ADS_Audio.stop(nil, SOUND_DRAIN_RATCHET)
+                end
+                state.ratchetPlaying = ADS_Audio ~= nil and ADS_Audio.play2D ~= nil
+                    and ADS_Audio.play2D(SOUND_DRAIN_RATCHET) or false
+                nextElapsed = config.RAISE_MS + ((nextElapsed - cycleDuration) % math.max(lastStroke[3], 1))
+                anim.stroke = 1
+            elseif prevElapsed < config.RAISE_MS and nextElapsed >= config.RAISE_MS then
+                nextElapsed = config.RAISE_MS
+                state.ratchetPlaying = ADS_Audio ~= nil and ADS_Audio.play2D ~= nil
+                    and ADS_Audio.play2D(SOUND_DRAIN_RATCHET) or false
+            end
+            anim.elapsed = nextElapsed
+            poseDrainRatchet(anim, config, nextElapsed, cycleDuration + config.RETURN_MS)
+        end
+    else
+        if ADS_Audio ~= nil then
+            state.wrenchSound = updateMiniGameAccentLoop(state.wrenchSound, vehicle, MINIGAME_WRENCH_VARIANTS, stepMs)
+        end
+    end
+
+    local predicted = state.startLevel + state.elapsed / state.fullDurationMs
+    local live = ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, ADS_Consumables.IMPLEMENT_FASTENERS_KEY) or nil
+    if predicted >= 1.0 or (live ~= nil and (tonumber(live.level) or 0) >= 1.0) then
+        M.stopFastenerTighten()
+    end
 end
 
 -- ==========================================================
@@ -3767,6 +4106,9 @@ function M.getInstallCandidates(vehicle, componentId, inventory, player)
         end
         if math.abs(a.stress - b.stress) > 0.0001 then
             return a.stress < b.stress
+        end
+        if (a.state.defectRevealed == true) ~= (b.state.defectRevealed == true) then
+            return a.state.defectRevealed ~= true
         end
         local ra, rb = TIER_RANK[a.tier] or 0, TIER_RANK[b.tier] or 0
         if ra ~= rb then

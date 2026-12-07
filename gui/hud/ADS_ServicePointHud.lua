@@ -217,6 +217,8 @@ local points = {
     workUnitLubrication = {title = "ads_inspection_lubrication_work_unit", inspectionPoint = true},
     implementJointLubrication = {title = "ads_lubrication_point_implement_joints", inspectionPoint = true},
     implementBearingLubrication = {title = "ads_lubrication_point_implement_bearings", inspectionPoint = true},
+    implementFasteners = {title = "ads_fasteners_point_implement", label = "ads_service_point_tighten_fasteners",
+        inspectionPoint = true},
     -- The machine's compressed-air outlet for the shop blow gun (ADS_ServicePoints.getAirSupplyOffset).
     airSupply = {title = "ads_air_supply_point", icon = "images/icons/service/radial/airBlower.dds"}
 }
@@ -265,7 +267,8 @@ local manualPointKeys = {"inspection", "motorOil", "coolant", "transmissionHydra
 local currentManualKeys, findingVehicle, nextFindingRefresh = manualPointKeys, nil, 0
 
 -- Manual-point helpers in one local: this chunk is close to Lua's limit of 200 locals.
-local manualPoints = {implementKeys = {"implementJointLubrication", "implementBearingLubrication"}}
+local manualPoints = {implementKeys = {"implementJointLubrication", "implementBearingLubrication", "implementFasteners"}}
+M.wrenchImplementHandKeys = {"inspection", "implementFasteners"}
 
 -- Impact wrench zone inspection state and helpers, one local for the same reason.
 -- tool: the held wrench; level: the chosen depth; scan: the running zone scan;
@@ -274,6 +277,12 @@ local wrench = {keys = {}, reportAt = 0, PARTS_ICON = WHEEL_ICON_DIRECTORY .. "p
 
 function manualPoints.isPreShiftMode()
     return serviceTool == nil and wrench.level == nil and not wrench.repair and not dismantleMode and not M.drainHoseMode
+end
+
+function manualPoints.isFastenerAction(key)
+    return key == ADS_ServicePoints.IMPLEMENT_FASTENERS_KEY
+        and (usingRatchet or (serviceTool == nil and wrench.tool ~= nil and manualInspectionVehicle == nil
+            and not dismantleMode and not M.drainHoseMode))
 end
 
 function manualPoints.buildKeys(target)
@@ -966,7 +975,7 @@ local function canTarget(target, player)
             and ADS_Workshop.canUseServiceTools(target, player)
     end
     return target ~= nil and (target.spec_AdvancedDamageSystem ~= nil
-        or (usingGrease and target.spec_AdvancedDamageSystemImplement ~= nil))
+        or ((usingGrease or usingRatchet) and target.spec_AdvancedDamageSystemImplement ~= nil))
         and ADS_ServicePoints.canAccess(target, player)
 end
 
@@ -994,6 +1003,9 @@ local function getPointOffset(target, key)
     if usingGrease then return ADS_ServicePoints.getLubricationPointOffset(target, key) end
     if airGun.using then return ADS_ServicePoints.getAirSupplyOffset(target) end
     if usingRatchet then
+        if key == ADS_ServicePoints.IMPLEMENT_FASTENERS_KEY then
+            return ADS_ServicePoints.getImplementFastenersOffset(target)
+        end
         if ADS_DrainHose ~= nil and ADS_DrainHose.hasHose(target, key) then return nil end
         return ADS_ServicePoints.getDrainInteractionOffset(target, key)
     end
@@ -1021,6 +1033,9 @@ local function getPointBlockKey(target, player, key)
     if serviceTool == nil then
         if dismantleMode and key ~= "inspection" then
             return ADS_ConsumablePack.getDismantlePointBlockKey(player, target, key)
+        end
+        if manualPoints.isFastenerAction(key) then
+            return ADS_ServicePoints.getFastenersBlockKey(target, player, wrench.tool)
         end
         if not canTarget(target, player) then return "ads_service_point_unavailable" end
         if key == "inspection" and M.setupWheel.vehicle == target then
@@ -1060,7 +1075,12 @@ local function getPointBlockKey(target, player, key)
     end
     -- Access and reach are the targeting rules; the server checks them again.
     if airGun.using then return nil end
-    if usingRatchet then return ADS_ServicePoints.getDrainBlockKey(target, player, key) end
+    if usingRatchet then
+        if key == ADS_ServicePoints.IMPLEMENT_FASTENERS_KEY then
+            return ADS_ServicePoints.getFastenersBlockKey(target, player, serviceTool)
+        end
+        return ADS_ServicePoints.getDrainBlockKey(target, player, key)
+    end
     if pourFluidKey ~= nil then return ADS_Canisters.getPourPointBlockKey(serviceTool, target, player) end
     if usingPart then return ADS_Canisters.getInstallPointBlockKey(target, player, key, serviceTool) end
     if usingGrease then
@@ -1077,6 +1097,10 @@ local function getProgress()
     if fluidInspection ~= nil then
         return math.min((g_time - fluidInspection.startedAt) / math.max(fluidInspection.lookDuration or 1, 1), 1)
     end
+    if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isFastenerTightening ~= nil
+        and ADS_PlayerWorkshop.isFastenerTightening() then
+        return ADS_PlayerWorkshop.getFastenerTightenProgress()
+    end
     if serviceTool == nil then return ADS_PlayerInput.getInspectionProgress(vehicle) end
     if usingRatchet then return ADS_PlayerWorkshop.getDrainRatchetProgress() end
     if usingPart then return ADS_Canisters.getInstallProgress(serviceTool) end
@@ -1088,7 +1112,7 @@ function pointLook.getKeys(target)
     -- A different vehicle starts in the main mode; manual and repair points
     -- belong to the vehicle whose mode is open.
     if serviceTool == nil and M.heldDrainHose == nil and target ~= vehicle then
-        return ADS_ServicePoints.HAND_KEYS
+        return wrench.tool ~= nil and M.wrenchImplementHandKeys or ADS_ServicePoints.HAND_KEYS
     end
     return pointKeys
 end
@@ -1134,9 +1158,10 @@ local function updateLook(player, held, camera, config, pourKey)
     if nextLook ~= nil and g_time < nextLook then return end
     if held == nil then
         pointKeys = M.drainHoseMode and M.drainHoseKeys or dismantleMode and dismantlePointKeys
-            or (manualInspectionVehicle ~= nil and getManualPointKeys(manualInspectionVehicle) or ADS_ServicePoints.HAND_KEYS)
+            or (manualInspectionVehicle ~= nil and getManualPointKeys(manualInspectionVehicle)
+            or (wrench.tool ~= nil and M.wrenchImplementHandKeys or ADS_ServicePoints.HAND_KEYS))
     elseif usingRatchet then
-        pointKeys = ADS_ServicePoints.DRAIN_KEYS
+        pointKeys = ADS_ServicePoints.RATCHET_KEYS or ADS_ServicePoints.DRAIN_KEYS
     elseif usingPart then
         pointKeys = ADS_Canisters.getPartPointKeys(held)
     elseif usingGrease then
@@ -1171,7 +1196,9 @@ local function updateLook(player, held, camera, config, pourKey)
         inspectionWheel.selectedChoice, inspectionWheel.needsRelease = nil, false
         M.setupWheel = {}
         airGun.aim = {}
-        if held == nil then pointKeys = ADS_ServicePoints.HAND_KEYS end
+        if held == nil then
+            pointKeys = wrench.tool ~= nil and M.wrenchImplementHandKeys or ADS_ServicePoints.HAND_KEYS
+        end
         if M.heldDrainHose ~= nil then
             manualInspectionVehicle, M.drainHoseMode = target, true
             pointKeys = M.drainHoseKeys
@@ -1197,6 +1224,9 @@ function M.clear(clearPickup)
     if clearPickup then M.clearPickupPoints() end
     M.heldDrainHose = nil
     M.drainHoseMode = false
+    if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.stopFastenerTighten ~= nil then
+        ADS_PlayerWorkshop.stopFastenerTighten()
+    end
     if previewPoint ~= nil then
         if serviceTool ~= nil then
             if usingPart then ADS_Canisters.cancelInstall(serviceTool, true)
@@ -1411,8 +1441,9 @@ function wrench.refresh(target)
                 local installed = ADS_Components == nil or ADS_Components.isComponentInstalled == nil
                     or ADS_Components.isComponentInstalled(target, definition.id)
                 section.installed = installed
-                -- A fault the vehicle shows or a dismantled empty slot is known without a scan.
-                section.known = not installed or level > 0 or view.statusId == "fault"
+                section.defectRevealed = view.statusId == "defect"
+                -- A known defect belongs to the fitted part, even without a local scan.
+                section.known = not installed or level > 0 or view.statusId == "fault" or section.defectRevealed
                 section.stale = installed and covering ~= nil and covering.freshness ~= nil
                     and covering.freshness.stale == true
                 section.description, section.metrics = view.description, view.metrics
@@ -1478,7 +1509,7 @@ function wrench.refresh(target)
                 end
                 if section.known then
                     known = known + 1
-                    if not section.stale then allStale = false end
+                    if not section.stale or section.defectRevealed then allStale = false end
                     if rank > worstRank then worstRank, worstColor = rank, color end
                 end
             end
@@ -1652,6 +1683,10 @@ function wrench.buildInstallOptions(candidates, installState, sectionIcon)
             and ADS_Utils.formatCondition(resource, false)
             or g_i18n:getText("ads_spec_state_unknown")
         local conditionColor = wrench.getPartConditionColor(resource)
+        if candidate.state ~= nil and candidate.state.defectRevealed then
+            conditionText = g_i18n:getText("ads_ws_component_status_defect")
+            conditionColor = wrench.CRITICAL_COLOR
+        end
         local unitShort = g_i18n:getText("unit_mShort")
         if unitShort == nil or unitShort == "" or unitShort == "unit_mShort" then unitShort = "m" end
         local distText = string.format("%.1f %s", tonumber(candidate.distance) or 0, unitShort)
@@ -3099,7 +3134,9 @@ function M.update(player, held, allowFocus, pourKey)
             previewPoint = nil
             inspectionWheel.selectedChoice = nil
         else
-            if g_time >= point.nextBlockCheck then
+            if g_time >= point.nextBlockCheck
+                and not (ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isFastenerTightening ~= nil
+                    and ADS_PlayerWorkshop.isFastenerTightening()) then
                 if getPointBlockKey(vehicle, player, point.key) ~= nil then
                     M.clear()
                     return
@@ -3290,6 +3327,7 @@ local function getPointLabel(point)
         if M.heldDrainHose ~= nil then return "ads_drain_hose_return" end
         if M.drainHoseMode then return "ads_drain_hose_take" end
         if dismantleMode then return "ads_inspection_action_remove" end
+        if manualPoints.isFastenerAction(point.key) then return point.label end
         if point.zone then return point.title end
         -- Inspection points use the window's own titles, never the drain or filter name variants.
         if point.inspectionPoint then return point.title end
@@ -3396,6 +3434,16 @@ function M.startAction(player)
     if blockKey ~= nil then
         point.blockKey = blockKey
         M.playDenied()
+        return
+    end
+    if manualPoints.isFastenerAction(point.key) then
+        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.startFastenerTighten ~= nil
+            and ADS_PlayerWorkshop.startFastenerTighten(target, usingRatchet and serviceTool or wrench.tool) then
+            playMenuSound("select")
+            previewPoint, focus = point, nil
+        else
+            M.playDenied()
+        end
         return
     end
     if serviceTool == nil and point.key ~= "inspection" then
@@ -4385,7 +4433,8 @@ local function drawMarker(point, pulse, pulseStartedAt)
     local iconColor = CREAM
     local icon = point.skidFiller and getPathIcon(point.icon or "images/icons/workshop/workshop_fluid_top_up.dds") or getIcon(point)
     local iconAlpha = alpha
-    if serviceTool == nil and not dismantleMode and not M.drainHoseMode and point.key ~= "inspection" and not point.skidFiller then
+    if serviceTool == nil and not dismantleMode and not M.drainHoseMode and point.key ~= "inspection"
+        and not point.skidFiller and not manualPoints.isFastenerAction(point.key) then
         if point.conditionColor ~= nil then
             local color, tone = point.conditionColor, selected and 1 or 0.72
             accent = {color[1] * tone, color[2] * tone, color[3] * tone}
@@ -4447,7 +4496,8 @@ local function drawMarker(point, pulse, pulseStartedAt)
             return
         end
         local label = getPointLabel(point)
-        if serviceTool == nil and not dismantleMode and not M.drainHoseMode and point.key ~= "inspection" then
+        if serviceTool == nil and not dismantleMode and not M.drainHoseMode and point.key ~= "inspection"
+            and not manualPoints.isFastenerAction(point.key) then
             drawManualInspection(point, label)
             return
         end
@@ -4558,7 +4608,8 @@ function wrench.drawZone(point, selected)
             if section.installed == false then
                 baseColor = section.color
                 iconAlpha = STYLE.EMPTY_SLOT_ICON_ALPHA
-            elseif section.known and ((inspectionMode and section.done) or (not inspectionMode and not section.stale)) then
+            elseif section.defectRevealed
+                or (section.known and ((inspectionMode and section.done) or (not inspectionMode and not section.stale))) then
                 baseColor = section.color
                 iconAlpha = 1
             else
@@ -5528,14 +5579,20 @@ local function drawPoints(showCase, showDrain, showStore)
         local point = points[key]
         if point.visible and point ~= focus and (not boxShown or key == "inspection") then
             -- Targets pulse: the held tool's points, and the parts the removal mode can take.
-            if (serviceTool ~= nil or dismantleMode or M.drainHoseMode) and pulse == nil then pulse = getOutlinePulse() end
+            if (serviceTool ~= nil or dismantleMode or M.drainHoseMode or manualPoints.isFastenerAction(point.key))
+                and pulse == nil then
+                pulse = getOutlinePulse()
+            end
             drawMarker(point, pulse)
         end
     end
     if focus ~= nil and focus == fluidInspection then
         drawPreview(focus)
     elseif focus ~= nil then
-        if (serviceTool ~= nil or dismantleMode or M.drainHoseMode) and pulse == nil then pulse = getOutlinePulse() end
+        if (serviceTool ~= nil or dismantleMode or M.drainHoseMode or manualPoints.isFastenerAction(focus.key))
+            and pulse == nil then
+            pulse = getOutlinePulse()
+        end
         drawMarker(focus, pulse)
     end
 end

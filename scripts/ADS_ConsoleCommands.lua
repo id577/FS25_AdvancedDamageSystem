@@ -3226,13 +3226,23 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
     else
         print("factory: none")
     end
+    local records = record.components or {}
+    local components = {}
+    for componentId in pairs(records) do
+        components[componentId] = true
+    end
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
+        if ADS_Components.isComponentDefective(vehicle, definition.id) then
+            components[definition.id] = true
+        end
+    end
     local ids = {}
-    for componentId in pairs(type(record.components) == "table" and record.components or {}) do
+    for componentId in pairs(components) do
         ids[#ids + 1] = componentId
     end
     table.sort(ids)
     for _, componentId in ipairs(ids) do
-        local entry = record.components[componentId]
+        local entry = records[componentId] or {}
         print(string.format(
             "part %s: %s workshop=%s covered=%s voided=%s expiresAt=%s opHoursLimit=%s defectRevealed=%s defective=%s",
             componentId,
@@ -3242,7 +3252,7 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
             tostring(entry.voided),
             tostring(entry.expiresAt),
             tostring(entry.opHoursLimit),
-            tostring(entry.defectRevealed),
+            tostring(ADS_Components.isPartDefectRevealed(vehicle, componentId)),
             tostring(ADS_Components.isComponentDefective(vehicle, componentId))
         ))
     end
@@ -4378,6 +4388,16 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
                     key, grease[1], grease[2], grease[3], wx, wy, wz,
                     grease.node ~= nil and "component" or "root"))
             end
+        end
+        local fasteners = ADS_ServicePoints.getImplementFastenersOffset ~= nil
+            and ADS_ServicePoints.getImplementFastenersOffset(vehicle) or nil
+        if fasteners == nil then
+            print(string.format("  %-26s n/a", "implementFasteners"))
+        else
+            local wx, wy, wz = ADS_ServicePoints.getOffsetPosition(vehicle, fasteners)
+            print(string.format("  %-26s local=(%.2f, %.2f, %.2f) world=(%.2f, %.2f, %.2f) node=%s",
+                "implementFasteners", fasteners[1], fasteners[2], fasteners[3], wx, wy, wz,
+                fasteners.node ~= nil and "component" or "root"))
         end
         return
     end

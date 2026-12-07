@@ -22,6 +22,14 @@ ADS_Config = {
             MAX_HEIGHT_ABOVE_GROUND = 1.35,
             MIN_HINGE_ROTATION = math.rad(10)
         },
+        FASTENERS = {
+            RATCHET_FULL_DURATION_MS = 8000,
+            WRENCH_FULL_DURATION_MS = 4000,
+            FULL_LEVEL = 0.99,
+            MAX_SPEED_KMH = 1.0,
+            MARKER_HEIGHT_OFFSET = 0.12,
+            MAX_HEIGHT_ABOVE_GROUND = 1.35
+        },
         EXTERIOR_ACCESS = {
             MIN_DEPTH = 1.5, -- resolve points at least this far inside the estimated side
             USE_DISTANCE = 1.5, -- horizontal reach from the local surface
@@ -827,7 +835,8 @@ ADS_Config = {
                 implementTurnInSoil = 0.90,
                 implementVibration = 0.06,
                 implementWorkOverspeed = 0.15,
-                implementJointGreaseDeficit = 0.60
+                implementJointGreaseDeficit = 0.60,
+                implementLooseFasteners = 6.0
             },
             EVENT_WEAR_FACTORS = {
                 implementStoneImpact = { resourceLoss = 0.00015, stress = 0.0030 },
@@ -843,7 +852,8 @@ ADS_Config = {
                 implementWorkOverspeed = 2.0,
                 implementHardSurfaceDrag = 2.2,
                 implementFrozenSoil = 1.4,
-                implementJointGreaseDeficit = 1.2
+                implementJointGreaseDeficit = 1.2,
+                implementLooseFasteners = 6.0
             }
         },
         COLLISION = {
@@ -1404,6 +1414,11 @@ ADS_Config = {
         IMPLEMENT_BEARING_GREASE_DEFICIT = {
             LUBRICATION_THRESHOLD = 0.5,
             FULL_EFFECT_LUBRICATION_LEVEL = 0.0
+        },
+
+        IMPLEMENT_LOOSE_FASTENERS = {
+            TIGHTNESS_THRESHOLD = 0.50,
+            FULL_EFFECT_LEVEL = 0.0
         },
 
         ENGINE_LUBRICATION_DEFICIT = {
@@ -3156,6 +3171,23 @@ ADS_Config = {
                 plow = 0.85
             }
         },
+        -- Implement bolted fasteners: loss per interval from active soil work
+        -- and transport vibration (~5 h active work to 50%), zero when parked.
+        IMPLEMENT_FASTENERS_REDUCE_RATE = 0.50,
+        IMPLEMENT_FASTENERS = {
+            WORK_LIGHT = 0.85,
+            WORK_HEAVY = 1.30,
+            LIGHT_POWER_MULTIPLIER = 0.3,
+            HEAVY_POWER_MULTIPLIER = 0.9,
+            TURN_LOAD_MAX = 0.60,
+            FROZEN_SOIL_BONUS = 0.50,
+            OVERSPEED_BONUS = 0.50,
+            HARD_SURFACE_BONUS = 2.50,
+            TRANSPORT_BASE = 0.05,
+            VIBRATION_BONUS = 1.20,
+            LOW_TIGHTNESS_THRESHOLD = 0.50,
+            LOW_TIGHTNESS_MULTIPLIER = 1.35
+        },
 
         -- Grease types in the cartridge slots: LIZARD universal lithium EP2,
         -- ORIGINAL heavy-duty lithium complex with MoS2 (water resistant),
@@ -3781,7 +3813,8 @@ ADS_Config = {
                 loaderLubrication = {"loaderLubricationDeficit"},
                 hitchLubrication = {"hitchGreaseDeficit"},
                 implementJointLubrication = {"implementJointGreaseDeficit"},
-                implementBearingLubrication = {"implementBearingGreaseDeficit"}
+                implementBearingLubrication = {"implementBearingGreaseDeficit"},
+                implementFasteners = {"implementLooseFasteners"}
             },
             -- Return requirements; operation tolerates ten percentage points
             -- below them, then accrues exposure immediately without a time grace.
@@ -3811,7 +3844,8 @@ ADS_Config = {
                 loaderLubrication = {"loaderLubricationDeficit"},
                 workUnitLubrication = {"workUnitLubricationDeficit"},
                 implementJointLubrication = {"implementJointGreaseDeficit"},
-                implementBearingLubrication = {"implementBearingGreaseDeficit"}
+                implementBearingLubrication = {"implementBearingGreaseDeficit"},
+                implementFasteners = {"implementLooseFasteners"}
             }
         },
 
@@ -4299,6 +4333,13 @@ ADS_Config = {
                     SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 5,
                     LABOR_HOURS = 0.40
+                }
+            },
+            FASTENERS = {
+                implementFasteners = {
+                    SERVICE_CLASS = "basic",
+                    MATERIAL_PRICE = 0,
+                    LABOR_HOURS = 0.25
                 }
             }
         },
@@ -6125,7 +6166,8 @@ ADS_Config = {
             IMPLEMENT_WET_SOIL = false,
             IMPLEMENT_FROZEN_SOIL = false,
             IMPLEMENT_VIBRATION = false,
-            IMPLEMENT_NEEDS_LUBRICATION = false
+            IMPLEMENT_NEEDS_LUBRICATION = false,
+            IMPLEMENT_LOOSE_FASTENERS = false
         }
     },
 

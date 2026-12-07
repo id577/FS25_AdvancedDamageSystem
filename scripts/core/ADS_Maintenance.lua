@@ -165,6 +165,7 @@ M.PROCEDURE_TYPES = {
     REPLACE_FLUID = "replaceFluid",
     REPLACE_CONSUMABLE = "replaceConsumable",
     LUBRICATE = "lubricate",
+    TIGHTEN_FASTENERS = "tightenFasteners",
     REPAINT = "repaint",
     ADDITIONAL_WORK = "additionalWork",
     -- Registered by scripts/core/workshop/ADS_MobileWorkshop.lua.
@@ -421,13 +422,17 @@ function M.getConsumableRecommendation(state, kind, consumableId)
             condition = math.clamp(condition, 0, 1)
         end
         local criticalReading = state.level == "ads_inspection_status_lubrication_required"
+            or state.level == "ads_inspection_status_fasteners_loose"
             or state.clogging == "ads_inspection_status_filter_restricted"
             or state.health == "ads_inspection_status_battery_corrosion"
         local warningReading = state.level == "ads_inspection_status_lubricant_low"
+            or state.level == "ads_inspection_status_fasteners_slightly_loose"
             or state.clogging == "ads_inspection_status_filter_loading"
             or state.health == "ads_inspection_status_battery_oxidation"
         if criticalReading or (condition ~= nil and condition < criticalThreshold) then
-            return "critical", kind == "lubrication" and "lubricate" or "replace"
+            return "critical", kind == "lubrication" and "lubricate"
+                or kind == "fasteners" and "tighten"
+                or "replace"
         elseif warningReading or (condition ~= nil and condition < normalThreshold) then
             return "recommended", "attention"
         end
@@ -2388,6 +2393,7 @@ function M.isPricedConsumable(targetId)
     return config.FLUIDS[targetId] ~= nil
         or config.FILTERS[targetId] ~= nil
         or config.LUBRICATION[targetId] ~= nil
+        or (config.FASTENERS ~= nil and config.FASTENERS[targetId] ~= nil)
         or getGradedConsumableDefinition(targetId) ~= nil
 end
 
@@ -2441,6 +2447,14 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
                     quality,
                     definition
                 )
+            elseif config.FASTENERS ~= nil and config.FASTENERS[targetId] ~= nil
+                and procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
+                definition = config.FASTENERS[targetId]
+                category = categories.CONSUMABLE
+                materialPrice = AdvancedDamageSystem.sanitizeNumber(definition.MATERIAL_PRICE, 0, 0)
+                laborHours = AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0.25, 0)
+                quantity = 1
+                unitPrice = materialPrice
             end
         end
     end
@@ -3021,7 +3035,8 @@ function M.calculateOrderTotals(vehicle, ctx, quotes, orderOptions)
                 or ((tonumber(quote.duration) or 0) / 3600000),
             0
         )
-        if procedure.type ~= M.PROCEDURE_TYPES.LUBRICATE then
+        if procedure.type ~= M.PROCEDURE_TYPES.LUBRICATE
+            and procedure.type ~= M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
             materialTotal = materialTotal + math.max(
                 tonumber(quote.materialPrice) or 0,
                 0
@@ -3308,6 +3323,9 @@ local function getConsumableProcedureType(consumableId, operation)
         return nil
     elseif ADS_Consumables.LUBRICATION_KEYS[consumableId] == true then
         return M.PROCEDURE_TYPES.LUBRICATE
+    elseif ADS_Consumables.FASTENERS_KEYS ~= nil
+        and ADS_Consumables.FASTENERS_KEYS[consumableId] == true then
+        return M.PROCEDURE_TYPES.TIGHTEN_FASTENERS
     elseif ADS_Consumables.FLUID_KEYS[consumableId] == true then
         return M.PROCEDURE_TYPES.REPLACE_FLUID
     elseif ADS_Consumables.REPLACEABLE_KEYS[consumableId] == true then
@@ -3422,6 +3440,7 @@ local function getConsumableFollowUpDescriptor(vehicle, consumableId, state,
     if recommendation == "critical" then
         local operation = statusKind == "topUp" and "topUp"
             or statusKind == "lubricate" and "lubricate"
+            or statusKind == "tighten" and "tighten"
             or "replace"
         local procedureType = getConsumableProcedureType(consumableId, operation)
         if procedureType == nil then
@@ -3441,6 +3460,10 @@ local function getConsumableFollowUpDescriptor(vehicle, consumableId, state,
         elseif kind == "lubrication" then
             if (tonumber(state.level) or 1) < 1 then
                 return {type = M.PROCEDURE_TYPES.LUBRICATE, targetId = consumableId}
+            end
+        elseif kind == "fasteners" then
+            if (tonumber(state.level) or 1) < 1 then
+                return {type = M.PROCEDURE_TYPES.TIGHTEN_FASTENERS, targetId = consumableId}
             end
         else
             return {type = M.PROCEDURE_TYPES.REPLACE_CONSUMABLE, targetId = consumableId}
@@ -4044,7 +4067,8 @@ end
 local function getInspectedConsumables(vehicle, consumables)
     if vehicle.spec_AdvancedDamageSystemImplement ~= nil and ADS_Consumables ~= nil then
         consumables = {}
-        for _, key in ipairs(ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS) do
+        local keys = ADS_Consumables.IMPLEMENT_CONSUMABLE_KEYS or ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
+        for _, key in ipairs(keys) do
             consumables[key] = ADS_Consumables.getConsumableState(vehicle, key)
         end
     end
@@ -4061,6 +4085,9 @@ end
 -- zone cannot see: other faults, the consumables (the pre-shift inspection
 -- owns them) and the vehicle-wide condition and service values.
 local function createInspectionResult(vehicle, inspectionLevel, scope)
+    if inspectionLevel >= M.INSPECTION_LEVELS.COMPONENTS then
+        ADS_Components.revealPartDefects(vehicle, scope)
+    end
     local detectedBreakdowns = {}
     for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
         local definition = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
@@ -4392,6 +4419,7 @@ local function getConsumableServiceClass(targetId)
     local definition = config.FLUIDS[targetId]
         or config.FILTERS[targetId]
         or config.LUBRICATION[targetId]
+        or (config.FASTENERS ~= nil and config.FASTENERS[targetId] or nil)
         or getGradedConsumableDefinition(targetId)
     return definition ~= nil and definition.SERVICE_CLASS or "basic"
 end
@@ -5067,6 +5095,42 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
     end
 })
 
+M.registerProcedureType(M.PROCEDURE_TYPES.TIGHTEN_FASTENERS, {
+    priority = 35,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.CONSUMABLE
+    end,
+    validate = function(vehicle, procedure, ctx)
+        local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
+        if state == nil
+            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
+            or ADS_Consumables.FASTENERS_KEYS == nil
+            or ADS_Consumables.FASTENERS_KEYS[procedure.targetId] ~= true
+            or state.level == nil then
+            return false, "consumableNotFound"
+        elseif (tonumber(state.level) or 1) >= 1 then
+            return false, "fastenersAlreadyTight"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.CONSUMABLE,
+            serviceClass = getConsumableServiceClass(procedure.targetId),
+            operation = "tighten",
+            trade = ADS_Workshop.TRADES.MECHANICAL,
+            features = {}
+        }
+    end,
+    quote = quoteConsumableProcedure,
+    apply = function(vehicle, workOrder, procedure)
+        return vehicle:tightenADSFasteners(procedure.targetId)
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.MAINTENANCE
+    end
+})
+
 M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
     priority = 50,
     getCategory = function(procedure)
@@ -5511,6 +5575,7 @@ local function isConfirmedLogEntry(entry)
         local procedureType = entry.procedureType
         if procedureType ~= M.PROCEDURE_TYPES.TOP_UP_FLUID
             and procedureType ~= M.PROCEDURE_TYPES.LUBRICATE
+            and procedureType ~= M.PROCEDURE_TYPES.TIGHTEN_FASTENERS
             and procedureType ~= M.PROCEDURE_TYPES.REPLACE_FLUID
             and procedureType ~= M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
             return false
@@ -5766,7 +5831,8 @@ local function applyConfirmedWork(entry, procedureType, breakdowns,
             stress = state ~= nil and tonumber(state.stress) or 0.0
         })
     elseif procedureType == M.PROCEDURE_TYPES.TOP_UP_FLUID
-        or procedureType == M.PROCEDURE_TYPES.LUBRICATE then
+        or procedureType == M.PROCEDURE_TYPES.LUBRICATE
+        or procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
         -- The achieved level is confirmed; the quality assessment stays with
         -- the last inspection that actually measured it.
         local state = conditionData.consumables ~= nil
@@ -5774,7 +5840,11 @@ local function applyConfirmedWork(entry, procedureType, breakdowns,
         if state ~= nil and state.level ~= nil then
             local record = consumables[targetId] or createConfirmedRecord()
             consumables[targetId] = record
-            updateConfirmedRecord(record, source, { level = state.level })
+            local updatedFields = { level = state.level }
+            if procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
+                updatedFields.lastReplacementOperatingHours = state.lastReplacementOperatingHours
+            end
+            updateConfirmedRecord(record, source, updatedFields)
         end
     elseif procedureType == M.PROCEDURE_TYPES.REPLACE_FLUID
         or procedureType == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
@@ -5977,6 +6047,9 @@ function M.recordPreShiftInspection(vehicle, pointId)
     if pointId == "" then
         if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
             for _, id in ipairs(ADS_ServicePoints.LUBRICATION_POINT_KEYS) do changed = rememberPoint(id) or changed end
+            for _, id in ipairs(ADS_ServicePoints.IMPLEMENT_FASTENERS_KEYS or {}) do
+                changed = rememberPoint(id) or changed
+            end
         else
             for _, id in ipairs(ADS_ServicePoints.DRAIN_KEYS) do changed = rememberPoint(id) or changed end
             for _, id in ipairs(ADS_ServicePoints.INSPECTION_POINT_KEYS) do changed = rememberPoint(id) or changed end
@@ -8794,6 +8867,7 @@ local function captureManualServiceResult(vehicle, entry)
     local procedureType = entry.procedureType
     local levelOnly = procedureType == M.PROCEDURE_TYPES.TOP_UP_FLUID
         or procedureType == M.PROCEDURE_TYPES.LUBRICATE
+        or procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS
     local replacement = procedureType == M.PROCEDURE_TYPES.REPLACE_FLUID
         or procedureType == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
     local spec = M.getVehicleSpec(vehicle)
@@ -8806,6 +8880,9 @@ local function captureManualServiceResult(vehicle, entry)
     -- A top-up confirms the achieved level, not the condition of the old
     -- fluid. Replacement confirms the installed consumable's own readings.
     local fields = {level = state.level}
+    if procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
+        fields.lastReplacementOperatingHours = state.lastReplacementOperatingHours
+    end
     if replacement then
         fields.quality = state.quality
         fields.clogging = state.clogging
@@ -8833,6 +8910,7 @@ function M.recordManualService(vehicle, procedureType, targetId, tier, price, li
     }
     local entry = spec.maintenanceLog[#spec.maintenanceLog]
     local isLubrication = procedureType == M.PROCEDURE_TYPES.LUBRICATE
+        or procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS
     if isLubrication then
         entry = nil
         -- One side can service several points. Reuse their lines while the

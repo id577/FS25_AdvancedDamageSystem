@@ -1138,7 +1138,7 @@
         <text name="ads_ws_tip_component_plowShares_activity" text="most wear occurs while the shares are working in soil or dragging across hard ground. During lifted road transport wear continues [b]much more slowly[/b]."/>
         <text name="ads_ws_tip_component_plowShares_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_plowShares_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_plowShares_factors" text="dragging lowered shares across paved roads, working frozen or wet soil, sharp turns in soil, exceeding working speed, stone strikes and dropping the plow quickly at speed accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_plowShares_factors" text="dragging lowered shares across paved roads, working frozen or wet soil, sharp turns in soil, exceeding working speed, stone strikes and dropping the plow quickly at speed, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="severe wear increases draft resistance and lowers maximum working speed."/>
         <text name="ads_ws_tip_component_plowShares_failure" text="draft resistance climbs further, working speed drops and the plow pulls off line while leaving unplowed strips and intermittent skips. Removing the shares blocks all soil work and stops hired workers."/>
         <text name="ads_ws_tip_component_plowShares_service" text="lift the plow before driving onto roads, lower gently at headlands and avoid sharp turns with shares buried. Inspection reveals chipped or worn shares. Can be repaired or quick-repaired in the field (welding required) or replaced without heavy shop tools."/>
@@ -1147,7 +1147,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_activity" text="most wear occurs while shanks are engaged in soil or dragging on hard ground. During lifted transport wear continues [b]much more slowly[/b]."/>
         <text name="ads_ws_tip_component_subsoilerShanks_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_factors" text="hard-surface dragging, working frozen or overly wet soil, tight turns at depth, exceeding working speed, heavy stone impacts and fast lowering at speed accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_factors" text="hard-surface dragging, working frozen or overly wet soil, tight turns at depth, exceeding working speed, heavy stone impacts and fast lowering at speed, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="severe wear significantly increases tractor draft demand and cuts maximum working speed."/>
         <text name="ads_ws_tip_component_subsoilerShanks_failure" text="draft demand surges, the implement pulls sideways, working speed falls and untreated strips or bouncing skips appear. Removing the shanks blocks all soil work and stops hired workers."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="avoid deep turns in soil, frozen fields and rough drops at headlands, and raise the implement on roads. Inspection reveals bent shanks or sheared safety bolts. Supports field repair, quick repair (with welding) and replacement without crane equipment."/>
@@ -1156,7 +1156,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_activity" text="most wear occurs while tines are working in soil or dragging on hard surfaces. During lifted or folded transport wear continues [b]much more slowly[/b]."/>
         <text name="ads_ws_tip_component_cultivatorTines_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_cultivatorTines_factors" text="hard-surface dragging, overspeeding in the field, sharp turns with tines in soil, frozen or wet soil, stone strikes and rough headland drops accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_cultivatorTines_factors" text="hard-surface dragging, overspeeding in the field, sharp turns with tines in soil, frozen or wet soil, stone strikes and rough headland drops, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="severe wear increases draft force and reduces maximum cultivation speed."/>
         <text name="ads_ws_tip_component_cultivatorTines_failure" text="draft resistance climbs, the cultivator pulls to the side, working speed slows and untreated strips or skips occur. Removing the tines prevents soil cultivation and stops hired workers."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="raise before roads, keep within working speed and avoid sharp turns while lowered. Inspection can spot misaligned sweeps or bent spring tines. Supports field repair with welding, quick repair and replacement without shop cranes."/>
@@ -1165,7 +1165,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_activity" text="most wear occurs while discs cut through soil or drag across hard surfaces. During lifted transport wear continues [b]much more slowly[/b]."/>
         <text name="ads_ws_tip_component_harrowDiscs_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_harrowDiscs_factors" text="dragging across roads, sharp turns with discs in soil, working frozen or wet soil, overspeeding, stone strikes and lowering fast at headlands accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_harrowDiscs_factors" text="dragging across roads, sharp turns with discs in soil, working frozen or wet soil, overspeeding, stone strikes and lowering fast at headlands, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="severe wear raises draft force and reduces allowable working speed."/>
         <text name="ads_ws_tip_component_harrowDiscs_failure" text="draft demand grows, the harrow pulls sideways, working speed drops and unworked strips or skips develop. Without discs mounted, soil work is blocked and hired workers stop."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="always raise before hard surfaces, avoid stony or frozen ground and keep turns wide when lowered. Inspection detects chipped or damaged discs. Field repair and quick repair require welding; disc replacement requires a light crane."/>
@@ -1174,7 +1174,7 @@
         <text name="ads_ws_tip_component_rollerDrums_activity" text="most wear occurs while drums or rings roll under soil contact or drag on hard ground. During lifted transport wear continues [b]much more slowly[/b]."/>
         <text name="ads_ws_tip_component_rollerDrums_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_rollerDrums_factors" text="hard-surface dragging, working frozen soil, sharp turns while lowered, field overspeeding, stone hits, road vibration and fast headland drops accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_rollerDrums_factors" text="hard-surface dragging, working frozen soil, sharp turns while lowered, field overspeeding, stone hits, road vibration and fast headland drops, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="severe wear increases rolling draft resistance and trims maximum working speed."/>
         <text name="ads_ws_tip_component_rollerDrums_failure" text="draft drag rises, working speed drops further and unrolled strips or bouncing skips appear along the pass. Without drums mounted, field rolling is blocked and hired workers stop."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="fold and lift before paved roads, slow down on rough or stony ground and avoid sharp turns with rings engaged. Inspection reveals dented drums or cracked roller rings. Field repair and quick repair need welding; replacement requires a light crane."/>
@@ -1183,7 +1183,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_activity" text="most wear occurs while the implement rotates through soil or across hard ground. During lifted transport wear continues [b]much more slowly[/b]."/>
         <text name="ads_ws_tip_component_implementToolBearings_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_implementToolBearings_factors" text="insufficient or wrong bearing grease, sharp turns in soil, hard-surface drag, overspeeding, stone strikes, harsh entry shocks and road vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_implementToolBearings_factors" text="insufficient or wrong bearing grease, sharp turns in soil, hard-surface drag, overspeeding, stone strikes, harsh entry shocks and road vibration, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="severe wear increases rolling resistance and lowers allowable working speed."/>
         <text name="ads_ws_tip_component_implementToolBearings_failure" text="bearing drag rises sharply, work speed drops by up to half and intermittent skips or untreated strips appear. Dismantling the bearings blocks soil work and stops hired workers."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="lubricate bearing points regularly with bearing grease and raise the implement on roads and turns. Both repair and replacement require machining equipment in a workshop; quick repair is not supported."/>
@@ -1192,7 +1192,7 @@
         <text name="ads_ws_tip_component_implementHydraulicCylinders_activity" text="most wear occurs while the cylinders are actively folding, turning or moving. During field work or transport wear continues [b]much more slowly[/b]."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_implementHydraulicCylinders_factors" text="insufficient joint lubrication during cylinder motion and road vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_factors" text="insufficient joint lubrication during cylinder motion and road vibration, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_wear" text="severe wear slows hydraulic folding, plow turnover and tool actuation speed."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_failure" text="actuation slows further and external seal leaks begin draining the tractor hydraulic circuit; at complete failure hydraulic movement stalls completely and hired workers stop. Dismantling blocks folding, lowering and plow turnover."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_service" text="keep hinge and cylinder pins greased with water-resistant MoS2 grease and reduce speed on rough roads. Inspection detects exterior leaks once seals begin seeping externally. Repair needs workshop machining, while replacement requires a light crane; quick repair is not available."/>
@@ -1210,7 +1210,7 @@
         <text name="ads_ws_tip_component_implementFrame_activity" text="most wear occurs under draft load with the implement working in soil. During lifted transport wear continues [b]more slowly[/b]."/>
         <text name="ads_ws_tip_component_implementFrame_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_implementFrame_factors" text="sharp turns while lowered in soil, insufficient frame-joint grease, overspeeding, road vibration, stone hits and hard drops at headlands accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_implementFrame_factors" text="sharp turns while lowered in soil, insufficient frame-joint grease, overspeeding, road vibration, stone hits and hard drops at headlands, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="severe wear twists the frame slightly, leaving a narrow untreated edge strip during field passes."/>
         <text name="ads_ws_tip_component_implementFrame_failure" text="a structural crack limits both allowed working and transport speeds by up to 60% and weakens under turns and frozen ground. Dismantling prevents attaching the implement to any tractor."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="keep frame joints lubricated, lower smoothly at headlands and avoid sharp turns in hard or frozen ground. Inspection reveals developing frame cracks. Repair requires welding in a workshop, replacement needs welding and a heavy crane; quick repair is not available."/>
@@ -1219,7 +1219,7 @@
         <text name="ads_ws_tip_component_implementRunningGear_activity" text="most wear occurs while rolling during road and field transport. During soil work wear continues [b]more slowly[/b]."/>
         <text name="ads_ws_tip_component_implementRunningGear_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_implementRunningGear_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_implementRunningGear_factors" text="strong road vibration, hard-surface drag, tight turns in soil, wet fields, overspeeding and stone hits accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_implementRunningGear_factors" text="strong road vibration, hard-surface drag, tight turns in soil, wet fields, overspeeding and stone hits, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_implementRunningGear_wear" text="severe wear increases rolling drag and stresses the axle assemblies during transport."/>
         <text name="ads_ws_tip_component_implementRunningGear_failure" text="transport handling deteriorates as running-gear assemblies weaken; dismantling the running gear prevents attaching the implement."/>
         <text name="ads_ws_tip_component_implementRunningGear_service" text="slow down on uneven roads and stony ground. Repair requires a light crane in a workshop and replacement requires a light crane with machining equipment; quick repair is not available."/>
@@ -3226,6 +3226,7 @@
         <text name="ads_pointEditor_saveFailed" text="Could not save service points. See the game log."/>
         <text name="ads_pointEditor_saved" text="Service points saved."/>
         <text name="ads_pointEditor_export" text="Export"/>
+        <text name="ads_pointEditor_exportVehiclePoints" text="Експорт точок цієї машини"/>
         <text name="ads_pointEditor_exportDone" text="Export created.&#10;%s"/>
         <text name="ads_pointEditor_exportFailed" text="Could not write the export. See the game log."/>
         <text name="ads_pointEditor_restoreConfirm" text="Restore the default service point positions for every vehicle with this configuration? Unsaved edits in the editor will also be discarded."/>
@@ -3234,6 +3235,41 @@
         <text name="ads_pointEditor_saveUnavailable" text="The server could not edit this vehicle configuration."/>
         <text name="ads_pointEditor_saveRejected" text="The server rejected a point or its coordinates."/>
         <text name="ads_pointEditor_saveStale" text="These positions changed. Reopen the editor before saving."/>
+        <text name="ads_fasteners_point_implement" text="Болтові з'єднання"/>
+        <text name="ads_service_point_tighten_fasteners" text="Протягнути кріплення"/>
+        <text name="ads_fasteners_already_tight" text="Болтові з'єднання вже протягнуті"/>
+        <text name="ads_fasteners_moving" text="Зупиніть знаряддя перед протягуванням кріплення"/>
+        <text name="ads_inspection_status_fasteners_tight" text="Протягнуто"/>
+        <text name="ads_inspection_status_fasteners_slightly_loose" text="Послаблено"/>
+        <text name="ads_inspection_status_fasteners_loose" text="Розбевтано"/>
+        <text name="ads_ws_detail_fasteners" text="Затягування"/>
+        <text name="ads_ws_detail_tighten" text="Протягти"/>
+        <text name="ads_ws_detail_tighten_description" text="Перевірити та протягнути болтові з'єднання робочим моментом"/>
+        <text name="ads_ws_status_tighten" text="Потрібна протяжка"/>
+        <text name="ads_ws_detail_fasteners_normal_description" text="Болтові з'єднання надійно затягнуті."/>
+        <text name="ads_ws_detail_fasteners_attention_description" text="Болтові з'єднання послабилися. Протягування відновлює затягування та зменшує знос рами і робочих органів."/>
+        <text name="ads_ws_error_fastenersAlreadyTight" text="Болтові з'єднання вже протягнуті"/>
+        <text name="ads_ws_tip_title_fasteners_level" text="Затягування кріплення"/>
+        <text name="ads_ws_tip_title_tighten_fasteners" text="Протяжка кріплення"/>
+        <text name="ads_ws_tip_fasteners_level" text="Показує поточний рівень затягування болтових з'єднань рами та робочих органів.&amp;#10;З'єднання послаблюються під час роботи в ґрунті, транспортної вібрації, різких поворотів у ґрунті, мерзлого ґрунту та волочіння по твердому покриттю.&amp;#10;Відсоток відповідає останній підтвердженій перевірці або обслуговуванню."/>
+        <text name="ads_ws_tip_fasteners_action" text="Перевіряє та протягує всі болтові з'єднання рами й робочих органів до 100%.&amp;#10;Послаблене кріплення різко прискорює знос рами, робочих органів, підшипників і гідроциліндрів.&amp;#10;Протягування зупиняє підвищений знос, але не відновлює вже зношені деталі."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="Показує стан болтових з'єднань за останніми підтвердженими даними."/>
+        <text name="ads_ws_tip_fasteners_state_normal" text="За підтвердженими даними кріплення затягнуте нормально."/>
+        <text name="ads_ws_tip_fasteners_state_attention" text="Кріплення почало послаблюватися і наближається до порога. Варто запланувати протягування."/>
+        <text name="ads_ws_tip_fasteners_state_tighten" text="Кріплення критично розбовтане. Протягніть з'єднання перед продовженням роботи."/>
+        <text name="ads_ws_tip_fasteners_state_unknown" text="Недостатньо підтверджених даних. Проведіть огляд, щоб перевірити затягування."/>
+        <text name="ads_ws_tip_block_fasteners" text="Болтові з'єднання вже затягнуті. Повторіть після подальшої роботи."/>
+        <text name="ads_ws_work_fasteners_tightened" text="Протягнуто"/>
+        <text name="ads_ws_progress_action_tighten_fasteners" text="протягування кріплення"/>
+        <text name="ads_inspection_tip_title_fasteners_states" text="Стан кріплення"/>
+        <text name="ads_inspection_tip_intro_fasteners_states" text="Оцінює болтові з'єднання рами й робочих органів за ступенем затягування:"/>
+        <text name="ads_inspection_tip_fasteners_tight" text="Болти щільно затягнуті, люфту немає."/>
+        <text name="ads_inspection_tip_fasteners_slightly_loose" text="З'явилося послаблення затягування; варто незабаром протягнути кріплення."/>
+        <text name="ads_inspection_tip_fasteners_loose" text="Затягування впало нижче 50%: кріплення швидше розкручується та різко прискорює знос рами, органів і підшипників. Терміново протягніть!"/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="Контролює затягування болтів основної рами, причіпного вузла, корпусів підшипників і робочих органів. Обробіток ґрунту, різкі повороти в землі, мерзлий ґрунт, волочіння по асфальту й вібрація під час перевезення послаблюють кріплення.&amp;#10;Протягнути можна на точці утриманням ЛКМ із тріскачкою (до 8 с) або гайковертом (до 4 с), або в майстерні."/>
+        <text name="ads_inspection_tip_service_implementFasteners" text="Базовий ресурс затягування в роботі до 50%%: [b]%s год[/b] (залежить від навантаження й вібрації)."/>
+        <text name="ads_tutorial_implement_loose_fasteners_title" text="Послаблення кріплення знаряддя"/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="Болтові з'єднання на знарядді %s послабилися від роботи в ґрунті та вібрації при перевезенні. Нижче 50%% кріплення розкручується швидше й різко прискорює знос рами, органів та підшипників.&amp;#10;&amp;#10;Утримуйте ліву кнопку миші з тріскачкою (до 8 с) або гайковертом (до 4 с) біля точки кріплення, або зверніться до майстерні."/>
     </texts>
 </l10n>
 

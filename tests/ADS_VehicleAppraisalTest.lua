@@ -45,7 +45,6 @@ ADS_VehiclePerformance = {
     invalidateResolvedEffects = function() end,
     raiseDirty = function() return false end
 }
-ADS_Warranty = {isDefectRevealed = function(vehicle, id) return vehicle.revealed[id] == true end}
 dofile("scripts/core/ADS_Components.lua")
 dofile("scripts/ADS_UsedVehicles.lua")
 g_storeManager = {getItemByXMLFilename = function() return {price = 100000} end}
@@ -53,7 +52,7 @@ StoreItemUtil = {getDefaultPrice = function(_, configurations) return 100000 + (
 
 local function makeVehicle(resource)
     local vehicle = {
-        configFileName = "appraisalTest", configurations = {}, paint = 0, revealed = {},
+        configFileName = "appraisalTest", configurations = {}, paint = 0,
         operatingTime = 10 * 3600000, age = 5, damage = 0,
         spec_motorized = {}, spec_powerTakeOffs = {outputPowerTakeOffs = {1}},
         spec_AdvancedDamageSystem = {maintainability = 1, activeBreakdowns = {}, year = 2000,
@@ -198,7 +197,7 @@ near(value(vehicle), before, "beneficial workshop upgrades are not failures")
 state = vehicle.spec_AdvancedDamageSystem.components.starterMotor
 state.defect = true
 near(value(vehicle), before, "hidden factory defect cannot be inferred from price")
-vehicle.revealed.starterMotor = true
+ADS_Components.revealPartDefects(vehicle, {starterMotor = true})
 check(value(vehicle) < before, "inspection-revealed defect needs replacement")
 state.defect = false
 near(value(vehicle), before, "old discovery cannot penalize a sound replacement")
@@ -270,7 +269,7 @@ end
 
 vehicle = makeVehicle(0.5)
 vehicle.spec_AdvancedDamageSystem.components.starterMotor.defect = true
-vehicle.revealed.starterMotor = true
+ADS_Components.revealPartDefects(vehicle, {starterMotor = true})
 local discovered = ADS_Components.getVehicleAppraisal(vehicle)
 near(discovered.replacementMaterialPenalty, 210, "revealed factory defect needs an OEM purchase")
 fault(vehicle, "STARTER_MOTOR_FAILURE", "starterMotor", 1)
@@ -357,7 +356,7 @@ Wearable = {calculateRepaintPrice = function(_, wear) return wear * 1000 end}
 vehicle = makeVehicle()
 vehicle.damage, vehicle.paint = 0.4, 0.3
 vehicle.spec_AdvancedDamageSystem.components.starterMotor.defect = true
-vehicle.revealed.starterMotor = true
+ADS_Components.revealPartDefects(vehicle, {starterMotor = true})
 local nativePrice = 65000 - 4000 - 300
 check(ADS_UsedVehicles.initializeVehicleFromHistory(vehicle, {pattern = "normal", seed = 42}), "ordinary first-load integration succeeds")
 near(vehicle.damage, 0, "native damage is cleared after capturing its price")

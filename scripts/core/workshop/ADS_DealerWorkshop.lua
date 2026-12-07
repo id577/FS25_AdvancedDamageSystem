@@ -20,7 +20,7 @@ ADS_DealerQueue = ADS_DealerQueue or {}
 -- ==========================================================
 
 -- The warranty is built on the workshop API only: a vehicle scoped state
--- module holds the coverage records, workshop events record installed parts,
+-- module holds the coverage records, workshop events record fitted parts,
 -- a quote adjuster settles covered work, two badges
 -- tell the player the warranty status (factory coverage or its loss, and the
 -- parts under their own coverage) and the dealer window marks every covered
@@ -260,11 +260,53 @@ function M.isComponentCovered(ctx, vehicle, componentId)
     return M.getActiveCoverage(vehicle, componentId) ~= nil
 end
 
---- Whether the complete inspection revealed a defect of the installed part.
+--- Compatibility entry point for callers of the warranty API.
 function M.isDefectRevealed(vehicle, componentId)
-    local components = M.getRecord(vehicle).components
-    local componentRecord = type(components) == "table" and components[componentId] or nil
-    return type(componentRecord) == "table" and componentRecord.defectRevealed == true
+    return ADS_Components.isPartDefectRevealed(vehicle, componentId)
+end
+
+--- Older saves stored discoveries by slot. Carry one forward only when a
+--- full workshop inspection covered the part after its last recorded change.
+function M.migratePartDiscoveries(vehicle)
+    if vehicle == nil or not vehicle.isServer then return end
+    local records = M.getRecord(vehicle).components or {}
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
+    local log = spec ~= nil and spec.maintenanceLog or {}
+    local types = ADS_Maintenance.PROCEDURE_TYPES
+    local pending = {}
+    for componentId, record in pairs(records) do
+        if record.defectRevealed == true and ADS_Components.isComponentDefective(vehicle, componentId) then
+            pending[componentId] = true
+        end
+    end
+    for index = #log, 1, -1 do
+        if next(pending) == nil then break end
+        local entry = log[index]
+        if entry.isCompleted ~= false then
+            local kind = entry.procedureType
+            if kind == types.INSPECTION and entry.inspectionLevel == ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
+                local snapshot = ADS_Maintenance.getInspectionSnapshotFromLogEntry(vehicle, entry)
+                if snapshot ~= nil and snapshot.scope == nil then
+                    local scope = {}
+                    for componentId in pairs(snapshot.components or {}) do
+                        if pending[componentId] then
+                            scope[componentId] = true
+                            pending[componentId] = nil
+                        end
+                    end
+                    ADS_Components.revealPartDefects(vehicle, scope)
+                end
+            elseif kind == types.REPLACE_COMPONENT or kind == types.DISMANTLE_COMPONENT
+                or kind == types.INSTALL_COMPONENT then
+                if entry.targetId ~= nil then pending[entry.targetId] = nil end
+            elseif kind == types.ADDITIONAL_WORK then
+                local work = ADS_Maintenance.getAdditionalWorkDefinition(entry.targetId)
+                if work ~= nil and work.replacesComponent ~= nil then
+                    pending[work.replacesComponent] = nil
+                end
+            end
+        end
+    end
 end
 
 --- Summary for the badges and the console: {factory = coverage|nil,
@@ -408,7 +450,7 @@ end
 --- Server: records the part a workshop installed. A replacement settled
 --- by the warranty keeps the remaining coverage of the replaced part; any
 --- other replacement at a "warrantyService" workshop starts new coverage for
---- the tiers PART_TIER_COVERAGE covers.
+--- the tiers PART_TIER_COVERAGE covers. A hand-fitted part ends the prior coverage.
 local function recordInstalledPart(ctx, vehicle, procedure)
     local componentId = procedure.targetId
     local definition = ADS_Components.getComponentDefinition(componentId)
@@ -428,7 +470,8 @@ local function recordInstalledPart(ctx, vehicle, procedure)
     local now = ADS_Workshop.getAbsoluteHours()
     local partType = procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM
     local tierCoverage = getPartTierCoverage(partType)
-    local covered = ADS_Workshop.hasFeature(ctx, M.FEATURE) and tierCoverage > 0
+    local covered = procedure.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
+        and ADS_Workshop.hasFeature(ctx, M.FEATURE) and tierCoverage > 0
 
     updateRecord(vehicle, function(data)
         if data.initialized ~= true then
@@ -442,7 +485,6 @@ local function recordInstalledPart(ctx, vehicle, procedure)
             workshop = ctx ~= nil and ctx.typeKey or "",
             covered = covered or previousCoverage ~= nil,
             voided = false,
-            defectRevealed = false,
             expiresAt = now,
             opHoursLimit = operatingHours
         }
@@ -501,36 +543,7 @@ local function recordRepairedPart(ctx, vehicle, procedure)
     end)
 end
 
--- Server: the complete inspection reveals every defective installed part.
-local function revealDefects(vehicle)
-    local defective = {}
-    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
-        if ADS_Components.isComponentDefective(vehicle, definition.id)
-            and not M.isDefectRevealed(vehicle, definition.id) then
-            defective[#defective + 1] = definition.id
-        end
-    end
-    if #defective == 0 then
-        return
-    end
-    updateRecord(vehicle, function(data)
-        if data.initialized ~= true then
-            initializeRecord(vehicle, data)
-        end
-        data.components = data.components or {}
-        for _, componentId in ipairs(defective) do
-            local componentRecord = data.components[componentId]
-            if type(componentRecord) ~= "table" then
-                -- A defective part from before the warranty system saw the
-                -- vehicle: reveal it without coverage.
-                componentRecord = {covered = false}
-                data.components[componentId] = componentRecord
-            end
-            componentRecord.defectRevealed = true
-        end
-    end)
-end
-
+-- Server: completed work updates coverage for the parts and repairs it supplied.
 ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED,
     function(ctx, vehicle, workOrder, procedure)
         if not isEnabled() or vehicle == nil or not vehicle.isServer
@@ -538,14 +551,10 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED,
             return
         end
         local procedureTypes = ADS_Maintenance.PROCEDURE_TYPES
-        if procedure.type == procedureTypes.REPLACE_COMPONENT then
+        if procedure.type == procedureTypes.REPLACE_COMPONENT or procedure.type == procedureTypes.INSTALL_COMPONENT then
             recordInstalledPart(ctx, vehicle, procedure)
         elseif procedure.type == procedureTypes.REPAIR_COMPONENT then
             recordRepairedPart(ctx, vehicle, procedure)
-        elseif procedure.type == procedureTypes.INSPECTION
-            and tonumber(procedure.inspectionLevel)
-                == ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
-            revealDefects(vehicle)
         end
     end)
 

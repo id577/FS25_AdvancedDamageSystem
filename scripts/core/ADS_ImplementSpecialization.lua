@@ -341,6 +341,7 @@ function M.registerFunctions(vehicleType)
     end
     if ADS_Consumables ~= nil then
         SpecializationUtil.registerFunction(vehicleType, "lubricateADSPoint", ADS_Consumables.lubricatePoint)
+        SpecializationUtil.registerFunction(vehicleType, "tightenADSFasteners", ADS_Consumables.tightenFasteners)
     end
     if ADS_VehicleState ~= nil then
         SpecializationUtil.registerFunction(vehicleType, "isUnderRoofRaycastCallback", ADS_VehicleState.isUnderRoofRaycastCallback)
@@ -918,8 +919,13 @@ local function getSimulationErrorTrace(message)
 end
 
 function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, options)
-    if ADS_Consumables ~= nil and ADS_Consumables.updateImplementLubricationPoints ~= nil then
-        ADS_Consumables.updateImplementLubricationPoints(self, dt, options)
+    if ADS_Consumables ~= nil then
+        if ADS_Consumables.updateImplementLubricationPoints ~= nil then
+            ADS_Consumables.updateImplementLubricationPoints(self, dt, options)
+        end
+        if ADS_Consumables.updateImplementFasteners ~= nil then
+            ADS_Consumables.updateImplementFasteners(self, dt, options)
+        end
     end
     if ADS_Factors ~= nil and ADS_Factors.updateImplement ~= nil then
         ADS_Factors.updateImplement(self, dt, isInactive)

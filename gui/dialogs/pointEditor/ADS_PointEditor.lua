@@ -31,7 +31,8 @@ local POINT_NAMES = {
     chassisLubrication = "ads_inspection_lubrication_chassis", hitchLubrication = "ads_inspection_lubrication_hitch",
     loaderLubrication = "ads_inspection_lubrication_loader", workUnitLubrication = "ads_inspection_lubrication_work_unit",
     implementJointLubrication = "ads_lubrication_point_implement_joints",
-    implementBearingLubrication = "ads_lubrication_point_implement_bearings"
+    implementBearingLubrication = "ads_lubrication_point_implement_bearings",
+    implementFasteners = "ads_fasteners_point_implement"
 }
 
 local function text(key)
@@ -155,6 +156,18 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
             local grease = service.getLubricationPointOffset(vehicle, key)
             add("grease", text(POINT_NAMES[key] or key), grease, hud.getPointIconPath(key))
         end
+    end
+    if service.getImplementFastenersOffset ~= nil then
+        local fastenersKey = service.IMPLEMENT_FASTENERS_KEY or "implementFasteners"
+        local marker = service.getImplementFastenersOffset(vehicle, defaultsOnly)
+        addRoles(
+            "inspection",
+            text(POINT_NAMES[fastenersKey] or fastenersKey),
+            hud.getPointIconPath(fastenersKey),
+            "fasteners",
+            fastenersKey,
+            {{"marker", marker}}
+        )
     end
     local airOutlet = service.getAirSupplyOffset(vehicle)
     add("air", text("ads_air_supply_point"), airOutlet, hud.getPointIconPath("airSupply"))

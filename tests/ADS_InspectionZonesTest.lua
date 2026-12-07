@@ -101,6 +101,7 @@ for _, definition in ipairs(COMPONENTS) do COMPONENTS_BY_ID[definition.id] = def
 
 local componentState = {}
 local present = {}
+local discoveryCalls = {}
 local function resetComponents()
     for _, definition in ipairs(COMPONENTS) do
         present[definition.id] = true
@@ -118,6 +119,9 @@ ADS_Components = {
         return definition ~= nil and {id = componentId, systemId = "engine"} or nil
     end,
     hasComponent = function(_, componentId) return present[componentId] == true end,
+    revealPartDefects = function(target, scope)
+        discoveryCalls[#discoveryCalls + 1] = {target = target, scope = scope}
+    end,
     getComponentStressRatio = function(fields) return fields ~= nil and fields.stress or nil end,
     createComponentSnapshot = function()
         local snapshot = {}
@@ -385,7 +389,17 @@ end
 quoteAllowed[LEVELS.COMPONENTS] = true
 for _, level in ipairs({LEVELS.BREAKDOWNS, LEVELS.CONSUMABLES, LEVELS.COMPONENTS}) do
     local target = performanceVehicle()
+    local previousCalls = #discoveryCalls
     local first = M.applyInspectionZone(target, "engineFront", level)
+    if level == LEVELS.COMPONENTS then
+        assertEqual(#discoveryCalls, previousCalls + 1, "full zone scan discovers defects immediately")
+        local discovery = discoveryCalls[#discoveryCalls]
+        assertEqual(discovery.target, target, "discovery targets the scanned vehicle")
+        assertEqual(discovery.scope.alternator, true, "discovery covers the scanned zone")
+        assertEqual(discovery.scope.starterMotor, nil, "a different zone stays outside the discovery scope")
+    else
+        assertEqual(#discoveryCalls, previousCalls, "shallower scans do not discover defects")
+    end
     assertEqual(M.getConfirmedData(target).latestPerformanceInspection, nil, "one of two zones has no performance data")
     target._torque = -0.3
     target.spec_AdvancedDamageSystem.batterySoc = 0.45

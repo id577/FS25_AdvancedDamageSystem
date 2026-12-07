@@ -83,7 +83,8 @@ M.DEFINITIONS = {
     { id = "implementHardSurfaceDrag",              abbreviation = "PAV",     group = "implement",   debugName = "Hard Surface Drag", domain = "implement" },
     { id = "implementVibration",                    abbreviation = "VIB",     group = "implement",   debugName = "Transport Vibration", domain = "implement" },
     { id = "implementJointGreaseDeficit",           abbreviation = "iJnt",    group = "implement",   debugName = "Joint grease", domain = "implement" },
-    { id = "implementBearingGreaseDeficit",         abbreviation = "iBrg",    group = "implement",   debugName = "Bearing grease", domain = "implement" }
+    { id = "implementBearingGreaseDeficit",         abbreviation = "iBrg",    group = "implement",   debugName = "Bearing grease", domain = "implement" },
+    { id = "implementLooseFasteners",               abbreviation = "iFst",    group = "implement",   debugName = "Loose fasteners", domain = "implement" }
 }
 
 M.DIAGNOSTIC_FORMULAS = {
@@ -139,7 +140,8 @@ M.DIAGNOSTIC_FORMULAS = {
     implementHardSurfaceDrag = "I = linearAbove(speed, 1.0, 10.0) on paved surface",
     implementVibration = "I = rootVehicle vibration factor in TRANSPORT mode",
     implementJointGreaseDeficit = "I = linearBelow(implement-joint grease level)",
-    implementBearingGreaseDeficit = "I = linearBelow(implement-bearing grease level)"
+    implementBearingGreaseDeficit = "I = linearBelow(implement-bearing grease level)",
+    implementLooseFasteners = "I = linearBelow(implement fastener tightness level)"
 }
 
 M.FACTOR_ALIASES = {
@@ -544,6 +546,13 @@ local function buildContext(vehicle, dt)
     local bearingLubricationState = bearingLubricationApplicable
         and ADS_Consumables.getConsumableState ~= nil
         and ADS_Consumables.getConsumableState(vehicle, "implementBearingLubrication")
+        or nil
+    local fastenersApplicable = ADS_Consumables ~= nil
+        and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "implementFasteners") == true
+    local fastenersState = fastenersApplicable
+        and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, "implementFasteners")
         or nil
 
     return {
@@ -1721,6 +1730,13 @@ local function buildImplementContext(vehicle, dt)
         and ADS_Consumables.getConsumableState ~= nil
         and ADS_Consumables.getConsumableState(vehicle, "implementBearingLubrication")
         or nil
+    local fastenersApplicable = ADS_Consumables ~= nil
+        and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "implementFasteners") == true
+    local fastenersState = fastenersApplicable
+        and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, "implementFasteners")
+        or nil
 
     return {
         dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
@@ -1776,6 +1792,13 @@ local function buildImplementContext(vehicle, dt)
         implementBearingLubricationApplicable = bearingLubricationApplicable,
         implementBearingLubricationLevel = sanitizeNumber(
             bearingLubricationState ~= nil and bearingLubricationState.level,
+            1.0,
+            0.0,
+            1.0
+        ),
+        implementFastenersApplicable = fastenersApplicable,
+        implementFastenersLevel = sanitizeNumber(
+            fastenersState ~= nil and fastenersState.level,
             1.0,
             0.0,
             1.0
@@ -1911,6 +1934,16 @@ local function evaluateImplementFactors(frame, context, runtime)
             sanitizeNumber(bearingGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
         ))
     end
+
+    if context.implementFastenersApplicable == true then
+        local fastenersC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+            and ADS_Config.FACTORS.IMPLEMENT_LOOSE_FASTENERS or {}
+        setFactor(frame, "implementLooseFasteners", linearBelow(
+            context.implementFastenersLevel,
+            sanitizeNumber(fastenersC.TIGHTNESS_THRESHOLD, 0.50),
+            sanitizeNumber(fastenersC.FULL_EFFECT_LEVEL, 0.0)
+        ))
+    end
 end
 
 local function buildImplementDiagnostics(context, runtime, frame)
@@ -2006,6 +2039,11 @@ local function buildImplementDiagnostics(context, runtime, frame)
             "app=%d lvl=%.0f%%",
             context.implementBearingLubricationApplicable and 1 or 0,
             sanitizeNumber(context.implementBearingLubricationLevel, 1, 0, 1) * 100
+        ),
+        implementLooseFasteners = string.format(
+            "app=%d lvl=%.0f%%",
+            context.implementFastenersApplicable and 1 or 0,
+            sanitizeNumber(context.implementFastenersLevel, 1, 0, 1) * 100
         )
     }
 end

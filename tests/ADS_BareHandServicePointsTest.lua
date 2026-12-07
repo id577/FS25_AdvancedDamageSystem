@@ -1349,7 +1349,7 @@ do
     ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_TIMEOUT = 60000
     ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = true
     g_currentMission.time = 0
-    assert(hud.getRemainingPreShiftPointCount(vehicle) == 2, "implement has only its applicable grease checks")
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 3, "implement has its applicable grease and fastener checks")
 
     hud.clear()
     openWheel()
@@ -1365,7 +1365,7 @@ do
         "the first grease point can be inspected with bare hands")
     hud.startAction(player)
     step()
-    assert(hud.getRemainingPreShiftPointCount(vehicle) == 1 and completed == 0,
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 2 and completed == 0,
         "an individual check is cached without completing the inspection")
     assert(#observations == 1 and observations[1] == "implementJointLubrication",
         "individual implement point observation is sent to the server")
@@ -1391,7 +1391,7 @@ do
     breakdowns.PLOW_SHARES_FAILURE = nil
 
     g_currentMission.time = 60001
-    assert(hud.getRemainingPreShiftPointCount(vehicle) == 2, "implement inspection cache expires on mission time")
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 3, "implement inspection cache expires on mission time")
     hud.clear()
     hud.toggleHands()
     tick()
@@ -1425,7 +1425,7 @@ do
     hud.selectCaseChoice(player)
     assert(implementReports == 5 and completed == 2, "View report opens the cached report without rescanning")
     ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = false
-    assert(hud.getRemainingPreShiftPointCount(vehicle) == 2, "disabling the cache counts every implement point again")
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 3, "disabling the cache counts every implement point again")
 
     -- Full manual scan with cache disabled finishes on the last point and opens the report without resending.
     hud.clear()
@@ -1449,6 +1449,15 @@ do
     step()
     hud.startAction(player)
     step()
+    assert(completed == 2, "second manual point does not finish while fasteners remain")
+    local fastenersOffset = ADS_ServicePoints.getImplementFastenersOffset(vehicle)
+    project = function(x)
+        if math.abs(x - fastenersOffset[1]) < 0.01 then return 0.5, 0.5 end
+        return 0.8, 0.8
+    end
+    step()
+    hud.startAction(player)
+    step()
     assert(completed == 3, "finishing the last manual point submits the implement inspection")
     project = function() return aimX, aimY end
     aimX, aimY = 0.5, 0.586
@@ -1460,7 +1469,9 @@ do
 
     -- Zero-point implement offers View report immediately and submits on opening it.
     local getLubricationPointOffset = ADS_ServicePoints.getLubricationPointOffset
+    local getFastenersOffset = ADS_ServicePoints.getImplementFastenersOffset
     ADS_ServicePoints.getLubricationPointOffset = function() return nil end
+    ADS_ServicePoints.getImplementFastenersOffset = function() return nil end
     fault = false
     hud.clear()
     project = function() return aimX, aimY end
@@ -1477,6 +1488,7 @@ do
 
     -- The wrench can keep the standard pre-shift points active with bare-hand markers hidden.
     ADS_ServicePoints.getLubricationPointOffset = getLubricationPointOffset
+    ADS_ServicePoints.getImplementFastenersOffset = getFastenersOffset
     ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = true
     g_currentMission.time = g_currentMission.time + ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_TIMEOUT + 1
     local impactWrench = {}
@@ -1497,14 +1509,14 @@ do
     assert(select(3, hud.getFocus()) == "ads_lubrication_point_implement_joints")
     hud.startAction(player)
     step()
-    assert(hud.getRemainingPreShiftPointCount(vehicle) == 1, "manual check with the wrench uses the pre-shift cache")
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 2, "manual check with the wrench uses the pre-shift cache")
 
     project = function() return 0.5, 0.586 end
     step()
     hud.updateCase(player)
     assert(hud.getCaseChoice(player) == "ads_wrench_auto_inspect", "auto-inspect is available with the wrench held")
     hud.selectCaseChoice(player)
-    step()
+    step(); step()
     assert(completed == 5 and hud.getRemainingPreShiftPointCount(vehicle) == 0,
         "auto-inspect checks the remaining point and records the completed pre-shift inspection")
     hud.updateCase(player)

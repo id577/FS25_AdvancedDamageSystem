@@ -39,6 +39,12 @@ ADS_Consumables = {
         return true
     end,
     getLowestSupportedLubricationLevel = function(vehicle) return vehicle.grease or 1, vehicle.grease ~= nil end,
+    getConsumableState = function(vehicle, key)
+        if key == "implementFasteners" then
+            return {level = vehicle.fasteners or 1}
+        end
+        return nil
+    end,
     isConsumableApplicable = function() return true end
 }
 ADS_VehiclePerformance = {getEffectRuntime = function(vehicle, id) return vehicle.runtimes[id] end}
@@ -154,11 +160,23 @@ local conditions = {
                 }
             }
         }
+    end,
+    IMPLEMENT_LOOSE_FASTENERS = function(v)
+        v.attachedImplements = {
+            {
+                object = {
+                    supportedImplement = true,
+                    isServer = false,
+                    fasteners = 0.4,
+                    getFullName = function() return "attached cultivator" end
+                }
+            }
+        }
     end
 }
 local approvedCount = 0
 for id, configure in pairs(conditions) do expectShown(id, configure); approvedCount = approvedCount + 1 end
-equal(approvedCount, 25, "approved vehicle conditions covered")
+equal(approvedCount, 26, "approved vehicle conditions covered")
 for _, tip in ipairs(ADS_Tutorial.BY_THE_WAY_TIPS) do
     fresh(tip.messageId)
     currentVehicle = nil

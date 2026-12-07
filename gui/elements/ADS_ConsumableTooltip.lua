@@ -84,10 +84,12 @@ local FLUID_TOOLTIP_TITLE_KEYS = {
     maintenanceLevel = "ads_inspection_tip_title_level",
     maintenanceFilterCondition = "ads_ws_tip_title_filter_states",
     maintenanceGreaseLevel = "ads_ws_tip_title_grease_level",
+    maintenanceFastenersLevel = "ads_ws_tip_title_fasteners_level",
     maintenanceBatteryCondition = "ads_ws_tip_title_battery_states",
     maintenanceBatteryCharge = "ads_ws_tip_title_battery_charge",
     replaceBattery = "ads_ws_tip_title_replace_battery",
     lubricate = "ads_ws_tip_title_grease_action",
+    tightenFasteners = "ads_ws_tip_title_tighten_fasteners",
     replaceFilter = "ads_ws_tip_title_replace_filter",
     topUp = "ads_ws_tip_title_top_up",
     replaceFluid = "ads_ws_tip_title_replace_fluid",
@@ -124,10 +126,11 @@ local FLUID_QUALITY_STATUSES = {
 local MAINTENANCE_FLUID_STATUSES = {"normal", "attention", "topUp", "replace", "unknown"}
 local MAINTENANCE_FILTER_STATUSES = {"normal", "attention", "replace", "dismantled", "unknown"}
 local MAINTENANCE_GREASE_STATUSES = {"normal", "attention", "lubricate", "unknown"}
+local MAINTENANCE_FASTENERS_STATUSES = {"normal", "attention", "tighten", "unknown"}
 local MAINTENANCE_BATTERY_STATUSES = {"normal", "attention", "replace", "dismantled", "unknown"}
 local MAINTENANCE_TOOLTIP_KINDS = {
     maintenanceStates = true, maintenanceQuality = true, maintenanceLevel = true, maintenanceFilterCondition = true,
-    maintenanceGreaseLevel = true,
+    maintenanceGreaseLevel = true, maintenanceFastenersLevel = true,
     maintenanceBatteryCondition = true, maintenanceBatteryCharge = true,
     topUp = true, replaceFluid = true
 }
@@ -183,9 +186,14 @@ local GREASE_TOOLTIP_TARGETS = {
     implementJointLubrication = true, implementBearingLubrication = true
 }
 local GREASE_TOOLTIP_STATUSES = {"lubricated", "lubricant_low", "lubrication_required"}
+local FASTENERS_TOOLTIP_TARGETS = {
+    implementFasteners = true
+}
+local FASTENERS_TOOLTIP_STATUSES = {"fasteners_tight", "fasteners_slightly_loose", "fasteners_loose"}
 function M.isConsumable(consumableKey)
     return FLUID_QUALITY_STATUSES[consumableKey] ~= nil or PART_TOOLTIPS[consumableKey] ~= nil
         or GREASE_TOOLTIP_TARGETS[consumableKey] == true
+        or FASTENERS_TOOLTIP_TARGETS[consumableKey] == true
 end
 
 -- Text type of a consumable row: the shared UTTO reads as "hydraulicOil" /
@@ -242,6 +250,7 @@ local function getHoveredFluidTooltip(cell, targets)
             or FLUID_QUALITY_STATUSES[cell.adsFluidTooltipRow.consumableKey] ~= nil
             or (kind == "maintenanceStates" and PART_TOOLTIPS[cell.adsFluidTooltipRow.consumableKey] ~= nil)
             or (kind == "maintenanceStates" and GREASE_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true)
+            or (kind == "maintenanceStates" and FASTENERS_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true)
         if COMPONENT_METRIC_TOOLTIP_KEYS[kind] ~= nil or kind == "componentWarranty" then
             applicable = cell.adsFluidTooltipType == "procedure" and cell.adsFluidTooltipRow.componentId ~= nil
         elseif kind == "maintenanceFilterCondition" then
@@ -249,6 +258,8 @@ local function getHoveredFluidTooltip(cell, targets)
             applicable = part == AIR_FILTER_TOOLTIP or part == INTERNAL_FILTER_TOOLTIP
         elseif kind == "maintenanceGreaseLevel" then
             applicable = GREASE_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true
+        elseif kind == "maintenanceFastenersLevel" then
+            applicable = FASTENERS_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true
         elseif kind == "maintenanceBatteryCondition" or kind == "maintenanceBatteryCharge" then
             applicable = cell.adsFluidTooltipRow.consumableKey == "battery"
         elseif cell.adsFluidTooltipType == "procedure" then
@@ -359,6 +370,7 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
     local part = PART_TOOLTIPS[row.consumableKey]
     local external = EXTERNAL_TOOLTIP_TARGETS[row.target] == true
     local grease = GREASE_TOOLTIP_TARGETS[row.consumableKey] == true
+    local fasteners = FASTENERS_TOOLTIP_TARGETS[row.consumableKey] == true
     if kind == "executor" then
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_executor_intro"))
         for _, option in ipairs({"me", "staff"}) do
@@ -498,6 +510,15 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             table.insert(paragraphs, "")
             table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_action_note"))
         end
+    elseif kind == "maintenanceFastenersLevel" or kind == "tightenFasteners" then
+        local key = kind == "tightenFasteners" and "ads_ws_tip_fasteners_action" or "ads_ws_tip_fasteners_level"
+        for paragraph in g_i18n:getText(key):gmatch("[^\r\n]+") do
+            table.insert(paragraphs, paragraph)
+        end
+        if kind == "tightenFasteners" then
+            table.insert(paragraphs, "")
+            table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_action_note"))
+        end
     elseif kind == "maintenanceFilterCondition" then
         for paragraph in g_i18n:getText("ads_ws_tip_filter_condition"):gmatch("[^\r\n]+") do
             table.insert(paragraphs, paragraph)
@@ -547,6 +568,16 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
         for _, status in ipairs(MAINTENANCE_GREASE_STATUSES) do
             local color, label = getStatusColor(status)
             table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_ws_tip_grease_state_" .. status))
+            paragraphLabels[#paragraphs] = {text = label, color = color}
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_reading_note"))
+    elseif kind == "maintenanceStates" and fasteners then
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fasteners_states_intro"))
+        table.insert(paragraphs, "")
+        for _, status in ipairs(MAINTENANCE_FASTENERS_STATUSES) do
+            local color, label = getStatusColor(status)
+            table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_ws_tip_fasteners_state_" .. status))
             paragraphLabels[#paragraphs] = {text = label, color = color}
         end
         table.insert(paragraphs, "")
@@ -607,6 +638,33 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             end
             table.insert(paragraphs, "")
             table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_grease_wear"))
+        end
+    elseif fasteners then
+        if kind == "states" then
+            table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_intro_fasteners_states"))
+            table.insert(paragraphs, "")
+            for _, status in ipairs(FASTENERS_TOOLTIP_STATUSES) do
+                local statusKey = "ads_inspection_status_" .. status
+                local label = g_i18n:getText(statusKey)
+                table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_inspection_tip_" .. status))
+                paragraphLabels[#paragraphs] = {text = label, color = getStatusColor(statusKey)}
+            end
+        elseif kind == "hours" then
+            local text = g_i18n:getText("ads_inspection_tip_consumable_hours")
+            for paragraph in text:gmatch("[^\r\n]+") do
+                table.insert(paragraphs, paragraph)
+            end
+        else
+            for paragraph in g_i18n:getText("ads_inspection_tip_info_implementFasteners"):gmatch("[^\r\n]+") do
+                table.insert(paragraphs, paragraph)
+            end
+            table.insert(paragraphs, "")
+            local hours = string.format("%.1f", ADS_Config.getConsumablesWearIntervalHours()
+                * ADS_Utils.getServiceIntervalDisplayScale())
+            table.insert(paragraphs, string.format(
+                g_i18n:getText("ads_inspection_tip_service_implementFasteners"),
+                hours
+            ))
         end
     elseif kind == "hours" or kind == "volume" then
         local textKey = kind == "hours" and part ~= nil and "ads_inspection_tip_consumable_hours"
@@ -929,12 +987,15 @@ function M.update(self, dt, lists, targets, getStatusColor, getProcedureTooltip,
     local titleSize = GuiUtils.getNormalizedScreenValues("0px 28px")
     local titleGap = getNormalizedScreenValues(12, 0)
     local grease = GREASE_TOOLTIP_TARGETS[row.consumableKey] == true
+    local fasteners = FASTENERS_TOOLTIP_TARGETS[row.consumableKey] == true
     local titleKey = kind == "maintenanceStates" and row.consumableKey == "battery" and "ads_ws_tip_title_battery_states"
         or kind == "maintenanceStates" and grease and "ads_inspection_tip_title_grease_states"
+        or kind == "maintenanceStates" and fasteners and "ads_inspection_tip_title_fasteners_states"
         or kind == "maintenanceStates" and PART_TOOLTIPS[row.consumableKey] ~= nil
         and "ads_ws_tip_title_filter_states"
         or grease and kind == "states" and "ads_inspection_tip_title_grease_states"
         or grease and kind == "tiers" and "ads_inspection_tip_title_grease_types"
+        or fasteners and kind == "states" and "ads_inspection_tip_title_fasteners_states"
         or kind == "states" and EXTERNAL_TOOLTIP_TARGETS[row.target] == true
         and "ads_inspection_tip_title_clogging" or kind == "states" and PART_TOOLTIPS[row.consumableKey] ~= nil
         and "ads_inspection_tip_title_consumable_states" or FLUID_TOOLTIP_TITLE_KEYS[kind]

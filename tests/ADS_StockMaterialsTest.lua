@@ -67,6 +67,18 @@ dofile("scripts/core/workshop/ADS_DealerWorkshop.lua")
 
 local P = ADS_PlayerWorkshop
 local M = ADS_Maintenance
+do
+    local box = {spec_ADS_TEST = {}}
+    box["spec_ADS_TEST.adsSparePartsBox"] = {state = {
+        isUsed = true, resource = 1, stress = 0, defect = true, defectRevealed = false, breakdowns = ""
+    }}
+    local mode = ADS_OwnWorkshop.USED_PARTS.NONE
+    equal(P.isBoxAllowed(box, mode), true, "hidden defect does not reject a nearly new used part")
+    box["spec_ADS_TEST.adsSparePartsBox"].state.defect = false
+    equal(P.isBoxAllowed(box, mode), true, "client sees same eligibility for hidden defect")
+    box["spec_ADS_TEST.adsSparePartsBox"].state.defectRevealed = true
+    equal(P.isBoxAllowed(box, mode), false, "revealed defect rejects a nearly new used part")
+end
 ToolType = ToolType or {UNDEFINED = 0}
 
 -- Stubs of the physical items.

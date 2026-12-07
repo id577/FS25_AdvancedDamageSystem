@@ -102,6 +102,7 @@ local function runReplacement(workshopType, targetId, procedureType, stock, orig
     g_currentMission.vehicleSystem = {vehicles = {vehicle, box}}
     installed.resource, installed.stress, consumable.clogging = 0.23, 0.19, 0.72
     installed.partType = AdvancedDamageSystem.PART_TYPES[originalTier or "OEM"]
+    installed.defect, installed.defectRevealed = true, true
     consumable.tier = originalTier or "PREMIUM"
     local before = #returned
     M.processWorkOrder(vehicle, 1, {ignoreSchedule = true})
@@ -115,6 +116,8 @@ for _, workshopType in ipairs({PLAYER, OWN}) do
         equal(result.tier, originalTier == "USED" and "OEM" or originalTier, "original component tier retained")
         equal(result.options.partState.resource, 0.23, "snapshot precedes replacement")
         equal(result.options.partState.stress, 0.19, "old stress retained")
+        equal(result.options.partState.defect, true, "returned part retains the actual defect")
+        equal(result.options.partState.defectRevealed, true, "returned part retains the discovery")
         equal(result.options.position[1], 12, "return uses new box position")
         equal(result.options.position[2], 2, "return preserves shelf height")
         equal(result.options.cost, 0, "no new purchase cost")
@@ -232,5 +235,6 @@ for _, removed in ipairs(removedComponents) do
     equal(installed.partType, AdvancedDamageSystem.PART_TYPES[removed.tier], "reinstallation retains original tier")
     equal(installed.resource, 0.23, "reinstallation retains resource")
     equal(installed.stress, 0.19, "reinstallation retains stress")
+    equal(ADS_Components.isPartDefectRevealed(target, "radiator"), true, "reinstallation restores the discovery")
 end
 print("ADS_RemovedParts: replacement lifecycle, condition, source positions and save/network symmetry passed")

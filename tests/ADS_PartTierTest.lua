@@ -23,7 +23,8 @@ end
 AdvancedDamageSystem = {
     STATUS = {READY = "ready", INSPECTION = "inspection", MAINTENANCE = "maintenance",
         REPAIR = "repair", BROKEN = "broken"},
-    WORKSHOP = {DEALER = "dealer", MOBILE = "mobile", OWN = "own"},
+    WORKSHOP = {DEALER = "dealer", MOBILE = "mobile", OWN = "own", PLAYER = "player"},
+    STATES = {TERRIBLE = "terrible", BAD = "bad", NORMAL = "normal", GOOD = "good", EXCELLENT = "excellent"},
     INSPECTION_TYPES = {STANDARD = "standard", VISUAL = "visual", COMPLETE = "complete"},
     sanitizeNumber = function(value, fallback, minimum, maximum)
         local result = tonumber(value) or tonumber(fallback) or 0
@@ -93,6 +94,7 @@ local function makeVehicle(tier, defective)
     }
     function vehicle:getIsADSExcluded() return false end
     function vehicle:getPrice() return 300000 end
+    function vehicle:getConditionLevel() return 1 end
     function vehicle:getOperatingTime() return 0 end
     function vehicle:getActiveBreakdowns() return self.spec_AdvancedDamageSystem.activeBreakdowns end
     function vehicle:hasBreakdown(failureId) return self:getActiveBreakdowns()[failureId] ~= nil end
@@ -426,6 +428,7 @@ dofile("scripts/core/workshop/ADS_WorkshopState.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 ADS_Consumables.registerMaintenanceState()
 dofile("scripts/core/workshop/ADS_DealerWorkshop.lua")
+local inspection = ADS_Maintenance.getProcedureTypeHandler(ADS_Maintenance.PROCEDURE_TYPES.INSPECTION)
 local coverageHours = {}
 for _, tier in ipairs(TIERS) do
     local coveredVehicle = installWithRoll(tier, 0.5, 0)
@@ -440,15 +443,13 @@ for _, tier in ipairs(TIERS) do
     assertTrue(record ~= nil, tier .. " installed part gets a warranty record")
     coverageHours[tier] = record.opHoursLimit
     assertTrue(not ADS_Warranty.isDefectRevealed(coveredVehicle, COMPONENT_ID), "installation does not reveal a defect")
-    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, ctx, coveredVehicle, {}, {
-        type = ADS_Maintenance.PROCEDURE_TYPES.INSPECTION,
+    assertTrue(inspection.apply(coveredVehicle, nil, {
         inspectionLevel = ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS
-    })
+    }), "basic inspection completes")
     assertTrue(not ADS_Warranty.isDefectRevealed(coveredVehicle, COMPONENT_ID), "basic inspection does not reveal a defect")
-    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, ctx, coveredVehicle, {}, {
-        type = ADS_Maintenance.PROCEDURE_TYPES.INSPECTION,
+    assertTrue(inspection.apply(coveredVehicle, nil, {
         inspectionLevel = ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
-    })
+    }), "complete inspection completes")
     assertTrue(ADS_Warranty.isDefectRevealed(coveredVehicle, COMPONENT_ID), tier .. " complete inspection reveals a defect")
     local quote = ADS_Maintenance.quoteProcedure(coveredVehicle, procedure, ctx)
     if tier == "USED" then
@@ -461,5 +462,66 @@ end
 assertNear(coverageHours.AFTERMARKET / coverageHours.OEM, 0.5, 0.000001, "aftermarket warranty is half OEM")
 assertNear(coverageHours.PREMIUM / coverageHours.OEM, 1.5, 0.000001, "premium warranty stays 1.5 times OEM")
 assertNear(coverageHours.USED, 0, 0, "used part warranty stays absent")
+
+local legacy = makeVehicle("OEM", true)
+local legacySpec = legacy.spec_AdvancedDamageSystem
+local types = ADS_Maintenance.PROCEDURE_TYPES
+local level = ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
+assertTrue(inspection.apply(legacy, nil, {inspectionLevel = level}), "legacy inspection fixture")
+local inspectionEntry = {
+    procedureType = types.INSPECTION, inspectionLevel = level,
+    inspectionSnapshot = legacySpec.lastInspectionSnapshot
+}
+local legacyState = M.getComponentState(legacy, COMPONENT_ID)
+legacyState.defectRevealed = false
+ADS_WorkshopState.update(ADS_Warranty.STATE_MODULE, legacy.uniqueId, function(data)
+    data.components = {[COMPONENT_ID] = {defectRevealed = true}}
+end)
+legacySpec.maintenanceLog = {inspectionEntry, {procedureType = types.INSTALL_COMPONENT, targetId = COMPONENT_ID}}
+ADS_Warranty.migratePartDiscoveries(legacy)
+assertTrue(not ADS_Warranty.isDefectRevealed(legacy, COMPONENT_ID),
+    "legacy discovery is discarded after an intervening manual installation, even on a defective spare")
+legacySpec.maintenanceLog = {inspectionEntry}
+ADS_Warranty.migratePartDiscoveries(legacy)
+assertTrue(ADS_Warranty.isDefectRevealed(legacy, COMPONENT_ID), "confirmed legacy discovery migrates")
+
+local legacyXml = {values = {}}
+function legacyXml:setValue(key, value) self.values[key] = value end
+function legacyXml:getValue(key, fallback)
+    local value = self.values[key]
+    if value == nil then return fallback end
+    return value
+end
+M.saveState(legacy, legacyXml, "vehicle")
+legacyXml.values["vehicle#componentStateVersion"] = 9
+legacyXml.values["vehicle#componentsState"] = legacyXml.values["vehicle#componentsState"]:gsub("|[01]$", "")
+local loadedLegacy = makeVehicle("OEM", false)
+loadedLegacy.uniqueId = legacy.uniqueId
+loadedLegacy.spec_AdvancedDamageSystem.maintenanceLog = {inspectionEntry}
+M.loadState(loadedLegacy, legacyXml, "vehicle")
+assertTrue(loadedLegacy.spec_AdvancedDamageSystem.componentStateVersion == 9, "loaded version remains v9 before finalization")
+assertTrue(M.isComponentDefective(loadedLegacy, COMPONENT_ID), "v9 loaded part retains defect")
+assertTrue(ADS_Warranty.getRecord(loadedLegacy).components[COMPONENT_ID].defectRevealed, "legacy warranty discovery remains available")
+M.finalizeLoadedState(loadedLegacy)
+assertTrue(ADS_Warranty.isDefectRevealed(loadedLegacy, COMPONENT_ID), "v9 load and finalization migrate confirmed discovery")
+local replacedLegacy = makeVehicle("OEM", false)
+replacedLegacy.uniqueId = legacy.uniqueId
+replacedLegacy.spec_AdvancedDamageSystem.maintenanceLog = {inspectionEntry, {procedureType = types.INSTALL_COMPONENT, targetId = COMPONENT_ID}}
+M.loadState(replacedLegacy, legacyXml, "vehicle")
+M.finalizeLoadedState(replacedLegacy)
+assertTrue(not ADS_Warranty.isDefectRevealed(replacedLegacy, COMPONENT_ID), "v9 load does not migrate discovery across installation")
+
+local received = makeVehicle("OEM", false)
+local dealer = ADS_Workshop.resolveContext(AdvancedDamageSystem.WORKSHOP.DEALER, received)
+local replacement = {type = types.REPLACE_COMPONENT, targetId = COMPONENT_ID, partType = AdvancedDamageSystem.PART_TYPES.OEM}
+ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, dealer, received, {}, replacement)
+assertTrue(ADS_Warranty.isComponentCovered(dealer, received, COMPONENT_ID), "dealer-fitted component has coverage")
+local _, part = M.dismantleComponent(legacy, COMPONENT_ID)
+assertTrue(M.replaceComponent(received, COMPONENT_ID, replacement.partType, {partState = part}), "used part installs")
+ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED,
+    ADS_Workshop.resolveContext(AdvancedDamageSystem.WORKSHOP.PLAYER, received), received, {},
+    {type = types.INSTALL_COMPONENT, targetId = COMPONENT_ID, partType = replacement.partType})
+assertTrue(ADS_Warranty.isDefectRevealed(received, COMPONENT_ID), "manual receipt preserves the fitted part's discovery")
+assertTrue(not ADS_Warranty.isProcedureCovered(dealer, received, replacement), "prior coverage does not follow the slot")
 
 print("ADS_PartTierTest: PASS")

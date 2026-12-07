@@ -38,6 +38,7 @@ local function getConsumableConditionTooltipKind(cell)
     if row ~= nil and row.componentId ~= nil then return "componentResource" end
     if row ~= nil and row.detailKind == "filter" then return "maintenanceFilterCondition" end
     if row ~= nil and row.detailKind == "lubrication" then return "maintenanceGreaseLevel" end
+    if row ~= nil and row.detailKind == "fasteners" then return "maintenanceFastenersLevel" end
     if row ~= nil and row.detailKind == "battery" then return "maintenanceBatteryCondition" end
     return "maintenanceLevel"
 end
@@ -187,6 +188,7 @@ local CONSUMABLE_CATALOG = {
     {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication", name = "Hitch and PTO driveshaft lubrication", fluid = true, sectionId = "lubrication"},
     {id = "implementJointLubrication", nameKey = "ads_lubrication_point_implement_joints", name = "Frame joints", fluid = true, sectionId = "lubrication"},
     {id = "implementBearingLubrication", nameKey = "ads_lubrication_point_implement_bearings", name = "Working bearings", fluid = true, sectionId = "lubrication"},
+    {id = "implementFasteners", nameKey = "ads_fasteners_point_implement", name = "Bolted connections", sectionId = "other"},
     {id = "battery", nameKey = "ads_ws_consumable_battery", name = "Battery", sectionId = "other"}
 }
 
@@ -386,6 +388,8 @@ local function getWorkSourceLabel(procedureType)
         return getLocalizedText("ads_ws_work_replaced", "Replaced")
     elseif procedureType == procedureTypes.LUBRICATE then
         return getLocalizedText("ads_ws_work_lubricated", "Lubricated")
+    elseif procedureType == procedureTypes.TIGHTEN_FASTENERS then
+        return getLocalizedText("ads_ws_work_fasteners_tightened", "Tightened")
     elseif procedureType == procedureTypes.REPAIR_COMPONENT then
         return getLocalizedText("ads_ws_work_component_repaired", "Repaired")
     elseif procedureType == procedureTypes.REPLACE_COMPONENT then
@@ -770,8 +774,9 @@ function ADS_WorkshopDialog.getComponentStatusView(vehicle, report, componentId)
     end
     local statusId, trigger, resource, stressRatio =
         ADS_Maintenance.getConfirmedComponentStatus(report, componentId)
-    if statusId ~= COMPONENT_STATUS.FAULT and ADS_Warranty ~= nil
-        and ADS_Warranty.isDefectRevealed(vehicle, componentId) then
+    if statusId ~= COMPONENT_STATUS.FAULT and ADS_Components ~= nil
+        and ADS_Components.isPartDefectRevealed ~= nil
+        and ADS_Components.isPartDefectRevealed(vehicle, componentId) then
         statusId, trigger = COMPONENT_STATUS.DEFECT, nil
     end
     local presentation, text = getComponentStatusPresentation(statusId)
@@ -1889,6 +1894,10 @@ local function getProcedureStatusPresentation(procedureType)
                 key = "ads_ws_progress_action_lubricate",
                 fallback = "lubrication"
             },
+            [procedureTypes.TIGHTEN_FASTENERS] = {
+                key = "ads_ws_progress_action_tighten_fasteners",
+                fallback = "fastener tightening"
+            },
             [procedureTypes.REPAINT] = {
                 key = "ads_ws_progress_action_repaint",
                 fallback = "repainting"
@@ -2519,6 +2528,11 @@ local function getConsumableStatusText(statusKind)
             "ads_state_lubrication_level_required",
             "Lubrication required"
         )
+    elseif statusKind == "tighten" then
+        return getLocalizedText(
+            "ads_ws_status_tighten",
+            "Tightening required"
+        )
     elseif statusKind == "attention" then
         return getLocalizedText(
             "ads_ws_component_status_attention",
@@ -2539,7 +2553,8 @@ local function getConsumableTooltipStatus(statusKind, tooltipType)
         return presentation.color, label
     end
     -- Reuse the row's labels and recommendation palette without simulating readings.
-    local recommendation = (statusKind == "replace" or statusKind == "topUp" or statusKind == "lubricate") and "critical"
+    local recommendation = (statusKind == "replace" or statusKind == "topUp"
+        or statusKind == "lubricate" or statusKind == "tighten") and "critical"
         or statusKind == "attention" and "recommended" or nil
     local presentation = statusKind == "dismantled"
         and COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.DISMOUNTED]
@@ -2607,10 +2622,11 @@ function ADS_WorkshopDialog:buildServiceData()
         local consumableState = consumableRecord ~= nil
             and consumableRecord.fields or nil
         local condition = getConsumableCondition(consumableState)
+        local consumableKind = ADS_Consumables.getConsumableKind(definition.id)
         local isLubrication = definition.sectionId == "lubrication"
+        local isFasteners = consumableKind == "fasteners"
         local liveConsumable = ADS_Consumables.getConsumableState(self.vehicle, definition.id)
         local isDismantled = liveConsumable ~= nil and liveConsumable.installed == false
-        local consumableKind = ADS_Consumables.getConsumableKind(definition.id)
         local recommendation, consumableStatusKind = ADS_Maintenance.getConsumableRecommendation(
             consumableState,
             consumableKind,
@@ -2624,11 +2640,13 @@ function ADS_WorkshopDialog:buildServiceData()
         local replaceItem = nil
         local topUpItem = nil
         local lubricationItem = nil
+        local fastenersItem = nil
         local topUpQuote = nil
         local lubricationQuote = nil
+        local fastenersQuote = nil
         local workshopContext = getWorkshopContext(self)
         local isSelfService = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(workshopContext)
-        if not isLubrication then
+        if not isLubrication and not isFasteners then
             local replaceProcedureType = definition.fluid
                 and ADS_Maintenance.PROCEDURE_TYPES.REPLACE_FLUID
                 or ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE
@@ -2649,7 +2667,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 disabled = isSelfService or not canAddQuotedItem(self, replaceQuote)
             })
         end
-        if topUpId ~= nil and not isLubrication then
+        if topUpId ~= nil and not isLubrication and not isFasteners then
             topUpQuote = quoteDialogProcedure(self, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID,
                 targetId = definition.id,
@@ -2685,6 +2703,23 @@ function ADS_WorkshopDialog:buildServiceData()
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
                 disabled = isSelfService or not lubricationQuote.allowed
+            })
+        end
+        if isFasteners then
+            local fastenersId = "consumable_" .. definition.id .. "_tighten"
+            fastenersQuote = quoteDialogProcedure(self, {
+                type = ADS_Maintenance.PROCEDURE_TYPES.TIGHTEN_FASTENERS,
+                targetId = definition.id
+            }, workshopContext)
+            fastenersItem = registerOrderItem({
+                id = fastenersId,
+                name = displayName,
+                price = fastenersQuote.price or 0,
+                hours = fastenersQuote.workHours or 0,
+                icon = "components/implementFrame.dds",
+                procedureType = ADS_Maintenance.PROCEDURE_TYPES.TIGHTEN_FASTENERS,
+                targetId = definition.id,
+                disabled = isSelfService or not fastenersQuote.allowed
             })
         end
         local detailKind = ADS_Consumables.getConsumableKind(definition.id)
@@ -2744,6 +2779,17 @@ function ADS_WorkshopDialog:buildServiceData()
                     false
                 )
             }
+        elseif detailKind == "fasteners" then
+            detailMetrics = {
+                createWorkshopMetric(
+                    "ads_ws_detail_fasteners",
+                    "Tightness",
+                    consumableState ~= nil and consumableState.level,
+                    hasLevel,
+                    hasLevel,
+                    false
+                )
+            }
         else
             detailMetrics = {
                 createWorkshopMetric(
@@ -2794,7 +2840,10 @@ function ADS_WorkshopDialog:buildServiceData()
                     or "Battery health and electrical reliability are normal.",
                 lubrication = needsAttention
                     and "Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."
-                    or "The lubrication point currently has a sufficient lubricant level."
+                    or "The lubrication point currently has a sufficient lubricant level.",
+                fasteners = needsAttention
+                    and "Bolted connections have loosened. Tightening restores clamping force and reduces frame and working-unit wear."
+                    or "Bolted connections are currently properly tightened."
             })[detailKind]
         end
 
@@ -2805,6 +2854,9 @@ function ADS_WorkshopDialog:buildServiceData()
         if isLubrication then
             primaryId = lubricationItem.id
             primaryActionKind = "lubricate"
+        elseif isFasteners then
+            primaryId = fastenersItem.id
+            primaryActionKind = "tightenFasteners"
         elseif topUpItem ~= nil then
             primaryId = topUpItem.id
             primaryActionKind = "topUp"
@@ -2855,15 +2907,16 @@ function ADS_WorkshopDialog:buildServiceData()
             name = displayName,
             replacementHours = not isLubrication
                 and ADS_Utils.formatConsumableReplacementHours(self.vehicle, liveConsumable) or nil,
-            sizeBadge = sizeBadge,
-            tierBadge = ADS_Utils.getTierBadge("consumable", installedTier, definition.id),
+            sizeBadge = not isFasteners and sizeBadge or nil,
+            tierBadge = not isFasteners and ADS_Utils.getTierBadge("consumable", installedTier, definition.id) or nil,
             status = rowStatus,
             statusColor = statusPresentation.color,
             statusIcon = statusPresentation.icon,
             system = isLubrication and getLocalizedText("ads_ws_detail_lubrication", "Lubrication")
-                or (definition.fluid and getLocalizedText("ads_ws_detail_fluid", "Fluid")
-                    or getLocalizedText("ads_ws_detail_consumable", "Consumable")),
-            icon = (replaceItem or lubricationItem).icon,
+                or (isFasteners and getLocalizedText("ads_ws_detail_fasteners", "Tightness")
+                    or (definition.fluid and getLocalizedText("ads_ws_detail_fluid", "Fluid")
+                        or getLocalizedText("ads_ws_detail_consumable", "Consumable"))),
+            icon = (replaceItem or lubricationItem or fastenersItem).icon,
             lubrication = isLubrication,
             primaryId = primaryId,
             secondaryId = secondaryId,
@@ -2918,6 +2971,11 @@ function ADS_WorkshopDialog:buildServiceData()
         end
         if lubricationItem ~= nil then
             lubricationItem.disabled = not lubricationQuote.allowed
+                or not hasConsumableData
+                or not hasLiveConsumable
+        end
+        if fastenersItem ~= nil then
+            fastenersItem.disabled = not fastenersQuote.allowed
                 or not hasConsumableData
                 or not hasLiveConsumable
         end
@@ -3104,7 +3162,7 @@ function ADS_WorkshopDialog:buildServiceData()
             badgePartType = state.partType
         end
         local warrantyBadge = nil
-        if ADS_Warranty ~= nil and ADS_Warranty.isComponentCovered(
+        if not isDismantled and ADS_Warranty ~= nil and ADS_Warranty.isComponentCovered(
             workshopContext,
             self.vehicle,
             definition.id
@@ -3739,6 +3797,13 @@ local ACTION_PRESENTATIONS = {
         description = "Restore the lubrication level and reduce component wear",
         icon = "workshop_lubrication.dds"
     },
+    tightenFasteners = {
+        titleKey = "ads_ws_detail_tighten",
+        title = "Tighten",
+        descriptionKey = "ads_ws_detail_tighten_description",
+        description = "Check and tighten bolted connections to working torque",
+        icon = "workshop_repair.dds"
+    },
     quickFix = {
         titleKey = "ads_ws_detail_quick_fix",
         title = "Quick fix",
@@ -3939,7 +4004,7 @@ local function getMissingToolsText(self, quote)
 end
 
 local TOOLTIP_REASON_ACTIONS = {
-    fluidTopUpNotRequired = "fluid", lubricationAlreadyFull = "grease",
+    fluidTopUpNotRequired = "fluid", lubricationAlreadyFull = "grease", fastenersAlreadyTight = "fasteners",
     stockMaterialMissing = "materials", playerPartRequired = "parts", playerPartQualityMismatch = "parts",
     workshopToolMissing = "tools", workshopEquipmentInsufficient = "tools", playerNeedsEquipment = "tools",
     playerWorkshopRequired = "tools", ownNeedsEquipment = "tools", ownNeedsStaffAndEquipment = "staff",
@@ -4001,7 +4066,8 @@ local function getProcedureTooltip(self, row, hoverKind)
             local selected = ORDER_ITEM_BY_ID[selectedId]
             reason, args = "exclusiveAction", {selected ~= nil and selected.name or ""}
         elseif item.disabled and (item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID
-            or item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE) then
+            or item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE
+            or item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.TIGHTEN_FASTENERS) then
             reason = "inspectionRequired"
         elseif item.disabled and item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT then
             reason = "quickFixNoFault"
@@ -4026,7 +4092,7 @@ local function getProcedureTooltip(self, row, hoverKind)
             warning = string.format(g_i18n:getText("ads_ws_tip_block_exclusive"), args[1])
         elseif reason == "inspectionRequired" then
             warning = g_i18n:getText("ads_ws_tip_block_inspection")
-        elseif action == "self" or action == "grease" then
+        elseif action == "self" or action == "grease" or action == "fasteners" then
             warning = g_i18n:getText("ads_ws_tip_block_" .. action)
         elseif action ~= nil then
             warning = warning .. " " .. g_i18n:getText("ads_ws_tip_block_" .. action)
@@ -4039,7 +4105,8 @@ local function getProcedureTooltip(self, row, hoverKind)
     local kind = prefix ~= nil and row[prefix .. "ActionKind"] or "additional"
     if kind == "replaceConsumable" and row.detailKind == "filter" then kind = "replaceFilter" end
     if kind == "replaceConsumable" and row.detailKind == "battery" then kind = "replaceBattery" end
-    local known = kind == "topUp" or kind == "replaceFluid" or kind == "replaceFilter" or kind == "lubricate" or kind == "replaceBattery"
+    local known = kind == "topUp" or kind == "replaceFluid" or kind == "replaceFilter"
+        or kind == "lubricate" or kind == "replaceBattery" or kind == "tightenFasteners"
     -- Expanded help is shared by every component; short card descriptions stay compact.
     local description = presentation.tooltipDescriptionKey ~= nil
         and g_i18n:getText(presentation.tooltipDescriptionKey)

@@ -77,6 +77,9 @@ local RATCHET_TYPE = (g_currentModName or "") .. ".adsRatchet"
 M.MOTOR_OIL = "motorOil"
 M.DRAIN_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"}
 M.HAND_KEYS = {"inspection"}
+M.IMPLEMENT_FASTENERS_KEY = "implementFasteners"
+M.IMPLEMENT_FASTENERS_KEYS = {"implementFasteners"}
+M.RATCHET_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil", "implementFasteners"}
 -- The grease gun uses these keys across powered vehicles and tillage implements.
 M.LUBRICATION_POINT_KEYS = {"chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication",
     "implementJointLubrication", "implementBearingLubrication"}
@@ -101,7 +104,7 @@ local exteriorAccessCache = setmetatable({}, {__mode = "k"})
 -- Use the root frame to compare an offset with the chassis envelope.
 local function getRootPosition(vehicle, offset)
     local node = offset.node
-    if node == nil or node == vehicle.rootNode then return offset[1], offset[2], offset[3] end
+    if node == nil or node == vehicle.rootNode or localToLocal == nil then return offset[1], offset[2], offset[3] end
     return localToLocal(node, vehicle.rootNode, offset[1], offset[2], offset[3])
 end
 
@@ -142,16 +145,16 @@ end
 -- Body box for manual points in the root frame. vehicle.size is measured in the
 -- root frame at load, which is also the construction frame of articulated machines.
 local function getPointLimits(vehicle)
-    local config = ADS_Config.SERVICE_POINTS
+    local config = ADS_Config ~= nil and ADS_Config.SERVICE_POINTS or {}
     local size = vehicle.size or {}
     local width, height, length = size.width or 2, size.height or 2, size.length or 3
     local centerX, bottomY, centerZ = size.widthOffset or 0, size.heightOffset or 0, size.lengthOffset or 0
-    local inset = config.POINT_BODY_INSET
+    local inset = config.POINT_BODY_INSET or 0.2
     local limits = {width = width, height = height, length = length,
         centerX = centerX, bottomY = bottomY, centerZ = centerZ,
         minX = centerX - width * 0.5 + inset, maxX = centerX + width * 0.5 - inset,
         minZ = centerZ - length * 0.5 + inset, maxZ = centerZ + length * 0.5 - inset,
-        maxY = bottomY + config.POINT_MAX_HEIGHT_ABOVE_GROUND}
+        maxY = bottomY + (config.POINT_MAX_HEIGHT_ABOVE_GROUND or 1.8)}
     if limits.minX > limits.maxX then limits.minX, limits.maxX = centerX, centerX end
     if limits.minZ > limits.maxZ then limits.minZ, limits.maxZ = centerZ, centerZ end
     return limits
@@ -1978,6 +1981,15 @@ function M.getLubricationCondition(level)
     )
 end
 
+function M.getFastenersCondition(level)
+    return getConditionKey(
+        level,
+        "ads_inspection_status_fasteners_tight",
+        "ads_inspection_status_fasteners_slightly_loose",
+        "ads_inspection_status_fasteners_loose"
+    )
+end
+
 function M.getCloggingCondition(clogging)
     local cleanliness = 1 - clamp01(clogging, 0)
     if cleanliness >= 0.75 then
@@ -1993,6 +2005,11 @@ end
 function M.getVisualPointCondition(vehicle, key, opened)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
+        if key == M.IMPLEMENT_FASTENERS_KEY and M.getImplementFastenersOffset(vehicle) ~= nil
+            and ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil then
+            local fasteners = ADS_Consumables.getConsumableState(vehicle, key)
+            return M.getFastenersCondition(fasteners ~= nil and fasteners.level or 1.0)
+        end
         if M.isLubricationPointKey(key) and M.getLubricationPointOffset(vehicle, key) ~= nil
             and ADS_Consumables ~= nil and ADS_Consumables.getLubricationLevel ~= nil then
             return M.getLubricationCondition(ADS_Consumables.getLubricationLevel(vehicle, {key}))
@@ -2182,6 +2199,9 @@ end
 -- Applicable service points, with the original tractor marker for visual checks.
 function M.getInspectionPointOffset(vehicle, key, forInspection)
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        if key == M.IMPLEMENT_FASTENERS_KEY then
+            return M.getImplementFastenersOffset(vehicle)
+        end
         return M.getLubricationPointOffset(vehicle, key)
     end
     local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
@@ -2202,6 +2222,7 @@ end
 
 local implementGreaseKeys = {implementJointLubrication = true, implementBearingLubrication = true}
 local implementGreasePoints = setmetatable({}, {__mode = "k"})
+local implementFastenersPoints = setmetatable({}, {__mode = "k"})
 
 local function getImplementAnimationPivot(vehicle, animationNames, preferCentral)
     local animated = vehicle.spec_animatedVehicle
@@ -2380,6 +2401,106 @@ function M.isLubricationPointWithinReach(vehicle, key, px, py, pz, tolerance)
     if reach == nil or px == nil then return false end
     return isOffsetWithinReach(vehicle, reach, px, py, pz, ADS_Config.SERVICE_POINTS.USE_DISTANCE,
         math.max(tonumber(tolerance) or 0, 0))
+end
+
+local function isImplementFastenersReady(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or vehicle.isDeleted or spec.isExcludedByPlayer == true
+        or vehicle.rootNode == nil or vehicle.rootNode == 0 then
+        return false
+    end
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement ~= nil then
+        return ADS_ImplementState.isSupportedTillageImplement(vehicle) == true
+    end
+    local caps = spec.implementCapabilities
+    return caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none"
+end
+
+function M.getImplementFastenersOffset(vehicle, defaultsOnly)
+    if not isImplementFastenersReady(vehicle) then return nil end
+
+    local base = implementFastenersPoints[vehicle]
+    if base == nil then
+        local mapping = vehicle.i3dMappings ~= nil and vehicle.i3dMappings.adsFasteners or nil
+        local node = mapping ~= nil and mapping.nodeId or nil
+        if node == nil or node == 0 then
+            local catalogNode = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getObjectCatalogValue ~= nil
+                and ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints.implementFastenersNode") or nil
+            local catalogMapping = catalogNode ~= nil and vehicle.i3dMappings ~= nil
+                and vehicle.i3dMappings[catalogNode] or nil
+            node = catalogMapping ~= nil and catalogMapping.nodeId or nil
+        end
+        if node ~= nil and node ~= 0 then
+            base = {0, 0, 0, node = node}
+        else
+            local servicePointsCfg = ADS_Config ~= nil and ADS_Config.SERVICE_POINTS or nil
+            local cfg = servicePointsCfg ~= nil and servicePointsCfg.FASTENERS or {}
+            local minSeparation = servicePointsCfg ~= nil and tonumber(servicePointsCfg.POINT_MIN_SEPARATION) or 0.45
+            local limits = getPointLimits(vehicle)
+            local x = limits.centerX - math.min(limits.width * 0.25, 0.45)
+            local y = limits.bottomY + math.min(limits.height * 0.55 + (cfg.MARKER_HEIGHT_OFFSET or 0.12),
+                cfg.MAX_HEIGHT_ABOVE_GROUND or 1.35)
+            local z = limits.centerZ + limits.length * 0.15
+            local occupied = {{getRootPosition(vehicle, M.getInspectionOffset(vehicle))}}
+            local joint = M.getLubricationPointOffset(vehicle, "implementJointLubrication")
+            if joint ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, joint)} end
+            local clearZ = findClearZ(x, y, z, occupied, minSeparation^2,
+                limits.minZ, limits.maxZ)
+            base = {x, y, clearZ}
+        end
+        implementFastenersPoints[vehicle] = base
+    end
+    local resolved = resolveOverride(vehicle, "fasteners", M.IMPLEMENT_FASTENERS_KEY, "marker", base, defaultsOnly)
+    return resolved, resolved
+end
+
+function M.isFastenersPointWithinReach(vehicle, px, py, pz, tolerance)
+    local _, reach = M.getImplementFastenersOffset(vehicle)
+    if reach == nil or px == nil then return false end
+    local useDistance = ADS_Config ~= nil and ADS_Config.SERVICE_POINTS ~= nil
+        and ADS_Config.SERVICE_POINTS.USE_DISTANCE or 2.5
+    return isOffsetWithinReach(vehicle, reach, px, py, pz, useDistance,
+        math.max(tonumber(tolerance) or 0, 0))
+end
+
+local function isFastenersTool(tool)
+    return M.isDrainTool(tool)
+        or (ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isImpactWrench ~= nil
+            and ADS_PlayerWorkshop.isImpactWrench(tool))
+end
+
+function M.getFastenersBlockKey(vehicle, player, handTool)
+    if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
+        or player:getIsInVehicle() or vehicle == nil or not isImplementFastenersReady(vehicle)
+        or not M.canAccess(vehicle, player) then
+        return "ads_service_point_unavailable"
+    end
+    local tool = handTool or (player.getHeldHandTool ~= nil and player:getHeldHandTool() or nil)
+    if not isFastenersTool(tool) then
+        return "ads_service_point_unavailable"
+    end
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    if not M.isFastenersPointWithinReach(vehicle, px, py, pz) then
+        return "ads_service_point_unavailable"
+    end
+    if vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
+        return "ads_ws_work_status_active"
+    end
+    local cfg = ADS_Config ~= nil and ADS_Config.SERVICE_POINTS ~= nil and ADS_Config.SERVICE_POINTS.FASTENERS or {}
+    local maxSpeed = tonumber(cfg.MAX_SPEED_KMH) or 1.0
+    local speedKmh = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    if speedKmh >= maxSpeed then
+        return "ads_fasteners_moving"
+    end
+    local state = ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, M.IMPLEMENT_FASTENERS_KEY) or nil
+    if state == nil then
+        return "ads_service_point_unavailable"
+    end
+    if (tonumber(state.level) or 1.0) >= (tonumber(cfg.FULL_LEVEL) or 0.99) then
+        return "ads_fasteners_already_tight"
+    end
+    return nil
 end
 
 -- ==========================================================
@@ -2849,6 +2970,8 @@ function M.getEditableOffset(vehicle, id)
         local marker, reach = M.getFilterInteractionOffset(vehicle, key, true)
         if role == "marker" then return marker end
         if role == "reach" then return reach end
+    elseif family == "fasteners" and role == "marker" and key == M.IMPLEMENT_FASTENERS_KEY then
+        return M.getImplementFastenersOffset(vehicle, true)
     elseif family == "zone" and role == "marker" then
         return M.getInspectionZoneOffset(vehicle, key, true)
     end
@@ -2858,6 +2981,7 @@ function M.resetGeometryCache(vehicle)
     if vehicle ~= nil then
         inferredGeometry[vehicle], pointCache[vehicle], findingCache[vehicle] = nil, nil, nil
         implementGreasePoints[vehicle] = nil
+        implementFastenersPoints[vehicle] = nil
         exteriorAccessCache[vehicle] = nil
         zoneCache[vehicle] = nil
         fluidAccessCache[vehicle] = nil
@@ -2866,6 +2990,7 @@ function M.resetGeometryCache(vehicle)
         return
     end
     for key in pairs(implementGreasePoints) do implementGreasePoints[key] = nil end
+    for key in pairs(implementFastenersPoints) do implementFastenersPoints[key] = nil end
     for key in pairs(blowOutZoneCache) do blowOutZoneCache[key] = nil end
     for key in pairs(airSupplyCache) do airSupplyCache[key] = nil end
     for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
@@ -2923,6 +3048,8 @@ function M.drawDebugPoints()
                 local grease = M.getLubricationPointOffset(vehicle, key)
                 if grease ~= nil then drawPointGizmo(vehicle, grease, key) end
             end
+            local fasteners = M.getImplementFastenersOffset(vehicle)
+            if fasteners ~= nil then drawPointGizmo(vehicle, fasteners, M.IMPLEMENT_FASTENERS_KEY) end
             for _, finding in ipairs(M.getVisualFindings(vehicle)) do
                 local findingMarker = M.getFindingOffset(vehicle, finding.componentId)
                 if findingMarker ~= nil then drawPointGizmo(vehicle, findingMarker, "finding " .. finding.componentId) end

@@ -140,7 +140,8 @@ local ROW_ICONS = {
     loaderLubrication = "consumables/loaderLubrication.dds",
     hitchLubrication = "consumables/hitchLubrication.dds",
     implementJointLubrication = "consumables/implementJointLubrication.dds",
-    implementBearingLubrication = "consumables/implementBearingLubrication.dds"
+    implementBearingLubrication = "consumables/implementBearingLubrication.dds",
+    implementFasteners = "components/implementFrame.dds"
 }
 
 local STATUS_PRIORITY = {
@@ -153,6 +154,9 @@ local STATUS_PRIORITY = {
     ads_inspection_status_coolant_inhibitors_low = 1,
     ads_inspection_status_filter_loading = 1,
     ads_inspection_status_lubricant_low = 1,
+    ads_inspection_status_fasteners_tight = 0,
+    ads_inspection_status_fasteners_slightly_loose = 1,
+    ads_inspection_status_fasteners_loose = 4,
     ads_inspection_status_battery_oxidation = 1,
     ads_inspection_status_slight_moisture = 1,
     ads_inspection_status_slightly_dirty = 1,
@@ -413,7 +417,7 @@ function ADS_InspectionDialog.getInspectionPointDetails(vehicle, key)
     if isPart then badges[#badges + 1] = ADS_Utils.getConsumableSizeBadge(vehicle, key) end
     badges[#badges + 1] = getConsumableTierBadge(consumables, key)
     local replacement
-    if isPart or FLUID_DETAIL_KEYS[key] then
+    if isPart or FLUID_DETAIL_KEYS[key] or key == "implementFasteners" then
         replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, state)
         if replacement == "-" then replacement = nil end
     end
@@ -919,6 +923,19 @@ function ADS_InspectionDialog:updateImplementRows()
                 supported = true
             }
         end
+    end
+    if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "implementFasteners") then
+        local fastenersState = consumables.implementFasteners or {}
+        self.lubricationData[#self.lubricationData + 1] = {
+            consumableKey = "implementFasteners",
+            iconKey = "implementFasteners",
+            tierBadge = nil,
+            title = g_i18n:getText("ads_fasteners_point_implement"),
+            conditionStatusKey = ADS_ServicePoints.getFastenersCondition(fastenersState.level),
+            replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, fastenersState),
+            supported = true
+        }
     end
     if #self.lubricationData == 0 then
         self.lubricationData[1] = {

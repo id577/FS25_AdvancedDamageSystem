@@ -261,7 +261,7 @@ function streamReadFloat32() return reader("FLOAT") end
 function streamWriteInt32(_, value) writer("INT", value) end
 function streamReadInt32() return reader("INT") end
 ADS_SparePartsBox.onWriteStream(server, 1)
-equal(#stream, 15, "initial stream carries thirteen state fields and two reservation fields")
+equal(#stream, 16, "initial stream carries fourteen state fields and two reservation fields")
 local client = box(nil, nil, true, {0.8,0.6,0.5})
 client.isAddedToPhysics = true
 ADS_SparePartsBox.onReadStream(client, 1)
@@ -501,7 +501,8 @@ equal(spawnRolls, 2, "removed part condition is never rerolled")
 local boxedFailure = "v4,ALTERNATOR_FAILURE,0,1,alternator,1"
 for _, tier in ipairs({"OEM", "PREMIUM", "AFTERMARKET"}) do
     equal(ADS_SparePartsBox.spawnBox(server, "alternator", tier, {
-        partState = {resource = 0.12, stress = 0.08, defect = true, breakdowns = boxedFailure},
+        partState = {resource = 0.12, stress = 0.08, defect = true,
+            defectRevealed = tier ~= "PREMIUM", breakdowns = boxedFailure},
         position = {4, 5, 6}, isUsed = true, cost = 0
     }), true, "removed part keeps original tier: " .. tier)
     local removed = box(loading.custom.adsSparePartsBox)
@@ -513,6 +514,7 @@ for _, tier in ipairs({"OEM", "PREMIUM", "AFTERMARKET"}) do
     near(loaded[SPEC].state.resource, 0.12, "removed resource survives save/load")
     near(loaded[SPEC].state.stress, 0.08, "removed stress survives save/load")
     equal(loaded[SPEC].state.defect, true, "removed defect survives save/load")
+    equal(loaded[SPEC].state.defectRevealed, tier ~= "PREMIUM", "discovery survives save/load")
     equal(loaded[SPEC].state.breakdowns, boxedFailure, "terminal failure survives save/load")
     stream, cursor = {}, 0
     ADS_SparePartsBox.onWriteStream(loaded, 1)
@@ -523,7 +525,8 @@ for _, tier in ipairs({"OEM", "PREMIUM", "AFTERMARKET"}) do
     equal(ADS_SparePartsBox.isUsed(client), true, "used flag survives network sync")
     near(client[SPEC].state.resource, 0.12, "removed resource survives network sync")
     near(client[SPEC].state.stress, 0.08, "removed stress survives network sync")
-    equal(client[SPEC].state.defect, false, "box stream does not expose the hidden defect")
+    equal(client[SPEC].state.defect, false, "box stream does not expose the raw defect")
+    equal(client[SPEC].state.defectRevealed, tier ~= "PREMIUM", "only discovered defects are visible on clients")
     equal(client[SPEC].state.breakdowns, "", "box stream does not expose detached faults")
 end
 equal(spawnRolls, 2, "original-tier removed parts never reroll condition during creation or reload")

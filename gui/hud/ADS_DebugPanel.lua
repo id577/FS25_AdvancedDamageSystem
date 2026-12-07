@@ -2051,9 +2051,226 @@ local function buildConsumableDebugView(vehicle, spec)
     return view
 end
 
-local function buildConsumableGridLayout(view, lineHeight)
+local function buildImplementConsumableDebugView(implVehicle, implSpec, implKey)
+    if implVehicle == nil or implSpec == nil or implSpec.consumables == nil then
+        return {sections = {}, entriesById = {}, entryCount = 0, title = "CONSUMABLES", summary = ""}
+    end
+
+    local view = {
+        sections = {},
+        entriesById = {},
+        entryCount = 0
+    }
+
+    local consumables = implSpec.consumables
+    local debugData = implSpec.debugData or {}
+    local lubPointsDbg = debugData.lubricationPoints or {}
+    local fastenersDbg = debugData.implementFasteners or {}
+
+    local maintenanceInterval = math.max(
+        tonumber(ADS_Config ~= nil and ADS_Config.getConsumablesWearIntervalHours ~= nil
+            and ADS_Config.getConsumablesWearIntervalHours() or 5) or 5,
+        0.0001
+    )
+    local function perHourRate(perIntervalValue)
+        return math.max(tonumber(perIntervalValue) or 0, 0) / maintenanceInterval
+    end
+
+    local C_MAINT = ADS_Config ~= nil and ADS_Config.MAINTENANCE or {}
+    local critGeneral = tonumber(C_MAINT.CONSUMABLE_STATUS_CRITICAL_CONDITION) or 0.50
+    local warnGeneral = tonumber(C_MAINT.CONSUMABLE_STATUS_NORMAL_CONDITION) or 0.65
+    local idPrefix = tostring(implKey or "impl") .. ":"
+    local summaryParts = {}
+
+    local function registerEntry(section, entry)
+        table.insert(section.entries, entry)
+        view.entriesById[entry.id] = entry
+        view.entryCount = view.entryCount + 1
+    end
+
+    local function formatGreaseMix(state)
+        local shares = state ~= nil and type(state.greaseShares) == "table" and state.greaseShares or nil
+        if shares == nil then
+            return tostring(state ~= nil and state.tier or "-")
+        end
+        local items = {}
+        local order = (ADS_Consumables ~= nil and ADS_Consumables.GREASE_TYPES) or {"LIZARD", "ORIGINAL", "PREMIUM"}
+        for _, greaseType in ipairs(order) do
+            local share = tonumber(shares[greaseType]) or 0
+            if share >= 0.005 then
+                table.insert(items, {tier = greaseType, share = share})
+            end
+        end
+        table.sort(items, function(a, b) return a.share > b.share end)
+        local formatted = {}
+        for _, item in ipairs(items) do
+            table.insert(formatted, string.format("%s %.0f%%", tostring(item.tier), item.share * 100))
+        end
+        return #formatted > 0 and table.concat(formatted, "/") or tostring(state ~= nil and state.tier or "-")
+    end
+
+    local function formatChannels(channels)
+        if type(channels) ~= "table" then
+            return nil
+        end
+        local parts = {}
+        for key, value in pairs(channels) do
+            if type(value) == "number" and math.abs(value) > 0.0001 then
+                table.insert(parts, string.format("%s=%.2f", tostring(key), value))
+            end
+        end
+        if #parts == 0 then
+            return nil
+        end
+        table.sort(parts)
+        return table.concat(parts, ", ")
+    end
+
+    local isApplicable = ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable or nil
+
+    -- 1. IMPLEMENT LUBRICATION POINTS
+    local lubSection = {
+        id = idPrefix .. "lubricationPoints",
+        title = "LUBRICATION POINTS",
+        resource = 1.0,
+        ratePerHour = 0,
+        warningThreshold = warnGeneral,
+        criticalThreshold = critGeneral,
+        threshold = critGeneral,
+        entries = {}
+    }
+    local lowestLub = 1.0
+    local maxLubRate = 0
+
+    local function addImplementLubPoint(consKey, dbgKey, displayName, shortTag)
+        local applicable = isApplicable ~= nil and isApplicable(implVehicle, consKey)
+            or consumables[consKey] ~= nil
+        if not applicable or consumables[consKey] == nil then
+            return
+        end
+        local state = consumables[consKey]
+        local pDbg = lubPointsDbg[dbgKey] or {}
+        local pLevel = math.clamp(tonumber(state.level) or 1.0, 0, 1)
+        local pRate = perHourRate(pDbg.levelToReducePerInterval)
+        lowestLub = math.min(lowestLub, pLevel)
+        maxLubRate = math.max(maxLubRate, pRate)
+        table.insert(summaryParts, string.format("%s=%.0f%%", shortTag, pLevel * 100))
+
+        local envDesc = pDbg.isUnderRoof and "roof" or (pDbg.isWet and "rain" or "dry")
+        if pDbg.envMultiplier ~= nil then
+            envDesc = string.format("%s %.2fx", envDesc, tonumber(pDbg.envMultiplier) or 1)
+        end
+        local actDesc = pDbg.mode ~= nil
+            and string.format("%s %.2fx", tostring(pDbg.mode), tonumber(pDbg.activeMultiplier) or 1)
+            or (pDbg.isActive and "active" or "idle")
+        local channelSummary = formatChannels(pDbg.channels)
+        local secondLine = string.format(
+            "last serviced: %.1f h%s",
+            tonumber(state.lastReplacementOperatingHours) or 0,
+            channelSummary ~= nil and (" | " .. channelSummary) or ""
+        )
+
+        registerEntry(lubSection, {
+            id = idPrefix .. consKey,
+            name = displayName,
+            condition = pLevel,
+            ratePerHour = -pRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
+            detailTitle = string.format(
+                "GREASE: %s | Level: %.1f%% (-%.1f%%/h) | Mult: x%.2f | Mix: %s",
+                displayName,
+                pLevel * 100,
+                pRate * 100,
+                tonumber(pDbg.totalMultiplier) or 1,
+                formatGreaseMix(state)
+            ),
+            detailLines = {
+                string.format(
+                    "base: %.2f | mult: x%.2f (env: %s | act: %s)",
+                    tonumber(pDbg.baseRate) or 0,
+                    tonumber(pDbg.totalMultiplier) or 1,
+                    envDesc,
+                    actDesc
+                ),
+                secondLine
+            }
+        })
+    end
+
+    addImplementLubPoint("implementJointLubrication", "implementJoint", "Joints", "jnt")
+    addImplementLubPoint("implementBearingLubrication", "implementBearing", "Bearings", "brg")
+
+    if #lubSection.entries > 0 then
+        lubSection.resource = lowestLub
+        lubSection.ratePerHour = -maxLubRate
+        lubSection.lineCount = 3 + #lubSection.entries
+        table.insert(view.sections, lubSection)
+    end
+
+    -- 2. IMPLEMENT BOLTED FASTENERS
+    local fastenersKey = (ADS_Consumables ~= nil and ADS_Consumables.IMPLEMENT_FASTENERS_KEY) or "implementFasteners"
+    local fastenersApplicable = isApplicable ~= nil and isApplicable(implVehicle, fastenersKey)
+        or consumables[fastenersKey] ~= nil
+    if fastenersApplicable and consumables[fastenersKey] ~= nil then
+        local fState = consumables[fastenersKey]
+        local fLevel = math.clamp(tonumber(fState.level) or 1.0, 0, 1)
+        local fRate = perHourRate(fastenersDbg.levelToReducePerInterval)
+        table.insert(summaryParts, string.format("bolts=%.0f%%", fLevel * 100))
+
+        local fastenersSection = {
+            id = idPrefix .. "fasteners",
+            title = "BOLTED FASTENERS",
+            resource = fLevel,
+            ratePerHour = -fRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
+            entries = {}
+        }
+        registerEntry(fastenersSection, {
+            id = idPrefix .. fastenersKey,
+            name = "Fasteners",
+            condition = fLevel,
+            ratePerHour = -fRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
+            detailTitle = string.format(
+                "FASTENERS: Tightness: %.1f%% (-%.1f%%/h) | Mult: x%.2f (%s)",
+                fLevel * 100,
+                fRate * 100,
+                tonumber(fastenersDbg.totalMultiplier) or 0,
+                tostring(fastenersDbg.mode or "idle")
+            ),
+            detailLines = {
+                string.format(
+                    "base: %.2f | mult: x%.2f (selfAccel: x%.2f, act: x%.2f)",
+                    tonumber(fastenersDbg.baseRate) or 0,
+                    tonumber(fastenersDbg.totalMultiplier) or 0,
+                    tonumber(fastenersDbg.envMultiplier) or 1,
+                    tonumber(fastenersDbg.activeMultiplier) or 0
+                ),
+                string.format(
+                    "last tightened: %.1f h | LMB hold: Ratchet (8s) or Impact Wrench (4s)",
+                    tonumber(fState.lastReplacementOperatingHours) or 0
+                )
+            }
+        })
+        fastenersSection.lineCount = 3 + #fastenersSection.entries
+        table.insert(view.sections, fastenersSection)
+    end
+
+    view.summary = table.concat(summaryParts, " | ")
+    view.title = "CONSUMABLES"
+    return view
+end
+
+local function buildConsumableGridLayout(view, lineHeight, columns)
     local layout = {
-        columns = CONSUMABLE_GRID_COLUMNS,
+        columns = columns or CONSUMABLE_GRID_COLUMNS,
         gapX = 0.008,
         rowGap = lineHeight * 0.5,
         detailGap = lineHeight * 0.5,
@@ -2361,6 +2578,119 @@ local function drawConsumableGrid(context, view, layout)
             false
         )
     end
+end
+
+local function buildConsumableSubsectionsState(headVehicleName, consumableView, consumableLayout, supportedImplements, activeLineHeight, consumableContentTopGap, subExpandedGap, isExpanded, isSubSectionExpanded)
+    local subsections = {
+        {
+            subId = "consumables:vehicle",
+            defaultExpanded = true,
+            isHead = true,
+            view = consumableView,
+            layout = consumableLayout,
+            title = string.format("%s (Vehicle | %d groups)", headVehicleName, #consumableView.sections)
+        }
+    }
+    for _, desc in ipairs(supportedImplements) do
+        local implView = buildImplementConsumableDebugView(desc.vehicle, desc.spec, desc.key)
+        table.insert(subsections, {
+            subId = "consumables:impl:" .. desc.key,
+            defaultExpanded = false,
+            isHead = false,
+            vehicle = desc.vehicle,
+            view = implView,
+            layout = buildConsumableGridLayout(implView, activeLineHeight, 2),
+            title = implView.summary ~= ""
+                and string.format("%s (Implement | %s)", desc.name, implView.summary)
+                or string.format("%s (Implement | none)", desc.name)
+        })
+    end
+    local hasSection = #consumableView.sections > 0 or #supportedImplements > 0
+    local totalHeight = 0
+    if hasSection and isExpanded then
+        for _, sub in ipairs(subsections) do
+            totalHeight = totalHeight + activeLineHeight
+            if isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
+                totalHeight = totalHeight
+                    + (#sub.view.sections > 0 and (consumableContentTopGap + sub.layout.totalHeight) or activeLineHeight)
+                    + subExpandedGap
+            end
+        end
+    end
+    return {
+        subsections = subsections,
+        hasSection = hasSection,
+        totalHeight = totalHeight
+    }
+end
+
+local function drawConsumableSubsections(ctx, consumableState)
+    local currentY = ctx.currentY
+    if not consumableState.hasSection then
+        return currentY
+    end
+    ctx.registerButton(
+        "consumables",
+        ctx.textStartX,
+        currentY - ctx.activeLineHeight * 1.1,
+        ctx.contentWidth,
+        ctx.activeLineHeight * 1.3
+    )
+    ctx.queueText(
+        ctx.textStartX,
+        currentY,
+        ctx.sectionHeaderSize,
+        ctx.getToggleMarker("consumables") .. ctx.consumableView.title,
+        {1, 1, 1, 1},
+        true
+    )
+    currentY = currentY - ctx.activeLineHeight
+    if ctx.isSectionExpanded("consumables") then
+        local consSubX = ctx.textStartX + ctx.subIndent
+        local consSubWidth = ctx.contentWidth - ctx.subIndent
+        for _, sub in ipairs(consumableState.subsections) do
+            currentY = ctx.drawSubHeader(
+                sub.subId,
+                sub.title,
+                sub.defaultExpanded,
+                sub.isHead,
+                consSubX,
+                currentY,
+                consSubWidth
+            )
+            if ctx.isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
+                if #sub.view.sections > 0 then
+                    currentY = currentY - ctx.consumableContentTopGap
+                    drawConsumableGrid({
+                        self = ctx.self,
+                        vehicle = sub.isHead and ctx.vehicle or sub.vehicle,
+                        gridX = consSubX,
+                        gridWidth = consSubWidth,
+                        topY = currentY,
+                        textSize = ctx.activeNormalSize,
+                        headerSize = ctx.sectionHeaderSize,
+                        lineHeight = ctx.activeLineHeight,
+                        queueText = ctx.queueText,
+                        queueRectangle = ctx.queueRectangle,
+                        registerButton = ctx.registerButton
+                    }, sub.view, sub.layout)
+                    currentY = currentY - sub.layout.totalHeight - ctx.subExpandedGap
+                else
+                    ctx.queueText(
+                        consSubX,
+                        currentY,
+                        ctx.activeNormalSize,
+                        sub.isHead and "No consumables" or "No implement consumables",
+                        {0.55, 0.58, 0.63, 1},
+                        false
+                    )
+                    currentY = currentY - ctx.activeLineHeight - ctx.subExpandedGap
+                end
+            end
+        end
+        currentY = currentY - ctx.sectionGap
+    end
+    return currentY
 end
 
 local function getTemperatureStatusColor(entry)
@@ -2681,6 +3011,119 @@ local function drawTemperatureCards(context, view)
             false
         )
     end
+end
+
+local function buildConsumableSubsectionsState(headVehicleName, consumableView, consumableLayout, supportedImplements, activeLineHeight, consumableContentTopGap, subExpandedGap, isExpanded, isSubSectionExpanded)
+    local subsections = {
+        {
+            subId = "consumables:vehicle",
+            defaultExpanded = true,
+            isHead = true,
+            view = consumableView,
+            layout = consumableLayout,
+            title = string.format("%s (Vehicle | %d groups)", headVehicleName, #consumableView.sections)
+        }
+    }
+    for _, desc in ipairs(supportedImplements) do
+        local implView = buildImplementConsumableDebugView(desc.vehicle, desc.spec, desc.key)
+        table.insert(subsections, {
+            subId = "consumables:impl:" .. desc.key,
+            defaultExpanded = false,
+            isHead = false,
+            vehicle = desc.vehicle,
+            view = implView,
+            layout = buildConsumableGridLayout(implView, activeLineHeight, 2),
+            title = implView.summary ~= ""
+                and string.format("%s (Implement | %s)", desc.name, implView.summary)
+                or string.format("%s (Implement | none)", desc.name)
+        })
+    end
+    local hasSection = #consumableView.sections > 0 or #supportedImplements > 0
+    local totalHeight = 0
+    if hasSection and isExpanded then
+        for _, sub in ipairs(subsections) do
+            totalHeight = totalHeight + activeLineHeight
+            if isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
+                totalHeight = totalHeight
+                    + (#sub.view.sections > 0 and (consumableContentTopGap + sub.layout.totalHeight) or activeLineHeight)
+                    + subExpandedGap
+            end
+        end
+    end
+    return {
+        subsections = subsections,
+        hasSection = hasSection,
+        totalHeight = totalHeight
+    }
+end
+
+local function drawConsumableSubsections(ctx, consumableState)
+    local currentY = ctx.currentY
+    if not consumableState.hasSection then
+        return currentY
+    end
+    ctx.registerButton(
+        "consumables",
+        ctx.textStartX,
+        currentY - ctx.activeLineHeight * 1.1,
+        ctx.contentWidth,
+        ctx.activeLineHeight * 1.3
+    )
+    ctx.queueText(
+        ctx.textStartX,
+        currentY,
+        ctx.sectionHeaderSize,
+        ctx.getToggleMarker("consumables") .. ctx.consumableView.title,
+        {1, 1, 1, 1},
+        true
+    )
+    currentY = currentY - ctx.activeLineHeight
+    if ctx.isSectionExpanded("consumables") then
+        local consSubX = ctx.textStartX + ctx.subIndent
+        local consSubWidth = ctx.contentWidth - ctx.subIndent
+        for _, sub in ipairs(consumableState.subsections) do
+            currentY = ctx.drawSubHeader(
+                sub.subId,
+                sub.title,
+                sub.defaultExpanded,
+                sub.isHead,
+                consSubX,
+                currentY,
+                consSubWidth
+            )
+            if ctx.isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
+                if #sub.view.sections > 0 then
+                    currentY = currentY - ctx.consumableContentTopGap
+                    drawConsumableGrid({
+                        self = ctx.self,
+                        vehicle = sub.isHead and ctx.vehicle or sub.vehicle,
+                        gridX = consSubX,
+                        gridWidth = consSubWidth,
+                        topY = currentY,
+                        textSize = ctx.activeNormalSize,
+                        headerSize = ctx.sectionHeaderSize,
+                        lineHeight = ctx.activeLineHeight,
+                        queueText = ctx.queueText,
+                        queueRectangle = ctx.queueRectangle,
+                        registerButton = ctx.registerButton
+                    }, sub.view, sub.layout)
+                    currentY = currentY - sub.layout.totalHeight - ctx.subExpandedGap
+                else
+                    ctx.queueText(
+                        consSubX,
+                        currentY,
+                        ctx.activeNormalSize,
+                        sub.isHead and "No consumables" or "No implement consumables",
+                        {0.55, 0.58, 0.63, 1},
+                        false
+                    )
+                    currentY = currentY - ctx.activeLineHeight - ctx.subExpandedGap
+                end
+            end
+        end
+        currentY = currentY - ctx.sectionGap
+    end
+    return currentY
 end
 
 local function buildElectricalDebugView(vehicle)
@@ -4940,6 +5383,25 @@ function M.drawActiveVehicleHUD(self)
             capabilityFlag(snapshot.isPtoActive),
             factorSummary
         ), {0.82, 0.90, 0.86, 1}, 0.88)
+
+        local implSpec = implVehicle ~= nil and implVehicle.spec_AdvancedDamageSystemImplement or nil
+        local fastenersState = implSpec ~= nil and implSpec.consumables ~= nil
+            and implSpec.consumables.implementFasteners or nil
+        if fastenersState ~= nil then
+            local fastenersDbg = (implSpec.debugData or {}).implementFasteners or {}
+            local intervalHours = ADS_Config ~= nil and ADS_Config.getConsumablesWearIntervalHours ~= nil
+                and math.max(tonumber(ADS_Config.getConsumablesWearIntervalHours()) or 5, 0.0001) or 5
+            local fastenersLossPerHourPct = math.max(tonumber(fastenersDbg.levelToReducePerInterval) or 0, 0) / intervalHours * 100
+            addLine(target, string.format(
+                "%sfasteners: lvl=%.1f%% (-%.2f%%/h) | base=%.2f | m=x%.2f (%s)",
+                linePrefix,
+                (tonumber(fastenersState.level) or 1) * 100,
+                fastenersLossPerHourPct,
+                tonumber(fastenersDbg.baseRate) or 0,
+                tonumber(fastenersDbg.totalMultiplier) or 0,
+                tostring(fastenersDbg.mode or "idle")
+            ), {0.92, 0.82, 0.55, 1}, 0.88)
+        end
     end
 
     local function packEntries(entries, maxPerLine, color, sizeScale)
@@ -5743,7 +6205,17 @@ function M.drawActiveVehicleHUD(self)
             end
         end
     end
-    local totalConsumableHeight = consumableLayout.totalHeight + consumableContentTopGap
+    local consumableState = buildConsumableSubsectionsState(
+        headVehicleName,
+        consumableView,
+        consumableLayout,
+        supportedImplements,
+        activeLineHeight,
+        consumableContentTopGap,
+        subExpandedGap,
+        isSectionExpanded("consumables"),
+        isSubSectionExpanded
+    )
     local temperatureCardHeight = activeLineHeight * temperatureView.cardLineCount
     local temperatureRowCount = math.ceil(#temperatureView.entries / (temperatureView.columns or 2))
     local totalTemperatureHeight = temperatureRowCount > 0
@@ -5807,10 +6279,10 @@ function M.drawActiveVehicleHUD(self)
             totalSectionHeight = totalSectionHeight + totalComponentHeight + sectionGap
         end
     end
-    if #consumableView.sections > 0 then
+    if consumableState.hasSection then
         totalSectionHeight = totalSectionHeight + activeLineHeight
         if isSectionExpanded("consumables") then
-            totalSectionHeight = totalSectionHeight + totalConsumableHeight + sectionGap
+            totalSectionHeight = totalSectionHeight + consumableState.totalHeight + sectionGap
         end
     end
     if #temperatureView.entries > 0 then
@@ -6308,36 +6780,28 @@ function M.drawActiveVehicleHUD(self)
         end
     end
 
-    if #consumableView.sections > 0 then
-        registerButton("consumables", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
-        queueText(
-            textStartX,
-            currentY,
-            sectionHeaderSize,
-            getToggleMarker("consumables") .. consumableView.title,
-            {1, 1, 1, 1},
-            true
-        )
-        currentY = currentY - activeLineHeight
-        if isSectionExpanded("consumables") then
-            currentY = currentY - consumableContentTopGap
-            drawConsumableGrid({
-                self = self,
-                vehicle = vehicle,
-                gridX = textStartX,
-                gridWidth = panel.width - panel.padding * 2,
-                topY = currentY,
-                textSize = activeNormalSize,
-                headerSize = sectionHeaderSize,
-                lineHeight = activeLineHeight,
-                queueText = queueText,
-                queueRectangle = queueRectangle,
-                registerButton = registerButton
-            }, consumableView, consumableLayout)
-            currentY = currentY - totalConsumableHeight
-            currentY = currentY - sectionGap
-        end
-    end
+    currentY = drawConsumableSubsections({
+        self = self,
+        vehicle = vehicle,
+        consumableView = consumableView,
+        textStartX = textStartX,
+        contentWidth = contentWidth,
+        subIndent = subIndent,
+        currentY = currentY,
+        sectionHeaderSize = sectionHeaderSize,
+        activeNormalSize = activeNormalSize,
+        activeLineHeight = activeLineHeight,
+        consumableContentTopGap = consumableContentTopGap,
+        subExpandedGap = subExpandedGap,
+        sectionGap = sectionGap,
+        registerButton = registerButton,
+        queueText = queueText,
+        queueRectangle = queueRectangle,
+        getToggleMarker = getToggleMarker,
+        isSectionExpanded = isSectionExpanded,
+        drawSubHeader = drawSubHeader,
+        isSubSectionExpanded = isSubSectionExpanded
+    }, consumableState)
 
     if #temperatureView.entries > 0 then
         registerButton("temperature", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)

@@ -26,6 +26,10 @@ local OPERATION_BEGIN_FILTER = "beginFilter"
 local OPERATION_FINISH_FILTER = "finishFilter"
 ADS_ConsumableActionRequestEvent.BEGIN_FILTER = OPERATION_BEGIN_FILTER
 ADS_ConsumableActionRequestEvent.FINISH_FILTER = OPERATION_FINISH_FILTER
+local OPERATION_START_TIGHTEN = "startTighten"
+local OPERATION_STOP_TIGHTEN = "stopTighten"
+ADS_ConsumableActionRequestEvent.START_TIGHTEN = OPERATION_START_TIGHTEN
+ADS_ConsumableActionRequestEvent.STOP_TIGHTEN = OPERATION_STOP_TIGHTEN
 local OPERATION_REMOVE = "remove"
 local OPERATION_SET_REPLACEMENT_HOURS = "setReplacementHours"
 
@@ -44,9 +48,14 @@ local function isFilterOperation(operation)
     return operation == OPERATION_BEGIN_FILTER or operation == OPERATION_FINISH_FILTER
 end
 
+local function isFastenerOperation(operation)
+    return operation == OPERATION_START_TIGHTEN or operation == OPERATION_STOP_TIGHTEN
+end
+
 local function isRequestableOperation(operation)
     return operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN
-        or isSpillOperation(operation) or isFilterOperation(operation) or operation == OPERATION_SET_REPLACEMENT_HOURS
+        or isSpillOperation(operation) or isFilterOperation(operation)
+        or isFastenerOperation(operation) or operation == OPERATION_SET_REPLACEMENT_HOURS
 end
 
 -- Both immediate drain entry points use the same mutation and sync.
@@ -87,7 +96,7 @@ local function canManageVehicle(connection, vehicle, operation)
     end
     local isMotorized = vehicle.spec_AdvancedDamageSystem ~= nil
     local isSupportedImplement = not isMotorized
-        and operation == OPERATION_SET_REPLACEMENT_HOURS
+        and (operation == OPERATION_SET_REPLACEMENT_HOURS or isFastenerOperation(operation))
         and ADS_ImplementState ~= nil
         and ADS_ImplementState.isSupportedImplement(vehicle)
     if not isMotorized and not isSupportedImplement then
@@ -98,7 +107,8 @@ local function canManageVehicle(connection, vehicle, operation)
     local farm = g_farmManager:getFarmByUserId(userId)
     return farm ~= nil and (farm.farmId == vehicle:getOwnerFarmId()
         or ((operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN
-            or isSpillOperation(operation) or isFilterOperation(operation))
+            or isSpillOperation(operation) or isFilterOperation(operation)
+            or isFastenerOperation(operation))
             and ADS_Workshop ~= nil
             and ADS_Workshop.hasServicePartner(vehicle, farm.farmId)))
 end
@@ -219,6 +229,16 @@ function ADS_ConsumableActionRequestEvent:run(connection)
             self.operation == OPERATION_BEGIN_FILTER, connection)
         return
     end
+    if isFastenerOperation(self.operation) then
+        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.setFastenerTightenServer ~= nil then
+            ADS_PlayerWorkshop.setFastenerTightenServer(
+                self.vehicle,
+                player,
+                self.operation == OPERATION_START_TIGHTEN
+            )
+        end
+        return
+    end
     if isSpillOperation(self.operation) then
         requestPlugWork(self.vehicle, self.consumableKey, self.operation, player)
         return
@@ -241,6 +261,22 @@ function ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, operation
     if isFilterOperation(operation) then
         if g_server ~= nil then
             return ADS_FieldFilters.requestServer(vehicle, consumableKey, g_localPlayer, operation == OPERATION_BEGIN_FILTER)
+        elseif g_client ~= nil then
+            g_client:getServerConnection():sendEvent(ADS_ConsumableActionRequestEvent.new(vehicle, consumableKey, operation))
+            return true
+        end
+        return false
+    end
+    if isFastenerOperation(operation) then
+        if ADS_PlayerWorkshop == nil or ADS_PlayerWorkshop.setFastenerTightenServer == nil then
+            return false
+        end
+        if g_server ~= nil then
+            return ADS_PlayerWorkshop.setFastenerTightenServer(
+                vehicle,
+                g_localPlayer,
+                operation == OPERATION_START_TIGHTEN
+            )
         elseif g_client ~= nil then
             g_client:getServerConnection():sendEvent(ADS_ConsumableActionRequestEvent.new(vehicle, consumableKey, operation))
             return true

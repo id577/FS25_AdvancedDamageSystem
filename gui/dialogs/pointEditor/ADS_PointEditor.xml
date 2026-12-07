@@ -81,7 +81,7 @@
                 <Bitmap profile="adsPeActionDivider"/>
                 <Button profile="buttonOK" id="savePoints" onClick="onSavePoints" text="$l10n_ads_pointEditor_save"/>
                 <Bitmap profile="adsPeActionDivider"/>
-                <Button profile="adsPeExportButton" id="exportPoints" onClick="onExportPoints" text="$l10n_ads_pointEditor_export"/>
+                <Button profile="adsPeExportButton" id="exportPoints" onClick="onExportPoints" text="$l10n_ads_pointEditor_exportVehiclePoints"/>
                 <Bitmap profile="adsPeActionDivider"/>
                 <Button profile="buttonBack" inputAction="MENU_BACK" onClick="onClickBack" text="$l10n_button_back"/>
             </BoxLayout>
@@ -136,7 +136,7 @@
             <textFocusedColor value="$preset_fs25_colorMainHighlight"/><textHighlightedColor value="$preset_fs25_colorMainHighlight"/>
             <textDisabledColor value="$preset_adsInspectionMutedText"/>
         </Profile>
-        <Profile name="adsPeExportButton" extends="adsPeRestoreButton"><size value="122px 40px"/></Profile>
+        <Profile name="adsPeExportButton" extends="adsPeRestoreButton"><size value="360px 40px"/></Profile>
         <Profile name="adsPeCoordinate" extends="adsPeSurface">
             <size value="117px 31px"/><textSize value="18px"/><textColor value="$preset_adsInspectionText"/>
             <textVerticalAlignment value="middle"/><textAlignment value="left"/><maxInputTextWidth value="105px"/>

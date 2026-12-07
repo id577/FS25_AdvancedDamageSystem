@@ -20,7 +20,7 @@ local M = ADS_Components
 -- lifetime history stays intact. The first unresolved failure freezes its
 -- pre-failure assessment, so later operation cannot revoke that claim.
 -- Boxed parts retain their resource and stress at installation. Removed parts
--- also carry their defect and active breakdowns. Other replacements roll the
+-- also carry their defect, its discovery and active breakdowns. Other replacements roll the
 -- defect chance using the workshop's installation quality.
 -- USED is an OEM purchase with initial wear/stress and its own installation
 -- defect chance. Installed state (including legacy saves) stores OEM; the
@@ -136,7 +136,7 @@ M.APPLICABILITY = {
     IMPLEMENT_RUNNING_GEAR = "implementRunningGear"
 }
 
-M.STATE_VERSION = 9
+M.STATE_VERSION = 10
 
 local UNATTRIBUTED_STRESS_ID = "__unattributed"
 
@@ -281,6 +281,7 @@ local function createComponentState(componentId)
         partType = getDefaultPartType(),
         lastStressTime = 0.0,
         defect = false,
+        defectRevealed = false,
         installed = true
     }
 end
@@ -418,6 +419,7 @@ local function normalizeComponentState(componentId, state)
     state.lastStressTime = sanitizeNumber(state.lastStressTime, 0.0, 0.0)
     state.defect = state.defect == true
     state.installed = state.installed ~= false
+    state.defectRevealed = state.installed and state.defect and state.defectRevealed == true
     state.maintenanceStress = sanitizeNumber(state.maintenanceStress, 0, 0, state.totalStress)
     -- A missing baseline belongs to an older save, whose history may include
     -- previously replaced parts. Never turn it into a retrospective charge.
@@ -3307,7 +3309,8 @@ M.REGISTRY = {
                     implementTurnInSoil = 2.8,
                     implementWorkOverspeed = 1.8,
                     implementWetSoil = 0.6,
-                    implementVibration = 0.3
+                    implementVibration = 0.3,
+                    implementLooseFasteners = 6.5
                 },
                 eventWearFactors = {
                     implementStoneImpact = { resourceLoss = 0.0005, stress = 0.0050 },
@@ -3347,7 +3350,8 @@ M.REGISTRY = {
                     implementTurnInSoil = 3.8,
                     implementWorkOverspeed = 2.0,
                     implementWetSoil = 0.5,
-                    implementVibration = 0.3
+                    implementVibration = 0.3,
+                    implementLooseFasteners = 6.5
                 },
                 eventWearFactors = {
                     implementStoneImpact = { resourceLoss = 0.0006, stress = 0.0065 },
@@ -3387,7 +3391,8 @@ M.REGISTRY = {
                     implementTurnInSoil = 2.4,
                     implementWorkOverspeed = 2.4,
                     implementWetSoil = 0.7,
-                    implementVibration = 0.4
+                    implementVibration = 0.4,
+                    implementLooseFasteners = 6.5
                 },
                 eventWearFactors = {
                     implementStoneImpact = { resourceLoss = 0.00045, stress = 0.0045 },
@@ -3427,7 +3432,8 @@ M.REGISTRY = {
                     implementTurnInSoil = 3.0,
                     implementWorkOverspeed = 2.2,
                     implementWetSoil = 0.6,
-                    implementVibration = 0.35
+                    implementVibration = 0.35,
+                    implementLooseFasteners = 5.5
                 },
                 eventWearFactors = {
                     implementStoneImpact = { resourceLoss = 0.0005, stress = 0.0055 },
@@ -3467,7 +3473,8 @@ M.REGISTRY = {
                     implementTurnInSoil = 2.0,
                     implementWorkOverspeed = 1.8,
                     implementWetSoil = 0.4,
-                    implementVibration = 0.6
+                    implementVibration = 0.6,
+                    implementLooseFasteners = 5.5
                 },
                 eventWearFactors = {
                     implementStoneImpact = { resourceLoss = 0.00035, stress = 0.0040 },
@@ -3506,7 +3513,8 @@ M.REGISTRY = {
                     implementTurnInSoil = 3.8,
                     implementWorkOverspeed = 2.2,
                     implementVibration = 0.8,
-                    implementBearingGreaseDeficit = 6.0
+                    implementBearingGreaseDeficit = 6.0,
+                    implementLooseFasteners = 7.0
                 },
                 eventWearFactors = {
                     implementStoneImpact = { resourceLoss = 0.00035, stress = 0.0055 },
@@ -3544,7 +3552,8 @@ M.REGISTRY = {
                 stressMultiplier = 10.0,
                 wearFactors = {
                     implementVibration = 1.5,
-                    implementJointGreaseDeficit = 4.0
+                    implementJointGreaseDeficit = 4.0,
+                    implementLooseFasteners = 4.5
                 },
                 eventWearFactors = {},
                 failureModes = { "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE" },
@@ -3666,7 +3675,8 @@ M.REGISTRY = {
                     implementHardSurfaceDrag = 3.0,
                     implementTurnInSoil = 2.4,
                     implementWetSoil = 1.6,
-                    implementWorkOverspeed = 1.5
+                    implementWorkOverspeed = 1.5,
+                    implementLooseFasteners = 5.0
                 },
                 eventWearFactors = {
                     implementStoneImpact = { resourceLoss = 0.0008, stress = 0.0100 }
@@ -3877,7 +3887,8 @@ local function serializeState(components)
             string.format("%.9f", state.failureTotalStress or -1),
             string.format("%.9f", state.failureMaintenanceStress or 0),
             state.failureDefect == true and "1" or "0",
-            state.installed == false and "0" or "1"
+            state.installed == false and "0" or "1",
+            state.defectRevealed and "1" or "0"
         }, "|"))
     end
     return table.concat(entries, ";")
@@ -3915,7 +3926,8 @@ local function deserializeState(serialized, sourceVersion)
         local componentId = ADS_Utils.decodeDelimitedString(fields[1] or "")
         local version = tonumber(sourceVersion) or 0
         -- New fields are appended; older saves start lifetime stress at zero.
-        local isInstalledVersion = version == 9 and #fields == 15
+        local isDiscoveryVersion = version == 10 and #fields == 16
+        local isInstalledVersion = isDiscoveryVersion or (version == 9 and #fields == 15)
         local isAssessmentVersion = isInstalledVersion or (version == 8 and #fields == 14)
         local isHistoryVersion = isAssessmentVersion or (version == 7 and #fields == 8)
         local isTotalStressVersion = isHistoryVersion or (version == 6 and #fields == 7)
@@ -3941,7 +3953,8 @@ local function deserializeState(serialized, sourceVersion)
                     and tonumber(fields[12]) >= 0 and fields[12] or nil,
                 failureMaintenanceStress = isAssessmentVersion and fields[13] or nil,
                 failureDefect = isAssessmentVersion and fields[14] == "1",
-                installed = not isInstalledVersion or fields[15] ~= "0"
+                installed = not isInstalledVersion or fields[15] ~= "0",
+                defectRevealed = isDiscoveryVersion and fields[16] == "1"
             })
         end
     end
@@ -4313,6 +4326,10 @@ function M.finalizeLoadedState(vehicle)
     end
     if vehicle.isServer then
         pruneOrphanedComponentFailures(vehicle)
+        if spec._hasLoadedComponentState == true and spec.componentStateVersion < M.STATE_VERSION
+            and ADS_Warranty ~= nil and ADS_Warranty.migratePartDiscoveries ~= nil then
+            ADS_Warranty.migratePartDiscoveries(vehicle)
+        end
     end
     spec.componentStateVersion = M.STATE_VERSION
     M.recalculateSystemResources(vehicle)
@@ -4374,6 +4391,7 @@ function M.loadState(vehicle, xmlFile, key)
     )
     spec.componentStateVersion = sanitizeNumber(
         loadedVersion,
+        0,
         0,
         M.STATE_VERSION
     )
@@ -5378,6 +5396,7 @@ function M.getInstalledPartSnapshot(vehicle, componentId)
         partType = state.partType,
         isUsed = true,
         defect = state.defect == true,
+        defectRevealed = state.defect == true and state.defectRevealed == true,
         breakdowns = ADS_Utils.serializeBreakdowns(breakdowns, true)
     }
 end
@@ -5514,6 +5533,7 @@ function M.replaceComponent(vehicle, componentId, partType, options)
             1.0
         )
     end
+    state.defectRevealed = hasRemovedState and state.defect and initialState.defectRevealed == true
     state.lastStressTime = sanitizeNumber(
         getComponentSpec(vehicle).componentSimulationTime,
         0.0,
@@ -5563,6 +5583,7 @@ function M.dismantleComponent(vehicle, componentId)
     state.resource = 0.0
     state.stress = 0.0
     state.defect = false
+    state.defectRevealed = false
     resetMaintenanceAssessment(state)
     state.lastStressTime = sanitizeNumber(
         getComponentSpec(vehicle).componentSimulationTime,
@@ -5593,6 +5614,36 @@ function M.isComponentDefective(vehicle, componentId)
     return state ~= nil and state.defect == true
 end
 
+--- Whether diagnostics have identified the defect of the current part.
+function M.isPartDefectRevealed(vehicle, componentId)
+    local state = M.getComponentState(vehicle, componentId)
+    return state ~= nil and state.installed ~= false
+        and state.defect == true and state.defectRevealed == true
+end
+
+--- Server: reveal hidden defects on the installed parts examined by diagnostics.
+function M.revealPartDefects(vehicle, scope)
+    if vehicle == nil or not vehicle.isServer then
+        return false
+    end
+    local spec = getComponentSpec(vehicle)
+    if spec == nil then
+        return false
+    end
+    local changed = false
+    for componentId, state in pairs(spec.components or {}) do
+        if (scope == nil or scope[componentId] == true) and state.installed ~= false
+            and state.defect == true and not state.defectRevealed then
+            state.defectRevealed = true
+            changed = true
+        end
+    end
+    if changed then
+        M.raiseDirty(vehicle)
+    end
+    return changed
+end
+
 --- Server/debug helper: marks or clears the defect of an installed part.
 function M.setComponentDefect(vehicle, componentId, isDefective)
     local state = M.getComponentState(vehicle, componentId)
@@ -5600,6 +5651,9 @@ function M.setComponentDefect(vehicle, componentId, isDefective)
         return false
     end
     state.defect = isDefective == true
+    if not state.defect then
+        state.defectRevealed = false
+    end
     M.raiseDirty(vehicle)
     return true
 end
@@ -5883,8 +5937,7 @@ function M.getVehicleAppraisal(vehicle)
                     "replacement", nil, failures[id])
             else
                 local resource = sanitizeNumber(state.resource, 1, 0, 1)
-                local defectRevealed = state.defect == true and ADS_Warranty ~= nil
-                    and ADS_Warranty.isDefectRevealed(vehicle, id)
+                local defectRevealed = M.isPartDefectRevealed(vehicle, id)
                 local hasFailure = failures[id] ~= nil
                 local replace = defectRevealed or (hasFailure and (failures[id] >= 1
                     or definition.workshop.repairAllowed ~= true

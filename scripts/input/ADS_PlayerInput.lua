@@ -722,13 +722,26 @@ local function adsSetWorkAction(targetVehicle)
         local canUsePoint = point ~= nil and blockKey == nil
         local isPart = ADS_Canisters ~= nil and ADS_Canisters.isPartHandTool(adsWorkHandTool)
         local installing = isPart and ADS_Canisters.isInstallInProgress(adsWorkHandTool)
+        local tightening = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isFastenerTightening ~= nil
+            and ADS_PlayerWorkshop.isFastenerTightening()
         -- A blocked point still takes the click (the "denied" sound), without a prompt.
-        g_inputBinding:setActionEventActive(adsWorkActionId, point ~= nil or installing)
-        if not isPart then g_inputBinding:setActionEventTextVisibility(adsWorkActionId, canUsePoint) end
-        if canUsePoint then g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(pointLabel)) end
+        g_inputBinding:setActionEventActive(adsWorkActionId, point ~= nil or installing or tightening)
+        if not isPart then g_inputBinding:setActionEventTextVisibility(adsWorkActionId, canUsePoint or tightening) end
+        if tightening then
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_service_point_tighten_fasteners"))
+        elseif canUsePoint then
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(pointLabel))
+        end
         return
     end
     local working = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isLocalWorking()
+    if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isFastenerTightening ~= nil
+        and ADS_PlayerWorkshop.isFastenerTightening() then
+        g_inputBinding:setActionEventActive(adsWorkActionId, true)
+        g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
+        g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_service_point_tighten_fasteners"))
+        return
+    end
     local miniGameActive = working and ADS_PlayerWorkshop.isMiniGameActive ~= nil
         and ADS_PlayerWorkshop.isMiniGameActive()
     if ADS_CanisterHandTool ~= nil and ADS_CanisterHandTool.setPutDownActionText ~= nil then
@@ -848,12 +861,18 @@ local function adsOnHandToolRegisterActionEvents(handTool)
         return
     end
 
+    local triggerUp = (not isPointTool) or (ADS_ServicePoints ~= nil and ADS_ServicePoints.isDrainTool(handTool))
     g_inputBinding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)
     local _, eventId = handTool:addActionEvent(
         InputAction.ACTIVATE_HANDTOOL,
         handTool,
         function(tool, actionName, inputValue, callbackState, isAnalog)
             local player = tool:getCarryingPlayer()
+            if inputValue == 0 and ADS_PlayerWorkshop.isFastenerTightening ~= nil
+                and ADS_PlayerWorkshop.isFastenerTightening() then
+                ADS_PlayerWorkshop.stopFastenerTighten()
+                return
+            end
             if isPointTool then
                 if inputValue > 0 and player ~= nil and player:getHeldHandTool() == tool then
                     ADS_ServicePointHud.startAction(player)
@@ -881,7 +900,7 @@ local function adsOnHandToolRegisterActionEvents(handTool)
                 end
             end
         end,
-        not isPointTool,
+        triggerUp,
         true,
         false,
         false,

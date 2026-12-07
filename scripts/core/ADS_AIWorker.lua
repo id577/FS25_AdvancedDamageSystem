@@ -567,8 +567,26 @@ local function greasePoints(vehicle, config, result)
     greaseTargetPoints(vehicle, LUBRICATION_ORDER, tractorIsContract)
     local implementKeys = ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
         or {"implementJointLubrication", "implementBearingLubrication"}
+    local fastenersKey = ADS_Consumables.IMPLEMENT_FASTENERS_KEY or "implementFasteners"
     for _, implement in ipairs(collectAttachedImplements(vehicle)) do
-        if greaseTargetPoints(implement, implementKeys, tractorIsContract or isContractVehicle(implement)) then
+        local implChanged = greaseTargetPoints(implement, implementKeys, tractorIsContract or isContractVehicle(implement))
+        local fastenersState = ADS_Consumables.getConsumableState(implement, fastenersKey)
+        if fastenersState ~= nil
+            and ADS_Consumables.isConsumableApplicable(implement, fastenersKey)
+            and sanitize(fastenersState.level, 1, 0, 1) < threshold
+            and ADS_Consumables.tightenFasteners ~= nil
+            and ADS_Consumables.tightenFasteners(implement, fastenersKey, nil, {ignoreContract = true}) then
+            ADS_Maintenance.recordWorkerService(
+                implement,
+                ADS_Maintenance.PROCEDURE_TYPES.TIGHTEN_FASTENERS,
+                fastenersKey,
+                nil,
+                0
+            )
+            result.changed = true
+            implChanged = true
+        end
+        if implChanged then
             ADS_Consumables.raiseDirty(implement)
         end
     end
@@ -641,8 +659,9 @@ function M.getRefusalReasons(vehicle)
             reasons[#reasons + 1] = {key = key, operation = condition.operation, severity = condition.severity}
         end
     end
-    local implementKeys = ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
-        or {"implementJointLubrication", "implementBearingLubrication"}
+    local implementKeys = ADS_Consumables.IMPLEMENT_CONSUMABLE_KEYS
+        or ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
+        or {"implementJointLubrication", "implementBearingLubrication", "implementFasteners"}
     for _, implement in ipairs(collectAttachedImplements(vehicle)) do
         if not isContractVehicle(implement) then
             for _, key in ipairs(implementKeys) do

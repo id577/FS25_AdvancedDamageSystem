@@ -188,7 +188,7 @@ end
 -- ==========================================================
 
 local v = makeVehicle()
-equal(ADS_Components.STATE_VERSION, 9, "component state version bumped to 9")
+equal(ADS_Components.STATE_VERSION, 10, "component state includes the defect discovery")
 equal(ADS_Components.isComponentInstalled(v, "radiator"), true, "components start installed")
 equal(ADS_Components.hasDismantledComponent(v), false, "no dismantled component initially")
 
@@ -311,6 +311,9 @@ v.spec_AdvancedDamageSystem.components.radiator.resource = 0.64
 v.spec_AdvancedDamageSystem.components.radiator.stress = 0.22
 v.spec_AdvancedDamageSystem.components.radiator.partType = types.PREMIUM
 v.spec_AdvancedDamageSystem.components.radiator.defect = true
+v.spec_AdvancedDamageSystem.components.starterMotor.defect = true
+ADS_Components.revealPartDefects(v, {radiator = true})
+equal(ADS_Components.isPartDefectRevealed(v, "starterMotor"), false, "another zone's defect remains hidden")
 local breakdownProgress = 0.99999
 v.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE = {
     componentId = "radiator", breakdownProgress = breakdownProgress,
@@ -340,6 +343,8 @@ equal(spawnedCalls[1].options.isUsed, true, "spawned box is marked used")
 equal(spawnedCalls[1].options.partState.resource, 0.64, "spawned box keeps resource")
 equal(spawnedCalls[1].options.partState.stress, 0.22, "spawned box keeps stress")
 equal(spawnedCalls[1].options.partState.defect, true, "spawned box keeps the defect")
+equal(spawnedCalls[1].options.partState.defectRevealed, true, "spawned box keeps the discovery")
+equal(ADS_Components.isPartDefectRevealed(v, "radiator"), false, "discovery leaves the donor")
 equal(v.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE, nil, "fault leaves the donor vehicle")
 -- Dropped beside player (around x=10, z=5), not at vehicle origin (0,0)
 check(spawnedCalls[1].options.position[1] > 8, "spawned box placed near worker player")
@@ -393,6 +398,7 @@ local bUsedLow = makeBox("bUsedLow", "radiator", "PREMIUM", true, 0.40, 0.10, 9.
 local bUsedHigh = makeBox("bUsedHigh", "radiator", "AFTERMARKET", true, 0.85, 0.20, 8.0, 5)
 local bUsedHighClean = makeBox("bUsedHighClean", "radiator", "OEM", true, 0.85, 0.05, 7.0, 5)
 bUsedHighClean[SPEC_KEY].state.defect = removedRadiator.defect
+bUsedHighClean[SPEC_KEY].state.defectRevealed = removedRadiator.defectRevealed
 bUsedHighClean[SPEC_KEY].state.breakdowns = removedRadiator.breakdowns
 local bNewOem = makeBox("bNewOem", "radiator", "OEM", false, 1.0, 0.0, 9.0, 5)
 local bNewPrem = makeBox("bNewPrem", "radiator", "PREMIUM", false, 1.0, 0.0, 6.0, 5)
@@ -405,6 +411,21 @@ equal(sorted[2].boxId, "bNewOem", "2nd: new OEM")
 equal(sorted[3].boxId, "bUsedHighClean", "3rd: used 85% lower stress")
 equal(sorted[4].boxId, "bUsedHigh", "4th: used 85% higher stress")
 equal(sorted[5].boxId, "bUsedLow", "5th: used 40%")
+
+local knownDefect = makeBox("aKnownDefect", "radiator", "OEM", true, 0.85, 0.05, 7.0, 5)
+knownDefect[SPEC_KEY].state.defectRevealed = true
+local soundPart = makeBox("zSound", "radiator", "OEM", true, 0.85, 0.05, 7.0, 5)
+g_currentMission.vehicleSystem.vehicles = {v, knownDefect, soundPart}
+local equalCondition = ADS_PlayerWorkshop.getInstallCandidates(v, "radiator", nil, workerPlayer)
+equal(equalCondition[1].boxId, "zSound", "sound part precedes equally worn known defective part")
+local originalRequirement = ADS_Maintenance.getProcedurePartRequirement
+ADS_Maintenance.getProcedurePartRequirement = function()
+    return {componentId = "radiator", tier = "OEM", quantity = 1}
+end
+local _, _, allocations = ADS_PlayerWorkshop.checkOrderParts(v, {{}}, {boxes = {knownDefect, soundPart}})
+ADS_Maintenance.getProcedurePartRequirement = originalRequirement
+equal(allocations[1].boxes[1].uniqueId, "zSound", "work order selects sound part over equal known defective part")
+g_currentMission.vehicleSystem.vehicles = {v, bUsedLow, bUsedHigh, bUsedHighClean, bNewOem, bNewPrem}
 
 -- Install exact chosen box via WorkOrderRequestEvent stream + INSTALL_COMPONENT (55% time)
 local clientBox = makeBox("clientUsedHighClean", "radiator", "OEM", true, 0.85, 0.05, 7.0, 5)
@@ -466,6 +487,24 @@ equal(ADS_Components.isComponentInstalled(v, "radiator"), true, "radiator reinst
 equal(v.spec_AdvancedDamageSystem.components.radiator.resource, 0.85, "reinstalled radiator takes exact box resource")
 equal(v.spec_AdvancedDamageSystem.components.radiator.stress, 0.05, "reinstalled radiator takes exact box stress")
 equal(v.spec_AdvancedDamageSystem.components.radiator.defect, true, "reinstalled radiator retains the defect")
+equal(ADS_Components.isPartDefectRevealed(v, "radiator"), true, "reinstall restores the discovery without inspection")
+ADS_Components.saveState(v, mockXml, "veh")
+local vReloaded = makeVehicle()
+ADS_Components.loadState(vReloaded, mockXml, "veh")
+equal(ADS_Components.isPartDefectRevealed(vReloaded, "radiator"), true, "installed discovery survives save/load")
+local discoveredStream = {}
+ADS_Components.writeStream(vReloaded, discoveredStream)
+ADS_Components.readStream(vClient, discoveredStream)
+equal(ADS_Components.isPartDefectRevealed(vClient, "radiator"), true, "installed discovery reaches a client")
+local _, transferredPart = ADS_Components.dismantleComponent(vReloaded, "radiator")
+local donorReplacement = {resource = 1, stress = 0, isUsed = true, defect = false}
+equal(ADS_Components.replaceComponent(vReloaded, "radiator", types.OEM, {partState = donorReplacement}),
+    true, "healthy radiator installs on the donor")
+equal(ADS_Components.isPartDefectRevealed(vReloaded, "radiator"), false, "healthy part has no discovery")
+local receiver = makeVehicle()
+equal(ADS_Components.replaceComponent(receiver, "radiator", types.OEM, {partState = transferredPart}),
+    true, "diagnosed radiator installs on another vehicle")
+equal(ADS_Components.isPartDefectRevealed(receiver, "radiator"), true, "discovery follows the part across vehicles")
 local restoredFailure = v.spec_AdvancedDamageSystem.activeBreakdowns.RADIATOR_FAILURE
 check(restoredFailure ~= nil, "reinstalled radiator retains its active failure")
 equal(restoredFailure.breakdownProgress, breakdownProgress, "reinstalled failure stays below the terminal threshold")

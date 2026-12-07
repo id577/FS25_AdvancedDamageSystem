@@ -103,7 +103,9 @@ local STATE_FIELDS = {
     {name = "stress", type = "FLOAT", default = -1},
     {name = "isUsed", type = "BOOL", default = false},
     {name = "defect", type = "BOOL", default = false, serverOnly = true},
-    {name = "breakdowns", type = "STRING", default = "", serverOnly = true}
+    {name = "breakdowns", type = "STRING", default = "", serverOnly = true},
+    -- Only the diagnosed result is public. The raw defect remains server-side.
+    {name = "defectRevealed", type = "BOOL", default = false}
 }
 local RESERVED_VEHICLE_KEY = "#reservedVehicle"
 local RESERVED_ORDER_KEY = "#reservedOrder"
@@ -862,6 +864,9 @@ function M:showInfo(superFunc, box)
         local conditionText = ADS_Utils ~= nil and ADS_Utils.formatCondition ~= nil
             and ADS_Utils.formatCondition(resource, false)
             or getLocalizedText("ads_spec_state_unknown")
+        if state.defectRevealed then
+            conditionText = conditionText .. " · " .. getLocalizedText("ads_ws_component_status_defect")
+        end
         box:addLine(getLocalizedText("ads_part_info_condition"), conditionText)
     end
     if state.isPreview and not spec.isStorageDisplay then
@@ -1111,7 +1116,7 @@ end
 --- position {x, y, z} (default: beside the vehicle), offset (along the
 --- vehicle for the default position), callback(box or nil) once loaded. The caller charges the farm; the box
 --- only carries the cost so installing it never bills the part again.
---- partState keeps a removed part's condition and existing faults.
+--- partState keeps a removed part's condition, faults and diagnostic result.
 --- isUsed marks a removed part independently of its tier and condition.
 function M.spawnBox(vehicle, componentId, tier, options)
     if g_server == nil or vehicle == nil or vehicle.isDeleted then
@@ -1142,6 +1147,7 @@ function M.spawnBox(vehicle, componentId, tier, options)
         end
         if state.isUsed then
             state.defect = options.partState.defect == true
+            state.defectRevealed = state.defect and options.partState.defectRevealed == true
             state.breakdowns = type(options.partState.breakdowns) == "string" and options.partState.breakdowns or ""
         end
     end

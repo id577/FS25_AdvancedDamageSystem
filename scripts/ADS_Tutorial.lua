@@ -30,7 +30,8 @@ local CLIENT_VEHICLE_MESSAGES = {
     SEPARATE_HYDRAULIC_OIL = true, HYDRAULIC_OIL_OVERHEAT = true,
     COOLANT_LEVEL = true, COOLANT_QUALITY = true,
     LOW_FUEL = true, FUEL_FILTER_RESTRICTION = true, IDLE_DEPOSIT = true,
-    IMPLEMENT_NEEDS_LUBRICATION = true
+    IMPLEMENT_NEEDS_LUBRICATION = true,
+    IMPLEMENT_LOOSE_FASTENERS = true
 }
 local function formatTutorialNumber(value)
     local number = tonumber(value) or 0
@@ -396,6 +397,25 @@ local function findImplementNeedingLubrication(implements, threshold)
     return nil
 end
 
+local function findImplementWithLooseFasteners(implements, threshold)
+    if ADS_Consumables == nil or ADS_Consumables.getConsumableState == nil
+        or ADS_Consumables.isConsumableApplicable == nil then
+        return nil
+    end
+
+    local key = ADS_Consumables.IMPLEMENT_FASTENERS_KEY or "implementFasteners"
+    for _, impl in ipairs(implements or {}) do
+        if ADS_Consumables.isConsumableApplicable(impl, key) then
+            local state = ADS_Consumables.getConsumableState(impl, key)
+            local level = tonumber(state ~= nil and state.level or nil)
+            if level ~= nil and level <= threshold then
+                return impl
+            end
+        end
+    end
+    return nil
+end
+
 local function updateVehicleObservations(self, previousVehicle)
     local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
     local runtime = spec ~= nil and spec.factorRuntime or nil
@@ -696,6 +716,10 @@ local function updateTutorial(self, dt)
             local implementNeedingLubrication = nil
             if canShowMessage("IMPLEMENT_NEEDS_LUBRICATION") and #attachedImplements > 0 then
                 implementNeedingLubrication = findImplementNeedingLubrication(attachedImplements, 0.50)
+            end
+            local implementWithLooseFasteners = nil
+            if canShowMessage("IMPLEMENT_LOOSE_FASTENERS") and #attachedImplements > 0 then
+                implementWithLooseFasteners = findImplementWithLooseFasteners(attachedImplements, 0.50)
             end
 
             -- ----------------------------------------------------------
@@ -1546,6 +1570,20 @@ local function updateTutorial(self, dt)
                     true
                 )
                 messagedData.IMPLEMENT_NEEDS_LUBRICATION = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("IMPLEMENT_LOOSE_FASTENERS")
+                and implementWithLooseFasteners ~= nil then
+                showTutorialNotification(
+                    string.format(
+                        g_i18n:getText("ads_tutorial_implement_loose_fasteners_message"),
+                        implementWithLooseFasteners.getFullName ~= nil and implementWithLooseFasteners:getFullName() or ""
+                    ),
+                    0,
+                    g_i18n:getText("ads_tutorial_implement_loose_fasteners_title"),
+                    true
+                )
+                messagedData.IMPLEMENT_LOOSE_FASTENERS = true
                 finishTutorialMessage(self)
 
             -- TODO(implement tutorial): Once most implement categories are implemented,
