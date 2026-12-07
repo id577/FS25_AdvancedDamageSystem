@@ -58,7 +58,18 @@ local RELEASE_TIMEOUT_MS = 200
 local adsWorkActionId = nil
 local adsWorkHandTool = nil
 local adsWorkTargetVehicle = nil
+-- Held tool whose left click could not be registered because another event with
+-- the same action and trigger setup already holds it. The tool registers again
+-- once that event is gone instead of staying without input.
+local adsWorkPendingTool = nil
+local adsWorkRetryTime = 0
+local WORK_ACTION_RETRY_MS = 250
 local adsPointPress = false
+-- The native hands pick up on release only and keep no press state of their
+-- own. A release is passed on only after the hands saw its press: a press
+-- that began on another tool (a part whose install ends mid-click) must not
+-- lift the aimed object, a vehicle included under super strength.
+local adsHandsPickupPress = false
 local adsServicePointsActionId, adsServicePointsTextKey
 local adsKeyDownOrder = {}
 local adsKeySequence, adsInputFrameSequence = 0, 0
@@ -407,6 +418,8 @@ end
 -- own bindings; there is no extra ACTIVATE_HANDTOOL event on player input.
 local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inputValue, ...)
     local player = hands:getCarryingPlayer()
+    local pickupPressed = adsHandsPickupPress
+    if inputValue <= 0 then adsHandsPickupPress = false end
     if adsPointPress then
         if inputValue <= 0 then adsPointPress = false end
         return
@@ -450,7 +463,11 @@ local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inpu
     end
     -- Vanilla hands pick up/drop on release. The additional press callback
     -- only arms ADS interactions and must not pick up ordinary objects.
-    if inputValue <= 0 then return originalCallback(hands, actionName, inputValue, ...) end
+    if inputValue > 0 then
+        adsHandsPickupPress = true
+        return
+    end
+    if pickupPressed then return originalCallback(hands, actionName, inputValue, ...) end
 end
 
 local function adsUpdateHandsAction(player)
@@ -839,8 +856,25 @@ local function adsOnInputSelfRepairWork(inputComponent, actionName, inputValue, 
     end
 end
 
+-- Of the active left click events, the first registered captures the click. A door
+-- or gate in range registered before the tool would take every click, an aimed
+-- service point included. Adding it again registers it after the tool: the tool
+-- takes the click while a point is aimed (its event is active only then), the
+-- door everywhere else, the same way the native hands share it.
+local function adsRegisterActivatableAfterTool()
+    local system = g_currentMission ~= nil and g_currentMission.activatableObjectsSystem or nil
+    local activatable = adsGetCurrentActivatable()
+    if activatable == nil or system.removeActivatable == nil or system.addActivatable == nil then
+        return
+    end
+    system:removeActivatable(activatable)
+    system:addActivatable(activatable)
+end
+
 -- Register primary work input on the held tool itself, so the native hand-tool
 -- lifecycle removes it before another held item's primary action is added.
+-- click and release, like the native hands: doors and gates register press only,
+-- and the input refuses a second event with the same action and trigger setup.
 local function adsOnHandToolRegisterActionEvents(handTool)
     local isPointTool = adsIsPointTool(handTool)
     if ADS_PlayerWorkshop == nil or (not isPointTool and not ADS_PlayerWorkshop.isImpactWrench(handTool))
@@ -849,7 +883,7 @@ local function adsOnHandToolRegisterActionEvents(handTool)
     end
 
     g_inputBinding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)
-    local _, eventId = handTool:addActionEvent(
+    local success, eventId = handTool:addActionEvent(
         InputAction.ACTIVATE_HANDTOOL,
         handTool,
         function(tool, actionName, inputValue, callbackState, isAnalog)
@@ -881,12 +915,19 @@ local function adsOnHandToolRegisterActionEvents(handTool)
                 end
             end
         end,
-        not isPointTool,
+        true,
         true,
         false,
         false,
         nil
     )
+    adsWorkPendingTool = nil
+    if success == false or eventId == nil or eventId == "" then
+        adsWorkActionId, adsWorkHandTool = nil, nil
+        adsWorkPendingTool = handTool
+        g_inputBinding:endActionEventsModification()
+        return
+    end
     adsWorkActionId = eventId
     adsWorkHandTool = handTool
     if eventId ~= nil then
@@ -896,6 +937,26 @@ local function adsOnHandToolRegisterActionEvents(handTool)
         end
     end
     g_inputBinding:endActionEventsModification()
+    adsRegisterActivatableAfterTool()
+end
+
+-- A held tool whose left click another event with the same trigger setup still
+-- holds registers again once that event is gone, instead of staying without input.
+local function adsRetryWorkActionRegistration(player)
+    local tool = adsWorkPendingTool
+    if tool == nil then
+        return
+    end
+    if tool.isDeleted or not tool:getIsHeld() or player:getHeldHandTool() ~= tool then
+        adsWorkPendingTool = nil
+        return
+    end
+    local now = g_time or 0
+    if now - adsWorkRetryTime < WORK_ACTION_RETRY_MS then
+        return
+    end
+    adsWorkRetryTime = now
+    adsOnHandToolRegisterActionEvents(tool)
 end
 
 local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
@@ -986,7 +1047,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
             if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
             adsChargerPressTarget, adsChargerTarget = nil, nil
             adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
-            adsPointPress = false
+            adsPointPress, adsHandsPickupPress = false, false
             if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear(true) end
             adsClearCaseAction()
         end
@@ -1104,6 +1165,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
             ADS_ServicePointHud.clear()
         end
     end
+    adsRetryWorkActionRegistration(player)
     adsSetWorkAction(workTarget)
 
     local hasInspectionTarget = adsInspectionVehicle ~= nil and adsCanisterTarget == nil
@@ -1158,7 +1220,7 @@ local function adsOnPlayerEnterVehicle(player)
     if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
     adsChargerPressTarget, adsChargerTarget = nil, nil
     adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
-    adsPointPress = false
+    adsPointPress, adsHandsPickupPress = false, false
     if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear(true) end
     adsClearCaseAction()
 
@@ -1324,7 +1386,7 @@ local function installHooks()
                     if adsOnSkidPrimary(player, value) then return end
                     if adsCaseOwnsPrimary(player) then
                         if value <= 0 then
-                            adsPointPress = false
+                            adsPointPress, adsHandsPickupPress = false, false
                             adsJackPressTarget, adsChargerPressTarget = nil, nil
                         end
                         return
@@ -1336,7 +1398,7 @@ local function installHooks()
                 adsChargerHandTool, adsChargerActionId = handTool, eventId
                 adsChargerPressTarget = nil
                 adsJackPressTarget = nil
-                adsPointPress = false
+                adsPointPress, adsHandsPickupPress = false, false
                 return success, eventId
             end)
     end
