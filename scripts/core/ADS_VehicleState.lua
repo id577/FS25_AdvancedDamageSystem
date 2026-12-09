@@ -36,6 +36,8 @@
 -- hydraulic simulation, which runs in the 200 ms group (ADS_Hydraulic).
 -- Its transient instrument readings share this module's initial/update stream;
 -- temperature remains owned and synchronized by ADS_Thermal.
+-- The attachment snapshot records motion of the machine's own boom separately
+-- for grease and component wear.
 -- Main-simulation inactivity is decided here from live signals and those caches;
 -- the specialization saves its mode; timing stays transient and independent of snapshots.
 -- Selecting a parked vehicle with Tab does not interrupt its idle period.
@@ -1671,10 +1673,11 @@ local function sampleHydraulicAnimation(vehicle, key, animationName, value, prev
         or hasRecentHydraulicMotion(previous)) or false
 end
 
-local function sampleHydraulicToolMotion(vehicle, previousSamples, nextSamples)
+local function sampleHydraulicToolMotion(vehicle, previousSamples, nextSamples, toolScopes)
     local cylindered = vehicle.spec_cylindered
-    if cylindered == nil then return false end
+    if cylindered == nil then return false, false end
     local isMoving = false
+    local isWorkEquipmentMoving = false
     for _, tool in ipairs(cylindered.movingTools or {}) do
         if isHydraulicActuator(tool) then
             local animationTime = tool.animName ~= nil and vehicle.getAnimationTime ~= nil
@@ -1695,12 +1698,15 @@ local function sampleHydraulicToolMotion(vehicle, previousSamples, nextSamples)
             sample.rotationAxis = tool.rotationAxis
             sample.translationAxis = tool.translationAxis
             isMoving = moved or isMoving
+            if moved and toolScopes ~= nil and toolScopes[tool] == "workEquipment" then
+                isWorkEquipmentMoving = true
+            end
         end
     end
-    return isMoving
+    return isMoving, isWorkEquipmentMoving
 end
 
-local function getToolMotionFlags(vehicle, previousToolSamples, nextToolSamples)
+local function getToolMotionFlags(vehicle, previousToolSamples, nextToolSamples, toolScopes)
     local isFoldMoving = false
     local fold = vehicle.spec_foldable
     if fold ~= nil then
@@ -1725,8 +1731,9 @@ local function getToolMotionFlags(vehicle, previousToolSamples, nextToolSamples)
         isPlowRotationMoving = sampleHydraulicAnimation(vehicle, part, part.turnAnimation,
             vehicle:getAnimationTime(part.turnAnimation), previousToolSamples, nextToolSamples)
     end
-    local isCylinderedMoving = sampleHydraulicToolMotion(vehicle, previousToolSamples, nextToolSamples)
-    return isFoldMoving, isPlowRotationMoving, isCylinderedMoving
+    local isCylinderedMoving, isWorkEquipmentMoving =
+        sampleHydraulicToolMotion(vehicle, previousToolSamples, nextToolSamples, toolScopes)
+    return isFoldMoving, isPlowRotationMoving, isCylinderedMoving, isWorkEquipmentMoving
 end
 
 local function getDefaultNode(vehicle)
@@ -1753,7 +1760,11 @@ local function updateImplementChainState(vehicle)
     spec.isImplementLifted = false
     spec.isImplementOperating = false
     spec.isImplementLowered = false
+    spec.isWorkEquipmentMoving = false
 
+    local capabilities = spec.adsVehicleCapabilities
+    local toolScopes = capabilities ~= nil and capabilities.hasWorkEquipment == true
+        and ADS_VehicleProfile.getHydraulicToolScopes(vehicle) or nil
     local nextMoveAlphaCache = {}
     local previousToolSamples = spec.hydraulicToolMotionCache or {}
     local nextToolSamples = {}
@@ -1850,8 +1861,11 @@ local function updateImplementChainState(vehicle)
             nextJointCommands[vehicleObj] = recentCommand
         end
 
-        local isFoldMoving, isPlowRotationMoving, isCylinderedMoving = getToolMotionFlags(
-            vehicleObj, previousToolSamples, nextToolSamples)
+        local isFoldMoving, isPlowRotationMoving, isCylinderedMoving, isWorkEquipmentMoving = getToolMotionFlags(
+            vehicleObj, previousToolSamples, nextToolSamples, isHead and toolScopes or nil)
+        if isHead then
+            spec.isWorkEquipmentMoving = isWorkEquipmentMoving
+        end
         local isLowered = false
 
         if vehicleObj.getIsLowered ~= nil then

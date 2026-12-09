@@ -473,5 +473,9 @@ do
     local loaderPrice = M.quoteOrder(loader, selection)
     equal(M.purchase(loader, selection, 1, loaderPrice), true, "loader part can be bought separately")
     equal(spawned[#spawned].vehicle.configFileName, "mx.xml", "box is specific to the loader model")
+    loader.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = true
+    equal(#M.getCatalog(loader), 0, "an excluded loader has no ADS parts catalog")
+    local excludedPrice = M.quoteOrder(loader, selection)
+    equal(excludedPrice, nil, "an excluded loader cannot place a vehicle-specific ADS parts order")
 end
 

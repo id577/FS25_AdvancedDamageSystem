@@ -2827,6 +2827,7 @@ M.REGISTRY = {
                 applicability = M.APPLICABILITY.WORK_EQUIPMENT,
                 activityMode = M.ACTIVITY_MODES.WORK_EQUIPMENT_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWearFactors = {hydraulicShock = true},
                 idleWear = workEquipmentConfig.HYDRAULIC_CYLINDERS.IDLE_WEAR,
                 passiveWear = workEquipmentConfig.HYDRAULIC_CYLINDERS.PASSIVE_WEAR,
                 nominalLife = workEquipmentConfig.HYDRAULIC_CYLINDERS.NOMINAL_LIFE,
@@ -4673,8 +4674,8 @@ local function addOperationalStress(state, factorId, stress, maintenanceFactors)
     return stress
 end
 
-local function getFactorRate(vehicle, factorId, multiplier)
-    local intensity = ADS_Factors ~= nil and ADS_Factors.get ~= nil and ADS_Factors.get(vehicle, factorId) or 0
+local function getFactorRate(vehicle, factorId, multiplier, assemblyId)
+    local intensity = ADS_Factors ~= nil and ADS_Factors.get ~= nil and ADS_Factors.get(vehicle, factorId, assemblyId) or 0
     return math.max(tonumber(intensity) or 0, 0) * math.max(tonumber(multiplier) or 0, 0)
 end
 
@@ -4781,7 +4782,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
         for factorId, multiplier in pairs(definition.wearFactors or {}) do
             if idleAllowedFactors == nil or idleAllowedFactors[factorId] == true then
-                local factorRate = getFactorRate(vehicle, factorId, multiplier)
+                local factorRate = getFactorRate(vehicle, factorId, multiplier, definition.assemblyId)
                 local oilStressScale = oilStressScales ~= nil and tonumber(oilStressScales[factorId]) or nil
                 if oilStressScale ~= nil then
                     factorRate = factorRate * math.max(oilStressScale, 0) * oilStressAging
@@ -4904,7 +4905,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         if useOperatingFactors and definition.breakdownAccelerationFactors ~= nil then
             breakdownFactorRate = 0.0
             for factorId, multiplier in pairs(definition.breakdownAccelerationFactors) do
-                breakdownFactorRate = breakdownFactorRate + getFactorRate(vehicle, factorId, multiplier)
+                breakdownFactorRate = breakdownFactorRate + getFactorRate(vehicle, factorId, multiplier, definition.assemblyId)
             end
         end
         local factorAcceleration = 1.0 + breakdownFactorRate * factorStressGlobalMultiplier

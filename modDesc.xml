@@ -14,6 +14,8 @@ The mod includes a temperature model for key systems, advanced battery and alter
 
 Changelog 0.13.0.1:
 - Added support for detachable front loaders: their components wear and can fail, and their pivots need lubrication. Loaders can be inspected and serviced, and retain their condition when moved between tractors.
+- Refined loader and rear hitch wear and lubrication based on their own hydraulic loads and operating conditions. Improved loader servicing, fleet visibility and multiplayer feedback.
+- Fixed savegame loading with MX Pack front loaders and blocked selling or returning vehicles while workshop service is active.
 - Improved service partner interactions: the permissions window updates when access changes, and partners can collect removed consumables and test batteries on vehicles they are allowed to service.
 - Fixed missing characters in hydraulic estimates and MoS₂ grease tooltips.
 
@@ -297,6 +299,8 @@ Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batt
 
 Changelog 0.13.0.1:
 - Unterstützung für abnehmbare Frontlader hinzugefügt: Ihre Bauteile verschleißen und können ausfallen, und ihre Gelenke müssen geschmiert werden. Frontlader können geprüft und gewartet werden und behalten ihren Zustand beim Wechsel zwischen Traktoren.
+- Verschleiß und Schmierung von Frontladern und Heckaufhängungen anhand ihrer eigenen Hydrauliklast und Betriebsbedingungen überarbeitet. Wartung, Fuhrparkanzeige und Mehrspielerrückmeldungen für Frontlader verbessert.
+- Laden von Spielständen mit Frontladern aus dem MX Pack korrigiert. Verkauf und Rückgabe von Fahrzeugen sind während laufender Werkstattarbeiten gesperrt.
 - Zusammenarbeit mit Servicepartnern verbessert: Das Berechtigungsfenster aktualisiert sich bei Änderungen. Partner können ausgebaute Verbrauchsteile mitnehmen und Batterien an Fahrzeugen prüfen, die sie warten dürfen.
 - Fehlende Schriftzeichen bei Hydraulikschätzungen und in den Hinweisen zu MoS₂-Fett behoben.
 
@@ -573,6 +577,8 @@ Le mod comprend un modèle thermique pour les systèmes clés, une simulation av
 
 Changelog 0.13.0.1:
 - Prise en charge des chargeurs frontaux amovibles : leurs composants s'usent et peuvent tomber en panne, et leurs articulations nécessitent un graissage. Les chargeurs peuvent être inspectés et entretenus et conservent leur état lorsqu'ils changent de tracteur.
+- Ajustement de l'usure et du graissage des chargeurs et des relevages arrière selon leurs propres charges hydrauliques et conditions d'utilisation. Amélioration de l'entretien, de l'affichage dans le parc et des notifications multijoueur des chargeurs.
+- Correction du chargement des sauvegardes avec les chargeurs frontaux du MX Pack. La vente et la restitution des véhicules sont bloquées pendant les travaux en atelier.
 - Amélioration des interactions avec les partenaires d'entretien : la fenêtre des autorisations s'actualise lorsque les accès changent. Les partenaires peuvent récupérer les consommables déposés et tester les batteries des véhicules qu'ils sont autorisés à entretenir.
 - Correction des caractères manquants dans les estimations hydrauliques et les infobulles de la graisse MoS₂.
 

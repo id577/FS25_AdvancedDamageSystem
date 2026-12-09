@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Intervalo base em trabalho até 50%%: [b]%s h[/b] (depende da carga e vibração)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Parafusos do implemento frouxos"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Os parafusos do seu implemento %s afrouxaram com o trabalho no campo e vibração no transporte. Abaixo de 50 %%, o desgaste do chassi, ferramentas e rolamentos sobe rapidamente.&amp;#10;&amp;#10;Segure o botão esquerdo do mouse com catraca (até 8 s) ou chave de impacto (até 4 s) no ponto junto ao implemento, ou leve à oficina."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Conclua ou cancele a ordem da oficina antes de acoplar ou desacoplar o carregador frontal."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Conclua ou cancele a manutenção em andamento antes de vender ou devolver este veículo."/>
     </texts>
 </l10n>
 

@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Základní doba aktivní práce do 50 %%: [b]%s h[/b] (závisí na zatížení a vibracích)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Uvolněné spoje nářadí"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Šroubové spoje na nářadí %s se uvolnily prací v půdě a dopravními vibracemi. Pod 50 %% se spoje uvolňují rychleji a prudce roste opotřebení rámu, pracovních orgánů i ložisek.&amp;#10;&amp;#10;Podržte levé tlačítko myši s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s) u bodu spojů vedle nářadí, nebo navštivte dílnu."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Před připojením nebo odpojením čelního nakladače dokončete nebo zrušte zakázku v dílně."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Před prodejem nebo vrácením tohoto vozidla dokončete nebo zrušte probíhající servis."/>
     </texts>
 </l10n>
 

@@ -377,26 +377,6 @@ ADS_SettingsPage = { reset = noop }
 ADS_PointEditor = nil
 
 dofile("scripts/ADS_Main.lua")
-do
-    local tractor = {}
-    local loader = {spec_AdvancedDamageSystemImplement = {
-        implementCapabilities = {isTractorFrontLoader = true}
-    }}
-    local attacher = tractor
-    function loader:getAttacherVehicle() return attacher end
-    local candidates = {tractor, loader, supportedImpl}
-    local screen = {}
-    local function setVehicles(self, vehicles) self.vehicles = vehicles end
-    ADS_Main.setWorkshopVehicles(screen, setVehicles, candidates)
-    equal(#screen.vehicles, 2, "mounted front loader is omitted from the native workshop screen")
-    equal(screen.vehicles[1], tractor, "tractor remains in the workshop list")
-    equal(screen.vehicles[2], supportedImpl, "other implement rows remain in the workshop list")
-    equal(#candidates, 3, "the native candidate list is untouched")
-    attacher = nil
-    ADS_Main.setWorkshopVehicles(screen, setVehicles, candidates)
-    equal(#screen.vehicles, 3, "detached front loader returns to the workshop list")
-    equal(screen.vehicles[2], loader, "detached loader keeps its normal list position")
-end
 ADS_Main.vehicles = {}
 ADS_Main.numVehicles = 0
 ADS_Main.redTapeCompatibilityInstalled = true

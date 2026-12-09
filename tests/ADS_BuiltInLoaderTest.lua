@@ -77,11 +77,11 @@ do
     local function configuredTractor(jointType, ownJoint, modernIcons)
         local v = makeVehicle("tractor", "tractorsM")
         local joint = {jointType = jointType, jointTransform = {}}
-        local lift = {node = {}, axis = "AXIS_FRONTLOADER_ARM", rotSpeed = 0.01,
+        local lift = {node = {}, axis = "AXIS_FRONTLOADER_ARM", rotSpeed = 0.01, rotationAxis = 1,
             attacherJoints = {joint}, curRot = {0, 0, 0}, move = 0}
         local tilt = {node = {}, axis = "AXIS_FRONTLOADER_TOOL", rotSpeed = 0.01,
             attacherJoints = {joint}, curRot = {0, 0, 0}, move = 0}
-        local rear = {node = {}, axis = "AXIS_FRONTLOADER_ARM", rotSpeed = 0.01,
+        local rear = {node = {}, axis = "AXIS_FRONTLOADER_ARM", rotSpeed = 0.01, rotationAxis = 1,
             axisActionIcon = "CRANE_ARM1_ROTATE_X", curRot = {0, 0, 0}, move = 0}
         if modernIcons then
             lift.axis, tilt.axis = "AXIS_CRANE_ARM", "AXIS_CRANE_TOOL"
@@ -107,11 +107,11 @@ do
         equal(found[cylinderId] == true, expected, label .. " cylinder installation")
         equal(found[pinsId] == true, expected, label .. " pivot installation")
         equal(caps.loaderEquipmentLubricationEnabled, expected, label .. " loader service point")
-        return v, lift, tilt
+        return v, lift, tilt, rear
     end
     checkConfiguration(5, false, "no loader / external-loader bracket")
     checkConfiguration(1, false, "saddle tanks with hidden loader tools")
-    local v, lift, tilt = checkConfiguration(4, true, "158 built-in loader")
+    local v, lift, tilt, rear = checkConfiguration(4, true, "158 built-in loader")
     local bracket = checkConfiguration(5, false, "760 separately attachable loader")
     local externalJoint = {jointType = 4}
     local externalLoader = {spec_attacherJoints = {attacherJoints = {externalJoint}},
@@ -151,6 +151,61 @@ do
     lift.move = 0
     ADS_Hydraulic.update(v, 200)
     equal(ADS_Hydraulic.getState(v).consumers[1].isActive, false, "released built-in loader stops drawing oil")
+
+    -- Sample real joint and Cylindered events before running the grease update.
+    local updateImplementChainState
+    for index = 1, 200 do
+        local name, value = debug.getupvalue(ADS_VehicleState.updateVehicleStateSnapshot, index)
+        if name == "updateImplementChainState" then
+            updateImplementChainState = value
+            break
+        end
+        if name == nil then break end
+    end
+    assert(updateImplementChainState ~= nil)
+    local carrierSpec = v.spec_AdvancedDamageSystem
+    local rearTool = {node = {}, transSpeed = 0.01, translationAxis = 1}
+    local rearImplement = {
+        isServer = true, rootVehicle = v,
+        spec_cylindered = {movingTools = {rearTool}},
+        getTotalMass = function() return 5 end
+    }
+    local bucket = {getTotalMass = function() return 2 end}
+    v.spec_attacherJoints.attachedImplements = {
+        {object = rearImplement, jointDescIndex = 1}, {object = bucket, jointDescIndex = 5}
+    }
+    v.getAttachedImplements = function(self) return self.spec_attacherJoints.attachedImplements end
+    local rearJoint = v.spec_attacherJoints.attacherJoints[1]
+    rearJoint.moveAlpha = 0
+    local function stepGrease(seconds)
+        g_time = g_time + seconds * 1000
+        updateImplementChainState(v)
+        ADS_Consumables.updateLoaderLubrication(v, seconds / (ADS_Config.getConsumablesWearIntervalHours() * 3600))
+        return carrierSpec.debugData.lubricationPoints.loader
+    end
+    g_time = 1000
+    local idleRate = stepGrease(0.5).levelToReducePerInterval
+    rearJoint.moveAlpha, rearJoint.isMoving = 0.4, true
+    ADS_VehicleState.onMovingToolChanged(v, rear, 1, 16)
+    near(stepGrease(0.5).levelToReducePerInterval, idleRate, "raising the rear hitch leaves boom grease at idle rate")
+    equal(carrierSpec.implements[1].isCylinderedMoving, true, "the native rear actuator stroke still registers")
+    rearJoint.moveAlpha = 0
+    near(stepGrease(0.5).levelToReducePerInterval, idleRate, "lowering the rear hitch leaves boom grease at idle rate")
+    rearJoint.isMoving = false
+    ADS_VehicleState.onMovingToolChanged(rearImplement, rearTool, 1, 16)
+    near(stepGrease(0.5).levelToReducePerInterval, idleRate, "rear implement cylinder leaves boom grease at idle rate")
+    equal(carrierSpec.implements[2].isCylinderedMoving, true, "the rear implement cylinder stroke still registers")
+    equal(ADS_Consumables.isLoaderEquipmentActive(v), false, "rear hydraulics do not activate the loader")
+
+    ADS_VehicleState.onMovingToolChanged(v, lift, 1, 16)
+    local loaderDebug = stepGrease(0.5)
+    equal(loaderDebug.mode:find("^work, load 20%%") ~= nil, true, "the loader uses the bucket mass only")
+    equal(ADS_Consumables.isLoaderEquipmentActive(v), true, "own boom cylinder starts the loader work window")
+    ADS_VehicleState.onMovingToolChanged(rearImplement, rearTool, 1, 16)
+    stepGrease(0.5)
+    near(carrierSpec.loaderSinceBoomMovedSeconds, 0.5, "rear motion does not refresh the loader work window")
+    near(stepGrease(30).levelToReducePerInterval, idleRate, "the loader work window ends after 30 seconds")
+
     -- Reloading another trim must drop cached roles, even with the same joint count.
     v.spec_attacherJoints.attacherJoints[5] = {jointType = 5}
     AdvancedDamageSystem.initializeVehicleCapabilities(v)

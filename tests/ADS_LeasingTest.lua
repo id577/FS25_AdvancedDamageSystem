@@ -357,4 +357,38 @@ M.onSellVehicleEventRun({vehicle = v}, function(event)
     farm:changeBalance(1400) -- Extended Leasing's own deposit minus wash
 end, connection)
 near(farm.balance - balance, bill.display.total, "combined mods match displayed total without duplication")
+
+do
+    local function nativeSale(event, saleConnection)
+        if event.vehicle:getIsInUse(saleConnection) then return "inUse" end
+        event.vehicle.markedForDeletion = true
+        return "sold"
+    end
+    local notice
+    InfoDialog = {show = function(message) notice = message end}
+    g_i18n = {getText = function(_, key) return key end}
+    ShopDisplayItem = {NO_CONCRETE_ITEM = {}}
+    for _, propertyState in ipairs({VehiclePropertyState.OWNED, VehiclePropertyState.LEASED}) do
+        local serviced = vehicle()
+        serviced.propertyState, serviced.dirt = propertyState, 1
+        local nativeGetIsInUse = serviced.getIsInUse
+        local spec = serviced.spec_AdvancedDamageSystem
+        spec.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING}
+        local startingBalance = farm.balance
+        local event = {vehicle = serviced}
+        equal(M.onSellVehicleEventRun(event, nativeSale, connection), "inUse", "server rejects sale or return during service")
+        equal(serviced.markedForDeletion, nil, "rejected sale keeps the vehicle")
+        equal(farm.balance, startingBalance, "rejected sale or return has no charge")
+        equal(serviced.getIsInUse, nativeGetIsInUse, "server restores normal occupancy checks")
+        notice = nil
+        M.onShopControllerSell({}, function() error("sale confirmation must not open") end, {}, serviced)
+        equal(notice, "ads_work_order_vehicle_sale_blocked", "garage shows the ADS service reason")
+        notice = nil
+        M.onWorkshopSell({vehicle = serviced}, function() error("workshop sale must not open") end)
+        equal(notice, "ads_work_order_vehicle_sale_blocked", "workshop shows the ADS service reason")
+        spec.workOrder.status = ADS_Maintenance.WORK_ORDER_STATUS.COMPLETED
+        M.onSellVehicleEventRun(event, nativeSale, connection)
+        equal(serviced.markedForDeletion, true, "sale or return proceeds after service is complete")
+    end
+end
 print("ADS_LeasingTest: PASS")

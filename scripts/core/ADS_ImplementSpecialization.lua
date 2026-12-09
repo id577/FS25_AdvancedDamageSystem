@@ -11,6 +11,7 @@
 -- Detachable front loaders run the shared boom grease and component wear on
 -- the implement schedule and retain their own component failures. Detached
 -- loaders also progress their own workshop orders on this schedule.
+-- Active workshop procedures can hold the loader in its current configuration.
 
 if ADS_ImplementState == nil and source ~= nil then
     source((g_currentModDirectory or "") .. "scripts/core/ADS_ImplementState.lua")
@@ -365,6 +366,7 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getPowerMultiplier", M.getPowerMultiplier)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSpeedLimit", M.getSpeedLimit)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "isAttachAllowed", M.isAttachAllowed)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "isDetachAllowed", M.isDetachAllowed)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getAllowsLowering", M.getAllowsLowering)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsFoldAllowed", M.getIsFoldAllowed)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsPlowRotationAllowed", M.getIsPlowRotationAllowed)
@@ -1356,8 +1358,9 @@ function M:setADSImplementPlayerExcluded(excluded)
     return true
 end
 
+--- ADS admission also includes loaders, which use their own simulation profile.
 function M:getIsADSExcluded()
-    return not ADS_ImplementState.isSupportedImplement(self)
+    return not (ADS_ImplementState.isSupportedImplement(self) or ADS_ImplementState.isSupportedFrontLoader(self))
 end
 
 function M:getIsADSImplementExcluded()
@@ -1370,7 +1373,8 @@ end
 -- ==========================================================
 
 local function isImplementEffectsExcluded(vehicle)
-    if vehicle == nil then
+    -- These hooks apply tillage effects. Loader effects are handled separately.
+    if vehicle == nil or ADS_ImplementState.isTractorFrontLoader(vehicle) then
         return true
     end
     if vehicle.getIsADSExcluded ~= nil then
@@ -1522,6 +1526,10 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
 end
 
 function M:isAttachAllowed(superFunc, farmId, attacherVehicle)
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getFrontLoaderWorkOrder ~= nil
+        and ADS_Maintenance.getFrontLoaderWorkOrder(self) ~= nil then
+        return false, g_i18n:getText("ads_work_order_loader_hitch_blocked")
+    end
     if not isImplementEffectsExcluded(self)
         and ADS_VehiclePerformance ~= nil
         and ADS_VehiclePerformance.getImplementDismantledAttachWarning ~= nil then
@@ -1534,6 +1542,14 @@ function M:isAttachAllowed(superFunc, farmId, attacherVehicle)
         return superFunc(self, farmId, attacherVehicle)
     end
     return true, nil
+end
+
+function M:isDetachAllowed(superFunc)
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getFrontLoaderWorkOrder ~= nil
+        and ADS_Maintenance.getFrontLoaderWorkOrder(self) ~= nil then
+        return false, g_i18n:getText("ads_work_order_loader_hitch_blocked"), true
+    end
+    return superFunc(self)
 end
 
 function M:getAllowsLowering(superFunc)

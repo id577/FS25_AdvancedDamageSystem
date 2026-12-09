@@ -1226,12 +1226,20 @@ do
     assertEqual(receivedDescriptor.attachmentId, original.uniqueId, "request signs the same loader instance")
     local quote = M.quoteProcedure(tractor, receivedDescriptor, workshop)
     assertTrue(quote.allowed, "tractor workshop accepts mounted loader lubrication")
+    original.spec_attachable = {detachingInProgress = true}
+    assertTrue(not M.quoteProcedure(tractor, receivedDescriptor, workshop).allowed,
+        "a loader already being detached cannot be added to a new order")
+    original.spec_attachable.detachingInProgress = false
     local greasePrice = ADS_Consumables.getLubricationPointGrams(original, key) * M.getGreasePricePerGram("PREMIUM")
     assertNear(quote.unitPrice, greasePrice, 0.0001, "quote sizes grease on the loader")
 
     currentFarm = makeFarm(1000000)
     local ok, order = M.submitWorkOrder(tractor, workshop, {receivedDescriptor}, false)
     assertTrue(ok, "submit the mounted loader as part of the tractor order")
+    assertEqual(M.getFrontLoaderWorkOrder(original), order, "pending lubrication protects the attached loader")
+    assertTrue(M.isVehicleSaleBlocked(original), "the loader cannot be sold while its tractor order is active")
+    assertTrue(M.isVehicleSaleBlocked(tractor), "the tractor cannot be sold while the order is active")
+    assertTrue(not M.isVehicleSaleBlocked(replacement), "the spare loader can still be sold")
     local savedOrder = M.deserializeWorkOrder(M.serializeWorkOrder(order))
     assertEqual(savedOrder.procedures[1].attachmentId, original.uniqueId, "reloaded order retains the loader identity")
     attachment.object = replacement
@@ -1247,6 +1255,7 @@ do
     M.processWorkOrder(tractor, retriedOrder.procedures[1].duration)
     assertEqual(ADS_Consumables.getConsumableState(original, key).level, 1, "workshop fills the specified loader")
     assertEqual(ADS_Consumables.getGreaseTier(original, key), "PREMIUM", "workshop installs the chosen grease quality")
+    assertNil(M.getFrontLoaderWorkOrder(original), "completion releases the mounted loader")
 
     local cylinder = "workEquipmentHydraulicCylinders"
     local pins = "workEquipmentPinsBushings"
@@ -1310,6 +1319,7 @@ do
         false, REPAIR.CRITICAL, MAINTENANCE.NONE)
     assertTrue(diagnosisStarted, "tractor diagnosis starts with the loader attached")
     assertEqual(diagnosis.procedures[1].attachmentId, original.uniqueId, "diagnosis records the attached loader")
+    assertEqual(M.getFrontLoaderWorkOrder(original), diagnosis, "diagnosis holds the exact loader being inspected")
     M.processWorkOrder(tractor, diagnosis.procedures[1].duration)
     assertTrue(original._breakdowns[failure].isVisible, "diagnosis reveals the attached loader failure")
     assertEqual(replacement._breakdowns[failure].isVisible, false, "diagnosis does not reveal the spare loader failure")
@@ -1366,7 +1376,10 @@ do
     local standalone, standaloneOrder = M.submitWorkOrder(original, workshop,
         {inspectionDescriptor, standaloneReplacement, grease}, false)
     assertTrue(standalone, "detached loader accepts diagnosis, replacement and lubrication (" .. tostring(standaloneOrder) .. ")")
+    assertEqual(M.getFrontLoaderWorkOrder(original), standaloneOrder, "the own order protects the detached loader")
+    assertTrue(M.isVehicleSaleBlocked(original), "standalone service blocks sale")
     assertTrue(M.processWorkOrder(original, standaloneOrder.totalDuration), "standalone order completes")
+    assertTrue(not M.isVehicleSaleBlocked(original), "the detached loader can be sold again after service")
     assertEqual(originalSpec.components[pins].resource, 1, "standalone work replaces the loader part")
     assertEqual(ADS_Consumables.getConsumableState(original, key).level, 1, "standalone work greases the loader")
     assertNear(ADS_Consumables.getConsumableState(replacement, key).level, 0.4, 0.001,
@@ -1377,7 +1390,7 @@ do
     assertTrue(standalone, "detached loader accepts another job")
     attachment.object = original
     assertEqual(select(2, M.processWorkOrder(original, standaloneOrder.totalDuration)), "invalidVehicle",
-        "mounting a loader cancels its separate running work order")
+        "unexpected forced mounting still cancels the separate running work order safely")
     assertEqual(originalSpec.components[pins].resource, 0.5, "a cancelled standalone job does not replace the part")
 
     ADS_Components.getApplicableComponents = getApplicableComponents
@@ -1656,6 +1669,106 @@ do
         "implement workOrder clamps followUpMaintenance to NONE")
 
     AdvancedDamageSystemImplement = savedImplModule
+end
+
+-- Exercise real staff work orders with a shelf holding just enough grease
+-- for the boom. The carrier and loader have different mass and service rates.
+do
+    dofile("scripts/core/ADS_ImplementState.lua")
+    dofile("scripts/core/workshop/ADS_PlayerWorkshop.lua")
+    local P = ADS_PlayerWorkshop
+    AdvancedDamageSystemImplement = {flushInactiveSimulation = function() end}
+    ADS_OwnWorkshop = {needsPhysicalParts = function() return true end, isStaffType = function() return true end}
+    ToolType = {UNDEFINED = 0}
+    AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 5}
+    g_currentMission.environment.dayTime = 12 * 3600000
+    currentFarm = makeFarm(1000000)
+    local carrier, loader = makeVehicle(), makeVehicle()
+    carrier.uniqueId = "stockCarrier"
+    carrier.spec_AdvancedDamageSystem.maintainability = 1.25
+    loader.spec_AdvancedDamageSystem = nil
+    loader.spec_AdvancedDamageSystemImplement = {
+        implementCapabilities = {isTractorFrontLoader = true}, maintainability = 0.8, reliability = 1
+    }
+    loader.uniqueId = "stockLoader"
+    loader.lubricateADSPoint = ADS_Consumables.lubricatePoint
+    ADS_Consumables.initializeImplementState(loader)
+    M.initializeState(loader)
+    local joint = {object = loader, jointDescIndex = 1}
+    carrier.spec_attacherJoints = {attacherJoints = {{jointType = 5}}, attachedImplements = {joint}}
+    function loader:getAttacherVehicle() if joint.object == self then return carrier end end
+    ADS_VehicleProfile = ADS_VehicleProfile or {}
+    ADS_VehicleProfile.getOwnMassTons = function(subject) return subject == loader and 0.8 or 12 end
+
+    local key = "implementJointLubrication"
+    local descriptor = {type = PROCEDURES.LUBRICATE, targetId = key, consumableQuality = "PREMIUM"}
+    local mounted = {type = descriptor.type, targetId = key, consumableQuality = "PREMIUM", attachmentId = loader.uniqueId}
+    local amount = ADS_Consumables.getLubricationPointGrams(loader, key)
+    local workshop = AdvancedDamageSystem.WORKSHOP.DEALER
+    local mountedQuote = M.calculateConsumableProcedure(carrier, descriptor.type, key, "PREMIUM", workshop)
+    local detachedQuote = M.calculateConsumableProcedure(loader, descriptor.type, key, "PREMIUM", workshop)
+    assertNear(mountedQuote.materialPrice, amount * M.getGreasePricePerGram("PREMIUM"), 0.001,
+        "mounted quote buys the loader's grease volume")
+    assertNear(detachedQuote.baseLaborHours, 0.25, 0.001, "detached loader uses the boom labor norm")
+    assertNear(mountedQuote.duration, detachedQuote.duration, 0.001, "both quotes use the same loader maintainability")
+    assertNear(mountedQuote.totalPrice, detachedQuote.totalPrice, 0.001, "same grease and labor in the same workshop")
+    assertNear(P.getStockNeed(carrier, mounted).amount, amount, 0.001, "stock uses the same mounted loader volume")
+    assertNear(P.getStockNeed(loader, descriptor).amount, amount, 0.001, "standalone stock uses the same volume")
+
+    local box = {level = amount}
+    function box:getOwnerFarmId() return 1 end
+    function box:getFillUnitFillLevel() return self.level end
+    function box:addFillUnitFillLevel(_, _, delta) self.level = self.level + delta end
+    function P.scanParts()
+        return {parts = {}, boxes = {}, stock = {{object = box, kind = P.STOCK_KINDS.GREASE,
+            key = "grease", tier = "PREMIUM", amount = box.level, fillUnitIndex = 1, fillTypeIndex = 1}}}
+    end
+    local stockDebits = 0
+    ADS_ServiceMaterial = {consumeCost = function(_, grams) stockDebits = stockDebits + 1; return grams end}
+    local state = ADS_Consumables.getConsumableState(loader, key)
+    state.level = 0.4
+    local started, order = M.submitWorkOrder(carrier, workshop, {mounted}, false)
+    assertTrue(started, "mounted order can start with one loader-sized dose in storage (" .. tostring(order) .. ")")
+    M.processWorkOrder(carrier, order.totalDuration / 2)
+    assertTrue(order.procedures[1].remainingTime < order.totalDuration, "mounted lubrication has started")
+    assertNear(box.level, amount, 0.001, "starting lubrication does not draw from stock")
+    assertTrue(M.cancelWorkOrder(carrier), "cancel the half-complete order")
+    assertNear(box.level, amount, 0.001, "cancelled mounted order leaves the grease in storage")
+
+    started, order = M.submitWorkOrder(carrier, workshop, {mounted}, false)
+    assertTrue(started, "retry accepts the same dose")
+    M.processWorkOrder(carrier, order.totalDuration / 2)
+    order = M.deserializeWorkOrder(M.serializeWorkOrder(order))
+    carrier.spec_AdvancedDamageSystem.workOrder = order
+    assertNil(order.procedures[1].stockCost, "save and load keep incomplete grease unspent")
+    box.level = 0
+    assertTrue(not M.forceFinishService(carrier), "missing grease prevents completion even if time is skipped")
+    assertEqual(order.status, M.WORK_ORDER_STATUS.RUNNING, "lack of stock keeps the order pending")
+    assertNear(state.level, 0.4, 0.001, "an empty shelf does not fill the grease point")
+    box.level = amount
+    assertTrue(M.forceFinishService(carrier), "restocked grease completes the reloaded order")
+    assertNear(box.level, 0, 0.001, "successful lubrication consumes one dose")
+    assertNear(state.level, 1, 0.001, "successful lubrication fills the mounted loader")
+    assertEqual(stockDebits, 1, "a completed step charges stock once across cancellation and reload")
+
+    joint.object = nil
+    assertNil(P.getStockNeed(carrier, mounted), "the removed loader's need is never sized on the tractor")
+    state.level, box.level = 0.4, amount
+    local applyGrease = loader.lubricateADSPoint
+    loader.lubricateADSPoint = function() return false end
+    started, order = M.submitWorkOrder(loader, workshop, {descriptor}, false)
+    assertTrue(started, "the detached loader can order its own grease")
+    assertTrue(not M.forceFinishService(loader), "the detached loader rejects failed lubrication")
+    assertNear(box.level, amount, 0.001, "failed application leaves material in storage")
+    loader.lubricateADSPoint = applyGrease
+
+    started, order = M.submitWorkOrder(loader, workshop, {descriptor}, false)
+    assertTrue(started, "the detached loader can try again")
+    order.procedures[1].stockCost = 8 -- A legacy save already took grease at the start.
+    box.level = 0
+    assertTrue(M.forceFinishService(loader), "already-accounted legacy grease still completes")
+    assertNear(state.level, 1, 0.001, "the detached loader receives its grease")
+    assertEqual(stockDebits, 1, "legacy stock is not debited again")
 end
 
 print("ADS_InspectionFollowUpTest: PASS")

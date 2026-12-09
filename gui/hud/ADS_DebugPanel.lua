@@ -698,7 +698,7 @@ local function getComponentFactorParts(vehicle, componentEntry)
         end
 
         local intensity = ADS_Factors ~= nil and ADS_Factors.get ~= nil
-            and math.max(tonumber(ADS_Factors.get(vehicle, factorId)) or 0, 0)
+            and math.max(tonumber(ADS_Factors.get(vehicle, factorId, componentEntry.definition.assemblyId)) or 0, 0)
             or 0
         table.insert(parts, string.format(
             "%s x%.2f [I=%.2f]",
@@ -2052,7 +2052,8 @@ local function buildConsumableDebugView(vehicle, spec)
 end
 
 local function buildImplementConsumableDebugView(implVehicle, implSpec, implKey)
-    if implVehicle == nil or implSpec == nil or implSpec.consumables == nil then
+    if implVehicle == nil or implSpec == nil or implSpec.consumables == nil
+        or ADS_Consumables == nil or ADS_Consumables.getConsumableState == nil then
         return {sections = {}, entriesById = {}, entryCount = 0, title = "CONSUMABLES", summary = ""}
     end
 
@@ -2062,7 +2063,6 @@ local function buildImplementConsumableDebugView(implVehicle, implSpec, implKey)
         entryCount = 0
     }
 
-    local consumables = implSpec.consumables
     local debugData = implSpec.debugData or {}
     local lubPointsDbg = debugData.lubricationPoints or {}
     local fastenersDbg = debugData.implementFasteners or {}
@@ -2094,7 +2094,7 @@ local function buildImplementConsumableDebugView(implVehicle, implSpec, implKey)
             return tostring(state ~= nil and state.tier or "-")
         end
         local items = {}
-        local order = (ADS_Consumables ~= nil and ADS_Consumables.GREASE_TYPES) or {"LIZARD", "ORIGINAL", "PREMIUM"}
+        local order = ADS_Consumables.GREASE_TYPES or {"LIZARD", "ORIGINAL", "PREMIUM"}
         for _, greaseType in ipairs(order) do
             local share = tonumber(shares[greaseType]) or 0
             if share >= 0.005 then
@@ -2126,9 +2126,6 @@ local function buildImplementConsumableDebugView(implVehicle, implSpec, implKey)
         return table.concat(parts, ", ")
     end
 
-    local isApplicable = ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
-        and ADS_Consumables.isConsumableApplicable or nil
-
     -- 1. IMPLEMENT LUBRICATION POINTS
     local lubSection = {
         id = idPrefix .. "lubricationPoints",
@@ -2144,12 +2141,8 @@ local function buildImplementConsumableDebugView(implVehicle, implSpec, implKey)
     local maxLubRate = 0
 
     local function addImplementLubPoint(consKey, dbgKey, displayName, shortTag)
-        local applicable = isApplicable ~= nil and isApplicable(implVehicle, consKey)
-            or consumables[consKey] ~= nil
-        if not applicable or consumables[consKey] == nil then
-            return
-        end
-        local state = consumables[consKey]
+        local state = ADS_Consumables.getConsumableState(implVehicle, consKey)
+        if state == nil then return end
         local pDbg = lubPointsDbg[dbgKey] or {}
         local pLevel = math.clamp(tonumber(state.level) or 1.0, 0, 1)
         local pRate = perHourRate(pDbg.levelToReducePerInterval)
@@ -2211,11 +2204,9 @@ local function buildImplementConsumableDebugView(implVehicle, implSpec, implKey)
     end
 
     -- 2. IMPLEMENT BOLTED FASTENERS
-    local fastenersKey = (ADS_Consumables ~= nil and ADS_Consumables.IMPLEMENT_FASTENERS_KEY) or "implementFasteners"
-    local fastenersApplicable = isApplicable ~= nil and isApplicable(implVehicle, fastenersKey)
-        or consumables[fastenersKey] ~= nil
-    if fastenersApplicable and consumables[fastenersKey] ~= nil then
-        local fState = consumables[fastenersKey]
+    local fastenersKey = ADS_Consumables.IMPLEMENT_FASTENERS_KEY
+    local fState = ADS_Consumables.getConsumableState(implVehicle, fastenersKey)
+    if fState ~= nil then
         local fLevel = math.clamp(tonumber(fState.level) or 1.0, 0, 1)
         local fRate = perHourRate(fastenersDbg.levelToReducePerInterval)
         table.insert(summaryParts, string.format("bolts=%.0f%%", fLevel * 100))
@@ -5411,8 +5402,8 @@ function M.drawActiveVehicleHUD(self)
         ), {0.82, 0.90, 0.86, 1}, 0.88)
 
         local implSpec = implVehicle ~= nil and implVehicle.spec_AdvancedDamageSystemImplement or nil
-        local fastenersState = implSpec ~= nil and implSpec.consumables ~= nil
-            and implSpec.consumables.implementFasteners or nil
+        local fastenersState = ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil
+            and ADS_Consumables.getConsumableState(implVehicle, ADS_Consumables.IMPLEMENT_FASTENERS_KEY) or nil
         if fastenersState ~= nil then
             local fastenersDbg = (implSpec.debugData or {}).implementFasteners or {}
             local intervalHours = ADS_Config ~= nil and ADS_Config.getConsumablesWearIntervalHours ~= nil

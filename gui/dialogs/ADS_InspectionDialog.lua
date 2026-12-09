@@ -3,6 +3,7 @@
 -- The findings panel grows to three whole rows before scrolling further entries.
 -- Implements reuse the summary and rows in a narrower report with grease and findings only.
 -- An attached front loader contributes its own grease reading to the tractor's report.
+-- Grease updates refresh the loader row even when the report belongs to its tractor.
 -- Separate work hydraulics add an HVLP fluid row and a hydraulic filter row only
 -- where they apply; their panels and the dialog grow to fit instead of scrolling.
 -- Simplified service adds row actions for draining and removing parts.
@@ -619,6 +620,31 @@ function ADS_InspectionDialog.onServiceModeChanged()
     end
 end
 
+function ADS_InspectionDialog.onFrontLoaderGreaseChanged(loader)
+    local dialog = ADS_InspectionDialog.INSTANCE
+    if dialog == nil or not dialog.isDialogOpen or dialog.vehicle == nil
+        or (dialog.vehicle ~= loader and ADS_ImplementState.getAttachedFrontLoader(dialog.vehicle) ~= loader) then
+        return
+    end
+
+    for _, row in ipairs(dialog.lubricationData) do
+        if row.greaseOwner == loader then
+            local grease = loader.spec_AdvancedDamageSystemImplement.consumables
+            local condition = ADS_ServicePoints.getLubricationCondition(grease[row.consumableKey].level)
+            local badge = getConsumableTierBadge(grease, row.consumableKey)
+            local previousBadge = row.tierBadge
+            local sameBadge = badge == previousBadge or (badge ~= nil and previousBadge ~= nil
+                and badge.text == previousBadge.text and badge.color == previousBadge.color)
+            if condition ~= row.conditionStatusKey or not sameBadge then
+                row.conditionStatusKey = condition
+                row.tierBadge = badge
+                dialog.lubricationList:reloadData()
+            end
+            return
+        end
+    end
+end
+
 function ADS_InspectionDialog:updateVehicleSummary()
     local vehicle = self.vehicle
     local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
@@ -936,6 +962,7 @@ function ADS_InspectionDialog:updateImplementRows()
             local name = ADS_Consumables.getLubricationPointsName(keys, vehicle)
             self.lubricationData[#self.lubricationData + 1] = {
                 consumableKey = key,
+                greaseOwner = frontLoader and vehicle or nil,
                 iconKey = frontLoader and "loaderLubrication" or key,
                 tooltipConsumableKey = frontLoader and "loaderLubrication" or nil,
                 tierBadge = getConsumableTierBadge(consumables, key),
@@ -1142,6 +1169,7 @@ function ADS_InspectionDialog:updateMotorizedRows()
         if owner ~= nil and grease ~= nil and ADS_Consumables.isConsumableApplicable(owner, point.consumableKey) then
             table.insert(self.lubricationData, {
                 consumableKey = point.consumableKey,
+                greaseOwner = point.attachedFrontLoader and owner or nil,
                 title = g_i18n:getText(point.titleKey),
                 sizeBadge = point.attachedFrontLoader and ADS_Utils.getVehicleNameBadge(owner) or nil,
                 -- The badge shows the dominant grease type in the current mixture.
@@ -1355,6 +1383,7 @@ function ADS_InspectionDialog:onClose()
     self:hideFluidConditionTooltip()
     self.isDialogOpen = false
     self.vehicle = nil
+    self.lubricationData = {}
     ADS_InspectionDialog:superClass().onClose(self)
 end
 

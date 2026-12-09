@@ -8,6 +8,7 @@
 -- reads live joint alphas and tool heights for the stroke direction.
 -- A mounted front loader uses the tractor pump with its own piston leakage
 -- and cylinder speed. Other cylinders sharing the pump keep their own loss.
+-- Wear queries can select the built-in boom, a detachable arm or the rear three-point hitch.
 --
 -- Pump: flow = maxFlow x engine rpm / rated rpm x volumetric efficiency x
 -- suction fill, the efficiency falling with thin (hot) oil, pressure and the
@@ -94,6 +95,7 @@ M.HYDRAULIC_AUTO_THROTTLE_STATE_ID = "HYDRAULIC_AUTO_THROTTLE"
 M.FUNCTIONS = {LIFT = "lift", FOLD = "fold", TURNOVER = "plowRotation", CYLINDERS = "cylinders",
     MOTOR = "motor", STEERING = "steering", TIPPING = "tipping", AUXILIARY = "auxiliary"}
 M.DIRECTIONS = {UP = "up", DOWN = "down", NEUTRAL = "neutral"}
+M.REAR_HITCH_WEAR_SCOPE = "rearHitch"
 M.XML_KEY = "vehicle.advancedDamageSystem.hydraulics"
 
 local JOINT_ALPHA_EPSILON = 0.0001
@@ -602,6 +604,11 @@ local function isFrontJoint(vehicle, jointDesc)
     return number(z, 0) > 0
 end
 
+local function isThreePointJoint(jointDesc)
+    local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or 1
+    return jointDesc ~= nil and jointDesc.jointType == implementType
+end
+
 -- A loader arm hangs on its own coupling, not on a hitch: its cylinders do the
 -- lifting, so the joint is no lift consumer. Known loader joint types, or any
 -- non-implement joint whose object is an arm carrying a tool coupling.
@@ -870,6 +877,7 @@ local function addLiftConsumer(context, row, parent, jointDesc, isControlled, ob
         local front = isFrontJoint(vehicle, jointDesc)
         consumer.carrier = front and "front" or "rear"
         consumer.isFrontLoad = front
+        consumer.isRearThreePoint = not front and isThreePointJoint(jointDesc)
         capacityKg = front and pump.frontLift or pump.rearLift
         capacitySource = front and pump.sources.frontLift or pump.sources.rearLift
     else
@@ -2642,30 +2650,60 @@ function M.getDryRun(vehicle)
     return number(state.dryness, 0, 0, 1), number(state.rpmRatio, 0, 0, 1)
 end
 
+local function matchesWearScope(consumer, equipment)
+    if equipment == M.REAR_HITCH_WEAR_SCOPE then
+        return consumer.functionId == M.FUNCTIONS.LIFT and consumer.isRearThreePoint == true
+    end
+    return equipment == nil or (consumer.object == equipment and consumer.functionId == M.FUNCTIONS.CYLINDERS)
+end
+
+-- Weight carried or moved by the tractor's rear three-point cylinders, in tonnes.
+-- Used only for the wear estimate when detailed hydraulic simulation is off.
+function M.getRearHitchWearLoad(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then return 0, 0, false end
+    local operatingMass, liftedMass, isMoving = 0, 0, false
+    local parents, joints = spec.implementParents or {}, spec.implementJointDescs or {}
+    for index, row in ipairs(spec.implements or {}) do
+        local joint = joints[index]
+        if parents[index] == vehicle and isThreePointJoint(joint) and not isFrontJoint(vehicle, joint) then
+            local mass = number(row.mass, 0, 0)
+            local hasWheelSupport = number(row.supportWheelCount, 0) > 0
+            if row.isMoving then
+                operatingMass = operatingMass + (hasWheelSupport and mass / 2 or mass)
+                isMoving = true
+            end
+            if not row.isLowered and not hasWheelSupport then
+                liftedMass = liftedMass + mass
+            end
+        end
+    end
+    return operatingMass, liftedMass, isMoving
+end
+
 -- Share of its lifting capacity that the most loaded raised hitch or boom
 -- holds now, 0..1. Lowered implements rest on the ground, implements on their
--- own wheels carry themselves. An arm filter selects just that boom.
+-- own wheels carry themselves. Equipment selects a specific boom or rear hitch.
 -- Nil without a simulation state.
-function M.getHeldLoadRatio(vehicle, arm)
+function M.getHeldLoadRatio(vehicle, equipment)
     local state = M.getState(vehicle)
     if state == nil then return nil end
     if not state.isRunning then return 0 end
     local ratio = 0
-    local hasArmConsumer = false
+    local hasMatchingLoad = false
     for _, consumer in ipairs(state.consumers or {}) do
         local isHeld = (consumer.functionId == M.FUNCTIONS.LIFT and consumer.isHolding == true)
             or consumer.functionId == M.FUNCTIONS.CYLINDERS
         local capacity = number(consumer.capacityKg, 0, 0)
-        if isHeld and capacity > 0
-            and (arm == nil or (consumer.object == arm and consumer.functionId == M.FUNCTIONS.CYLINDERS)) then
-            hasArmConsumer = true
+        if isHeld and capacity > 0 and matchesWearScope(consumer, equipment) then
+            hasMatchingLoad = true
             ratio = math.max(ratio, math.min(number(consumer.loadKg, 0, 0) / capacity, 1))
         end
     end
-    if arm ~= nil and not hasArmConsumer then
+    if type(equipment) == "table" and equipment ~= vehicle and not hasMatchingLoad then
         -- The stroke snapshot omits a stationary detachable arm. It can still
         -- be holding a load after the controls are released.
-        local load, capacity = getImplementBoomLoad(arm)
+        local load, capacity = getImplementBoomLoad(equipment)
         if capacity > 0 then return math.min(load / capacity, 1) end
     end
     return ratio
@@ -2673,16 +2711,16 @@ end
 
 -- Working pressure of the most loaded function as a share of the relief that
 -- limits it (the steering relief for the steering), 1 at the relief. Lowering,
--- idle and cancelled functions do not count. An arm filter selects just that
--- boom. Nil without a simulation state.
-function M.getWorkPressureRatio(vehicle, arm)
+-- idle and cancelled functions do not count. Equipment selects a specific
+-- boom or rear hitch. Nil without a simulation state.
+function M.getWorkPressureRatio(vehicle, equipment)
     local state = M.getState(vehicle)
     if state == nil then return nil end
     if not state.isRunning then return 0 end
     local ratio = 0
     for _, consumer in ipairs(state.consumers or {}) do
         if consumer.isActive ~= false and not consumer.isBlocked and consumer.direction ~= M.DIRECTIONS.DOWN
-            and (arm == nil or (consumer.object == arm and consumer.functionId == M.FUNCTIONS.CYLINDERS)) then
+            and matchesWearScope(consumer, equipment) then
             local value
             if consumer.functionId == M.FUNCTIONS.STEERING then
                 local steering = state.steering or {}

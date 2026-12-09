@@ -370,6 +370,7 @@ local function makeImplement(opts)
         getOperatingTime = function(self) return self.operatingTime or 0 end,
         getIsInShowroom = function() return false end,
         adsImplementUpdate = AdvancedDamageSystemImplement.adsImplementUpdate,
+        getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded,
         getIsADSImplementExcluded = AdvancedDamageSystemImplement.getIsADSImplementExcluded,
         setADSImplementPlayerExcluded = AdvancedDamageSystemImplement.setADSImplementPlayerExcluded,
         saveToXMLFile = AdvancedDamageSystemImplement.saveToXMLFile,
@@ -938,6 +939,7 @@ do
     }}
     local attachment = tractor.spec_attacherJoints.attachedImplements[1]
     check(ADS_ImplementState.isTractorFrontLoader(loader), "detect loader from live hardware")
+    equal(loader:getIsADSExcluded(), false, "enabled loader belongs to ADS without a tillage profile")
     equal(ADS_ImplementState.getAttachedFrontLoader(tractor), loader, "resolve the loader on the tractor bracket")
     local definitions = ADS_Components.getApplicableComponents(loader)
     equal(#definitions, 2, "loader gets only the existing boom parts")
@@ -954,6 +956,19 @@ do
     equal(ADS_ImplementState.getAttachedFrontLoader(tractor), otherLoader, "replacement loader becomes the tractor target")
     near(ADS_Components.getComponentState(otherLoader, cylinderId).resource, 1, "replacement uses its own condition")
 
+    function otherLoader:getAttacherVehicle() return tractor end
+    local otherCylinder = ADS_Components.getComponentState(otherLoader, cylinderId)
+    otherCylinder.resource = 0.62
+    check(otherLoader:setADSImplementPlayerExcluded(true), "the loader can be excluded while mounted")
+    equal(otherLoader:getIsADSExcluded(), true, "manually excluded loader leaves ADS")
+    equal(ADS_ImplementState.getAttachedFrontLoader(tractor), nil, "excluded loader leaves the tractor service targets")
+    AdvancedDamageSystemImplement.updateScheduledSimulation(otherLoader, 3600000)
+    equal(otherLoader.spec_AdvancedDamageSystemImplement.adsUpdateSchedule, nil, "excluded loader skips simulation")
+    check(otherLoader:setADSImplementPlayerExcluded(false), "the same loader can be re-enabled")
+    equal(otherLoader:getIsADSExcluded(), false, "re-enabled loader returns to ADS")
+    equal(ADS_ImplementState.getAttachedFrontLoader(tractor), otherLoader, "the tractor sees the re-enabled loader")
+    near(otherCylinder.resource, 0.62, "the loader keeps its cylinder condition across exclusion")
+
     -- MX U410 with its MX carrier selected: only the custom output is loaded.
     local mxJoint = {jointType = 6}
     local mxLoader = makeImplement({uniqueId = "mxU410", name = "MX U410", typeName = "attachableFrontloader",
@@ -968,7 +983,6 @@ do
     equal(ADS_ImplementState.getAttachedFrontLoader(tractor), mxLoader, "resolve a loader with the selected MX carrier")
     equal(#ADS_Components.getApplicableComponents(mxLoader), 2, "custom carrier gets the shared boom components")
     debugFrontLoader = mxLoader
-    debugFrontLoader.getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded
 
     local bucket = makeImplement({uniqueId = "loaderBucket",
         spec_attachable = {inputAttacherJoints = {{jointType = mxJoint.jointType}, {jointType = toolType}}},

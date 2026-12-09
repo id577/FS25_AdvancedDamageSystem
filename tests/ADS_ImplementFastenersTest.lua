@@ -1104,10 +1104,10 @@ dbgHud.debugSelectedConsumableId = "pt_cult:implementFasteners"
 
 renderedTexts = {}
 
-local origIsApplicable = ADS_Consumables.isConsumableApplicable
-ADS_Consumables.isConsumableApplicable = function(veh, k)
-    if veh == ptImpl then return true end
-    return origIsApplicable(veh, k)
+local originalGetLubricationPointOffset = ADS_ServicePoints.getLubricationPointOffset
+ADS_ServicePoints.getLubricationPointOffset = function(vehicle, key, defaultsOnly)
+    if vehicle == ptImpl then return {0, 0, 0} end
+    return originalGetLubricationPointOffset(vehicle, key, defaultsOnly)
 end
 
 dbgHud.vehicle = aiTractor
@@ -1170,6 +1170,36 @@ check(dbgOutput2:find("GREASE: Joints | Level: 72.0%", 1, true) ~= nil
     and dbgOutput2:find("ORIGINAL 70%/PREMIUM 30%", 1, true) ~= nil,
     "clicking implement joint grease shows grease mix diagnostics")
 
-ADS_Consumables.isConsumableApplicable = origIsApplicable
+ADS_ServicePoints.getLubricationPointOffset = originalGetLubricationPointOffset
+
+do
+    local loader = makeImplement({uniqueId = "debug_loader", name = "MX U410", workAreas = {}})
+    local loaderSpec = loader.spec_AdvancedDamageSystemImplement
+    loaderSpec.implementCapabilities.isTractorFrontLoader = true
+    check(loaderSpec.consumables.implementFasteners ~= nil, "loader fixture has the shared fasteners slot")
+    check(not ADS_Consumables.isConsumableApplicable(loader, "implementFasteners"),
+        "loader fasteners are not simulated")
+
+    local tractorSpec = aiTractor.spec_AdvancedDamageSystem
+    tractorSpec.implementObjects = {loader}
+    tractorSpec.implements = {{name = loader.name}}
+    dbgHud.debugSectionStates.implements = true
+    dbgHud.debugSectionStates["consumables:impl:debug_loader"] = true
+    dbgHud.activeVehicleDebugCache.lastUpdateTime = -math.huge
+    renderedTexts = {}
+    ADS_DebugPanel.drawActiveVehicleHUD(dbgHud)
+
+    local debugOutput = table.concat(renderedTexts, "\n")
+    check(debugOutput:find("MX U410 (Implement | jnt=100%)", 1, true) ~= nil,
+        "loader consumables summarize only the joint grease")
+    check(debugOutput:find("LUBRICATION POINTS", 1, true) ~= nil,
+        "loader joint grease remains visible")
+    check(debugOutput:find("BOLTED FASTENERS", 1, true) == nil,
+        "loader does not show the fasteners card")
+    check(debugOutput:find("prof=frontLoader", 1, true) ~= nil,
+        "loader is present in the Implements diagnostics")
+    check(debugOutput:find("fasteners: lvl=", 1, true) == nil,
+        "loader does not show a fasteners line under Implements")
+end
 
 print(string.format("ADS_ImplementFastenersTest: %d checks passed", checks))

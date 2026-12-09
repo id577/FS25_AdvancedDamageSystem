@@ -3270,5 +3270,7 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Basisinterval tijdens werk tot 50%%: [b]%s u[/b] (afhankelijk van belasting en trilling)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Losse bouten op werktuig"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="De boutverbindingen op uw werktuig %s zijn losgeraakt door veldwerk en transporttrillingen. Onder de 50 %% stijgt de slijtage van frame, werkorganen en lagers sterk.&amp;#10;&amp;#10;Houd de linkermuisknop ingedrukt met een ratel (tot 8 s) of slagmoersleutel (tot 4 s) bij het boutpunt, of laat het in de werkplaats doen."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Rond de werkplaatsopdracht af of annuleer deze voordat je de voorlader aan- of afkoppelt."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Rond het huidige onderhoud af of annuleer het voordat je dit voertuig verkoopt of terugbrengt."/>
     </texts>
 </l10n>

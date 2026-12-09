@@ -11,6 +11,7 @@ local M = ADS_Leasing
 -- that component is billed once through the shared failure estimate instead.
 -- Proper repair/replacement closes the period; topping up or greasing alone
 -- cannot erase past stress. Historical time-based penalties are retired.
+-- Sale and return share the service lock before any lease charges are calculated.
 local STATE_MODULE = "leasing"
 local pendingReturns = setmetatable({}, {__mode = "k"})
 local hooksInstalled = false
@@ -238,9 +239,22 @@ end
 --                         SHOP INTEGRATION
 -- ==========================================================
 
+function M.showVehicleSaleBlock(vehicle)
+    if ADS_Maintenance == nil or not ADS_Maintenance.isVehicleSaleBlocked(vehicle) then return false end
+    InfoDialog.show(g_i18n:getText("ads_work_order_vehicle_sale_blocked"))
+    return true
+end
+
+function M.onWorkshopSell(screen, overwrittenFunc, ...)
+    if M.showVehicleSaleBlock(screen.vehicle) then return end
+    return overwrittenFunc(screen, ...)
+end
+
 function M.onShopControllerSell(self, overwrittenFunc, storeItem, concreteItem)
     local vehicle = concreteItem
     local isConcreteVehicle = vehicle ~= nil and vehicle ~= ShopDisplayItem.NO_CONCRETE_ITEM
+
+    if isConcreteVehicle and M.showVehicleSaleBlock(vehicle) then return end
 
     if not isConcreteVehicle or not M.isSupportedVehicle(vehicle) then
         overwrittenFunc(self, storeItem, concreteItem)
@@ -266,11 +280,26 @@ end
 --                         NETWORK CHARGES
 -- ==========================================================
 
+local function rejectSaleAsInUse(event, overwrittenFunc, connection)
+    -- Let the native sale event send its own denial in the original protocol.
+    -- Restore normal occupancy checks immediately after processing this request.
+    local vehicle = event.vehicle
+    local original = rawget(vehicle, "getIsInUse")
+    vehicle.getIsInUse = function() return true end
+    local ok, result = pcall(overwrittenFunc, event, connection)
+    vehicle.getIsInUse = original
+    if not ok then error(result, 0) end
+    return result
+end
+
 function M.onSellVehicleEventRun(self, overwrittenFunc, connection)
     if connection:getIsServer() then
         return overwrittenFunc(self, connection)
     end
     local vehicle = self.vehicle
+    if ADS_Maintenance ~= nil and ADS_Maintenance.isVehicleSaleBlocked(vehicle) then
+        return rejectSaleAsInUse(self, overwrittenFunc, connection)
+    end
     local ownerFarmId = vehicle ~= nil and vehicle:getOwnerFarmId() or FarmManager.SPECTATOR_FARM_ID
     local hasPermission = vehicle ~= nil
         and g_currentMission:getHasPlayerPermission(Farm.PERMISSION.SELL_VEHICLE, connection, ownerFarmId)

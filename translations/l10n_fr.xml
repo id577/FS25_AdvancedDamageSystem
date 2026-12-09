@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Intervalle moyen jusqu'à 50 %% en travail du sol : [b]%s h[/b] (selon charge et vibrations)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Desserrage des fixations de l'outil"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Les assemblages boulonnés de votre outil %s se sont desserrés sous l'effet du travail au champ et des vibrations de transport. Sous 50 %%, le desserrage s'accélère et l'usure du châssis, des outils et des paliers augmente fortement.&amp;#10;&amp;#10;Maintenez le clic gauche sur le point de fixation avec un cliquet (jusqu'à 8 s) ou une clé à chocs (jusqu'à 4 s), ou faites-le resserrer à l'atelier."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Terminez ou annulez la commande de l’atelier avant d’atteler ou de dételer le chargeur frontal."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Terminez ou annulez l’entretien en cours avant de vendre ou de restituer ce véhicule."/>
     </texts>
 </l10n>
 

@@ -523,16 +523,44 @@ function M.onCustomRepairClick(screenInstance)
     ADS_WorkshopDialog.show(screenInstance.vehicle, nil, screenInstance.owner)
 end
 
--- The native selling point supplies the whole attachment chain. Filter the
--- workshop display without changing the selling point's area or ownership checks.
+-- The native selling point already filters by area and ownership. Hide a
+-- loader's separate row only when ADS services it through the carrier.
 function M.setWorkshopVehicles(screenInstance, superFunc, vehicles)
     local visible = {}
     for _, vehicle in ipairs(vehicles or {}) do
-        if not ADS_ImplementState.isMountedFrontLoader(vehicle) then
+        local servicedThroughTractor = ADS_ImplementState.isSupportedFrontLoader(vehicle)
+            and vehicle.getAttacherVehicle ~= nil
+            and ADS_Maintenance.getWorkshopFrontLoader(vehicle:getAttacherVehicle()) == vehicle
+        if not servicedThroughTractor then
             visible[#visible + 1] = vehicle
         end
     end
     return superFunc(screenInstance, visible)
+end
+
+-- Attach requests reach this function directly on the server, without running
+-- the client's isAttachAllowed check. Savegame restoration uses attachImplement.
+function M.attachImplementFromInfo(vehicle, superFunc, info)
+    if vehicle.isServer and info ~= nil and ADS_Maintenance.getFrontLoaderWorkOrder(info.attachable) ~= nil then
+        return false
+    end
+    return superFunc(vehicle, info)
+end
+
+-- Reject a stale detach request before the native event starts or relays the animation.
+function M.onStartDetachEvent(event, superFunc, connection)
+    if not connection:getIsServer() and ADS_Maintenance.getFrontLoaderWorkOrder(event.vehicle) ~= nil then
+        return
+    end
+    return superFunc(event, connection)
+end
+
+function M.detachImplementByObject(vehicle, superFunc, object, noEventSend)
+    -- Replication and native deletion use noEventSend and must release the joint.
+    if vehicle.isServer and not noEventSend and ADS_Maintenance.getFrontLoaderWorkOrder(object) ~= nil then
+        return false
+    end
+    return superFunc(vehicle, object, noEventSend)
 end
 
 function M.hookRepairButton(screenInstance, vehicle)
@@ -1429,6 +1457,21 @@ local function installHooks()
         WorkshopScreen.setVehicles,
         M.setWorkshopVehicles
     )
+    if WorkshopScreen.onClickSell ~= nil then
+        WorkshopScreen.onClickSell = Utils.overwrittenFunction(WorkshopScreen.onClickSell, ADS_Leasing.onWorkshopSell)
+    end
+    if AttacherJoints ~= nil and AttacherJoints.attachImplementFromInfo ~= nil then
+        AttacherJoints.attachImplementFromInfo = Utils.overwrittenFunction(
+            AttacherJoints.attachImplementFromInfo, M.attachImplementFromInfo)
+    end
+    if AttacherJoints ~= nil and AttacherJoints.detachImplementByObject ~= nil then
+        AttacherJoints.detachImplementByObject = Utils.overwrittenFunction(
+            AttacherJoints.detachImplementByObject, M.detachImplementByObject)
+    end
+    if AttachableStartDetachEvent ~= nil and AttachableStartDetachEvent.run ~= nil then
+        AttachableStartDetachEvent.run = Utils.overwrittenFunction(
+            AttachableStartDetachEvent.run, M.onStartDetachEvent)
+    end
     WorkshopScreen.setStatusBarValue = Utils.overwrittenFunction(
         WorkshopScreen.setStatusBarValue,
         M.setStatusBarValue

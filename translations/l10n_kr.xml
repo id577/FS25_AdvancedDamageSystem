@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="기본 작업 50%% 도달 주기: [b]%s시간[/b] (토양 부하 및 주행 진동에 따라 변동)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="작업기 볼트 풀림"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="작업기 %s의 볼트 체결부가 경작과 운송 진동으로 풀렸습니다. 체결 강도가 50%% 미만으로 떨어지면 더 빨리 풀리며 프레임·작업부·베어링 마모가 급증합니다.&amp;#10;&amp;#10;작업기 옆 포인트에서 라쳇(최대 8초)이나 임팩트 렌치(최대 4초)로 마우스 왼쪽 버튼을 길게 누르거나 정비소에 맡기세요."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="프런트 로더를 장착하거나 분리하기 전에 정비 작업을 완료하거나 취소하세요."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="이 차량을 판매하거나 반납하기 전에 진행 중인 정비를 완료하거나 취소하세요."/>
     </texts>
 </l10n>
 

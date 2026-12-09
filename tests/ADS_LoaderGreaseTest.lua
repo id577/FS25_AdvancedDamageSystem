@@ -52,15 +52,7 @@ dofile("scripts/core/ADS_Consumables.lua")
 local M = ADS_Consumables
 
 local OWN_MASS = 10
-local TOOL = 3 -- any loader tool joint type (not the three-point hitch)
-
-local function chain(boomMoving, boomMass)
-    local implements = {{isHead = true, mass = OWN_MASS, isCylinderedMoving = boomMoving}}
-    if boomMass > 0 then
-        table.insert(implements, {isHead = false, jointTypeId = TOOL, supportWheelCount = 0, mass = boomMass})
-    end
-    return implements
-end
+ADS_VehicleState = {getWorkEquipmentLoadMass = function(vehicle) return vehicle.boomMass end}
 
 -- Phases: engine on, speed, boom moving, mass on the boom [t].
 local PHASES = {
@@ -87,7 +79,8 @@ local function hoursToHalf(cycle, options)
     local vehicle = {
         spec_AdvancedDamageSystem = spec,
         getIsMotorStarted = function() return phase.motor end,
-        getLastSpeed = function() return phase.speed end
+        getLastSpeed = function() return phase.speed end,
+        getTotalMass = function() return OWN_MASS end
     }
     local stepSeconds = 5
     local stepMultiplier = stepSeconds / (ADS_Config.getConsumablesWearIntervalHours() * 3600)
@@ -95,7 +88,8 @@ local function hoursToHalf(cycle, options)
     while seconds < 200 * 3600 do
         for _, part in ipairs(cycle) do
             phase = PHASES[part[1]]
-            spec.implements = chain(phase.boom, phase.load)
+            spec.isWorkEquipmentMoving = phase.boom
+            vehicle.boomMass = phase.load
             for _ = 1, math.floor(part[2] / stepSeconds) do
                 if spec.consumables.loaderLubrication.level <= 0.5 then
                     return seconds / 3600

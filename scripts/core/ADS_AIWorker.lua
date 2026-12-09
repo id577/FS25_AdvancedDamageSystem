@@ -494,7 +494,9 @@ local function isServiceableImplement(object)
     if spec == nil or object.isDeleted == true or spec.isExcludedByPlayer == true then
         return false
     end
-    if object.getIsADSExcluded ~= nil and object:getIsADSExcluded() then
+    if (object.getIsADSExcluded ~= nil and object:getIsADSExcluded())
+        or (ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader ~= nil
+            and ADS_ImplementState.isTractorFrontLoader(object)) then
         return false
     end
     if object.isUnderService ~= nil and object:isUnderService() then

@@ -101,4 +101,44 @@ ADS_EffectSyncEvent.new(vehicle, "ENGINE_FAILURE", "FAILED", 0):run(server)
 equal(runtime.timer, 99, "status-only effect retains timer")
 equal(ADS_Utils.connectionOwnsVehicle(owner, vehicle), true, "ownership depends on farm, not admin status")
 equal(ADS_Utils.connectionOwnsVehicle(server, vehicle), false, "server connection is not a client owner request")
+
+-- Use the real loader classification and sound resolver for a client receiving
+-- a one-shot failure on the loader, whose carrier owns the loaded audio.
+dofile("scripts/core/ADS_ImplementState.lua")
+dofile("scripts/core/ADS_ImplementSpecialization.lua")
+dofile("scripts/core/ADS_Audio.lua")
+AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 1}
+ADS_Maintenance = {getVehicleSpec = function(subject) return subject.spec_AdvancedDamageSystemImplement end}
+local pivotSample = {}
+vehicle.spec_AdvancedDamageSystem.samples = {boomPivot = pivotSample}
+local loaderSpec = {implementCapabilities = {isTractorFrontLoader = true}}
+local loader = {
+    spec_AdvancedDamageSystemImplement = loaderSpec,
+    getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded,
+    getIsSynchronized = vehicle.getIsSynchronized,
+    getOwnerFarmId = vehicle.getOwnerFarmId,
+    getAttacherVehicle = function() return vehicle end
+}
+local joint = {jointDescIndex = 1, object = loader}
+vehicle.spec_attacherJoints = {
+    attacherJoints = {{jointType = AttacherJoints.JOINTTYPE_ATTACHABLEFRONTLOADER}},
+    attachedImplements = {joint}
+}
+local played = {}
+g_soundManager = {playSample = function(_, sample) played[#played + 1] = sample end}
+local loaderEvent = ADS_EffectSyncEvent.new(loader, "BREAKDOWN_SOUND", "vehicle.boomPivot")
+loaderEvent:run(server)
+equal(played[1], pivotSample, "enabled loader's server event plays the mounted tractor's boom sample")
+loaderEvent:run(owner)
+equal(#played, 1, "an owning client may not send a loader breakdown sound")
+loaderSpec.isExcludedByPlayer = true
+loaderEvent:run(server)
+equal(#played, 1, "excluded loader ignores an incoming breakdown sound")
+loaderSpec.isExcludedByPlayer = false
+joint.object = nil
+loaderEvent:run(server)
+equal(#played, 1, "a pending loader sound does not play after detachment")
+joint.object = loader
+loaderEvent:run(server)
+equal(#played, 2, "re-enabled, mounted loader receives the sound again")
 print("ADS effect synchronization policy tests passed")

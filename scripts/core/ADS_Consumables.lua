@@ -32,6 +32,8 @@
 -- Both channels share total environment multipliers; harvesting supersedes field work.
 -- LUBRICATION_DRYING_SPEED scales grease loss while the engine runs. Engine-off
 -- grease loss follows the game calendar at fixed rates.
+-- Boom grease uses the motion and payload of its own work equipment.
+-- Front-loader grease updates also refresh an open local inspection report.
 -- Reversible-fan cleaning clears the radiator and exterior air intakes with a
 -- shared residual-floor rule; the internal air filter remains a service item.
 -- Hired-worker blow-outs (ADS_AIWorker) act at once: radiator and intakes as a
@@ -3443,9 +3445,17 @@ function M.writeImplementUpdateStream(vehicle, streamId, dirtyMask)
     end
 end
 
+local function notifyFrontLoaderGreaseChanged(vehicle)
+    if vehicle.isClient and ADS_InspectionDialog ~= nil and ADS_InspectionDialog.onFrontLoaderGreaseChanged ~= nil
+        and ADS_ImplementState.isTractorFrontLoader(vehicle) then
+        ADS_InspectionDialog.onFrontLoaderGreaseChanged(vehicle)
+    end
+end
+
 function M.readImplementUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
         M.readImplementStream(vehicle, streamId)
+        notifyFrontLoaderGreaseChanged(vehicle)
     end
 end
 
@@ -3548,6 +3558,7 @@ function M.raiseDirty(vehicle)
         end
         vehicle:raiseDirtyFlags(implSpec.adsDirtyFlag_consumables)
         M.initializeImplementSyncState(vehicle)
+        notifyFrontLoaderGreaseChanged(vehicle)
         return true
     end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -6254,29 +6265,6 @@ function M.updateChassisLubrication(self, dtMultiplier, options)
     )
 end
 
--- Boom or crane state from the ADS_VehicleState implement chain: whether a
--- hydraulic tool moves (the machine's own boom or an attached loader/tool),
--- and the share of the mass on the boom (attached tools without wheels and
--- their load, off the three-point hitch) in the machine's own mass.
-local function getLoaderBoomState(spec)
-    local implementJointType = (AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT) or 1
-    local isBoomMoving = false
-    local ownMass, boomMass = 0, 0
-    for _, implement in ipairs(spec.implements or {}) do
-        if implement.isCylinderedMoving == true then
-            isBoomMoving = true
-        end
-        local mass = math.max(tonumber(implement.mass) or 0, 0)
-        if implement.isHead == true then
-            ownMass = ownMass + mass
-        elseif implement.jointTypeId ~= implementJointType and (implement.supportWheelCount or 0) == 0 then
-            boomMass = boomMass + mass
-        end
-    end
-    local loadRatio = ownMass > 0 and boomMass / ownMass or 0
-    return isBoomMoving, loadRatio
-end
-
 -- Loader grease: loader work (the boom moved within WORK_HOLD_SECONDS) sets
 -- the loss by the load on the boom; otherwise standing or driving; rain
 -- washes the open pins out (CONSUMABLES.LOADER_LUBRICATION).
@@ -6300,8 +6288,7 @@ function M.isLoaderEquipmentActive(vehicle)
     if spec == nil or vehicle.getIsMotorStarted == nil or vehicle:getIsMotorStarted() ~= true then
         return false
     end
-    local isBoomMoving = getLoaderBoomState(spec)
-    return isLoaderWorking(spec, isBoomMoving)
+    return isLoaderWorking(spec, spec.isWorkEquipmentMoving == true)
 end
 
 local function calculateLoaderLubricationMultipliers(vehicle, spec, carrier, isBoomMoving, loadRatio, dtSeconds, options)
@@ -6376,7 +6363,15 @@ end
 
 function M.updateLoaderLubrication(self, dtMultiplier, options)
     local spec = self.spec_AdvancedDamageSystem
-    local isBoomMoving, loadRatio = getLoaderBoomState(spec)
+    local isBoomMoving = spec.isWorkEquipmentMoving == true
+    local loadRatio = 0
+    if (options == nil or options.inactive ~= true) and self.getIsMotorStarted ~= nil
+        and self:getIsMotorStarted() == true and isLoaderWorking(spec, isBoomMoving) then
+        local ownMass = self.getTotalMass ~= nil and self:getTotalMass(true) or 0
+        if ownMass > 0 then
+            loadRatio = ADS_VehicleState.getWorkEquipmentLoadMass(self) / ownMass
+        end
+    end
     updateLoaderPoint(self, spec, self, "loaderLubrication", spec.debugData.lubricationPoints.loader,
         isBoomMoving, loadRatio, dtMultiplier, options)
 end

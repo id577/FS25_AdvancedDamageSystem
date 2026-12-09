@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="%%50'ye kadar temel çalışma aralığı: [b]%s sa[/b] (toprak yüküne ve titreşime bağlıdır)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Ekipman cıvataları gevşiyor"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="%s ekipmanındaki cıvata bağlantıları tarla çalışması ve yol titreşimiyle gevşedi. %%50 altına indiğinde şasi, iş organları ve rulman aşınması hızla artar.&amp;#10;&amp;#10;Ekipmanın yanındaki noktada cırcır (8 sn'ye kadar) veya darbeli somun sıkıcı (4 sn'ye kadar) ile sol fare tuşuna basılı tutun ya da atölyede sıkın."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Ön yükleyiciyi takmadan veya çıkarmadan önce atölye siparişini tamamlayın ya da iptal edin."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Bu aracı satmadan veya iade etmeden önce devam eden bakımı tamamlayın ya da iptal edin."/>
     </texts>
 </l10n>
 

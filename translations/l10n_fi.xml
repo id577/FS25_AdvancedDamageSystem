@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Perushuoltoväli aktiivisessa työssä 50 %%:iin: [b]%s h[/b] (riippuu kuormasta ja tärinästä)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Työkoneen pultit löystyvät"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Työkoneen %s pulttiliitokset ovat löystyneet pellolla ja kuljetustärinässä. Alle 50 %%:n ne löystyvät nopeammin ja lisäävät kulumista jyrkästi.&amp;#10;&amp;#10;Pidä hiiren vasen painike pohjassa räikällä (enint. 8 s) tai iskevällä mutterinvääntimellä (enint. 4 s) työkoneen vieressä tai käytä korjaamolla."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Suorita tai peruuta korjaamotilaus ennen etukuormaimen kiinnittämistä tai irrottamista."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Suorita tai peruuta nykyinen huolto ennen tämän ajoneuvon myyntiä tai palauttamista."/>
     </texts>
 </l10n>
 

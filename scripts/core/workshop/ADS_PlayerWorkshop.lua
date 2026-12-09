@@ -467,6 +467,7 @@ end
 -- with it into the maintenance log; the quote bills no material. An empty
 -- canister or grease box is removed; a drum pallet keeps its empty base as
 -- before. The player serves these by hand and is not affected.
+-- Detachable loader grease is taken only after the lubrication succeeds.
 
 M.STOCK_KINDS = {FLUID = "fluid", GREASE = "grease", PACK = "pack"}
 local STOCK_EPSILON = 0.01
@@ -506,8 +507,9 @@ function M.getStockNeed(vehicle, procedure, ctx)
     end
     local types = ADS_Maintenance.PROCEDURE_TYPES
     if procedure.type == types.LUBRICATE then
-        local grams = ADS_Consumables ~= nil and ADS_Consumables.getLubricationPointGrams ~= nil
-            and tonumber(ADS_Consumables.getLubricationPointGrams(vehicle, procedure.targetId)) or 0
+        local target = ADS_Maintenance.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
+        local grams = target ~= nil and ADS_Consumables ~= nil and ADS_Consumables.getLubricationPointGrams ~= nil
+            and tonumber(ADS_Consumables.getLubricationPointGrams(target, procedure.targetId)) or 0
         return grams > STOCK_EPSILON
             and {kind = M.STOCK_KINDS.GREASE, key = GREASE_KEY, tier = quality, amount = grams} or nil
     end
@@ -541,7 +543,7 @@ function M.getStockQualities(vehicle, procedure, inventory, ctx)
     local options = {}
     for _, tier in ipairs(STOCK_TIERS) do
         local need = M.getStockNeed(vehicle, {type = procedure.type, targetId = procedure.targetId,
-            consumableQuality = tier})
+            attachmentId = procedure.attachmentId, consumableQuality = tier}, ctx)
         if need ~= nil then
             local amount = M.getStockAmount(need, inventory, usedPartsMode)
             if amount >= need.amount - STOCK_EPSILON then
@@ -730,7 +732,8 @@ end
 --- the purchase cost and, for a fixed-size part, its state; false when the
 --- storage holds too little (nothing is taken then). A fixed-size part also
 --- returns its source position for the removed item at completion.
-function M.takeStock(vehicle, need, inventory, usedPartsMode)
+--- For bulk material, apply runs once after checking stock and before deducting it.
+function M.takeStock(vehicle, need, inventory, usedPartsMode, apply)
     if vehicle == nil or not vehicle.isServer or need == nil then
         return false
     end
@@ -762,6 +765,7 @@ function M.takeStock(vehicle, need, inventory, usedPartsMode)
         end
         return false
     end
+    if apply ~= nil and not apply() then return false end
     local remaining, cost = need.amount, 0
     for _, source in ipairs(sources) do
         local object = source.object
@@ -787,21 +791,21 @@ function M.takeStock(vehicle, need, inventory, usedPartsMode)
     return true, cost
 end
 
---- Server: the stock material of a procedure that is about to begin. Takes
---- it once (procedure.stockCost marks it taken, saved with the order).
---- Returns false while the storage holds too little.
-function M.takeProcedureStock(ctx, vehicle, procedure)
+--- Server: takes material once. A saved stockCost also covers material paid
+--- for upfront. For loader grease, apply must succeed before stock is deducted.
+function M.takeProcedureStock(ctx, vehicle, procedure, apply)
     if procedure == nil or procedure.stockCost ~= nil or not M.usesStockMaterials(ctx, vehicle) then
-        return true
+        return apply == nil or apply()
     end
     local need = M.getStockNeed(vehicle, procedure, ctx)
     if need == nil then
+        if apply ~= nil and not apply() then return false end
         if M.isStockProcedure(procedure) then
             procedure.stockCost = 0
         end
         return true
     end
-    local taken, cost, partState, partPosition = M.takeStock(vehicle, need, nil, M.getUsedPartsMode(ctx))
+    local taken, cost, partState, partPosition = M.takeStock(vehicle, need, nil, M.getUsedPartsMode(ctx), apply)
     if not taken then
         return false
     end
@@ -1225,7 +1229,9 @@ end
 
 local function canWorkOn(player, vehicle)
     if vehicle == nil or vehicle.isDeleted or ADS_Maintenance.getVehicleSpec(vehicle) == nil
-        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
+        or (ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader ~= nil
+            and ADS_ImplementState.isTractorFrontLoader(vehicle)) then
         return false
     end
     local shopConfig = VehiclePropertyState ~= nil and VehiclePropertyState.SHOP_CONFIG or nil
@@ -1779,6 +1785,7 @@ function M.canBeginProcedure(ctx, vehicle, workOrder, procedure, options)
         partOk, partReason = isPartAtHand(vehicle, workOrder, procedure, ctx)
     end
     if partOk then
+        if ADS_Maintenance.isFrontLoaderLubrication(vehicle, procedure) then return true end
         -- The staff takes the material of the procedure off the shelves (D1).
         return M.takeProcedureStock(ctx, vehicle, procedure)
     end
@@ -1799,11 +1806,14 @@ end
 ADS_Workshop.registerProgressRule("physicalParts", {priority = 21, check = function(ctx, vehicle, workOrder, options)
     if vehicle == nil or not vehicle.isServer or workOrder == nil
         or workOrder.status ~= ADS_Maintenance.WORK_ORDER_STATUS.RUNNING or M.isSelfService(ctx)
-        or (type(options) == "table" and options.ignoreSchedule == true)
         or not M.usesPhysicalParts(ctx, vehicle) then
         return true
     end
     local procedure = workOrder ~= nil and workOrder.procedures ~= nil and workOrder.procedures[1] or nil
+    if type(options) == "table" and options.ignoreSchedule == true
+        and not ADS_Maintenance.isFrontLoaderLubrication(vehicle, procedure) then
+        return true
+    end
     local partOk, partReason = true, nil
     if M.procedureUsesPhysicalPart(ctx, vehicle, procedure) then
         partOk, partReason = isPartAtHand(vehicle, workOrder, procedure, ctx)

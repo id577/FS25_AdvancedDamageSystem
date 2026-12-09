@@ -104,3 +104,34 @@ function C.safeCall(module, fn, ...)
         log(string.format("%s integration error: %s", module.modName, tostring(err)))
     end
 end
+
+-- MX Pack uses zero scale to hide unused coupler variants. Their local hoses
+-- still go through the native load and interpolation callbacks. A singular
+-- transform produces non-finite spline coordinates and aborts vehicle loading.
+local function isFiniteCoordinate(value)
+    return type(value) == "number" and value > -math.huge and value < math.huge
+end
+
+local function updateMxLocalConnectionHose(vehicle, superFunc, hose, ...)
+    if vehicle.customEnvironment == "FS25_MX_Pack" and hose.connectedObject == vehicle then
+        local x, y, z = localToLocal(hose.targetNode, hose.hoseNode, 0, 0, 0)
+        if not (isFiniteCoordinate(x) and isFiniteCoordinate(y) and isFiniteCoordinate(z)) then
+            if not vehicle.adsReportedInvalidMxLocalHose then
+                vehicle.adsReportedInvalidMxLocalHose = true
+                log(string.format("Skipped a local hose with invalid geometry on %s",
+                    vehicle.configFileName or vehicle.customEnvironment))
+            end
+            return
+        end
+    end
+    return superFunc(vehicle, hose, ...)
+end
+
+-- The native specialization copies this function to the vehicle type during
+-- registration, before post-load compatibility integrations are installed.
+if ConnectionHoses ~= nil and ConnectionHoses.updateConnectionHose ~= nil
+    and not ConnectionHoses.adsMxLocalHoseGuardInstalled then
+    ConnectionHoses.updateConnectionHose = Utils.overwrittenFunction(
+        ConnectionHoses.updateConnectionHose, updateMxLocalConnectionHose)
+    ConnectionHoses.adsMxLocalHoseGuardInstalled = true
+end

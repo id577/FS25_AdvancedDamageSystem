@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Alap aktív munka-intervallum 50%%-ig: [b]%s ó[/b] (terheléstől és rezgéstől függ)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Munkagép csavarkötések lazulása"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="A(z) %s munkagép csavarkötései meglazultak a talajmunka és a szállítási rezgések miatt. 50 %% alatt gyorsabban lazul és erősen növeli a váz, a munkaelemek és a csapágyak kopását.&amp;#10;&amp;#10;Tartsa nyomva a bal egérgombot racsnival (max. 8 mp) vagy ütvecsavarozóval (max. 4 mp) a gép melletti pontnál, vagy vigye műhelybe."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="A homlokrakodó fel- vagy lekapcsolása előtt fejezd be vagy mondd le a műhelymegrendelést."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="A jármű eladása vagy visszaadása előtt fejezd be vagy mondd le a folyamatban lévő szervizelést."/>
     </texts>
 </l10n>
 

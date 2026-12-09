@@ -371,6 +371,7 @@ end
 local overwrittenType = {}
 AdvancedDamageSystemImplement.registerOverwrittenFunctions(overwrittenType)
 for _, expectedOverwritten in ipairs({
+    "isDetachAllowed",
     "getPowerMultiplier", "getSpeedLimit",
     "processPlowArea", "processCultivatorArea", "processVineCultivatorArea",
     "processWeederArea", "processRidgeFormerArea", "processRollerArea",

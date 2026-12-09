@@ -12,6 +12,10 @@
 -- work window as loaderLubrication; no new equipment-load factor is added.
 -- Detachable booms evaluate these same formulas with their own load and grease
 -- and the carrier's hydraulic circuit and chassis vibration.
+-- Boom and rear hitch assemblies read their own hydraulic load factors;
+-- shared hydraulic components continue to use demand across the whole machine.
+-- A loader carrying a suspended load can take shocks while driving after the
+-- boom's work window expires. The grease timer still follows boom movement.
 -- Parked frames have no active factors and leave newly queued events untouched.
 -- Overload and cranking durations recover with the full passive time step.
 -- Operating exposure timers are vehicle diagnostics, independent of personal
@@ -1249,7 +1253,42 @@ end
 --                      HYDRAULIC FACTORS
 -- ==========================================================
 
-local function evaluateHydraulicEquipmentFactors(frame, context)
+-- A jolt can raise cylinder pressure while a boom or hitch holds a load.
+local function calculateHydraulicShock(vibration, heldLoadRatio, isAutomationActive)
+    if isAutomationActive then return 0 end
+    local config = ADS_Config.FACTORS.HYDRAULIC_SHOCK
+    local signalThreshold = sanitizeNumber(config.SIGNAL_THRESHOLD, 0.08)
+    local loadThreshold = sanitizeNumber(config.LOAD_THRESHOLD, 0.3, 0, 1)
+    local loadInfluence = math.clamp((heldLoadRatio - loadThreshold)
+        / math.max(sanitizeNumber(config.FULL_EFFECT_LOAD, 1.0) - loadThreshold, 0.001), 0, 1)
+    return quadraticAbove(vibration, signalThreshold,
+        math.max(sanitizeNumber(config.FULL_EFFECT_SIGNAL, 0.36), signalThreshold + 0.001)) * loadInfluence
+end
+
+local function calculateBoomTransportShock(carrier, boom, vibration, isAutomationActive)
+    local speed = carrier.getLastSpeed ~= nil and math.abs(sanitizeNumber(carrier:getLastSpeed(), 0)) or 0
+    local movingSpeed = sanitizeNumber(ADS_Config.CONSUMABLES.LOADER_LUBRICATION.MOVING_SPEED, 0.5, 0)
+    if speed <= movingSpeed or isAutomationActive or ADS_Hydraulic == nil
+        or ADS_Hydraulic.getHeldLoadRatio == nil then return 0 end
+    local heldLoadRatio = ADS_Hydraulic.getHeldLoadRatio(carrier, boom) or 0
+    local shock = calculateHydraulicShock(vibration, heldLoadRatio, false)
+    if shock <= 0 or ADS_VehicleState == nil or ADS_VehicleState.getWorkEquipmentLoadMass == nil
+        or ADS_VehiclePerformance == nil or ADS_VehiclePerformance.getWorkEquipmentGroundClearance == nil then
+        return 0
+    end
+
+    -- Probe only after speed, load and vibration qualify. The same surfaces
+    -- that stop boom drift tell us when the tool is supported by the ground.
+    local _, targets = ADS_VehicleState.getWorkEquipmentLoadMass(boom)
+    if targets == nil or #targets == 0 then return 0 end
+    local clearance = ADS_VehiclePerformance.getWorkEquipmentGroundClearance(boom, targets,
+        carrier ~= boom and carrier or nil)
+    local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+    local stopClearance = sanitizeNumber(groundConfig.GROUND_STOP_CLEARANCE, 0.02, 0)
+    return clearance ~= nil and clearance > stopClearance + 0.000001 and shock or 0
+end
+
+local function evaluateHydraulicLoadFactors(frame, context)
     local F = ADS_Config.FACTORS
     local operatingMassRatio = context.totalMass > 0 and context.operatingMass / context.totalMass or 0
     local liftedMassRatio = context.totalMass > 0 and context.liftedMass / context.totalMass or 0
@@ -1291,15 +1330,6 @@ local function evaluateHydraulicEquipmentFactors(frame, context)
         setFactor(frame, "coldHydraulicOil", coldSeverity * massInfluence)
     end
 
-    if context.isLoaderEquipmentActive then
-        local greaseConfig = F.LOADER_LUBRICATION_DEFICIT
-        setFactor(frame, "loaderLubricationDeficit", linearBelow(
-            context.loaderLubricationLevel,
-            sanitizeNumber(greaseConfig.LEVEL_THRESHOLD, 0.5, 0, 1),
-            sanitizeNumber(greaseConfig.FULL_EFFECT_LEVEL, 0.0, 0, 1)
-        ))
-    end
-
     -- Hydraulic oil heat: thin hot oil breaks the film in the pump and hardens
     -- the seals, worse under pressure. A separate circuit's own oil has lower
     -- limits than the transmission oil of a shared one.
@@ -1314,19 +1344,6 @@ local function evaluateHydraulicEquipmentFactors(frame, context)
         local loadInfluence = math.max(sanitizeNumber(context.hydraulicPressureRatio, 0, 0, 1),
             sanitizeNumber(overheatC.MINIMUM_LOAD_INFLUENCE, 0.25, 0, 1))
         setFactor(frame, "hydraulicOverheat", heatSeverity * loadInfluence)
-    end
-
-    -- Hydraulic shock: bumps while a raised hitch or a boom holds a heavy load
-    -- drive pressure peaks above the relief into the cylinders. The vibration
-    -- signal already carries the speed; light loads are ignored.
-    if not context.isAutomationActive then
-        local shockC = F.HYDRAULIC_SHOCK
-        local signalThreshold = sanitizeNumber(shockC.SIGNAL_THRESHOLD, 0.08)
-        local loadThreshold = sanitizeNumber(shockC.LOAD_THRESHOLD, 0.3, 0, 1)
-        local loadInfluence = math.clamp((context.hydraulicHeldLoadRatio - loadThreshold)
-            / math.max(sanitizeNumber(shockC.FULL_EFFECT_LOAD, 1.0) - loadThreshold, 0.001), 0, 1)
-        setFactor(frame, "hydraulicShock", quadraticAbove(context.vibration, signalThreshold,
-            math.max(sanitizeNumber(shockC.FULL_EFFECT_SIGNAL, 0.36), signalThreshold + 0.001)) * loadInfluence)
     end
 
     -- Hydraulic pressure: the most loaded function against its relief, full at
@@ -1348,10 +1365,78 @@ local function evaluateHydraulicEquipmentFactors(frame, context)
     end
 end
 
-local function evaluateHydraulicFactors(frame, context)
+local function evaluateHydraulicEquipmentFactors(frame, context)
+    evaluateHydraulicLoadFactors(frame, context)
+    setFactor(frame, "hydraulicShock", calculateHydraulicShock(context.vibration,
+        context.hydraulicHeldLoadRatio, context.isAutomationActive))
+    if context.isLoaderEquipmentActive then
+        local greaseConfig = ADS_Config.FACTORS.LOADER_LUBRICATION_DEFICIT
+        setFactor(frame, "loaderLubricationDeficit", linearBelow(
+            context.loaderLubricationLevel,
+            sanitizeNumber(greaseConfig.LEVEL_THRESHOLD, 0.5, 0, 1),
+            sanitizeNumber(greaseConfig.FULL_EFFECT_LEVEL, 0.0, 0, 1)
+        ))
+    end
+end
+
+local function recordHydraulicWearScope(frame, context, vehicle, assemblyId, operatingMass, liftedMass, isOperating)
+    local transporting = assemblyId == "workEquipment" and not isOperating
+    local pressureRatio, heldLoadRatio = nil, 0
+    if context.hydraulicPressureRatio ~= nil then
+        local equipment = assemblyId == "workEquipment" and vehicle or assemblyId
+        pressureRatio = ADS_Hydraulic.getWorkPressureRatio(vehicle, equipment)
+        if not transporting then heldLoadRatio = ADS_Hydraulic.getHeldLoadRatio(vehicle, equipment) or 0 end
+    end
+    local scoped = {values = {coldHydraulicOil = 0, hydraulicOverheat = 0, hydraulicShock = 0, heavyLift = 0}}
+    local shock
+    if transporting then
+        shock = calculateBoomTransportShock(vehicle, vehicle, context.vibration, context.isAutomationActive)
+    else
+        shock = calculateHydraulicShock(context.vibration, heldLoadRatio, context.isAutomationActive)
+    end
+    setFactor(scoped, "hydraulicShock", shock)
+    evaluateHydraulicLoadFactors(scoped, {
+        totalMass = context.totalMass,
+        operatingMass = operatingMass,
+        liftedMass = liftedMass,
+        isImplementOperating = isOperating,
+        isAutomationActive = context.isAutomationActive,
+        workHydraulicOilTemperature = context.workHydraulicOilTemperature,
+        hydraulicPressureRatio = pressureRatio,
+        hydraulicViscosityRatio = context.hydraulicViscosityRatio,
+        hydraulicOilTemperature = context.hydraulicOilTemperature,
+        hasOwnHydraulicOil = context.hasOwnHydraulicOil
+    })
+    frame.hydraulicWearScopes = frame.hydraulicWearScopes or {}
+    frame.hydraulicWearScopes[assemblyId] = scoped.values
+end
+
+local function evaluateHydraulicWearScopes(frame, context, vehicle)
+    local caps = vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities or {}
+    if caps.hasWorkEquipment then
+        local load = 0
+        if context.hydraulicPressureRatio == nil and context.isLoaderEquipmentActive and ADS_VehicleState ~= nil
+            and ADS_VehicleState.getWorkEquipmentLoadMass ~= nil then
+            load = sanitizeNumber(ADS_VehicleState.getWorkEquipmentLoadMass(vehicle), 0, 0)
+        end
+        recordHydraulicWearScope(frame, context, vehicle, "workEquipment",
+            load, load, context.isLoaderEquipmentActive)
+    end
+    if caps.hasThreePointHitch and ADS_Hydraulic ~= nil and ADS_Hydraulic.REAR_HITCH_WEAR_SCOPE ~= nil then
+        local operatingMass, liftedMass, isMoving = 0, 0, false
+        if context.hydraulicPressureRatio == nil then
+            operatingMass, liftedMass, isMoving = ADS_Hydraulic.getRearHitchWearLoad(vehicle)
+        end
+        local scope = ADS_Hydraulic.REAR_HITCH_WEAR_SCOPE
+        recordHydraulicWearScope(frame, context, vehicle, scope, operatingMass, liftedMass, isMoving)
+    end
+end
+
+local function evaluateHydraulicFactors(frame, context, vehicle)
     if not context.isMotorStarted then return end
 
     evaluateHydraulicEquipmentFactors(frame, context)
+    evaluateHydraulicWearScopes(frame, context, vehicle)
     local F = ADS_Config.FACTORS
 
     -- Pump cavitation and dry running are maintenance factors for the pump.
@@ -2101,7 +2186,7 @@ function M.update(vehicle, dt, inactive)
     evaluateEngineFactors(frame, context, spec)
     evaluateTransmissionHydraulicLubricationFactors(frame, context)
     evaluateTransmissionFactors(frame, context, runtime, spec)
-    evaluateHydraulicFactors(frame, context)
+    evaluateHydraulicFactors(frame, context, vehicle)
     evaluateCoolingFactors(frame, context)
     evaluateElectricalFactors(frame, context, runtime, spec)
     evaluateChassisFactors(frame, context)
@@ -2121,11 +2206,18 @@ end
 
 local function evaluateFrontLoaderFactors(frame, vehicle)
     local carrier = vehicle:getAttacherVehicle()
-    if carrier == nil or not ADS_Consumables.isLoaderEquipmentActive(vehicle) then return end
+    if carrier == nil or carrier.getIsMotorStarted == nil or not carrier:getIsMotorStarted() then return end
 
     local spec = carrier.spec_AdvancedDamageSystem or {}
-    local state = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(carrier) or nil
     local vib = spec.chassisVibState or {}
+    local vibration = sanitizeNumber(vib.smoothed, 0, 0)
+    local automation = isAutomationActive(carrier)
+    if not ADS_Consumables.isLoaderEquipmentActive(vehicle) then
+        setFactor(frame, "hydraulicShock", calculateBoomTransportShock(carrier, vehicle,
+            vibration, automation))
+        return
+    end
+    local state = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(carrier) or nil
     local grease = ADS_Consumables.getConsumableState(vehicle, "implementJointLubrication")
     local payload, machineMass = 0, 0
     if state == nil then
@@ -2137,7 +2229,7 @@ local function evaluateFrontLoaderFactors(frame, vehicle)
 
     local context = {
         isLoaderEquipmentActive = true,
-        isAutomationActive = isAutomationActive(carrier),
+        isAutomationActive = automation,
         loaderLubricationLevel = grease ~= nil and grease.level or 1,
         totalMass = machineMass,
         operatingMass = payload,
@@ -2149,7 +2241,7 @@ local function evaluateFrontLoaderFactors(frame, vehicle)
         hydraulicViscosityRatio = state ~= nil and state.viscosityRatio or nil,
         hydraulicOilTemperature = state ~= nil and state.oilTemperature or nil,
         hasOwnHydraulicOil = state ~= nil and state.hasOwnOilTemperature == true,
-        vibration = sanitizeNumber(vib.smoothed, 0, 0),
+        vibration = vibration,
         vibrationFieldMultiplier = sanitizeNumber(vib.fieldMultiplier, 1, 0)
     }
     setFactor(frame, "hydraulicLubricationDeficit", calculateTransmissionOilLubricationDeficit(
@@ -2214,12 +2306,15 @@ function M.getFrame(vehicle)
     return spec ~= nil and spec.factorFrame or nil
 end
 
-function M.get(vehicle, factorId)
+function M.get(vehicle, factorId, assemblyId)
     local frame = M.getFrame(vehicle)
     if factorId == nil then
         return 0
     end
     factorId = M.FACTOR_ALIASES[factorId] or factorId
+    local scoped = assemblyId ~= nil and frame ~= nil and frame.hydraulicWearScopes ~= nil
+        and frame.hydraulicWearScopes[assemblyId] or nil
+    if scoped ~= nil and scoped[factorId] ~= nil then return scoped[factorId] end
     return frame ~= nil and frame.values ~= nil and sanitizeNumber(frame.values[factorId], 0, 0) or 0
 end
 

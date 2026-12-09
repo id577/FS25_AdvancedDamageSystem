@@ -3270,5 +3270,7 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Standard active tillage interval to 50%%: [b]%s h[/b] (depends on soil load and transport vibration)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Implement Fasteners Loosening"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="The bolted connections on your implement %s have loosened from fieldwork and transport vibration. Once tightness drops below 50%%, bolts loosen faster and wear on the frame, working units and bearings rises sharply.&amp;#10;&amp;#10;Hold Left Mouse Button with a ratchet (up to 8 s) or impact wrench (up to 4 s) at the fastener point beside the implement, or have a workshop tighten them."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Finish or cancel the workshop order before attaching or detaching the front loader."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Finish or cancel the current service before selling or returning this vehicle."/>
     </texts>
 </l10n>

@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Intervalo medio hasta el 50 %% en laboreo: [b]%s h[/b] (según carga y vibración)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Tornillería del apero floja"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Las uniones atornilladas de tu apero %s se han aflojado por el trabajo en campo y las vibraciones del transporte. Por debajo del 50 %%, el desgaste del bastidor, útiles y rodamientos aumenta bruscamente.&amp;#10;&amp;#10;Mantén pulsado el botón izquierdo del ratón con carraca (hasta 8 s) o llave de impacto (hasta 4 s) en el punto junto al apero, o acude a un taller."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Completa o cancela la orden del taller antes de acoplar o desacoplar el cargador frontal."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Completa o cancela el servicio en curso antes de vender o devolver este vehículo."/>
     </texts>
 </l10n>
 

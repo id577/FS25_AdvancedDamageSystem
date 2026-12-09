@@ -1680,6 +1680,7 @@ function M:onSellSelectedVehicle()
     if vehicle == nil then
         return
     end
+    if ADS_Leasing.showVehicleSaleBlock(vehicle) then return end
 
     local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
     if storeItem == nil then
@@ -1710,6 +1711,7 @@ function M:onADSSellDialogCallback(yes)
     if vehicle == nil then
         return
     end
+    if ADS_Leasing.showVehicleSaleBlock(vehicle) then return end
 
     g_client:getServerConnection():sendEvent(SellVehicleEvent.new(vehicle, 1, true))
 end

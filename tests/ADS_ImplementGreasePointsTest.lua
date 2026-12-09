@@ -324,6 +324,92 @@ assert(ADS_Consumables.getFieldVisualInspection(loader).duration == ADS_Config.C
     "hidden pre-shift inspection takes one point interval")
 ADS_ServicePointHud = savedHud
 
+-- Pump on the server and deliver one update to two separate client objects.
+do
+    dofile("scripts/ADS_Utils.lua")
+    Class = function(class) return {__index = class} end
+    MessageDialog = {}
+    ADS_ConsumableTooltip = {COLORS = {}}
+    g_i18n = {getText = function(_, key) return key end}
+    dofile("gui/dialogs/ADS_InspectionDialog.lua")
+
+    AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 5}
+    local joint = {jointType = AttacherJoints.JOINTTYPE_ATTACHABLEFRONTLOADER}
+    local function mount(boom)
+        local tractor = {
+            spec_AdvancedDamageSystem = {},
+            spec_attacherJoints = {attacherJoints = {joint}, attachedImplements = {{jointDescIndex = 1, object = boom}}}
+        }
+        boom.getAttacherVehicle = function() return tractor end
+        return tractor
+    end
+    local function makeClient(mounted)
+        local boom = implement("none", false)
+        boom.isServer, boom.isClient = false, true
+        boom.spec_AdvancedDamageSystemImplement.implementCapabilities.isTractorFrontLoader = true
+        local row = {consumableKey = JOINT, greaseOwner = boom}
+        local list = {reloads = 0, reloadData = function(self) self.reloads = self.reloads + 1 end}
+        local dialog = {vehicle = mounted and mount(boom) or boom, isDialogOpen = true,
+            lubricationList = list, lubricationData = {row}}
+        return boom, dialog, row
+    end
+    streamWriteBool = function(stream, value) table.insert(stream, value); return value end
+    streamWriteFloat32 = function(stream, value) table.insert(stream, value) end
+    streamReadBool = function(stream) stream.index = stream.index + 1; return stream[stream.index] end
+    streamReadFloat32 = streamReadBool
+    bitAND = function(mask, flag) return mask == flag and flag or 0 end
+
+    loaderSpec.adsDirtyFlag_consumables = 4
+    loader.raiseDirtyFlags = function(self, flag) self.lastRaisedFlag = flag end
+    local connection = {}
+    g_currentMission = {connectionsToPlayer = {[connection] = player}}
+    for _, mounted in ipairs({true, false}) do
+        if mounted then mount(loader) else loader.getAttacherVehicle = nil end
+        local first, firstDialog, firstRow = makeClient(mounted)
+        local second, secondDialog, secondRow = makeClient(mounted)
+        loaderGrease.level = 0.49
+        ADS_Consumables.initializeImplementSyncState(loader)
+        local initial = {index = 0}
+        ADS_Consumables.writeImplementStream(loader, initial)
+        ADS_Consumables.readImplementStream(first, initial)
+        initial.index = 0
+        ADS_Consumables.readImplementStream(second, initial)
+        firstRow.conditionStatusKey = SP.getLubricationCondition(0.49)
+        secondRow.conditionStatusKey = firstRow.conditionStatusKey
+        firstRow.tierBadge = ADS_Utils.getTierBadge("grease", loaderGrease.tier)
+        secondRow.tierBadge = firstRow.tierBadge
+
+        assert(not gun.applyGreaseServer(tool, loader, JOINT, {}), "another connection cannot use the gun")
+        loader.lastRaisedFlag = nil
+        item.grams = 400
+        ADS_InspectionDialog.INSTANCE = nil
+        assert(gun.applyGreaseServer(tool, loader, JOINT, connection), "owner pumps grease on the server")
+        assert(loader.lastRaisedFlag == loaderSpec.adsDirtyFlag_consumables and item.grams < 400,
+            "server applies the dose and marks the loader consumables for sync")
+        local expectedCondition = SP.getLubricationCondition(loaderGrease.level)
+        assert(expectedCondition ~= firstRow.conditionStatusKey, "the stroke crosses a visible condition threshold")
+        local update = {index = 0}
+        ADS_Consumables.writeImplementUpdateStream(loader, update, loader.lastRaisedFlag)
+        local function receive(boom, report, row)
+            ADS_InspectionDialog.INSTANCE = report
+            update.index = 0
+            ADS_Consumables.readImplementUpdateStream(boom, update)
+            assert(update.index == #update, "client consumes the complete grease update")
+            local grease = ADS_Consumables.getConsumableState(boom, JOINT)
+            assert(grease.level == loaderGrease.level and grease.tier == loaderGrease.tier,
+                "client sees the authoritative grease level and tier")
+            assert(row.conditionStatusKey == expectedCondition
+                and report.lubricationList.reloads == 1, "an open report refreshes the loader grease row")
+            update.index = 0
+            ADS_Consumables.readImplementUpdateStream(boom, update)
+            assert(report.lubricationList.reloads == 1, "unchanged readings do not reload the report")
+        end
+        receive(first, firstDialog, firstRow)
+        receive(second, secondDialog, secondRow)
+    end
+    ADS_InspectionDialog.INSTANCE = nil
+end
+
 local customLoader = implement("none", false)
 local customSpec = customLoader.spec_AdvancedDamageSystemImplement
 customSpec.implementCapabilities.isTractorFrontLoader = true

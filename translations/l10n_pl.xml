@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Podstawowy okres pracy do 50%%: [b]%s godz.[/b] (zależy od obciążenia glebą i drgań)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Poluzowane śruby maszyny"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Połączenia śrubowe w maszynie %s poluzowały się podczas pracy i transportu. Poniżej 50%% zużycie ramy, elementów roboczych i łożysk gwałtownie rośnie.&amp;#10;&amp;#10;Przytrzymaj lewy przycisk myszy przy punkcie z grzechotką (do 8 s) lub kluczem udarowym (do 4 s), albo zleć usługę w warsztacie."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Zakończ lub anuluj zlecenie warsztatowe przed podłączeniem lub odłączeniem ładowacza czołowego."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Zakończ lub anuluj bieżący serwis przed sprzedażą lub zwrotem tego pojazdu."/>
     </texts>
 </l10n>
 

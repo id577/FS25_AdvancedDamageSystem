@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Richtwert für aktive Bodenbearbeitung bis 50 %%: [b]%s Std.[/b] (abhängig von Bodenlast und Vibration)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Gelockerte Schraubverbindungen am Gerät"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Die Schraubverbindungen an Ihrem Gerät %s haben sich durch Feldarbeit und Transportvibrationen gelockert. Unter 50 %% lockern sie sich schneller und erhöhen den Verschleiß an Rahmen, Werkzeugen und Lagern erheblich.&amp;#10;&amp;#10;Halten Sie am Punkt neben dem Gerät die linke Maustaste mit Ratsche (bis 8 s) oder Schlagschrauber (bis 4 s) gedrückt oder nutzen Sie eine Werkstatt."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Schließe den Werkstattauftrag ab oder brich ihn ab, bevor du den Frontlader an- oder abbaust."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Schließe die laufende Wartung ab oder brich sie ab, bevor du dieses Fahrzeug verkaufst oder zurückgibst."/>
     </texts>
 </l10n>
 

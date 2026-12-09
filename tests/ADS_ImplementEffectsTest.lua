@@ -69,7 +69,8 @@ SpecializationUtil = {
 AttacherJoints = {
     JOINTTYPE_IMPLEMENT = 1,
     JOINTTYPE_TRAILER = 2,
-    JOINTTYPE_TRAILERLOW = 3
+    JOINTTYPE_TRAILERLOW = 3,
+    JOINTTYPE_ATTACHABLEFRONTLOADER = 4
 }
 
 WorkAreaType = {
@@ -2222,6 +2223,119 @@ do
         equal(#page.serviceRows, 0, "excluded implement leaves active service")
         equal(#page.otherRows, 2, "excluded implement returns to Other")
         remote.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = false
+
+        local remoteSpec = remote.spec_AdvancedDamageSystemImplement
+        local originalCapabilities = remoteSpec.implementCapabilities
+        remoteSpec.implementCapabilities = {isTractorFrontLoader = true}
+        page:reloadRows()
+        equal(page.rows[1].vehicle, remote, "client shows an enabled front loader in the ADS fleet")
+        equal(page.rows[1].vehicleIconFilename, "images/icons/vehicles/front_loader.dds", "fleet uses the loader icon")
+        local nativeRepairClick = function() end
+        local loaderScreen = {vehicle = remote, repairButton = {setDisabled = noop, onClickCallback = nativeRepairClick}}
+        ADS_Main.hookRepairButton(loaderScreen, remote)
+        loaderScreen.repairButton.onClickCallback()
+        equal(opened, remote, "repair opens ADS for a detached enabled loader")
+        remoteSpec.isExcludedByPlayer = true
+        page:reloadRows()
+        equal(#page.rows, 0, "excluded loader leaves the client's ADS fleet")
+        equal(#page.otherRows, 2, "excluded loader appears in Other")
+        ADS_Main.hookRepairButton(loaderScreen, remote)
+        equal(loaderScreen.repairButton.onClickCallback, nativeRepairClick, "excluded loader uses the native repair button")
+        remoteSpec.isExcludedByPlayer = false
+        remoteSpec.implementCapabilities = originalCapabilities
+    end
+
+    do
+        local tractor = {
+            spec_AdvancedDamageSystem = {},
+            getIsADSExcluded = function(self) return self.excluded == true end,
+            getOwnerFarmId = function(self) return self.ownerFarmId end,
+            ownerFarmId = 1
+        }
+        local loader = {
+            uniqueId = "workshop_loader",
+            spec_AdvancedDamageSystemImplement = {implementCapabilities = {isTractorFrontLoader = true}},
+            getAttacherVehicle = function(self) return self.attacher end,
+            getOwnerFarmId = function() return 1 end,
+            attacher = tractor
+        }
+        tractor.spec_attacherJoints = {
+            attacherJoints = {{jointType = AttacherJoints.JOINTTYPE_ATTACHABLEFRONTLOADER}},
+            attachedImplements = {{jointDescIndex = 1, object = loader}}
+        }
+        local nativeRepairClick = function() end
+        local screen = {vehicle = loader, repairButton = {setDisabled = noop, onClickCallback = nativeRepairClick}}
+        local function setVehicles(self, vehicles) self.vehicles = vehicles end
+        local candidates = {tractor, loader, tool}
+        ADS_Main.setWorkshopVehicles(screen, setVehicles, candidates)
+        equal(#screen.vehicles, 2, "loader serviced through its tractor is omitted from the native workshop list")
+        equal(screen.vehicles[1], tractor, "tractor remains in the workshop list")
+        equal(screen.vehicles[2], tool, "other implements remain in the workshop list")
+        equal(#candidates, 3, "the native candidate list is untouched")
+
+        tractor.excluded = true
+        ADS_Main.setWorkshopVehicles(screen, setVehicles, candidates)
+        equal(screen.vehicles[2], loader, "mounted loader keeps its native row when the tractor is excluded")
+        ADS_Main.hookRepairButton(screen, loader)
+        equal(screen.repairButton.onClickCallback, nativeRepairClick, "mounted loader retains the native repair action")
+        equal(AdvancedDamageSystemImplement.repairVehicle(loader, function() return "repaired" end), "repaired",
+            "native repair reaches the game's repair implementation")
+        tractor.excluded = false
+        ADS_Main.setWorkshopVehicles(screen, setVehicles, candidates)
+        equal(#screen.vehicles, 2, "enabling the tractor restores ADS workshop service through it")
+
+        tractor.ownerFarmId = 2
+        ADS_Main.setWorkshopVehicles(screen, setVehicles, {loader})
+        equal(screen.vehicles[1], loader, "a loader already listed by the game stays visible on another farm's tractor")
+        tractor.ownerFarmId = 1
+
+        loader.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = true
+        ADS_Main.setWorkshopVehicles(screen, setVehicles, candidates)
+        equal(screen.vehicles[2], loader, "manually excluded loader remains visible while mounted")
+        loader.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = false
+        loader.attacher = nil
+        ADS_Main.setWorkshopVehicles(screen, setVehicles, candidates)
+        equal(screen.vehicles[2], loader, "detached loader returns to its normal list position")
+    end
+
+    do
+        local orderStatus = maintenance.WORK_ORDER_STATUS
+        local order = {status = orderStatus.RUNNING, procedures = {{attachmentId = "different_loader"}}}
+        local carrier = {isServer = true, spec_AdvancedDamageSystem = {workOrder = order}}
+        local loader = {
+            uniqueId = "local_client_id",
+            spec_AdvancedDamageSystemImplement = {
+                implementCapabilities = {isTractorFrontLoader = true}, serverUniqueId = "server_loader_id"
+            },
+            getAttacherVehicle = function() return carrier end
+        }
+        local function nativeAction() return true end
+        equal(AdvancedDamageSystemImplement.isDetachAllowed(loader, nativeAction), true,
+            "an active tractor order for unrelated work leaves the loader detachable")
+        order.procedures[2] = {attachmentId = "server_loader_id"}
+        local allowed, warning, show = AdvancedDamageSystemImplement.isDetachAllowed(loader, nativeAction)
+        equal(allowed, false, "client cannot detach the loader if a later service step references it")
+        equal(warning, g_i18n:getText("ads_work_order_loader_hitch_blocked"), "blocked detach has a workshop explanation")
+        equal(show, true, "native detach reports the reason")
+        equal(ADS_Main.onStartDetachEvent({vehicle = loader}, nativeAction, s2cConn), nil,
+            "server rejects a stale detach-animation request")
+        equal(ADS_Main.detachImplementByObject(carrier, nativeAction, loader, false), false,
+            "server rejects a direct detach request")
+        equal(ADS_Main.detachImplementByObject(carrier, nativeAction, loader, true), true,
+            "native cleanup can still release the joint")
+        table.remove(order.procedures, 2)
+        equal(ADS_Main.detachImplementByObject(carrier, nativeAction, loader, false), true,
+            "finishing the loader step allows detach while the tractor order is still active")
+
+        loader.getAttacherVehicle = function() return nil end
+        loader.spec_AdvancedDamageSystemImplement.workOrder = {status = orderStatus.RUNNING}
+        local info = {attachable = loader}
+        equal(AdvancedDamageSystemImplement.isAttachAllowed(loader, nativeAction, 1, carrier), false,
+            "the detached loader cannot be attached during its own order")
+        equal(ADS_Main.attachImplementFromInfo(carrier, nativeAction, info), false,
+            "server rejects an attach request during the detached loader's order")
+        loader.spec_AdvancedDamageSystemImplement.workOrder.status = orderStatus.CANCELLED
+        equal(ADS_Main.attachImplementFromInfo(carrier, nativeAction, info), true, "cancellation releases the loader")
     end
     tool:adsImplementUpdate(1000, false)
     equal(mobileOrder.procedures[1].remainingTime, mobileOrder.procedures[1].duration, "work waits before arrival")

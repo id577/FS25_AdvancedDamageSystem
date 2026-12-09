@@ -19,6 +19,8 @@
 -- completion; workshop-supplied parts generate their condition normally.
 -- Successful physical replacements return the removed part through the
 -- player workshop API. Stock part condition and source position survive saves.
+-- Loader lubrication uses the loader's labor norm and grease volume even when
+-- the order belongs to its tractor. It draws storage grease at completion.
 -- History timestamps include completed legacy inspections without measured data.
 -- Finish forecasts use the clock sampled with the remaining service time.
 -- Historical reports reuse field confirmations within the selected visit,
@@ -2426,6 +2428,8 @@ function M.getWorkshopFrontLoader(vehicle, expectedAttachmentId)
     local loader = ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
         and ADS_ImplementState.getAttachedFrontLoader(vehicle) or nil
     if loader == nil then return nil end
+    -- A detach animation can already be in progress when a new order arrives.
+    if loader.spec_attachable ~= nil and loader.spec_attachable.detachingInProgress then return nil end
     if vehicle.getOwnerFarmId ~= nil and loader.getOwnerFarmId ~= nil
         and vehicle:getOwnerFarmId() ~= loader:getOwnerFarmId() then return nil end
 
@@ -2442,6 +2446,17 @@ function M.getLubricationTarget(vehicle, targetId, expectedAttachmentId)
         return M.getWorkshopFrontLoader(vehicle, expectedAttachmentId)
     end
     if expectedAttachmentId == nil then return vehicle end
+end
+
+local function isFrontLoader(vehicle)
+    return ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader ~= nil
+        and ADS_ImplementState.isTractorFrontLoader(vehicle)
+end
+
+function M.isFrontLoaderLubrication(vehicle, procedure)
+    return procedure ~= nil and procedure.type == M.PROCEDURE_TYPES.LUBRICATE
+        and procedure.targetId == "implementJointLubrication"
+        and (procedure.attachmentId ~= nil or isFrontLoader(vehicle))
 end
 
 function M.getComponentProcedureTarget(vehicle, procedure)
@@ -2462,6 +2477,11 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
     if quality == nil then
         return nil, "invalidConsumableQuality"
     end
+    if procedureType == M.PROCEDURE_TYPES.LUBRICATE and lubricationTarget == nil and vehicle ~= nil then
+        lubricationTarget = M.getLubricationTarget(vehicle, targetId)
+        if lubricationTarget == nil then return nil, "lubricationPointNotFound" end
+    end
+    local pricedVehicle = lubricationTarget or vehicle
 
     local materialPrice, laborHours, quantity, unitPrice, grade
     local category = categories.CONSUMABLE
@@ -2497,11 +2517,11 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
             definition = config.LUBRICATION[targetId]
             if definition ~= nil then
                 category = categories.LUBRICATION
-                if lubricationTarget ~= nil and lubricationTarget ~= vehicle then
+                if pricedVehicle ~= vehicle or (targetId == "implementJointLubrication" and isFrontLoader(pricedVehicle)) then
                     definition = config.LUBRICATION.loaderLubrication or definition
                 end
                 materialPrice, laborHours, quantity, unitPrice = getLubricationQuote(
-                    lubricationTarget or vehicle,
+                    pricedVehicle,
                     procedureType,
                     targetId,
                     quality,
@@ -2522,7 +2542,7 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
         return nil, "consumablePricingNotFound"
     end
 
-    local spec = M.getVehicleSpec(vehicle)
+    local spec = M.getVehicleSpec(pricedVehicle)
     local maintainability = AdvancedDamageSystem.sanitizeNumber(
         spec ~= nil and spec.maintainability,
         1,
@@ -5174,9 +5194,15 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
         }
     end,
     quote = quoteConsumableProcedure,
-    apply = function(vehicle, workOrder, procedure)
+    apply = function(vehicle, workOrder, procedure, ctx)
         local target, attachmentId = M.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
         if target == nil or attachmentId ~= procedure.attachmentId then return false end
+        if M.isFrontLoaderLubrication(vehicle, procedure) and ADS_PlayerWorkshop ~= nil
+            and ADS_PlayerWorkshop.takeProcedureStock ~= nil then
+            return ADS_PlayerWorkshop.takeProcedureStock(ctx, vehicle, procedure, function()
+                return target:lubricateADSPoint(procedure.targetId, procedure.consumableQuality)
+            end)
+        end
         return target:lubricateADSPoint(procedure.targetId, procedure.consumableQuality)
     end,
     getLogServiceType = function(procedure)
@@ -6940,6 +6966,29 @@ end
 function M.getWorkOrder(vehicle)
     local spec = M.getVehicleSpec(vehicle)
     return spec ~= nil and spec.workOrder or nil
+end
+
+--- The loader may have its own order, or appear in the carrier's remaining
+--- procedures. Completed procedures are moved out of this list.
+function M.getFrontLoaderWorkOrder(loader)
+    if ADS_ImplementState == nil or ADS_ImplementState.isTractorFrontLoader == nil
+        or not ADS_ImplementState.isTractorFrontLoader(loader) then return nil end
+    local order = M.getWorkOrder(loader)
+    if order ~= nil and order.status == M.WORK_ORDER_STATUS.RUNNING then return order end
+
+    local carrier = loader.getAttacherVehicle ~= nil and loader:getAttacherVehicle() or nil
+    order = M.getWorkOrder(carrier)
+    if order == nil or order.status ~= M.WORK_ORDER_STATUS.RUNNING then return nil end
+
+    local spec = loader.spec_AdvancedDamageSystemImplement
+    local attachmentId = spec.serverUniqueId or loader.uniqueId
+    if attachmentId == nil or attachmentId == "" then return nil end
+    for _, procedure in ipairs(order.procedures or {}) do
+        if procedure.attachmentId == attachmentId and procedure.status ~= M.PROCEDURE_STATUS.COMPLETED
+            and procedure.status ~= M.PROCEDURE_STATUS.FAILED then
+            return order
+        end
+    end
 end
 
 function M.getLastInspectionSnapshot(vehicle)
@@ -9170,6 +9219,13 @@ function M.isUnderService(vehicle)
     local spec = M.getVehicleSpec(vehicle)
     return spec ~= nil and ((spec.currentState ~= nil and spec.currentState ~= AdvancedDamageSystem.STATUS.READY)
         or (spec.workOrder ~= nil and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING))
+end
+
+function M.isVehicleSaleBlocked(vehicle)
+    local spec = M.getVehicleSpec(vehicle)
+    return spec ~= nil and (M.isUnderService(vehicle)
+        or (spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true)
+        or M.getFrontLoaderWorkOrder(vehicle) ~= nil)
 end
 
 function M.getCurrentStatus(vehicle)

@@ -3270,6 +3270,8 @@
         <text name="ads_inspection_tip_service_implementFasteners" text="Intervallo medio fino al 50%%: [b]%s h[/b] (dipende da carico e vibrazioni)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Bulloni dell'attrezzo allentati"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="I bulloni del tuo attrezzo %s si sono allentati con il lavoro e le vibrazioni su strada. Sotto il 50 %%, l'usura di telaio, organi e cuscinetti aumenta rapidamente.&amp;#10;&amp;#10;Tieni premuto il tasto sinistro con cricchetto (fino a 8 s) o avvitatore (fino a 4 s) sul punto accanto all'attrezzo oppure rivolgiti all'officina."/>
+        <text name="ads_work_order_loader_hitch_blocked" text="Completa o annulla l’ordine dell’officina prima di agganciare o sganciare il caricatore frontale."/>
+        <text name="ads_work_order_vehicle_sale_blocked" text="Completa o annulla la manutenzione in corso prima di vendere o restituire questo veicolo."/>
     </texts>
 </l10n>
 

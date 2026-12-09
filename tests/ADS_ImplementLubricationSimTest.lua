@@ -719,6 +719,20 @@ do
     near(clientGrease.greaseShares.PREMIUM, 0.2 / 0.67, "stored mixture survives save and initial network stream")
     equal(stream.index, #stream, "loader initial stream stays aligned")
 
+    local function syncExclusion(excluded)
+        check(AdvancedDamageSystemImplement.setADSImplementPlayerExcluded(loaded, excluded), "server changes loader exclusion")
+        local update = makeStream()
+        loaded:onWriteUpdateStream(update, s2cConn, loaded.spec_AdvancedDamageSystemImplement.dirtyFlag)
+        client:onReadUpdateStream(update, 0, c2sConn)
+        equal(update.index, #update, "loader exclusion update stream stays aligned")
+        equal(AdvancedDamageSystemImplement.getIsADSExcluded(client), excluded, "client sees the server loader exclusion")
+    end
+    syncExclusion(true)
+    AdvancedDamageSystemImplement.updateScheduledSimulation(loaded, 3600000)
+    equal(ADS_Consumables.getConsumableState(loaded, key), nil, "excluded loader has no serviceable grease point")
+    syncExclusion(false)
+    near(ADS_Consumables.getConsumableState(loaded, key).level, 0.67, "re-enabled loader resumes with the same grease level")
+
     local function parkedLevel(options)
         ADS_Consumables.lubricatePoint(loaded, key, "ORIGINAL")
         ADS_Consumables.updateFrontLoaderLubrication(loaded, 1000, options)
@@ -741,10 +755,15 @@ do
     local oil = {level = 0.6, quality = 0.2, tier = "LIZARD"}
     local arm = {object = loader, functionId = ADS_Hydraulic.FUNCTIONS.CYLINDERS,
         direction = ADS_Hydraulic.DIRECTIONS.UP, required = 190, loadKg = 3500, capacityKg = 5000}
+    local builtInArm = {}
+    for key, value in pairs(arm) do builtInArm[key] = value end
+    builtInArm.object = carrier
     local hydraulicState = {isRunning = true, relief = 200, oilTemperature = 95,
-        hasOwnOilTemperature = true, viscosityRatio = 7, consumers = {arm}}
+        hasOwnOilTemperature = true, viscosityRatio = 7, consumers = {arm, builtInArm}}
     carrier.spec_AdvancedDamageSystem = {
-        adsVehicleCapabilities = {hasWorkEquipment = true, hydraulicsEnabled = true, loaderEquipmentLubricationEnabled = true},
+        adsVehicleCapabilities = {hasWorkEquipment = true, hasThreePointHitch = true,
+            hydraulicsEnabled = true, loaderEquipmentLubricationEnabled = true},
+        implements = {},
         reliability = 1,
         loaderSinceBoomMovedSeconds = 1,
         hydraulicLubricationLevel = 0.3,
@@ -768,7 +787,7 @@ do
         "hydraulicOverheat", "loaderLubricationDeficit", "vibration"}
     equal(#ADS_Factors.getDisplayEntries(loader), #factorIds, "loader diagnostics list the seven boom factors")
     for _, id in ipairs(factorIds) do
-        local native = ADS_Factors.get(carrier, id)
+        local native = ADS_Factors.get(carrier, id, "workEquipment")
         check(native > 0, "test exercises the built-in factor " .. id)
         near(ADS_Factors.get(loader, id), native, "same factor for equal inputs: " .. id)
     end
@@ -785,8 +804,9 @@ do
     end
 
     -- Other hydraulic consumers and the carrier's own grease do not become inputs.
-    hydraulicState.consumers = {{functionId = ADS_Hydraulic.FUNCTIONS.LIFT, isHolding = true,
-        required = 200, capacityKg = 10000, loadKg = 9500}}
+    local rearLift = {functionId = ADS_Hydraulic.FUNCTIONS.LIFT, isHolding = true,
+        isRearThreePoint = true, required = 200, capacityKg = 10000, loadKg = 9500}
+    hydraulicState.consumers = {rearLift}
     carrier.spec_AdvancedDamageSystem.consumables.loaderLubrication.level = 1
     ADS_Factors.updateImplement(loader, 250, false)
     near(ADS_Factors.get(loader, "heavyLift"), 0, "rear lift pressure is excluded")
@@ -797,10 +817,138 @@ do
     ADS_Factors.updateImplement(loader, 250, false)
     near(ADS_Factors.get(loader, "hydraulicShock"), 0, "rear held load cannot cause shock on the empty arm")
 
+    -- Check both directions of isolation, including the actual component update.
+    ADS_VehicleState.getThreePointImplementState = function() return false, true, true end
+    local rearScope = ADS_Hydraulic.REAR_HITCH_WEAR_SCOPE
+    local builtInState = ADS_Components.getComponentState(carrier, cylinders)
+    local hitchState = ADS_Components.getComponentState(carrier, "hitchLiftCylinders")
+    local boomStress = builtInState.stressHistory.heavyLift
+    ADS_Factors.update(carrier, 250, false)
+    for _, factor in ipairs({"heavyLift", "hydraulicShock", "coldHydraulicOil"}) do
+        near(ADS_Factors.get(carrier, factor, "workEquipment"), 0, "rear lift excluded from built-in boom " .. factor)
+        check(ADS_Factors.get(carrier, factor, rearScope) > 0, "rear lift keeps its own " .. factor)
+    end
+    check(ADS_Factors.get(carrier, "hydraulicOverheat", "workEquipment") > 0, "shared oil heat still reaches the boom")
+    check(ADS_Factors.get(carrier, "hydraulicOverheat", rearScope)
+        > ADS_Factors.get(carrier, "hydraulicOverheat", "workEquipment"), "rear pressure raises only its own heat-induced load")
+    ADS_Components.update(carrier, 3600)
+    near(builtInState.stressHistory.heavyLift, boomStress, "the boom component takes no rear pressure stress")
+    check(hitchState.stressHistory.heavyLift > 0, "rear cylinders take their own pressure stress")
+
+    local rearStress = hitchState.stressHistory.heavyLift
+    hydraulicState.consumers = {arm, builtInArm}
+    ADS_Factors.update(carrier, 250, false)
+    near(ADS_Factors.get(carrier, "heavyLift", rearScope), 0, "boom pressure is excluded from rear wear")
+    near(ADS_Factors.get(carrier, "hydraulicShock", rearScope), 0, "boom payload is excluded from rear shock")
+    check(ADS_Factors.get(carrier, "heavyLift") > 0, "whole-system pressure still sees the boom")
+    ADS_Components.update(carrier, 3600)
+    near(hitchState.stressHistory.heavyLift, rearStress, "rear cylinders take no boom pressure stress")
+    check(builtInState.stressHistory.heavyLift > boomStress, "the built-in cylinders take their own pressure stress")
+
+    local boomFactor = ADS_Factors.get(carrier, "heavyLift", "workEquipment")
+    hydraulicState.consumers = {arm, builtInArm, rearLift}
+    ADS_Factors.update(carrier, 250, false)
+    near(ADS_Factors.get(carrier, "heavyLift", "workEquipment"), boomFactor, "the concurrent rear lift does not raise boom pressure")
+    near(ADS_Factors.get(carrier, "heavyLift", rearScope), 1, "concurrent rear and boom work keeps separate lift factors")
+
+    local carrierSpec = carrier.spec_AdvancedDamageSystem
+    local rearTool = {mass = 12, isMoving = true, isLowered = false, supportWheelCount = 0}
+    local nativePayload = 0
+    ADS_VehicleState.getWorkEquipmentLoadMass = function() return nativePayload end
+    carrier.getTotalMass = function() return 10 end
+    carrierSpec.hydraulicState = nil
+    carrierSpec.implements, carrierSpec.implementParents = {rearTool}, {carrier}
+    carrierSpec.implementJointDescs = {{jointType = AttacherJoints.JOINTTYPE_IMPLEMENT}}
+    carrierSpec.liftedMass = 12
+    ADS_Factors.update(carrier, 250, false)
+    near(ADS_Factors.get(carrier, "heavyLift", "workEquipment"), 0, "without detailed hydraulics the boom ignores rear mass")
+    near(ADS_Factors.get(carrier, "heavyLift", rearScope), 1, "without detailed hydraulics rear lift uses rear mass")
+    rearTool.isMoving, rearTool.isLowered, nativePayload = false, true, 12
+    ADS_Factors.update(carrier, 250, false)
+    near(ADS_Factors.get(carrier, "heavyLift", "workEquipment"), 1, "without detailed hydraulics the boom uses its own payload")
+    near(ADS_Factors.get(carrier, "heavyLift", rearScope), 0, "without detailed hydraulics the rear lift ignores boom mass")
+    carrierSpec.hydraulicState = hydraulicState
+    hydraulicState.consumers = {rearLift}
+
     loaderSpec.loaderSinceBoomMovedSeconds = 31
     loader:adsImplementUpdate(250, false)
     check(loaderSpec.componentDebug[cylinders].isIdle, "expired work window leaves standard idle wear")
     near(loaderSpec.componentDebug[cylinders].factorWearRate, 0, "working factors do not apply at idle")
+
+    -- A carried load can transmit bumps without a new boom stroke. Both
+    -- types stay in driving mode for grease and apply only the shock at idle.
+    local elapsed = ADS_Config.CONSUMABLES.LOADER_LUBRICATION.WORK_HOLD_SECONDS + 30
+    carrierSpec.loaderSinceBoomMovedSeconds, loaderSpec.loaderSinceBoomMovedSeconds = elapsed, elapsed
+    carrierSpec.debugData = {lubricationPoints = {loader = {}}}
+    loaderSpec.lastGreaseMotionSample = loaderSpec.lastFrontLoaderMotionTime
+    hydraulicState.consumers = {arm, builtInArm, rearLift}
+    for _, consumer in ipairs({arm, builtInArm}) do
+        consumer.direction, consumer.isActive = ADS_Hydraulic.DIRECTIONS.NEUTRAL, false
+    end
+
+    local speed, clearance, probes = 10, 0.6, 0
+    carrier.getLastSpeed = function() return speed end
+    local savedMass = ADS_VehicleState.getWorkEquipmentLoadMass
+    local savedPerformance = ADS_VehiclePerformance
+    ADS_VehiclePerformance = {}
+    local targets = {{node = 10}}
+    ADS_VehicleState.getWorkEquipmentLoadMass = function() return 3.5, targets end
+    ADS_VehiclePerformance.getWorkEquipmentGroundClearance = function(boom, sampledTargets, tractor)
+        equal(sampledTargets, targets, "transport checks the actual boom's ground references")
+        equal(tractor, boom == loader and carrier or nil, "mounted loader excludes its tractor from the ground query")
+        probes = probes + 1
+        return clearance
+    end
+
+    local function expectTransportShock(positive, message)
+        ADS_Factors.update(carrier, 250, false)
+        ADS_Factors.updateImplement(loader, 250, false)
+        local detachable = ADS_Factors.get(loader, "hydraulicShock")
+        equal(detachable > 0, positive, message)
+        near(ADS_Factors.get(carrier, "hydraulicShock", "workEquipment"), detachable,
+            "same built-in and detachable transport shock")
+    end
+
+    expectTransportShock(true, "rough travel with a suspended load creates shock after the window")
+    local builtInStress = builtInState.stressHistory.hydraulicShock or 0
+    local detachableState = ADS_Components.getComponentState(loader, cylinders)
+    local detachableStress = detachableState.stressHistory.hydraulicShock or 0
+    ADS_Components.update(carrier, 250)
+    loader:adsImplementUpdate(250, false)
+    ADS_Consumables.updateLoaderLubrication(carrier, 250 / (ADS_Config.getConsumablesWearIntervalHours() * 3600000))
+    check(builtInState.stressHistory.hydraulicShock > builtInStress, "the idling built-in cylinder accumulates shock")
+    check(detachableState.stressHistory.hydraulicShock > detachableStress, "the idling detachable cylinder accumulates shock")
+    check(loaderSpec.componentDebug[cylinders].isIdle, "travel shock does not make the cylinders active")
+    near(loaderSpec.componentDebug[pins].factorWearRate, 0, "travel shock does not re-enable pin work factors")
+    check(loaderSpec.loaderSinceBoomMovedSeconds > elapsed and carrierSpec.loaderSinceBoomMovedSeconds > elapsed,
+        "holding a load never refreshes either work timer")
+    check(loaderSpec.debugData.lubricationPoints.implementJoint.mode:find("^driving") ~= nil,
+        "detachable loader grease stays in driving mode")
+    check(carrierSpec.debugData.lubricationPoints.loader.mode:find("^driving") ~= nil,
+        "built-in grease stays in driving mode")
+
+    local lastProbes = probes
+    speed = 0
+    expectTransportShock(false, "stopped equipment ignores residual vibration")
+    speed = 10
+    carrierSpec.chassisVibState.smoothed = 0.01
+    expectTransportShock(false, "smooth travel produces no shock")
+    carrierSpec.chassisVibState.smoothed = 0.28
+    arm.loadKg, builtInArm.loadKg = 200, 200
+    expectTransportShock(false, "a light tool cannot qualify using the rear load")
+    equal(probes, lastProbes, "irrelevant loads, speeds and vibrations skip the ground query")
+    arm.loadKg, builtInArm.loadKg = 3500, 3500
+    clearance = 0
+    expectTransportShock(false, "a tool resting on the ground is supported")
+    clearance = nil
+    expectTransportShock(false, "no extra wear without a usable ground reference")
+    clearance = 0.6
+    carrierSpec.hydraulicState = nil
+    expectTransportShock(false, "no pressure-based shock with detailed hydraulics disabled")
+    carrierSpec.hydraulicState = hydraulicState
+    ADS_VehicleState.getWorkEquipmentLoadMass = savedMass
+    ADS_VehiclePerformance = savedPerformance
+
     loader.attacherVehicle = nil
     loader:adsImplementUpdate(250, true, nil, nil, {inactive = true, isUnderRoof = true})
     near(loaderSpec.componentDebug[pins].resourceLoss, 0, "sheltered parked boom does not wear")

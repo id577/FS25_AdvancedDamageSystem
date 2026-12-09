@@ -239,6 +239,12 @@ function M.releaseToolSamples(handTool)
 end
 
 local function resolveSample(owner, id, options)
+    -- Detachable loaders share the current carrier's loaded boom-pivot sample.
+    if id == "vehicle.boomPivot" and ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader(owner) then
+        local tractor = owner.getAttacherVehicle ~= nil and owner:getAttacherVehicle() or nil
+        if tractor == nil or ADS_ImplementState.getAttachedFrontLoader(tractor) ~= owner then return nil end
+        owner = tractor
+    end
     local definition = registry[id]
     local samples
     if owner == nil then

@@ -2406,6 +2406,8 @@ end
         "the grease heading and the cooling list move up to clear the added row")
     check(rows[1].sizeBadge == nil and rows[3].sizeBadge.text == "MX U410",
         "only the attached loader row has its model badge")
+    check(rows[1].greaseOwner == nil and rows[2].greaseOwner == nil and rows[3].greaseOwner == mx,
+        "only the mounted loader row listens to grease updates from that loader")
     check(rows[1].conditionStatusKey == "ads_inspection_status_lubricated"
         and rows[3].conditionStatusKey == "ads_inspection_status_lubrication_required"
         and rows[3].tierBadge.color == ADS_Utils.TIER_BADGES.grease.ORIGINAL.color,

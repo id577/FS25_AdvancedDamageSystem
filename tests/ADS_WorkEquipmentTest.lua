@@ -130,10 +130,10 @@ local function greaseStep(seconds)
         "components share grease activity")
 end
 equal(ADS_Consumables.isLoaderEquipmentActive(vehicle), false, "new idle vehicle has no work window")
-spec.implements[1].isCylinderedMoving = true
+spec.isWorkEquipmentMoving = true
 greaseStep(1)
 equal(ADS_Components.isComponentActive(vehicle, pins), true, "own boom motion activates pins")
-spec.implements[1].isCylinderedMoving = false
+spec.isWorkEquipmentMoving = false
 greaseStep(30)
 equal(ADS_Consumables.isLoaderEquipmentActive(vehicle), true, "30-second boundary remains active")
 near(spec.loaderSinceBoomMovedSeconds, 30, "getter does not advance the timer")
@@ -141,7 +141,7 @@ greaseStep(0.01)
 equal(ADS_Consumables.isLoaderEquipmentActive(vehicle), false, "window expires above 30 seconds")
 vehicle.speed = 15
 equal(ADS_Components.isComponentActive(vehicle, pins), false, "driving alone is not active loader work")
-spec.implements[1].isCylinderedMoving = true
+spec.isWorkEquipmentMoving = true
 greaseStep(1)
 vehicle.motorRunning = false
 equal(ADS_Consumables.isLoaderEquipmentActive(vehicle), false, "engine-off motion is not work")
@@ -160,7 +160,7 @@ near(ADS_Factors.get(vehicle, "loaderLubricationDeficit"), 0, "no deficit at 50%
 spec.consumables.loaderLubrication.level = 0
 ADS_Factors.update(vehicle, 1000)
 near(ADS_Factors.get(vehicle, "loaderLubricationDeficit"), 1, "full deficit at empty grease point")
-spec.implements[1].isCylinderedMoving = false
+spec.isWorkEquipmentMoving = false
 spec.loaderSinceBoomMovedSeconds = 31
 ADS_Factors.update(vehicle, 1000)
 near(ADS_Factors.get(vehicle, "loaderLubricationDeficit"), 0, "inactive deficit is zero")
@@ -260,7 +260,7 @@ spec.components = {
     [cylinderId] = {resource = 0.01, stress = 1, partType = "OEM"},
     [pinsId] = {resource = 0.01, stress = 1, partType = "OEM"}
 }
-spec.implements[1].isCylinderedMoving = true
+spec.isWorkEquipmentMoving = true
 spec.consumables.loaderLubrication.level = 0
 spec.transmissionTemperature = 40
 ADS_Factors.update(vehicle, 1000)

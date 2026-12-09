@@ -598,6 +598,8 @@ function M.hasServicePartner(vehicle, farmId)
     if owner == nil or owner <= 0 or farmId == nil or farmId <= 0 or owner == farmId
         or ADS_Maintenance.getVehicleSpec(vehicle) == nil
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
+        or (ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader ~= nil
+            and ADS_ImplementState.isTractorFrontLoader(vehicle))
         or ADS_WorkshopState == nil
         or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
         or (ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle)) then

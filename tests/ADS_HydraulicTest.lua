@@ -1325,6 +1325,7 @@ H.update(loaderTractor, 200)
 loaderFunctions = {}
 for _, consumer in ipairs(H.getState(loaderTractor).consumers) do loaderFunctions[consumer.functionId] = true end
 equal(loaderFunctions.lift, true, "the same joint as a front hitch is a lift consumer")
+near(H.getHeldLoadRatio(loaderTractor, H.REAR_HITCH_WEAR_SCOPE), 0, 0.0001, "a raised front hitch supplies no rear hitch shock")
 AttacherJoints = nil
 
 -- Overloaded hitch: stays stalled while frozen (no oscillation), warns, lowering releases it.
@@ -1364,7 +1365,7 @@ equal(overloadStream.position, #overloadStream.values + 1, "stream read consumes
 -- Protection: 5 s against the relief cancels the command until it changes.
 local guardTractor = makeTractor("data/vehicles/test/guardTractor.xml", 100, 4)
 local guardJoint = {moveAlpha = 0.8, lowerAlpha = 1, upperAlpha = 0, moveDown = false, moveTime = 3000,
-    jointTransform = {z = -2}, isMoving = true}
+    jointTransform = {z = -2}, isMoving = true, jointType = 1}
 attach(guardTractor, makeImplement("data/vehicles/test/guardPlough.xml", 2), {workSource = "hitch"}, guardJoint)
 local loweredJoints = {}
 guardTractor.spec_attacherJoints = {attacherJoints = {{}, guardJoint}}
@@ -1374,6 +1375,8 @@ for _ = 1, 20 do H.update(guardTractor, 200) end
 equal(H.getIsOverloaded(guardTractor), true, "4 s against the relief: still pushing")
 equal(H.getWorkPressureRatio(guardTractor), 1, "pushing against the relief is full working pressure")
 near(H.getHeldLoadRatio(guardTractor), 1, 0.0001, "a raised hitch holds its whole load")
+equal(H.getWorkPressureRatio(guardTractor, H.REAR_HITCH_WEAR_SCOPE), 1, "the direct rear three-point owns its pressure")
+near(H.getHeldLoadRatio(guardTractor, H.REAR_HITCH_WEAR_SCOPE), 1, 0.0001, "the direct rear three-point owns its held load")
 local cleanLoss = H.getCavitation(guardTractor)
 equal(cleanLoss, 0, "full oil and a clean filter leave no suction loss")
 for _ = 1, 6 do H.update(guardTractor, 200) end
