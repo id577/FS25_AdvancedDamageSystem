@@ -127,7 +127,7 @@ local M = ADS_WorkshopState
 -- Persistence lives in <savegameDirectory>/ads_workshops.xml: the format
 -- version and one record per module + scope key, carrying the module version
 -- for migrations. Records of unregistered modules (a disabled mod) survive
--- load and save untouched.
+-- load and save untouched. The in-memory store belongs to one mission.
 -- A module registered with persistent = false is synchronized normally but
 -- never saved or restored: its owner rebuilds the data for each mission.
 --
@@ -594,12 +594,16 @@ local function applyEntry(moduleId, scope, scopeKey, version, payload, keepRaw)
     return entry
 end
 
+local function getSyncKey(moduleId, scope, scopeKey)
+    return moduleId .. "|" .. scope .. "|" .. scopeKey
+end
+
 local function queueSync(moduleId, entry, scopeKey)
     local payload = getEntryPayload(moduleId, scopeKey, entry)
     if payload == nil then
         return
     end
-    pendingSync[moduleId .. "|" .. entry.scope .. "|" .. scopeKey] = {
+    pendingSync[getSyncKey(moduleId, entry.scope, scopeKey)] = {
         moduleId = moduleId,
         scope = entry.scope,
         key = scopeKey,
@@ -784,6 +788,16 @@ end
 --                        SYNCHRONIZATION
 -- ==========================================================
 
+local function broadcastSync(record)
+    g_server:broadcastEvent(ADS_WorkshopStateSyncEvent.new(
+        record.moduleId,
+        record.scope,
+        record.key,
+        record.version,
+        record.payload
+    ), nil, nil, nil)
+end
+
 --- Sends the state changes collected since the last flush, one event per
 --- changed module + scope + key. Called once per frame from ADS_Main:update,
 --- so several changes of one frame travel as one batch.
@@ -797,15 +811,17 @@ function M.flushPendingSync()
         return
     end
     for _, key in ipairs(sortedKeys(records)) do
-        local record = records[key]
-        g_server:broadcastEvent(ADS_WorkshopStateSyncEvent.new(
-            record.moduleId,
-            record.scope,
-            record.key,
-            record.version,
-            record.payload
-        ), nil, nil, nil)
+        broadcastSync(records[key])
     end
+end
+
+--- Discards mission data and unanswered requests when leaving a session.
+function M.reset()
+    store = {}
+    pendingSync = {}
+    nextRequestId = 0
+    pendingActionCallbacks = {}
+    ADS_Workshop.invalidateContexts()
 end
 
 --- Applies one synchronized record on a client: the local record is replaced,
@@ -1237,7 +1253,8 @@ function M.requestAction(actionId, payload, target, callback)
         deliverResult(callback, ok, actionReason)
         return ok, actionReason
     end
-    if g_client == nil then
+    local connection = g_client ~= nil and g_client:getServerConnection() or nil
+    if connection == nil then
         deliverResult(callback, false, "serverOnly")
         return false, "serverOnly"
     end
@@ -1248,7 +1265,7 @@ function M.requestAction(actionId, payload, target, callback)
         return false, serializeReason
     end
     pendingActionCallbacks[nextRequestId] = callback
-    g_client:getServerConnection():sendEvent(ADS_WorkshopActionEvent.newRequest(
+    connection:sendEvent(ADS_WorkshopActionEvent.newRequest(
         actionId,
         nextRequestId,
         type(target) == "table" and target.vehicle or nil,
@@ -1266,14 +1283,20 @@ function M.handleActionRequest(event, connection)
     if payload == nil then
         return event.requestId, false, "invalidPayload"
     end
-    local ok, reason = M.executeAction(
-        buildActionContext(connection, {
-            vehicle = event.vehicle,
-            farmId = event.farmId
-        }),
-        event.actionId,
-        payload
-    )
+    local context = buildActionContext(connection, {vehicle = event.vehicle, farmId = event.farmId})
+    local ok, reason = M.executeAction(context, event.actionId, payload)
+    if ok and event.actionId == "setServicePartner" and g_server ~= nil then
+        -- Both events use the ordered connection. Send this farm's record
+        -- before replying so the toggle unlocks with the current permission.
+        local moduleId = ADS_Workshop.SERVICE_PARTNERS_MODULE
+        local scopeKey = normalizeScopeKey(stateModules[moduleId], context.farmId)
+        local key = getSyncKey(moduleId, M.SCOPES.FARM, scopeKey)
+        local record = pendingSync[key]
+        if record ~= nil then
+            pendingSync[key] = nil
+            broadcastSync(record)
+        end
+    end
     return event.requestId, ok, reason
 end
 
@@ -1344,7 +1367,10 @@ M.registerAction("setWorkshopSiteType", {
 M.registerModule(ADS_Workshop.SERVICE_PARTNERS_MODULE, {
     scope = M.SCOPES.FARM,
     version = 1,
-    createDefault = function() return {} end
+    createDefault = function() return {} end,
+    onChanged = function(farmKey)
+        ADS_Workshop.emit(ADS_Workshop.EVENTS.SERVICE_PARTNERS_CHANGED, farmKey)
+    end
 })
 
 -- Farm IDs can be reused. Clear both directions before a new farm can

@@ -217,6 +217,7 @@ local function registerOrderItem(item)
         existing.consumableQuality = item.consumableQuality
         existing.procedureType = item.procedureType
         existing.targetId = item.targetId
+        existing.attachmentId = item.attachmentId
         existing.disabled = item.disabled
         existing.blockedReasonText = item.blockedReasonText
         existing.handWork = item.handWork
@@ -919,7 +920,7 @@ local function usesNearbyParts(self)
 end
 
 local function getItemDescriptor(item, quality)
-    return {type = item.procedureType, targetId = item.targetId,
+    return {type = item.procedureType, targetId = item.targetId, attachmentId = item.attachmentId,
         partType = item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
             and (quality or item.partType) or item.partType,
         consumableQuality = item.qualityType == QUALITY_TYPE_CONSUMABLE
@@ -971,8 +972,10 @@ local function quoteDialogProcedure(self, descriptor, ctx)
     if usesNearbyParts(self) and ADS_Maintenance.getProcedurePartRequirement(descriptor) ~= nil then
         local component = descriptor.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
         local item = {id = (component and "component_" or "consumable_")
-                .. tostring(descriptor.targetId) .. "_replace",
+                .. tostring(descriptor.targetId)
+                .. (descriptor.attachmentId ~= nil and "@" .. descriptor.attachmentId or "") .. "_replace",
             procedureType = descriptor.type, targetId = descriptor.targetId,
+            attachmentId = descriptor.attachmentId,
             qualityType = component and QUALITY_TYPE_COMPONENT or QUALITY_TYPE_CONSUMABLE}
         local quality = getOrderItemQuality(self, item)
         if component then descriptor.partType = quality else descriptor.consumableQuality = quality end
@@ -1544,16 +1547,7 @@ local function getSelectedProcedureDescriptors(self)
     local descriptors = {}
     for _, item in ipairs(getSelectedOrderItems(self)) do
         if item.procedureType ~= nil then
-            descriptors[#descriptors + 1] = {
-                type = item.procedureType,
-                targetId = item.targetId,
-                partType = item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
-                    and (getOrderItemQuality(self, item) or item.partType)
-                    or item.partType,
-                consumableQuality = item.qualityType == QUALITY_TYPE_CONSUMABLE
-                    and (getOrderItemQuality(self, item) or item.consumableQuality)
-                    or item.consumableQuality
-            }
+            descriptors[#descriptors + 1] = getItemDescriptor(item, getOrderItemQuality(self, item))
         end
     end
     return descriptors
@@ -1561,7 +1555,8 @@ end
 
 local function getOrderItemForProcedure(procedure)
     for _, item in ipairs(ORDER_ITEMS) do
-        if item.procedureType == procedure.type and item.targetId == procedure.targetId then
+        if item.procedureType == procedure.type and item.targetId == procedure.targetId
+            and item.attachmentId == procedure.attachmentId then
             return item
         end
     end
@@ -2054,7 +2049,7 @@ function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint, options)
     end
 
     if ADS_Maintenance.getVehicleSpec(vehicle) == nil
-        or (vehicle.spec_AdvancedDamageSystemImplement ~= nil and vehicle:getIsADSExcluded()) then
+        or (vehicle.spec_AdvancedDamageSystemImplement ~= nil and not ADS_Maintenance.isWorkshopVehicle(vehicle)) then
         return
     end
 
@@ -2591,41 +2586,38 @@ function ADS_WorkshopDialog:buildServiceData()
     self.lastFieldFreshness = inspectionReport.fieldFreshness
     local confirmedItems = inspectionReport.items or {}
     local consumableRecords = confirmedItems.consumables or {}
-    local componentRecords = confirmedItems.components or {}
-    local breakdownRecords = confirmedItems.breakdowns or {}
     local currentOperatingHours = tonumber(inspectionReport.currentOperatingHours) or 0
-    local componentsWithConfirmedFaults = {}
-    local confirmedFaultRecords = {}
-    for _, record in pairs(breakdownRecords) do
-        local breakdown = record.breakdown
-        local componentId = type(breakdown) == "table"
-            and breakdown.componentId or nil
-        if record.present == true and componentId ~= nil and componentId ~= "" then
-            componentsWithConfirmedFaults[componentId] = true
-            if confirmedFaultRecords[componentId] == nil then
-                confirmedFaultRecords[componentId] = record
-            end
-        end
-    end
+    local isFrontLoader = ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader(self.vehicle)
     local applicableConsumables = {}
+    local loader, loaderId
+    if self.vehicle.spec_AdvancedDamageSystem ~= nil and ADS_Maintenance.getLubricationTarget ~= nil then
+        loader, loaderId = ADS_Maintenance.getLubricationTarget(self.vehicle, "implementJointLubrication")
+    end
+    self.lastLoaderLubricationId = loaderId
     -- Inspection data covers all applicable consumables; quotes enforce which
     -- service actions this workshop offers.
     for _, definition in ipairs(CONSUMABLE_CATALOG) do
-        if ADS_Consumables.isConsumableApplicable(self.vehicle, definition.id) then
+        local target = definition.id == "implementJointLubrication" and loader or self.vehicle
+        if ADS_Consumables.isConsumableApplicable(target, definition.id) then
             applicableConsumables[#applicableConsumables + 1] = definition
         end
     end
     for _, definition in ipairs(applicableConsumables) do
+        local attachmentId = definition.id == "implementJointLubrication" and loaderId or nil
+        local target = attachmentId ~= nil and loader or self.vehicle
+        local isLoaderLubrication = definition.id == "implementJointLubrication"
+            and (attachmentId ~= nil or isFrontLoader)
         local displayName = getLocalizedText(ADS_Consumables.getConsumableNameKey(
-            self.vehicle, definition.id, definition.nameKey), definition.name)
-        local consumableRecord = consumableRecords[definition.id]
+            target, definition.id, isLoaderLubrication and "ads_ws_consumable_loader_lubrication" or definition.nameKey), definition.name)
+        local consumableRecord
+        if attachmentId == nil then consumableRecord = consumableRecords[definition.id] end
         local consumableState = consumableRecord ~= nil
             and consumableRecord.fields or nil
         local condition = getConsumableCondition(consumableState)
         local consumableKind = ADS_Consumables.getConsumableKind(definition.id)
         local isLubrication = definition.sectionId == "lubrication"
         local isFasteners = consumableKind == "fasteners"
-        local liveConsumable = ADS_Consumables.getConsumableState(self.vehicle, definition.id)
+        local liveConsumable = ADS_Consumables.getConsumableState(target, definition.id)
         local isDismantled = liveConsumable ~= nil and liveConsumable.installed == false
         local recommendation, consumableStatusKind = ADS_Maintenance.getConsumableRecommendation(
             consumableState,
@@ -2687,10 +2679,12 @@ function ADS_WorkshopDialog:buildServiceData()
             setExclusiveActions({topUpId, replaceId})
         end
         local lubricationId = "consumable_" .. definition.id .. "_lubricate"
+        if attachmentId ~= nil then lubricationId = lubricationId .. "@" .. attachmentId end
         if isLubrication then
             lubricationQuote = quoteDialogProcedure(self, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
+                attachmentId = attachmentId,
                 consumableQuality = ADS_Consumables.getRecommendedGreaseType(definition.id)
             }, workshopContext)
             lubricationItem = registerOrderItem({
@@ -2698,10 +2692,12 @@ function ADS_WorkshopDialog:buildServiceData()
                 name = displayName,
                 price = lubricationQuote.price or 0,
                 hours = lubricationQuote.workHours or 0,
-                icon = "consumables/" .. definition.id .. ".dds",
+                icon = isLoaderLubrication and "consumables/loaderLubrication.dds"
+                    or "consumables/" .. definition.id .. ".dds",
                 qualityType = QUALITY_TYPE_CONSUMABLE,
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
+                attachmentId = attachmentId,
                 disabled = isSelfService or not lubricationQuote.allowed
             })
         end
@@ -2879,7 +2875,8 @@ function ADS_WorkshopDialog:buildServiceData()
         -- no chip, matching the tier badge.
         local sizeBadge = nil
         if not isDismantled then
-            sizeBadge = ADS_Utils.getConsumableSizeBadge(self.vehicle, definition.id)
+            sizeBadge = attachmentId ~= nil and ADS_Utils.getVehicleNameBadge(target)
+                or ADS_Utils.getConsumableSizeBadge(self.vehicle, definition.id)
         end
 
         local rowStatus = getConsumableStatusText(consumableStatusKind)
@@ -2904,6 +2901,7 @@ function ADS_WorkshopDialog:buildServiceData()
             -- Keep expansion attached to the consumable when quotes rebuild the rows.
             expansionKey = "consumable:" .. definition.id,
             consumableKey = definition.id,
+            tooltipConsumableKey = isLoaderLubrication and "loaderLubrication" or nil,
             name = displayName,
             replacementHours = not isLubrication
                 and ADS_Utils.formatConsumableReplacementHours(self.vehicle, liveConsumable) or nil,
@@ -2994,29 +2992,59 @@ function ADS_WorkshopDialog:buildServiceData()
     end
     self.maintenanceSections = populatedMaintenanceSections
 
-    local applicableComponents = ADS_Components ~= nil and ADS_Components.getApplicableComponents ~= nil
-        and ADS_Components.getApplicableComponents(self.vehicle)
-        or {}
     local installedComponents = {}
-    for _, definition in ipairs(applicableComponents) do
-        if ADS_Components.getComponentState(self.vehicle, definition.id) ~= nil then
-            installedComponents[#installedComponents + 1] = definition
+    for _, target in ipairs({self.vehicle, loader}) do
+        local report = target == self.vehicle and inspectionReport or getInspectionReport(target)
+        local items = report.items or {}
+        local faults = {}
+        for _, record in pairs(items.breakdowns or {}) do
+            local breakdown = record.breakdown
+            local componentId = type(breakdown) == "table" and breakdown.componentId or nil
+            if record.present == true and componentId ~= nil and componentId ~= "" then
+                faults[componentId] = faults[componentId] or record
+            end
+        end
+        local applicable = ADS_Components ~= nil and ADS_Components.getApplicableComponents ~= nil
+            and ADS_Components.getApplicableComponents(target) or {}
+        for _, definition in ipairs(applicable) do
+            local liveState = ADS_Components.getComponentState(target, definition.id)
+            if liveState ~= nil then
+                installedComponents[#installedComponents + 1] = {
+                    definition = definition,
+                    target = target,
+                    report = report,
+                    record = items.components ~= nil and items.components[definition.id] or nil,
+                    fault = faults[definition.id],
+                    liveState = liveState
+                }
+            end
         end
     end
     local workshopContext = getWorkshopContext(self)
-    for _, definition in ipairs(installedComponents) do
-        local componentRecord = componentRecords[definition.id]
+    for _, entry in ipairs(installedComponents) do
+        local definition, target = entry.definition, entry.target
+        local inspectionReport = entry.report
+        local currentOperatingHours = tonumber(inspectionReport.currentOperatingHours) or 0
+        local componentRecord, componentFaultRecord = entry.record, entry.fault
+        local hasFault = componentFaultRecord ~= nil
+        local liveState = entry.liveState
         local state = componentRecord ~= nil and componentRecord.fields or nil
-        local liveState = ADS_Components.getComponentState(self.vehicle, definition.id)
-        local repairId = "component_" .. definition.id .. "_repair"
-        local replaceId = "component_" .. definition.id .. "_replace"
+        local attachmentId = target ~= self.vehicle and loaderId or nil
+        local componentKey = definition.id .. (attachmentId ~= nil and "@" .. attachmentId or "")
+        local modelBadge = attachmentId ~= nil and ADS_Utils.getVehicleNameBadge(target) or nil
+        local componentName = getLocalizedText(definition.name, definition.id)
+        local orderName = modelBadge ~= nil and (componentName .. " · " .. modelBadge.text) or componentName
+        local repairId = "component_" .. componentKey .. "_repair"
+        local replaceId = "component_" .. componentKey .. "_replace"
         local repairQuote = quoteDialogProcedure(self, {
             type = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT,
-            targetId = definition.id
+            targetId = definition.id,
+            attachmentId = attachmentId
         }, workshopContext)
         local replaceQuote = quoteDialogProcedure(self, {
             type = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT,
             targetId = definition.id,
+            attachmentId = attachmentId,
             partType = AdvancedDamageSystem.PART_TYPES.OEM
         }, workshopContext)
         -- A repair is only offered for a confirmed fault that still has an
@@ -3024,26 +3052,26 @@ function ADS_WorkshopDialog:buildServiceData()
         -- workshop has already revealed to the player. The active check never
         -- widens the offer, so it cannot reveal a hidden fault.
         local hasActiveComponentFault = false
-        for _, activeBreakdown in pairs(self.vehicle:getActiveBreakdowns() or {}) do
+        for _, activeBreakdown in pairs(target:getActiveBreakdowns() or {}) do
             if type(activeBreakdown) == "table"
                 and activeBreakdown.componentId == definition.id then
                 hasActiveComponentFault = true
                 break
             end
         end
-        local hasRepairTarget = (componentsWithConfirmedFaults[definition.id] == true
-                and hasActiveComponentFault)
+        local hasRepairTarget = (hasFault and hasActiveComponentFault)
             or ADS_Maintenance.hasRevealedStressFinding(
-                self.vehicle,
+                target,
                 definition.id,
                 inspectionReport
             )
         local repairAllowed = repairQuote.allowed and hasRepairTarget
-        -- Self-service: components are repaired and replaced at the vehicle with the
-        -- impact wrench (ADS_PlayerWorkshop.getHandWorkOption), not from this window.
-        local handWorkText = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(workshopContext)
-            and getLocalizedText("ads_ws_detail_self_service_use_wrench",
-                "Self-service: do it yourself with the impact wrench.") or nil
+        local handWorkText
+        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(workshopContext) then
+            handWorkText = attachmentId == nil and getLocalizedText("ads_ws_detail_self_service_use_wrench",
+                "Self-service: do it yourself with the impact wrench.")
+                or ADS_Workshop.formatReason("workshopServiceUnavailable")
+        end
         -- Without a confirmed fault or a revealed load there is nothing to
         -- repair; the card says so once the workshop and its tools would
         -- allow the work (a hidden fault stays hidden).
@@ -3051,7 +3079,7 @@ function ADS_WorkshopDialog:buildServiceData()
         registerOrderItem({
             id = repairId,
             name = formatOrderActionName(
-                getLocalizedText(definition.name, definition.id),
+                orderName,
                 "ads_ws_detail_repair",
                 "Repair"
             ),
@@ -3060,6 +3088,7 @@ function ADS_WorkshopDialog:buildServiceData()
             icon = "components/" .. definition.id .. ".dds",
             procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT,
             targetId = definition.id,
+            attachmentId = attachmentId,
             disabled = not repairAllowed or handWorkText ~= nil,
             blockedReasonText = handWorkText or (not hasRepairTarget and noFaultText or nil),
             handWork = handWorkText ~= nil
@@ -3067,7 +3096,7 @@ function ADS_WorkshopDialog:buildServiceData()
         registerOrderItem({
             id = replaceId,
             name = formatOrderActionName(
-                getLocalizedText(definition.name, definition.id),
+                orderName,
                 "ads_ws_detail_replace",
                 "Replace"
             ),
@@ -3077,6 +3106,7 @@ function ADS_WorkshopDialog:buildServiceData()
             qualityType = QUALITY_TYPE_COMPONENT,
             procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT,
             targetId = definition.id,
+            attachmentId = attachmentId,
             disabled = handWorkText ~= nil or not canAddQuotedItem(self, replaceQuote),
             blockedReasonText = handWorkText,
             handWork = handWorkText ~= nil
@@ -3088,15 +3118,14 @@ function ADS_WorkshopDialog:buildServiceData()
         -- cannot take (already applied, terminal) shows the reason instead,
         -- and so does a component whose faults never take a quick fix.
         local quickFixId = nil
-        if ADS_MobileWorkshop ~= nil
+        if attachmentId == nil and ADS_MobileWorkshop ~= nil
             and ADS_MobileWorkshop.isQuickFixOffered(workshopContext) then
             quickFixId = "component_" .. definition.id .. "_quickFix"
             local quickFixQuote = quoteDialogProcedure(self, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT,
                 targetId = definition.id
             }, workshopContext)
-            local hasConfirmedFault = componentsWithConfirmedFaults[definition.id] == true
-                and hasActiveComponentFault
+            local hasConfirmedFault = hasFault and hasActiveComponentFault
             local quickFixReason = nil
             if definition.workshop ~= nil and definition.workshop.quickFixAllowed == false then
                 quickFixReason = ADS_Workshop.formatReason("quickFixNotAllowed")
@@ -3135,12 +3164,10 @@ function ADS_WorkshopDialog:buildServiceData()
             systemDefinition ~= nil and systemDefinition.name,
             definition.systemId
         )
-        local hasFault = componentsWithConfirmedFaults[definition.id] == true
-        local componentFaultRecord = confirmedFaultRecords[definition.id]
         local efficiency = state ~= nil
             and math.clamp(tonumber(state.efficiency) or 1, 0, 1) or nil
         local statusView = ADS_WorkshopDialog.getComponentStatusView(
-            self.vehicle,
+            target,
             inspectionReport,
             definition.id
         )
@@ -3156,7 +3183,7 @@ function ADS_WorkshopDialog:buildServiceData()
             and componentFaultRecord.freshness ~= nil
             and componentFaultRecord.freshness.stale == true
         local isDismantled = ADS_Components.isComponentInstalled ~= nil
-            and not ADS_Components.isComponentInstalled(self.vehicle, definition.id)
+            and not ADS_Components.isComponentInstalled(target, definition.id)
         local badgePartType = not isDismantled and (liveState ~= nil and liveState.partType or nil) or nil
         if not isDismantled and badgePartType == nil and state ~= nil then
             badgePartType = state.partType
@@ -3164,18 +3191,19 @@ function ADS_WorkshopDialog:buildServiceData()
         local warrantyBadge = nil
         if not isDismantled and ADS_Warranty ~= nil and ADS_Warranty.isComponentCovered(
             workshopContext,
-            self.vehicle,
+            target,
             definition.id
         ) then
             warrantyBadge = ADS_Utils.getWarrantyBadge()
         end
         local row = {
-            expansionKey = "component:" .. definition.id,
-            name = getLocalizedText(definition.name, definition.id),
+            expansionKey = "component:" .. componentKey,
+            name = componentName,
+            sizeBadge = modelBadge,
             tierBadge = ADS_Utils.getTierBadge("component", badgePartType),
             warrantyBadge = warrantyBadge,
             warrantyDenialDescription = hasFault and ADS_Warranty ~= nil
-                and ADS_Warranty.isClaimDenied ~= nil and ADS_Warranty.isClaimDenied(self.vehicle, definition.id)
+                and ADS_Warranty.isClaimDenied ~= nil and ADS_Warranty.isClaimDenied(target, definition.id)
                 and getLocalizedText("ads_ws_warranty_claim_denied_description", "") or nil,
             status = statusText,
             statusColor = statusPresentation.color,
@@ -3281,9 +3309,13 @@ function ADS_WorkshopDialog:buildServiceData()
         section.items[#section.items + 1] = row
     end
 
-    registerAdditionalWorkOrderItems(self)
-    registerProviderOrderItems(self)
-    self.additionalWorkSections = buildAdditionalWorkSections(self)
+    if isFrontLoader then
+        self.additionalWorkSections = {}
+    else
+        registerAdditionalWorkOrderItems(self)
+        registerProviderOrderItems(self)
+        self.additionalWorkSections = buildAdditionalWorkSections(self)
+    end
 
     local criticalItems = {}
     local recommendedItems = {}
@@ -4658,7 +4690,7 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     if (list == self.maintenanceList or list == self.overviewList)
         and ADS_ConsumableTooltip.isConsumable(row.consumableKey) then
         cell.adsFluidTooltipRow = row
-        cell.adsFluidTooltipType = ADS_ConsumableTooltip.getType(self.vehicle, row.consumableKey)
+        cell.adsFluidTooltipType = ADS_ConsumableTooltip.getType(self.vehicle, row.tooltipConsumableKey or row.consumableKey)
     elseif (list == self.repairList or list == self.overviewList) and row.primaryId ~= nil then
         cell.adsFluidTooltipRow, cell.adsFluidTooltipType = row, "procedure"
     elseif list == self.additionalWorksList and row.cards ~= nil then
@@ -5827,12 +5859,22 @@ function ADS_WorkshopDialog:onClickParts()
         -- Stock may have moved since the last poll: buy only the fresh
         -- shortage. A storekeeper buys the parts himself: nothing to prefill.
         local missing = nil
+        local partVehicle = self.vehicle
         if usesNearbyParts(self) then
             local inventory = ADS_PlayerWorkshop.scanParts(self.vehicle, getWorkshopContext(self))
-            missing = ADS_PlayerWorkshop.getMissingParts(self.vehicle,
-                getSelectedProcedureDescriptors(self), inventory)
+            local procedures = getSelectedProcedureDescriptors(self)
+            missing = ADS_PlayerWorkshop.getMissingParts(self.vehicle, procedures, inventory)
+            if #missing == 0 then
+                local loader = ADS_Maintenance.getWorkshopFrontLoader(self.vehicle)
+                if loader ~= nil then
+                    local loaderParts = ADS_PlayerWorkshop.getMissingParts(self.vehicle, procedures, inventory, loader)
+                    if #loaderParts > 0 then
+                        partVehicle, missing = loader, loaderParts
+                    end
+                end
+            end
         end
-        ADS_PartsDialog.show(self.vehicle, missing)
+        ADS_PartsDialog.show(partVehicle, missing)
     end
 end
 
@@ -5993,8 +6035,12 @@ function ADS_WorkshopDialog:update(dt)
         )
         local freshSignature = ADS_Workshop.getContextSignature(freshContext)
         local freshEpoch = ADS_Workshop.getQuoteEpoch()
+        local _, loaderId
+        if self.vehicle.spec_AdvancedDamageSystem ~= nil and ADS_Maintenance.getLubricationTarget ~= nil then
+            _, loaderId = ADS_Maintenance.getLubricationTarget(self.vehicle, "implementJointLubrication")
+        end
         if freshSignature ~= self.screenContextSignature
-            or freshEpoch ~= self.screenQuoteEpoch then
+            or freshEpoch ~= self.screenQuoteEpoch or loaderId ~= self.lastLoaderLubricationId then
             self:updateScreen()
             self:buildServiceData()
             self:setupServiceLists()

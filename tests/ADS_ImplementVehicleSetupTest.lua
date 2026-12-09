@@ -27,7 +27,7 @@ g_modsDirectory = "C:/Mods/"
 g_baseDirectory = "C:/Game/"
 FillType = {ELECTRICCHARGE = 777, DIESEL = 1, METHANE = 2, DEF = 3, PETROL = 4, GASOLINE = 5}
 VehicleMotor = {TRANSMISSION_TYPE = {POWERSHIFT = 1}}
-AttacherJoints = {JOINTTYPE_IMPLEMENT = 1, JOINTTYPE_TRAILER = 2}
+AttacherJoints = {JOINTTYPE_IMPLEMENT = 1, JOINTTYPE_TRAILER = 2, JOINTTYPE_ATTACHABLEFRONTLOADER = 5}
 WorkAreaType = {AUXILIARY = 99, CULTIVATOR = 2, PLOW = 1, ROLLER = 3}
 Logging = {warning = function() end}
 Class = function(class) return {__index = class} end
@@ -122,7 +122,11 @@ local function makeImplement(configPath, category, opts)
         spec_trailer = opts.isTrailer == true and {tipSides = {{}}} or nil,
         spec_connectionHoses = opts.hasLines == true and {hoseNodes = {{type = "hydraulicIn"}}} or nil,
         spec_foldable = opts.hasFoldable == true and {hasFoldingParts = true, foldingParts = {{}}} or nil,
-        spec_attachable = {inputAttacherJoints = {{jointType = AttacherJoints.JOINTTYPE_IMPLEMENT}}},
+        spec_attachable = {inputAttacherJoints = {{jointType = opts.isFrontLoader
+            and AttacherJoints.JOINTTYPE_ATTACHABLEFRONTLOADER or AttacherJoints.JOINTTYPE_IMPLEMENT}}},
+        spec_attacherJoints = opts.isFrontLoader and {attacherJoints = {{jointType = 9}}} or nil,
+        spec_cylindered = opts.isFrontLoader
+            and {movingTools = {{axis = "AXIS_FRONTLOADER_ARM", rotSpeed = 1}}} or nil,
         getName = function() return opts.modelName or "TEST_MOD" end,
         getFullName = function() return opts.fullName or "Test Cultivator" end,
         getBrand = function() return 1 end,
@@ -308,5 +312,27 @@ pointEditorUsable = false
 local adminSetupOnly = hud.getSetupWheelOptions(cultiv)
 equal(#adminSetupOnly, 1, "when point editor is not usable only vehicleSetup remains")
 equal(adminSetupOnly[1].action, "vehicleSetup", "remaining option is vehicleSetup")
+
+do
+    local loaderFile = "data/vehicles/test/loader.xml"
+    storeItems[loaderFile] = {specs = {year = 2023}}
+    local loader = makeImplement(loaderFile, "FRONTLOADERS",
+        {uniqueId = "loader", isCultivator = false, isFrontLoader = true, massTonnes = 0.8})
+    equal(D.getBlockReason(loader), nil, "admin can configure a detached loader")
+    local loaderFields = {}
+    for _, state in ipairs(S.getFieldStates(loader)) do loaderFields[state.path] = state.value end
+    equal(loaderFields["year"], 2023, "loader model year is exposed")
+    equal(loaderFields["tillage.profile"], nil, "loader has no tillage profile selector")
+    approx(loaderFields["hydraulics.liftCapacityKg"], ADS_Hydraulic.getImplementLiftCapacityKg(loader), "loader lift uses simulation value")
+    approx(loaderFields["hydraulics.strokeFlowLpm"], ADS_Hydraulic.getImplementCylinderFlowLpm(loader), "loader flow uses simulation value")
+    isServerMission = true
+    equal(S.handleRequest(loader, {["hydraulics.liftCapacityKg"] = 1800, ["hydraulics.strokeFlowLpm"] = 42}, true),
+        S.RESULTS.OK, "server saves the settings for the loader model")
+    approx(ADS_Hydraulic.getImplementLiftCapacityKg(loader), 1800, "configured capacity is used")
+    approx(ADS_Hydraulic.getImplementCylinderFlowLpm(loader), 42, "configured flow is used")
+    function loader:getAttacherVehicle() return {} end
+    equal(D.getBlockReason(loader), S.RESULTS.NO_VEHICLE, "mounted loader cannot open separate setup")
+    equal(S.validateRequest(loader, true), S.RESULTS.NO_VEHICLE, "server refuses stale setup on mounting")
+end
 
 print("Assertions: " .. checks)

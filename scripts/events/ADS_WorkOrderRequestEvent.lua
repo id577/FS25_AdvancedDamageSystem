@@ -7,6 +7,12 @@ InitEventClass(ADS_WorkOrderRequestEvent, "ADS_WorkOrderRequestEvent")
 -- picked by a client travels as a network object ID, since Vehicle.uniqueId
 -- is local. The server resolves it to its persistent box ID before quoting.
 local PART_BOX_OBJECT_PREFIX = "object:"
+local LOADER_LUBRICATION_TARGET = "implementJointLubrication"
+
+local function canQualifyTarget(procedureType, targetId)
+    return targetId == LOADER_LUBRICATION_TARGET or procedureType == "repairComponent"
+        or procedureType == "replaceComponent" or procedureType == "inspection"
+end
 
 ADS_WorkOrderResultEvent = {}
 local ADS_WorkOrderResultEvent_mt = Class(ADS_WorkOrderResultEvent, Event)
@@ -101,7 +107,12 @@ function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
     for index = 1, math.min(#self.descriptors, 128) do
         local descriptor = self.descriptors[index]
         streamWriteString(streamId, descriptor.type or "")
-        streamWriteString(streamId, descriptor.targetId or "")
+        -- The synchronized loader ID qualifies the target in the existing string field.
+        local targetId = descriptor.targetId or ""
+        if descriptor.attachmentId ~= nil and canQualifyTarget(descriptor.type, targetId) then
+            targetId = targetId .. "@" .. descriptor.attachmentId
+        end
+        streamWriteString(streamId, targetId)
         streamWriteString(streamId, descriptor.partType or "")
         streamWriteString(streamId, descriptor.consumableQuality or "")
         streamWriteUInt8(streamId, math.max(math.min(
@@ -140,6 +151,11 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
             inspectionLevel = streamReadUInt8(streamId),
             partBoxId = streamReadString(streamId)
         }
+        local targetId, attachmentId = string.match(descriptor.targetId, "^([^@]*)@(.+)$")
+        if attachmentId ~= nil and canQualifyTarget(descriptor.type, targetId) then
+            descriptor.targetId = targetId
+            descriptor.attachmentId = attachmentId
+        end
         if descriptor.partType == "" then
             descriptor.partType = nil
         end

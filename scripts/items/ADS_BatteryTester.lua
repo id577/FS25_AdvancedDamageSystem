@@ -1,6 +1,7 @@
 -- ==========================================================
 --  ADS_BatteryTester: two passive probes and a live V / SOC meter.
---  The server owns the transient connection and its sampled values.
+--  The server owns the transient connection and rechecks service access
+--  while sampling the target.
 -- ==========================================================
 
 ADS_BatteryTester = ADS_BatteryTester or {}
@@ -36,8 +37,7 @@ local function canMeasure(target, player)
         or not ADS_Electrical.isValidBatteryTesterTarget(target) then
         return false
     end
-    local access = g_currentMission.accessHandler
-    return access == nil or access.canPlayerAccess == nil or access:canPlayerAccess(target, player) ~= false
+    return ADS_Workshop.canUseServiceTools(target, player)
 end
 
 local function inRange(target, contact, player)

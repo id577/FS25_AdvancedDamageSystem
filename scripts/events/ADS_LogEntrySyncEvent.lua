@@ -17,7 +17,11 @@ local function refreshDialogs(vehicle)
         inspectionDialog:updateScreen()
     end
     local dialog = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
-    if dialog == nil or dialog.vehicle ~= vehicle or not dialog.isDialogOpen then
+    if dialog == nil or not dialog.isDialogOpen then
+        return
+    end
+    if dialog.vehicle ~= vehicle and (ADS_Maintenance.getWorkshopFrontLoader == nil
+        or ADS_Maintenance.getWorkshopFrontLoader(dialog.vehicle) ~= vehicle) then
         return
     end
 

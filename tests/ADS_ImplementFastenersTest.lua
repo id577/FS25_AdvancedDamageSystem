@@ -880,6 +880,20 @@ equal(ADS_ServicePoints.getFastenersBlockKey(ptImpl, player, ratchetTool), nil,
 equal(ADS_ServicePoints.getFastenersBlockKey(ptImpl, player, wrenchTool), nil,
     "impact wrench at loose stationary implement is unblocked")
 
+-- Pre-authorization repair contract lock blocks hands-on fastener tightening.
+local origRepairContracts = ADS_RepairContracts
+ADS_RepairContracts = {
+    WORK_LOCK_TEXT_KEY = "ads_ws_error_contractNotAuthorized",
+    isWorkLocked = function(veh)
+        return veh == ptImpl
+    end
+}
+equal(ADS_ServicePoints.getFastenersBlockKey(ptImpl, player, ratchetTool), "ads_ws_error_contractNotAuthorized",
+    "locked repair contract returns contract block key for fasteners point")
+equal(ADS_PlayerWorkshop.setFastenerTightenServer(ptImpl, player, true), false,
+    "locked repair contract blocks server fastener tighten session")
+ADS_RepairContracts = origRepairContracts
+
 -- ----------------------------------------------------------
 -- 6. SERVER-AUTHORITATIVE LMB TIGHTENING (8 s RATCHET, 4 s IMPACT WRENCH)
 -- ----------------------------------------------------------

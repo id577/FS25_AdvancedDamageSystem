@@ -550,6 +550,10 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED,
             or vehicle.uniqueId == nil or type(procedure) ~= "table" then
             return
         end
+        if procedure.attachmentId ~= nil then
+            vehicle = ADS_Maintenance.getComponentProcedureTarget(vehicle, procedure)
+            if vehicle == nil then return end
+        end
         local procedureTypes = ADS_Maintenance.PROCEDURE_TYPES
         if procedure.type == procedureTypes.REPLACE_COMPONENT or procedure.type == procedureTypes.INSTALL_COMPONENT then
             recordInstalledPart(ctx, vehicle, procedure)
@@ -576,6 +580,10 @@ function M.isProcedureCovered(ctx, vehicle, procedure)
     local isReplacement = procedure.type == procedureTypes.REPLACE_COMPONENT
     if not isRepair and not isReplacement then
         return false
+    end
+    if procedure.attachmentId ~= nil then
+        vehicle = ADS_Maintenance.getComponentProcedureTarget(vehicle, procedure)
+        if vehicle == nil then return false end
     end
     local componentId = procedure.targetId
     local coverage, kind, coveredPartType = M.getActiveCoverage(vehicle, componentId)
@@ -607,8 +615,13 @@ ADS_Workshop.registerQuoteAdjuster(M.PRICE_LINE_ID, {
             return nil
         end
         local types = ADS_Maintenance.PROCEDURE_TYPES
+        local target = vehicle
+        if procedure.attachmentId ~= nil then
+            target = ADS_Maintenance.getComponentProcedureTarget(vehicle, procedure)
+        end
         if (procedure.type == types.REPAIR_COMPONENT or procedure.type == types.REPLACE_COMPONENT)
-            and ADS_Workshop.hasFeature(ctx, M.FEATURE) and M.isClaimDenied(vehicle, procedure.targetId) then
+            and target ~= nil and ADS_Workshop.hasFeature(ctx, M.FEATURE)
+            and M.isClaimDenied(target, procedure.targetId) then
             return {{id = "warrantyDenied", labelKey = "ads_ws_warranty_claim_denied",
                 kind = "information", amount = 0}}
         end

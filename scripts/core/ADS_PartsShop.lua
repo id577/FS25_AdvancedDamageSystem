@@ -111,7 +111,10 @@ local function hasADS(vehicle)
 end
 
 function M.supportsVehicle(vehicle)
-    return hasADS(vehicle) or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle))
+    return hasADS(vehicle) or (ADS_ImplementState ~= nil
+        and (ADS_ImplementState.isSupportedTillageImplement(vehicle)
+            or (ADS_ImplementState.isTractorFrontLoader ~= nil
+                and ADS_ImplementState.isTractorFrontLoader(vehicle))))
 end
 
 --- Maximum number of parts in one order.

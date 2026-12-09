@@ -203,6 +203,10 @@ local function isTargetAdsExcluded(vehicle, isImplement)
         return true
     end
     if isImplement then
+        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedFrontLoader ~= nil
+            and ADS_ImplementState.isSupportedFrontLoader(vehicle) then
+            return false
+        end
         if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil then
             return not ADS_ImplementState.isSupportedImplement(vehicle)
         end
@@ -781,6 +785,10 @@ function M.updateActiveFunctions(vehicle, dt)
     M.captureCottonModuleState(vehicle)
     M.updateHydraulicHoldDriftStates(vehicle)
     M.updateWorkEquipmentStickingStates(vehicle)
+    if ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil then
+        local loader = ADS_ImplementState.getAttachedFrontLoader(vehicle)
+        if loader ~= nil then M.updateWorkEquipmentStickingStates(loader) end
+    end
     for _, func in pairs(spec.activeFunctions or {}) do
         func(vehicle, dt)
     end
@@ -6390,6 +6398,10 @@ local function isBreakdownApplicable(vehicle, definition)
             or not ADS_Components.hasComponent(vehicle, definition.componentId)) then
         return false
     end
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedFrontLoader ~= nil
+        and ADS_ImplementState.isSupportedFrontLoader(vehicle) and definition.applicability ~= "workEquipment" then
+        return false
+    end
     return M.isEntryApplicable(vehicle, definition)
         and (definition.kind ~= M.CONDITION_KINDS.STATE
             or M.isEntryApplicable(vehicle, definition.state))
@@ -6835,6 +6847,17 @@ local function getHarvestYieldLossLimit(vehicle)
     return config.THRESHING.MAX_YIELD_LOSS
 end
 
+-- These channels already serve built-in booms. A mounted boom resolves them
+-- from its own components and breakdowns.
+M.FRONT_LOADER_EFFECTS = {
+    HYDRAULIC_OIL_CONSUMPTION_MODIFIER = true,
+    WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT = true,
+    WORK_EQUIPMENT_HOLD_DRIFT_EFFECT = true,
+    WORK_EQUIPMENT_BACKLASH_EFFECT = true,
+    WORK_EQUIPMENT_STICKING_EFFECT = true,
+    WORK_EQUIPMENT_SPEED_MODIFIER = true
+}
+
 local function calculateResolvedEffect(vehicle, effectId)
     local aggregatedEffects = {}
     local spec = getTargetAdsSpec(vehicle)
@@ -6974,11 +6997,13 @@ end
 
 function M.resolveEffect(vehicle, effectId)
     local spec, isImplement = getTargetAdsSpec(vehicle)
-    if spec == nil or effectId == nil or isTargetAdsExcluded(vehicle, isImplement) then
-        return nil
-    end
+    if spec == nil or effectId == nil or isTargetAdsExcluded(vehicle, isImplement) then return nil end
 
     effectId = normalizeEffectName(effectId)
+    if isImplement and ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedFrontLoader ~= nil
+        and ADS_ImplementState.isSupportedFrontLoader(vehicle) and not M.FRONT_LOADER_EFFECTS[effectId] then
+        return nil
+    end
 
     spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
     spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
@@ -7633,9 +7658,20 @@ end
 -- ==========================================================
 
 do
-    local cachedImplementEffectIds
+    local cachedImplementEffectIds, cachedFrontLoaderEffectIds
 
-    local function getImplementEffectIds()
+    local function getImplementEffectIds(implement)
+        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedFrontLoader ~= nil
+            and ADS_ImplementState.isSupportedFrontLoader(implement) then
+            if cachedFrontLoaderEffectIds == nil then
+                cachedFrontLoaderEffectIds = {}
+                for effectId in pairs(M.FRONT_LOADER_EFFECTS) do
+                    table.insert(cachedFrontLoaderEffectIds, effectId)
+                end
+                table.sort(cachedFrontLoaderEffectIds)
+            end
+            return cachedFrontLoaderEffectIds
+        end
         if cachedImplementEffectIds ~= nil then
             return cachedImplementEffectIds
         end
@@ -7661,12 +7697,14 @@ do
 
     local function collectAttachedSupportedImplements(rootVehicle)
         local result, visited = {}, {}
+        local loader = ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
+            and ADS_ImplementState.getAttachedFrontLoader(rootVehicle) or nil
         local function visit(node)
             if node == nil or visited[node] then
                 return
             end
             visited[node] = true
-            if node ~= rootVehicle and isSupportedAttachedImplement(node) then
+            if node ~= rootVehicle and (node == loader or isSupportedAttachedImplement(node)) then
                 table.insert(result, node)
             end
             local attached = node.getAttachedImplements ~= nil and node:getAttachedImplements()
@@ -7818,7 +7856,7 @@ do
             and ADS_Components.hasDismantledComponent(implement) then
             return true
         end
-        for _, effectId in ipairs(getImplementEffectIds()) do
+        for _, effectId in ipairs(getImplementEffectIds(implement)) do
             local effectData = M.resolveEffect(implement, effectId)
             if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.disableAi then
                 return true
@@ -7871,7 +7909,7 @@ do
             if dismantledWarning ~= nil then
                 return "dismantled:" .. tostring(dismantledComponentId or "component"), dismantledWarning
             end
-            for _, effectId in ipairs(getImplementEffectIds()) do
+            for _, effectId in ipairs(getImplementEffectIds(implement)) do
                 local effectData = M.resolveEffect(implement, effectId)
                 if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message ~= nil then
                     return effectData.metadata.message, nil
@@ -7894,7 +7932,7 @@ do
         end
 
         spec.lastImplementNotificationMessages = spec.lastImplementNotificationMessages or {}
-        for _, effectId in ipairs(getImplementEffectIds()) do
+        for _, effectId in ipairs(getImplementEffectIds(implement)) do
             local effectData = M.resolveEffect(implement, effectId)
             local currentMessage = effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message or nil
             local previousMessage = spec.lastImplementNotificationMessages[effectId]
@@ -11734,8 +11772,8 @@ local function getHydraulicPerformance(hydraulicModifier, flowRatio)
     return math.max(minimumPerformance, (1.0 + (tonumber(hydraulicModifier) or 0)) * (tonumber(flowRatio) or 1))
 end
 
-local function getFlowRatio(vehicle, functionId)
-    return ADS_Hydraulic ~= nil and ADS_Hydraulic.getFlowRatio(vehicle, functionId) or 1
+local function getFlowRatio(vehicle, functionId, arm)
+    return ADS_Hydraulic ~= nil and ADS_Hydraulic.getFlowRatio(vehicle, functionId, arm) or 1
 end
 
 -- Speed modifier of the hydraulics from wear and failures. The pump and the
@@ -12307,7 +12345,7 @@ end
 
 -- Tool/load collision surfaces, with bounds or authored references as a
 -- fallback when physics cannot provide underside hits.
-function M.getWorkEquipmentGroundClearance(vehicle, targets)
+function M.getWorkEquipmentGroundClearance(vehicle, targets, carrier)
     for _, target in ipairs(targets) do
         if target.hasGroundContact == true then return 0, {} end
     end
@@ -12319,10 +12357,12 @@ function M.getWorkEquipmentGroundClearance(vehicle, targets)
     if not (terrain ~= nil and terrain ~= 0 and getTerrainHeightAtWorldPos ~= nil)
         and not ((raycastAll ~= nil or raycastClosest ~= nil) and CollisionFlag ~= nil) then return nil end
     local ignored = {}
-    for _, component in ipairs(vehicle.components or {}) do
-        if component.node ~= nil then ignored[component.node] = true end
+    for _, object in ipairs({vehicle, carrier}) do
+        for _, component in ipairs(object.components or {}) do
+            if component.node ~= nil then ignored[component.node] = true end
+        end
+        if object.rootNode ~= nil then ignored[object.rootNode] = true end
     end
-    if vehicle.rootNode ~= nil then ignored[vehicle.rootNode] = true end
     for _, target in ipairs(targets) do ignored[target.node] = true end
     local context = { ignoredNodes = ignored }
     context.workEquipmentGroundRaycastCallback = M.workEquipmentGroundRaycastCallback
@@ -12423,8 +12463,8 @@ end
 
 -- Both hydraulic circuits share the weight-only holding model. Geometry is
 -- used for ground safety, never for load amplification or balance tuning.
-local function getHydraulicHoldBalance(vehicle, strength, payloadMass, config, selfWeightRatio)
-    local ownMass = math.max(ADS_VehicleProfile.getOwnMassTons(vehicle), 0.001)
+local function getHydraulicHoldBalance(ownMass, strength, payloadMass, config, selfWeightRatio)
+    ownMass = math.max(ownMass, 0.001)
     local loadRatio = math.max(tonumber(selfWeightRatio) or 0, 0) + payloadMass / ownMass
     local healthyHoldRatio = math.max(tonumber(config.HEALTHY_HOLD_LOAD_RATIO) or 0, 0.001)
     local holdRatio = healthyHoldRatio * (1 - strength)
@@ -12485,7 +12525,8 @@ function M.getHitchHoldDriftState(vehicle, jointIndex, strength)
     local config = ADS_Config.HYDRAULICS.HITCH_HOLD_DRIFT
     local payload, targets, supportWheels = ADS_VehicleState.getHitchLoadMass(implement)
     local loadScale = supportWheels > 0 and config.SUPPORTED_LOAD_RATIO or 1
-    local state = getHydraulicHoldBalance(vehicle, strength, payload * loadScale, config, config.SELF_WEIGHT_RATIO * loadScale)
+    local state = getHydraulicHoldBalance(ADS_VehicleProfile.getOwnMassTons(vehicle), strength,
+        payload * loadScale, config, config.SELF_WEIGHT_RATIO * loadScale)
     state.payloadMassTons, state.supportedLoadRatio = payload, loadScale
     local clearance, points, probe = M.getWorkEquipmentGroundClearance(vehicle, targets)
     local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
@@ -12507,10 +12548,10 @@ end
 
 -- Weight-only test model: increasing severity lowers the holding threshold
 -- and increases creep above it. Shared with diagnostics and focused tests.
-function M.getWorkEquipmentHoldDriftState(vehicle, strength)
+function M.getWorkEquipmentHoldDriftState(vehicle, strength, carrier)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
-    if capabilities == nil or capabilities.hasWorkEquipment ~= true then
+    if carrier == nil and (capabilities == nil or capabilities.hasWorkEquipment ~= true) then
         return nil
     end
     local config = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
@@ -12518,8 +12559,10 @@ function M.getWorkEquipmentHoldDriftState(vehicle, strength)
         or getHydraulicEffectValue(vehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT")
     strength = math.clamp(tonumber(strength) or 0, 0, 1)
     local payloadMass, supportTargets = ADS_VehicleState.getWorkEquipmentLoadMass(vehicle)
-    local state = getHydraulicHoldBalance(vehicle, strength, payloadMass, config, config.BOOM_SELF_WEIGHT_RATIO)
-    local clearance, groundPoints, groundProbe = M.getWorkEquipmentGroundClearance(vehicle, supportTargets)
+    local ownMass = ADS_VehicleProfile.getOwnMassTons(vehicle)
+    if carrier ~= nil then ownMass = ownMass + ADS_VehicleProfile.getOwnMassTons(carrier) end
+    local state = getHydraulicHoldBalance(ownMass, strength, payloadMass, config, config.BOOM_SELF_WEIGHT_RATIO)
+    local clearance, groundPoints, groundProbe = M.getWorkEquipmentGroundClearance(vehicle, supportTargets, carrier)
     local supported = clearance ~= nil
         and clearance <= math.max(tonumber(config.GROUND_STOP_CLEARANCE) or 0.02, 0) + 0.000001
     local missingWheels, knownWheels = getWorkEquipmentWheelSupport(vehicle)
@@ -12546,9 +12589,25 @@ end
 --                  HYDRAULIC HOLD SAMPLING
 -- ==========================================================
 
+do
+local function sampleWorkEquipmentHoldDrift(vehicle, strength, carrier)
+    if strength <= 0 or vehicle.spec_cylindered == nil then return nil end
+    local scopes = ADS_VehicleProfile.getHydraulicToolScopes(vehicle)
+    if not hasWorkEquipmentCommand(vehicle, scopes) then
+        return M.getWorkEquipmentHoldDriftState(vehicle, strength, carrier)
+    end
+end
+
 function M.updateHydraulicHoldDriftStates(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or vehicle.isServer == false then return end
+    local loader = ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
+        and ADS_ImplementState.getAttachedFrontLoader(vehicle) or nil
+    if loader ~= nil then
+        local strength = getHydraulicEffectValue(loader, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT")
+        local state = sampleWorkEquipmentHoldDrift(loader, strength, vehicle)
+        loader.spec_AdvancedDamageSystemImplement.hydraulicHoldDriftCache = state ~= nil and {workEquipment = state} or nil
+    end
     local workStrength = getHydraulicEffectValue(vehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT")
     local hitchStrength = getHydraulicEffectValue(vehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT")
     if workStrength <= 0 and hitchStrength <= 0 then
@@ -12557,12 +12616,7 @@ function M.updateHydraulicHoldDriftStates(vehicle)
     end
     local samples = {hitches = {}}
     spec.hydraulicHoldDriftCache = samples
-    if workStrength > 0 and vehicle.spec_cylindered ~= nil then
-        local scopes = ADS_VehicleProfile.getHydraulicToolScopes(vehicle)
-        if not hasWorkEquipmentCommand(vehicle, scopes) then
-            samples.workEquipment = M.getWorkEquipmentHoldDriftState(vehicle, workStrength)
-        end
-    end
+    samples.workEquipment = sampleWorkEquipmentHoldDrift(vehicle, workStrength)
     if hitchStrength > 0 then
         local joints = vehicle.spec_attacherJoints
         for _, entry in pairs(joints ~= nil and joints.attachedImplements or {}) do
@@ -12577,6 +12631,7 @@ function M.updateHydraulicHoldDriftStates(vehicle)
         end
         M.markDirty(vehicle)
     end
+end
 end
 
 local function getWorkEquipmentDriftDirection(vehicle, tool, groundPoints)
@@ -12650,7 +12705,8 @@ end
 
 local function applyWorkEquipmentHoldDrift(vehicle, dt, strength, hasCommand)
     local cylindered = vehicle.spec_cylindered
-    local samples = vehicle.spec_AdvancedDamageSystem.hydraulicHoldDriftCache
+    local ads = getTargetAdsSpec(vehicle)
+    local samples = ads ~= nil and ads.hydraulicHoldDriftCache or nil
     if hasCommand then
         if samples ~= nil then samples.workEquipment = nil end
         cylindered.adsHoldDriftRemainders = nil
@@ -12919,23 +12975,25 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         return superFunc(self, dt, ...)
     end
     local rootVehicle = self:getRootVehicle()
+    local implement = self.spec_AdvancedDamageSystemImplement
+    local caps = implement ~= nil and implement.implementCapabilities or nil
+    local isLoader = caps ~= nil and caps.isTractorFrontLoader == true
+    local mountedLoader = isLoader and self ~= rootVehicle and ADS_ImplementState ~= nil
+        and ADS_ImplementState.getAttachedFrontLoader ~= nil and ADS_ImplementState.getAttachedFrontLoader(rootVehicle) == self
+    local workEquipment = mountedLoader or (self == rootVehicle and not isLoader)
     local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
-    local workModifier = self == rootVehicle
-        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_SPEED_MODIFIER") or 0
+    local workModifier = workEquipment and getHydraulicEffectValue(self, "WORK_EQUIPMENT_SPEED_MODIFIER") or 0
     -- Leaking boom cylinders act through the simulation; without it they slow
     -- the boom here (a failed cylinder stops it).
     local simulation = ADS_Config.HYDRAULICS.SIMULATION
-    if self == rootVehicle and (simulation == nil or simulation.ENABLED ~= true) then
-        local leakage = getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT")
+    if workEquipment and (simulation == nil or simulation.ENABLED ~= true) then
+        local leakage = getHydraulicEffectValue(self, "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT")
         local loss = leakage >= 1 and 1 or leakage * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
         workModifier = math.max(workModifier - loss, -1)
     end
-    local driftStrength = self == rootVehicle
-        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT") or 0
-    local backlashDelayMs = self == rootVehicle
-        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_BACKLASH_EFFECT") or 0
-    local stickingStrength = self == rootVehicle
-        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_STICKING_EFFECT") or 0
+    local driftStrength = workEquipment and getHydraulicEffectValue(self, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT") or 0
+    local backlashDelayMs = workEquipment and getHydraulicEffectValue(self, "WORK_EQUIPMENT_BACKLASH_EFFECT") or 0
+    local stickingStrength = workEquipment and getHydraulicEffectValue(self, "WORK_EQUIPMENT_STICKING_EFFECT") or 0
     if backlashDelayMs <= 0 and stickingStrength <= 0 then spec.adsWorkEquipmentInput = nil end
     if driftStrength <= 0 then
         spec.adsHoldDriftRemainders = nil
@@ -12943,8 +13001,9 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
     end
     local implementModifier = M.getImplementHydraulicSpeedModifier(self)
     local flowRatio = getFlowRatio(rootVehicle, "cylinders")
+    local boomFlowRatio = mountedLoader and getFlowRatio(rootVehicle, "cylinders", self) or flowRatio
     if hydraulicModifier == 0 and workModifier == 0 and driftStrength == 0
-        and backlashDelayMs == 0 and stickingStrength == 0 and flowRatio >= 1 and implementModifier == 0 then
+        and backlashDelayMs == 0 and stickingStrength == 0 and flowRatio >= 1 and boomFlowRatio >= 1 and implementModifier == 0 then
         M.combineImplementHydraulicPerformance(self, 1, 0, "cylindered")
         return superFunc(self, dt, ...)
     end
@@ -12955,14 +13014,15 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         implementModifier,
         "cylindered"
     )
-    local workPerformance = math.clamp(1 + workModifier, 0, 1)
-    local scopes = (workModifier ~= 0 or driftStrength > 0 or backlashDelayMs > 0 or stickingStrength > 0)
+    local boomPerformance = mountedLoader and getHydraulicPerformance(hydraulicModifier, boomFlowRatio) or globalPerformance
+    local workPerformance = boomPerformance * math.clamp(1 + workModifier, 0, 1)
+    local scopes = (workModifier ~= 0 or driftStrength > 0 or backlashDelayMs > 0 or stickingStrength > 0 or boomFlowRatio ~= flowRatio)
         and ADS_VehicleProfile.getHydraulicToolScopes(self) or {}
     local hasCommand = driftStrength > 0 and hasWorkEquipmentCommand(self, scopes)
     local originals = {}
     for _, tool in ipairs(spec.movingTools or {}) do
         local isLocal = scopes[tool] == "workEquipment"
-        local performance = globalPerformance * (isLocal and workPerformance or 1)
+        local performance = isLocal and workPerformance or globalPerformance
         if performance ~= 1 then
             local original = {}
             originals[tool] = original
@@ -12998,7 +13058,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         local nodes = spec.nodesToMovingTools or {}
         local isLocal = scopes[nodes[easy.targetNodeY]] == "workEquipment"
             or scopes[nodes[easy.targetNodeZ]] == "workEquipment"
-        local performance = globalPerformance * (isLocal and workPerformance or 1)
+        local performance = isLocal and workPerformance or globalPerformance
         if performance ~= 1 then
             easyOriginal = { moveSpeed = easy.moveSpeed, moveAcceleration = easy.moveAcceleration, state = easy.state }
             easy.moveSpeed = easy.moveSpeed * performance

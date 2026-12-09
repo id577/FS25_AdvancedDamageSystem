@@ -140,7 +140,7 @@ local VEHICLE_TYPE_ICON_MAP = {
     SKIDSTEERVEHICLES = "skid_steer.dds",
     SKIDSTEERS = "skid_steer.dds",
     FRONTLOADERVEHICLES = "wheel_loader.dds",
-    FRONTLOADERS = "wheel_loader.dds",
+    FRONTLOADERS = "front_loader.dds",
     TRUCKS = "truck.dds",
     CARS = "car.dds",
     FORESTRYVEHICLES = "forestry.dds",
@@ -209,6 +209,7 @@ local VEHICLE_ICON_TINTS = {
     ["mower.dds"] = {0.46, 0.86, 0.90, 1},
     -- material handling: wheel, tele and skid steer loaders
     ["wheel_loader.dds"] = {0.98, 0.62, 0.34, 1},
+    ["front_loader.dds"] = {0.98, 0.62, 0.34, 1},
     ["telehandler.dds"] = {0.98, 0.62, 0.34, 1},
     ["skid_steer.dds"] = {0.98, 0.62, 0.34, 1},
     ["tillagePlow.dds"] = {0.86, 0.76, 0.58, 1},
@@ -245,8 +246,13 @@ local function getVehicleIconFilename(vehicle)
         categoryName = vehicle.categoryName
     end
 
-    local iconName = vehicle.spec_AdvancedDamageSystemImplement ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) ~= nil
-        and "tillagePlow.dds" or resolveVehicleIconName(categoryName)
+    local iconName = resolveVehicleIconName(categoryName)
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader ~= nil
+        and ADS_ImplementState.isTractorFrontLoader(vehicle) then
+        iconName = "front_loader.dds"
+    elseif vehicle.spec_AdvancedDamageSystemImplement ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) ~= nil then
+        iconName = "tillagePlow.dds"
+    end
     local modDir = M.MOD_DIR or g_currentModDirectory or ""
     return Utils.getFilename("images/icons/vehicles/" .. iconName, modDir)
 end

@@ -697,6 +697,76 @@ assert(reportShown == 1, "auto-inspect opens the report after 100 ms per point")
 assert(#submitted == remainingPoints, "every finished pre-shift point submits one observation")
 assert(ADS_ServicePointHud.getRemainingPreShiftPointCount(vehicle) == 0,
     "the completed scan leaves no unchanged points to recheck")
+;(function()
+    local oldImplementState, oldJoints = ADS_ImplementState, AttacherJoints
+    dofile("scripts/core/ADS_ImplementState.lua")
+    AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 5}
+    local key = "implementJointLubrication"
+    local loader = {rootNode = 7, spec_AdvancedDamageSystemImplement = {
+        implementCapabilities = {isTractorFrontLoader = true},
+        consumables = {[key] = {level = 0.1}}
+    }}
+    function loader:getFullName() return "MX U410" end
+    local attachment = {object = loader, jointDescIndex = 1}
+    vehicle.spec_attacherJoints = {attacherJoints = {{jointType = 5}}, attachedImplements = {attachment}}
+    local getOffset, getLevel = ADS_ServicePoints.getInspectionPointOffset, ADS_Consumables.getLubricationLevel
+    local oldLocalToWorld, oldEvent = localToWorld, ADS_PreShiftInspectionEvent
+    local loaderProjected, submittedLoader = false, nil
+    ADS_ServicePoints.getInspectionPointOffset = function(target, point, ...)
+        if point == key then
+            assert(target == attachment.object, "attached marker geometry comes from the current loader")
+            return {1, 1, 0}, {1, 1, 0}
+        end
+        return getOffset(target, point, ...)
+    end
+    local getLubricationOffset = ADS_ServicePoints.getLubricationPointOffset
+    ADS_ServicePoints.getLubricationPointOffset = function(target, point, ...)
+        if point == key then return ADS_ServicePoints.getInspectionPointOffset(target, point, ...) end
+        return getLubricationOffset(target, point, ...)
+    end
+    ADS_Consumables.getLubricationLevel = function(target) return target.spec_AdvancedDamageSystemImplement.consumables[key].level end
+    localToWorld = function(node, x, y, z)
+        if node == 7 then loaderProjected = true end
+        return oldLocalToWorld(node, x, y, z)
+    end
+    ADS_PreShiftInspectionEvent = {send = function(target, point)
+        assert(point == key, "cached tractor points do not rescan")
+        submittedLoader = target
+    end}
+    assert(ADS_ServicePointHud.getRemainingPreShiftPointCount(vehicle) == 1, "mounting a loader adds one inspection point")
+    assert(ADS_ServicePointHud.startPreShiftAutoInspect(vehicle, player), "the loader point can start a tractor scan")
+    tick(); tick()
+    assert(loaderProjected, "pre-shift mode projects the mark in the loader's coordinates")
+    assert(submittedLoader == loader, "a completed scan sends the real loader object")
+    assert(ADS_ServicePointHud.getRemainingPreShiftPointCount(vehicle) == 0, "the current loader's reading is cached")
+    local other = setmetatable({}, {__index = loader})
+    attachment.object = other
+    assert(ADS_ServicePointHud.getRemainingPreShiftPointCount(vehicle) == 1,
+        "another loader with the same reading and model does not inherit the cached scan")
+    local oldProject, oldX, oldZ = project, playerX, playerZ
+    playerX, playerZ = 1, 0.7
+    project = function(x, _, z)
+        if x == 1 and z == 0 then return 0.5, 0.5 end
+        return 0.7, 0.7
+    end
+    g_time = g_time + 500
+    ADS_ServicePointHud.update(player, nil, true)
+    local subject, block, label = ADS_ServicePointHud.getFocus()
+    assert(subject == vehicle and block == nil and label == "ads_inspection_lubrication_loader",
+        "the physical loader marker can be aimed at in the tractor's manual inspection")
+    ADS_ServicePointHud.startAction(player)
+    g_time = g_time + 100
+    ADS_ServicePointHud.update(player, nil, true)
+    assert(submittedLoader == other, "manual inspection submits the point on the replacement loader")
+    project, playerX, playerZ = oldProject, oldX, oldZ
+    attachment.object = nil
+    assert(ADS_ServicePointHud.getRemainingPreShiftPointCount(vehicle) == 0, "detaching the loader removes its point")
+    ADS_ServicePoints.getInspectionPointOffset, ADS_ServicePoints.getLubricationPointOffset = getOffset, getLubricationOffset
+    ADS_Consumables.getLubricationLevel = getLevel
+    localToWorld, ADS_PreShiftInspectionEvent = oldLocalToWorld, oldEvent
+    vehicle.spec_attacherJoints = nil
+    ADS_ImplementState, AttacherJoints = oldImplementState, oldJoints
+end)()
 ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = false
 assert(ADS_ServicePointHud.getRemainingPreShiftPointCount(vehicle) == remainingPoints,
     "disabling the cache counts every applicable point again")
@@ -1523,5 +1593,83 @@ do
     assert(hud.getCaseChoice(player) == "ads_wrench_view_report")
     hud.selectCaseChoice(player)
     assert(implementReports == 8 and completed == 5, "the wrench opens the pre-shift report")
+end
+do
+    local hud = ADS_ServicePointHud
+    hud.clear()
+    if not hud.getHandsEnabled() then hud.toggleHands() end
+    player.currentHandTool, player.farmId = hands, 1
+    local carrier
+    vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities = {isTractorFrontLoader = true}
+    vehicle.spec_AdvancedDamageSystemImplement.consumables = {implementJointLubrication = {level = 0.4}}
+    function vehicle:getAttacherVehicle() return carrier end
+    playerX, playerY, playerZ = 0, 0.8, 1
+    ADS_UsedVehicles = nil
+    ADS_ServicePoints.getLubricationPointOffset = function(_, key)
+        if key == "implementJointLubrication" then return {0.6, 1, 0} end
+    end
+    local opened, callOut, observations, reports = {}, false, {}, 0
+    ADS_PartsDialog = {show = function(target) opened.parts = target end}
+    ADS_EvacuationDialog = {show = function(target) opened.recovery = target end}
+    ADS_WorkshopDialog = {show = function(target, _, _, options)
+        opened.mobile, callOut = target, options.callOut == true
+    end}
+    ADS_VehicleSetupDialog = {isLocalAdmin = function() return true end,
+        getBlockReason = function() end, open = function(target) opened.setup = target end}
+    ADS_ServicePointOverrides = {isLocalAdmin = function() return true end}
+    ADS_PointEditor = {isUsable = function() return true end, open = function(target) opened.editor = target; return true end}
+    ADS_InspectionDialog.show = function(target) opened.report = target; reports = reports + 1 end
+    ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport", send = function(target, key)
+        assert(target == vehicle, "detached loader inspection belongs to the loader")
+        observations[#observations + 1] = key
+    end}
+    local function step()
+        g_time = g_time + 500
+        hud.update(player, nil, true)
+    end
+    project = function() return aimX, aimY end
+    local function choose(index, label)
+        aimX, aimY = 0.5, 0.5
+        step(); step()
+        aimAtChoice(index, 5)
+        step()
+        assert(select(3, hud.getFocus()) == label, "detached loader radial sector " .. label)
+        hud.startAction(player)
+    end
+    choose(2, "ads_ws_evacuation")
+    assert(opened.recovery == vehicle, "recovery opens for the detached loader")
+    choose(3, "ads_parts_button")
+    assert(opened.parts == vehicle, "parts open for the detached loader's model")
+    choose(5, "ads_inspection_call_mobile_service")
+    assert(opened.mobile == vehicle and callOut, "mobile workshop is called out to the detached loader")
+    choose(4, "ads_vs_radial")
+    local setupOptions = hud.getSetupWheelOptions(vehicle)
+    assert(hud.setupWheel.vehicle == vehicle and #setupOptions == 2
+        and setupOptions[1].action == "vehicleSetup" and setupOptions[2].action == "pointEditor",
+        "loader opens the regular setup submenu with both admin actions")
+    step(); step()
+    aimAtChoice(1, 2)
+    step()
+    hud.startAction(player)
+    assert(opened.setup == vehicle, "vehicle setup opens on the loader")
+    choose(4, "ads_vs_radial")
+    step(); step()
+    aimAtChoice(2, 2)
+    step()
+    hud.startAction(player)
+    assert(opened.editor == vehicle, "point editor opens on the loader")
+    hud.clear()
+    assert(hud.getRemainingPreShiftPointCount(vehicle) == 1, "the only detached loader check is boom grease")
+    assert(hud.startPreShiftAutoInspect(vehicle, player), "the detached loader starts a short inspection")
+    step(); step()
+    assert(reports == 1 and opened.report == vehicle and #observations == 2
+        and observations[1] == "implementJointLubrication" and observations[2] == "implementReport",
+        "one grease check records the detached loader report and opens it")
+    carrier = {}
+    hud.clear()
+    aimX, aimY = 0.5, 0.5
+    step(); step()
+    assert(hud.getFocus() == nil and not hud.startPreShiftAutoInspect(vehicle, player),
+        "mounting a loader removes its standalone wheel and inspection")
 end
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

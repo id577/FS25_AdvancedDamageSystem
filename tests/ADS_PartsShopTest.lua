@@ -454,3 +454,24 @@ local price, reason = M.quoteOrder(implement, {{componentId = "oilFilter", tier 
 equal(price, nil, "engine consumable cannot be ordered for the implement")
 equal(reason, M.ERRORS.INVALID, "invalid engine part rejected")
 
+do
+    storeItems["mx.xml"] = {xmlFilename = "mx.xml", name = "MX U410", maintainability = 1}
+    local loader = {configFileName = "mx.xml",
+        spec_AdvancedDamageSystemImplement = {implementCapabilities = {isTractorFrontLoader = true}}}
+    local cylinder = {id = "workEquipmentHydraulicCylinders", workshop = {priceRatio = 0.01}}
+    local pins = {id = "workEquipmentPinsBushings", workshop = {priceRatio = 0.01}}
+    definitions[#definitions + 1], definitions[#definitions + 2] = cylinder, pins
+    ADS_Components.getApplicableComponents = function(subject)
+        assert(subject == loader)
+        return {cylinder, pins}
+    end
+    local parts = M.getCatalog(loader)
+    equal(#parts, 2, "loader catalog lists only its two component types")
+    equal(parts[1].componentId, cylinder.id, "loader cylinder is present")
+    equal(parts[2].componentId, pins.id, "loader pins and bushings are present")
+    local selection = {{componentId = pins.id, tier = "OEM", count = 1}}
+    local loaderPrice = M.quoteOrder(loader, selection)
+    equal(M.purchase(loader, selection, 1, loaderPrice), true, "loader part can be bought separately")
+    equal(spawned[#spawned].vehicle.configFileName, "mx.xml", "box is specific to the loader model")
+end
+

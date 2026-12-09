@@ -1069,6 +1069,9 @@ local function onPartItemLoaded(_, vehicles, loadingState, arguments)
     -- replaced part (partState given) already left the vehicle.
     if partState == nil then
         local feedback = ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey, arguments.atPoint)
+        if feedback == nil and ADS_Consumables.getRemovedPartFarmId(vehicle, player) ~= arguments.farmId then
+            feedback = ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
+        end
         if feedback == nil and arguments.atPoint
             and ADS_ConsumablePack.getDismantlePointBlockKey(player, vehicle, consumableKey) ~= nil then
             feedback = ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
@@ -1129,10 +1132,12 @@ local function loadPartItem(player, vehicle, consumableKey, snapshot, partState,
     data:setConfigurations(configurations)
     data:setPosition(spawnX, spawnY, spawnZ)
     data:setPropertyState(VehiclePropertyState.OWNED)
-    data:setOwnerFarmId(vehicle:getOwnerFarmId())
+    local farmId = ADS_Consumables.getRemovedPartFarmId(vehicle, player)
+    data:setOwnerFarmId(farmId)
     data:load(onPartItemLoaded, ADS_ConsumablePack, {
         player = player,
         vehicle = vehicle,
+        farmId = farmId,
         consumableKey = consumableKey,
         partState = partState,
         connection = connection,

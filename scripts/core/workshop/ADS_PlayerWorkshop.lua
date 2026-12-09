@@ -421,6 +421,11 @@ local function isBetterPartsBox(a, b)
     return tostring(a.uniqueId or a) < tostring(b.uniqueId or b)
 end
 
+local function getPartVehicle(vehicle, procedure)
+    if procedure.attachmentId == nil then return vehicle end
+    return ADS_Maintenance.getComponentProcedureTarget(vehicle, procedure)
+end
+
 --- Quality values in the procedure's own domain (part types or filter
 --- qualities), with counts of free compatible boxes. GUI only formats them.
 function M.getAvailableQualities(vehicle, procedure, inventory, ctx)
@@ -428,11 +433,13 @@ function M.getAvailableQualities(vehicle, procedure, inventory, ctx)
     if requirement == nil then
         return M.getStockQualities(vehicle, procedure, inventory, ctx)
     end
+    local partVehicle = getPartVehicle(vehicle, procedure)
+    if partVehicle == nil then return {} end
     inventory = inventory or M.scanParts(vehicle)
     local usedPartsMode = M.getUsedPartsMode(ctx)
     local counts = {}
     for _, box in ipairs(inventory.boxes) do
-        if matchesPart(box, vehicle, requirement.componentId, nil, usedPartsMode) then
+        if matchesPart(box, partVehicle, requirement.componentId, nil, usedPartsMode) then
             local tier = ADS_SparePartsBox.getState(box).tier
             counts[tier] = (counts[tier] or 0) + 1
         end
@@ -883,13 +890,17 @@ function M.checkOrderParts(vehicle, procedures, inventory, options)
         local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
         local result = {allowed = true, fromStorage = false, requirement = requirement, boxes = {}, procedure = procedure, isUsed = false}
         results[index] = result
-        if requirement ~= nil then
+        local partVehicle = requirement ~= nil and getPartVehicle(vehicle, procedure) or nil
+        if requirement ~= nil and procedure.attachmentId ~= nil and partVehicle == nil then
+            result.allowed, result.reason = false, "componentNotFound"
+            allowed, firstReason = false, firstReason or result.reason
+        elseif requirement ~= nil then
             local otherQuality, candidates = false, {}
             if requirement.partBoxId ~= nil and requirement.partBoxId ~= "" then
                 for _, box in ipairs(inventory.boxes) do
                     if not used[box] and not box.isDeleted and box.uniqueId == requirement.partBoxId
                         and not ADS_SparePartsBox.isReserved(box)
-                        and ADS_SparePartsBox.isCompatible(box, vehicle, requirement.componentId, nil)
+                        and ADS_SparePartsBox.isCompatible(box, partVehicle, requirement.componentId, nil)
                         and M.isBoxAllowed(box, usedPartsMode) then
                         candidates[#candidates + 1] = box
                         break
@@ -914,10 +925,10 @@ function M.checkOrderParts(vehicle, procedures, inventory, options)
             else
                 for _, box in ipairs(inventory.boxes) do
                     if not used[box] and not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
-                        and ADS_SparePartsBox.isCompatible(box, vehicle, requirement.componentId, nil)
+                        and ADS_SparePartsBox.isCompatible(box, partVehicle, requirement.componentId, nil)
                         and M.isBoxAllowed(box, usedPartsMode) then
                         if requirement.tier ~= nil and ADS_SparePartsBox.isCompatible(
-                            box, vehicle, requirement.componentId, requirement.tier) then
+                            box, partVehicle, requirement.componentId, requirement.tier) then
                             candidates[#candidates + 1] = box
                         else
                             otherQuality = true
@@ -950,12 +961,13 @@ end
 
 --- Purchase requests for the shortage of the whole order, preserving
 --- requested tiers. Both the cart and PARTS use the same box allocation.
-function M.getMissingParts(vehicle, procedures, inventory)
+function M.getMissingParts(vehicle, procedures, inventory, partVehicle)
     local _, _, results = M.checkOrderParts(vehicle, procedures, inventory)
     local items, byKey = {}, {}
     for _, result in ipairs(results) do
         local requirement = result.requirement
-        if requirement ~= nil and not result.allowed then
+        if requirement ~= nil and not result.allowed
+            and getPartVehicle(vehicle, result.procedure) == (partVehicle or vehicle) then
             local key = tostring(requirement.componentId) .. ":" .. tostring(requirement.tier)
             local item = byKey[key]
             if item == nil then
@@ -1348,6 +1360,8 @@ end
 --- Server: the parts box of a procedure, or nil. Orders started before the
 --- box was remembered per procedure bind one of the boxes they hold.
 local function resolveProcedureBox(vehicle, workOrder, procedure)
+    local partVehicle = getPartVehicle(vehicle, procedure)
+    if partVehicle == nil then return nil end
     local box = findBoxByUniqueId(procedure.partBoxId)
     if box ~= nil then
         return box
@@ -1365,7 +1379,7 @@ local function resolveProcedureBox(vehicle, workOrder, procedure)
     local best
     for _, candidate in ipairs(findPartsBoxes(vehicle, workOrder)) do
         if not taken[candidate.uniqueId]
-            and ADS_SparePartsBox.isCompatible(candidate, vehicle, requirement.componentId, requirement.tier)
+            and ADS_SparePartsBox.isCompatible(candidate, partVehicle, requirement.componentId, requirement.tier)
             and (best == nil or isBetterPartsBox(candidate, best)) then
             best = candidate
         end
@@ -1385,10 +1399,12 @@ function M.getProcedurePartState(vehicle, workOrder, procedure)
     if requirement == nil then
         return nil
     end
+    local partVehicle = getPartVehicle(vehicle, procedure)
+    if partVehicle == nil then return nil end
     local box = resolveProcedureBox(vehicle, workOrder, procedure)
     local tierFilter = requirement.partBoxId ~= nil and nil or requirement.tier
     if box == nil or not ADS_SparePartsBox.isCompatible(
-        box, vehicle, requirement.componentId, tierFilter) then
+        box, partVehicle, requirement.componentId, tierFilter) then
         return nil
     end
     local vehicleId, orderId = ADS_SparePartsBox.getReservation(box)
@@ -1403,7 +1419,7 @@ function M.getProcedurePartState(vehicle, workOrder, procedure)
             partCost = math.max(tonumber(ADS_ServiceMaterial.getCost(box)) or 0, 0)
         end
         if partCost <= 0 and ADS_PartsShop ~= nil and ADS_PartsShop.getUnitPrice ~= nil then
-            partCost = math.max(tonumber(ADS_PartsShop.getUnitPrice(vehicle, state.componentId, state.tier)) or 0, 0)
+            partCost = math.max(tonumber(ADS_PartsShop.getUnitPrice(partVehicle, state.componentId, state.tier)) or 0, 0)
         end
     end
     return state, state ~= nil and state.tier or nil, partCost
@@ -1423,13 +1439,15 @@ function M.getRemovedProcedurePart(ctx, vehicle, workOrder, procedure)
     end
     local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
     if requirement ~= nil then
+        local partVehicle = getPartVehicle(vehicle, procedure)
+        if partVehicle == nil then return nil end
         local box = resolveProcedureBox(vehicle, workOrder, procedure)
         if not ownStaff and (box == nil or box.isDeleted or box.rootNode == nil or box.rootNode == 0) then
             return nil
         end
         local state, tier
         if procedure.type == types.REPLACE_COMPONENT then
-            state = ADS_Components.getInstalledPartSnapshot(vehicle, procedure.targetId)
+            state = ADS_Components.getInstalledPartSnapshot(partVehicle, procedure.targetId)
             if state ~= nil then
                 tier = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, state.partType) or "OEM"
                 -- Legacy USED state denotes an OEM part, not a quality of
@@ -1494,7 +1512,8 @@ end
 --- the procedure (B7): it is reserved, the old box (if any) is freed.
 local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox, ctx)
     local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
-    if requirement == nil or vehicle.uniqueId == nil or ADS_SparePartsBox == nil then
+    local partVehicle = getPartVehicle(vehicle, procedure)
+    if requirement == nil or partVehicle == nil or vehicle.uniqueId == nil or ADS_SparePartsBox == nil then
         return nil
     end
     local usedPartsMode = M.getUsedPartsMode(ctx)
@@ -1502,7 +1521,7 @@ local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox, ctx
     for _, candidate in pairs(getAllVehicles()) do
         if candidate ~= oldBox and not candidate.isDeleted and ADS_SparePartsBox.isBox(candidate)
             and not ADS_SparePartsBox.isReserved(candidate)
-            and ADS_SparePartsBox.isCompatible(candidate, vehicle, requirement.componentId, requirement.tier)
+            and ADS_SparePartsBox.isCompatible(candidate, partVehicle, requirement.componentId, requirement.tier)
             and M.isBoxAllowed(candidate, usedPartsMode)
             and isBoxInRadius(vehicle, candidate) then
             candidates[#candidates + 1] = candidate
@@ -3675,6 +3694,10 @@ local function isFastenerSessionValid(vehicle, player, handTool, checkFullLevel)
         return false
     end
     if getHeldHandTool(player) ~= handTool or getFastenerFullDurationMs(handTool) == nil then
+        return false
+    end
+    if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked ~= nil
+        and ADS_RepairContracts.isWorkLocked(vehicle) then
         return false
     end
     if ADS_ServicePoints == nil or not ADS_ServicePoints.canAccess(vehicle, player) then

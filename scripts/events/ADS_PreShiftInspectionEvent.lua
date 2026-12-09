@@ -1,6 +1,7 @@
 -- Client -> server: a finished pre-shift point, or an empty point ID for
 -- the hidden-marker sweep. Implements submit individual observations as well
--- as IMPLEMENT_REPORT on a completed inspection.
+-- as IMPLEMENT_REPORT on a completed inspection. A mounted loader sends its
+-- own point identity under the tractor's inspection rules.
 -- Only the server measures and stores observations.
 
 ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport"}
@@ -39,14 +40,22 @@ local function apply(vehicle, pointId, player, farmId)
         or type(pointId) ~= "string" or #pointId > 96 then return false end
 
     local implementReport = pointId == ADS_PreShiftInspectionEvent.IMPLEMENT_REPORT
+    local inspectionVehicle = vehicle
+    if pointId == "implementJointLubrication" and ADS_ImplementState ~= nil
+        and ADS_ImplementState.isMountedFrontLoader(vehicle) then
+        local tractor = vehicle.getAttacherVehicle ~= nil and vehicle:getAttacherVehicle() or nil
+        if tractor == nil or ADS_ImplementState.getAttachedFrontLoader(tractor) ~= vehicle
+            or not tractor:getIsSynchronized() then return false end
+        inspectionVehicle = tractor
+    end
     local isSupportedImplement = vehicle.spec_AdvancedDamageSystem == nil
-        and ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle)
+        and ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle)
     if implementReport then
         if not isSupportedImplement or not ADS_ServicePoints.canOpenVehicleMenu(vehicle, player) then
             return false
         end
-    elseif vehicle.spec_AdvancedDamageSystem ~= nil then
-        if not ADS_ServicePoints.canInspect(vehicle, player) then
+    elseif inspectionVehicle.spec_AdvancedDamageSystem ~= nil then
+        if not ADS_ServicePoints.canInspect(inspectionVehicle, player) then
             return false
         end
     elseif isSupportedImplement and pointId ~= "" then
@@ -59,8 +68,9 @@ local function apply(vehicle, pointId, player, farmId)
     if (player.getIsInVehicle ~= nil and player:getIsInVehicle())
         or (player.getHeldHandTool ~= nil and player:getHeldHandTool() ~= nil)
         or (player.getAreHandsHoldingObject ~= nil and player:getAreHandsHoldingObject())
-        or (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted())
-        or (vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY) then
+        or (inspectionVehicle.getIsMotorStarted ~= nil and inspectionVehicle:getIsMotorStarted())
+        or (inspectionVehicle.getCurrentStatus ~= nil
+            and inspectionVehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY) then
         return false
     end
 

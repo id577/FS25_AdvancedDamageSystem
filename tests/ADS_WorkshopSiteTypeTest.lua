@@ -423,3 +423,133 @@ visitor.spec_AdvancedDamageSystem.workOrder = nil
 equal(O.getGuestProvider(visitor), nil, "closed workshop refuses new guests")
 owner = 2
 equal(guest(true), false, "former owner cannot reopen a transferred building")
+
+-- A dedicated server and a remote menu must have separate state stores.
+g_dedicatedServer, g_gui = {}, nil
+local client = setmetatable({
+    ADS_Workshop = {},
+    ADS_WorkshopState = {},
+    g_currentMission = {
+        getIsServer = function() return false end,
+        getFarmId = function() return 1 end,
+        playerUserId = "host",
+        missionDynamicInfo = {isMultiplayer = true},
+        accessHandler = {canPlayerAccess = function() return false end}
+    },
+    g_client = {getServerConnection = function() return serverConnection end}
+}, {__index = _G})
+for _, path in ipairs({
+    "scripts/core/workshop/ADS_Workshop.lua",
+    "scripts/core/workshop/ADS_WorkshopState.lua",
+    "scripts/events/ADS_WorkshopStateSyncEvent.lua",
+    "scripts/events/ADS_WorkshopActionEvent.lua",
+    "gui/dialogs/workshop/ADS_ServicePartnersDialog.lua"
+}) do
+    setfenv(assert(loadfile(path)), client)()
+end
+for id, entry in pairs(farms) do entry.name = "Farm " .. id end
+g_farmManager.getFarms = function() return farms end
+local D = client.ADS_ServicePartnersDialog
+local partnersDialog = D.new()
+D.INSTANCE = partnersDialog
+for _, name in ipairs({"farmNameText", "farmOption", "toggleButton", "partnerCountText", "hintText"}) do
+    partnersDialog[name] = element()
+end
+local reloads = 0
+partnersDialog.accessList = {reloadData = function() reloads = reloads + 1 end}
+client.g_gui = {showDialog = function() partnersDialog:onOpen() end}
+client.g_currentMission.missionDynamicInfo.isMultiplayer = false
+equal(D.isAvailable(), false, "no service partners in single player")
+client.g_currentMission.missionDynamicInfo.isMultiplayer = true
+g_farmManager.getFarms = function() return {farm} end
+equal(D.isAvailable(), false, "no preview farms in a multiplayer session with one farm")
+g_farmManager.getFarms = function() return farms end
+
+local function transferEvent(event, eventClass, connection)
+    local eventStream = {}
+    event:writeStream(eventStream)
+    eventClass.emptyNew():readStream(eventStream, connection)
+    equal(eventStream.cursor, #eventStream, "whole partner event is read")
+end
+serverConnection.sendEvent = function(_, event) sent = event end
+local outgoing = {}
+g_server.broadcastEvent = function(_, event) outgoing[#outgoing + 1] = event end
+clientConnection.sendEvent = function(_, event)
+    outgoing[#outgoing + 1] = event
+    resultEvent = event
+end
+local function deliverPartnerChange()
+    local event = table.remove(outgoing, 1)
+    equal(event.moduleId, W.SERVICE_PARTNERS_MODULE, "service partner record precedes action result")
+    equal(event.key, "1", "only the acting farm's record is sent ahead of the result")
+    transferEvent(event, client.ADS_WorkshopStateSyncEvent, serverConnection)
+end
+local function deliverPartnerResult()
+    equal(table.remove(outgoing, 1), resultEvent, "last queued event is the action result")
+    transferEvent(resultEvent, client.ADS_WorkshopActionEvent, serverConnection)
+end
+
+D.show()
+equal(partnersDialog.selectedFarmId, 2, "the owner can select a real partner")
+equal(partnersDialog.rows[1].allowed, false, "remote client starts without a grant")
+client.g_currentMission.playerUserId = "worker"
+partnersDialog:updateContent()
+equal(partnersDialog.toggleButton.disabled, true, "ordinary employee cannot change partners")
+client.g_currentMission.playerUserId = "host"
+partnersDialog:updateContent()
+partnersDialog:onClickToggle()
+equal(partnersDialog.toggleButton.disabled, true, "request in flight disables the button")
+local getUserIdByConnection = g_currentMission.userManager.getUserIdByConnection
+g_currentMission.userManager.getUserIdByConnection = function() return "worker" end
+transferEvent(sent, ADS_WorkshopActionEvent, clientConnection)
+equal(resultEvent.reason, "permissionDenied", "server enforces the sender's current role")
+equal(W.hasServicePartner(tractor, 2), false, "rejected request leaves the grant unchanged")
+client.InfoDialog = {show = function() end}
+deliverPartnerResult()
+g_currentMission.userManager.getUserIdByConnection = getUserIdByConnection
+partnersDialog:onClickToggle()
+transferEvent(sent, ADS_WorkshopActionEvent, clientConnection)
+equal(resultEvent.ok, true, "dedicated server accepts the remote manager's grant")
+equal(W.hasServicePartner(tractor, 2), true, "server authorizes service for the partner")
+equal(partnersDialog.rows[1].allowed, false, "the menu is unchanged while the state is in transit")
+deliverPartnerChange()
+equal(partnersDialog.rows[1].allowed, true, "synchronization updates the open menu")
+equal(partnersDialog.toggleButton.disabled, true, "button waits for the corresponding result")
+deliverPartnerResult()
+equal(partnersDialog.toggleButton.text, "ads_service_partners_revoke", "button follows synchronized grant")
+equal(client.ADS_Workshop.canUseServiceTools(tractor, {farmId = 2}), true, "partner can target the owned vehicle")
+equal(client.ADS_Workshop.canUseServiceTools(tractor, {farmId = 3}), false, "unrelated farm cannot use the grant")
+equal(client.ADS_Workshop.hasServicePartner(visitor, 1), false, "the grant has no reverse direction")
+
+equal(S.saveToXMLFile(), true, "partner grant is saved")
+equal(S.loadFromXMLFile(), true, "server reloads the grant")
+equal(W.hasServicePartner(tractor, 2), true, "server still authorizes partner after reload")
+local joinedWithGrant = false
+S.synchronize({sendEvent = function(_, event)
+    if event.moduleId == W.SERVICE_PARTNERS_MODULE and event.key == "1" then
+        joinedWithGrant = S.deserializeData(event.payload)["2"] == true
+    end
+end})
+equal(joinedWithGrant, true, "joining clients receive the saved grant")
+
+partnersDialog:onClickToggle()
+transferEvent(sent, ADS_WorkshopActionEvent, clientConnection)
+deliverPartnerChange()
+equal(partnersDialog.rows[1].allowed, false, "revocation sync updates the menu even before its result")
+equal(partnersDialog.toggleButton.disabled, true, "revocation result is still pending")
+deliverPartnerResult()
+equal(partnersDialog.toggleButton.disabled, false, "revocation result releases the button")
+equal(client.ADS_Workshop.canUseServiceTools(tractor, {farmId = 2}), false, "revocation removes access")
+
+partnersDialog:onClickToggle()
+transferEvent(sent, ADS_WorkshopActionEvent, clientConnection)
+partnersDialog:onClose()
+local previousReloads = reloads
+deliverPartnerChange()
+equal(reloads, previousReloads, "a closed menu ignores sync notifications")
+D.show()
+equal(partnersDialog.rows[1].allowed, true, "reopened menu uses the latest server record")
+equal(partnersDialog.toggleButton.disabled, true, "reopening cannot bypass the pending request")
+deliverPartnerResult()
+equal(partnersDialog.toggleButton.disabled, false, "the result releases the button after reopening")
+partnersDialog:onClose()

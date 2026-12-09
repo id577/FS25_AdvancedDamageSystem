@@ -1,5 +1,4 @@
--- Phase 4 tillage implement profiles, wear-only components, lifecycle/save/network sync,
--- and ADS_DebugPanel IMPLEMENT COMPONENTS integration tests.
+-- Implement profiles, components, save/network sync, and ADS_DebugPanel integration tests.
 -- Run: python tests/run_tests.py ADS_ImplementComponentsTest.lua
 
 local checks = 0
@@ -68,7 +67,9 @@ SpecializationUtil = {
 AttacherJoints = {
     JOINTTYPE_IMPLEMENT = 1,
     JOINTTYPE_TRAILER = 2,
-    JOINTTYPE_TRAILERLOW = 3
+    JOINTTYPE_TRAILERLOW = 3,
+    JOINTTYPE_FRONTLOADER = 4,
+    JOINTTYPE_ATTACHABLEFRONTLOADER = 5
 }
 
 WorkAreaType = {
@@ -340,6 +341,7 @@ local function makeImplement(opts)
         spec_roller = opts.spec_roller,
         spec_trailer = opts.spec_trailer,
         spec_attachable = opts.spec_attachable,
+        spec_attacherJoints = opts.spec_attacherJoints,
         spec_stonePicker = opts.spec_stonePicker,
         spec_sowingMachine = opts.spec_sowingMachine,
         spec_planter = opts.spec_planter,
@@ -355,6 +357,7 @@ local function makeImplement(opts)
         raiseDirtyFlags = function(self) self.dirtyCount = self.dirtyCount + 1 end,
         getFullName = function(self) return self.name end,
         getName = function(self) return self.name end,
+        getDamageAmount = function() return opts.damageAmount or 0 end,
         getRootVehicle = function(self) return self.rootVehicle end,
         getAttacherVehicle = function(self) return self.attacherVehicle end,
         getIsLowered = function(self) return self.lowered or self.chainLowered end,
@@ -907,6 +910,115 @@ netClient:onReadUpdateStream(updateStream, 0, c2sConn)
 equal(updateStream.index, #updateStream, "onReadUpdateStream consumes exact bytes written by onWriteUpdateStream")
 near(ADS_Components.getComponentState(netClient, "harrowDiscs").resource, 0.52, "dirty update stream syncs updated component resource", 0.001)
 
+-- The tractor's attachment selects a loader, but the loader owns its parts and save state.
+local debugFrontLoader
+do
+    local cylinderId, pinsId = "workEquipmentHydraulicCylinders", "workEquipmentPinsBushings"
+    local bracketType = AttacherJoints.JOINTTYPE_ATTACHABLEFRONTLOADER
+    local toolType = AttacherJoints.JOINTTYPE_FRONTLOADER
+    local function makeFrontLoader(options)
+        local toolJoint = {jointType = toolType}
+        options.typeName = "baler" -- A child XML can declare an unrelated type name.
+        options.spec_attachable = {inputAttacherJoints = {{jointType = bracketType}}}
+        options.spec_attacherJoints = {attacherJoints = {toolJoint}}
+        options.spec_cylindered = {movingTools = {{axis = "CUSTOM_LIFT", rotSpeed = 1, attacherJoints = {toolJoint}}}}
+        return makeImplement(options)
+    end
+
+    local saveKey = "vehicles.vehicle(0)"
+    local legacyXml = makeMemoryXml()
+    legacyXml:setValue(saveKey .. ".ADSImplement#componentStateVersion", ADS_Components.STATE_VERSION)
+    legacyXml:setValue(saveKey .. ".ADSImplement#componentsState", "")
+    local loader = makeFrontLoader({uniqueId = "frontLoaderOne", damageAmount = 0.25,
+        savegame = {key = saveKey, xmlFile = legacyXml}})
+    local otherLoader = makeFrontLoader({uniqueId = "frontLoaderTwo"})
+    local tractor = {spec_AdvancedDamageSystem = {}, spec_attacherJoints = {
+        attacherJoints = {{jointType = bracketType}, {jointType = AttacherJoints.JOINTTYPE_IMPLEMENT}},
+        attachedImplements = {{jointDescIndex = 1, object = loader}}
+    }}
+    local attachment = tractor.spec_attacherJoints.attachedImplements[1]
+    check(ADS_ImplementState.isTractorFrontLoader(loader), "detect loader from live hardware")
+    equal(ADS_ImplementState.getAttachedFrontLoader(tractor), loader, "resolve the loader on the tractor bracket")
+    local definitions = ADS_Components.getApplicableComponents(loader)
+    equal(#definitions, 2, "loader gets only the existing boom parts")
+    equal(definitions[1], ADS_Components.getComponentDefinition(cylinderId), "share the cylinder definition")
+    equal(definitions[2], ADS_Components.getComponentDefinition(pinsId), "share the pin and bushing definition")
+    near(ADS_Components.getComponentState(loader, cylinderId).resource, 0.75, "import old native cylinder wear")
+    near(ADS_Components.getComponentState(loader, pinsId).resource, 0.75, "import old native pin wear")
+    near(loader.spec_AdvancedDamageSystemImplement.conditionLevel, 0.75, "include loader parts in its own condition")
+    equal(ADS_Components.getComponentState(tractor, cylinderId), nil, "the tractor receives no duplicate cylinder state")
+
+    attachment.jointDescIndex = 2
+    equal(ADS_ImplementState.getAttachedFrontLoader(tractor), nil, "ignore a connection away from the loader bracket")
+    attachment.jointDescIndex, attachment.object = 1, otherLoader
+    equal(ADS_ImplementState.getAttachedFrontLoader(tractor), otherLoader, "replacement loader becomes the tractor target")
+    near(ADS_Components.getComponentState(otherLoader, cylinderId).resource, 1, "replacement uses its own condition")
+
+    -- MX U410 with its MX carrier selected: only the custom output is loaded.
+    local mxJoint = {jointType = 6}
+    local mxLoader = makeImplement({uniqueId = "mxU410", name = "MX U410", typeName = "attachableFrontloader",
+        spec_attachable = {inputAttacherJoints = {{jointType = bracketType}}},
+        spec_attacherJoints = {attacherJoints = {mxJoint}},
+        spec_cylindered = {movingTools = {
+            {axis = "AXIS_FRONTLOADER_ARM", rotSpeed = 1, attacherJoints = {mxJoint}},
+            {axis = "AXIS_FRONTLOADER_TOOL", rotSpeed = 1, attacherJoints = {mxJoint}}
+        }}
+    })
+    attachment.object = mxLoader
+    equal(ADS_ImplementState.getAttachedFrontLoader(tractor), mxLoader, "resolve a loader with the selected MX carrier")
+    equal(#ADS_Components.getApplicableComponents(mxLoader), 2, "custom carrier gets the shared boom components")
+    debugFrontLoader = mxLoader
+    debugFrontLoader.getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded
+
+    local bucket = makeImplement({uniqueId = "loaderBucket",
+        spec_attachable = {inputAttacherJoints = {{jointType = mxJoint.jointType}, {jointType = toolType}}},
+        spec_cylindered = {movingTools = {{axis = "AXIS_FRONTLOADER_TOOL2", rotSpeed = 1}}}
+    })
+    check(not ADS_ImplementState.isTractorFrontLoader(bucket), "the loader tool is not a loader")
+    equal(#ADS_Components.getApplicableComponents(bucket), 0, "loader tool receives no boom parts")
+    local adapter = makeImplement({uniqueId = "loaderAdapter",
+        spec_attachable = {inputAttacherJoints = {{jointType = bracketType}}},
+        spec_attacherJoints = {attacherJoints = {mxJoint}},
+        spec_cylindered = {movingTools = {{axis = "SUPPORT_LOCK", animSpeed = 1}}}
+    })
+    check(not ADS_ImplementState.isTractorFrontLoader(adapter), "an unrelated moving tool does not qualify as a driven carrier")
+
+    dofile("scripts/core/ADS_VehiclePerformance.lua")
+    local failureId = "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE"
+    check(ADS_VehiclePerformance.addBreakdown(loader, failureId, {breakdownProgress = 0.45}),
+        "a front loader receives its own cylinder failure")
+    local saved = makeMemoryXml()
+    loader:saveToXMLFile(saved, saveKey .. ".AdvancedDamageSystemImplement")
+    local restored = makeFrontLoader({uniqueId = "frontLoaderRestored", damageAmount = 0.9,
+        savegame = {key = saveKey, xmlFile = saved}})
+    near(ADS_Components.getComponentState(restored, cylinderId).resource, 0.75, "saved ADS state takes precedence over native damage")
+    near(restored.spec_AdvancedDamageSystemImplement.activeBreakdowns[failureId].breakdownProgress, 0.45,
+        "loader failure survives save/load")
+    local client = makeFrontLoader({uniqueId = "frontLoaderClient", isServer = false, isClient = true})
+    local initial = makeStream()
+    restored:onWriteStream(initial, {})
+    client:onReadStream(initial, {})
+    equal(initial.index, #initial, "front loader initial stream stays aligned")
+    near(ADS_Components.getComponentState(client, cylinderId).resource, 0.75, "sync restored loader component to the client")
+    near(client.spec_AdvancedDamageSystemImplement.activeBreakdowns[failureId].breakdownProgress, 0.45,
+        "loader failure reaches the joining client")
+    ADS_Components.getComponentState(restored, pinsId).resource = 0.42
+    check(ADS_Components.markDirty(restored), "changing the loader part raises its component dirty flag")
+    local update = makeStream()
+    restored:onWriteUpdateStream(update, s2cConn, restored.spec_AdvancedDamageSystemImplement.adsDirtyFlag_components)
+    client:onReadUpdateStream(update, 0, c2sConn)
+    equal(update.index, #update, "front loader update stream stays aligned")
+    near(ADS_Components.getComponentState(client, pinsId).resource, 0.42, "sync changed loader part to the client")
+    check(ADS_VehiclePerformance.setBreakdownProgress(restored, failureId, 1),
+        "the loader's failure can reach the terminal stage")
+    local effectsUpdate = makeStream()
+    restored:onWriteUpdateStream(effectsUpdate, s2cConn, restored.spec_AdvancedDamageSystemImplement.adsDirtyFlag_effects)
+    client:onReadUpdateStream(effectsUpdate, 0, c2sConn)
+    equal(effectsUpdate.index, #effectsUpdate, "front loader failure update stream stays aligned")
+    near(ADS_VehiclePerformance.resolveEffect(client, "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT").value, 1,
+        "the connected client resolves the received terminal loader effect")
+end
+
 -- ==========================================================
 -- 5. ADS_DEBUG_PANEL IMPLEMENT COMPONENTS UI
 -- ==========================================================
@@ -1146,5 +1258,50 @@ do
         equal(sizes[componentId], expectedSize, "SPARE_PARTS_BOX size for " .. componentId)
     end
 end
+
+-- The tractor panel groups the attached loader's parts, states and effects by name.
+hostTractor.spec_AdvancedDamageSystem.implementObjects = {debugFrontLoader}
+hostTractor.spec_AdvancedDamageSystem.implements = {{name = "MX U410"}}
+sectionStates.states, sectionStates.effects = false, false
+sectionStates.components, sectionStates.implements = true, true
+hud.activeVehicleDebugCache.lastUpdateTime = -math.huge
+hud.activeVehicleDebugCache.commands = nil
+renderedTexts = {}
+ADS_DebugPanel.drawActiveVehicleHUD(hud)
+check(hasLineContaining("prof=frontLoader"), "implement diagnostics report frontLoader instead of the tillage profile")
+local loaderButton = findHudButton("components:impl:mxU410")
+check(loaderButton ~= nil and hasLineContaining("MX U410 (Implement | 2 comps"), "components lists the attached loader by name")
+clickHudButton(loaderButton)
+renderedTexts = {}
+ADS_DebugPanel.drawActiveVehicleHUD(hud)
+check(findHudButton("implementComponent:mxU410:workEquipmentHydraulicCylinders") ~= nil, "renders the loader cylinder row")
+check(findHudButton("implementComponent:mxU410:workEquipmentPinsBushings") ~= nil, "renders the loader pivot row")
+
+ADS_VehiclePerformance = nil
+dofile("scripts/core/ADS_VehiclePerformance.lua")
+sectionStates.states, sectionStates.effects = true, true
+sectionStates["states:impl:mxU410"], sectionStates["effects:impl:mxU410"] = true, true
+ADS_Components.getComponentState(debugFrontLoader, "workEquipmentPinsBushings").resource = 0
+check(ADS_VehiclePerformance.addBreakdown(debugFrontLoader, "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE",
+    {breakdownProgress = 0.50}), "the debug fixture can activate a real loader failure")
+hud.activeVehicleDebugCache.lastUpdateTime = -math.huge
+hud.activeVehicleDebugCache.commands = nil
+renderedTexts = {}
+ADS_DebugPanel.drawActiveVehicleHUD(hud)
+check(findHudButton("states:impl:mxU410") ~= nil and hasLineContaining("MX U410 (Implement | breakdowns=1"),
+    "Active States shows the loader and its own breakdown count")
+check(hasLineContaining("50.0%") and hasLineContaining("150 ms reversal delay"),
+    "Active States shows failure progress and the separately worn pivots")
+check(findHudButton("effects:impl:mxU410") ~= nil and hasLineContaining("WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT"),
+    "Active Effects renders the loader's resolved hydraulic effect")
+
+hostTractor.spec_AdvancedDamageSystem.implementObjects = {}
+hostTractor.spec_AdvancedDamageSystem.implements = {}
+hud.activeVehicleDebugCache.lastUpdateTime = -math.huge
+hud.activeVehicleDebugCache.commands = nil
+ADS_DebugPanel.drawActiveVehicleHUD(hud)
+equal(findHudButton("components:impl:mxU410"), nil, "detached loader is removed from the tractor component view")
+equal(findHudButton("states:impl:mxU410"), nil, "detached loader leaves Active States")
+equal(findHudButton("effects:impl:mxU410"), nil, "detached loader leaves Active Effects")
 
 print(string.format("ADS_ImplementComponentsTest: %d checks passed", checks))

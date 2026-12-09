@@ -2864,7 +2864,7 @@ local function showGreaseBlockReason(reason, vehicle, keys)
     elseif reason == reasons.NOT_REQUIRED then
         showWarning(string.format(g_i18n:getText("ads_grease_gun_lubrication_not_require"), getVehicleName(vehicle)))
     elseif reason == reasons.ALREADY_FULL then
-        local pointName = ADS_Consumables.getLubricationPointsName(keys)
+        local pointName = ADS_Consumables.getLubricationPointsName(keys, vehicle)
         showWarning(string.format(g_i18n:getText("ads_grease_gun_point_full"),
             g_i18n:getText("ads_lubrication_point_" .. (pointName or "work_unit"))))
     end
@@ -3185,7 +3185,7 @@ local function requestGreaseUse(handTool)
         return
     end
 
-    spec.greasePointName = ADS_Consumables.getLubricationPointsName(keys)
+    spec.greasePointName = ADS_Consumables.getLubricationPointsName(keys, target)
     spec.greaseTargetVehicle = target
     spec.greaseKeys = keys
     -- The HUD draws this stroke's grease from here to the new level.

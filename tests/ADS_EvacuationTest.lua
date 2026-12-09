@@ -350,3 +350,14 @@ gameHour = gameHour + config.DELAY_HOURS
 ADS_Evacuation.processServer()
 equal(location, 2000, "plow arrives at the workshop")
 equal(money, 1000 - workshopPrice, "plow transport uses the quoted price")
+
+location, money = 0, 1000
+vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities = {isTractorFrontLoader = true}
+attached = true
+equal(ADS_Evacuation.canOffer(vehicle, 1), false, "mounted loader is not a standalone recovery target")
+attached = false
+equal(ADS_Evacuation.canOffer(vehicle, 1), true, "detached loader can be recovered")
+equal(request(true, ownWorkshop, workshopPrice), "scheduled", "detached loader accepts the ordinary recovery order")
+gameHour = gameHour + config.DELAY_HOURS
+ADS_Evacuation.processServer()
+equal(location, 2000, "recovery delivers the detached loader itself")

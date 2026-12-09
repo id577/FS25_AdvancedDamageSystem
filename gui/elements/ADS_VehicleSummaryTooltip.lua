@@ -68,7 +68,7 @@ local function formatSpec(value, unit)
 end
 
 local function markEstimate(value, source)
-    return source == "estimate" and "≈" .. value or value
+    return source == "estimate" and "~" .. value or value
 end
 
 local function updateHydraulicCharacteristics(vehicle, dialog, details)

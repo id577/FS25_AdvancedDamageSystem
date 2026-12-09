@@ -424,8 +424,8 @@ do
     dialog.vehicle = clientVehicle
     open(dialog, {"summaryPumpRow"})
     check(dialog.summaryPumpValue.text == "Load sensing · 165 l/min"
-        and dialog.summaryReliefValue.text == "≈200 bar", "client sees nominal pump specs and estimated pressure")
-    check(dialog.summaryLiftValue.text == "front 3600 kg · rear 7500 kg · Boom ≈2000 kg",
+        and dialog.summaryReliefValue.text == "~200 bar", "client sees nominal pump specs and estimated pressure")
+    check(dialog.summaryLiftValue.text == "front 3600 kg · rear 7500 kg · Boom ~2000 kg",
         "all fitted lift points are labeled individually in front, rear and boom order")
     check(bodyText(dialog):find("1700 rpm", 1, true), "nominal rpm is available in pump help")
     local before = measurements

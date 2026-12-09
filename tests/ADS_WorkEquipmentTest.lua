@@ -479,4 +479,189 @@ do
     pivotResource(1)
     near(value(pivot, "WORK_EQUIPMENT_BACKLASH_EFFECT"), 0, "restoring resource clears remaining wear backlash")
 end
+
+-- A detachable boom resolves the same curves and applies them through its
+-- own hydraulic consumer, tools and the carrier's working-oil circuit.
+do
+    dofile("scripts/core/ADS_ImplementState.lua")
+    local H = ADS_Hydraulic
+    AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 8, JOINTTYPE_FRONTLOADER = 9, JOINTTYPE_IMPLEMENT = 1}
+    local bracket = {jointType = 8, allowsLowering = false}
+    local coupling = {jointType = 9, jointTransform = {0, 1, 2}}
+    local arm = {node = {0, 1, 0}, rotSpeed = 1, rotationAxis = 1, curRot = {0, 0, 0}, move = 0,
+        dirtyFlag = 1, attacherJoints = {coupling}}
+    local stand = {node = {0, 0, 0}, rotSpeed = 1, move = 0}
+    local carrier = makeVehicle("tractor", "tractorsM")
+    local loader = {
+        isServer = true, getRootVehicle = function() return carrier end,
+        getAttacherVehicle = function() return carrier end, getTotalMass = function() return 1 end,
+        getIsADSExcluded = function() return true end, raiseDirtyFlags = function() end,
+        addBreakdown = M.addBreakdown, hasBreakdown = M.hasBreakdown,
+        spec_AdvancedDamageSystemImplement = {
+            implementCapabilities = {isTractorFrontLoader = true},
+            frontLoaderTools = {[arm] = true}, frontLoaderPivotTool = arm
+        },
+        spec_cylindered = {movingTools = {arm, stand}, cylinderedDirtyFlag = 2},
+        spec_attacherJoints = {attacherJoints = {coupling}, attachedImplements = {
+            {jointDescIndex = 1, object = {rootNode = {0, 1, 2}, getTotalMass = function() return 5 end}}
+        }}
+    }
+    carrier.spec_attacherJoints = {attacherJoints = {bracket},
+        attachedImplements = {{jointDescIndex = 1, object = loader}}}
+    local builtIn = makeVehicle("teleHandler", "teleLoaderVehicles")
+    ADS_Components.initializeFromOperatingHours(builtIn, 0)
+    ADS_Components.initializeFromOperatingHours(loader, 0)
+    local loaderSpec = loader.spec_AdvancedDamageSystemImplement
+    local cylinderEffects = {"HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+        "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT", "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT", "WORK_EQUIPMENT_BACKLASH_EFFECT"}
+    for _, remaining in ipairs({1, 0.41, 0.40, 0.31, 0.30, 0.15, 0}) do
+        for _, spec in ipairs({loaderSpec, builtIn.spec_AdvancedDamageSystem}) do
+            spec.components[cylinderId].resource = remaining
+            spec.components[pinsId].resource = remaining
+        end
+        M.invalidateResolvedEffects(loader)
+        M.invalidateResolvedEffects(builtIn)
+        for _, id in ipairs(cylinderEffects) do
+            local mountedEffect, nativeEffect = M.resolveEffect(loader, id), M.resolveEffect(builtIn, id)
+            equal(mountedEffect == nil, nativeEffect == nil, "identical activation for " .. id)
+            near(value(loader, id), value(builtIn, id), "identical curve for " .. id)
+        end
+    end
+    loaderSpec.isExcludedByPlayer = true
+    equal(M.resolveEffect(loader, cylinderEffects[2]), nil, "excluded loader does not leak")
+    equal(M.addBreakdown(loader, failureId), false, "excluded loader does not receive failures")
+    loaderSpec.isExcludedByPlayer = false
+
+    local carrierSpec = carrier.spec_AdvancedDamageSystem
+    local context = {vehicle = carrier, spec = carrierSpec,
+        cache = {toolHeight = {}, nextToolHeight = {}, toolPose = {}, nextToolPose = {}}, consumers = {},
+        pump = {maxFlow = 100, ratedRpm = 2200, relief = 200, steeringFlow = 0}}
+    carrierSpec.implements, carrierSpec.implementObjects, carrierSpec.implementParents = {{name = "Boom"}}, {loader}, {carrier}
+    H.collectConsumers(context)
+    local boom = context.consumers[1]
+    equal(boom.object, loader, "attached arm gets its own cylinder even while idle")
+    near(boom.boomCylinderLeakage, 0.25, "the current arm contributes its piston leakage to the circuit")
+    boom.demand, boom.required, boom.isActive = 20, 160, true
+    local healthy = {functionId = H.FUNCTIONS.CYLINDERS, isOwnArm = true, demand = 20, required = 160}
+    carrierSpec.hydraulicState = H.solve(context.pump, {boom, healthy}, {rpm = 2200, oilTemperature = 50})
+    near(boom.valveLoss, 0.20, "the solver uses the stock pressure-scaled leakage")
+    near(healthy.valveLoss, 0, "another cylinder on the same pump does not inherit the arm's wear")
+    near(H.getFlowRatio(carrier, "cylinders", loader), 0.80, "effective flow belongs to the mounted boom")
+
+    local function readCommand(_, tool) return tool.move end
+    local function frame(self, expected, speed)
+        M.applyHydraulicDamageToCylindered(self, function(v)
+            near(arm.rotSpeed, speed, "scoped boom speed in native update")
+            near(stand.rotSpeed, 1, "stand keeps its normal speed")
+            near(M.filterWorkEquipmentBacklashInput(v, readCommand, arm), expected, "native backlash delays the boom")
+        end, 100)
+        near(arm.rotSpeed, 1, "configured actuator speed restored after the frame")
+    end
+    arm.move = 1
+    frame(loader, 1, 0.80)
+    arm.move, stand.move = -1, -1
+    frame(loader, 0, 0.80)
+    frame(loader, -0.5, 0.80)
+    local simEnabled = ADS_Config.HYDRAULICS.SIMULATION.ENABLED
+    ADS_Config.HYDRAULICS.SIMULATION.ENABLED = false
+    carrierSpec.hydraulicState = nil
+    frame(loader, -1, 1 - 0.25 * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE)
+    ADS_Config.HYDRAULICS.SIMULATION.ENABLED = simEnabled
+
+    getWorldTranslation = function(node) return unpack(node) end
+    localToWorld = function(_, x, y, z) return x, y, z end
+    localDirectionToWorld = localToWorld
+    Cylindered = {setToolRotation = function(_, tool, speed, dt)
+        tool.curRot[1] = tool.curRot[1] + speed * dt
+        return true
+    end, setDirty = function() end}
+    arm.move = 0
+    M.updateHydraulicHoldDriftStates(carrier)
+    local state = loaderSpec.hydraulicHoldDriftCache.workEquipment
+    near(state.ownMassTons, ADS_VehicleProfile.getOwnMassTons(carrier) + ADS_VehicleProfile.getOwnMassTons(loader),
+        "hold balance uses the combined machine mass")
+    near(state.payloadMassTons, 5, "real boom joints supply only the loader's payload")
+    M.applyHydraulicDamageToCylindered(loader, function() end, 50)
+    equal(arm.curRot[1] > 0, true, "the loader uses native passive boom motion")
+    near(stand.rotSpeed, 1, "passive motion leaves the stand alone")
+
+    carrierSpec.dynamicMotorLoad, carrierSpec.transmissionTemperature, carrierSpec.hydraulicOilTemperature = 0, 50, 50
+    local mounted = carrier.spec_attacherJoints.attachedImplements
+    local function oilLoss(update, key, attached)
+        carrier.spec_attacherJoints.attachedImplements = attached and mounted or {}
+        local oil = carrierSpec.consumables[key]
+        oil.level, oil.quality = 1, 1
+        update(carrier, 3600)
+        return 1 - oil.level
+    end
+    local modifier = value(loader, cylinderEffects[1])
+    local utto, hvlp = "transmissionHydraulicOil", "hydraulicOil"
+    local updateUtto, updateHvlp = ADS_Consumables.updateTransmissionHydraulicConsumables, ADS_Consumables.updateHydraulicConsumables
+    carrier.adsSeparateHydraulicCircuit = false
+    local sharedBase = oilLoss(updateUtto, utto, false)
+    equal(sharedBase > 0, true, "shared circuit test exercises actual oil loss")
+    near(oilLoss(updateUtto, utto, true) / sharedBase, 1 + modifier, "attached arm leaks into the shared circuit")
+    carrier.adsSeparateHydraulicCircuit = true
+    near(oilLoss(updateUtto, utto, true), oilLoss(updateUtto, utto, false), "separate circuit keeps transmission oil out of the leak")
+    local separateBase = oilLoss(updateHvlp, hvlp, false)
+    equal(separateBase > 0, true, "separate circuit test exercises actual oil loss")
+    near(oilLoss(updateHvlp, hvlp, true) / separateBase, 1 + modifier, "attached arm leaks into the separate working oil")
+
+    -- Healthy resource isolates breakdown effects, as in the built-in tests.
+    loaderSpec.components[cylinderId].resource = 1
+    loaderSpec.components[pinsId].resource = 1
+    equal(M.addBreakdown(loader, failureId, {breakdownProgress = 0.25}), true, "a mounted boom accepts the stock cylinder failure")
+    near(value(loader, cylinderEffects[3]), 0.15, "stock hold loss starts at 25 percent failure progress")
+    M.setBreakdownProgress(loader, failureId, 1)
+    near(value(loader, cylinderEffects[2]), 1, "terminal failure bypasses all boom flow")
+    near(value(loader, cylinderEffects[1]), 30, "terminal failure loses oil at the stock rate")
+    equal(M.getImplementWarningMessage(carrier), "ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message",
+        "the tractor receives the installed boom's terminal warning")
+    context.consumers = {}
+    H.collectConsumers(context)
+    boom = context.consumers[1]
+    boom.isActive, boom.demand, boom.required = true, 20, 160
+    healthy.demand = 20
+    carrierSpec.hydraulicState = H.solve(context.pump, {boom, healthy}, {rpm = 2200, oilTemperature = 50})
+    near(H.getFlowRatio(carrier, "cylinders", loader), 0, "terminal cylinder failure stops the boom")
+    near(carrierSpec.hydraulicState.flowRatios.cylinders, 1, "the other cylinder still gets normal flow")
+    M.removeBreakdown(loader, failureId)
+    carrierSpec.hydraulicState = nil
+
+    local pivotFailureId = "WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE"
+    equal(M.addBreakdown(loader, pivotFailureId, {breakdownProgress = 0.5}), true, "the loader accepts the stock pivot failure")
+    near(value(loader, "WORK_EQUIPMENT_BACKLASH_EFFECT"), 237.5, "developing pivot failure uses the stock reversal delay")
+    near(value(loader, "WORK_EQUIPMENT_STICKING_EFFECT"), 0.19, "developing pivot failure uses the stock sticking curve")
+    loader.spec_cylindered.adsWorkEquipmentInput = nil
+    arm.move = 1
+    M.applyHydraulicDamageToCylindered(loader, function(v)
+        near(M.filterWorkEquipmentBacklashInput(v, readCommand, arm), 1, "a new command supplies active time")
+    end, 100)
+    local random = math.random
+    math.random = function() return 0 end
+    M.updateActiveFunctions(carrier, 100)
+    math.random = random
+    local jam = loader.spec_cylindered.adsWorkEquipmentInput.stickingTools[arm]
+    equal(jam.blockedUntil > loader.spec_cylindered.adsWorkEquipmentInput.clock, true,
+        "the tractor's active update samples sticking for the mounted arm")
+    M.setBreakdownProgress(loader, pivotFailureId, 1)
+    M.applyHydraulicDamageToCylindered(loader, function()
+        near(arm.rotSpeed, 0, "terminal pivot failure blocks the boom")
+        near(stand.rotSpeed, 1, "terminal pivot failure leaves unrelated tools usable")
+    end, 100)
+    local serialized = M.serializeImplementState(loaderSpec, true)
+    M.deserializeImplementState(loader, "")
+    equal(M.resolveEffect(loader, "WORK_EQUIPMENT_SPEED_MODIFIER"), nil, "cleared state removes the lock")
+    M.deserializeImplementState(loader, serialized)
+    near(value(loader, "WORK_EQUIPMENT_SPEED_MODIFIER"), -1, "loader failure survives the implement state serializer")
+
+    M.removeBreakdown(loader, pivotFailureId)
+    loaderSpec.components[cylinderId].resource, loaderSpec.components[cylinderId].stress = 0.03, 0.03
+    loaderSpec.loaderSinceBoomMovedSeconds = 1
+    ADS_Components.update(loader, 250, {oilSourceVehicle = carrier})
+    local naturalFailure = loaderSpec.activeBreakdowns[failureId]
+    equal(naturalFailure ~= nil and naturalFailure.breakdownProgress, 0, "ordinary component stress starts a loader failure")
+    ADS_Components.update(loader, 1000, {oilSourceVehicle = carrier})
+    equal(naturalFailure.breakdownProgress > 0, true, "the loader failure progresses under use")
+end
 print("ADS_WorkEquipmentTest: " .. checks .. " checks passed")

@@ -1586,10 +1586,6 @@ local function updateTutorial(self, dt)
                 messagedData.IMPLEMENT_LOOSE_FASTENERS = true
                 finishTutorialMessage(self)
 
-            -- TODO(implement tutorial): Once most implement categories are implemented,
-            -- add general implement lifecycle hints (IMPLEMENT_OVERVIEW on first attach,
-            -- IMPLEMENT_NEEDS_REPAIR, and IMPLEMENT_HYDRAULIC_LEAK).
-
             -- ----------------------------------------------------------
             --                         WORK PROCESS
             -- ----------------------------------------------------------

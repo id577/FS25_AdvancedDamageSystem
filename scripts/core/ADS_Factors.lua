@@ -10,6 +10,8 @@
 -- stay visible in diagnostics only; they never extend the actual impact.
 -- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
 -- work window as loaderLubrication; no new equipment-load factor is added.
+-- Detachable booms evaluate these same formulas with their own load and grease
+-- and the carrier's hydraulic circuit and chassis vibration.
 -- Parked frames have no active factors and leave newly queued events untouched.
 -- Overload and cranking durations recover with the full passive time step.
 -- Operating exposure timers are vehicle diagnostics, independent of personal
@@ -361,7 +363,11 @@ local function getFactorSpec(vehicle)
 end
 
 local function getVehicleDomain(vehicle)
-    local _, domain = getFactorSpec(vehicle)
+    local spec, domain = getFactorSpec(vehicle)
+    local capabilities = domain == "implement" and spec.implementCapabilities or nil
+    if capabilities ~= nil and capabilities.isTractorFrontLoader == true then
+        return "frontLoader"
+    end
     return domain
 end
 
@@ -371,6 +377,11 @@ local function definitionMatchesDomain(definition, domain)
     end
     if domain == nil then
         return true
+    end
+    if domain == "frontLoader" then
+        local equipment = ADS_Config.COMPONENTS.WORK_EQUIPMENT
+        return equipment.HYDRAULIC_CYLINDERS.WEAR_FACTORS[definition.id] ~= nil
+            or equipment.PINS_BUSHINGS.WEAR_FACTORS[definition.id] ~= nil
     end
     local defDomain = definition.domain or "motorized"
     return defDomain == "shared" or defDomain == domain
@@ -504,6 +515,13 @@ local function isAutomationActive(vehicle)
     return stateModule ~= nil and stateModule.isActive ~= nil and stateModule:isActive() == true
 end
 
+local function getHydraulicLubricationLevel(vehicle, spec)
+    -- Oil film of the working circuit: separate hydraulic oil or shared UTTO.
+    return sanitizeNumber(ADS_Consumables ~= nil and ADS_Consumables.getHydraulicOilKey ~= nil
+        and ADS_Consumables.getHydraulicOilKey(vehicle) == "hydraulicOil"
+        and spec.hydraulicLubricationLevel or spec.transmissionHydraulicLubricationLevel, 1, 0, 1)
+end
+
 local function buildContext(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
@@ -576,13 +594,7 @@ local function buildContext(vehicle, dt)
         coolingFanSpeed = sanitizeNumber(ADS_Thermal.getCoolingFanSpeed(vehicle), 0, 0, 1),
         engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, 1, 0, 1),
         transmissionHydraulicLubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1, 0, 1),
-        -- Oil film of the work hydraulics: the separate hydraulic oil or the shared UTTO.
-        hydraulicLubricationLevel = sanitizeNumber(
-            ADS_Consumables ~= nil and ADS_Consumables.getHydraulicOilKey ~= nil
-                and ADS_Consumables.getHydraulicOilKey(vehicle) == "hydraulicOil"
-                and spec.hydraulicLubricationLevel
-                or spec.transmissionHydraulicLubricationLevel,
-            1, 0, 1),
+        hydraulicLubricationLevel = getHydraulicLubricationLevel(vehicle, spec),
         engineAirSupplyLevel = sanitizeNumber(spec.engineAirSupplyLevel, 1, 0, 1),
         coolantQuality = getNestedNumber(spec, "consumables", "coolant", "quality", 1),
         coolantLevel = getNestedNumber(spec, "consumables", "coolant", "level", 1),
@@ -1237,11 +1249,7 @@ end
 --                      HYDRAULIC FACTORS
 -- ==========================================================
 
-local function evaluateHydraulicFactors(frame, context, runtime)
-    if not context.isMotorStarted then
-        return
-    end
-
+local function evaluateHydraulicEquipmentFactors(frame, context)
     local F = ADS_Config.FACTORS
     local operatingMassRatio = context.totalMass > 0 and context.operatingMass / context.totalMass or 0
     local liftedMassRatio = context.totalMass > 0 and context.liftedMass / context.totalMass or 0
@@ -1308,26 +1316,6 @@ local function evaluateHydraulicFactors(frame, context, runtime)
         setFactor(frame, "hydraulicOverheat", heatSeverity * loadInfluence)
     end
 
-    -- Pump cavitation: the oil supply (low level, clogged suction filter) leaves
-    -- the pump short while it displaces; the harder it pumps, the more damage.
-    -- A matter of maintenance, so automation does not exempt it.
-    local cavitationC = F.HYDRAULIC_CAVITATION
-    local lossThreshold = sanitizeNumber(cavitationC.LOSS_THRESHOLD, 0.05, 0, 1)
-    local lossSeverity = math.clamp((context.hydraulicSuctionLoss - lossThreshold)
-        / math.max(sanitizeNumber(cavitationC.FULL_EFFECT_LOSS, 0.4) - lossThreshold, 0.001), 0, 1)
-    setFactor(frame, "hydraulicCavitation", lossSeverity * context.hydraulicDisplacedShare)
-
-    -- Pump running dry: with the pickup out of the oil the pump turns with the
-    -- engine without the lubrication and cooling of the oil it should pump,
-    -- whether or not a function is in use. A matter of maintenance, so
-    -- automation does not exempt it.
-    if context.hydraulicDryness > 0 then
-        local dryRunC = F.HYDRAULIC_DRY_RUN or {}
-        local rpmInfluence = math.max(context.hydraulicPumpRpmRatio,
-            sanitizeNumber(dryRunC.MIN_RPM_INFLUENCE, 0.3, 0, 1))
-        setFactor(frame, "hydraulicDryRun", context.hydraulicDryness * context.hydraulicDryness * rpmInfluence)
-    end
-
     -- Hydraulic shock: bumps while a raised hitch or a boom holds a heavy load
     -- drive pressure peaks above the relief into the cylinders. The vibration
     -- signal already carries the speed; light loads are ignored.
@@ -1357,6 +1345,27 @@ local function evaluateHydraulicFactors(frame, context, runtime)
             sanitizeNumber(heavyLiftC.MASS_RATIO_THRESHOLD, 0.6),
             sanitizeNumber(heavyLiftC.FULL_EFFECT_MASS_RATIO, 1.2)
         ))
+    end
+end
+
+local function evaluateHydraulicFactors(frame, context)
+    if not context.isMotorStarted then return end
+
+    evaluateHydraulicEquipmentFactors(frame, context)
+    local F = ADS_Config.FACTORS
+
+    -- Pump cavitation and dry running are maintenance factors for the pump.
+    local cavitationC = F.HYDRAULIC_CAVITATION
+    local lossThreshold = sanitizeNumber(cavitationC.LOSS_THRESHOLD, 0.05, 0, 1)
+    local lossSeverity = math.clamp((context.hydraulicSuctionLoss - lossThreshold)
+        / math.max(sanitizeNumber(cavitationC.FULL_EFFECT_LOSS, 0.4) - lossThreshold, 0.001), 0, 1)
+    setFactor(frame, "hydraulicCavitation", lossSeverity * context.hydraulicDisplacedShare)
+
+    if context.hydraulicDryness > 0 then
+        local dryRunC = F.HYDRAULIC_DRY_RUN or {}
+        local rpmInfluence = math.max(context.hydraulicPumpRpmRatio,
+            sanitizeNumber(dryRunC.MIN_RPM_INFLUENCE, 0.3, 0, 1))
+        setFactor(frame, "hydraulicDryRun", context.hydraulicDryness * context.hydraulicDryness * rpmInfluence)
     end
 
     local ptoLoadC = F.PTO_LOAD
@@ -1498,13 +1507,8 @@ end
 --                       CHASSIS FACTORS
 -- ==========================================================
 
-local function evaluateChassisFactors(frame, context)
-    if not context.isMotorStarted then
-        return
-    end
-
-    local F = ADS_Config.FACTORS
-    local vibrationC = F.VIBRATION
+local function evaluateVibration(frame, context)
+    local vibrationC = ADS_Config.FACTORS.VIBRATION
     local vibrationThreshold = sanitizeNumber(vibrationC.SIGNAL_THRESHOLD, 0.08)
     local vibrationReference = math.max(
         sanitizeNumber(vibrationC.FULL_EFFECT_SIGNAL, 0.36),
@@ -1515,7 +1519,13 @@ local function evaluateChassisFactors(frame, context)
         "vibration",
         quadraticAbove(context.vibration, vibrationThreshold, vibrationReference) * context.vibrationFieldMultiplier
     )
+end
 
+local function evaluateChassisFactors(frame, context)
+    if not context.isMotorStarted then return end
+
+    evaluateVibration(frame, context)
+    local F = ADS_Config.FACTORS
     local brakeLoadC = F.BRAKE_LOAD
     local massThreshold = context.isTruck
         and sanitizeNumber(brakeLoadC.TRUCK_HP_PER_TONNE_THRESHOLD, 6)
@@ -2091,7 +2101,7 @@ function M.update(vehicle, dt, inactive)
     evaluateEngineFactors(frame, context, spec)
     evaluateTransmissionHydraulicLubricationFactors(frame, context)
     evaluateTransmissionFactors(frame, context, runtime, spec)
-    evaluateHydraulicFactors(frame, context, runtime)
+    evaluateHydraulicFactors(frame, context)
     evaluateCoolingFactors(frame, context)
     evaluateElectricalFactors(frame, context, runtime, spec)
     evaluateChassisFactors(frame, context)
@@ -2109,6 +2119,45 @@ function M.update(vehicle, dt, inactive)
     return frame
 end
 
+local function evaluateFrontLoaderFactors(frame, vehicle)
+    local carrier = vehicle:getAttacherVehicle()
+    if carrier == nil or not ADS_Consumables.isLoaderEquipmentActive(vehicle) then return end
+
+    local spec = carrier.spec_AdvancedDamageSystem or {}
+    local state = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(carrier) or nil
+    local vib = spec.chassisVibState or {}
+    local grease = ADS_Consumables.getConsumableState(vehicle, "implementJointLubrication")
+    local payload, machineMass = 0, 0
+    if state == nil then
+        -- The same mass fallback as the built-in hydraulics, scoped to the boom.
+        local armMass = ADS_VehicleProfile.getOwnMassTons(vehicle)
+        payload = math.max(ADS_VehicleState.getHitchLoadMass(vehicle) - armMass, 0)
+        machineMass = ADS_VehicleProfile.getOwnMassTons(carrier) + armMass
+    end
+
+    local context = {
+        isLoaderEquipmentActive = true,
+        isAutomationActive = isAutomationActive(carrier),
+        loaderLubricationLevel = grease ~= nil and grease.level or 1,
+        totalMass = machineMass,
+        operatingMass = payload,
+        liftedMass = payload,
+        workHydraulicOilTemperature = sanitizeNumber(spec.hydraulicOilTemperature or spec.transmissionTemperature,
+            20, -100, 250),
+        hydraulicPressureRatio = state ~= nil and ADS_Hydraulic.getWorkPressureRatio(carrier, vehicle) or nil,
+        hydraulicHeldLoadRatio = state ~= nil and ADS_Hydraulic.getHeldLoadRatio(carrier, vehicle) or 0,
+        hydraulicViscosityRatio = state ~= nil and state.viscosityRatio or nil,
+        hydraulicOilTemperature = state ~= nil and state.oilTemperature or nil,
+        hasOwnHydraulicOil = state ~= nil and state.hasOwnOilTemperature == true,
+        vibration = sanitizeNumber(vib.smoothed, 0, 0),
+        vibrationFieldMultiplier = sanitizeNumber(vib.fieldMultiplier, 1, 0)
+    }
+    setFactor(frame, "hydraulicLubricationDeficit", calculateTransmissionOilLubricationDeficit(
+        getHydraulicLubricationLevel(carrier, spec), ADS_Config.FACTORS.HYDRAULIC_LUBRICATION_DEFICIT))
+    evaluateHydraulicEquipmentFactors(frame, context)
+    evaluateVibration(frame, context)
+end
+
 function M.updateImplement(vehicle, dt, inactive)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil or not vehicle.isServer
@@ -2117,13 +2166,14 @@ function M.updateImplement(vehicle, dt, inactive)
         return spec ~= nil and spec.factorFrame or nil
     end
 
+    local domain = getVehicleDomain(vehicle)
     local runtime = ensureRuntimeState(spec, "implement")
     if inactive then
         spec.factorFrame = {
             version = M.FRAME_VERSION,
             generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
             dt = sanitizeNumber(dt, 0, 0),
-            values = createEmptyValues("implement"),
+            values = createEmptyValues(domain),
             diagnostics = {},
             events = {},
             eventImpacts = {}
@@ -2131,12 +2181,11 @@ function M.updateImplement(vehicle, dt, inactive)
         return spec.factorFrame
     end
 
-    local context = buildImplementContext(vehicle, dt)
     local frame = {
         version = M.FRAME_VERSION,
         generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
         dt = sanitizeNumber(dt, 0, 0),
-        values = createEmptyValues("implement"),
+        values = createEmptyValues(domain),
         diagnostics = {},
         events = runtime.pendingEvents,
         eventImpacts = runtime.pendingEventImpacts
@@ -2144,8 +2193,13 @@ function M.updateImplement(vehicle, dt, inactive)
     runtime.pendingEvents = {}
     runtime.pendingEventImpacts = {}
 
-    evaluateImplementFactors(frame, context, runtime)
-    frame.diagnostics = buildImplementDiagnostics(context, runtime, frame)
+    if domain == "frontLoader" then
+        evaluateFrontLoaderFactors(frame, vehicle)
+    else
+        local context = buildImplementContext(vehicle, dt)
+        evaluateImplementFactors(frame, context, runtime)
+        frame.diagnostics = buildImplementDiagnostics(context, runtime, frame)
+    end
 
     spec.factorFrame = frame
     return frame

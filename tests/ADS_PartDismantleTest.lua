@@ -47,6 +47,7 @@ local blockReason, installed
 dofile("scripts/core/ADS_Consumables.lua")
 local normalizeAirFilterState = ADS_Consumables.normalizeAirFilterState
 ADS_Consumables = {
+    getRemovedPartFarmId = ADS_Consumables.getRemovedPartFarmId,
     normalizeAirFilterState = normalizeAirFilterState,
     FIELD_FILTER_KEYS = ADS_Consumables.FIELD_FILTER_KEYS,
     isFieldFilter = ADS_Consumables.isFieldFilter,

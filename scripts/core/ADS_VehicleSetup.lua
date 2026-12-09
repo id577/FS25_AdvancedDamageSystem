@@ -146,6 +146,11 @@ local function readImplementStrokeFlow(vehicle)
     return estimate, "estimate"
 end
 
+local function readImplementLiftCapacity(vehicle)
+    local value, source = ADS_Hydraulic.getImplementLiftCapacityKg(vehicle)
+    return math.max(value, 100), source
+end
+
 local function trigger(name)
     return function(vehicle)
         local resolver = ADS_VehicleProfile[name]
@@ -243,6 +248,13 @@ M.IMPLEMENT_FIELDS = {
 }
 
 M.FIELDS_BY_PATH = {}
+local frontLoaderLiftCapacity = numberField("hydraulics.liftCapacityKg", "hydraulics", 100, 100000, 100, "kg",
+    readImplementLiftCapacity)
+frontLoaderLiftCapacity.labelKey = "ads_vs_field_hydraulics_boomLiftCapacityKg"
+M.FIELDS_BY_PATH[frontLoaderLiftCapacity.path] = frontLoaderLiftCapacity
+local frontLoaderStrokeFlow = numberField("hydraulics.strokeFlowLpm", "hydraulics", 5, 1000, 1, "l/min",
+    function(vehicle) return ADS_Hydraulic.getImplementCylinderFlowLpm(vehicle) end)
+frontLoaderStrokeFlow.labelKey = "ads_vs_field_hydraulics_implementStrokeFlowLpm"
 for _, field in ipairs(M.FIELDS) do
     M.FIELDS_BY_PATH[field.path] = field
 end
@@ -586,8 +598,10 @@ local function isResolvedVehicle(vehicle)
     if vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities ~= nil then
         return true
     end
-    return ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
-        and ADS_ImplementState.isSupportedImplement(vehicle) == true
+    return ADS_ImplementState ~= nil
+        and ((ADS_ImplementState.isSupportedImplement ~= nil and ADS_ImplementState.isSupportedImplement(vehicle))
+            or (ADS_ImplementState.isSupportedFrontLoader ~= nil and ADS_ImplementState.isSupportedFrontLoader(vehicle)))
+        or false
 end
 
 -- Server: carries the state of one simulated machine over to its new construction.
@@ -750,7 +764,15 @@ function M.getFieldStates(vehicle)
     resolveProfile(vehicle, true)
     local fields = {}
     if isImplementVehicle(vehicle) then
-        for _, field in ipairs(M.IMPLEMENT_FIELDS) do fields[#fields + 1] = field end
+        if ADS_ImplementState.isTractorFrontLoader(vehicle) then
+            for _, field in ipairs(M.IMPLEMENT_FIELDS) do
+                if field.tab == "general" then fields[#fields + 1] = field end
+            end
+            fields[#fields + 1] = frontLoaderLiftCapacity
+            fields[#fields + 1] = frontLoaderStrokeFlow
+        else
+            for _, field in ipairs(M.IMPLEMENT_FIELDS) do fields[#fields + 1] = field end
+        end
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end
         collectComponentFields(vehicle, fields)
@@ -795,6 +817,7 @@ function M.validateRequest(vehicle, isAdmin)
     if not isAdmin then return M.RESULTS.NO_ACCESS end
     if not isResolvedVehicle(vehicle) then return M.RESULTS.NO_VEHICLE end
     if isImplementVehicle(vehicle) then
+        if ADS_ImplementState.isMountedFrontLoader(vehicle) then return M.RESULTS.NO_VEHICLE end
         if isImplementMoving(vehicle) then return M.RESULTS.MOVING end
     elseif vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true then
         return M.RESULTS.ENGINE_RUNNING

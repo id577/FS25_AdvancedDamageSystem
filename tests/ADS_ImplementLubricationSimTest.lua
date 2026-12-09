@@ -63,7 +63,9 @@ Motorized = {}
 AttacherJoints = {
     JOINTTYPE_IMPLEMENT = 1,
     JOINTTYPE_TRAILER = 2,
-    JOINTTYPE_TRAILERLOW = 3
+    JOINTTYPE_TRAILERLOW = 3,
+    JOINTTYPE_FRONTLOADER = 4,
+    JOINTTYPE_ATTACHABLEFRONTLOADER = 5
 }
 WorkAreaType = {
     AUXILIARY = 1,
@@ -308,6 +310,8 @@ local function makeImplement(opts)
         spec_speedRotatingParts = opts.spec_speedRotatingParts,
         spec_wheels = opts.spec_wheels,
         spec_attachable = opts.spec_attachable,
+        spec_attacherJoints = opts.spec_attacherJoints,
+        spec_cylindered = opts.spec_cylindered,
         spec_AdvancedDamageSystemImplement = {},
         getNextDirtyFlag = function() local f = nextFlag; nextFlag = nextFlag * 2; return f end,
         raiseDirtyFlags = function(self, flag) self.dirtyCount = self.dirtyCount + 1; self.lastRaisedFlag = flag end,
@@ -646,5 +650,176 @@ ADS_Components.update(freshWearImpl, ONE_HOUR_MS, { inactive = false })
 local dryCylLoss = dryCylBefore - ADS_Components.getComponentState(dryWearImpl, "implementHydraulicCylinders").resource
 local freshCylLoss = freshCylBefore - ADS_Components.getComponentState(freshWearImpl, "implementHydraulicCylinders").resource
 check(dryCylLoss > freshCylLoss * 3, "dry joint grease accelerates implementHydraulicCylinders wear during folding")
+
+-- A real equipment profile joins the distributed scheduler from an old save
+-- and uses the boom controls, with a calendar tick while left on its stands.
+do
+    dofile("scripts/core/ADS_Hydraulic.lua")
+    local joint = {jointType = AttacherJoints.JOINTTYPE_FRONTLOADER}
+    local lift = {axis = "AXIS_FRONTLOADER_ARM", rotSpeed = 1, attacherJoints = {joint}}
+    local stand = {axis = "SUPPORT_LOCK", animSpeed = 1}
+    local function makeLoader(options)
+        options.workAreas = {}
+        options.massTons = 1
+        options.spec_attachable = {inputAttacherJoints = {{jointType = AttacherJoints.JOINTTYPE_ATTACHABLEFRONTLOADER}}}
+        options.spec_attacherJoints = {attacherJoints = {joint}}
+        options.spec_cylindered = {movingTools = {lift, stand}}
+        return makeImplement(options)
+    end
+    local key = "implementJointLubrication"
+    setTime(100000)
+    mockWeatherType = WeatherType.SUN
+    g_currentMission.environment.dayTime = 0
+    local payloadMass = 3.5
+    ADS_VehicleState = {getHitchLoadMass = function() return 1 + payloadMass end, isUnderRoof = function() return false end}
+    local loader = makeLoader({uniqueId = "frontLoaderGrease"})
+    AdvancedDamageSystemImplement.onLoadEnd(loader, nil)
+    check(ADS_Main.vehicles[loader.uniqueId] == loader, "detached front loader joins the implement schedule")
+    AdvancedDamageSystemImplement.updateScheduledSimulation(loader, 250)
+    g_currentMission.environment.dayTime = g_currentMission.environment.daysPerPeriod * 8640000
+    setTime(101000)
+    AdvancedDamageSystemImplement.updateScheduledSimulation(loader, 250)
+    local grease = ADS_Consumables.getConsumableState(loader, key)
+    near(grease.level, 0.988, "detached grease dries with the standard calendar rate")
+
+    loader.attacherVehicle = {mockMassTons = 9, getIsMotorStarted = function() return true end,
+        getLastSpeed = function() return 10 end}
+    setTime(102000)
+    ADS_ImplementState.onMovingToolChanged(loader, stand, 1, 100)
+    AdvancedDamageSystemImplement.updateScheduledSimulation(loader, 250)
+    local debugPoint = loader.spec_AdvancedDamageSystemImplement.debugData.lubricationPoints.implementJoint
+    check(debugPoint.mode:find("^driving") ~= nil, "moving the stand does not start the loader work window")
+    local drivingLoss = debugPoint.levelToReducePerInterval
+    setTime(103000)
+    ADS_ImplementState.onMovingToolChanged(loader, lift, 1, 100)
+    AdvancedDamageSystemImplement.updateScheduledSimulation(loader, 250)
+    check(debugPoint.mode:find("work, load 35%", 1, true) ~= nil, "boom uses its own payload and the tractor plus loader mass")
+    local heavyLoss = debugPoint.levelToReducePerInterval
+    check(heavyLoss > drivingLoss, "heavy loading consumes grease faster than driving")
+    setTime(125000)
+    AdvancedDamageSystemImplement.updateScheduledSimulation(loader, 250)
+    near(debugPoint.levelToReducePerInterval, heavyLoss, "the work window remains active when carrying a load")
+    setTime(137000)
+    AdvancedDamageSystemImplement.updateScheduledSimulation(loader, 250)
+    near(debugPoint.levelToReducePerInterval, drivingLoss, "grease returns to driving after the work window")
+
+    grease.level = 0.47
+    local grams = ADS_Consumables.getLubricationPointGrams(loader, key)
+    ADS_Consumables.addGrease(loader, {key}, grams * 0.2, "PREMIUM")
+    local saveKey = "vehicles.vehicle(0)"
+    local xml = makeMemoryXml()
+    loader:saveToXMLFile(xml, saveKey .. ".AdvancedDamageSystemImplement")
+    local loaded = makeLoader({uniqueId = "frontLoaderReload", savegame = {key = saveKey, xmlFile = xml}})
+    local client = makeLoader({uniqueId = "frontLoaderClient", isServer = false, isClient = true})
+    local stream = makeStream()
+    loaded:onWriteStream(stream, {})
+    client:onReadStream(stream, {})
+    local clientGrease = ADS_Consumables.getConsumableState(client, key)
+    near(clientGrease.level, 0.67, "stored grease level survives save and initial network stream")
+    near(clientGrease.greaseShares.PREMIUM, 0.2 / 0.67, "stored mixture survives save and initial network stream")
+    equal(stream.index, #stream, "loader initial stream stays aligned")
+
+    local function parkedLevel(options)
+        ADS_Consumables.lubricatePoint(loaded, key, "ORIGINAL")
+        ADS_Consumables.updateFrontLoaderLubrication(loaded, 1000, options)
+        return ADS_Consumables.getConsumableState(loaded, key).level
+    end
+    near(parkedLevel({parkedMonths = 1, isUnderRoof = true, weather = WeatherType.RAIN}), 0.96,
+        "roof shelters detached grease from rain")
+    near(parkedLevel({parkedMonths = 1, weather = WeatherType.RAIN}), 0.784,
+        "exposed loader grease washes out at the shared rain and grease-resistance rates")
+
+    -- Compare the real factor evaluators and component update with equal input.
+    ADS_Thermal = {getCoolingFanSpeed = function() return 0 end}
+    ADS_VehicleProfile.HYDRAULIC_FIELDS = {liftCapacityKg = "number"}
+    loader.getTotalMass = function() return loader.mockMassTons end
+    loader.adsHydraulicOverrides = {liftCapacityKg = 5000}
+    local carrier = loader.attacherVehicle
+    carrier.isServer = true
+    carrier.getIsADSExcluded = function() return false end
+    carrier.adsSeparateHydraulicCircuit = true
+    local oil = {level = 0.6, quality = 0.2, tier = "LIZARD"}
+    local arm = {object = loader, functionId = ADS_Hydraulic.FUNCTIONS.CYLINDERS,
+        direction = ADS_Hydraulic.DIRECTIONS.UP, required = 190, loadKg = 3500, capacityKg = 5000}
+    local hydraulicState = {isRunning = true, relief = 200, oilTemperature = 95,
+        hasOwnOilTemperature = true, viscosityRatio = 7, consumers = {arm}}
+    carrier.spec_AdvancedDamageSystem = {
+        adsVehicleCapabilities = {hasWorkEquipment = true, hydraulicsEnabled = true, loaderEquipmentLubricationEnabled = true},
+        reliability = 1,
+        loaderSinceBoomMovedSeconds = 1,
+        hydraulicLubricationLevel = 0.3,
+        transmissionHydraulicLubricationLevel = 1,
+        hydraulicState = hydraulicState,
+        chassisVibState = {smoothed = 0.28, fieldMultiplier = 2},
+        consumables = {loaderLubrication = {level = 0.2}, hydraulicOil = oil}
+    }
+    local getCapability = AdvancedDamageSystem.getVehicleCapability
+    AdvancedDamageSystem.getVehicleCapability = function(vehicle, key)
+        if vehicle == carrier then return carrier.spec_AdvancedDamageSystem.adsVehicleCapabilities[key] end
+        return getCapability(vehicle, key)
+    end
+    local loaderSpec = loader.spec_AdvancedDamageSystemImplement
+    loaderSpec.loaderSinceBoomMovedSeconds, grease.level = 1, 0.2
+    ADS_Components.initializeFromOperatingHours(carrier, 0)
+    ADS_Components.initializeFromOperatingHours(loader, 0)
+    ADS_Factors.update(carrier, 250, false)
+    ADS_Factors.updateImplement(loader, 250, false)
+    local factorIds = {"hydraulicLubricationDeficit", "coldHydraulicOil", "heavyLift", "hydraulicShock",
+        "hydraulicOverheat", "loaderLubricationDeficit", "vibration"}
+    equal(#ADS_Factors.getDisplayEntries(loader), #factorIds, "loader diagnostics list the seven boom factors")
+    for _, id in ipairs(factorIds) do
+        local native = ADS_Factors.get(carrier, id)
+        check(native > 0, "test exercises the built-in factor " .. id)
+        near(ADS_Factors.get(loader, id), native, "same factor for equal inputs: " .. id)
+    end
+    local wearOptions = {oilSourceVehicle = carrier}
+    ADS_Components.update(carrier, 3600)
+    ADS_Components.update(loader, 3600, wearOptions)
+    local cylinders, pins = "workEquipmentHydraulicCylinders", "workEquipmentPinsBushings"
+    for _, id in ipairs({cylinders, pins}) do
+        local factory = ADS_Components.getComponentState(carrier, id)
+        local detachable = ADS_Components.getComponentState(loader, id)
+        near(detachable.resource, factory.resource, "same resource loss: " .. id, 1e-10)
+        near(detachable.stress, factory.stress, "same stress with the same oil grade and age: " .. id, 1e-10)
+        near(detachable.maintenanceStress, factory.maintenanceStress, "same maintenance attribution: " .. id, 1e-10)
+    end
+
+    -- Other hydraulic consumers and the carrier's own grease do not become inputs.
+    hydraulicState.consumers = {{functionId = ADS_Hydraulic.FUNCTIONS.LIFT, isHolding = true,
+        required = 200, capacityKg = 10000, loadKg = 9500}}
+    carrier.spec_AdvancedDamageSystem.consumables.loaderLubrication.level = 1
+    ADS_Factors.updateImplement(loader, 250, false)
+    near(ADS_Factors.get(loader, "heavyLift"), 0, "rear lift pressure is excluded")
+    near(ADS_Factors.get(loader, "coldHydraulicOil"), 0, "cold oil factor uses only the arm's working pressure")
+    near(ADS_Hydraulic.getHeldLoadRatio(carrier, loader), 0.7, "stationary arm retains its own held load")
+    near(ADS_Factors.get(loader, "loaderLubricationDeficit"), 0.6, "grease deficit samples the loader")
+    payloadMass = 0
+    ADS_Factors.updateImplement(loader, 250, false)
+    near(ADS_Factors.get(loader, "hydraulicShock"), 0, "rear held load cannot cause shock on the empty arm")
+
+    loaderSpec.loaderSinceBoomMovedSeconds = 31
+    loader:adsImplementUpdate(250, false)
+    check(loaderSpec.componentDebug[cylinders].isIdle, "expired work window leaves standard idle wear")
+    near(loaderSpec.componentDebug[cylinders].factorWearRate, 0, "working factors do not apply at idle")
+    loader.attacherVehicle = nil
+    loader:adsImplementUpdate(250, true, nil, nil, {inactive = true, isUnderRoof = true})
+    near(loaderSpec.componentDebug[pins].resourceLoss, 0, "sheltered parked boom does not wear")
+    loader:adsImplementUpdate(250, true, nil, nil, {inactive = true, isUnderRoof = false})
+    check(loaderSpec.componentDebug[pins].isPassive, "detached outdoor boom uses shared passive wear")
+    near(ADS_Factors.get(loader, "vibration"), 0, "parked step clears working factors")
+
+    local wearXml = makeMemoryXml()
+    loader:saveToXMLFile(wearXml, saveKey .. ".AdvancedDamageSystemImplement")
+    local worn = makeLoader({uniqueId = "frontLoaderWorn", savegame = {key = saveKey, xmlFile = wearXml}})
+    local wornStream = makeStream()
+    worn:onWriteStream(wornStream, {})
+    client:onReadStream(wornStream, {})
+    for _, id in ipairs({cylinders, pins}) do
+        local expected = ADS_Components.getComponentState(loader, id).resource
+        check(expected < 1, "component accumulated wear before reload: " .. id)
+        near(ADS_Components.getComponentState(worn, id).resource, expected, "wear survives save and reload: " .. id, 1e-6)
+        near(ADS_Components.getComponentState(client, id).resource, expected, "wear reaches the client stream: " .. id, 1e-6)
+    end
+end
 
 print(string.format("ADS_ImplementLubricationSimTest: %d checks passed", checks))

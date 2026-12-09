@@ -6,6 +6,8 @@
 -- Runs on the server in the 200 ms state group (ADS_VehicleState). It reuses
 -- the 500 ms attachment snapshot for which functions work (workSource) and
 -- reads live joint alphas and tool heights for the stroke direction.
+-- A mounted front loader uses the tractor pump with its own piston leakage
+-- and cylinder speed. Other cylinders sharing the pump keep their own loss.
 --
 -- Pump: flow = maxFlow x engine rpm / rated rpm x volumetric efficiency x
 -- suction fill, the efficiency falling with thin (hot) oil, pressure and the
@@ -579,6 +581,12 @@ local function strokeFlow(volumeLiters, seconds)
     return number(volumeLiters / seconds * 60, 0, C.STROKE_FLOW_MIN_LPM, C.STROKE_FLOW_MAX_LPM)
 end
 
+function M.getImplementCylinderFlowLpm(object, totalKg)
+    local massKg = totalKg or getOwnMassKg(object)
+    return resolve(object, "strokeFlowLpm",
+        strokeFlow(massKg / 1000 * config().IMPLEMENT_CYLINDER_LITERS_PER_TONNE, nil))
+end
+
 local function getAnimationSeconds(object, animationName)
     if animationName == nil or object.getAnimationDuration == nil then return nil end
     -- Native fallback for an unknown animation is 1 ms.
@@ -910,6 +918,17 @@ local function addImplementStrokeConsumer(context, row, object, functionId, anim
     table.insert(context.consumers, consumer)
 end
 
+function M.getImplementLiftCapacityKg(object, ownKg)
+    return resolve(object, "liftCapacityKg", (ownKg or getOwnMassKg(object)) * config().LIFT_CAPACITY_PER_MASS.IMPLEMENT)
+end
+
+local function getImplementBoomLoad(object)
+    local ownKg = getOwnMassKg(object)
+    local totalKg = getMassKg(ADS_VehicleState.getHitchLoadMass(object))
+    local capacityKg, source = M.getImplementLiftCapacityKg(object, ownKg)
+    return math.max(totalKg - ownKg, 0), capacityKg, source, totalKg
+end
+
 local function addCylinderConsumer(context, row, object, parent)
     local C, pump, vehicle = config(), context.pump, context.vehicle
     local cache = context.cache
@@ -924,9 +943,13 @@ local function addCylinderConsumer(context, row, object, parent)
     local leverShare, atEndStop = getToolMotion(cache, object)
     local consumer = newConsumer(row.name, M.FUNCTIONS.CYLINDERS, direction)
     consumer.object, consumer.command = object, command
+    if object == context.frontLoader then
+        consumer.flowGroup = object
+        consumer.boomCylinderLeakage = getCylinderLeakage(object, "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT")
+    end
     -- The own boom and an arm mounted on the machine (front loader) load the steered axle.
-    consumer.isFrontLoad = row.isHead == true or parent == vehicle
-    -- The machine's own boom or an arm mounted on it: its cylinders are the machine's.
+    consumer.isFrontLoad = row.isHead == true or parent == vehicle or object == context.frontLoader
+    -- Onboard boom circuits use piston leakage, resolved for the arm when it has its own components.
     consumer.isOwnArm = consumer.isFrontLoad
     local loadKg, capacityKg
     if row.isHead then
@@ -944,14 +967,11 @@ local function addCylinderConsumer(context, row, object, parent)
     else
         -- Implement arm (front loader, crane): everything it holds. A rated lift
         -- capacity is payload, so the arm's own mass is not counted against it.
-        local totalKg, ownKg = getMassKg(ADS_VehicleState.getHitchLoadMass(object)), getOwnMassKg(object)
-        loadKg = math.max(totalKg - ownKg, 0)
+        local totalKg
+        loadKg, capacityKg, consumer.capacitySource, totalKg = getImplementBoomLoad(object)
         -- The steered axle carries the arm itself as well.
         consumer.axleLoadKg = totalKg
-        capacityKg, consumer.capacitySource = resolve(object, "liftCapacityKg",
-            ownKg * C.LIFT_CAPACITY_PER_MASS.IMPLEMENT)
-        consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
-            strokeFlow(totalKg / 1000 * C.IMPLEMENT_CYLINDER_LITERS_PER_TONNE, nil))
+        consumer.demand, consumer.flowSource = M.getImplementCylinderFlowLpm(object, totalKg)
     end
     -- One tool at full lever takes TOOL_FLOW_SHARE of the arm's flow; several
     -- together up to all of it. Partial levers scale the moving demand; a
@@ -1369,6 +1389,9 @@ local function getSteeringLimit(steering, isRunning)
 end
 
 function M.collectConsumers(context)
+    if ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil then
+        context.frontLoader = ADS_ImplementState.getAttachedFrontLoader(context.vehicle)
+    end
     for index, row in ipairs(context.spec.implements or {}) do
         -- The chain is refreshed every 500 ms; a detached implement can be gone already.
         local object = (context.spec.implementObjects or {})[index]
@@ -1383,10 +1406,11 @@ function M.collectConsumers(context)
                 addLiftConsumer(context, row, (context.spec.implementParents or {})[index], jointDesc, isControlled,
                     (context.spec.implementObjects or {})[index])
             end
-            -- The machine's own boom (telehandler, loader, excavator): the stroke
-            -- snapshot only marks implement arms, so the head is checked here.
-            if object == context.vehicle and row.workSource ~= "cylinders" and hasOwnBoom(object) then
-                addCylinderConsumer(context, row, object, nil)
+            -- Keep each onboard arm in the snapshot while idle so its next
+            -- command starts at the speed available to its own cylinders.
+            if row.workSource ~= "cylinders" and (object == context.frontLoader
+                or (object == context.vehicle and hasOwnBoom(object))) then
+                addCylinderConsumer(context, row, object, (context.spec.implementParents or {})[index])
             end
             addFoldAndTurnoverConsumers(context, row, object)
             addMotorConsumer(context, row, object)
@@ -1435,7 +1459,7 @@ local function computeFlowRatios(consumers, remaining, hasFlow)
     local raising, idleRaising = {}, {}
     for _, consumer in ipairs(consumers) do
         if not consumer.isPriority then
-            local id = consumer.functionId
+            local id = consumer.flowGroup or consumer.functionId
             largest[id] = math.max(largest[id] or 0, consumer.potentialDemand or consumer.demand)
             if consumer.isActive ~= false then
                 activeByFunction[id] = (activeByFunction[id] or 0) + consumer.demand
@@ -1505,7 +1529,7 @@ function M.solve(pump, consumers, operating)
         if leaks and consumer.functionId == M.FUNCTIONS.LIFT and consumer.carrier ~= nil then
             cylinderLeakage = state.hitchCylinderLeakage
         elseif leaks and consumer.functionId == M.FUNCTIONS.CYLINDERS and consumer.isOwnArm then
-            cylinderLeakage = state.boomCylinderLeakage
+            cylinderLeakage = consumer.boomCylinderLeakage or state.boomCylinderLeakage
         end
         local cylinderLoss = cylinderLeakage >= 1 and 1 or cylinderLeakage * pressureShare
         -- A cracked hose sprays oil out under pressure; a burst one loses it all.
@@ -1602,7 +1626,7 @@ function M.solve(pump, consumers, operating)
             local load = number(consumer.loadPressure / state.nominalRelief, 0, 0, 1)
             local speed = number(consumer.loweringSpeed, 1, 0, 1)
             if consumer.functionId == M.FUNCTIONS.CYLINDERS or consumer.loweringSpeed == nil then
-                speed = speed * (state.flowRatios[consumer.functionId] or 1)
+                speed = speed * (state.flowRatios[consumer.flowGroup or consumer.functionId] or 1)
             end
             state.loweringHeat = math.min(state.loweringHeat + heat.LOWERING_HEAT * load ^ 3 * speed,
                 heat.LOWERING_HEAT)
@@ -1843,8 +1867,15 @@ end
 
 -- Speed ratio 0..1 of a function (lift, fold, plowRotation, cylinders, motor)
 -- of the vehicle's pump; clients read the synchronized value.
-function M.getFlowRatio(vehicle, functionId)
+function M.getFlowRatio(vehicle, functionId, arm)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if arm ~= nil then
+        -- Cylindered speed is applied on the server. Native tool positions
+        -- replicate, so object-specific flow does not need its own stream.
+        local state = spec ~= nil and spec.hydraulicState or nil
+        local ratios = state ~= nil and state.flowRatios or nil
+        return ratios ~= nil and ratios[arm] or 1
+    end
     local steps = spec ~= nil and spec.hydraulicFlowSteps or nil
     if steps == nil then return 1 end
     for index, id in ipairs(FLOW_FUNCTIONS) do
@@ -2613,33 +2644,45 @@ end
 
 -- Share of its lifting capacity that the most loaded raised hitch or boom
 -- holds now, 0..1. Lowered implements rest on the ground, implements on their
--- own wheels carry themselves. Nil without a simulation state.
-function M.getHeldLoadRatio(vehicle)
+-- own wheels carry themselves. An arm filter selects just that boom.
+-- Nil without a simulation state.
+function M.getHeldLoadRatio(vehicle, arm)
     local state = M.getState(vehicle)
     if state == nil then return nil end
     if not state.isRunning then return 0 end
     local ratio = 0
+    local hasArmConsumer = false
     for _, consumer in ipairs(state.consumers or {}) do
         local isHeld = (consumer.functionId == M.FUNCTIONS.LIFT and consumer.isHolding == true)
             or consumer.functionId == M.FUNCTIONS.CYLINDERS
         local capacity = number(consumer.capacityKg, 0, 0)
-        if isHeld and capacity > 0 then
+        if isHeld and capacity > 0
+            and (arm == nil or (consumer.object == arm and consumer.functionId == M.FUNCTIONS.CYLINDERS)) then
+            hasArmConsumer = true
             ratio = math.max(ratio, math.min(number(consumer.loadKg, 0, 0) / capacity, 1))
         end
+    end
+    if arm ~= nil and not hasArmConsumer then
+        -- The stroke snapshot omits a stationary detachable arm. It can still
+        -- be holding a load after the controls are released.
+        local load, capacity = getImplementBoomLoad(arm)
+        if capacity > 0 then return math.min(load / capacity, 1) end
     end
     return ratio
 end
 
 -- Working pressure of the most loaded function as a share of the relief that
 -- limits it (the steering relief for the steering), 1 at the relief. Lowering,
--- idle and cancelled functions do not count. Nil without a simulation state.
-function M.getWorkPressureRatio(vehicle)
+-- idle and cancelled functions do not count. An arm filter selects just that
+-- boom. Nil without a simulation state.
+function M.getWorkPressureRatio(vehicle, arm)
     local state = M.getState(vehicle)
     if state == nil then return nil end
     if not state.isRunning then return 0 end
     local ratio = 0
     for _, consumer in ipairs(state.consumers or {}) do
-        if consumer.isActive ~= false and not consumer.isBlocked and consumer.direction ~= M.DIRECTIONS.DOWN then
+        if consumer.isActive ~= false and not consumer.isBlocked and consumer.direction ~= M.DIRECTIONS.DOWN
+            and (arm == nil or (consumer.object == arm and consumer.functionId == M.FUNCTIONS.CYLINDERS)) then
             local value
             if consumer.functionId == M.FUNCTIONS.STEERING then
                 local steering = state.steering or {}

@@ -235,17 +235,17 @@ M.WORK_CATEGORIES = {
     ADDITIONAL_WORK = "additionalWork"
 }
 
---- Lifecycle events emitted by ADS_Maintenance on the server. The time
---- events are emitted on the server from the environment messages (see
---- attachMessageCenter); every event receives the current timeInfo table
---- {dayTime, hour, day, period}.
+--- Work order and time events are emitted on the server. Time events receive
+--- the current timeInfo table {dayTime, hour, day, period}. Service partner
+--- changes fire on either side when the farm record changes.
 M.EVENTS = {
     WORK_ORDER_STARTED = "workOrderStarted",
     PROCEDURE_COMPLETED = "procedureCompleted",
     WORK_ORDER_FINISHED = "workOrderFinished",
     HOUR_CHANGED = "hourChanged",
     DAY_CHANGED = "dayChanged",
-    PERIOD_CHANGED = "periodChanged"
+    PERIOD_CHANGED = "periodChanged",
+    SERVICE_PARTNERS_CHANGED = "servicePartnersChanged"
 }
 
 -- ==========================================================

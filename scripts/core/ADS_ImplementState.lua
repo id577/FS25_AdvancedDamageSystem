@@ -7,6 +7,9 @@
 -- nodes with the grease marker and stays independent of the current pose.
 -- Soil-contact transitions queue entry shocks; lifting or a long contact
 -- loss rearms them, while brief gaps leave the current entry consumed.
+-- Tractor front loaders are identified by their own couplings and driven tools.
+-- Their component state belongs to the loader, independently of its carrier.
+-- Their driven tools also supply the grease activity and boom pivot position.
 
 ADS_ImplementState = ADS_ImplementState or {}
 local M = ADS_ImplementState
@@ -73,6 +76,51 @@ function M.isSupportedTillageImplement(vehicle)
     local capabilities = spec ~= nil and spec.implementCapabilities or nil
     return capabilities ~= nil and not vehicle.isDeleted and not spec.isExcludedByPlayer
         and capabilities.tillageProfile ~= nil and capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE
+end
+
+function M.isTractorFrontLoader(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    local capabilities = spec ~= nil and spec.implementCapabilities or nil
+    return capabilities ~= nil and capabilities.isTractorFrontLoader == true and not vehicle.isDeleted
+end
+
+function M.isSupportedFrontLoader(vehicle)
+    return M.isTractorFrontLoader(vehicle) and not vehicle.spec_AdvancedDamageSystemImplement.isExcludedByPlayer
+end
+
+function M.isMountedFrontLoader(vehicle)
+    return M.isTractorFrontLoader(vehicle) and vehicle.getAttacherVehicle ~= nil
+        and vehicle:getAttacherVehicle() ~= nil
+end
+
+function M.isDetachedFrontLoader(vehicle)
+    return M.isSupportedFrontLoader(vehicle) and not M.isMountedFrontLoader(vehicle)
+end
+
+-- Standalone service uses the same interactions as tillage. Front loaders
+-- retain their own simulation profile and use the tractor's menu when mounted.
+function M.isStandaloneServiceImplement(vehicle)
+    if M.isTractorFrontLoader(vehicle) then return M.isDetachedFrontLoader(vehicle) end
+    return M.isSupportedTillageImplement(vehicle)
+end
+
+function M.getAttachedFrontLoader(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_attacherJoints or nil
+    local bracketType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_ATTACHABLEFRONTLOADER or nil
+    if spec == nil or bracketType == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return nil
+    end
+
+    local joints = spec.attacherJoints or {}
+    for _, entry in ipairs(spec.attachedImplements or {}) do
+        local joint = joints[entry.jointDescIndex]
+        local loader = entry.object
+        if joint ~= nil and joint.jointType == bracketType and M.isSupportedFrontLoader(loader) then
+            return loader
+        end
+    end
+    return nil
 end
 
 function M.getSimulationTime()
@@ -272,6 +320,7 @@ function M.initializeState(vehicle)
         isTrailed = false,
         hasSoilTools = false,
         isStonePicker = false,
+        isTractorFrontLoader = false,
         tillageProfile = M.TILLAGE_PROFILES.NONE,
         hasRotatingSoilBearings = false,
         hasJointLubrication = false,
@@ -418,6 +467,55 @@ local function getVehicleStoreMetadata(vehicle)
     local typeName = vehicle.typeName ~= nil and string.lower(tostring(vehicle.typeName)) or ""
     local configName = vehicle.configFileName ~= nil and string.lower(tostring(vehicle.configFileName)) or ""
     return category, typeName, configName
+end
+
+local function getFrontLoaderTools(vehicle)
+    local bracketType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_ATTACHABLEFRONTLOADER or nil
+    local attachable = vehicle.spec_attachable
+    local attacher = vehicle.spec_attacherJoints
+    local cylindered = vehicle.spec_cylindered
+    if vehicle.spec_motorized ~= nil or bracketType == nil
+        or attachable == nil or attacher == nil or cylindered == nil then
+        return nil
+    end
+
+    local hasBracketInput = false
+    for _, joint in ipairs(attachable.inputAttacherJoints or {}) do
+        if joint.jointType == bracketType then
+            hasBracketInput = true
+            break
+        end
+    end
+    if not hasBracketInput then return nil end
+
+    -- Tool carriers can use a mod-defined joint type (e.g. MX instead of Euro).
+    -- Use the loaded configuration and look for loader controls or a drive linked to its output.
+    local toolJoints = {}
+    for _, joint in ipairs(attacher.attacherJoints or {}) do
+        if joint.jointType ~= nil and joint.jointType ~= bracketType then
+            toolJoints[joint] = true
+        end
+    end
+    if next(toolJoints) == nil then return nil end
+
+    local tools, pivotTool = {}, nil
+    for _, tool in ipairs(cylindered.movingTools or {}) do
+        if tool.rotSpeed ~= nil or tool.transSpeed ~= nil or tool.animSpeed ~= nil then
+            local isArm = tool.axis == "AXIS_FRONTLOADER_ARM" or tool.axisActionIcon == "FRONTLOADER_ARM_ROTATE"
+            local drivesCarrier = isArm or tool.axis == "AXIS_FRONTLOADER_TOOL"
+            for _, joint in ipairs(tool.attacherJoints or {}) do
+                if toolJoints[joint] then
+                    drivesCarrier = true
+                    break
+                end
+            end
+            if drivesCarrier then
+                tools[tool] = true
+                if pivotTool == nil or isArm then pivotTool = tool end
+            end
+        end
+    end
+    return pivotTool ~= nil and tools or nil, pivotTool
 end
 
 local function detectTillageProfile(vehicle, hasRollerWorkArea)
@@ -589,6 +687,8 @@ function M.detectCapabilities(vehicle)
     end
 
     capabilities.hasWorkAreas = hasWorkAreas
+    spec.frontLoaderTools, spec.frontLoaderPivotTool = getFrontLoaderTools(vehicle)
+    capabilities.isTractorFrontLoader = spec.frontLoaderTools ~= nil
     capabilities.tillageProfile = detectedProfile ~= M.TILLAGE_PROFILES.NONE
         and resolveImplementFeature("tillage.profile", detectedProfile, "construction")
         or M.TILLAGE_PROFILES.NONE
@@ -745,7 +845,8 @@ function M.onMovingToolChanged(vehicle, tool, speed, dt)
     if spec == nil or spec.isExcludedByPlayer then
         return
     end
-    if spec.implementCapabilities == nil or spec.implementCapabilities.hasHydraulicCylinders ~= true then
+    local loaderTools = spec.frontLoaderTools
+    if loaderTools == nil and (spec.implementCapabilities == nil or spec.implementCapabilities.hasHydraulicCylinders ~= true) then
         return
     end
     if tool == nil or tool.isEasyControlTarget == true then
@@ -756,6 +857,10 @@ function M.onMovingToolChanged(vehicle, tool, speed, dt)
         return
     end
     if speed == 0 or (dt == 0 and speed ~= nil) then
+        return
+    end
+    if loaderTools ~= nil then
+        if loaderTools[tool] then spec.lastFrontLoaderMotionTime = M.getSimulationTime() end
         return
     end
     local isConfirmedActuator = (tool.rotSpeed ~= nil and tool.rotationAxis ~= nil)

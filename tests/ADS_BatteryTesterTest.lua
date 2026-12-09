@@ -29,6 +29,7 @@ ADS_ConsumablePack = {
 }
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_Electrical.lua")
+dofile("scripts/core/workshop/ADS_Workshop.lua")
 dofile("scripts/items/ADS_BatteryTester.lua")
 
 local tester = ADS_BatteryTester

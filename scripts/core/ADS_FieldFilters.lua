@@ -3,7 +3,8 @@
 -- ==========================================================
 -- The server times work at the service points. Pliers leave the removed loose
 -- filter beside the player; the inspection shortcut hands it to the player.
--- Installation uses the loose-part hand proxy.
+-- Installation uses the loose-part hand proxy. A service partner can take
+-- away the filter they removed.
 
 ADS_FieldFilters = ADS_FieldFilters or {}
 local M = ADS_FieldFilters
@@ -144,10 +145,11 @@ local function removeFilter(work, player)
     if state == nil then return false end
 
     local x, y, z = getDropPosition(vehicle, key, player)
+    local farmId = ADS_Consumables.getRemovedPartFarmId(vehicle, player)
     removing[vehicle] = work
     local started = ADS_SparePartsBox.spawnBox(vehicle, key, tierToPart[state.quality] or "OEM", {
         position = {x, y, z},
-        farmId = vehicle:getOwnerFarmId(),
+        farmId = farmId,
         isUsed = true,
         partState = {resource = 1 - state.clogging, stress = 0},
         callback = function(filter)
@@ -156,6 +158,11 @@ local function removeFilter(work, player)
                 return
             end
             removing[vehicle] = nil
+            -- The player's farm or the grant may have changed during loading.
+            if filter ~= nil and ADS_Consumables.getRemovedPartFarmId(vehicle, player) ~= farmId then
+                filter:delete()
+                filter = nil
+            end
             if tool == nil then
                 if player.isDeleted then
                     if filter ~= nil then filter:delete() end

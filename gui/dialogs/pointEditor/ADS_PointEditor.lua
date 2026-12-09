@@ -44,13 +44,13 @@ local function editorText(key)
 end
 
 function M.isUsable(vehicle)
-    return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting and not vehicle.markedForDeletion
-        and not vehicle.adsPointEditorPreview
-        and vehicle.rootNode ~= nil and vehicle.rootNode ~= 0 and entityExists(vehicle.rootNode)
-        and (vehicle.spec_AdvancedDamageSystem ~= nil
-            or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
-                and ADS_ImplementState.isSupportedImplement(vehicle)))
-        and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
+    if vehicle == nil or vehicle.isDeleted or vehicle.isDeleting or vehicle.markedForDeletion
+        or vehicle.adsPointEditorPreview or vehicle.rootNode == nil or vehicle.rootNode == 0
+        or not entityExists(vehicle.rootNode) then return false end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        return vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded()
+    end
+    return ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle)
 end
 
 local function collectPoints(vehicle, defaultsOnly, defaults)
@@ -153,8 +153,14 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
     end
     for _, key in ipairs(service.LUBRICATION_POINT_KEYS or {}) do
         if not seenPoints[key] then
-            local grease = service.getLubricationPointOffset(vehicle, key)
-            add("grease", text(POINT_NAMES[key] or key), grease, hud.getPointIconPath(key))
+            local grease = service.getLubricationPointOffset(vehicle, key, defaultsOnly)
+            if key == "implementJointLubrication" and ADS_ImplementState ~= nil
+                and ADS_ImplementState.isDetachedFrontLoader(vehicle) then
+                addRoles("grease", text("ads_inspection_lubrication_loader"),
+                    "images/icons/service/consumables/loaderLubrication.dds", "grease", key, {{"marker", grease}})
+            else
+                add("grease", text(POINT_NAMES[key] or key), grease, hud.getPointIconPath(key))
+            end
         end
     end
     if service.getImplementFastenersOffset ~= nil then

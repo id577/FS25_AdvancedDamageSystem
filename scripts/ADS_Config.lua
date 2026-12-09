@@ -17,6 +17,7 @@ ADS_Config = {
         IMPLEMENT_GREASE = {
             -- Small visual clearance from the named pin or shaft, in metres.
             HINGE_SIDE_OFFSET = 0.065,
+            FRONT_LOADER_HINGE_MAX_HALF_WIDTH = 0.60, -- estimated mount half-width for centered boom axes
             BEARING_REAR_OFFSET = 0.04,
             MARKER_HEIGHT_OFFSET = 0.07,
             MAX_HEIGHT_ABOVE_GROUND = 1.35,
@@ -4638,14 +4639,16 @@ ADS_Config = {
             FILTER_CLOGGING = {0.40, 0.75},
             AIR_FILTER_PERMANENT_SHARE = 0.6,
             LUBRICATION_LEVEL = {0.10, 0.50},
+            FASTENERS_LEVEL = {0.10, 0.45},
             BATTERY_HEALTH = {0.55, 0.75}
         },
-        -- A serviced consumable: fluid level and quality, grease level, and
-        -- the condition of filters and the battery must exceed these.
+        -- A serviced consumable: fluid level and quality, grease level, fasteners,
+        -- and the condition of filters and the battery must exceed these.
         SERVICED = {
             FLUID_LEVEL = 0.85,
             FLUID_QUALITY = 0.95,
             LUBRICATION_LEVEL = 0.85,
+            FASTENERS_LEVEL = 0.85,
             CONDITION = 0.95
         }
     },

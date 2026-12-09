@@ -29,7 +29,9 @@ local nodes = {
     [14] = {name = "upperHinge", parent = 1, x = 0.1, y = 2.8, z = 0},
     [15] = {name = "outboardHinge", parent = 1, x = 2.5, y = 0.8, z = 0},
     [16] = {name = "wingComponent", x = 1.5, y = 2.5, z = 0},
-    [17] = {name = "wingPhysicsHinge", parent = 16, x = 0, y = 0, z = 0}
+    [17] = {name = "wingPhysicsHinge", parent = 16, x = 0, y = 0, z = 0},
+    [18] = {name = "loaderFrame", parent = 1, x = 0, y = 0.3, z = -0.5},
+    [19] = {name = "boomPivot", parent = 18, x = 0, y = 1.6, z = -0.15}
 }
 getParent = function(node) return nodes[node].parent or 0 end
 getName = function(node) return nodes[node].name end
@@ -273,5 +275,67 @@ assert(gun.setGreaseGunActiveServer(tool, true, cultivator, BEARING))
 gun.onUpdate(tool, config.CONNECT_MS)
 gun.onUpdate(tool, config.STROKE_INTERVAL_MS * 20)
 assert(ADS_Consumables.getGreaseTier(cultivator, BEARING) == "ORIGINAL" and item.grams < 400)
+
+local loader = implement("none", false)
+loader.size = {width = 2.5, height = 1.8, length = 3, lengthOffset = 1.15}
+local loaderSpec = loader.spec_AdvancedDamageSystemImplement
+loaderSpec.implementCapabilities.isTractorFrontLoader = true
+loaderSpec.frontLoaderPivotTool = {node = 2, delayedNode = 19}
+local marker = SP.getLubricationPointOffset(loader, JOINT)
+local greaseConfig = ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE
+assert(marker.node == 18 and math.abs(marker[2] - 1.6 - greaseConfig.MARKER_HEIGHT_OFFSET) < 1e-6
+    and math.abs(marker[3] + 0.15) < 1e-6, "loader marker uses the visual boom pivot in its frame")
+assert(math.abs(marker[1] - greaseConfig.FRONT_LOADER_HINGE_MAX_HALF_WIDTH - greaseConfig.HINGE_SIDE_OFFSET) < 1e-6,
+    "the wide size box does not push a centered boom marker past the hinge")
+local _, _, beforeShiftZ = SP.getOffsetPosition(loader, marker)
+nodes[18].z = nodes[18].z + 0.2
+local _, _, afterShiftZ = SP.getOffsetPosition(loader, marker)
+assert(math.abs(afterShiftZ - beforeShiftZ - 0.2) < 1e-6, "the marker stays on the mounting frame")
+assert(SP.getLubricationPointOffset(loader, BEARING) == nil, "loader has only the boom point")
+local savedOverrides = ADS_ServicePointOverrides
+ADS_ServicePointOverrides = {
+    pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,
+    resolve = function(target, id, base, defaultsOnly)
+        assert(target == loader and id == "grease/implementJointLubrication/marker")
+        if defaultsOnly then return base end
+        return {base[1] + 0.1, base[2], base[3], node = base.node}
+    end
+}
+local editorDefault = SP.getEditableOffset(loader, "grease/implementJointLubrication/marker")
+assert(editorDefault == marker, "the editor validates the native boom anchor")
+local editableMark, editableReach = SP.getInspectionPointOffset(loader, JOINT)
+assert(math.abs(editableMark[1] - marker[1] - 0.1) < 1e-6 and editableReach == editableMark,
+    "editing the grease point moves the inspection marker and its reach together")
+ADS_ServicePointOverrides = savedOverrides
+x, y, z = SP.getOffsetPosition(loader, marker)
+local loaderGrease = ADS_Consumables.getConsumableState(loader, JOINT)
+loaderGrease.level = 0.35
+local gramsBefore = item.grams
+assert(gun.applyGreaseServer(tool, loader, JOINT), "the existing gun services the detached loader joint")
+assert(item.grams < gramsBefore and loaderGrease.level > 0.35, "a real stroke uses grease and fills the loader")
+assert(ADS_Consumables.getLubricationPointsName({JOINT}, loader) == "loader", "loader uses the usual boom action text")
+local savedHud = ADS_ServicePointHud
+ADS_ServicePointHud = {getRemainingPreShiftPointCount = function(vehicle)
+    assert(vehicle == loader)
+    return 1
+end}
+assert(ADS_Consumables.startFieldVisualInspectionProcess(loader), "detached loader also supports hidden points")
+assert(ADS_Consumables.getFieldVisualInspection(loader).duration == ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS,
+    "hidden pre-shift inspection takes one point interval")
+ADS_ServicePointHud = savedHud
+
+local customLoader = implement("none", false)
+local customSpec = customLoader.spec_AdvancedDamageSystemImplement
+customSpec.implementCapabilities.isTractorFrontLoader = true
+customSpec.frontLoaderPivotTool = {node = 2, delayedNode = 0}
+local offsetPivot = SP.getLubricationPointOffset(customLoader, JOINT)
+assert(math.abs(offsetPivot[1] - nodes[2].x - greaseConfig.HINGE_SIDE_OFFSET) < 1e-6,
+    "a model with an off-center pivot uses its actual lateral position")
+local authoredLoader = implement("none", false)
+authoredLoader.spec_AdvancedDamageSystemImplement.implementCapabilities.isTractorFrontLoader = true
+authoredLoader.i3dMappings = {adsGreaseFrameJoints = {nodeId = 19}}
+local authored = SP.getLubricationPointOffset(authoredLoader, JOINT)
+assert(authored.node == 19 and authored[1] == 0 and authored[2] == 0 and authored[3] == 0,
+    "an authored grease point takes priority over the automatic offset")
 print("ADS_ImplementGreasePointsTest: PASS")
 

@@ -222,4 +222,84 @@ tick()
 renderedIcons = {}
 H.draw()
 assert(not renderedIcons[jointIcon] and not renderedIcons[bearingIcon], "looking toward an anchor cannot retain a distant implement")
+
+-- A body hit on either part of a tractor and loader selects the same group.
+dofile("scripts/core/ADS_ImplementState.lua")
+AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 9}
+vehicle.spec_AdvancedDamageSystem = {}
+vehicle.spec_AdvancedDamageSystemImplement = nil
+vehicle.size.length, vehicle.size.lengthOffset = 4, nil
+local loader = {rootNode = 4, size = {width = 1.4, length = 3, height = 2},
+    spec_AdvancedDamageSystemImplement = {implementCapabilities = {isTractorFrontLoader = true}},
+    getOwnerFarmId = vehicle.getOwnerFarmId, getName = function() return "MX U410" end}
+vehicle.spec_attacherJoints = {attacherJoints = {{jointType = 9}},
+    attachedImplements = {{jointDescIndex = 1, object = loader}}}
+loader.getAttacherVehicle = function()
+    if #vehicle.spec_attacherJoints.attachedImplements > 0 then return vehicle end
+end
+g_currentMission.vehicleSystem.vehicles = {vehicle, loader}
+local objects = {[1] = vehicle, [4] = loader}
+g_currentMission.getNodeObject = function(_, node) return objects[node] end
+local bodyHit = 1
+RaycastUtil.raycastClosest = function() return bodyHit end
+getParent = function() return 0 end
+localToWorld = function(node, x, y, z) return node == loader.rootNode and x + 1 or x, y, z end
+local tractorPoint, loaderPoint = {0, 0.8, 1}, {-0.3, 0.8, 1}
+SP.getLubricationPointOffset = function(target, key)
+    if target == vehicle and key == "chassisLubrication" then return tractorPoint, tractorPoint end
+    if target == loader and key == "implementJointLubrication" then return loaderPoint, loaderPoint end
+end
+local greaseCheck = ADS_Consumables.canAcceptGrease
+ADS_Consumables.canAcceptGrease = function(target, keys, greaseType)
+    if keys[1] == "implementJointLubrication" then assert(target == loader, "only the loader's grease level applies") end
+    return greaseCheck(target, keys, greaseType)
+end
+ADS_Consumables.getLubricationPointsName = function(keys, target)
+    if target == loader then return "loader" end
+    return names[keys[1]]
+end
+
+H.clear()
+playerZ, aimX = 2.5, 0
+-- The tractor's own collision can stand between the camera and the loader point.
+raycastAll = function(_, _, _, _, _, _, _, callback, probe) probe[callback](probe, 1) end
+tick()
+renderedIcons = {}
+H.draw()
+local chassisIcon = "images/icons/service/consumables/chassisLubrication.dds"
+assert(renderedIcons[chassisIcon] and renderedIcons[jointIcon], "looking at the tractor shows both grease points")
+assert(H.getGreaseTarget(gun) == vehicle)
+
+aimX = (loaderPoint[1] + 1) * 0.2
+full.implementJointLubrication = true
+tick()
+greaseVehicle, greaseKey, blockKey = H.getGreaseTarget(gun)
+assert(greaseVehicle == loader and greaseKey == "implementJointLubrication"
+    and blockKey == "ads_grease_gun_point_full", "the grouped marker services the loader and uses its state")
+assert(select(3, H.getFocus()) == "ads_hint_lubricate_loader")
+labels = {}
+H.draw()
+local hasLoaderBadge = false
+for _, item in ipairs(labels) do
+    if item.text == "MX U410" then hasLoaderBadge = true end
+end
+assert(hasLoaderBadge, "the model name beside the grouped marker comes from the loader")
+
+bodyHit, aimX = 4, 0
+tick()
+assert(H.getGreaseTarget(gun) == vehicle, "a hit on the attached loader also shows the tractor's grease points")
+
+aimX = (loaderPoint[1] + 1) * 0.2
+tick()
+assert(H.getGreaseTarget(gun) == loader)
+vehicle.spec_attacherJoints.attachedImplements = {}
+assert(H.getGreaseTarget(gun) == nil, "detaching invalidates stale focus before the next look check")
+bodyHit, raycastAll = 1, function() end
+tick()
+renderedIcons = {}
+H.draw()
+assert(renderedIcons[chassisIcon] and not renderedIcons[jointIcon], "the tractor drops the removed marker")
+bodyHit = 4
+tick()
+assert(H.getGreaseTarget(gun) == loader, "the detached loader still has its own point")
 print("ADS_GreaseGunPointsTest: PASS")

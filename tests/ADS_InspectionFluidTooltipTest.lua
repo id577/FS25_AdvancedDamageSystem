@@ -2347,4 +2347,107 @@ do
         "motorized information is visible after switching back")
 end
 
+;(function()
+    dofile("scripts/core/ADS_ImplementState.lua")
+    AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 5}
+    local tractorKey, loaderKey = "loaderLubrication", "implementJointLubrication"
+    local function makeLoader(name, level, tier)
+        return {
+            getFullName = function() return name end,
+            spec_AdvancedDamageSystemImplement = {
+                implementCapabilities = {isTractorFrontLoader = true},
+                consumables = {[loaderKey] = {level = level, tier = tier}}
+            }
+        }
+    end
+    local mx = makeLoader("MX U410", 0.1, "ORIGINAL")
+    local quicke = makeLoader("Quicke Q4M with a long custom model name", 0.5, "PREMIUM")
+    local attached = {object = mx, jointDescIndex = 1}
+    local tractor = {
+        spec_AdvancedDamageSystem = {
+            adsVehicleCapabilities = {loaderEquipmentLubricationEnabled = true, hitchLubricationEnabled = true},
+            consumables = {[tractorKey] = {level = 1, tier = "LIZARD"}, hitchLubrication = {level = 0.5}}
+        },
+        spec_attacherJoints = {attacherJoints = {{jointType = 5}}, attachedImplements = {attached}}
+    }
+    ADS_Consumables.isConsumableApplicable = function(vehicle, key)
+        local spec = vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement
+        return spec.consumables[key] ~= nil
+    end
+    ADS_Consumables.LUBRICATION_KEYS = {[tractorKey] = true, [loaderKey] = true}
+    ADS_Consumables.getStateTier = function(state) return state ~= nil and state.tier or nil end
+    ADS_Consumables.getFluidRoomLiters = function() return 0, 0, 1 end
+    ADS_Consumables.getVisualConditionKey = function() return "ads_inspection_status_serviceable" end
+    ADS_ServicePoints.getCloggingCondition = function() return "ads_inspection_status_clean" end
+    ADS_ServicePoints.getVisualFluidReading = function() return "ads_inspection_status_serviceable" end
+    ADS_ServicePoints.getLubricationCondition = function(level)
+        if level < 0.25 then return "ads_inspection_status_lubrication_required" end
+        if level < 0.75 then return "ads_inspection_status_lubricant_low" end
+        return "ads_inspection_status_lubricated"
+    end
+
+    local screen = setmetatable({vehicle = tractor, isImplement = false}, {__index = ADS_InspectionDialog})
+    for id in pairs(xmlIds) do screen[id] = element(0, 0) end
+    screen.dialogElement.size[2] = 900 / 1080
+    screen.inspectionRightPanel.size[2] = 278 / 1080
+    screen.lubricationLineElement.position[2] = 102 / 1080
+    screen.coolingAndAirList.position[2] = 149 / 1080
+    screen:updateMotorizedRows()
+    screen:updateLubricationLayout()
+    screen:updateFindingsLayout()
+    local rows = screen.lubricationData
+    check(#rows == 3 and rows[1].consumableKey == tractorKey and rows[2].consumableKey == "hitchLubrication"
+        and rows[3].consumableKey == loaderKey, "native, hitch and attached loader grease have distinct rows")
+    check(math.abs(screen.lubricationList.size[2] - 121 / 1080) < 0.00001
+        and math.abs(screen.lubricationList.position[2] - 18 / 1080) < 0.00001,
+        "all three grease rows fit above the bottom margin without scrolling")
+    check(screen.lubricationLineElement.position[2] > screen.lubricationList.position[2] + screen.lubricationList.size[2]
+        and math.abs(screen.coolingAndAirList.position[2] - 191 / 1080) < 0.00001,
+        "the grease heading and the cooling list move up to clear the added row")
+    check(rows[1].sizeBadge == nil and rows[3].sizeBadge.text == "MX U410",
+        "only the attached loader row has its model badge")
+    check(rows[1].conditionStatusKey == "ads_inspection_status_lubricated"
+        and rows[3].conditionStatusKey == "ads_inspection_status_lubrication_required"
+        and rows[3].tierBadge.color == ADS_Utils.TIER_BADGES.grease.ORIGINAL.color,
+        "attached row reads the attachment's own level and grease tier")
+
+    local rowTemplate = assert(xml:match('name="lubricationRowTemplate".-</ListItem>'))
+    local attrs = {}
+    for _, name in ipairs({"inspectionTitle", "inspectionCondition", "inspectionIcon",
+        "sizeBadge", "sizeBadgeText", "tierBadge", "tierBadgeText"}) do
+        check(rowTemplate:find('name="' .. name .. '"', 1, true) ~= nil, "lubrication template provides " .. name)
+        attrs[name] = element(55 / 1920, 215 / 1920)
+    end
+    local rowCell = {getAttribute = function(_, name) return attrs[name] end}
+    screen:populateCellForItemInSection(screen.lubricationList, 1, 3, rowCell)
+    check(attrs.sizeBadge.visible and attrs.sizeBadgeText.text == "MX U410" and attrs.tierBadge.visible,
+        "the cell draws the model and grease badges")
+    check(rowCell.adsFluidTooltipType == tractorKey and rows[3].iconKey == tractorKey,
+        "the attached point uses the front-loader help and icon")
+
+    mx.spec_AdvancedDamageSystemImplement.consumables[loaderKey].level = 1
+    screen:updateMotorizedRows()
+    check(screen.lubricationData[3].conditionStatusKey == "ads_inspection_status_lubricated",
+        "reopening the report after greasing shows the new reading")
+    attached.object = quicke
+    screen:updateMotorizedRows()
+    screen:populateCellForItemInSection(screen.lubricationList, 1, 3, rowCell)
+    check(attrs.sizeBadgeText.text == quicke:getFullName()
+        and screen.lubricationData[3].conditionStatusKey == "ads_inspection_status_lubricant_low",
+        "swapping loaders refreshes the model and reading")
+    check(attrs.tierBadge.position[1] + attrs.tierBadge.size[1] <= 270 / 1920,
+        "a long model badge does not push grease type into the condition column")
+    attached.object = nil
+    screen:updateMotorizedRows()
+    screen:updateLubricationLayout()
+    screen:updateFindingsLayout()
+    screen:populateCellForItemInSection(screen.lubricationList, 1, 2, rowCell)
+    check(#screen.lubricationData == 2 and screen.lubricationData[2].consumableKey == "hitchLubrication"
+        and not attrs.sizeBadge.visible and not attrs.sizeBadgeText.visible,
+        "detaching the loader leaves the hitch visible and clears the recycled model badge")
+    check(math.abs(screen.lubricationList.size[2] - 79 / 1080) < 0.00001
+        and math.abs(screen.coolingAndAirList.position[2] - 149 / 1080) < 0.00001,
+        "detaching the loader restores the two-row layout")
+end)()
+
 print("ADS_InspectionFluidTooltipTest: " .. checks .. " checks passed")

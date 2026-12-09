@@ -4329,14 +4329,22 @@ local function buildStateLines(header, rows)
     return lines
 end
 
+local function getImplementProfileLabel(capabilities)
+    if capabilities == nil then return "none" end
+    return capabilities.isTractorFrontLoader == true and "frontLoader" or tostring(capabilities.tillageProfile or "none")
+end
+
 local function collectSupportedImplements(implementObjects, isServer)
-    local result = {}
+    local result = {supported = {}, withComponents = {}}
     local seenKeys = {}
     for idx, implObj in ipairs(implementObjects or {}) do
         local implSpec = implObj ~= nil and implObj.spec_AdvancedDamageSystemImplement or nil
-        if implSpec ~= nil
-            and implSpec.isExcluded ~= true
-            and (implObj.getIsADSExcluded == nil or not implObj:getIsADSExcluded()) then
+        local supportsSimulation = implSpec ~= nil and implSpec.isExcluded ~= true
+            and (implObj.getIsADSExcluded == nil or not implObj:getIsADSExcluded())
+        local hasLoaderComponents = implSpec ~= nil and implSpec.isExcluded ~= true and implSpec.isExcludedByPlayer ~= true
+            and implSpec.implementCapabilities ~= nil and implSpec.implementCapabilities.isTractorFrontLoader == true
+            and type(implSpec.components) == "table" and next(implSpec.components) ~= nil
+        if supportsSimulation or hasLoaderComponents then
             local snapshot = (isServer == true
                 and AdvancedDamageSystemImplement ~= nil
                 and AdvancedDamageSystemImplement.getDebugSnapshot ~= nil)
@@ -4352,19 +4360,21 @@ local function collectSupportedImplements(implementObjects, isServer)
                 key = baseKey .. "#" .. tostring(idx)
             end
             seenKeys[key] = true
-            table.insert(result, {
+            local description = {
                 vehicle = implObj,
                 spec = implSpec,
                 key = key,
                 name = tostring(name),
                 snapshot = snapshot
-            })
+            }
+            if supportsSimulation then table.insert(result.supported, description) end
+            table.insert(result.withComponents, description)
         end
     end
     return result
 end
 
-local function collectMachineStates(targetSpec, runtimeStateIds)
+local function collectMachineStates(targetSpec, runtimeStateIds, loader)
     local breakdownRows = {}
     local stateRows = {}
     if targetSpec ~= nil then
@@ -4449,6 +4459,35 @@ local function collectMachineStates(targetSpec, runtimeStateIds)
                 paramsText = table.concat(params, " | ")
             }
             table.insert(isBreakdown and breakdownRows or stateRows, row)
+        end
+    end
+    if loader ~= nil and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.resolveEffect ~= nil then
+        local boomEffects = {
+            HYDRAULIC_OIL_CONSUMPTION_MODIFIER = {"Boom oil loss", "oil consumption +%.0f%%", 100},
+            WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT = {"Cylinder leakage", "%.1f%% flow at relief", 100},
+            WORK_EQUIPMENT_HOLD_DRIFT_EFFECT = {"Boom hold loss", "%.1f%% holding strength loss", 100},
+            WORK_EQUIPMENT_BACKLASH_EFFECT = {"Boom backlash", "%.0f ms reversal delay", 1},
+            WORK_EQUIPMENT_STICKING_EFFECT = {"Boom sticking", "sticking strength %.2f", 1},
+            WORK_EQUIPMENT_SPEED_MODIFIER = {"Boom speed", "%+.0f%% actuator speed", 100}
+        }
+        for id, display in pairs(boomEffects) do
+            local effect = ADS_VehiclePerformance.resolveEffect(loader, id)
+            local value = effect ~= nil and tonumber(effect.value) or 0
+            if value ~= 0 then
+                local progress = math.clamp(tonumber(effect.severity) or 0, 0, 1)
+                local rateText, rateColor = formatRatePerHour(nil)
+                table.insert(stateRows, {
+                    id = id,
+                    label = display[1],
+                    color = {0.8, 0.9, 1, 1},
+                    progress = progress,
+                    barColor = getRemainingValueColor(1 - progress),
+                    valueText = string.format("%.1f%%", progress * 100),
+                    rateText = rateText,
+                    rateColor = rateColor,
+                    paramsText = string.format(display[2], value * display[3])
+                })
+            end
         end
     end
     table.sort(breakdownRows, function(a, b) return a.id < b.id end)
@@ -4694,7 +4733,7 @@ local function buildImplementFactorsView(implementObjects, selectedKey)
                 local inputsLine = string.format(
                     "Inputs: mode=%s | prof=%s | spd=%.1f/%.0f km/h (r=%.2f) | F=%.1f/%.1f | depth=%s | soil=%s surf=%s | wet=%.2f T=%s | stn=%d (m=%d, on=%d) | yaw=%.1f/s | curv=%.1f/m R=%s %s(%.2f) | pto=%d",
                     tostring(snapshot.operatingMode),
-                    tostring(snapshot.capabilities ~= nil and snapshot.capabilities.tillageProfile or "none"),
+                    getImplementProfileLabel(snapshot.capabilities),
                     tonumber(snapshot.speedKmh) or 0,
                     tonumber(snapshot.rawSpeedLimitKmh) or 0,
                     tonumber(snapshot.speedRatio) or 0,
@@ -4870,83 +4909,70 @@ local function getImplementResourceColor(resource)
     return {0.98, 0.28, 0.24, 1}
 end
 
-local function buildImplementComponentsView(implementObjects, selectedKey)
-    if ADS_Components == nil or ADS_Components.REGISTRY == nil then
+local function buildImplementComponentsView(implements, selectedKey)
+    if ADS_Components == nil or ADS_Components.ORDERED_COMPONENTS == nil then
         return {blocks = {}, byVehicle = {}, lineCount = 0}
     end
 
     local blocks = {}
     local byVehicle = {}
     local lineCount = 0
-    for _, implObj in ipairs(implementObjects or {}) do
-        local implSpec = implObj ~= nil and implObj.spec_AdvancedDamageSystemImplement or nil
-        if implSpec ~= nil and type(implSpec.components) == "table" then
-            local snapshot = AdvancedDamageSystemImplement ~= nil
-                and AdvancedDamageSystemImplement.getDebugSnapshot ~= nil
-                and AdvancedDamageSystemImplement.getDebugSnapshot(implObj)
-                or nil
-            local implName = (snapshot ~= nil and snapshot.name)
-                or (implObj.getFullName ~= nil and implObj:getFullName())
-                or (implObj.getName ~= nil and implObj:getName())
-                or tostring(implObj.uniqueId or "implement")
-            local implKey = tostring((snapshot ~= nil and snapshot.uniqueId) or implObj.uniqueId or implName)
-            local caps = (snapshot ~= nil and snapshot.capabilities) or implSpec.implementCapabilities or {}
-
+    for _, implement in ipairs(implements) do
+        local implObj, implSpec = implement.vehicle, implement.spec
+        if type(implSpec.components) == "table" then
+            local caps = implSpec.implementCapabilities or {}
+            local implKey = implement.key
             local entries = {}
             local selectedEntry = nil
-            for _, systemDefinition in ipairs(ADS_Components.REGISTRY) do
-                if (systemDefinition.domain or "motorized") == "implement" then
-                    for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
-                        for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
-                            local componentState = implSpec.components[componentDefinition.id]
-                            if componentState ~= nil then
-                                local componentDebug = implSpec.componentDebug ~= nil
-                                    and implSpec.componentDebug[componentDefinition.id]
-                                    or nil
-                                local lossPerHour = math.max(
-                                    tonumber(componentDebug ~= nil and componentDebug.resourceLossPerHour) or 0,
-                                    0
-                                )
-                                local rateRatio = math.max(
-                                    tonumber(componentDebug ~= nil and componentDebug.resourceLossRateRatio)
-                                        or (lossPerHour > 0 and 1 or 0),
-                                    0
-                                )
-                                local selectionKey = implKey .. ":" .. tostring(componentDefinition.id)
-                                local isSelected = selectionKey == selectedKey
-                                local modeLabel = "off"
-                                if componentDebug ~= nil then
-                                    if componentDebug.isActive == true then
-                                        modeLabel = "act"
-                                    elseif componentDebug.isIdle == true then
-                                        modeLabel = "idl"
-                                    elseif componentDebug.isPassive == true then
-                                        modeLabel = "pas"
-                                    end
-                                end
-                                local item = {
-                                    id = componentDefinition.id,
-                                    name = getComponentDebugName(componentDefinition),
-                                    assemblyName = getComponentDebugName(assemblyDefinition),
-                                    definition = componentDefinition,
-                                    state = componentState,
-                                    debug = componentDebug or {},
-                                    resource = math.clamp(tonumber(componentState.resource) or 0, 0, 1),
-                                    stress = math.max(tonumber(componentState.stress) or 0, 0),
-                                    totalStress = math.max(tonumber(componentState.totalStress) or 0, 0),
-                                    resourceLossPerHour = lossPerHour,
-                                    resourceLossRateRatio = rateRatio,
-                                    modeLabel = modeLabel,
-                                    selectionKey = selectionKey,
-                                    isSelected = isSelected
-                                }
-                                if isSelected then
-                                    selectedEntry = item
-                                end
-                                table.insert(entries, item)
-                            end
+            -- Loader parts share definitions with motorized equipment but live on the implement.
+            for _, componentDefinition in ipairs(ADS_Components.ORDERED_COMPONENTS) do
+                local componentState = implSpec.components[componentDefinition.id]
+                if componentState ~= nil then
+                    local assemblyDefinition = ADS_Components.ASSEMBLIES_BY_ID[componentDefinition.assemblyId]
+                    local componentDebug = implSpec.componentDebug ~= nil
+                        and implSpec.componentDebug[componentDefinition.id]
+                        or nil
+                    local lossPerHour = math.max(
+                        tonumber(componentDebug ~= nil and componentDebug.resourceLossPerHour) or 0,
+                        0
+                    )
+                    local rateRatio = math.max(
+                        tonumber(componentDebug ~= nil and componentDebug.resourceLossRateRatio)
+                            or (lossPerHour > 0 and 1 or 0),
+                        0
+                    )
+                    local selectionKey = implKey .. ":" .. tostring(componentDefinition.id)
+                    local isSelected = selectionKey == selectedKey
+                    local modeLabel = "off"
+                    if componentDebug ~= nil then
+                        if componentDebug.isActive == true then
+                            modeLabel = "act"
+                        elseif componentDebug.isIdle == true then
+                            modeLabel = "idl"
+                        elseif componentDebug.isPassive == true then
+                            modeLabel = "pas"
                         end
                     end
+                    local item = {
+                        id = componentDefinition.id,
+                        name = getComponentDebugName(componentDefinition),
+                        assemblyName = getComponentDebugName(assemblyDefinition),
+                        definition = componentDefinition,
+                        state = componentState,
+                        debug = componentDebug or {},
+                        resource = math.clamp(tonumber(componentState.resource) or 0, 0, 1),
+                        stress = math.max(tonumber(componentState.stress) or 0, 0),
+                        totalStress = math.max(tonumber(componentState.totalStress) or 0, 0),
+                        resourceLossPerHour = lossPerHour,
+                        resourceLossRateRatio = rateRatio,
+                        modeLabel = modeLabel,
+                        selectionKey = selectionKey,
+                        isSelected = isSelected
+                    }
+                    if isSelected then
+                        selectedEntry = item
+                    end
+                    table.insert(entries, item)
                 end
             end
 
@@ -4954,7 +4980,7 @@ local function buildImplementComponentsView(implementObjects, selectedKey)
                 local summaryLine = string.format(
                     "cond=%.1f%% | prof=%s | rel=%.2f | caps: bear=%d gear=%d hc=%d hl=%d trl=%d",
                     math.clamp(tonumber(implSpec.conditionLevel) or 1, 0, 1) * 100,
-                    tostring(caps.tillageProfile or "none"),
+                    getImplementProfileLabel(caps),
                     tonumber(implSpec.reliability) or 1,
                     caps.hasRotatingSoilBearings == true and 1 or 0,
                     caps.hasTransportChassis == true and 1 or 0,
@@ -4966,7 +4992,7 @@ local function buildImplementComponentsView(implementObjects, selectedKey)
                 local block = {
                     vehicle = implObj,
                     implKey = implKey,
-                    implName = tostring(implName),
+                    implName = implement.name,
                     conditionLevel = math.clamp(tonumber(implSpec.conditionLevel) or 1, 0, 1),
                     bodyLineCount = bodyLineCount,
                     summaryLine = summaryLine,
@@ -5268,7 +5294,7 @@ function M.drawActiveVehicleHUD(self)
         return yPos - activeLineHeight
     end
 
-    local supportedImplements = collectSupportedImplements(spec.implementObjects, vehicle.isServer == true)
+    local attachedImplements = collectSupportedImplements(spec.implementObjects, vehicle.isServer == true)
     local headVehicleName = (vehicle.getFullName ~= nil and vehicle:getFullName())
         or (vehicle.getName ~= nil and vehicle:getName())
         or "Vehicle"
@@ -5322,7 +5348,7 @@ function M.drawActiveVehicleHUD(self)
             linePrefix,
             tostring(snapshot.operatingMode),
             tostring(snapshot.componentWearMode),
-            tostring(caps.tillageProfile or "none"),
+            getImplementProfileLabel(caps),
             (tonumber(snapshot.conditionLevel) or 1) * 100,
             tonumber(snapshot.reliability) or 1,
             simLabel,
@@ -5479,8 +5505,9 @@ function M.drawActiveVehicleHUD(self)
         stateLabelWidth = math.max(stateLabelWidth, getTextWidth(stateRowSize, row.label))
     end
 
-    for _, desc in ipairs(supportedImplements) do
-        local implStates = collectMachineStates(desc.spec, runtimeStateIds)
+    for _, desc in ipairs(attachedImplements.withComponents) do
+        local loader = getImplementProfileLabel(desc.spec.implementCapabilities) == "frontLoader" and desc.vehicle or nil
+        local implStates = collectMachineStates(desc.spec, runtimeStateIds, loader)
         local implEffects = collectMachineEffects(desc.vehicle)
         for _, row in ipairs(implStates.breakdownRows) do
             stateLabelWidth = math.max(stateLabelWidth, getTextWidth(stateRowSize, row.label))
@@ -6068,11 +6095,11 @@ function M.drawActiveVehicleHUD(self)
         end
     end
 
-    local implementFactorsView = (vehicle.isServer == true and isSectionExpanded("factors") and #supportedImplements > 0)
+    local implementFactorsView = (vehicle.isServer == true and isSectionExpanded("factors") and #attachedImplements.supported > 0)
         and buildImplementFactorsView(spec.implementObjects, self.debugSelectedImplementFactorKey)
         or {blocks = {}, byVehicle = {}, lineCount = 0}
-    local implementComponentsView = (isSectionExpanded("components") and #supportedImplements > 0)
-        and buildImplementComponentsView(spec.implementObjects, self.debugSelectedImplementComponentKey)
+    local implementComponentsView = (isSectionExpanded("components") and #attachedImplements.withComponents > 0)
+        and buildImplementComponentsView(attachedImplements.withComponents, self.debugSelectedImplementComponentKey)
         or {blocks = {}, byVehicle = {}, lineCount = 0}
 
     table.insert(sections, {title = "Drivetrain", lines = {}, drivetrainView = drivetrainView,
@@ -6128,7 +6155,7 @@ function M.drawActiveVehicleHUD(self)
             title = string.format("%s (Vehicle | %d/%d active)", headVehicleName, activeHeadFactorCount, #factorEntries)
         }
     }
-    for _, desc in ipairs(supportedImplements) do
+    for _, desc in ipairs(attachedImplements.supported) do
         local implBlock = implementFactorsView.byVehicle[desc.vehicle]
         table.insert(factorSubsections, {
             subId = "factors:impl:" .. desc.key,
@@ -6140,7 +6167,7 @@ function M.drawActiveVehicleHUD(self)
                 or string.format("%s (Implement | n/a)", desc.name)
         })
     end
-    local hasFactorsSection = #factorEntries > 0 or #supportedImplements > 0
+    local hasFactorsSection = #factorEntries > 0 or #attachedImplements.supported > 0
     local totalFactorHeight = 0
     if hasFactorsSection and isSectionExpanded("factors") then
         for _, sub in ipairs(factorSubsections) do
@@ -6174,7 +6201,7 @@ function M.drawActiveVehicleHUD(self)
             )
         }
     }
-    for _, desc in ipairs(supportedImplements) do
+    for _, desc in ipairs(attachedImplements.withComponents) do
         local implBlock = implementComponentsView.byVehicle[desc.vehicle]
         local implCond = math.clamp(tonumber(desc.spec.conditionLevel) or 1, 0, 1) * 100
         table.insert(componentSubsections, {
@@ -6187,7 +6214,7 @@ function M.drawActiveVehicleHUD(self)
                 or string.format("%s (Implement | cond=%.0f%%)", desc.name, implCond)
         })
     end
-    local hasComponentsSection = #componentView.sections > 0 or #supportedImplements > 0
+    local hasComponentsSection = #componentView.sections > 0 or #attachedImplements.withComponents > 0
     local totalComponentHeight = 0
     if hasComponentsSection and isSectionExpanded("components") then
         for _, sub in ipairs(componentSubsections) do
@@ -6209,7 +6236,7 @@ function M.drawActiveVehicleHUD(self)
         headVehicleName,
         consumableView,
         consumableLayout,
-        supportedImplements,
+        attachedImplements.supported,
         activeLineHeight,
         consumableContentTopGap,
         subExpandedGap,

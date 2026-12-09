@@ -465,6 +465,8 @@
                         <Text profile="adsWsCell" position="47px 0px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
                         <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 12px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="tierBadgeText" position="47px 12px" visible="false"/>
+                        <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 12px" visible="false"/>
+                        <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 12px" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="warrantyBadge" position="47px 12px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="warrantyBadgeText" position="47px 12px" visible="false"/>
                         <Bitmap profile="adsWsStatusIcon" position="407px 9px" name="statusIcon"/>
@@ -484,6 +486,8 @@
                         <Text profile="adsWsRepairExpandedHeaderCell" position="47px 188px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
                         <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 200px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="tierBadgeText" position="47px 200px" visible="false"/>
+                        <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 200px" visible="false"/>
+                        <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 200px" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="warrantyBadge" position="47px 200px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="warrantyBadgeText" position="47px 200px" visible="false"/>
                         <Bitmap profile="adsWsStatusIcon" position="407px 197px" name="statusIcon"/>

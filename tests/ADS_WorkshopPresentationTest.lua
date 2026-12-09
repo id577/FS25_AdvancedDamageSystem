@@ -2430,6 +2430,71 @@ assertContains(
 )
 assertEqual(removedProviderCalls, 0, "removed provider is absent from the ordered registry")
 
+;(function()
+    local tractor = makeVehicle({hours = 0})
+    local loader = makeVehicle({hours = 0, log = {
+        makeBaselineEntry(1, 0, {components = {
+            radiator = {resource = 0.62, stress = 0.1, efficiency = 1, partType = "oem", resourceState = "normal"}
+        }})
+    }})
+    function loader:getFullName() return "Quicke Q4M" end
+    local getLubricationTarget = ADS_Maintenance.getLubricationTarget
+    ADS_Maintenance.getLubricationTarget = function(vehicle, ...)
+        if vehicle == tractor then return loader, "testLoader" end
+        return getLubricationTarget(vehicle, ...)
+    end
+    local dialog = buildRows(tractor)
+    local rootRow = findRow(dialog.repairData, "radiator")
+    local loaderRow
+    for _, row in ipairs(dialog.repairData) do
+        if row.expansionKey == "component:radiator@testLoader" then loaderRow = row end
+    end
+    assertTrue(loaderRow ~= nil, "maintenance dialog includes the attached model's component row")
+    assertEqual(loaderRow.sizeBadge.text, "Quicke Q4M", "the row identifies the attached loader")
+    assertEqual(loaderRow.secondaryId, "component_radiator@testLoader_replace", "cart action is scoped to the loader")
+    assertNear(loaderRow.resource, 0.62, "row uses the loader's diagnostic reading")
+    assertEqual(rootRow.secondaryId, "component_radiator_replace", "tractor action keeps its original identifier")
+    assertEqual(rootRow.sizeBadge, nil, "tractor action has no loader badge")
+    ADS_Maintenance.getLubricationTarget = getLubricationTarget
+    assertEqual(findRow(buildRows(tractor).repairData, "radiator").sizeBadge, nil,
+        "tractor without attachment retains its normal component row")
+
+    local oldImplementState = ADS_ImplementState
+    dofile("scripts/core/ADS_ImplementState.lua")
+    loader.spec_AdvancedDamageSystemImplement = loader.spec_AdvancedDamageSystem
+    loader.spec_AdvancedDamageSystemImplement.implementCapabilities = {isTractorFrontLoader = true}
+    loader.spec_AdvancedDamageSystem = nil
+    local applicability = ADS_Consumables.isConsumableApplicable
+    local getKind, getGrease = ADS_Consumables.getConsumableKind, ADS_Consumables.getRecommendedGreaseType
+    local quoteProcedure = ADS_Maintenance.quoteProcedure
+    local greaseKey = "implementJointLubrication"
+    ADS_Consumables.isConsumableApplicable = function(vehicle, key)
+        if vehicle == loader then return key == greaseKey end
+        return applicability(vehicle, key)
+    end
+    ADS_Consumables.getConsumableKind = function(key)
+        return key == greaseKey and "lubrication" or getKind(key)
+    end
+    ADS_Consumables.getRecommendedGreaseType = function() return "ORIGINAL" end
+    ADS_Maintenance.quoteProcedure = function(vehicle, procedure, ...)
+        if procedure.targetId == greaseKey then return {allowed = true, price = 1, workHours = 1} end
+        return quoteProcedure(vehicle, procedure, ...)
+    end
+    local standalone = buildRows(loader)
+    assertEqual(#standalone.maintenanceData, 1, "detached loader has only its grease point in maintenance")
+    assertEqual(standalone.maintenanceData[1].consumableKey, greaseKey, "standalone action targets the loader grease")
+    assertEqual(standalone.maintenanceData[1].tooltipConsumableKey, "loaderLubrication",
+        "standalone grease uses the loader tooltip")
+    assertEqual(standalone.maintenanceData[1].primaryId, "consumable_implementJointLubrication_lubricate",
+        "detached item creates a direct work order without an attached loader ID")
+    assertEqual(#standalone.repairData, 1, "detached loader lists its own component only")
+    assertEqual(#standalone.additionalWorkSections, 0, "detached loader has no vehicle upgrade cards")
+    ADS_Consumables.isConsumableApplicable = applicability
+    ADS_Consumables.getConsumableKind, ADS_Consumables.getRecommendedGreaseType = getKind, getGrease
+    ADS_Maintenance.quoteProcedure = quoteProcedure
+    ADS_ImplementState = oldImplementState
+end)()
+
 print("ADS_WorkshopPresentationTest: PASS")
 
 -- ==========================================================

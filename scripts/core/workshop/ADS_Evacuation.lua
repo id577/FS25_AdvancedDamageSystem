@@ -39,7 +39,7 @@ local SITE_OFFSETS = {
 function M.canOffer(vehicle, farmId)
     return vehicle ~= nil and farmId ~= nil and farmId > 0 and not vehicle.isDeleted
         and ((vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_motorized ~= nil)
-            or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)))
+            or (ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle)))
         and vehicle.rootNode ~= nil and vehicle.rootNode ~= 0 and vehicle.size ~= nil
         and vehicle:getOwnerFarmId() == farmId
         and (ADS_UsedVehicles == nil or not ADS_UsedVehicles.isVehicleForSale(vehicle))

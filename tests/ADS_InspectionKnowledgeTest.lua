@@ -86,6 +86,52 @@ do
 end
 local spec = vehicle.spec_AdvancedDamageSystem
 local function request(key) return E.new(vehicle, key or "motorOil"):run(clientConnection) end
+do
+    local key = "implementJointLubrication"
+    local loader = makeVehicle(true)
+    loader.rootNode = 9
+    loader.spec_AdvancedDamageSystemImplement = loader.spec_AdvancedDamageSystem
+    loader.spec_AdvancedDamageSystem = nil
+    local loaderSpec = loader.spec_AdvancedDamageSystemImplement
+    loaderSpec.implementCapabilities = {isTractorFrontLoader = true}
+    loaderSpec.consumables = {[key] = {level = 0.1}}
+    local joint = {object = loader, jointDescIndex = 1}
+    AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 5}
+    vehicle.spec_attacherJoints = {attacherJoints = {{jointType = 5}}, attachedImplements = {joint}}
+    function loader:getAttacherVehicle() return vehicle end
+    local oldPoint, oldGrease, oldConsumables = P.getInspectionPointOffset, P.getLubricationPointOffset, ADS_Consumables
+    P.getInspectionPointOffset = function(target, id) if target == loader and id == key then return {} end end
+    P.getLubricationPointOffset = P.getInspectionPointOffset
+    ADS_Consumables = {getLubricationLevel = function(target) return target.spec_AdvancedDamageSystemImplement.consumables[key].level end}
+    vehicle.running = true
+    equal(E.new(loader, key):run(clientConnection), false, "a running carrier blocks inspection of its loader")
+    vehicle.running = false
+    joint.object = nil
+    equal(E.new(loader, key):run(clientConnection), false, "server verifies the loader is still on the tractor")
+    joint.object = loader
+    assert(E.new(loader, key):run(clientConnection), "the server accepts the equipped loader's physical point")
+    equal(M.getLastInspectionReport(loader).items.consumables[key].fields.level,
+        P.getLubricationCondition(0.1), "the observed grease is stored on the loader")
+    equal(M.getLastInspectionReport(vehicle).items.consumables[key], nil, "the tractor does not own the observation")
+    loaderSpec.consumables[key].level = 1
+    assert(request(""), "the hidden-marker sweep also observes the mounted loader")
+    equal(M.getLastInspectionReport(loader).items.consumables[key].fields.level,
+        P.getLubricationCondition(1), "the loader receives the latest full sweep reading")
+    equal(E.new(loader, E.IMPLEMENT_REPORT):run(clientConnection), false,
+        "a mounted loader cannot submit a standalone inspection")
+    joint.object = nil
+    loader.getAttacherVehicle = function() return nil end
+    loader.getOwnerFarmId = function() return 2 end
+    loader.uniqueId = "testFrontLoader"
+    loaderSpec.consumables[key].level = 0.1
+    assert(E.new(loader, key):run(clientConnection), "the detached loader submits its one point")
+    assert(E.new(loader, E.IMPLEMENT_REPORT):run(clientConnection), "the detached loader can finish its report")
+    equal(M.getLastInspectionDate(loader).day, environment.currentDayInPeriod, "report date belongs to the loader")
+    M.initializeState(vehicle)
+    vehicle.spec_attacherJoints = nil
+    AttacherJoints = nil
+    P.getInspectionPointOffset, P.getLubricationPointOffset, ADS_Consumables = oldPoint, oldGrease, oldConsumables
+end
 farm = 0; request(); farm = 2
 distance = 3; request(); distance = 1.5
 vehicle.running = true; request(); vehicle.running = false

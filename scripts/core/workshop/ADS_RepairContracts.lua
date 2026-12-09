@@ -7,11 +7,12 @@ local M = ADS_RepairContracts
 -- ==========================================================
 --
 -- Repair contracts of other mods (The Contractor): a third party brings a
--- vehicle that the farm repairs or services for a fee. The other mod owns the
--- offer, the price talks and the vehicle spawn; ADS prepares the vehicle with
--- a known set of faults, prices the job and reports when it is done. Every
--- way of doing the work counts: the player in person, the farm's own or own
--- mobile workshop, or a paid dealer or mobile workshop as a subcontractor.
+-- vehicle or supported implement that the farm repairs or services for a fee.
+-- The other mod owns the offer, the price talks and the vehicle spawn; ADS
+-- prepares the vehicle with a known set of faults, prices the job and reports
+-- when it is done. Every way of doing the work counts: the player in person,
+-- the farm's own or own mobile workshop, or a paid dealer or mobile workshop
+-- as a subcontractor.
 --
 -- Three kinds of contracts (M.KINDS):
 --   breakdown   - a field call-out: one critical fault (two at severity 3),
@@ -22,8 +23,8 @@ local M = ADS_RepairContracts
 --   repair      - a workshop job: one to three faults, field or shop work,
 --                 the vehicle stays drivable (progress below the first
 --                 effect that stops the engine or the wheels).
---   maintenance - a service: worn fluids, filters, grease, battery; no
---                 faults. Done when every listed consumable meets the
+--   maintenance - a service: worn fluids, filters, grease, fasteners, battery;
+--                 no faults. Done when every listed consumable meets the
 --                 thresholds of ADS_Config.REPAIR_CONTRACTS.SERVICED.
 --
 -- Faults are hidden: an inspection finds them. The quote is an estimate at a
@@ -182,6 +183,9 @@ local CONSUMABLE_ITEMS = {
     {id = "chassisLubrication", nameKey = "ads_ws_consumable_chassis_lubrication"},
     {id = "loaderLubrication", nameKey = "ads_ws_consumable_loader_lubrication"},
     {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication"},
+    {id = "implementJointLubrication", nameKey = "ads_lubrication_point_implement_joints"},
+    {id = "implementBearingLubrication", nameKey = "ads_lubrication_point_implement_bearings"},
+    {id = "implementFasteners", nameKey = "ads_fasteners_point_implement"},
     {id = "battery", nameKey = "ads_ws_consumable_battery"}
 }
 
@@ -244,9 +248,38 @@ local function splitTools(value)
     return tools
 end
 
+local function isSupportedImplement(vehicle)
+    return ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
+        and ADS_ImplementState.isSupportedImplement(vehicle) == true
+end
+
 local function hasADS(vehicle)
-    return vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
-        and vehicle.isDeleted ~= true
+    if vehicle == nil or vehicle.isDeleted == true then
+        return false
+    end
+    return vehicle.spec_AdvancedDamageSystem ~= nil or isSupportedImplement(vehicle)
+end
+
+--- True when the vehicle or implement is supported by ADS and not excluded.
+function M.isSupportedVehicle(vehicle)
+    return hasADS(vehicle) and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
+end
+
+local function getVehicleComponents(vehicle)
+    if vehicle == nil then
+        return {}
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement
+    if spec ~= nil and spec.components ~= nil then
+        return spec.components
+    end
+    if ADS_Components ~= nil and ADS_Components.getComponentSpec ~= nil then
+        local resolved = ADS_Components.getComponentSpec(vehicle)
+        if resolved ~= nil and resolved.components ~= nil then
+            return resolved.components
+        end
+    end
+    return {}
 end
 
 local function getConsumableItem(consumableId)
@@ -629,13 +662,14 @@ local function getServicedThresholds()
         fluidLevel = tonumber(config.FLUID_LEVEL) or 0.85,
         fluidQuality = tonumber(config.FLUID_QUALITY) or 0.95,
         condition = tonumber(config.CONDITION) or 0.95,
-        lubricationLevel = tonumber(config.LUBRICATION_LEVEL) or 0.85
+        lubricationLevel = tonumber(config.LUBRICATION_LEVEL) or 0.85,
+        fastenersLevel = tonumber(config.FASTENERS_LEVEL) or 0.85
     }
 end
 
 --- Whether a consumable meets the contract thresholds: fluids by level and
---- quality, grease by level, filters and the battery by condition. A
---- dismantled filter or battery is not serviced.
+--- quality, grease and fasteners by level, filters and the battery by
+--- condition. A dismantled filter or battery is not serviced.
 function M.isConsumableServiced(vehicle, consumableId)
     local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
     if state == nil then
@@ -648,6 +682,8 @@ function M.isConsumableServiced(vehicle, consumableId)
             and (state.quality == nil or (tonumber(state.quality) or 0) > thresholds.fluidQuality)
     elseif kind == "lubrication" then
         return (tonumber(state.level) or 0) > thresholds.lubricationLevel
+    elseif kind == "fasteners" then
+        return (tonumber(state.level) or 0) > thresholds.fastenersLevel
     elseif state.installed == false then
         return false
     elseif kind == "battery" then
@@ -669,6 +705,9 @@ end
 local function wearConsumable(vehicle, consumableId, random, severity)
     local config = getConfig().MAINTENANCE or {}
     local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
+    if state == nil then
+        return
+    end
     local kind = ADS_Consumables.getConsumableKind(consumableId)
     if kind == "fluid" then
         local wearQuality = severity >= 3 or random() < 0.5
@@ -681,6 +720,8 @@ local function wearConsumable(vehicle, consumableId, random, severity)
         end
     elseif kind == "lubrication" then
         state.level = math.min(state.level or 1, between(random, getRange(config.LUBRICATION_LEVEL, 0.10, 0.50)))
+    elseif kind == "fasteners" then
+        state.level = math.min(state.level or 1, between(random, getRange(config.FASTENERS_LEVEL, 0.10, 0.45)))
     elseif kind == "battery" then
         state.health = math.min(state.health or 1, between(random, getRange(config.BATTERY_HEALTH, 0.55, 0.75)))
     else
@@ -699,6 +740,8 @@ local function getConsumableProcedureType(vehicle, consumableId)
     local kind = ADS_Consumables.getConsumableKind(consumableId)
     if kind == "lubrication" then
         return P.LUBRICATE
+    elseif kind == "fasteners" then
+        return P.TIGHTEN_FASTENERS
     elseif kind == "fluid" then
         local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
         if state ~= nil and state.quality ~= nil
@@ -953,7 +996,7 @@ end
 
 local function captureBaseline(vehicle)
     local baseline = {components = {}, installed = {}, filters = {}}
-    for componentId, state in pairs(vehicle.spec_AdvancedDamageSystem.components or {}) do
+    for componentId, state in pairs(getVehicleComponents(vehicle)) do
         if type(state) == "table" and tonumber(state.resource) ~= nil then
             baseline.components[componentId] = tonumber(state.resource)
         end
@@ -1050,8 +1093,14 @@ local function getOperatingHoursMs(vehicle)
 end
 
 local function setOperatingHoursMs(vehicle, operatingTimeMs)
-    ADS_VehicleState.setTrackedOperatingTime(vehicle, operatingTimeMs, false)
-    ADS_VehicleState.raiseDirty(vehicle)
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        ADS_VehicleState.setTrackedOperatingTime(vehicle, operatingTimeMs, false)
+        ADS_VehicleState.raiseDirty(vehicle)
+    elseif vehicle.setOperatingTime ~= nil then
+        vehicle:setOperatingTime(operatingTimeMs, false)
+    elseif operatingTimeMs ~= nil then
+        vehicle.operatingTime = math.max(tonumber(operatingTimeMs) or 0, 0)
+    end
 end
 
 --- Server: prepares a contract vehicle (see the header). Returns true,
@@ -1140,6 +1189,8 @@ function M.prepareVehicle(vehicle, request)
     end
     if vehicle.updateConditionLevel ~= nil then
         vehicle:updateConditionLevel()
+    elseif ADS_Components ~= nil and ADS_Components.updateConditionLevel ~= nil then
+        ADS_Components.updateConditionLevel(vehicle)
     end
     record.baseline = captureBaseline(vehicle)
     record.quote = buildQuote(vehicle, record)
@@ -1220,7 +1271,8 @@ function M.getInfo()
         kinds = {M.KINDS.BREAKDOWN, M.KINDS.REPAIR, M.KINDS.MAINTENANCE},
         fieldServices = {M.FIELD_SERVICES.PLAYER, M.FIELD_SERVICES.MOBILE},
         -- prepareVehicle takes a service's targets.
-        targets = true
+        targets = true,
+        implements = true
     }
 end
 
@@ -1260,7 +1312,7 @@ function M.checkTampering(vehicle)
     local baseline = record.baseline or {}
     local tolerance = tonumber(getConfig().TAMPER_TOLERANCE) or 0.05
     local findings = {}
-    local components = vehicle.spec_AdvancedDamageSystem.components or {}
+    local components = getVehicleComponents(vehicle)
     local componentIds = {}
     for componentId in pairs(baseline.components or {}) do
         componentIds[#componentIds + 1] = componentId

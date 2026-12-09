@@ -1184,6 +1184,208 @@ assertEqual(clamped.followUpRepair, REPAIR.MAX, "the repair scope is clamped")
 assertEqual(clamped.followUpMaintenance, MAINTENANCE.MAX, "the maintenance scope is clamped")
 assertEqual(clamped.expectedTotalPrice, nil, "an unsent expected price stays unset")
 
+-- Mounted loader lubrication is billed through the tractor and stays bound to
+-- the same loader in the request, in a saved order, and at completion.
+do
+    local oldImplementState, oldJoints = ADS_ImplementState, AttacherJoints
+    ADS_ImplementState = nil
+    dofile("scripts/core/ADS_ImplementState.lua")
+    AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 5}
+    local key = "implementJointLubrication"
+    local function makeLoader(id)
+        local loader = {isServer = true, uniqueId = id,
+            getOwnerFarmId = function() return 1 end,
+            lubricateADSPoint = ADS_Consumables.lubricatePoint,
+            spec_AdvancedDamageSystemImplement = {
+                implementCapabilities = {isTractorFrontLoader = true}, maintainability = 1, reliability = 1
+            }}
+        ADS_Consumables.initializeImplementState(loader)
+        M.initializeState(loader)
+        ADS_Consumables.getConsumableState(loader, key).level = 0.4
+        return loader
+    end
+    local tractor = makeVehicle({consumables = CLEAN_CONSUMABLES})
+    local original, replacement = makeLoader("vehicleLoader1"), makeLoader("vehicleLoader2")
+    local attachment = {object = original, jointDescIndex = 1}
+    local function getAttacherVehicle(loader)
+        if attachment.object == loader then return tractor end
+    end
+    original.getAttacherVehicle = getAttacherVehicle
+    replacement.getAttacherVehicle = getAttacherVehicle
+    tractor.spec_attacherJoints = {attacherJoints = {{jointType = 5}}, attachedImplements = {attachment}}
+    local workshop = AdvancedDamageSystem.WORKSHOP.DEALER
+    local descriptor = {type = PROCEDURES.LUBRICATE, targetId = key, attachmentId = original.uniqueId,
+        consumableQuality = "PREMIUM"}
+    streamBuffer, streamCursor = {}, 1
+    local loaderRequest = ADS_WorkOrderRequestEvent.new(tractor, workshop, {descriptor}, false)
+    loaderRequest:writeStream(nil, nil)
+    local loaderReceived = ADS_WorkOrderRequestEvent.emptyNew()
+    loaderReceived:readStream(nil, nil)
+    local receivedDescriptor = loaderReceived.descriptors[1]
+    assertEqual(receivedDescriptor.targetId, key, "request retains the grease key")
+    assertEqual(receivedDescriptor.attachmentId, original.uniqueId, "request signs the same loader instance")
+    local quote = M.quoteProcedure(tractor, receivedDescriptor, workshop)
+    assertTrue(quote.allowed, "tractor workshop accepts mounted loader lubrication")
+    local greasePrice = ADS_Consumables.getLubricationPointGrams(original, key) * M.getGreasePricePerGram("PREMIUM")
+    assertNear(quote.unitPrice, greasePrice, 0.0001, "quote sizes grease on the loader")
+
+    currentFarm = makeFarm(1000000)
+    local ok, order = M.submitWorkOrder(tractor, workshop, {receivedDescriptor}, false)
+    assertTrue(ok, "submit the mounted loader as part of the tractor order")
+    local savedOrder = M.deserializeWorkOrder(M.serializeWorkOrder(order))
+    assertEqual(savedOrder.procedures[1].attachmentId, original.uniqueId, "reloaded order retains the loader identity")
+    attachment.object = replacement
+    assertTrue(not M.quoteProcedure(tractor, receivedDescriptor, workshop).allowed, "stale quote rejects another loader")
+    local applied, reason = M.processWorkOrder(tractor, order.procedures[1].duration)
+    assertTrue(not applied and reason == "procedureFailed", "running order fails safely when the loader is swapped")
+    assertEqual(ADS_Consumables.getConsumableState(replacement, key).level, 0.4, "replacement loader is never greased by the old order")
+    assertEqual(ADS_Consumables.getConsumableState(original, key).level, 0.4, "detached loader is not serviced remotely")
+
+    attachment.object = original
+    local retry, retriedOrder = M.submitWorkOrder(tractor, workshop, {receivedDescriptor}, false)
+    assertTrue(retry, "start the order again with its loader attached")
+    M.processWorkOrder(tractor, retriedOrder.procedures[1].duration)
+    assertEqual(ADS_Consumables.getConsumableState(original, key).level, 1, "workshop fills the specified loader")
+    assertEqual(ADS_Consumables.getGreaseTier(original, key), "PREMIUM", "workshop installs the chosen grease quality")
+
+    local cylinder = "workEquipmentHydraulicCylinders"
+    local pins = "workEquipmentPinsBushings"
+    local failure = "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE"
+    local oldImplementSpecialization = AdvancedDamageSystemImplement
+    AdvancedDamageSystemImplement = {flushInactiveSimulation = function() end}
+    local getApplicableComponents = ADS_Components.getApplicableComponents
+    ADS_Components.getApplicableComponents = function(vehicle)
+        if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+            return {ADS_Components.getComponentDefinition(cylinder), ADS_Components.getComponentDefinition(pins)}
+        end
+        return getApplicableComponents(vehicle)
+    end
+    ADS_VehiclePerformance.ConditionRegistry[failure] = {kind = "COMPONENT", componentId = cylinder}
+
+    local function prepareLoader(vehicle)
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        spec.components = {
+            [cylinder] = {resource = 0.55, stress = 0.2, efficiency = 1, partType = AdvancedDamageSystem.PART_TYPES.OEM},
+            [pins] = {resource = 0.48, stress = 0.2, efficiency = 1, partType = AdvancedDamageSystem.PART_TYPES.OEM}
+        }
+        spec.activeIndicators = {}
+        spec.maintenanceLog = {}
+        vehicle._breakdowns = {[failure] = {componentId = cylinder, breakdownProgress = 0.55, isVisible = false}}
+        spec.activeBreakdowns = vehicle._breakdowns
+        vehicle.getActiveBreakdowns = tractor.getActiveBreakdowns
+        vehicle.setBreakdownVisible = tractor.setBreakdownVisible
+        vehicle.getConditionLevel = tractor.getConditionLevel
+        vehicle.getOperatingTime = function() return 0 end
+        vehicle.getPrice = function() return 8000 end
+        vehicle.getIsADSExcluded = function() return true end
+        vehicle.getFullName = function(self) return self.uniqueId end
+        vehicle.removeBreakdown = function(self, ...)
+            for _, id in ipairs({...}) do self._breakdowns[id] = nil end
+        end
+        vehicle.repairADSComponent = ADS_Components.repairComponent
+        vehicle.replaceADSComponent = ADS_Components.replaceComponent
+        return spec
+    end
+    local originalSpec, replacementSpec = prepareLoader(original), prepareLoader(replacement)
+    local repair = {type = PROCEDURES.REPAIR_COMPONENT, targetId = cylinder, attachmentId = original.uniqueId}
+    local replace = {type = PROCEDURES.REPLACE_COMPONENT, targetId = pins, attachmentId = original.uniqueId}
+    local replaceQuote = M.quoteProcedure(tractor, replace, workshop)
+    assertTrue(replaceQuote.allowed, "tractor workshop accepts replacement on attached loader")
+    local modelQuote = M.getComponentReplacementQuote(original, pins, AdvancedDamageSystem.PART_TYPES.OEM,
+        ADS_Workshop.resolveContext(workshop, tractor))
+    assertNear(replaceQuote.partPrice, modelQuote.partPrice, 0.001, "replacement is priced on the loader model")
+    assertEqual(M.quoteProcedure(original, replace, workshop).reason, "invalidVehicle",
+        "loader keeps using the tractor workshop")
+
+    streamBuffer, streamCursor = {}, 1
+    local componentRequest = ADS_WorkOrderRequestEvent.new(tractor, workshop, {repair, replace}, false)
+    componentRequest:writeStream(nil, nil)
+    local receivedComponents = ADS_WorkOrderRequestEvent.emptyNew()
+    receivedComponents:readStream(nil, nil)
+    assertEqual(receivedComponents.descriptors[1].attachmentId, original.uniqueId, "repair instance survives the request")
+    assertEqual(receivedComponents.descriptors[2].attachmentId, original.uniqueId, "replacement instance survives the request")
+    assertEqual(receivedComponents.descriptors[2].targetId, pins, "replacement component survives the request")
+
+    local diagnosisStarted, diagnosis = M.submitWorkOrder(tractor, workshop, {inspectionDescriptor},
+        false, REPAIR.CRITICAL, MAINTENANCE.NONE)
+    assertTrue(diagnosisStarted, "tractor diagnosis starts with the loader attached")
+    assertEqual(diagnosis.procedures[1].attachmentId, original.uniqueId, "diagnosis records the attached loader")
+    M.processWorkOrder(tractor, diagnosis.procedures[1].duration)
+    assertTrue(original._breakdowns[failure].isVisible, "diagnosis reveals the attached loader failure")
+    assertEqual(replacement._breakdowns[failure].isVisible, false, "diagnosis does not reveal the spare loader failure")
+    local originalReport = M.getLastInspectionReport(original)
+    assertNear(originalReport.items.components[cylinder].fields.resource, 0.55, 0.001,
+        "loader diagnosis keeps its own cylinder reading")
+    assertNil(M.getLastInspectionReport(tractor).items.components[cylinder], "loader readings stay out of tractor records")
+    assertEqual(diagnosis.procedures[1].type, PROCEDURES.REPAIR_COMPONENT, "diagnosis queues the supported repair")
+    assertEqual(diagnosis.procedures[1].attachmentId, original.uniqueId, "follow-up repair retains the diagnosed loader")
+    assertEqual(localizedNotifications[#localizedNotifications].textKey, "ads_ws_notification_inspection_critical_followup",
+        "tractor inspection reports the critical finding and scheduled repair on the loader")
+    M.processWorkOrder(tractor, diagnosis.procedures[1].duration)
+    assertNil(original._breakdowns[failure], "workshop repair clears the loader failure")
+    assertTrue(replacement._breakdowns[failure] ~= nil, "workshop repair cannot clear failure on another loader")
+
+    local replacing, replaceOrder = M.submitWorkOrder(tractor, workshop, {replace}, false)
+    assertTrue(replacing, "loader replacement starts with the original loader attached (" .. tostring(replaceOrder) .. ")")
+    local restoredReplace = M.deserializeWorkOrder(M.serializeWorkOrder(replaceOrder))
+    assertEqual(restoredReplace.procedures[1].attachmentId, original.uniqueId, "replacement identity survives save data")
+    attachment.object = replacement
+    assertEqual(M.quoteProcedure(tractor, replace, workshop).reason, "componentNotFound", "replacement rejects a stale target")
+    local completed, refusal = M.processWorkOrder(tractor, replaceOrder.procedures[1].duration)
+    assertTrue(not completed and refusal == "procedureFailed", "swapping loaders invalidates the running replacement")
+    assertNear(originalSpec.components[pins].resource, 0.48, 0.001, "detached loader remains untouched")
+    assertNear(replacementSpec.components[pins].resource, 0.48, 0.001, "substitute loader remains untouched")
+    attachment.object = original
+    replacing, replaceOrder = M.submitWorkOrder(tractor, workshop, {replace}, false)
+    assertTrue(replacing, "replacement can start again after reattaching the original loader")
+    M.processWorkOrder(tractor, replaceOrder.procedures[1].duration)
+    assertEqual(originalSpec.components[pins].resource, 1, "replacement installs new pins on the original loader")
+    local receipt = tractor.spec_AdvancedDamageSystem.lastLogEntry
+    assertEqual(receipt.attachmentId, original.uniqueId, "the tractor receipt identifies the serviced loader")
+    local syncedReceipt = ADS_Utils.deserializeMaintenanceLogEntry(ADS_Utils.serializeMaintenanceLogEntry(receipt))
+    assertEqual(syncedReceipt.attachmentId, original.uniqueId, "the target identity survives receipt synchronization")
+    assertNil(M.getLastInspectionReport(tractor).items.components[pins],
+        "loader receipt does not mark tractor components as replaced")
+    assertEqual(M.getLastInspectionReport(original).items.components[pins].fields.resource, 1,
+        "the loader retains its replacement confirmation")
+
+    local grease = {type = PROCEDURES.LUBRICATE, targetId = key, consumableQuality = "ORIGINAL"}
+    local standaloneReplacement = {type = PROCEDURES.REPLACE_COMPONENT, targetId = pins}
+    assertEqual(M.quoteProcedure(original, standaloneReplacement, workshop).reason, "invalidVehicle",
+        "a mounted loader cannot start its own work order")
+    attachment.object = nil
+    original.updateConditionLevel = tractor.updateConditionLevel
+    assertTrue(M.isWorkshopVehicle(original), "detached loader can be selected in the workshop")
+    assertEqual(M.supportsServicePackages(original), false, "detached loader does not offer tractor service packages")
+    assertEqual(ADS_Consumables.isConsumableApplicable(original, "implementBearingLubrication"), false,
+        "the loader has no implement bearing grease point")
+    assertEqual(ADS_Consumables.isConsumableApplicable(original, "chassisLubrication"), false,
+        "the loader has no tractor grease point")
+    ADS_Consumables.getConsumableState(original, key).level = 0.3
+    originalSpec.components[pins].resource = 0.5
+    local standalone, standaloneOrder = M.submitWorkOrder(original, workshop,
+        {inspectionDescriptor, standaloneReplacement, grease}, false)
+    assertTrue(standalone, "detached loader accepts diagnosis, replacement and lubrication (" .. tostring(standaloneOrder) .. ")")
+    assertTrue(M.processWorkOrder(original, standaloneOrder.totalDuration), "standalone order completes")
+    assertEqual(originalSpec.components[pins].resource, 1, "standalone work replaces the loader part")
+    assertEqual(ADS_Consumables.getConsumableState(original, key).level, 1, "standalone work greases the loader")
+    assertNear(ADS_Consumables.getConsumableState(replacement, key).level, 0.4, 0.001,
+        "standalone work leaves the other loader alone")
+
+    originalSpec.components[pins].resource = 0.5
+    standalone, standaloneOrder = M.submitWorkOrder(original, workshop, {standaloneReplacement}, false)
+    assertTrue(standalone, "detached loader accepts another job")
+    attachment.object = original
+    assertEqual(select(2, M.processWorkOrder(original, standaloneOrder.totalDuration)), "invalidVehicle",
+        "mounting a loader cancels its separate running work order")
+    assertEqual(originalSpec.components[pins].resource, 0.5, "a cancelled standalone job does not replace the part")
+
+    ADS_Components.getApplicableComponents = getApplicableComponents
+    ADS_VehiclePerformance.ConditionRegistry[failure] = nil
+    AdvancedDamageSystemImplement = oldImplementSpecialization
+    ADS_ImplementState, AttacherJoints = oldImplementState, oldJoints
+end
+
 -- ==========================================================
 --              INSPECTION DIALOG OPTION STATES
 -- ==========================================================

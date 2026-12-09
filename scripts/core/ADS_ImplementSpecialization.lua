@@ -8,6 +8,9 @@
 -- from their own position to determine whether passive wear applies.
 -- A cracked frame limits working speed and the carrier's
 -- transport speed through the native implement speed query.
+-- Detachable front loaders run the shared boom grease and component wear on
+-- the implement schedule and retain their own component failures. Detached
+-- loaders also progress their own workshop orders on this schedule.
 
 if ADS_ImplementState == nil and source ~= nil then
     source((g_currentModDirectory or "") .. "scripts/core/ADS_ImplementState.lua")
@@ -525,6 +528,7 @@ function M.getDebugSnapshot(vehicle)
             isTrailed = caps.isTrailed == true,
             hasSoilTools = caps.hasSoilTools == true,
             isStonePicker = caps.isStonePicker == true,
+            isTractorFrontLoader = caps.isTractorFrontLoader == true,
             tillageProfile = caps.tillageProfile or M.TILLAGE_PROFILES.NONE,
             hasRotatingSoilBearings = caps.hasRotatingSoilBearings == true,
             hasTransportChassis = caps.hasTransportChassis == true
@@ -544,7 +548,8 @@ local function canTrackImplement(vehicle)
         return false
     end
     local spec = vehicle.spec_AdvancedDamageSystemImplement
-    if spec == nil or not ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities) then
+    if spec == nil or (not ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities)
+        and not ADS_ImplementState.isTractorFrontLoader(vehicle)) then
         return false
     end
     if vehicle.uniqueId == nil then
@@ -618,6 +623,8 @@ local function tryRegisterImplement(vehicle)
 
     if ADS_Main.registerTrackedVehicle(vehicle) then
         spec.registeredUniqueId = vehicle.uniqueId
+        -- Loaders use this schedule for their own grease, including when parked detached.
+        if ADS_ImplementState.isTractorFrontLoader(vehicle) then return true end
         if vehicle.isServer and ADS_UsedVehicles ~= nil then
             local isRepairContract = ADS_RepairContracts ~= nil
                 and ADS_RepairContracts.isContractVehicle ~= nil
@@ -827,13 +834,15 @@ end
 
 function M:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSelection, isSelected)
     local spec = self.spec_AdvancedDamageSystemImplement
+    local frontLoader = ADS_ImplementState.isTractorFrontLoader(self)
     if spec == nil or not self.isServer
-        or not ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities) then
+        or (not frontLoader and not ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities)) then
         return
     end
     if spec.registeredUniqueId == nil then
         tryRegisterImplement(self)
     end
+    if frontLoader then return end
     -- Side pull uses addForce which applies for a single physics step; resolveEffect hits revision cache in O(1) when inactive.
     applyImplementSidePullForce(self, spec, dt)
 end
@@ -842,6 +851,9 @@ function M:onPostAttach(attacherVehicle, inputJointDescIndex, jointDescIndex, lo
     local spec = self.spec_AdvancedDamageSystemImplement
     if spec == nil then
         return
+    end
+    if self.isServer and ADS_ImplementState.isTractorFrontLoader(self) then
+        M.flushInactiveSimulation(self, true)
     end
     if spec.isExcludedByPlayer then
         ADS_ImplementState.resetHitchContext(spec)
@@ -858,6 +870,10 @@ function M:onPostDetach(attacherVehicle, implement)
     if spec == nil then
         return
     end
+    spec.lastFrontLoaderMotionTime = nil
+    spec.lastGreaseMotionSample = nil
+    spec.loaderSinceBoomMovedSeconds = nil
+    spec.hydraulicHoldDriftCache = nil
     if spec.effectRuntime ~= nil then
         spec.effectRuntime.IMPLEMENT_HYDRAULIC_LEAK_RATE = nil
         spec.effectRuntime.IMPLEMENT_HYDRAULIC_SPEED_MODIFIER = nil
@@ -919,6 +935,22 @@ local function getSimulationErrorTrace(message)
 end
 
 function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, options)
+    if ADS_ImplementState.isTractorFrontLoader(self) then
+        ADS_Consumables.updateFrontLoaderLubrication(self, dt, options)
+        ADS_Factors.updateImplement(self, dt, isInactive)
+        ADS_Components.update(self, dt, {
+            inactive = isInactive == true,
+            isUnderRoof = options ~= nil and options.isUnderRoof == true,
+            oilSourceVehicle = self:getAttacherVehicle()
+        })
+        if self.isClient and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncImplementNotifications ~= nil then
+            ADS_VehiclePerformance.syncImplementNotifications(self, false)
+        end
+        if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
+            ADS_Maintenance.processWorkOrder(self, dt)
+        end
+        return
+    end
     if ADS_Consumables ~= nil then
         if ADS_Consumables.updateImplementLubricationPoints ~= nil then
             ADS_Consumables.updateImplementLubricationPoints(self, dt, options)
@@ -1017,14 +1049,25 @@ function M.updateScheduledSimulation(vehicle, initialDt)
         return
     end
 
-    -- Sample hitch and operating state even between slow ticks so wake-ups stay prompt.
-    ADS_ImplementState.updateHitchContext(vehicle)
-    ADS_ImplementState.updateOperatingState(vehicle, now)
-    local inactive = ADS_ImplementState.isSimulationInactive(vehicle)
-        and (ADS_Maintenance == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil
-            or not ADS_Maintenance.isUnderService(vehicle))
+    local frontLoader = ADS_ImplementState.isTractorFrontLoader(vehicle)
+    local inactive
+    if frontLoader then
+        local carrier = vehicle:getAttacherVehicle()
+        inactive = carrier == nil or carrier.getIsMotorStarted == nil or not carrier:getIsMotorStarted()
+        if ADS_Maintenance ~= nil and ADS_Maintenance.isUnderService ~= nil
+            and ADS_Maintenance.isUnderService(vehicle) then
+            inactive = false
+        end
+    else
+        -- Sample hitch and operating state even between slow ticks so wake-ups stay prompt.
+        ADS_ImplementState.updateHitchContext(vehicle)
+        ADS_ImplementState.updateOperatingState(vehicle, now)
+        inactive = ADS_ImplementState.isSimulationInactive(vehicle)
+            and (ADS_Maintenance == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil
+                or not ADS_Maintenance.isUnderService(vehicle))
+    end
     local isUnderRoof = ADS_VehicleState ~= nil and ADS_VehicleState.isUnderRoof ~= nil
-        and ADS_ImplementState.isSupportedImplement(vehicle)
+        and (frontLoader or ADS_ImplementState.isSupportedImplement(vehicle))
         and ADS_VehicleState.isUnderRoof(vehicle)
     local calendarTime = getLubricationCalendarTime()
     local config = ADS_Config.MAIN

@@ -2281,10 +2281,14 @@ function M.getHydraulicToolScopes(vehicle)
     local capabilities = ads ~= nil and ads.adsVehicleCapabilities or nil
     local hasWorkEquipment = capabilities ~= nil and capabilities.hasWorkEquipment == true
     local builtInLoader = capabilities ~= nil and capabilities.hasWorkEquipmentSource == "builtInLoader"
+    local implement = vehicle.spec_AdvancedDamageSystemImplement
+    local loaderTools = implement ~= nil and implement.frontLoaderTools or nil
+    local loaderPivot = loaderTools ~= nil and implement.frontLoaderPivotTool or nil
     local cache = cylindered.adsHydraulicToolScopes
     if cache ~= nil and cache.movingTools == tools and cache.attacherJoints == joints
         and cache.toolCount == #tools and cache.jointCount == #joints
-        and cache.hasWorkEquipment == hasWorkEquipment and cache.builtInLoader == builtInLoader then
+        and cache.hasWorkEquipment == hasWorkEquipment and cache.builtInLoader == builtInLoader
+        and cache.loaderTools == loaderTools and cache.loaderPivot == loaderPivot then
         return cache.scopes
     end
 
@@ -2312,7 +2316,9 @@ function M.getHydraulicToolScopes(vehicle)
 
     local config = ADS_Config.HYDRAULICS
     for _, tool in ipairs(tools) do
-        if hitchNodes[tool.node] then
+        if loaderTools ~= nil and loaderTools[tool] then
+            scopes[tool] = "workEquipment"
+        elseif hitchNodes[tool.node] then
             scopes[tool] = "hitch"
         elseif hasWorkEquipment then
             local icon, nodeName, groupName = tool.axisActionIcon, nil, nil
@@ -2364,7 +2370,7 @@ function M.getHydraulicToolScopes(vehicle)
     local liftIcons = (config.WORK_EQUIPMENT_HOLD_DRIFT or {}).LIFT_CONTROL_ICONS or {}
     local contactIcons = (config.WORK_EQUIPMENT_HOLD_DRIFT or {}).GROUND_CONTROL_ICONS or {}
     for _, tool in ipairs(tools) do
-        if scopes[tool] == "workEquipment" and liftIcons[icons[tool]] == true
+        if scopes[tool] == "workEquipment" and (tool == loaderPivot or liftIcons[icons[tool]] == true)
             and tool.rotSpeed ~= nil and tool.isEasyControlTarget ~= true then
             table.insert(liftTools, tool)
         end
@@ -2376,6 +2382,7 @@ function M.getHydraulicToolScopes(vehicle)
         movingTools = tools, attacherJoints = joints,
         toolCount = #tools, jointCount = #joints,
         hasWorkEquipment = hasWorkEquipment, builtInLoader = builtInLoader, scopes = scopes,
+        loaderTools = loaderTools, loaderPivot = loaderPivot,
         liftTools = liftTools, contactTools = contactTools
     }
     return scopes

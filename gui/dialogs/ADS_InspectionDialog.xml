@@ -200,6 +200,8 @@
                             <ListItem profile="adsInspectionWsListItem" name="lubricationRowTemplate" size="650px 37px">
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
                                 <Text profile="adsInspectionWsCell" position="55px 0px" size="215px 37px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                                <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="55px 12.5px" visible="false"/>
+                                <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="55px 12.5px" visible="false" textLayoutMode="scrolling"/>
                                 <RoundCorner profile="ads_tierBadge" name="tierBadge" position="55px 12.5px" visible="false"/>
                                 <Text profile="ads_tierBadgeText" name="tierBadgeText" position="55px 12.5px" visible="false"/>
                                 <Text profile="adsInspectionWsStatusValue" position="275px 0px" size="355px 37px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>

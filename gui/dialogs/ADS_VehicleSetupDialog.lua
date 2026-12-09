@@ -198,8 +198,8 @@ end
 --- ADS_VehicleSetup.RESULTS value) or nil. The server checks again on Apply.
 function M.getBlockReason(vehicle)
     if not isLocalAdmin() then return ADS_VehicleSetup.RESULTS.NO_ACCESS end
-    local isSupportedImpl = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
-        and ADS_ImplementState.isSupportedImplement(vehicle) == true
+    local isSupportedImpl = ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement ~= nil
+        and ADS_ImplementState.isStandaloneServiceImplement(vehicle)
     if vehicle == nil or (vehicle.spec_AdvancedDamageSystem == nil and not isSupportedImpl) then
         return ADS_VehicleSetup.RESULTS.NO_VEHICLE
     end
@@ -222,6 +222,7 @@ function M.getResultText(result)
 end
 
 local function showDialog(vehicle)
+    if M.getBlockReason(vehicle) ~= nil then return false end
     if rawget(M, "INSTANCE") == nil then M.register() end
     local dialog = M.INSTANCE
     if not dialog:setVehicle(vehicle) then return false end

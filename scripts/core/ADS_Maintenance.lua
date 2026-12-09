@@ -50,21 +50,35 @@
 -- Server integrations can read detached workshop receipts and historical
 -- inspection findings with getWorkshopReceipts. Receipt sequences survive
 -- reload and history resets; settlement amounts describe customer cash.
+-- The tractor owns a mounted loader's workshop order and receipt. The loader
+-- keeps its own component observations and repair history.
 
 ADS_Maintenance = ADS_Maintenance or {}
 
 local M = ADS_Maintenance
 
---- Shared workshop state. Excluded tillage implements retain saved orders and history.
+--- Shared workshop state. A detachable boom also retains its diagnostic history.
 function M.getVehicleSpec(vehicle)
     if vehicle == nil then return nil end
     if vehicle.spec_AdvancedDamageSystem ~= nil then return vehicle.spec_AdvancedDamageSystem end
     local spec = vehicle.spec_AdvancedDamageSystemImplement
     if spec ~= nil and ADS_ImplementState ~= nil
-        and ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities) then
+        and (ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities)
+            or (spec.implementCapabilities ~= nil and spec.implementCapabilities.isTractorFrontLoader == true)) then
         return spec
     end
     return nil
+end
+
+--- A detached boom is a workshop customer. A mounted boom is serviced on the carrier's order.
+function M.isWorkshopVehicle(vehicle)
+    if M.getVehicleSpec(vehicle) == nil or vehicle.isDeleted then return false end
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader ~= nil
+        and ADS_ImplementState.isTractorFrontLoader(vehicle) then
+        return ADS_ImplementState.isSupportedFrontLoader(vehicle)
+            and not ADS_ImplementState.isMountedFrontLoader(vehicle)
+    end
+    return vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded()
 end
 
 function M.isServiceTargetRunning(vehicle)
@@ -739,6 +753,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.INT, logKey .. "#workOrderId", "Work order identifier")
     schemaSavegame:register(XMLValueType.INT, logKey .. "#inspectionLevel", "Inspection data level")
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#inspectionSnapshot", "Serialized inspection result")
+    schemaSavegame:register(XMLValueType.STRING, logKey .. "#attachmentId", "Service receipt attachment identity")
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#priceLines", "Quote adjustment lines")
     schemaSavegame:register(XMLValueType.BOOL, logKey .. "#isManualService", "Player-performed service, grouped by date")
     schemaSavegame:register(XMLValueType.FLOAT, logKey .. "#liters", "Fluid volume used by the player")
@@ -840,6 +855,10 @@ local function serializeProcedure(procedure)
         fields[18] = position ~= nil and string.format("%.6f:%.6f:%.6f", position[1], position[2], position[3]) or ""
         fields[19] = procedure.stockPartState ~= nil and serializeStockPartState(procedure.stockPartState) or ""
     end
+    if procedure.attachmentId ~= nil then
+        for index = 15, 19 do fields[index] = fields[index] or "" end
+        fields[20] = ADS_Utils.encodeDelimitedString(procedure.attachmentId)
+    end
     return table.concat(fields, ",")
 end
 
@@ -848,7 +867,7 @@ local function deserializeProcedure(serialized)
     for field in string.gmatch(tostring(serialized or "") .. ",", "(.-),") do
         fields[#fields + 1] = field
     end
-    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 and #fields ~= 16 and #fields ~= 17 and #fields ~= 19 then
+    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 and #fields ~= 16 and #fields ~= 17 and #fields ~= 19 and #fields ~= 20 then
         return nil
     end
     local partBoxId = #fields >= 16 and ADS_Utils.decodeDelimitedString(fields[16]) or nil
@@ -881,7 +900,8 @@ local function deserializeProcedure(serialized)
         partBoxId = partBoxId ~= "" and partBoxId or nil,
         stockCost = #fields >= 17 and fields[17] ~= "" and math.max(tonumber(fields[17]) or 0, 0) or nil,
         stockPartPosition = stockPartPosition,
-        stockPartState = #fields >= 19 and deserializeStockPartState(fields[19]) or nil
+        stockPartState = #fields >= 19 and deserializeStockPartState(fields[19]) or nil,
+        attachmentId = fields[20] ~= nil and fields[20] ~= "" and ADS_Utils.decodeDelimitedString(fields[20]) or nil
     }
 end
 
@@ -1483,6 +1503,7 @@ function M.saveLog(vehicle, xmlFile, key)
         xmlFile:setValue(entryKey .. "#isLegacyEntry", ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false))
         xmlFile:setValue(entryKey .. "#procedureType", entry.procedureType or "")
         xmlFile:setValue(entryKey .. "#targetId", entry.targetId or "")
+        xmlFile:setValue(entryKey .. "#attachmentId", entry.attachmentId or "")
         xmlFile:setValue(entryKey .. "#breakdownId", entry.breakdownId or "")
         xmlFile:setValue(entryKey .. "#workOrderId", entry.workOrderId or 0)
         if entry.isManualService == true then
@@ -1618,6 +1639,8 @@ function M.loadLog(vehicle, xmlFile, key)
             entry.operatingHours = xmlFile:getValue(entryKey .. "#operatingHours")
             entry.inspectionLevel = xmlFile:getValue(entryKey .. "#inspectionLevel", 0)
             entry.inspectionSnapshot = xmlFile:getValue(entryKey .. "#inspectionSnapshot", "")
+            local attachmentId = xmlFile:getValue(entryKey .. "#attachmentId", "")
+            entry.attachmentId = attachmentId ~= "" and attachmentId or nil
             entry.priceLines = ADS_Utils.deserializePriceLines(
                 xmlFile:getValue(entryKey .. "#priceLines", "")
             )
@@ -2397,7 +2420,41 @@ function M.isPricedConsumable(targetId)
         or getGradedConsumableDefinition(targetId) ~= nil
 end
 
-function M.calculateConsumableProcedure(vehicle, procedureType, targetId, quality, workshopType)
+-- The tractor is the workshop customer. A mounted loader owns its grease,
+-- components and diagnostic history. Orders retain that loader's identity.
+function M.getWorkshopFrontLoader(vehicle, expectedAttachmentId)
+    local loader = ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
+        and ADS_ImplementState.getAttachedFrontLoader(vehicle) or nil
+    if loader == nil then return nil end
+    if vehicle.getOwnerFarmId ~= nil and loader.getOwnerFarmId ~= nil
+        and vehicle:getOwnerFarmId() ~= loader:getOwnerFarmId() then return nil end
+
+    local loaderSpec = loader.spec_AdvancedDamageSystemImplement
+    local attachmentId = loaderSpec.serverUniqueId or loader.uniqueId
+    if attachmentId == nil or attachmentId == "" or (expectedAttachmentId ~= nil and expectedAttachmentId ~= attachmentId) then
+        return nil
+    end
+    return loader, attachmentId
+end
+
+function M.getLubricationTarget(vehicle, targetId, expectedAttachmentId)
+    if targetId == "implementJointLubrication" and vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
+        return M.getWorkshopFrontLoader(vehicle, expectedAttachmentId)
+    end
+    if expectedAttachmentId == nil then return vehicle end
+end
+
+function M.getComponentProcedureTarget(vehicle, procedure)
+    if procedure.attachmentId == nil then return vehicle end
+    local types = M.PROCEDURE_TYPES
+    if procedure.type == types.INSPECTION or procedure.type == types.LUBRICATE then return vehicle end
+    if procedure.type == types.REPAIR_COMPONENT or procedure.type == types.REPLACE_COMPONENT then
+        local loader = M.getWorkshopFrontLoader(vehicle, procedure.attachmentId)
+        if loader ~= nil and ADS_Components.hasComponent(loader, procedure.targetId) then return loader end
+    end
+end
+
+function M.calculateConsumableProcedure(vehicle, procedureType, targetId, quality, workshopType, lubricationTarget)
     local config = getConsumablePricingConfig()
     local ctx = ADS_Workshop.resolveContext(workshopType, vehicle)
     local categories = ADS_Workshop.WORK_CATEGORIES
@@ -2440,8 +2497,11 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
             definition = config.LUBRICATION[targetId]
             if definition ~= nil then
                 category = categories.LUBRICATION
+                if lubricationTarget ~= nil and lubricationTarget ~= vehicle then
+                    definition = config.LUBRICATION.loaderLubrication or definition
+                end
                 materialPrice, laborHours, quantity, unitPrice = getLubricationQuote(
-                    vehicle,
+                    lubricationTarget or vehicle,
                     procedureType,
                     targetId,
                     quality,
@@ -3123,7 +3183,9 @@ local function normalizeProcedureDescriptor(descriptor)
         partType = descriptor.partType,
         consumableQuality = descriptor.consumableQuality,
         inspectionLevel = math.floor(tonumber(descriptor.inspectionLevel) or 0),
-        partBoxId = descriptor.partBoxId ~= nil and descriptor.partBoxId ~= "" and tostring(descriptor.partBoxId) or nil
+        partBoxId = descriptor.partBoxId ~= nil and descriptor.partBoxId ~= "" and tostring(descriptor.partBoxId) or nil,
+        attachmentId = type(descriptor.attachmentId) == "string" and descriptor.attachmentId ~= ""
+            and descriptor.attachmentId or nil
     }
 end
 
@@ -3131,6 +3193,7 @@ local function hasDuplicateProcedure(workOrder, procedure)
     for _, existing in ipairs(workOrder.procedures or {}) do
         if existing.type == procedure.type
             and existing.targetId == procedure.targetId
+            and existing.attachmentId == procedure.attachmentId
             and existing.breakdownId == procedure.breakdownId
             and existing.inspectionLevel == procedure.inspectionLevel then
             return true
@@ -3155,7 +3218,7 @@ local function hasComponentReplacementConflict(workOrder, procedure)
     end
 
     for _, existing in ipairs(workOrder.procedures or {}) do
-        if existing.targetId == procedure.targetId
+        if existing.targetId == procedure.targetId and existing.attachmentId == procedure.attachmentId
             and (existing.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT
                 or isExclusiveComponentWork(existing.type))
             and (isExclusiveComponentWork(existing.type)
@@ -3531,9 +3594,9 @@ local function appendFollowUpQuote(quotes, vehicle, workshopType, descriptor, or
     }
 end
 
-local function hasQuoteForTarget(quotes, targetId)
+local function hasQuoteForTarget(quotes, targetId, attachmentId)
     for _, quote in ipairs(quotes) do
-        if quote.descriptor.targetId == targetId then
+        if quote.descriptor.targetId == targetId and quote.descriptor.attachmentId == attachmentId then
             return true
         end
     end
@@ -3544,20 +3607,22 @@ end
 -- component below the repair floor falls back to replacement, because that is
 -- the only work that removes the fault.
 local function appendComponentFollowUpQuote(quotes, vehicle, workshopType,
-    componentId, statusId, orderOptions)
+    componentId, statusId, orderOptions, attachmentId)
     local procedureType = FOLLOW_UP_COMPONENT_PROCEDURES[statusId]
     if procedureType == nil then
         return
     end
     appendFollowUpQuote(quotes, vehicle, workshopType, {
         type = procedureType,
-        targetId = componentId
+        targetId = componentId,
+        attachmentId = attachmentId
     }, orderOptions)
     if procedureType == M.PROCEDURE_TYPES.REPAIR_COMPONENT
-        and not hasQuoteForTarget(quotes, componentId) then
+        and not hasQuoteForTarget(quotes, componentId, attachmentId) then
         appendFollowUpQuote(quotes, vehicle, workshopType, {
             type = M.PROCEDURE_TYPES.REPLACE_COMPONENT,
-            targetId = componentId
+            targetId = componentId,
+            attachmentId = attachmentId
         }, orderOptions)
     end
 end
@@ -3572,7 +3637,7 @@ end
 --- that index of ADS_Config WORKSHOP.SERVICE_PACKAGES. Invalid candidates are
 --- silently dropped, because the inspection result is only known at runtime.
 function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
-    workshopType, inspectionLevel, orderOptions)
+    workshopType, inspectionLevel, orderOptions, inspectedAttachmentId)
     local quotes = {}
     if vehicle == nil or M.getVehicleSpec(vehicle) == nil then
         return quotes
@@ -3589,33 +3654,38 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
 
     if repairOption > M.FOLLOW_UP.REPAIR.NONE
         and ADS_Components ~= nil and ADS_Consumables ~= nil then
-        for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
-            local state = ADS_Components.getComponentState(vehicle, definition.id)
-            if state ~= nil then
-                local statusId
-                if state.installed == false then
-                    statusId = M.COMPONENT_STATUS.DISMOUNTED
-                else
-                    local resource = math.clamp(tonumber(state.resource) or 1, 0, 1)
-                    statusId = M.getComponentStatusId(
-                        inspectionLevel,
-                        true,
-                        hasVisibleComponentFault(vehicle, definition.id),
-                        resource,
-                        ADS_Components.getComponentStressRatio(state)
-                    )
-                end
-                local recommendation = M.getComponentRecommendation(statusId)
-                if recommendation ~= nil
-                    and (recommendation == "critical" or includeRecommended) then
-                    appendComponentFollowUpQuote(
-                        quotes,
-                        vehicle,
-                        workshopType,
-                        definition.id,
-                        statusId,
-                        orderOptions
-                    )
+        local loader = inspectedAttachmentId ~= nil and M.getWorkshopFrontLoader(vehicle, inspectedAttachmentId) or nil
+        for _, target in ipairs({vehicle, loader}) do
+            local attachmentId = target ~= vehicle and inspectedAttachmentId or nil
+            for _, definition in ipairs(ADS_Components.getApplicableComponents(target)) do
+                local state = ADS_Components.getComponentState(target, definition.id)
+                if state ~= nil then
+                    local statusId
+                    if state.installed == false then
+                        statusId = M.COMPONENT_STATUS.DISMOUNTED
+                    else
+                        local resource = math.clamp(tonumber(state.resource) or 1, 0, 1)
+                        statusId = M.getComponentStatusId(
+                            inspectionLevel,
+                            true,
+                            hasVisibleComponentFault(target, definition.id),
+                            resource,
+                            ADS_Components.getComponentStressRatio(state)
+                        )
+                    end
+                    local recommendation = M.getComponentRecommendation(statusId)
+                    if recommendation ~= nil
+                        and (recommendation == "critical" or includeRecommended) then
+                        appendComponentFollowUpQuote(
+                            quotes,
+                            vehicle,
+                            workshopType,
+                            definition.id,
+                            statusId,
+                            orderOptions,
+                            attachmentId
+                        )
+                    end
                 end
             end
         end
@@ -4481,12 +4551,18 @@ local function getInspectionRequiredEquipmentLevel(inspectionLevel)
 end
 
 local function quoteConsumableProcedure(vehicle, procedure, ctx)
+    local lubricationTarget
+    if procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
+        lubricationTarget = M.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
+        if lubricationTarget == nil then return nil, "lubricationPointNotFound" end
+    end
     local quote, errorCode = M.calculateConsumableProcedure(
         vehicle,
         procedure.type,
         procedure.targetId,
         procedure.consumableQuality,
-        ctx
+        ctx,
+        lubricationTarget
     )
     if quote == nil then
         return nil, errorCode
@@ -4524,6 +4600,9 @@ M.registerProcedureType(M.PROCEDURE_TYPES.INSPECTION, {
         if getInspectionType(procedure.inspectionLevel) == nil then
             return false, "invalidInspectionLevel"
         end
+        local loader, attachmentId = M.getWorkshopFrontLoader(vehicle, procedure.attachmentId)
+        if procedure.attachmentId ~= nil and loader == nil then return false, "componentNotFound" end
+        procedure.attachmentId = attachmentId
         return true
     end,
     getRequirements = function(vehicle, procedure)
@@ -4588,6 +4667,10 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         return ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
     end,
     validate = function(vehicle, procedure, ctx)
+        if procedure.attachmentId ~= nil and ADS_PlayerWorkshop ~= nil
+            and ADS_PlayerWorkshop.isSelfService ~= nil and ADS_PlayerWorkshop.isSelfService(ctx) then
+            return false, "workshopServiceUnavailable"
+        end
         local definition = ADS_Components.getComponentDefinition(procedure.targetId)
         local state = ADS_Components.getComponentState(vehicle, procedure.targetId)
         if definition == nil or state == nil then
@@ -4754,11 +4837,12 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
         -- part type in this workshop.
         return M.getComponentReplacementQuote(vehicle, procedure.targetId, procedure.partType, ctx)
     end,
-    apply = function(vehicle, workOrder, procedure, ctx)
+    apply = function(vehicle, workOrder, procedure, ctx, orderVehicle)
+        orderVehicle = orderVehicle or vehicle
         local partState, _, partCost
         if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.procedureUsesPhysicalPart ~= nil
-            and ADS_PlayerWorkshop.procedureUsesPhysicalPart(ctx, vehicle, procedure) then
-            partState, _, partCost = ADS_PlayerWorkshop.getProcedurePartState(vehicle, workOrder, procedure)
+            and ADS_PlayerWorkshop.procedureUsesPhysicalPart(ctx, orderVehicle, procedure) then
+            partState, _, partCost = ADS_PlayerWorkshop.getProcedurePartState(orderVehicle, workOrder, procedure)
             if partState == nil then
                 return false
             end
@@ -5066,15 +5150,18 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
         if procedure.consumableQuality == nil then
             return false, "invalidConsumableQuality"
         end
-        local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
+        local target, attachmentId = M.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
+        if target == nil then return false, "lubricationPointNotFound" end
+        local state = ADS_Consumables.getConsumableState(target, procedure.targetId)
         if state == nil
-            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
+            or not ADS_Consumables.isConsumableApplicable(target, procedure.targetId)
             or ADS_Consumables.LUBRICATION_KEYS[procedure.targetId] ~= true
             or state.level == nil then
             return false, "lubricationPointNotFound"
         elseif (tonumber(state.level) or 1) >= 1 then
             return false, "lubricationAlreadyFull"
         end
+        procedure.attachmentId = attachmentId
         return true
     end,
     getRequirements = function(vehicle, procedure)
@@ -5088,7 +5175,9 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
     end,
     quote = quoteConsumableProcedure,
     apply = function(vehicle, workOrder, procedure)
-        return vehicle:lubricateADSPoint(procedure.targetId, procedure.consumableQuality)
+        local target, attachmentId = M.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
+        if target == nil or attachmentId ~= procedure.attachmentId then return false end
+        return target:lubricateADSPoint(procedure.targetId, procedure.consumableQuality)
     end,
     getLogServiceType = function(procedure)
         return AdvancedDamageSystem.STATUS.MAINTENANCE
@@ -5269,7 +5358,7 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         options = type(options) == "table" and options or {}
     }
     if M.getVehicleSpec(vehicle) == nil
-        or (vehicle.spec_AdvancedDamageSystemImplement ~= nil and vehicle:getIsADSExcluded()) then
+        or (vehicle.spec_AdvancedDamageSystemImplement ~= nil and not M.isWorkshopVehicle(vehicle)) then
         quote.reason = "invalidVehicle"
         return quote
     end
@@ -5283,11 +5372,12 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         handler.normalize(quote.procedure)
     end
     local ctx = ADS_Workshop.resolveContext(workshopTypeOrCtx, vehicle)
+    local target = M.getComponentProcedureTarget(vehicle, quote.procedure)
 
     quote.category = handler.getCategory ~= nil
         and handler.getCategory(quote.procedure) or nil
     quote.requirements = handler.getRequirements ~= nil
-        and handler.getRequirements(vehicle, quote.procedure) or {}
+        and handler.getRequirements(target or vehicle, quote.procedure) or {}
     if quote.requirements.category == nil then
         quote.requirements.category = quote.category
     end
@@ -5306,8 +5396,10 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         and ADS_RepairContracts.isWorkLocked(vehicle) then
         valid, reason = false, ADS_RepairContracts.WORK_LOCK_REASON
         quote.blockedByWorkshop = true
+    elseif target == nil then
+        valid, reason = false, "componentNotFound"
     elseif handler.validate ~= nil then
-        valid, reason, reasonArgs = handler.validate(vehicle, quote.procedure, ctx)
+        valid, reason, reasonArgs = handler.validate(target, quote.procedure, ctx)
     end
     if valid == true then
         local ruleOk, ruleReason, ruleReasonArgs = ADS_Workshop.checkProcedure(
@@ -5324,8 +5416,8 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
     end
 
     local baseQuote, quoteReason = nil, nil
-    if handler.quote ~= nil then
-        baseQuote, quoteReason = handler.quote(vehicle, quote.procedure, ctx)
+    if handler.quote ~= nil and target ~= nil then
+        baseQuote, quoteReason = handler.quote(target, quote.procedure, ctx)
     end
     if baseQuote == nil then
         if valid == true then
@@ -5571,6 +5663,8 @@ local function isConfirmedLogEntry(entry)
     if entry == nil or entry.isCompleted == false then
         return false
     end
+    -- The tractor receipt does not measure its similarly named components.
+    if entry.attachmentId ~= nil and entry.attachmentId ~= "" then return false end
     if entry.isManualService == true then
         local procedureType = entry.procedureType
         if procedureType ~= M.PROCEDURE_TYPES.TOP_UP_FLUID
@@ -5993,7 +6087,7 @@ end
 
 -- The compact report only records its completion date.
 function M.recordImplementPreShiftInspection(vehicle)
-    if ADS_ImplementState == nil or not ADS_ImplementState.isSupportedImplement(vehicle)
+    if ADS_ImplementState == nil or not ADS_ImplementState.isStandaloneServiceImplement(vehicle)
         or not vehicle.isServer then return false end
 
     local env = g_currentMission ~= nil and g_currentMission.environment or nil
@@ -6021,6 +6115,7 @@ function M.recordPreShiftInspection(vehicle, pointId)
     if type(pointId) ~= "string" then return false end
     local verbal = createObservationSource(vehicle, "preShift", 0, "verbal")
     local changed = false
+    local attachmentChanged = false
     local function rememberPoint(id)
         if ADS_ServicePoints.getInspectionFluidOffset(vehicle, id) ~= nil then
             -- Fluids are recorded as readings, like any other inspection: the
@@ -6053,6 +6148,11 @@ function M.recordPreShiftInspection(vehicle, pointId)
         else
             for _, id in ipairs(ADS_ServicePoints.DRAIN_KEYS) do changed = rememberPoint(id) or changed end
             for _, id in ipairs(ADS_ServicePoints.INSPECTION_POINT_KEYS) do changed = rememberPoint(id) or changed end
+            local loader = ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
+                and ADS_ImplementState.getAttachedFrontLoader(vehicle) or nil
+            if loader ~= nil then
+                attachmentChanged = M.recordPreShiftInspection(loader, "implementJointLubrication")
+            end
         end
     elseif not pointId:find("^finding:") then
         changed = rememberPoint(pointId)
@@ -6074,7 +6174,7 @@ function M.recordPreShiftInspection(vehicle, pointId)
         end
     end
     if changed then M.raiseDirty(vehicle) end
-    return changed
+    return changed or attachmentChanged
 end
 
 function M.getRecordedPointSource(vehicle, id)
@@ -6534,7 +6634,7 @@ local function isUsedAirFilterReplacement(vehicle, procedureType, targetId)
         and ADS_Consumables.isUsedAirFilter(ADS_Consumables.getConsumableState(vehicle, targetId))
 end
 
-local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot)
+local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot, observationOnly)
     if isUsedAirFilterReplacement(vehicle, procedure.type, procedure.targetId) then return end
     local inspectionType = getInspectionType(procedure.inspectionLevel)
     local handler = M.getProcedureTypeHandler(procedure.type)
@@ -6550,28 +6650,31 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
         false,
         -- Material from the workshop storage was paid when it was bought; the
         -- log keeps its cost with the service (D1).
-        (tonumber(procedure.price) or 0) + math.max(tonumber(procedure.stockCost) or 0, 0),
+        observationOnly and 0 or (tonumber(procedure.price) or 0) + math.max(tonumber(procedure.stockCost) or 0, 0),
         true,
         {
             procedureType = procedure.type,
             targetId = procedure.targetId,
             breakdownId = procedure.breakdownId,
-            workOrderId = workOrder.id,
+            workOrderId = not observationOnly and workOrder.id or nil,
+            attachmentId = not observationOnly and inspectionSnapshot == nil and procedure.attachmentId or nil,
             location = workOrder.workshopType or M.getVehicleSpec(vehicle).workshopType,
             inspectionLevel = procedure.inspectionLevel,
             inspectionSnapshot = inspectionSnapshot,
-            priceLines = procedure.priceLines
+            priceLines = not observationOnly and procedure.priceLines or nil
         }
     )
     local spec = M.getVehicleSpec(vehicle)
     local log = spec.maintenanceLog
     local entry = log[#log]
     if entry ~= nil then
-        entry.receiptSequence = nextReceiptSequence(spec)
-        entry.payerFarmId = workOrder.receiptPayerFarmId
-        entry.cashAmount = procedure.paid == true and procedure.price or nil
-        entry.stockCost = math.max(tonumber(procedure.stockCost) or 0, 0)
-        if procedure.resolvedBreakdownIds ~= nil then
+        if not observationOnly then
+            entry.receiptSequence = nextReceiptSequence(spec)
+            entry.payerFarmId = workOrder.receiptPayerFarmId
+            entry.cashAmount = procedure.paid == true and procedure.price or nil
+            entry.stockCost = math.max(tonumber(procedure.stockCost) or 0, 0)
+        end
+        if entry.attachmentId == nil and procedure.resolvedBreakdownIds ~= nil then
             local activeBreakdowns = vehicle:getActiveBreakdowns() or {}
             entry.conditionData.selectedBreakdowns = {}
             for _, breakdownId in ipairs(procedure.resolvedBreakdownIds) do
@@ -6685,6 +6788,8 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     if handler == nil or handler.apply == nil then
         return false
     end
+    local target = M.getComponentProcedureTarget(vehicle, procedure)
+    if target == nil then return false end
 
     -- The workshop context lets a handler apply workshop dependent work
     -- quality (the stress a repair leaves, the defect chance of a part).
@@ -6694,15 +6799,15 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     )
     local removedPart = ADS_PlayerWorkshop ~= nil
         and ADS_PlayerWorkshop.getRemovedProcedurePart(ctx, vehicle, workOrder, procedure) or nil
-    local success, inspectionResult = handler.apply(vehicle, workOrder, procedure, ctx)
+    local success, inspectionResult = handler.apply(target, workOrder, procedure, ctx, vehicle)
     if not success then
         return false
     end
     if removedPart ~= nil then
         local sold = ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.sellRemovedPartServer ~= nil
-            and ADS_OwnWorkshop.sellRemovedPartServer(ctx, vehicle, procedure, removedPart)
+            and ADS_OwnWorkshop.sellRemovedPartServer(ctx, target, procedure, removedPart)
         if not sold then
-            ADS_PlayerWorkshop.returnRemovedProcedurePart(vehicle, procedure, removedPart)
+            ADS_PlayerWorkshop.returnRemovedProcedurePart(target, procedure, removedPart)
         end
     end
     vehicle:updateConditionLevel()
@@ -6715,7 +6820,22 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
         procedure,
         inspectionResult ~= nil and serializeInspectionSnapshot(inspectionResult) or nil
     )
-    return true, inspectionResult
+    local attachmentInspection
+    if target ~= vehicle then
+        addProcedureLogEntry(target, workOrder, procedure, nil, true)
+    elseif procedure.type == M.PROCEDURE_TYPES.INSPECTION and procedure.attachmentId ~= nil then
+        local loader = M.getWorkshopFrontLoader(vehicle, procedure.attachmentId)
+        if loader ~= nil then
+            local scope = {}
+            for _, definition in ipairs(ADS_Components.getApplicableComponents(loader)) do scope[definition.id] = true end
+            local result = createInspectionResult(loader, procedure.inspectionLevel, scope)
+            -- This covers the loader's entire component list in a workshop diagnosis.
+            result.scope = nil
+            addProcedureLogEntry(loader, workOrder, procedure, serializeInspectionSnapshot(result), true)
+            attachmentInspection = {vehicle = loader, snapshot = result}
+        end
+    end
+    return true, inspectionResult, attachmentInspection
 end
 
 function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMaintenance, orderOptions, actorFarmId)
@@ -6723,7 +6843,7 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
         return nil, "serverOnly"
     end
     if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-        if vehicle:getIsADSExcluded() then return nil, "invalidVehicle" end
+        if not M.isWorkshopVehicle(vehicle) then return nil, "invalidVehicle" end
         if M.isServiceTargetRunning(vehicle) then return nil, "engineRunning" end
         if vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() > 0.5 then return nil, "vehicleMoving" end
     end
@@ -6899,6 +7019,7 @@ function M.getWorkshopReceipts(vehicle, afterSequence)
                     workshopType = entry.location,
                     procedureType = entry.procedureType,
                     targetId = entry.targetId,
+                    attachmentId = entry.attachmentId,
                     breakdownId = entry.breakdownId,
                     grade = entry.optionTwo,
                     completed = entry.isCompleted == true,
@@ -7415,7 +7536,7 @@ end
 -- finished: the inspection results decide which procedures are added. The
 -- whole batch is charged together and either runs completely or not at all,
 -- so an insufficient balance cancels every follow-up procedure.
-local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
+local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel, inspectedAttachmentId)
     local spec = M.getVehicleSpec(vehicle)
     if (tonumber(workOrder.followUpRepair) or 0) <= M.FOLLOW_UP.REPAIR.NONE
         and (tonumber(workOrder.followUpMaintenance) or 0)
@@ -7429,7 +7550,8 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
         workOrder.followUpMaintenance,
         workOrder.workshopType,
         inspectionLevel,
-        workOrder.options
+        workOrder.options,
+        inspectedAttachmentId
     )
     if #quotes == 0 then
         return {}
@@ -7504,6 +7626,7 @@ local function procedureMatchesDescriptor(procedure, descriptor)
     local normalizedDescriptor = normalizeProcedureDescriptor(descriptor)
     return normalizedProcedure.type == normalizedDescriptor.type
         and normalizedProcedure.targetId == normalizedDescriptor.targetId
+        and normalizedProcedure.attachmentId == normalizedDescriptor.attachmentId
         and normalizedProcedure.breakdownId == normalizedDescriptor.breakdownId
         and normalizedProcedure.partType == normalizedDescriptor.partType
         and normalizedProcedure.consumableQuality == normalizedDescriptor.consumableQuality
@@ -7523,7 +7646,7 @@ end
 -- selected options. A repair and maintenance package may share one procedure,
 -- in which case it represents both kinds of planned work.
 local function getFollowUpNotificationKey(vehicle, workOrder, inspectionLevel,
-    procedures)
+    procedures, inspectedAttachmentId)
     if procedures == nil or #procedures == 0 then
         return nil
     end
@@ -7533,7 +7656,9 @@ local function getFollowUpNotificationKey(vehicle, workOrder, inspectionLevel,
         workOrder.followUpRepair,
         M.FOLLOW_UP.MAINTENANCE.NONE,
         workOrder.workshopType,
-        inspectionLevel
+        inspectionLevel,
+        workOrder.options,
+        inspectedAttachmentId
     )
     local maintenanceQuotes = M.getInspectionFollowUpQuotes(
         vehicle,
@@ -7624,26 +7749,32 @@ local function getInspectionOutcomeKey(vehicle, inspectionLevel, snapshot)
         end
     end
 
-    if highestRecommendation == "critical" then
-        return "ads_ws_notification_inspection_critical"
-    elseif highestRecommendation == "recommended" then
-        return "ads_ws_notification_inspection_recommended"
-    end
-    return "ads_ws_notification_inspection_all_good"
+    return "ads_ws_notification_inspection_" .. (highestRecommendation or "all_good")
 end
 
-local function notifyInspectionCompleted(vehicle, inspectionLevel, inspectionSnapshot,
-    followUpProcedures)
+local function notifyInspectionCompleted(vehicle, procedure, inspectionSnapshot,
+    followUpProcedures, attachmentInspection)
     if ADS_VehicleChangeStatusEvent == nil
         or ADS_VehicleChangeStatusEvent.sendLocalized == nil then
         return
     end
-    local textKey = getInspectionOutcomeKey(vehicle, inspectionLevel, inspectionSnapshot)
+    local level = procedure.inspectionLevel
+    local textKey = getInspectionOutcomeKey(vehicle, level, inspectionSnapshot)
+    if attachmentInspection ~= nil and textKey ~= "ads_ws_notification_inspection_critical" then
+        local loaderKey = getInspectionOutcomeKey(
+            attachmentInspection.vehicle, level, attachmentInspection.snapshot
+        )
+        if textKey == "ads_ws_notification_inspection_all_good"
+            or loaderKey == "ads_ws_notification_inspection_critical" then
+            textKey = loaderKey
+        end
+    end
     local followUpKey = getFollowUpNotificationKey(
         vehicle,
         M.getVehicleSpec(vehicle).workOrder,
-        inspectionLevel,
-        followUpProcedures
+        level,
+        followUpProcedures,
+        attachmentInspection ~= nil and procedure.attachmentId or nil
     )
     if followUpKey ~= nil then
         textKey = textKey .. "_followup"
@@ -8033,6 +8164,16 @@ local function updateWorkOrderProgressHold(vehicle, ctx, workOrder, options)
     return true
 end
 
+local function hasMissingComponentTarget(vehicle, procedure)
+    if procedure == nil or procedure.attachmentId == nil
+        or M.getComponentProcedureTarget(vehicle, procedure) ~= nil then
+        return false
+    end
+    procedure.status = M.PROCEDURE_STATUS.FAILED
+    M.cancelWorkOrder(vehicle)
+    return true
+end
+
 --- Advances a running work order. options.ignoreSchedule skips the working
 --- hours check (the forced completion path); see
 --- ADS_Workshop.canProgressWorkOrder.
@@ -8045,13 +8186,21 @@ function M.processWorkOrder(vehicle, dt, options)
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING then
         return false
     end
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isMountedFrontLoader ~= nil
+        and ADS_ImplementState.isMountedFrontLoader(vehicle) then
+        M.cancelWorkOrder(vehicle)
+        return false, "invalidVehicle"
+    end
     spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
     local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
     if ADS_PlayerWorkshop ~= nil then
         ADS_PlayerWorkshop.updateServerSession(ctx, vehicle)
     end
-    if not updateWorkOrderProgressHold(vehicle, ctx, workOrder, options) then return true end
     local firstProcedure = workOrder.procedures[1]
+    if hasMissingComponentTarget(vehicle, firstProcedure) then
+        return false, "procedureFailed", firstProcedure
+    end
+    if not updateWorkOrderProgressHold(vehicle, ctx, workOrder, options) then return true end
 
     -- A workshop that works in real time (the player in person) is not
     -- sped up by the time scale: one norm hour takes realSecondsPerWorkHour.
@@ -8067,9 +8216,11 @@ function M.processWorkOrder(vehicle, dt, options)
         local procedure = workOrder.procedures[1]
         -- A single tick can finish several operations. Recheck the next
         -- trade before spending the remaining time on a different specialist.
-        if procedure ~= firstProcedure
-            and not updateWorkOrderProgressHold(vehicle, ctx, workOrder, options) then
-            break
+        if procedure ~= firstProcedure then
+            if hasMissingComponentTarget(vehicle, procedure) then
+                return false, "procedureFailed", procedure
+            end
+            if not updateWorkOrderProgressHold(vehicle, ctx, workOrder, options) then break end
         end
         -- Self-service: a procedure begins only with its parts box at hand.
         if ADS_PlayerWorkshop ~= nil
@@ -8096,7 +8247,7 @@ function M.processWorkOrder(vehicle, dt, options)
         )
 
         if procedure.remainingTime <= 0 then
-            local procedureApplied, inspectionSnapshot = applyWorkOrderProcedure(
+            local procedureApplied, inspectionSnapshot, attachmentInspection = applyWorkOrderProcedure(
                 vehicle,
                 workOrder,
                 procedure
@@ -8123,13 +8274,15 @@ function M.processWorkOrder(vehicle, dt, options)
                 local followUpProcedures = appendFollowUpProcedures(
                     vehicle,
                     workOrder,
-                    procedure.inspectionLevel
+                    procedure.inspectionLevel,
+                    attachmentInspection ~= nil and procedure.attachmentId or nil
                 )
                 notifyInspectionCompleted(
                     vehicle,
-                    procedure.inspectionLevel,
+                    procedure,
                     inspectionSnapshot,
-                    followUpProcedures
+                    followUpProcedures,
+                    attachmentInspection
                 )
             end
             if workOrder.procedures[1] ~= nil then
@@ -8795,6 +8948,7 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
         isLegacyEntry = false,
         procedureType = metadata.procedureType,
         targetId = metadata.targetId,
+        attachmentId = metadata.attachmentId,
         breakdownId = metadata.breakdownId,
         workOrderId = metadata.workOrderId,
         inspectionLevel = metadata.isManualService ~= true and metadata.inspectionLevel or nil,

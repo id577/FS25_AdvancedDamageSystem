@@ -6,6 +6,7 @@
 -- Implement findings describe exposed tools and leaks; frame wear is read from
 -- its deformation effect rather than inferred from a fault or a condition band.
 -- Test-spawned implements draw the same component-local points used by the grease gun.
+-- Detachable front loader grease points follow the boom mounting frame.
 -- Fluid access points for checking and filling sit higher and nearer the side of
 -- the same service bay. Drain reach and outlets use their own geometry.
 -- The inspection marker uses the vehicle's bounds center, including size offsets.
@@ -1824,7 +1825,7 @@ end
 -- Inspections keep the existing access policy, including sale vehicles and
 -- repair contracts whose hands-on service is still locked.
 function M.canInspect(vehicle, player)
-    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle) then
         if ADS_Evacuation ~= nil and ADS_Evacuation.getPending(vehicle) ~= nil then return false end
         if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return true end
         return M.canAccess(vehicle, player)
@@ -1843,7 +1844,7 @@ end
 
 -- Bare-hand pre-shift inspection shares the main radial point's access rules.
 function M.canOpenVehicleMenu(vehicle, player)
-    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle) then
         if ADS_Evacuation ~= nil and ADS_Evacuation.getPending(vehicle) ~= nil then return false end
         if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return true end
         return M.canAccess(vehicle, player)
@@ -2361,12 +2362,57 @@ local function getImplementBearingOffset(vehicle, capabilities)
     return {x, y + config.MARKER_HEIGHT_OFFSET, z - config.BEARING_REAR_OFFSET, node = getParent(node)}
 end
 
-local function getImplementGreaseOffset(vehicle, key)
+local function getFrontLoaderGreaseOffset(vehicle, spec)
+    local mapping = vehicle.i3dMappings ~= nil and vehicle.i3dMappings.adsGreaseFrameJoints or nil
+    if mapping ~= nil and mapping.nodeId ~= nil and mapping.nodeId ~= 0
+        and (entityExists == nil or entityExists(mapping.nodeId)) then
+        return {0, 0, 0, node = mapping.nodeId}
+    end
+
+    local limits = getPointLimits(vehicle)
+    local config = ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE
+    local tool = spec.frontLoaderPivotTool
+    local pivot
+    if tool ~= nil then
+        pivot = tool.delayedNode
+        if pivot == nil or pivot == 0 then pivot = tool.node end
+    end
+    local x, y, z = limits.centerX, limits.bottomY + limits.height * 0.6, limits.centerZ
+    local frame = vehicle.rootNode
+    if pivot ~= nil and pivot ~= 0 then
+        x, y, z = getRootPosition(vehicle, {0, 0, 0, node = pivot})
+        local parent = getParent(pivot)
+        if parent ~= nil and parent ~= 0 then frame = parent end
+    end
+    -- Centered axes span both boom arms. The size box can include the carrier
+    -- or support legs, so its full width does not locate the end of the pin.
+    local side = x < 0 and -1 or 1
+    if math.abs(x) < config.HINGE_SIDE_OFFSET then
+        x = side * math.min(limits.width * 0.5, config.FRONT_LOADER_HINGE_MAX_HALF_WIDTH)
+    end
+    x, y = x + side * config.HINGE_SIDE_OFFSET, y + config.MARKER_HEIGHT_OFFSET
+    if frame ~= vehicle.rootNode then
+        x, y, z = localToLocal(vehicle.rootNode, frame, x, y, z)
+    end
+    return {x, y, z, node = frame}
+end
+
+local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
     local spec = vehicle.spec_AdvancedDamageSystemImplement
     local capabilities = spec.implementCapabilities
     if not implementGreaseKeys[key] or spec.isExcludedByPlayer or capabilities == nil
-        or capabilities.tillageProfile == nil or capabilities.tillageProfile == "none"
         or vehicle.rootNode == nil or vehicle.rootNode == 0 then return nil end
+    if capabilities.isTractorFrontLoader == true then
+        if key ~= "implementJointLubrication" then return nil end
+        local offsets = implementGreasePoints[vehicle]
+        if offsets == nil then
+            offsets = {implementJointLubrication = getFrontLoaderGreaseOffset(vehicle, spec)}
+            implementGreasePoints[vehicle] = offsets
+        end
+        local offset = resolveOverride(vehicle, "grease", key, "marker", offsets[key], defaultsOnly)
+        return offset, offset
+    end
+    if capabilities.tillageProfile == nil or capabilities.tillageProfile == "none" then return nil end
 
     local offsets = implementGreasePoints[vehicle]
     if offsets == nil then
@@ -2383,9 +2429,9 @@ local function getImplementGreaseOffset(vehicle, key)
     return offsets[key], offsets[key]
 end
 
-function M.getLubricationPointOffset(vehicle, key)
+function M.getLubricationPointOffset(vehicle, key, defaultsOnly)
     if vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-        return getImplementGreaseOffset(vehicle, key)
+        return getImplementGreaseOffset(vehicle, key, defaultsOnly)
     end
     if not lubricationPointKeys[key] or not isPointVehicleReady(vehicle)
         or AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") ~= true then
@@ -2471,8 +2517,14 @@ end
 
 function M.getFastenersBlockKey(vehicle, player, handTool)
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
-        or player:getIsInVehicle() or vehicle == nil or not isImplementFastenersReady(vehicle)
-        or not M.canAccess(vehicle, player) then
+        or player:getIsInVehicle() or vehicle == nil or not isImplementFastenersReady(vehicle) then
+        return "ads_service_point_unavailable"
+    end
+    if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked ~= nil
+        and ADS_RepairContracts.isWorkLocked(vehicle) then
+        return ADS_RepairContracts.WORK_LOCK_TEXT_KEY or "ads_ws_error_contractNotAuthorized"
+    end
+    if not M.canAccess(vehicle, player) then
         return "ads_service_point_unavailable"
     end
     local tool = handTool or (player.getHeldHandTool ~= nil and player:getHeldHandTool() or nil)
@@ -2972,6 +3024,9 @@ function M.getEditableOffset(vehicle, id)
         if role == "reach" then return reach end
     elseif family == "fasteners" and role == "marker" and key == M.IMPLEMENT_FASTENERS_KEY then
         return M.getImplementFastenersOffset(vehicle, true)
+    elseif family == "grease" and role == "marker" and key == "implementJointLubrication"
+        and ADS_ImplementState ~= nil and ADS_ImplementState.isDetachedFrontLoader(vehicle) then
+        return M.getLubricationPointOffset(vehicle, key, true)
     elseif family == "zone" and role == "marker" then
         return M.getInspectionZoneOffset(vehicle, key, true)
     end

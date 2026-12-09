@@ -785,10 +785,13 @@ local function isImplementLubricationPointApplicable(vehicle, consumableKey)
         or vehicle.isDeleted == true or spec.isExcludedByPlayer == true then
         return false
     end
+    local caps = spec.implementCapabilities
+    if caps ~= nil and caps.isTractorFrontLoader == true then
+        return consumableKey == "implementJointLubrication"
+    end
     if ADS_ServicePoints ~= nil and ADS_ServicePoints.getLubricationPointOffset ~= nil then
         return ADS_ServicePoints.getLubricationPointOffset(vehicle, consumableKey) ~= nil
     end
-    local caps = spec.implementCapabilities
     if caps == nil or caps.tillageProfile == nil or caps.tillageProfile == "none" then
         return false
     end
@@ -1877,13 +1880,22 @@ function M.getMaintenanceFactorIds(vehicle, consumableKey, factorLists)
     return result
 end
 
-function M.getMaintenanceStressFactors(vehicle)
+function M.getMaintenanceStressFactors(vehicle, oilSource)
     local result = {}
     local factorLists = getMaintenanceConfig().STRESS_FACTORS or {}
+    local oilKey = oilSource ~= nil and M.getHydraulicOilKey(oilSource) or nil
     for key in pairs(factorLists) do
-        local condition = M.getMaintenanceCondition(vehicle, key, true)
+        local owner, conditionKey = vehicle, key
+        if oilSource ~= nil then
+            if key == "loaderLubrication" then
+                conditionKey = "implementJointLubrication"
+            else
+                owner = key == oilKey and oilSource or nil
+            end
+        end
+        local condition = owner ~= nil and M.getMaintenanceCondition(owner, conditionKey, true) or nil
         if condition ~= nil and condition.severity > 0 then
-            for _, factorId in ipairs(M.getMaintenanceFactorIds(vehicle, key, factorLists)) do result[factorId] = true end
+            for _, factorId in ipairs(M.getMaintenanceFactorIds(owner, key, factorLists)) do result[factorId] = true end
         end
     end
     return result
@@ -2364,6 +2376,16 @@ end
 -- ----------------------------------------------------------
 --                      PART TRANSFER
 -- ----------------------------------------------------------
+
+--- A service partner receives the consumable they remove by hand so they
+--- can carry it away. Workshop removals belong to the vehicle's farm.
+function M.getRemovedPartFarmId(vehicle, player)
+    if player ~= nil and ADS_Workshop ~= nil and ADS_Workshop.hasServicePartner ~= nil
+        and ADS_Workshop.hasServicePartner(vehicle, player.farmId) then
+        return player.farmId
+    end
+    return vehicle:getOwnerFarmId()
+end
 
 --- Size grade of a graded consumable (battery, air filter) on this vehicle.
 local function getPartGrade(vehicle, consumableKey)
@@ -4320,6 +4342,13 @@ local function getLeakEffectValue(vehicle, effectId)
     return sanitizeNumber(effect ~= nil and effect.value, 0, 0, 50)
 end
 
+local function getHydraulicOilLeakModifier(vehicle)
+    local effectId = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER"
+    local loader = ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
+        and ADS_ImplementState.getAttachedFrontLoader(vehicle) or nil
+    return getLeakEffectValue(vehicle, effectId) + (loader ~= nil and getLeakEffectValue(loader, effectId) or 0)
+end
+
 -- Sums IMPLEMENT_HYDRAULIC_LEAK_RATE across all attached ADS implements sharing
 -- the tractor's active hydraulic oil circuit.
 local function getAttachedImplementHydraulicLeakRate(vehicle, circuitKey)
@@ -4409,7 +4438,7 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     if not M.hasSeparateHydraulicOil(vehicle) then
         implementHydraulicLeakRate = getAttachedImplementHydraulicLeakRate(vehicle, "transmissionHydraulicOil")
         hydraulicConsumptionMultiplier = hydraulicConsumptionMultiplier
-            + getLeakEffectValue(vehicle, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER")
+            + getHydraulicOilLeakModifier(vehicle)
             + implementHydraulicLeakRate
     end
 
@@ -4569,7 +4598,7 @@ local function updateHydraulicOilLubState(vehicle, spec, pressureRatio, oilTempe
     local tempInfluence = temperatureFactor * sanitizeNumber(C.HVLP_OIL_OVERHEAT_FACTOR, 0, 0)
     local wearMultiplier = 1 + (loadInfluence + tempInfluence) * tierStressSensitivity
     local implementHydraulicLeakRate = getAttachedImplementHydraulicLeakRate(vehicle, "hydraulicOil")
-    local leakMultiplier = 1 + getLeakEffectValue(vehicle, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER")
+    local leakMultiplier = 1 + getHydraulicOilLeakModifier(vehicle)
         + implementHydraulicLeakRate
 
     local levelToReduce = sanitizeNumber(C.HVLP_OIL_BURN_RATE, 0, 0)
@@ -6252,17 +6281,30 @@ end
 -- the loss by the load on the boom; otherwise standing or driving; rain
 -- washes the open pins out (CONSUMABLES.LOADER_LUBRICATION).
 -- Components and factors read the same window; this getter never advances it.
-function M.isLoaderEquipmentActive(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or vehicle.getIsMotorStarted == nil or vehicle:getIsMotorStarted() ~= true then
-        return false
-    end
-    local isBoomMoving = getLoaderBoomState(spec)
+local function isLoaderWorking(spec, isBoomMoving)
     local holdSeconds = math.max(tonumber(ADS_Config.CONSUMABLES.LOADER_LUBRICATION.WORK_HOLD_SECONDS) or 30, 0)
     return isBoomMoving or (tonumber(spec.loaderSinceBoomMovedSeconds) or math.huge) <= holdSeconds
 end
 
-local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds, options)
+function M.isLoaderEquipmentActive(vehicle)
+    if vehicle == nil then return false end
+    local implement = vehicle.spec_AdvancedDamageSystemImplement
+    if implement ~= nil and implement.implementCapabilities ~= nil
+        and implement.implementCapabilities.isTractorFrontLoader == true then
+        local carrier = vehicle.getAttacherVehicle ~= nil and vehicle:getAttacherVehicle() or nil
+        return not implement.isExcludedByPlayer and carrier ~= nil
+            and carrier.getIsMotorStarted ~= nil and carrier:getIsMotorStarted() == true
+            and isLoaderWorking(implement, false)
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or vehicle.getIsMotorStarted == nil or vehicle:getIsMotorStarted() ~= true then
+        return false
+    end
+    local isBoomMoving = getLoaderBoomState(spec)
+    return isLoaderWorking(spec, isBoomMoving)
+end
+
+local function calculateLoaderLubricationMultipliers(vehicle, spec, carrier, isBoomMoving, loadRatio, dtSeconds, options)
     local C = ADS_Config.CONSUMABLES
     local modes = C.LOADER_LUBRICATION or {}
     local function setting(name, default)
@@ -6272,8 +6314,7 @@ local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds, o
     local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec, options)
     local isWet = not isUnderRoof and getIsWetWeather(options)
     local isMotorStarted = not (options ~= nil and options.inactive == true)
-        and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
-    local isBoomMoving, loadRatio = getLoaderBoomState(spec)
+        and carrier ~= nil and carrier.getIsMotorStarted ~= nil and carrier:getIsMotorStarted() == true
 
     local sinceBoomMoved = tonumber(spec.loaderSinceBoomMovedSeconds) or math.huge
     if isMotorStarted and isBoomMoving then
@@ -6286,11 +6327,11 @@ local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds, o
     if not isMotorStarted then
         local envMultiplier, modeMultiplier, totalMultiplier, isRoof, isParkedWet, isActive, mode, channels =
             getParkedPointMultipliers(isUnderRoof, isWet)
-        return envMultiplier, modeMultiplier, totalMultiplier, isRoof, isParkedWet, isActive, mode, channels, loadRatio
+        return envMultiplier, modeMultiplier, totalMultiplier, isRoof, isParkedWet, isActive, mode, channels
     end
 
     local mode, modeMultiplier
-    if M.isLoaderEquipmentActive(vehicle) then
+    if isLoaderWorking(spec, isBoomMoving) then
         local lightRatio = setting("LIGHT_LOAD_RATIO", 0.10)
         local heavyRatio = math.max(setting("HEAVY_LOAD_RATIO", 0.35), lightRatio + 0.001)
         local heaviness = math.clamp((loadRatio - lightRatio) / (heavyRatio - lightRatio), 0, 1)
@@ -6298,7 +6339,7 @@ local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds, o
         mode = "work"
         modeMultiplier = light + (setting("WORK_HEAVY", 1.8) - light) * heaviness
     else
-        local speed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+        local speed = carrier.getLastSpeed ~= nil and math.abs(tonumber(carrier:getLastSpeed()) or 0) or 0
         if speed > setting("MOVING_SPEED", 0.5) then
             mode, modeMultiplier = "driving", setting("DRIVING", 0.4)
         else
@@ -6308,22 +6349,19 @@ local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds, o
 
     local envMultiplier = isWet and setting("RAIN", 1.3) or 1.0
     local channels = mode ~= "idle" and {load = modeMultiplier, speed = 0} or NO_GREASE_CHANNELS
-    return envMultiplier, modeMultiplier, envMultiplier * modeMultiplier, isUnderRoof, isWet, mode == "work", mode, channels, loadRatio
+    return envMultiplier, modeMultiplier, envMultiplier * modeMultiplier, isUnderRoof, isWet, mode == "work", mode, channels
 end
 
-function M.updateLoaderLubrication(self, dtMultiplier, options)
-    local spec = self.spec_AdvancedDamageSystem
-    local C = ADS_Config.CONSUMABLES
-    local dbg = spec.debugData.lubricationPoints.loader
+local function updateLoaderPoint(vehicle, spec, carrier, key, dbg, isBoomMoving, loadRatio, dtMultiplier, options)
     local dtSeconds = math.max(tonumber(dtMultiplier) or 0, 0) * ADS_Config.getConsumablesWearIntervalHours() * 3600
-    local envMultiplier, activeMultiplier, _, isUnderRoof, isWet, isActive, mode, channels, loadRatio =
-        calculateLoaderLubricationMultipliers(self, spec, dtSeconds, options)
+    local envMultiplier, activeMultiplier, _, isUnderRoof, isWet, isActive, mode, channels =
+        calculateLoaderLubricationMultipliers(vehicle, spec, carrier, isBoomMoving, loadRatio, dtSeconds, options)
     dbg.mode = string.format("%s, load %.0f%%", mode, loadRatio * 100)
 
     applyLubricationReduction(
         spec,
-        "loaderLubrication",
-        C.LOADER_LUBRICATION_REDUCE_RATE,
+        key,
+        ADS_Config.CONSUMABLES.LOADER_LUBRICATION_REDUCE_RATE,
         envMultiplier,
         activeMultiplier,
         isUnderRoof,
@@ -6334,6 +6372,34 @@ function M.updateLoaderLubrication(self, dtMultiplier, options)
         channels,
         options
     )
+end
+
+function M.updateLoaderLubrication(self, dtMultiplier, options)
+    local spec = self.spec_AdvancedDamageSystem
+    local isBoomMoving, loadRatio = getLoaderBoomState(spec)
+    updateLoaderPoint(self, spec, self, "loaderLubrication", spec.debugData.lubricationPoints.loader,
+        isBoomMoving, loadRatio, dtMultiplier, options)
+end
+
+function M.updateFrontLoaderLubrication(vehicle, dt, options)
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    if not vehicle.isServer or spec.isExcludedByPlayer then return end
+
+    local carrier = vehicle.getAttacherVehicle ~= nil and vehicle:getAttacherVehicle() or nil
+    local isBoomMoving = spec.lastFrontLoaderMotionTime ~= nil
+        and spec.lastFrontLoaderMotionTime ~= spec.lastGreaseMotionSample
+    spec.lastGreaseMotionSample = spec.lastFrontLoaderMotionTime
+    local loadRatio = 0
+    if carrier ~= nil and carrier.getIsMotorStarted ~= nil and carrier:getIsMotorStarted()
+        and not (options ~= nil and options.inactive == true) and isLoaderWorking(spec, isBoomMoving) then
+        local ownMass = ADS_VehicleProfile.getOwnMassTons(vehicle)
+        local machineMass = ADS_VehicleProfile.getOwnMassTons(carrier) + ownMass
+        local payload = math.max(ADS_VehicleState.getHitchLoadMass(vehicle) - ownMass, 0)
+        loadRatio = machineMass > 0 and payload / machineMass or 0
+    end
+    updateLoaderPoint(vehicle, spec, carrier, "implementJointLubrication", spec.debugData.lubricationPoints.implementJoint,
+        isBoomMoving, loadRatio, getLubricationDtMultiplier(dt), options)
+    M.markImplementDirty(vehicle)
 end
 
 -- Hitch grease: the work of the three-point hitch (empty, raised or lowered
@@ -6908,12 +6974,17 @@ function M.getLubricationLevel(vehicle, keys)
 end
 
 --- l10n key suffix naming the points of one side ("front_axle", ...).
-function M.getLubricationPointsName(keys)
+function M.getLubricationPointsName(keys, vehicle)
     if keys == nil or #keys == 0 then
         return nil
     end
     if #keys > 1 then
         return COMBINED_SIDE_POINT_NAME
+    end
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if keys[1] == "implementJointLubrication" and spec ~= nil
+        and spec.implementCapabilities ~= nil and spec.implementCapabilities.isTractorFrontLoader == true then
+        return "loader"
     end
     return LUBRICATION_POINT_NAMES[keys[1]]
 end
@@ -7064,7 +7135,11 @@ end
 --- reference); the work unit of a harvesting machine takes several times more.
 function M.getLubricationPointGrams(vehicle, consumableKey)
     local baseGrams = getConsumableSetting("GREASE_POINT_GRAMS", {})
-    local grams = tonumber(baseGrams[consumableKey]) or 40
+    local caps = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+        and vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities or nil
+    local sizingKey = consumableKey == "implementJointLubrication" and caps ~= nil and caps.isTractorFrontLoader == true
+        and "loaderLubrication" or consumableKey
+    local grams = tonumber(baseGrams[sizingKey]) or 40
 
     local massTons = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getOwnMassTons ~= nil
         and ADS_VehicleProfile.getOwnMassTons(vehicle) or nil
@@ -7127,6 +7202,10 @@ function M.addGrease(vehicle, keys, grams, tier)
         return 0, M.getLubricationLevel(vehicle, keys)
     end
     if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        if spec.implementCapabilities ~= nil and spec.implementCapabilities.isTractorFrontLoader == true
+            and AdvancedDamageSystemImplement ~= nil and AdvancedDamageSystemImplement.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystemImplement.flushInactiveSimulation(vehicle, true)
+        end
         ensureImplementConsumables(spec)
     elseif spec.consumables == nil then
         return 0, M.getLubricationLevel(vehicle, keys)
@@ -7200,7 +7279,7 @@ function M.startFieldVisualInspectionProcess(self)
     local implement = self.spec_AdvancedDamageSystem == nil
     if spec == nil or self.isDeleted then return false end
     if implement then
-        if ADS_ImplementState == nil or not ADS_ImplementState.isSupportedTillageImplement(self) then return false end
+        if ADS_ImplementState == nil or not ADS_ImplementState.isStandaloneServiceImplement(self) then return false end
     elseif self:getIsADSExcluded() then
         return false
     end

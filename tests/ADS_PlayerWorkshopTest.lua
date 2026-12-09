@@ -401,6 +401,30 @@ equal(#P.getSelectableQualities(tractor, component), 1, "present tier limits cho
 component.partType = types.OEM
 equal(#P.getSelectableQualities(tractor, component), 3, "missing requested tier offers new purchasable qualities")
 equal(#P.getSelectableQualities(tractor, filter), 3, "missing filter offers all three purchasable qualities")
+do
+    local oldResolver = ADS_Maintenance.getComponentProcedureTarget
+    local loader = {configFileName = "loader.xml"}
+    local mounted = loader
+    ADS_Maintenance.getComponentProcedureTarget = function(_, procedure)
+        if procedure.attachmentId == "loader1" then return mounted end
+    end
+    local loaderWork = {type = T.REPLACE_COMPONENT, targetId = "radiator", partType = types.OEM,
+        attachmentId = "loader1"}
+    local loaderBox = part("radiator", "OEM", 4, loader.configFileName)
+    local stock = {boxes = {oem, loaderBox}}
+    local allocated, _, results = P.checkOrderParts(tractor, {loaderWork, component}, stock)
+    equal(allocated, true, "same component can be allocated on tractor and attachment")
+    equal(results[1].boxes[1], loaderBox, "attachment work uses the attachment model box")
+    equal(results[2].boxes[1], oem, "root work keeps the tractor model box")
+    equal(#P.getAvailableQualities(tractor, loaderWork, {boxes = {oem}}), 0,
+        "tractor stock does not offer a tier for attachment work")
+    equal(#P.getMissingParts(tractor, {loaderWork}, {boxes = {oem}}, loader), 1,
+        "attachment parts catalog receives the missing model's demand")
+    mounted = nil
+    equal(select(2, P.checkOrderParts(tractor, {loaderWork}, stock)), "componentNotFound",
+        "parts allocation refuses work on a detached loader")
+    ADS_Maintenance.getComponentProcedureTarget = oldResolver
+end
 print("ADS_PlayerWorkshop: wishlist quality and shortage purchase requests passed")
 
 -- ==========================================================

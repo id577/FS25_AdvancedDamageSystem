@@ -414,14 +414,14 @@ local function invalidate(vehicles)
 end
 
 local function canEditVehicle(vehicle)
-    return type(vehicle) == "table" and not vehicle.isDeleted and not vehicle.isDeleting
-        and not vehicle.markedForDeletion and not vehicle.adsPointEditorPreview
-        and vehicle.rootNode ~= nil and vehicle.rootNode ~= 0 and entityExists(vehicle.rootNode)
-        and ((vehicle.spec_AdvancedDamageSystem ~= nil
-                and vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities ~= nil)
-            or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil
-                and ADS_ImplementState.isSupportedImplement(vehicle)))
-        and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
+    if type(vehicle) ~= "table" or vehicle.isDeleted or vehicle.isDeleting or vehicle.markedForDeletion
+        or vehicle.adsPointEditorPreview or vehicle.rootNode == nil or vehicle.rootNode == 0
+        or not entityExists(vehicle.rootNode) then return false end
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        return vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities ~= nil
+            and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
+    end
+    return ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle)
 end
 
 local function validateChanges(vehicle, changes, previous)

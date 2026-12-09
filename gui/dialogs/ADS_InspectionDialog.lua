@@ -2,6 +2,7 @@
 -- filters/battery and cooling/lubrication panels, with findings in a bottom panel.
 -- The findings panel grows to three whole rows before scrolling further entries.
 -- Implements reuse the summary and rows in a narrower report with grease and findings only.
+-- An attached front loader contributes its own grease reading to the tractor's report.
 -- Separate work hydraulics add an HVLP fluid row and a hydraulic filter row only
 -- where they apply; their panels and the dialog grow to fit instead of scrolling.
 -- Simplified service adds row actions for draining and removing parts.
@@ -33,7 +34,7 @@ local DIPSTICK_DISPLAY_MAX_LEVEL = 1.15
 local INSPECTION_ROW_HEIGHT = 37
 local INSPECTION_ROW_SPACING = 5
 local LUBRICATION_LIST_TOP = 97
-local LUBRICATION_VISIBLE_ROWS = 2
+local LUBRICATION_BASE_ROWS = 2
 local FINDINGS_VISIBLE_ROWS = 3
 local INSPECTION_NAME_X = 55
 local INSPECTION_NAME_PADDING = 8
@@ -63,7 +64,8 @@ local INSPECTION_BADGE_LAYOUT = {
     HEIGHT = 12,
     PADDING = 4,
     GAP = 6,
-    MIN_WIDTH = 18
+    MIN_WIDTH = 18,
+    MODEL_BADGE_MAX_WIDTH = 120
 }
 
 local IMPLEMENT_INSPECTION_BADGE_LAYOUT = {
@@ -101,11 +103,17 @@ local FILTERS_GROWTH = {
     {"inspectionLeftPanel", "size"}, {"filtersPanelBorder", "size"}, {"filtersPanelSurface", "size"},
     {"filtersSectionElement", "size"}, {"filtersList", "size"},
     {"filtersAndBatteryIconElement", "position"}, {"filtersTitleElement", "position"},
-    {"filtersLineElement", "position"},
+    {"filtersLineElement", "position"}
+}
+local RIGHT_PANEL_GROWTH = {
     {"inspectionRightPanel", "size"}, {"rightPanelBorder", "size"}, {"rightPanelSurface", "size"},
     {"coolingAndAirSectionElement", "size"}, {"lubricationSectionElement", "size"},
     {"coolingAndAirIconElement", "position"}, {"coolingAndAirTitleElement", "position"},
     {"coolingAndAirLineElement", "position"}, {"coolingAndAirList", "position"}
+}
+local LUBRICATION_HEADING_GROWTH = {
+    {"lubricationIconElement", "position"}, {"lubricationTitleElement", "position"},
+    {"lubricationLineElement", "position"}
 }
 
 local SECTION_ICONS = {
@@ -207,6 +215,11 @@ local LUBRICATION_POINTS = {
         capability = "hitchLubricationEnabled",
         consumableKey = "hitchLubrication",
         titleKey = "ads_inspection_lubrication_hitch"
+    },
+    {
+        attachedFrontLoader = true,
+        consumableKey = "implementJointLubrication",
+        titleKey = "ads_inspection_lubrication_loader"
     }
 }
 
@@ -589,7 +602,7 @@ function ADS_InspectionDialog.show(vehicle)
         ADS_InspectionDialog.register()
     end
     local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem == nil
-        and ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)
+        and ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle)
     if not implement and (vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil) then return end
 
     local dialog = ADS_InspectionDialog.INSTANCE
@@ -790,14 +803,15 @@ function ADS_InspectionDialog:updateModeLayout()
 end
 
 function ADS_InspectionDialog:updateLubricationLayout()
-    -- The common row height reserves two full rows beside the filters;
-    -- SmoothList keeps additional lubrication points accessible by scrolling.
-    local rowCount = math.min(#self.lubricationData, LUBRICATION_VISIBLE_ROWS)
+    local rowCount = self.isImplement and math.min(#self.lubricationData, LUBRICATION_BASE_ROWS)
+        or #self.lubricationData
+    local extraHeight = math.max(rowCount - LUBRICATION_BASE_ROWS, 0)
+        * (INSPECTION_ROW_HEIGHT + INSPECTION_ROW_SPACING)
     local hasLubrication = rowCount > 0
     local listHeight = hasLubrication
         and rowCount * INSPECTION_ROW_HEIGHT + (rowCount - 1) * INSPECTION_ROW_SPACING
         or 0
-    local lastRowBottom = LUBRICATION_LIST_TOP - listHeight
+    local lastRowBottom = LUBRICATION_LIST_TOP + extraHeight - listHeight
 
     self.lubricationSectionElement:setVisible(hasLubrication)
     self.lubricationList:setVisible(hasLubrication)
@@ -862,8 +876,13 @@ function ADS_InspectionDialog:updateFindingsLayout()
     -- Extra fluid / filter rows (separate work hydraulics) grow their panels.
     local fluidsExtraY = getExtraRowsHeight(#(self.technicalFluidsData or {}), FLUID_LIST_BASE_ROWS)
     local filtersExtraY = getExtraRowsHeight(#(self.filtersData or {}), FILTER_LIST_BASE_ROWS)
+    local lubricationExtraY = not self.isImplement
+        and getExtraRowsHeight(#(self.lubricationData or {}), LUBRICATION_BASE_ROWS) or 0
+    local lowerExtraY = math.max(filtersExtraY, lubricationExtraY)
     applyGrowth(self, base, FLUIDS_GROWTH, fluidsExtraY)
     applyGrowth(self, base, FILTERS_GROWTH, filtersExtraY)
+    applyGrowth(self, base, RIGHT_PANEL_GROWTH, lowerExtraY)
+    applyGrowth(self, base, LUBRICATION_HEADING_GROWTH, lubricationExtraY)
 
     local visibleRows = math.max(math.min(#self.findingsData, FINDINGS_VISIBLE_ROWS), 1)
     local extraHeight = (visibleRows - 1) * (INSPECTION_ROW_HEIGHT + INSPECTION_ROW_SPACING)
@@ -886,10 +905,10 @@ function ADS_InspectionDialog:updateFindingsLayout()
 
     -- Grow the surrounding dialog too: added findings must not overlap the
     -- inspection panels above them or the action buttons below them.
-    self.inspectionFluidsPanel:setPosition(nil, base.fluidsY + panelGrowthY + filtersExtraY)
+    self.inspectionFluidsPanel:setPosition(nil, base.fluidsY + panelGrowthY + lowerExtraY)
     self.inspectionLeftPanel:setPosition(nil, base.leftY + panelGrowthY)
     self.inspectionRightPanel:setPosition(nil, base.rightY + panelGrowthY)
-    local totalExtraY = panelGrowthY + filtersExtraY + fluidsExtraY
+    local totalExtraY = panelGrowthY + lowerExtraY + fluidsExtraY
     if self.isImplement then
         local _, panelHeight = getNormalizedScreenValues(0, IMPLEMENT_LUBRICATION_PANEL_HEIGHT)
         local _, surfaceHeight = getNormalizedScreenValues(0, IMPLEMENT_LUBRICATION_PANEL_HEIGHT - 4)
@@ -908,15 +927,17 @@ function ADS_InspectionDialog:updateImplementRows()
     local vehicle = self.vehicle
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     local consumables = spec ~= nil and spec.consumables or {}
+    local frontLoader = ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader(vehicle)
     self.technicalFluidsData, self.filtersData, self.coolingAndAirData = {}, {}, {}
     self.lubricationData = {}
     for _, key in ipairs(ADS_ServicePoints.LUBRICATION_POINT_KEYS) do
         if ADS_ServicePoints.getLubricationPointOffset(vehicle, key) ~= nil then
             local keys = {key}
-            local name = ADS_Consumables.getLubricationPointsName(keys)
+            local name = ADS_Consumables.getLubricationPointsName(keys, vehicle)
             self.lubricationData[#self.lubricationData + 1] = {
                 consumableKey = key,
-                iconKey = key,
+                iconKey = frontLoader and "loaderLubrication" or key,
+                tooltipConsumableKey = frontLoader and "loaderLubrication" or nil,
                 tierBadge = getConsumableTierBadge(consumables, key),
                 title = g_i18n:getText("ads_lubrication_point_" .. name),
                 conditionStatusKey = ADS_ServicePoints.getLubricationCondition(ADS_Consumables.getLubricationLevel(vehicle, keys)),
@@ -1108,18 +1129,28 @@ function ADS_InspectionDialog:updateMotorizedRows()
     }
 
     self.lubricationData = {}
+    local loader = ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
+        and ADS_ImplementState.getAttachedFrontLoader(vehicle) or nil
     for _, point in ipairs(LUBRICATION_POINTS) do
-        if capabilities[point.capability] == true
-            and ADS_Consumables.isConsumableApplicable(vehicle, point.consumableKey) then
+        local owner, grease = vehicle, consumables
+        if point.attachedFrontLoader then
+            owner = loader
+            grease = loader ~= nil and loader.spec_AdvancedDamageSystemImplement.consumables or nil
+        elseif capabilities[point.capability] ~= true then
+            owner = nil
+        end
+        if owner ~= nil and grease ~= nil and ADS_Consumables.isConsumableApplicable(owner, point.consumableKey) then
             table.insert(self.lubricationData, {
                 consumableKey = point.consumableKey,
                 title = g_i18n:getText(point.titleKey),
+                sizeBadge = point.attachedFrontLoader and ADS_Utils.getVehicleNameBadge(owner) or nil,
                 -- The badge shows the dominant grease type in the current mixture.
-                tierBadge = getConsumableTierBadge(consumables, point.consumableKey),
+                tierBadge = getConsumableTierBadge(grease, point.consumableKey),
                 conditionStatusKey = ADS_ServicePoints.getLubricationCondition(
-                    (consumables[point.consumableKey] or {}).level
+                    (grease[point.consumableKey] or {}).level
                 ),
-                iconKey = point.consumableKey,
+                iconKey = point.attachedFrontLoader and "loaderLubrication" or point.consumableKey,
+                tooltipConsumableKey = point.attachedFrontLoader and "loaderLubrication" or nil,
                 supported = true
             })
         end
@@ -1206,7 +1237,9 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
             element = cell:getAttribute("sizeBadge"),
             textElement = cell:getAttribute("sizeBadgeText"),
             badge = row.supported ~= false and row.installed ~= false
-                and row.sizeBadge or nil
+                and row.sizeBadge or nil,
+            maxWidth = row.tooltipConsumableKey == "loaderLubrication"
+                and INSPECTION_BADGE_LAYOUT.MODEL_BADGE_MAX_WIDTH or nil
         },
         {
             element = cell:getAttribute("tierBadge"),
@@ -1248,7 +1281,8 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         or list == self.coolingAndAirList or list == self.lubricationList then
         -- Recycled cells must always resolve the currently bound consumable and applicability.
         cell.adsFluidTooltipRow = row
-        cell.adsFluidTooltipType = ADS_ConsumableTooltip.getType(self.vehicle, row.consumableKey or row.target)
+        cell.adsFluidTooltipType = ADS_ConsumableTooltip.getType(self.vehicle,
+            row.tooltipConsumableKey or row.consumableKey or row.target)
     end
 
     local replacementElement = cell:getAttribute("inspectionReplacementText")

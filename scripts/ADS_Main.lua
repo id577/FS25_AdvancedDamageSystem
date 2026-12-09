@@ -523,11 +523,23 @@ function M.onCustomRepairClick(screenInstance)
     ADS_WorkshopDialog.show(screenInstance.vehicle, nil, screenInstance.owner)
 end
 
+-- The native selling point supplies the whole attachment chain. Filter the
+-- workshop display without changing the selling point's area or ownership checks.
+function M.setWorkshopVehicles(screenInstance, superFunc, vehicles)
+    local visible = {}
+    for _, vehicle in ipairs(vehicles or {}) do
+        if not ADS_ImplementState.isMountedFrontLoader(vehicle) then
+            visible[#visible + 1] = vehicle
+        end
+    end
+    return superFunc(screenInstance, visible)
+end
+
 function M.hookRepairButton(screenInstance, vehicle)
     if screenInstance.ads_originalRepairCallback == nil and screenInstance.repairButton.onClickCallback ~= nil then
         screenInstance.ads_originalRepairCallback = screenInstance.repairButton.onClickCallback
     end
-    if vehicle ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) ~= nil and not vehicle:getIsADSExcluded() then
+    if ADS_Maintenance.isWorkshopVehicle(vehicle) then
         screenInstance.repairButton.onClickCallback = function()
             M.onCustomRepairClick(screenInstance)
         end
@@ -1243,8 +1255,9 @@ function M:update(dt)
         end
 
         if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
-                and not (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()
-                    or vehicle:getIsADSImplementExcluded()) then
+                and (ADS_ImplementState.isTractorFrontLoader(vehicle)
+                    or not (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()
+                        or vehicle:getIsADSImplementExcluded())) then
             AdvancedDamageSystemImplement.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
         elseif vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
             AdvancedDamageSystem.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
@@ -1322,6 +1335,8 @@ function M:deleteMap()
     if ADS_Workshop ~= nil and ADS_Workshop.detachMessageCenter ~= nil then
         ADS_Workshop.detachMessageCenter()
     end
+    if ADS_ServicePartnersDialog ~= nil then ADS_ServicePartnersDialog.reset() end
+    if ADS_WorkshopState ~= nil then ADS_WorkshopState.reset() end
     if ADS_Audio ~= nil and ADS_Audio.releaseGlobalSamples ~= nil then
         ADS_Audio.releaseGlobalSamples()
         M.samples = nil
@@ -1409,6 +1424,10 @@ local function installHooks()
     WorkshopScreen.setVehicle = Utils.appendedFunction(
         WorkshopScreen.setVehicle,
         M.hookRepairButton
+    )
+    WorkshopScreen.setVehicles = Utils.overwrittenFunction(
+        WorkshopScreen.setVehicles,
+        M.setWorkshopVehicles
     )
     WorkshopScreen.setStatusBarValue = Utils.overwrittenFunction(
         WorkshopScreen.setStatusBarValue,

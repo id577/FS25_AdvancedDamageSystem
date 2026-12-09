@@ -1639,7 +1639,8 @@ local MAINTENANCE_LOG_SCHEMA = {
     { "entry", "liters", "number", 0 },
     { "entry", "operatingHours", "optionalFloat" },
     { "entry", "unknownHistory", "boolean", false },
-    { "entry", "servicedConsumables", "consumables" }
+    { "entry", "servicedConsumables", "consumables" },
+    { "entry", "attachmentId", "encodedString" }
 }
 
 function ADS_Utils.serializeMaintenanceLogEntry(entry)
@@ -1662,6 +1663,10 @@ function ADS_Utils.serializeMaintenanceLogEntry(entry)
             parts[index] = codec.encode(value, definition[4])
         end
     end
+    -- The trailing attachment field is only present on attachment receipts.
+    if entry.attachmentId == nil or entry.attachmentId == "" then
+        parts[#MAINTENANCE_LOG_SCHEMA] = nil
+    end
     return table.concat(parts, "|")
 end
 
@@ -1683,6 +1688,7 @@ function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
         local codec = MAINTENANCE_LOG_CODECS[definition[3]]
         target[definition[2]] = codec.decode(parts[index], definition[4])
     end
+    if result.attachmentId == "" then result.attachmentId = nil end
     if result.isManualService == true then
         result.operatingHours = result.operatingHours or result.conditionData.operatingHours
         result.conditionData = nil
@@ -1844,6 +1850,13 @@ function ADS_Utils.getSizeBadge(grade)
     return {text = normalized, color = presentation.color}
 end
 
+function ADS_Utils.getVehicleNameBadge(vehicle)
+    local name = (vehicle.getFullName ~= nil and vehicle:getFullName())
+        or (vehicle.getName ~= nil and vehicle:getName()) or nil
+    if name == nil or name == "" then return nil end
+    return {text = name, color = ADS_Utils.CONSUMABLE_SIZE_BADGES.M.color}
+end
+
 ---Size chip (S, M or L) of a graded consumable, or nil for a part without a
 ---size grade. The grade comes from the vehicle profile, so every dialog shows
 ---the letter of the part the vehicle actually takes.
@@ -1954,6 +1967,7 @@ local function collectBadges(chips, layout, pixelWidth)
                 layout,
                 pixelWidth
             )
+            if chip.maxWidth ~= nil then width = math.min(width, chip.maxWidth) end
             visible[#visible + 1] = {chip = chip, width = width}
             groupWidth = groupWidth + width + layout.GAP
         end

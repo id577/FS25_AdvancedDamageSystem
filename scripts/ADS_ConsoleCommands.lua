@@ -2610,6 +2610,8 @@ function AdvancedDamageSystem.ConsoleCommands:implEffects()
         return
     end
 
+    local frontLoader = ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
+        and ADS_ImplementState.getAttachedFrontLoader(vehicle) or nil
     print(string.format("--- Attached ADS Implements on '%s' ---", getVehicleDisplayName(vehicle)))
     for index, implObj in ipairs(attached) do
         local implSpec = implObj.spec_AdvancedDamageSystemImplement or {}
@@ -2620,10 +2622,25 @@ function AdvancedDamageSystem.ConsoleCommands:implEffects()
             "  [%d] %s (prof=%s, maxForce=%.1fkN, excluded=%s)",
             index,
             getVehicleDisplayName(implObj),
-            tostring(caps.tillageProfile or "none"),
+            implObj == frontLoader and "frontLoader" or tostring(caps.tillageProfile or "none"),
             maxForce,
             tostring(implSpec.isExcludedByPlayer == true)
         ))
+        if implObj == frontLoader then
+            local grease = ADS_Consumables.getConsumableState(implObj, "implementJointLubrication")
+            if grease ~= nil then
+                local points = implSpec.debugData ~= nil and implSpec.debugData.lubricationPoints or nil
+                local point = points ~= nil and points.implementJoint or nil
+                print(string.format("      [Grease] level=%.3f | %s", grease.level,
+                    point ~= nil and point.mode or "-"))
+            end
+            for _, definition in ipairs(ADS_Components.getApplicableComponents(implObj)) do
+                local state = ADS_Components.getComponentState(implObj, definition.id)
+                if state ~= nil then
+                    print(string.format("      [Component] %s = %.3f", definition.id, state.resource))
+                end
+            end
+        end
         local hasAny = false
         for breakdownId, breakdown in pairs(implSpec.activeBreakdowns or {}) do
             if type(breakdown) == "table" then
@@ -2642,7 +2659,8 @@ function AdvancedDamageSystem.ConsoleCommands:implEffects()
             end
         end
         for effectName, def in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
-            if def.domain == "implement" then
+            if def.domain == "implement" or (implObj == frontLoader
+                and (ADS_VehiclePerformance.FRONT_LOADER_EFFECTS or {})[effectName]) then
                 local resolved = ADS_VehiclePerformance.resolveEffect(implObj, effectName)
                 local debugParams = type(implSpec.debugEffects) == "table" and implSpec.debugEffects[effectName] or nil
                 if resolved ~= nil or debugParams ~= nil then
@@ -4599,7 +4617,7 @@ addConsoleCommand("ads_addEffect", "Adds a debug effect. Usage: ads_addEffect <s
 addConsoleCommand("ads_removeEffect", "Removes a debug effect. Usage: ads_removeEffect <shortId|name>", "removeEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implAddEffect", "Adds a debug effect to an attached implement. Usage: ads_implAddEffect <implIndex> <shortId|name> <value> [param=val ...]", "implAddEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implRemoveEffect", "Removes a debug effect (or all) from an attached implement. Usage: ads_implRemoveEffect <implIndex> <shortId|name|all>", "implRemoveEffect", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_implEffects", "Lists attached ADS implements, breakdowns and debug effects.", "implEffects", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_implEffects", "Lists attached ADS implements, breakdowns, debug effects and front loader components.", "implEffects", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implSetComponentResource", "Sets component resource on an attached implement. Usage: ads_implSetComponentResource <implIndex> <componentId> <0.0-1.0>", "implSetComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implAddBreakdown", "Adds a breakdown to an attached implement. Usage: ads_implAddBreakdown <implIndex> <shortId|name> [0.0-1.0]", "implAddBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implRemoveBreakdown", "Removes a breakdown (or all) from an attached implement. Usage: ads_implRemoveBreakdown <implIndex> [shortId|name]", "implRemoveBreakdown", AdvancedDamageSystem.ConsoleCommands)

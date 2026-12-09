@@ -3,6 +3,8 @@ ADS_Components = ADS_Components or {}
 local M = ADS_Components
 
 -- Self-propelled boom components share the loader-grease activity window.
+-- Detachable tractor loaders use the same boom definitions on their own component state.
+-- Their oil stress modifiers come from the carrier that supplies hydraulic oil.
 -- Track tensioners use cached belt motion, including stationary turns.
 -- Tracked vehicles have no front driven axle unless explicitly declared.
 -- Harvest work units follow engagement; hopper unloading is independent.
@@ -510,6 +512,11 @@ local function getImplementCapabilities(vehicle)
     return spec.implementCapabilities
 end
 
+local function isTractorFrontLoader(vehicle)
+    return ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader ~= nil
+        and ADS_ImplementState.isTractorFrontLoader(vehicle)
+end
+
 local function getActiveImplementOperatingState(vehicle)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystemImplement == nil then
         return nil
@@ -851,7 +858,7 @@ M.APPLICABILITY_RULES = {
             and AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
     end,
     [M.APPLICABILITY.WORK_EQUIPMENT] = function(vehicle)
-        return getCapabilities(vehicle).hasWorkEquipment == true
+        return isTractorFrontLoader(vehicle) or getCapabilities(vehicle).hasWorkEquipment == true
     end,
     [M.APPLICABILITY.HARVEST_MACHINE] = function(vehicle)
         local profile = getCapabilities(vehicle).harvestProfile
@@ -3785,9 +3792,10 @@ function M.recalculateSystemResources(vehicle, components)
     local overallPriceRatio = 0.0
     local overallResourceSum = 0.0
     local overallComponentCount = 0
+    local loaderSystemId = isTractorFrontLoader(vehicle) and M.ASSEMBLIES_BY_ID.workEquipment.systemId or nil
 
     for _, systemDefinition in ipairs(M.REGISTRY) do
-        if (systemDefinition.domain or "motorized") == domain then
+        if systemDefinition.id == loaderSystemId or (systemDefinition.domain or "motorized") == domain then
             local weightedResource = 0.0
             local totalPriceRatio = 0.0
             local resourceSum = 0.0
@@ -4321,6 +4329,14 @@ function M.finalizeLoadedState(vehicle)
     end
     if vehicle.isServer and spec._hasLoadedComponentState ~= true then
         M.initializeFromOperatingHours(vehicle)
+        if isTractorFrontLoader(vehicle) and vehicle.getDamageAmount ~= nil then
+            -- Existing loaders have one native damage reading for the whole boom.
+            -- Import it as a resource ceiling on first load, without counting operating wear twice.
+            local nativeCondition = 1 - sanitizeNumber(vehicle:getDamageAmount(), 0, 0, 1)
+            for _, state in pairs(spec.components) do
+                state.resource = math.min(state.resource, nativeCondition)
+            end
+        end
     else
         spec.components = reconcileApplicableState(vehicle, spec.components)
     end
@@ -4756,11 +4772,12 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         -- the tier and the age of the oil scale their load, heat and cold
         -- factors (ADS_Consumables.getOilStressProfile).
         local oilStressScales, oilStressAging = nil, 1.0
-        local lubricatingOilKey = domain == "motorized" and getLubricatingOilKey(vehicle, definition) or nil
+        local oilVehicle = domain == "motorized" and vehicle or (options ~= nil and options.oilSourceVehicle or nil)
+        local lubricatingOilKey = oilVehicle ~= nil and getLubricatingOilKey(oilVehicle, definition) or nil
         if lubricatingOilKey ~= nil
             and ADS_Consumables ~= nil
             and ADS_Consumables.getOilStressProfile ~= nil then
-            oilStressScales, oilStressAging = ADS_Consumables.getOilStressProfile(vehicle, lubricatingOilKey)
+            oilStressScales, oilStressAging = ADS_Consumables.getOilStressProfile(oilVehicle, lubricatingOilKey)
         end
         for factorId, multiplier in pairs(definition.wearFactors or {}) do
             if idleAllowedFactors == nil or idleAllowedFactors[factorId] == true then
@@ -5036,7 +5053,9 @@ end
 
 function M.update(vehicle, dt, options)
     local spec, domain = getComponentSpec(vehicle)
-    if spec == nil or not vehicle.isServer or isVehicleExcluded(vehicle, domain) then
+    if spec == nil or not vehicle.isServer then return false end
+    local frontLoader = isTractorFrontLoader(vehicle)
+    if (frontLoader and spec.isExcludedByPlayer) or (not frontLoader and isVehicleExcluded(vehicle, domain)) then
         return false
     end
 
@@ -5053,9 +5072,11 @@ function M.update(vehicle, dt, options)
     local resolvedEffectsChanged = false
     local lifecycleChanged = false
     local usePerformance = ADS_VehiclePerformance ~= nil
-    local maintenanceFactors = domain == "motorized" and not isUnderService and ADS_Consumables ~= nil
+    local oilSource = options ~= nil and options.oilSourceVehicle or nil
+    local maintenanceFactors = not isUnderService and ADS_Consumables ~= nil
         and ADS_Consumables.getMaintenanceStressFactors ~= nil
-        and ADS_Consumables.getMaintenanceStressFactors(vehicle) or nil
+        and (domain == "motorized" or (oilSource ~= nil and ADS_Consumables.isLoaderEquipmentActive(vehicle)))
+        and ADS_Consumables.getMaintenanceStressFactors(vehicle, oilSource) or nil
     if usePerformance and ADS_VehiclePerformance.beginEffectUpdateBatch ~= nil then
         ADS_VehiclePerformance.beginEffectUpdateBatch(vehicle)
     end
@@ -6020,6 +6041,9 @@ function M.isComponentIdle(vehicle, componentOrId)
     if definition == nil or definition.idleMode == false then
         return false
     end
+    if definition.activityMode == M.ACTIVITY_MODES.WORK_EQUIPMENT_ACTIVE and isTractorFrontLoader(vehicle) then
+        vehicle = vehicle:getAttacherVehicle()
+    end
     local rule = M.ACTIVITY_RULES[definition.idleMode]
     return rule ~= nil and rule(vehicle) == true
 end
@@ -6067,6 +6091,13 @@ end
 
 function M.getApplicableComponents(vehicle)
     local result = {}
+    if isTractorFrontLoader(vehicle) then
+        for _, definition in ipairs(M.ASSEMBLIES_BY_ID.workEquipment.components) do
+            result[#result + 1] = definition
+        end
+        return result
+    end
+
     local _, vehicleDomain = getComponentSpec(vehicle)
     for _, systemDefinition in ipairs(M.REGISTRY) do
         local systemDomain = systemDefinition.domain or "motorized"

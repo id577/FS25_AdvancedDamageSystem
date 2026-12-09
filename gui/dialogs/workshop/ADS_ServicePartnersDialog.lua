@@ -4,21 +4,12 @@
 -- Lets the farm manager allow or revoke ADS service of the farm's vehicles
 -- by another farm (ADS_Workshop.hasServicePartner). Opened from the ADS
 -- menu; the server validates every change through the setServicePartner
--- action of ADS_WorkshopState.
+-- action of ADS_WorkshopState. The list follows the synchronized farm record.
 ADS_ServicePartnersDialog = ADS_ServicePartnersDialog or {}
 local M = ADS_ServicePartnersDialog
 local dialogMt = Class(M, MessageDialog)
 local modDirectory = g_currentModDirectory
 local iconDirectory = modDirectory .. "images/icons/workshop/"
-
--- TODO(service-partners-preview): temporary single player preview. With no
--- other farm the dialog lists fake farms and the toggle only flips a local
--- flag, so the layout can be checked without a server. Remove it before
--- release: the button must then stay disabled in single player.
-local PREVIEW_FARMS = {
-    {farmId = 9001, name = "Preview farm A"},
-    {farmId = 9002, name = "Preview farm B"}
-}
 
 -- Same green and red as the open/closed status of the workshop header.
 local ALLOWED_COLOR = {0.455, 0.565, 0.115, 1}
@@ -34,12 +25,7 @@ local function getOwnFarmId()
     return farmId ~= nil and farmId > 0 and farmId or nil
 end
 
-local function isPreviewEnabled()
-    return true
-end
-
---- Other real farms of a multiplayer session, sorted by name; the preview
---- farms only when there is none and the preview is enabled.
+--- Other farms of a multiplayer session, sorted by name.
 local function collectFarms()
     local farmId = getOwnFarmId()
     local mission = g_currentMission
@@ -55,10 +41,7 @@ local function collectFarms()
             return a.name == b.name and a.farmId < b.farmId or a.name < b.name
         end)
     end
-    if #farms == 0 and farmId ~= nil and isPreviewEnabled() then
-        return PREVIEW_FARMS, true
-    end
-    return farms, false
+    return farms
 end
 
 -- ==========================================================
@@ -69,7 +52,6 @@ function M.new(target, customMt)
     local self = MessageDialog.new(target, customMt or dialogMt)
     self.farms = {}
     self.selectedFarmId = nil
-    self.previewRecord = {}
     self.rows = {}
     return self
 end
@@ -85,7 +67,7 @@ function M.register()
     M.INSTANCE = dialog
 end
 
---- Whether the menu offers the dialog: another farm exists (or the preview).
+--- Whether another farm can be selected in the dialog.
 function M.isAvailable()
     return #collectFarms() > 0
 end
@@ -98,18 +80,37 @@ function M.show()
     -- elements loaded from this dialog's XML.
     if rawget(M, "INSTANCE") == nil then M.register() end
     local dialog = M.INSTANCE
-    dialog.pending = false
     dialog:updateContent()
     g_gui:showDialog("ADS_ServicePartnersDialog")
 end
 
 function M:onOpen()
     M:superClass().onOpen(self)
+    self.partnersChanged = function(farmKey)
+        if farmKey == tostring(getOwnFarmId()) then
+            self:updateContent()
+        end
+    end
+    ADS_Workshop.addListener(ADS_Workshop.EVENTS.SERVICE_PARTNERS_CHANGED, self.partnersChanged)
+end
+
+local function stopListening(dialog)
+    ADS_Workshop.removeListener(ADS_Workshop.EVENTS.SERVICE_PARTNERS_CHANGED, dialog.partnersChanged)
+    dialog.partnersChanged = nil
 end
 
 function M:onClose()
-    self.pending = false
+    stopListening(self)
     M:superClass().onClose(self)
+end
+
+function M.reset()
+    local dialog = rawget(M, "INSTANCE")
+    if dialog ~= nil then
+        stopListening(dialog)
+        dialog.pendingRequest = nil
+        dialog.selectedFarmId = nil
+    end
 end
 
 -- ==========================================================
@@ -117,17 +118,13 @@ end
 -- ==========================================================
 
 function M:getRecord(farmId)
-    if self.preview then
-        return self.previewRecord
-    end
     return farmId ~= nil and ADS_WorkshopState.get(ADS_Workshop.SERVICE_PARTNERS_MODULE, farmId) or {}
 end
 
 function M:updateContent()
     local farmId = getOwnFarmId()
-    local farms, preview = collectFarms()
+    local farms = collectFarms()
     self.farms = farms
-    self.preview = preview
 
     local farm = farmId ~= nil and g_farmManager ~= nil and g_farmManager:getFarmById(farmId) or nil
     self.farmNameText:setText(farm ~= nil and farm.name or "-")
@@ -155,9 +152,9 @@ function M:updateContent()
     self.farmOption:setDisabled(#farms < 2)
 
     local enabled = self.selectedFarmId ~= nil and record[tostring(self.selectedFarmId)] == true
-    local canManage = self.preview or (farmId ~= nil and ADS_WorkshopState.canManageFarm(farmId))
+    local canManage = farmId ~= nil and ADS_WorkshopState.canManageFarm(farmId)
     self.toggleButton:setText(text(enabled and "ads_service_partners_revoke" or "ads_service_partners_grant"))
-    self.toggleButton:setDisabled(self.selectedFarmId == nil or not canManage or self.pending == true)
+    self.toggleButton:setDisabled(self.selectedFarmId == nil or not canManage or self.pendingRequest ~= nil)
 
     self.partnerCountText:setText(string.format(text("ads_service_partners_count"), partners))
     self.accessList:reloadData()
@@ -201,32 +198,33 @@ end
 
 function M:onClickToggle()
     local partnerFarmId = self.selectedFarmId
-    if partnerFarmId == nil or self.pending then
-        return
-    end
-    local key = tostring(partnerFarmId)
-    if self.preview then
-        self.previewRecord[key] = not self.previewRecord[key] or nil
-        self:updateContent()
+    if partnerFarmId == nil or self.pendingRequest ~= nil then
         return
     end
     local farmId = getOwnFarmId()
     if farmId == nil or not ADS_WorkshopState.canManageFarm(farmId) then
         return
     end
-    local record = self:getRecord(farmId)
-    self.pending = true
-    ADS_WorkshopState.requestAction("setServicePartner", {
-        partnerFarmId = partnerFarmId,
-        enabled = record[key] ~= true
-    }, {farmId = farmId}, function(ok, reason)
-        self.pending = false
-        if not ok then
+    local opening = self.partnersChanged
+    local function onResult(ok, reason)
+        if self.pendingRequest ~= onResult then
+            return
+        end
+        self.pendingRequest = nil
+        if self.partnersChanged == nil then
+            return
+        end
+        if not ok and self.partnersChanged == opening then
             InfoDialog.show(ADS_Workshop.formatReason(reason))
         end
         self:updateContent()
-    end)
-    self:updateContent()
+    end
+    self.pendingRequest = onResult
+    self.toggleButton:setDisabled(true)
+    ADS_WorkshopState.requestAction("setServicePartner", {
+        partnerFarmId = partnerFarmId,
+        enabled = self:getRecord(farmId)[tostring(partnerFarmId)] ~= true
+    }, {farmId = farmId}, onResult)
 end
 
 function M:onClickBack()

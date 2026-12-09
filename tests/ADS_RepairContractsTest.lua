@@ -44,7 +44,8 @@ dofile("scripts/core/workshop/ADS_DealerWorkshop.lua")
 dofile("scripts/core/workshop/ADS_MobileWorkshop.lua")
 ADS_Components.getConfiguredVehiclePrice = function(v) return v:getPrice() end
 ADS_Consumables.isConsumableApplicable = function(v, key)
-    return v.spec_AdvancedDamageSystem.consumables[key] ~= nil
+    local spec = v.spec_AdvancedDamageSystem or v.spec_AdvancedDamageSystemImplement
+    return spec ~= nil and spec.consumables[key] ~= nil
 end
 ADS_VehicleProfile = {getFluidCapacity = function() return 10 end}
 local reinitialized = {}
@@ -100,8 +101,9 @@ local function makeVehicle(componentIds, consumables)
     return vehicle
 end
 ADS_Components.getApplicableComponents = function(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement
     local result = {}
-    for componentId in pairs(vehicle.spec_AdvancedDamageSystem.components) do
+    for componentId in pairs(spec ~= nil and spec.components or {}) do
         result[#result + 1] = ADS_Components.getComponentDefinition(componentId)
     end
     table.sort(result, function(a, b) return a.id < b.id end)
@@ -567,3 +569,152 @@ g_currentMission.getIsServer = function() return false end
 equal(select(2, RC.prepareVehicle(makeVehicle(fieldParts), {kind = "repair"})), "notServer", "server only")
 
 print("ADS_RepairContracts: generation, field service, quotes, status, tampering and listeners passed")
+
+-- ----------------------------------------------------------
+--                    SUPPORTED IMPLEMENTS
+-- ----------------------------------------------------------
+
+g_currentMission.getIsServer = function() return true end
+
+equal(RC.getInfo().implements, true, "getInfo advertises implement support")
+equal(RC.getInfo().version, 1, "API version remains 1")
+
+local supportedImplements = {}
+local origImplementState = ADS_ImplementState
+ADS_ImplementState = {
+    isSupportedImplement = function(vehicle)
+        return vehicle ~= nil and supportedImplements[vehicle] == true
+    end,
+    isSupportedImplementProfile = function(cap)
+        return type(cap) == "table" and cap.tillageProfile ~= nil and cap.tillageProfile ~= "none"
+    end
+}
+
+local function makeImplement(componentIds, consumableKeys, options)
+    local vehicle = makeVehicle(componentIds)
+    vehicle.spec_AdvancedDamageSystemImplement = vehicle.spec_AdvancedDamageSystem
+    vehicle.spec_AdvancedDamageSystem = nil
+    vehicle.setOperatingTime = function(self, ms)
+        self.operatingTime = ms
+    end
+    vehicle.getOperatingTime = function(self)
+        return self.operatingTime
+    end
+    if consumableKeys ~= nil then
+        local cons = {}
+        for _, key in ipairs(consumableKeys) do
+            cons[key] = {level = 1.0}
+        end
+        vehicle.spec_AdvancedDamageSystemImplement.consumables = cons
+    end
+    if options == nil or options.supported ~= false then
+        supportedImplements[vehicle] = true
+        vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities = (options and options.capabilities) or {
+            tillageProfile = (options and options.tillageProfile) or "plow",
+            hasHydraulicCylinders = true,
+            hasHydraulicLines = true,
+            hasJointLubrication = true,
+            hasRotatingSoilBearings = options and options.hasRotatingSoilBearings == true
+        }
+    end
+    return vehicle
+end
+
+local origGetKind = ADS_Consumables.getConsumableKind
+ADS_Consumables.getConsumableKind = function(key)
+    if key == "implementFasteners" then
+        return "fasteners"
+    elseif key == "implementJointLubrication" or key == "implementBearingLubrication" then
+        return "lubrication"
+    end
+    return origGetKind(key)
+end
+
+local unsupportedImpl = makeImplement({"plowShares"}, {"implementFasteners"}, {supported = false})
+equal(RC.isSupportedVehicle(unsupportedImpl), false, "unsupported implement is reported unsupported")
+equal(select(2, RC.prepareVehicle(unsupportedImpl, {kind = "repair"})), "invalidVehicle",
+    "unsupported implement is refused")
+
+local plow = makeImplement(
+    {"plowShares", "implementHydraulicHoses", "implementHydraulicCylinders", "implementFrame"},
+    {"implementJointLubrication", "implementFasteners"}
+)
+equal(RC.isSupportedVehicle(plow), true, "supported implement is reported supported")
+equal(RC.getFieldService(plow, "plowShares", true), "player", "plow shares are hand-replaceable")
+equal(RC.getFieldService(plow, "implementFrame", false), "mobile", "implement frame repair needs welding (mobile)")
+equal(RC.getFieldService(plow, "implementFrame", true), nil, "terminal implement frame requires workshop")
+
+local okImplBreakdown, implBreakdownId = RC.prepareVehicle(plow, {
+    kind = "breakdown",
+    fieldService = "player",
+    seed = 201,
+    ref = "tc_impl_1"
+})
+equal(okImplBreakdown, true, "implement breakdown contract is prepared")
+equal(implBreakdownId, "rc201", "implement contract id follows seed")
+assert(plow.operatingTime ~= 5 * 3600000 and plow.operatingTime > 0, "implement operating hours are updated")
+local implFault = RC.getContract(plow).faults[1]
+equal(RC.getFieldService(plow, implFault.componentId, implFault.progress >= 1), "player",
+    "player implement call-out picks player-fixable fault")
+local implQuote = RC.getQuote(plow)
+equal(implQuote.workshopType, "MOBILE", "implement call-out quotes at mobile workshop")
+equal(RC.getStatus(plow).state, "open", "implement contract starts open")
+plow:removeBreakdown(implFault.breakdownId)
+equal(RC.getStatus(plow).state, "done", "implement contract completes once fault is fixed")
+
+-- Implement tampering uses spec_AdvancedDamageSystemImplement.components when spec_AdvancedDamageSystem is absent.
+local implFrameState = plow.spec_AdvancedDamageSystemImplement.components.implementFrame
+implFrameState.resource = implFrameState.resource - 0.30
+local implTampered, implFindings = RC.checkTampering(plow)
+equal(implTampered, true, "component tampering detected on implement")
+equal(implFindings[1].kind, "component", "implement tampering reports component kind")
+equal(implFindings[1].id, "implementFrame", "implement tampering identifies implementFrame")
+
+-- Repair contract across discHarrow components.
+local discHarrow = makeImplement(
+    {"harrowDiscs", "implementToolBearings", "implementHydraulicCylinders", "implementHydraulicHoses", "implementFrame"},
+    {"implementJointLubrication", "implementBearingLubrication", "implementFasteners"},
+    {tillageProfile = "discHarrow", hasRotatingSoilBearings = true}
+)
+local okImplRepair = RC.prepareVehicle(discHarrow, {kind = "repair", severity = 3, seed = 202})
+equal(okImplRepair, true, "implement repair contract is prepared")
+equal(RC.isOperational(discHarrow), true, "implement repair stays operational")
+equal(RC.getQuote(discHarrow).workshopType, "DEALER", "implement repair quotes at dealer")
+assert(#RC.getContract(discHarrow).faults >= 1, "implement repair produces faults")
+
+-- Maintenance contract with fasteners target + completion.
+local implMaint = makeImplement(
+    {"cultivatorTines", "implementFrame"},
+    {"implementJointLubrication", "implementBearingLubrication", "implementFasteners"}
+)
+local okImplMaint = RC.prepareVehicle(implMaint, {
+    kind = "maintenance",
+    severity = 2,
+    seed = 203,
+    targets = {{consumable = "implementFasteners"}}
+})
+equal(okImplMaint, true, "implement maintenance with fasteners target is prepared")
+local maintContract = RC.getContract(implMaint)
+equal(#maintContract.consumables, 1, "only targeted fasteners consumable is listed")
+equal(maintContract.consumables[1].procedure, ADS_Maintenance.PROCEDURE_TYPES.TIGHTEN_FASTENERS,
+    "fasteners maintenance selects TIGHTEN_FASTENERS procedure")
+equal(RC.isConsumableServiced(implMaint, "implementFasteners"), false, "loosened fasteners fail serviced check")
+assert(implMaint.spec_AdvancedDamageSystemImplement.consumables.implementFasteners.level <= 0.45,
+    "fasteners worn into configured maintenance band")
+local maintQuote = RC.getQuote(implMaint)
+equal(maintQuote.items[1].nameKey, "ads_fasteners_point_implement", "quote item uses implement fasteners l10n key")
+implMaint.spec_AdvancedDamageSystemImplement.consumables.implementFasteners.level = 0.90
+equal(RC.isConsumableServiced(implMaint, "implementFasteners"), true, "tightened fasteners meet serviced check")
+equal(RC.getStatus(implMaint).state, "done", "implement maintenance finishes after tightening")
+
+-- Random maintenance (no explicit targets) wears implement consumables cleanly.
+local implRandomMaint = makeImplement(
+    {"subsoilerShanks", "implementFrame"},
+    {"implementJointLubrication", "implementFasteners"}
+)
+equal(RC.prepareVehicle(implRandomMaint, {kind = "maintenance", severity = 3, seed = 204}), true,
+    "random implement maintenance is prepared")
+assert(#RC.getContract(implRandomMaint).consumables >= 1, "random implement maintenance selects implement consumables")
+
+ADS_Consumables.getConsumableKind = origGetKind
+ADS_ImplementState = origImplementState

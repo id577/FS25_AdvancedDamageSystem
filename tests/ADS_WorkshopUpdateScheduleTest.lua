@@ -25,7 +25,7 @@ ADS_Workshop = {
     end,
     attachMessageCenter = function() end, detachMessageCenter = function() end
 }
-ADS_WorkshopState = { flushPendingSync = function() end }
+ADS_WorkshopState = { flushPendingSync = function() end, reset = function() end }
 ADS_ObjectStorage = {installHooks = function() return true end}
 ADS_Compat = { tryInstallAll = function() end }
 ADS_SettingsPage = { reset = function() end }

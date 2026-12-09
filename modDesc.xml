@@ -12,6 +12,11 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.13.0.1:
+- Added support for detachable front loaders: their components wear and can fail, and their pivots need lubrication. Loaders can be inspected and serviced, and retain their condition when moved between tractors.
+- Improved service partner interactions: the permissions window updates when access changes, and partners can collect removed consumables and test batteries on vehicles they are allowed to service.
+- Fixed missing characters in hydraulic estimates and MoS₂ grease tooltips.
+
 Changelog 0.13.0.0:
 - Identified defects now stay with the removed part and are shown when selecting or reinstalling it. A replacement part no longer inherits the previous part's defect warning.
 - Added support for plows, subsoilers, cultivators, disc harrows and rollers, including wear, breakdowns, inspections, lubrication, bolted fastener tightening, servicing, repairs, warranty, leasing and used-equipment history. A bolt with a curved arrow marks the tightening point. Fieldwork and transport affect their condition; inspections reveal visible tool damage, bent frames and leaks.
@@ -290,6 +295,11 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.0.1:
+- Unterstützung für abnehmbare Frontlader hinzugefügt: Ihre Bauteile verschleißen und können ausfallen, und ihre Gelenke müssen geschmiert werden. Frontlader können geprüft und gewartet werden und behalten ihren Zustand beim Wechsel zwischen Traktoren.
+- Zusammenarbeit mit Servicepartnern verbessert: Das Berechtigungsfenster aktualisiert sich bei Änderungen. Partner können ausgebaute Verbrauchsteile mitnehmen und Batterien an Fahrzeugen prüfen, die sie warten dürfen.
+- Fehlende Schriftzeichen bei Hydraulikschätzungen und in den Hinweisen zu MoS₂-Fett behoben.
+
 Changelog 0.13.0.0:
 - Erkannte Defekte bleiben beim ausgebauten Teil gespeichert und werden bei der Auswahl oder beim Wiedereinbau angezeigt. Ein Ersatzteil übernimmt die Defektwarnung des alten Teils nicht mehr.
 - Unterstützung für Pflüge, Tiefenlockerer, Grubber, Scheibeneggen und Walzen hinzugefügt: mit Verschleiß, Ausfällen, Inspektionen, Schmierung, Nachziehen von Schraubverbindungen, Wartung, Reparaturen, Garantie, Leasing und Gebrauchtmaschinenhistorie. Eine Schraube mit gebogenem Pfeil markiert den Punkt zum Nachziehen. Feldarbeit und Transport beeinflussen ihren Zustand; bei der Inspektion sind sichtbare Schäden an Arbeitswerkzeugen, verzogene Rahmen und Lecks erkennbar.
@@ -560,6 +570,11 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.13.0.1:
+- Prise en charge des chargeurs frontaux amovibles : leurs composants s'usent et peuvent tomber en panne, et leurs articulations nécessitent un graissage. Les chargeurs peuvent être inspectés et entretenus et conservent leur état lorsqu'ils changent de tracteur.
+- Amélioration des interactions avec les partenaires d'entretien : la fenêtre des autorisations s'actualise lorsque les accès changent. Les partenaires peuvent récupérer les consommables déposés et tester les batteries des véhicules qu'ils sont autorisés à entretenir.
+- Correction des caractères manquants dans les estimations hydrauliques et les infobulles de la graisse MoS₂.
 
 Changelog 0.13.0.0:
 - Les défauts détectés restent associés à la pièce déposée et sont affichés lors de sa sélection ou de sa repose. La pièce de remplacement ne reprend plus l’avertissement de l’ancienne pièce.
