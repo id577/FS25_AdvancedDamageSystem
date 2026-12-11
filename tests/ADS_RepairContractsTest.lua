@@ -385,6 +385,19 @@ equal(findings[1].id, "cylinderPistonCranktrain", "the stripped component is nam
 equal(RC.getStatus(vehicle).state, "tampered", "tampering wins over done")
 stripped.resource = accepted
 
+-- Self-service swaps a part in two steps: the dismantled part takes the
+-- breakdown with it, but the fault is fixed only once a new part is in.
+local swapped = makeVehicle(fieldParts)
+RC.prepareVehicle(swapped, {kind = "breakdown", fieldService = "player", seed = 77})
+local swappedFault = RC.getContract(swapped).faults[1]
+equal(ADS_Components.dismantleComponent(swapped, swappedFault.componentId), true, "the faulty part is dismantled")
+equal(swapped:hasBreakdown(swappedFault.breakdownId), false, "the breakdown left with the part")
+equal(RC.getStatus(swapped).items[1].done, false, "a dismantled component is not fixed")
+equal(RC.getStatus(swapped).state, "tampered", "the missing part is still noticed")
+equal(ADS_Components.replaceComponent(swapped, swappedFault.componentId, "OEM"), true, "a new part is installed")
+equal(RC.getStatus(swapped).items[1].done, true, "the fault is fixed once a part is installed")
+equal(RC.getStatus(swapped).state, "done", "the contract is done with the new part")
+
 -- What was fitted: a used part reads as OEM once installed, so the contract keeps it.
 equal(#RC.getFittedParts(vehicle), 0, "nothing fitted yet")
 equal(ADS_Components.replaceComponent(vehicle, "cylinderPistonCranktrain", "USED"), true, "a used part fitted")

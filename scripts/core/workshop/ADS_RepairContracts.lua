@@ -1422,7 +1422,8 @@ end
 
 --- Status of the contract: open, done (every item done), tampered (a good
 --- part is missing; wins over done) or invalid (no ADS vehicle). nil,
---- "noContract" without a contract.
+--- "noContract" without a contract. A fault is done once its breakdown is
+--- gone and its component has a part installed.
 function M.getStatus(vehicle)
     local record = M.getContract(vehicle)
     if record == nil then
@@ -1436,6 +1437,13 @@ function M.getStatus(vehicle)
     local allDone = true
     for _, fault in ipairs(record.faults or {}) do
         local done = vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(fault.breakdownId)
+        -- Dismantling a component takes its breakdowns away with the removed
+        -- part, so the fault is fixed only once a part is installed again.
+        local component = fault.componentId ~= nil
+            and ADS_Components.getComponentState(vehicle, fault.componentId) or nil
+        if component ~= nil and component.installed == false then
+            done = false
+        end
         status.items[#status.items + 1] = {id = fault.id, kind = M.ITEM_KINDS.FAULT, done = done}
         allDone = allDone and done
     end

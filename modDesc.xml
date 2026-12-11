@@ -18,6 +18,7 @@ Changelog 0.13.0.1:
 - Fixed savegame loading with MX Pack front loaders and blocked selling or returning vehicles while workshop service is active.
 - Improved service partner interactions: the permissions window updates when access changes, and partners can collect removed consumables and test batteries on vehicles they are allowed to service.
 - Fixed missing characters in hydraulic estimates and MoS₂ grease tooltips.
+- Repair contracts: a fault no longer counts as fixed once its part is removed, only after a new part is installed.
 
 Changelog 0.13.0.0:
 - Identified defects now stay with the removed part and are shown when selecting or reinstalling it. A replacement part no longer inherits the previous part's defect warning.
@@ -303,6 +304,7 @@ Changelog 0.13.0.1:
 - Laden von Spielständen mit Frontladern aus dem MX Pack korrigiert. Verkauf und Rückgabe von Fahrzeugen sind während laufender Werkstattarbeiten gesperrt.
 - Zusammenarbeit mit Servicepartnern verbessert: Das Berechtigungsfenster aktualisiert sich bei Änderungen. Partner können ausgebaute Verbrauchsteile mitnehmen und Batterien an Fahrzeugen prüfen, die sie warten dürfen.
 - Fehlende Schriftzeichen bei Hydraulikschätzungen und in den Hinweisen zu MoS₂-Fett behoben.
+- Reparaturaufträge: Ein Defekt gilt nicht mehr als behoben, sobald das Teil ausgebaut ist, sondern erst nach dem Einbau eines neuen Teils.
 
 Changelog 0.13.0.0:
 - Erkannte Defekte bleiben beim ausgebauten Teil gespeichert und werden bei der Auswahl oder beim Wiedereinbau angezeigt. Ein Ersatzteil übernimmt die Defektwarnung des alten Teils nicht mehr.
@@ -581,6 +583,7 @@ Changelog 0.13.0.1:
 - Correction du chargement des sauvegardes avec les chargeurs frontaux du MX Pack. La vente et la restitution des véhicules sont bloquées pendant les travaux en atelier.
 - Amélioration des interactions avec les partenaires d'entretien : la fenêtre des autorisations s'actualise lorsque les accès changent. Les partenaires peuvent récupérer les consommables déposés et tester les batteries des véhicules qu'ils sont autorisés à entretenir.
 - Correction des caractères manquants dans les estimations hydrauliques et les infobulles de la graisse MoS₂.
+- Contrats de réparation : une panne n'est plus considérée comme réparée dès le démontage de la pièce, mais seulement après la pose d'une nouvelle pièce.
 
 Changelog 0.13.0.0:
 - Les défauts détectés restent associés à la pièce déposée et sont affichés lors de sa sélection ou de sa repose. La pièce de remplacement ne reprend plus l’avertissement de l’ancienne pièce.
