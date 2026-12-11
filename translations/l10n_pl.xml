@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do sklepu."/>
         <text name="ads_parts_confirm_vehicle" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do pojazdu."/>
         <text name="ads_parts_confirm_workshop" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do warsztatu „%s”."/>
+        <text name="ads_parts_confirm_packaged" text="Kupić %d części za %s? Zostaną zapakowane w sklepie na paletę z kartonem trójwarstwowym."/>
         <text name="ads_parts_delivered" text="Części (%d szt.) dostarczono do punktu dostaw sklepu."/>
         <text name="ads_parts_delivery" text="Dostawa"/>
         <text name="ads_parts_delivery_store" text="Odbiór w sklepie"/>
         <text name="ads_parts_delivery_vehicle" text="Do pojazdu: %s"/>
         <text name="ads_parts_delivery_workshop" text="Warsztat: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Odbiór w sklepie (zapakowane)"/>
         <text name="ads_parts_delivery_workshop_default" text="Warsztat"/>
         <text name="ads_parts_delivery_limit" text="Dostawa obejmuje maks. %d części: usuń część lub wybierz odbiór."/>
         <text name="ads_parts_delivery_fee" text="Dostawa"/>
@@ -219,6 +221,7 @@
         <text name="ads_parts_delivery_hint_workshop" text="Kurier przywiezie części do warsztatu, maks. %d."/>
         <text name="ads_parts_delivered_vehicle" text="Dostarczono %d części do pojazdu."/>
         <text name="ads_parts_delivered_workshop" text="Dostarczono %d części do warsztatu „%s”."/>
+        <text name="ads_parts_delivered_packaged" text="%d części czeka w punkcie dostaw sklepu, zapakowanych na palecie z kartonem trójwarstwowym."/>
         <text name="ads_parts_error_deliveryInvalid" text="To miejsce dostawy jest niedostępne."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Dostawa obejmuje najwyżej %d części."/>
         <text name="ads_parts_error_deliveryNoSpace" text="W miejscu dostawy nie ma wolnego miejsca. Zrób miejsce lub wybierz odbiór w sklepie."/>
@@ -2135,6 +2138,10 @@
         <text name="ads_field_service_skid_name" text="Mobilna stacja serwisowa ADS"/>
         <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami. Zbiera także zużyty olej i płyn chłodniczy."/>
         <text name="ads_field_service_skid_locker_store" text="Włóż do szafki stacji (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="Paleta na części ADS (karton trójwarstwowy)"/>
+        <text name="ads_triwall_pallet_function" text="Karton na palecie klockowej z osobną przegrodą na 12 miejsc z każdej strony na części, filtry, akumulatory, kanistry (bez narzędzi). Przedmioty położone na górze są chowane automatycznie"/>
+        <text name="ads_triwall_pallet_store" text="Odłóż do tej strony palety (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="W palecie na części"/>
         <text name="ads_tool_case_contents" text="Wyposażenie"/>
         <text name="ads_tool_case_empty" text="Pusta"/>
         <text name="ads_tool_case_with_tools" text="Z narzędziami"/>

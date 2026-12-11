@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsTriWallPallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- Parts storage with a separate compartment on each side (ADS_TriWallPallet). -->
+    <storeData>
+        <name>$l10n_ads_triwall_pallet_name</name>
+        <functions>
+            <function>$l10n_ads_triwall_pallet_function</function>
+        </functions>
+        <image>images/pictures/store/triWallPallet.dds</image>
+        <price>100</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_triwall_pallet_name</typeDesc>
+        <filename>objects/triWallPallet/triWallPallet.i3d</filename>
+        <size width="1.2" length="1.0" height="1.22"/>
+        <input allowed="false"/>
+        <supportsPickUp>false</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.45 0" solverIterationCount="10" mass="45"/>
+        </components>
+    </base>
+
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.8" jointTransY="0.09" jointLimitToRotY="true"/>
+
+    <!-- Written by the GIANTS Blender exporter ("Update XML on Export") from ADS_TriWall_Pallet.blend. -->
+    <i3dMappings>
+        <i3dMapping id="dynamicMountTrigger" node="0>11" />
+        <i3dMapping id="triWallCompartment1" node="0>18" />
+        <i3dMapping id="triWallCompartment2" node="0>19" />
+        <i3dMapping id="triWallLoadTrigger" node="0>20" />
+    </i3dMappings>
+</vehicle>

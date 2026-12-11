@@ -5391,6 +5391,30 @@ ADS_Config = {
         STORAGE_SLOTS = 12,
     },
 
+    -- Tri-wall parts pallet (ADS_TriWallPallet): a separate compartment on each side.
+    TRIWALL_PALLET = {
+        SLOTS_PER_SIDE = 12, -- capped by ADS_VehicleToolBox.MAX_SLOTS (one wheel)
+        LOCKER_REACH = 2.2,
+        LOCKER_MAX_SPEED_KMH = 0.5,
+        -- A compatible item let go of in the loading trigger on top is stored
+        -- once it has stayed there, out of anyone's hands, for this long.
+        LOAD_TRIGGER_DELAY_MS = 600,
+        LOAD_SCAN_INTERVAL_MS = 250,
+        -- Loading zone around the triWallLoadTrigger node (its local axes, m):
+        -- the root of an item lying on the lid sits just below the node.
+        LOAD_ZONE_HALF_SIZE = 0.35,
+        LOAD_ZONE_MIN_Y = -0.3,
+        LOAD_ZONE_MAX_Y = 0.35,
+        -- Work orders on a vehicle within this distance (m, from the pallet to
+        -- the vehicle body) use the parts and materials in the compartments:
+        -- a part is taken out and put down beside the vehicle when it is used.
+        SUPPLY_RADIUS = 15,
+        -- Parts orders for a vehicle or a workshop can be picked up at the
+        -- shop packed in tri-wall pallets: extra charge per pallet (24 parts).
+        -- Such a pallet sells for this amount too.
+        PACKAGED_FEE = 50,
+    },
+
     OIL_DRAIN_CART = {
         USE_DISTANCE = 2.6,
         GUN_EQUIP_TIMEOUT_MS = 2000,

@@ -207,6 +207,61 @@ equal(delivered[1].options.atStore, true, "to the shop delivery place")
 equal(delivered[2].quality, "ORIGINAL", "OEM air filter is Original")
 equal(select(2, M.purchase(vehicle, order, 2, 4200)), M.ERRORS.PAYMENT_FAILED, "unknown farm refused")
 
+-- Pickup at the shop (packaged): the parts arrive in a tri-wall pallet for
+-- PACKAGED_FEE per pallet; the pallet module gets one spawner per part.
+-- Plain pickup never packs.
+do
+    local packed
+    local packResult = true
+    ADS_TriWallPallet = {getStorageSlotCount = function() return 24 end,
+        deliverPartsServer = function(farmId, parts, fallback)
+            packed = {farmId = farmId, parts = parts, fallback = fallback}
+            return packResult
+        end}
+    local packagedDelivery = {kind = M.DELIVERY.PACKAGED}
+    equal(M.getDeliveryFee(packagedDelivery, vehicle, 1, 3), 50, "packaging fee")
+    equal(M.getDeliveryFee(packagedDelivery, vehicle, 1, 24), 50, "one pallet holds 24 parts")
+    equal(M.getDeliveryFee(packagedDelivery, vehicle, 1, 25), 100, "fee per pallet")
+    farm.money = 10000
+    packed = nil
+    equal(M.purchase(vehicle, order, 1, 900 * 2 + 2400), true, "pickup order bought")
+    equal(packed, nil, "plain pickup is not packed")
+    farm.money = 10000
+    local before = #spawned
+    equal(select(2, M.purchase(vehicle, order, 1, 900 * 2 + 2400, nil, packagedDelivery)), M.ERRORS.PRICE_CHANGED,
+        "the packaging fee is part of the total")
+    equal(M.purchase(vehicle, order, 1, 900 * 2 + 2400 + 50, nil, packagedDelivery), true, "packed order bought")
+    equal(charges[#charges].amount, -4250, "parts and packaging charged")
+    equal(#packed.parts, 3, "one spawner per part")
+    equal(packed.farmId, 1, "pallet for the buyer")
+    equal(#spawned, before, "nothing loose yet")
+    local stored
+    packed.parts[3]({1, 2, 3}, false, function(item) stored = item end)
+    equal(#spawned, before + 1, "a spawner delivers its part")
+    equal(spawned[#spawned].tier, "PREMIUM", "the right part")
+    equal(spawned[#spawned].options.atStore, false, "spawned at the pallet, not the shop place")
+    equal(spawned[#spawned].options.position[2], 2, "at the given position")
+    equal(type(spawned[#spawned].options.callback), "function", "the pallet gets the loaded part")
+    -- A single part can be packed too.
+    farm.money = 10000
+    packed = nil
+    equal(M.purchase(vehicle, {{componentId = "alternator", tier = "OEM", count = 1}}, 1, 950, nil, packagedDelivery),
+        true, "single part packed")
+    equal(#packed.parts, 1, "a single part is packed")
+    -- No pallet could be made: the parts come loose and the fee is refunded.
+    farm.money = 10000
+    packResult = false
+    before = #spawned
+    equal(M.purchase(vehicle, {{componentId = "alternator", tier = "OEM", count = 1}}, 1, 950, nil, packagedDelivery),
+        true, "unpacked fallback")
+    equal(#spawned, before + 1, "the part comes loose")
+    equal(spawned[#spawned].options.atStore, true, "at the shop place")
+    equal(charges[#charges - 1].amount, -950, "charged with packaging")
+    equal(charges[#charges].amount, 50, "packaging fee refunded")
+    ADS_TriWallPallet = nil
+    print("ADS_PartsShop: tri-wall pallet delivery passed")
+end
+
 -- ==========================================================
 --                        VEHICLE SHOP
 -- ==========================================================
@@ -324,6 +379,14 @@ print("ADS_PartsShop: catalog, order and purchase passed")
     equal(#options, 1 + (vehicle.components ~= nil and 1 or 0) + 1, "shop, vehicle when loaded, workshops")
     equal(options[#options].name, "Barn", "workshop named")
     equal(#M.getDeliveryOptions(nil, 2), 1, "shop model of another farm: pickup only")
+    ADS_TriWallPallet = {deliverPartsServer = function() return true end}
+    local packagedOptions = M.getDeliveryOptions(vehicle, 1)
+    if vehicle.components ~= nil then
+        equal(packagedOptions[2].kind, M.DELIVERY.PACKAGED, "packaged pickup after pickup")
+        equal(#packagedOptions, #options + 1, "one more option")
+    end
+    equal(#M.getDeliveryOptions(nil, 1), 2, "vehicle shop: no packaging (only shop and workshop)")
+    ADS_TriWallPallet = nil
 
     local delivery = {kind = M.DELIVERY.WORKSHOP, placeable = workshopPlaceable}
     local spots = M.findDeliverySpots(delivery, vehicle, 1, 4)

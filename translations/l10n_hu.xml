@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Megveszed az alkatrészeket (%d db) %s összegért? A boltba szállítják őket."/>
         <text name="ads_parts_confirm_vehicle" text="Megveszed az alkatrészeket (%d db) %s összegért? A járműhöz szállítjuk őket."/>
         <text name="ads_parts_confirm_workshop" text="Megveszed az alkatrészeket (%d db) %s összegért? A(z) „%s” műhelybe szállítjuk őket."/>
+        <text name="ads_parts_confirm_packaged" text="Megveszel %d alkatrészt %s összegért? Az üzletben egy háromrétegű kartonos raklapba csomagolják őket."/>
         <text name="ads_parts_delivered" text="%d alkatrészt szállítottak a bolt átvételi pontjára."/>
         <text name="ads_parts_delivery" text="Szállítás"/>
         <text name="ads_parts_delivery_store" text="Átvétel a boltban"/>
         <text name="ads_parts_delivery_vehicle" text="A járműhöz: %s"/>
         <text name="ads_parts_delivery_workshop" text="Műhely: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Átvétel az üzletben (csomagolva)"/>
         <text name="ads_parts_delivery_workshop_default" text="Műhely"/>
         <text name="ads_parts_delivery_limit" text="Egy szállítás legfeljebb %d tétel: vegyél ki néhányat, vagy válaszd az átvételt."/>
         <text name="ads_parts_delivery_fee" text="Szállítás"/>
@@ -219,6 +221,7 @@
         <text name="ads_parts_delivery_hint_workshop" text="Futár viszi az alkatrészeket a műhelybe, legfeljebb %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d alkatrész a járműhöz lett szállítva."/>
         <text name="ads_parts_delivered_workshop" text="%d alkatrész a(z) „%s” műhelybe lett szállítva."/>
+        <text name="ads_parts_delivered_packaged" text="%d alkatrész vár háromrétegű kartonos raklapba csomagolva az üzlet átvételi pontján."/>
         <text name="ads_parts_error_deliveryInvalid" text="Ez a szállítási hely nem érhető el."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Egy szállítás legfeljebb %d alkatrészt tartalmazhat."/>
         <text name="ads_parts_error_deliveryNoSpace" text="A szállítási helyen nincs szabad hely. Szabadíts fel helyet, vagy válaszd a bolti átvételt."/>
@@ -2135,6 +2138,10 @@
         <text name="ads_field_service_skid_name" text="ADS mobil szervizállomás"/>
         <text name="ads_field_service_skid_function" text="Hordozható állomás folyadékok utántöltéséhez, dízeltankoláshoz, kifúvatáshoz és akkumulátortöltéshez. Szállításkor hevederekkel rögzíthető. Használt olaj és hűtőfolyadék begyűjtésére is alkalmas."/>
         <text name="ads_field_service_skid_locker_store" text="Berakás az állomás szekrényébe (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="ADS alkatrészraklap (háromrétegű karton)"/>
+        <text name="ads_triwall_pallet_function" text="Doboz blokkraklapon, mindkét oldalán külön 12 helyes rekesszel alkatrészeknek, szűrőknek, akkumulátoroknak, kannáknak (szerszámoknak nem). A tetejére tett tárgyakat automatikusan eltárolja"/>
+        <text name="ads_triwall_pallet_store" text="Elhelyezés a raklap ezen oldalán (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Az alkatrészraklapon"/>
         <text name="ads_tool_case_contents" text="Felszereltség"/>
         <text name="ads_tool_case_empty" text="Üres"/>
         <text name="ads_tool_case_with_tools" text="Szerszámokkal"/>

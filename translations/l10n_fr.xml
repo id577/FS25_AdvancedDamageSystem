@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Acheter %d pièces pour %s ? Elles seront livrées au magasin."/>
         <text name="ads_parts_confirm_vehicle" text="Acheter %d pièces pour %s ? Elles seront livrées au véhicule."/>
         <text name="ads_parts_confirm_workshop" text="Acheter %d pièces pour %s ? Elles seront livrées à l'atelier « %s »."/>
+        <text name="ads_parts_confirm_packaged" text="Acheter %d pièces pour %s ? Elles seront emballées dans une palette triple cannelure au magasin."/>
         <text name="ads_parts_delivered" text="%d pièces ont été livrées au point de livraison du magasin."/>
         <text name="ads_parts_delivery" text="Livraison"/>
         <text name="ads_parts_delivery_store" text="Retrait au magasin"/>
         <text name="ads_parts_delivery_vehicle" text="Au véhicule : %s"/>
         <text name="ads_parts_delivery_workshop" text="Atelier : %s"/>
+        <text name="ads_parts_delivery_packaged" text="Retrait au magasin (emballé)"/>
         <text name="ads_parts_delivery_workshop_default" text="Atelier"/>
         <text name="ads_parts_delivery_limit" text="Une livraison comprend %d pièces max. : retirez-en ou choisissez le retrait."/>
         <text name="ads_parts_delivery_fee" text="Livraison"/>
@@ -219,6 +221,7 @@
         <text name="ads_parts_delivery_hint_workshop" text="Un coursier apporte les pièces à l'atelier, %d max."/>
         <text name="ads_parts_delivered_vehicle" text="%d pièces ont été livrées au véhicule."/>
         <text name="ads_parts_delivered_workshop" text="%d pièces ont été livrées à l'atelier « %s »."/>
+        <text name="ads_parts_delivered_packaged" text="%d pièces vous attendent au point de livraison du magasin, emballées dans une palette triple cannelure."/>
         <text name="ads_parts_error_deliveryInvalid" text="Ce lieu de livraison n'est pas disponible."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Une livraison comprend au plus %d pièces."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Il n'y a pas de place libre au lieu de livraison. Libérez de l'espace ou choisissez le retrait au magasin."/>
@@ -2135,6 +2138,10 @@
         <text name="ads_field_service_skid_name" text="Station de service mobile ADS"/>
         <text name="ads_field_service_skid_function" text="Station transportable pour l’appoint de fluides, le ravitaillement en gazole, le nettoyage à l’air et la recharge de batteries. Peut être arrimée pour le transport. Récupère également l’huile et le liquide de refroidissement usagés."/>
         <text name="ads_field_service_skid_locker_store" text="Ranger dans le casier de la station (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="Palette de pièces triple cannelure ADS"/>
+        <text name="ads_triwall_pallet_function" text="Carton sur palette à blocs avec un compartiment séparé de 12 emplacements de chaque côté pour pièces, filtres, batteries, bidons (pas d'outils). Les objets posés dessus sont rangés automatiquement"/>
+        <text name="ads_triwall_pallet_store" text="Ranger de ce côté de la palette (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Dans la palette de pièces"/>
         <text name="ads_tool_case_contents" text="Contenu"/>
         <text name="ads_tool_case_empty" text="Vide"/>
         <text name="ads_tool_case_with_tools" text="Avec outils"/>

@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено до магазину."/>
         <text name="ads_parts_confirm_vehicle" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено до техніки."/>
         <text name="ads_parts_confirm_workshop" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено в майстерню «%s»."/>
+        <text name="ads_parts_confirm_packaged" text="Купити %d деталей за %s? Їх буде упаковано в магазині в палету з тришарового картону."/>
         <text name="ads_parts_delivered" text="Запчастини (%d шт.) доставлено до точки доставки магазину."/>
         <text name="ads_parts_delivery" text="Доставка"/>
         <text name="ads_parts_delivery_store" text="Самовивіз із магазину"/>
         <text name="ads_parts_delivery_vehicle" text="До техніки: %s"/>
         <text name="ads_parts_delivery_workshop" text="Майстерня: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Самовивіз із магазину (в упаковці)"/>
         <text name="ads_parts_delivery_workshop_default" text="Майстерня"/>
         <text name="ads_parts_delivery_limit" text="З доставкою — не більше %d позицій: приберіть зайві або оберіть самовивіз."/>
         <text name="ads_parts_delivery_fee" text="Доставка"/>
@@ -219,6 +221,7 @@
         <text name="ads_parts_delivery_hint_workshop" text="Кур'єр привезе запчастини в майстерню, не більше %d позицій."/>
         <text name="ads_parts_delivered_vehicle" text="Запчастини (%d шт.) доставлено до техніки."/>
         <text name="ads_parts_delivered_workshop" text="Запчастини (%d шт.) доставлено в майстерню «%s»."/>
+        <text name="ads_parts_delivered_packaged" text="%d деталей чекають у пункті видачі магазину, упаковані в палету з тришарового картону."/>
         <text name="ads_parts_error_deliveryInvalid" text="Це місце доставки недоступне."/>
         <text name="ads_parts_error_deliveryTooLarge" text="З доставкою можна замовити не більше %d запчастин."/>
         <text name="ads_parts_error_deliveryNoSpace" text="У місці доставки немає вільного місця. Звільніть майданчик або оберіть самовивіз."/>
@@ -2135,6 +2138,10 @@
         <text name="ads_field_service_skid_name" text="Виїзна сервісна станція ADS"/>
         <text name="ads_field_service_skid_function" text="Переносна станція для доливання рідин, заправлення дизелем, продування й заряджання акумуляторів. Під час перевезення кріпиться ременями. Приймає відпрацьовану оливу, антифриз і суміш."/>
         <text name="ads_field_service_skid_locker_store" text="Прибрати в шафку станції (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="Палета для запчастин ADS (тришаровий картон)"/>
+        <text name="ads_triwall_pallet_function" text="Короб на блочному піддоні з окремим відсіком на 12 слотів з кожного боку для запчастин, фільтрів, акумуляторів, каністр (без інструментів). Предмети, покладені зверху, ховаються автоматично"/>
+        <text name="ads_triwall_pallet_store" text="Покласти в цей бік палети (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="У палеті для запчастин"/>
         <text name="ads_tool_case_contents" text="Комплектація"/>
         <text name="ads_tool_case_empty" text="Порожня"/>
         <text name="ads_tool_case_with_tools" text="З інструментами"/>

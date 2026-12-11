@@ -32,12 +32,22 @@ M.LOCATION = {
     TOOLBOX = "toolbox",
     TOOLCASE = "toolcase",
     SKID = "skid",
+    PARTS_PALLET = "partsPallet",
     MOUNTED = "mounted",
     CONNECTED = "connected",
     STORAGE = "storage"
 }
 
 local ICON_CONSUMABLES = "images/icons/service/consumables/"
+
+-- Field service station or tri-wall parts pallet (lockers of ADS_VehicleToolBox).
+local function isLocker(vehicle)
+    if ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.isLocker ~= nil then
+        return ADS_VehicleToolBox.isLocker(vehicle)
+    end
+    return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation ~= nil
+        and ADS_FieldServiceSkid.isStation(vehicle)
+end
 local ICON_COMPONENTS = "images/icons/service/components/"
 local ICON_PART_FALLBACK = "images/icons/workshop/workshop_part_replacement.dds"
 local ICON_TOOL_FALLBACK = "images/icons/workshop/workshop_repair.dds"
@@ -482,7 +492,7 @@ function M.classifyVehicle(vehicle)
     if (ADS_Canisters ~= nil and ADS_Canisters.isToolItem ~= nil and ADS_Canisters.isToolItem(vehicle))
         or (ADS_ToolCase ~= nil and ADS_ToolCase.isCase ~= nil and ADS_ToolCase.isCase(vehicle))
         or (ADS_DrainPan ~= nil and ADS_DrainPan.isPan ~= nil and ADS_DrainPan.isPan(vehicle))
-        or (ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation ~= nil and ADS_FieldServiceSkid.isStation(vehicle))
+        or isLocker(vehicle)
         or getSpec(vehicle, "adsTractorJack") ~= nil
         or TOOL_TYPE_NAMES[getBareTypeName(vehicle)] == true then
         return M.CATEGORY.TOOLS
@@ -580,6 +590,9 @@ function M.getLocationInfo(vehicle, referencePlayer)
         elseif ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation ~= nil
             and ADS_FieldServiceSkid.isStation(container) then
             loc = M.LOCATION.SKID
+        elseif ADS_TriWallPallet ~= nil and ADS_TriWallPallet.isPallet ~= nil
+            and ADS_TriWallPallet.isPallet(container) then
+            loc = M.LOCATION.PARTS_PALLET
         end
         local containerName = container.getFullName ~= nil and container:getFullName()
             or (container.getName ~= nil and container:getName()) or ""
@@ -642,6 +655,8 @@ function M.formatLocationText(locInfo)
         return getTextSafe("ads_ingame_menu_inv_loc_toolcase", "In tool case")
     elseif loc == M.LOCATION.SKID then
         return getTextSafe("ads_ingame_menu_inv_loc_skid", "In field station")
+    elseif loc == M.LOCATION.PARTS_PALLET then
+        return getTextSafe("ads_ingame_menu_inv_loc_parts_pallet", "In parts pallet")
     elseif loc == M.LOCATION.MOUNTED then
         if locInfo.mountName ~= nil and locInfo.mountName ~= "" then
             return string.format(getTextSafe("ads_ingame_menu_inv_loc_mounted_name", "On: %s"),
@@ -792,8 +807,7 @@ function M.canSell(vehicle, farmId)
         return false
     end
     if (ADS_ToolCase ~= nil and ADS_ToolCase.isCase ~= nil and ADS_ToolCase.isCase(vehicle))
-        or (ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation ~= nil
-            and ADS_FieldServiceSkid.isStation(vehicle)) then
+        or isLocker(vehicle) then
         if ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.getUsedCount ~= nil
             and ADS_VehicleToolBox.getUsedCount(vehicle) > 0 then
             return false
@@ -974,8 +988,7 @@ local function buildToolDetails(vehicle)
         end
     end
 
-    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation ~= nil
-        and ADS_FieldServiceSkid.isStation(vehicle)
+    if isLocker(vehicle)
         and ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.getUsedCount ~= nil then
         local used, total = ADS_VehicleToolBox.getUsedCount(vehicle)
         if total ~= nil and total > 0 then

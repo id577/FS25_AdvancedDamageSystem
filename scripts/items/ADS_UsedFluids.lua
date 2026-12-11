@@ -775,9 +775,12 @@ end
 
 --- Parts and service canisters eligible for dealer delivery or collection. Reserved,
 --- preview, held and currently extracted parts never enter either action.
-function M.isPart(object)
+--- allowStored: also an item kept in a container (the tri-wall pallet sells
+--- its contents).
+function M.isPart(object, allowStored)
     if not isValidVehicle(object) then return false end
-    if ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(object) then return false end
+    if not allowStored and ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil
+        and ADS_Canisters.isParked(object) then return false end
     if ADS_Canisters ~= nil and ADS_Canisters.isCanister ~= nil and ADS_Canisters.isCanister(object) then
         return true
     end
@@ -788,8 +791,46 @@ function M.isPart(object)
         and (ADS_ConsumablePack.isGrippable(object) or ADS_ConsumablePack.isExtractablePallet(object))
 end
 
+-- ----------------------------------------------------------
+--                 TRI-WALL PALLET CONTENTS
+-- ----------------------------------------------------------
+-- G at a tri-wall parts pallet sells the parts stored in it (both
+-- compartments): delivery prices in a dealer zone, collection prices
+-- elsewhere, the same as for loose parts. The pallet itself is sold with
+-- them at its own sell price (full price, or the packaging fee of an order
+-- pallet) when nothing else is inside; an empty pallet sells on its own.
+
+local function isPartsPallet(object)
+    return ADS_TriWallPallet ~= nil and ADS_TriWallPallet.isPallet(object)
+end
+
+--- The sellable parts stored in a tri-wall pallet (both sides).
+function M.getStoredParts(pallet)
+    local parts = {}
+    if not isPartsPallet(pallet) or ADS_VehicleToolBox == nil then return parts end
+    local items, count = ADS_VehicleToolBox.getSlots(pallet)
+    for slot = 1, count do
+        local item = items[slot]
+        if item ~= nil and M.isPart(item, true) then parts[#parts + 1] = item end
+    end
+    return parts
+end
+
+--- A tri-wall pallet sells along with its contents when everything in it is
+--- a sellable part and the farm owns it (not leased or a mission object).
+local function canSellPartsPallet(pallet)
+    if not isPartsPallet(pallet) or ADS_VehicleToolBox == nil or pallet.getSellPrice == nil then return false end
+    if VehiclePropertyState ~= nil and pallet.propertyState ~= nil
+        and pallet.propertyState ~= VehiclePropertyState.OWNED then return false end
+    return select(1, ADS_VehicleToolBox.getUsedCount(pallet)) == #M.getStoredParts(pallet)
+end
+
 function M.getPartAction(object)
-    if not M.isPart(object) then return nil end
+    if isPartsPallet(object) then
+        if #M.getStoredParts(object) == 0 and not canSellPartsPallet(object) then return nil end
+    elseif not M.isPart(object) then
+        return nil
+    end
     return M.getDealerSite(object) ~= nil and M.ACTION_DELIVER or M.ACTION_PICKUP
 end
 
@@ -836,7 +877,8 @@ end
 -- Both handovers share selection validation and stream aggregation. Only
 -- their collection area and prices differ.
 local function getHandoverQuote(pallet, selection, isDelivery)
-    if not M.isPallet(pallet) and not M.isPart(pallet) then
+    local isContents = isPartsPallet(pallet)
+    if not M.isPallet(pallet) and not M.isPart(pallet) and not isContents then
         return nil
     end
     local site = M.getDealerSite(pallet)
@@ -869,6 +911,34 @@ local function getHandoverQuote(pallet, selection, isDelivery)
     local quote = newQuote()
     local rates = getPrices().DELIVERY or {}
     local registry = ADS_OilBarrels ~= nil and ADS_OilBarrels.pallets or {}
+    if isContents then
+        -- Only what the pallet holds, and the pallet itself (at its sell
+        -- price, only together with everything inside); it stands where it
+        -- stands, so no area check.
+        registry = {}
+        local storedParts = M.getStoredParts(pallet)
+        if canSellPartsPallet(pallet) and (wanted == nil or wanted[pallet] == true) then
+            for _, part in ipairs(storedParts) do
+                if wanted ~= nil and not wanted[part] then return nil end
+            end
+            local price = roundMoney(math.max(tonumber(pallet:getSellPrice()) or 0, 0))
+            quote.triWall = pallet
+            matchedCount = matchedCount + 1
+            table.insert(quote.lines, {triWall = pallet, amount = price, dealerAmount = price})
+        end
+        for _, part in ipairs(storedParts) do
+            local selected = wanted == nil or wanted[part] == true
+            if selected and part:getOwnerFarmId() == farmId then
+                local info = ADS_PartsShop.getResaleInfo(part)
+                if info ~= nil then
+                    table.insert(quote.parts, part)
+                    matchedCount = matchedCount + 1
+                    table.insert(quote.lines, {part = part, info = info,
+                        amount = roundMoney(getHandoverPrice(info.value, isDelivery)), dealerAmount = info.value})
+                end
+            end
+        end
+    end
     for candidate in pairs(registry) do
         local stream = M.getPalletStream(candidate)
         local liters = getPalletLiters(candidate)
@@ -900,7 +970,7 @@ local function getHandoverQuote(pallet, selection, isDelivery)
         end
     end
     if wanted ~= nil and matchedCount ~= requestedCount then return nil end
-    if wanted == nil and #quote.pallets == 0 and #quote.parts == 0 then
+    if wanted == nil and #quote.pallets == 0 and #quote.parts == 0 and quote.triWall == nil then
         return nil
     end
     for _, stream in ipairs(M.STREAM_ORDER) do
@@ -938,7 +1008,9 @@ function M.getQuoteSignature(quote)
         end
     end
     for _, line in ipairs(quote.lines) do
-        if line.part ~= nil then
+        if line.triWall ~= nil then
+            fields[#fields + 1] = "triwall:" .. objectKey(line.triWall) .. ":" .. tostring(line.amount)
+        elseif line.part ~= nil then
             fields[#fields + 1] = table.concat({"part", objectKey(line.part), tostring(line.amount),
                 tostring(line.info.tier), tostring(line.info.count), string.format("%.6f", line.info.resource)}, ":")
         elseif line.wastePallet ~= nil then
@@ -1015,13 +1087,25 @@ local function settleQuote(quote, farmId)
         end
     end
     for _, part in ipairs(quote.parts) do
-        if isValidVehicle(part) then part:delete() end
+        if isValidVehicle(part) then
+            -- A part sold out of a tri-wall pallet leaves its slot first.
+            if ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.getStoredContainer(part) ~= nil then
+                ADS_VehicleToolBox.removeStoredItemServer(part, true)
+            end
+            part:delete()
+        end
+    end
+    -- The tri-wall pallet goes last, once it is empty.
+    local triWall = quote.triWall
+    if triWall ~= nil and isValidVehicle(triWall) and ADS_VehicleToolBox ~= nil
+        and select(1, ADS_VehicleToolBox.getUsedCount(triWall)) == 0 then
+        triWall:delete()
     end
     return true
 end
 
 local function validateItemRequest(part, connection)
-    if (not M.isPart(part) and not M.isPallet(part)) or ADS_OilBarrels == nil
+    if (not M.isPart(part) and not M.isPallet(part) and not isPartsPallet(part)) or ADS_OilBarrels == nil
         or not ADS_OilBarrels.validatePalletRequest(part, connection) then return false end
     local mission = g_currentMission
     local player = connection ~= nil and mission ~= nil and mission.connectionsToPlayer ~= nil
@@ -1050,7 +1134,8 @@ function M.pickupServer(pallet, connection, expectedQuote, selection)
         return false
     end
     local quote = M.getPickupQuote(pallet, selection)
-    if quote == nil or (#quote.parts == 0 and #quote.pallets == 0) or expectedQuote ~= M.getQuoteSignature(quote) then
+    if quote == nil or (#quote.parts == 0 and #quote.pallets == 0 and quote.triWall == nil)
+        or expectedQuote ~= M.getQuoteSignature(quote) then
         return false
     end
     return settleQuote(quote, pallet:getOwnerFarmId())
@@ -1063,7 +1148,8 @@ function M.deliverServer(pallet, connection, expectedQuote, selection)
         return false
     end
     local quote = M.getDeliveryQuote(pallet, selection)
-    if quote == nil or (#quote.parts == 0 and #quote.pallets == 0) or expectedQuote ~= M.getQuoteSignature(quote) then
+    if quote == nil or (#quote.parts == 0 and #quote.pallets == 0 and quote.triWall == nil)
+        or expectedQuote ~= M.getQuoteSignature(quote) then
         return false
     end
     return settleQuote(quote, pallet:getOwnerFarmId())
@@ -1143,7 +1229,16 @@ end
 local function buildCatalogRows(quote)
     local rows = {}
     for _, line in ipairs(quote.lines) do
-        if line.part ~= nil then
+        if line.triWall ~= nil then
+            local pallet = line.triWall
+            local storeItem = g_storeManager ~= nil and g_storeManager.getItemByXMLFilename ~= nil
+                and g_storeManager:getItemByXMLFilename(pallet.configFileName) or nil
+            local icon = storeItem ~= nil and storeItem.imageFilename
+                or MODULE_DIRECTORY .. "images/icons/workshop/badge_used_fluids.dds"
+            table.insert(rows, {object = pallet, kind = "parts", icon = icon,
+                name = pallet.getFullName ~= nil and pallet:getFullName() or pallet:getName(),
+                detail = "", price = formatSignedMoney(line.amount)})
+        elseif line.part ~= nil then
             local part, info = line.part, line.info
             local name = part:getName()
             local qualityKey = info.isCanister and "ads_ws_quality_" .. string.lower(info.quality)
@@ -1212,6 +1307,8 @@ function M.showActionDialog(pallet)
     if quote == nil then return end
     ADS_DisposalDialog.show({
         anchor = pallet,
+        -- At a tri-wall pallet every part inside starts in the cart.
+        selectAll = isPartsPallet(pallet),
         isPickup = isPickup,
         items = buildCatalogRows(quote),
         getItems = function()

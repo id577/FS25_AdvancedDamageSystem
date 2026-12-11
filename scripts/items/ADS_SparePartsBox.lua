@@ -968,9 +968,19 @@ end
 
 --- Whether a real box holds a part of the component for this vehicle's
 --- model; tier (OEM, AFTERMARKET, PREMIUM, USED) is checked when given.
+-- A box kept in a tri-wall pallet is parked but can still serve a work
+-- order: the order takes it out of the pallet before reserving it
+-- (ADS_PlayerWorkshop only offers it within the pallet's supply radius).
+local function isInPartsPallet(box)
+    local container = ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.getStoredContainer ~= nil
+        and ADS_VehicleToolBox.getStoredContainer(box) or nil
+    return container ~= nil and ADS_TriWallPallet ~= nil and ADS_TriWallPallet.isPallet(container)
+end
+
 function M.isCompatible(box, vehicle, componentId, tier)
     local state = M.getState(box)
-    if state == nil or state.isPreview or state.componentId ~= componentId or M.isHeld(box) then
+    if state == nil or state.isPreview or state.componentId ~= componentId
+        or (M.isHeld(box) and not isInPartsPallet(box)) then
         return false
     end
     local modelKey = M.getVehicleModelKey(vehicle)

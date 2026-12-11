@@ -159,6 +159,8 @@ local function getDeliveryText(option, vehicle)
         return string.format(getText("ads_parts_delivery_vehicle", "To the vehicle: %s"), getVehicleName(vehicle))
     elseif option.kind == kinds.WORKSHOP then
         return string.format(getText("ads_parts_delivery_workshop", "Workshop: %s"), tostring(option.name))
+    elseif option.kind == kinds.PACKAGED then
+        return getText("ads_parts_delivery_packaged", "Pickup at the shop (packaged)")
     end
     return getText("ads_parts_delivery_store", "Pickup at the shop")
 end
@@ -172,6 +174,9 @@ local function getConfirmText(delivery, units, total)
     elseif delivery ~= nil and delivery.kind == kinds.WORKSHOP then
         return string.format(getText("ads_parts_confirm_workshop",
             "Buy %d parts for %s? They will be delivered to the workshop \"%s\"."), units, priceText, tostring(delivery.name))
+    elseif delivery ~= nil and delivery.kind == kinds.PACKAGED then
+        return string.format(getText("ads_parts_confirm_packaged",
+            "Buy %d parts for %s? They will be packed in a tri-wall pallet at the shop."), units, priceText)
     end
     return string.format(getText("ads_parts_confirm",
         "Buy %d parts for %s? They will be delivered to the shop."), units, priceText)
@@ -598,9 +603,10 @@ function ADS_PartsDialog:getDelivery()
 end
 
 --- Whether the order is too large for the chosen delivery (the shop takes
---- any order; the vehicle and a workshop at most DELIVERY_MAX_UNITS items).
+--- any order, packaged too; the vehicle and a workshop at most DELIVERY_MAX_UNITS items).
 function ADS_PartsDialog:isOverDeliveryLimit(units)
-    return self:getDelivery().kind ~= ADS_PartsShop.DELIVERY.STORE
+    local kind = self:getDelivery().kind
+    return kind ~= ADS_PartsShop.DELIVERY.STORE and kind ~= ADS_PartsShop.DELIVERY.PACKAGED
         and (units or self:getOrderUnits()) > ADS_PartsShop.DELIVERY_MAX_UNITS
 end
 
@@ -890,6 +896,9 @@ function ADS_PartsDialog.onPurchaseResult(success, errorCode, units)
         elseif delivery ~= nil and delivery.kind == kinds.WORKSHOP then
             InfoDialog.show(string.format(getText("ads_parts_delivered_workshop", "%d parts delivered to %s"),
                 units, tostring(delivery.name)))
+        elseif delivery ~= nil and delivery.kind == kinds.PACKAGED then
+            InfoDialog.show(string.format(getText("ads_parts_delivered_packaged",
+                "%d parts are waiting at the shop, packed in a tri-wall pallet."), units))
         else
             InfoDialog.show(string.format(getText("ads_parts_delivered"), units))
         end

@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Acquistare %d ricambi per %s? Verranno consegnati al negozio."/>
         <text name="ads_parts_confirm_vehicle" text="Acquistare %d ricambi per %s? Verranno consegnati al veicolo."/>
         <text name="ads_parts_confirm_workshop" text="Acquistare %d ricambi per %s? Verranno consegnati all'officina &quot;%s&quot;."/>
+        <text name="ads_parts_confirm_packaged" text="Acquistare %d ricambi per %s? Saranno imballati in un pallet a tripla onda al negozio."/>
         <text name="ads_parts_delivered" text="%d ricambi sono stati consegnati al punto di consegna del negozio."/>
         <text name="ads_parts_delivery" text="Consegna"/>
         <text name="ads_parts_delivery_store" text="Ritiro al negozio"/>
         <text name="ads_parts_delivery_vehicle" text="Al veicolo: %s"/>
         <text name="ads_parts_delivery_workshop" text="Officina: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Ritiro al negozio (imballato)"/>
         <text name="ads_parts_delivery_workshop_default" text="Officina"/>
         <text name="ads_parts_delivery_limit" text="Una consegna comprende max %d ricambi: rimuovine alcuni o scegli il ritiro."/>
         <text name="ads_parts_delivery_fee" text="Consegna"/>
@@ -219,6 +221,7 @@
         <text name="ads_parts_delivery_hint_workshop" text="Un corriere porta i ricambi in officina, max %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d ricambi sono stati consegnati al veicolo."/>
         <text name="ads_parts_delivered_workshop" text="%d ricambi sono stati consegnati all'officina «%s»."/>
+        <text name="ads_parts_delivered_packaged" text="%d ricambi ti aspettano al punto di consegna del negozio, imballati in un pallet a tripla onda."/>
         <text name="ads_parts_error_deliveryInvalid" text="Questo luogo di consegna non è disponibile."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Una consegna comprende al massimo %d ricambi."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Non c'è spazio libero nel luogo di consegna. Libera l'area o scegli il ritiro al negozio."/>
@@ -2135,6 +2138,10 @@
         <text name="ads_field_service_skid_name" text="Stazione di servizio mobile ADS"/>
         <text name="ads_field_service_skid_function" text="Stazione trasportabile per rabboccare fluidi, rifornire di gasolio, pulire ad aria e caricare batterie. Si può fissare con cinghie durante il trasporto. Raccoglie anche olio e refrigerante esausti."/>
         <text name="ads_field_service_skid_locker_store" text="Riponi nell'armadietto della stazione (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="Pallet ricambi a tripla onda ADS"/>
+        <text name="ads_triwall_pallet_function" text="Scatola di cartone su pallet a blocchi con un vano separato da 12 posti per lato per ricambi, filtri, batterie, taniche (niente attrezzi). Gli oggetti lasciati sopra vengono riposti automaticamente"/>
+        <text name="ads_triwall_pallet_store" text="Riponi in questo lato del pallet (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Nel pallet ricambi"/>
         <text name="ads_tool_case_contents" text="Dotazione"/>
         <text name="ads_tool_case_empty" text="Vuota"/>
         <text name="ads_tool_case_with_tools" text="Con attrezzi"/>

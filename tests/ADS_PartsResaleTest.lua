@@ -812,4 +812,78 @@ equal(balanceChanges[#balanceChanges].amount, 200, "mixed-part pickup credits th
 for _, object in ipairs(pickupItems) do equal(object.isDeleted, true, "confirmed pickup removes " .. object.uniqueId) end
 equal(F.pickupServer(pickupComponent, connection, pickupSignature, pickupItems), false, "repeated pickup cannot pay twice")
 equal(#balanceChanges, beforePickup + 1, "duplicate mixed-part pickup makes no payment")
+-- Tri-wall parts pallet: G at the pallet sells the parts stored inside (both
+-- compartments, all in the cart), at dealer prices in a dealer zone. Loose
+-- parts nearby are not part of that sale; the pallet itself goes with its
+-- parts when it has a sell price and nothing else inside.
+do
+    position.x = 1
+    local triwall = item("triwall", 0)
+    local inA, inB, loose = box("inA", 1), box("inB", 0.5), box("loose", 1)
+    inA.parked, inB.parked = true, true
+    local slots = {[1] = inA, [13] = inB}
+    local removed = {}
+    ADS_TriWallPallet = {isPallet = function(object) return object == triwall end}
+    ADS_VehicleToolBox = {
+        getSlots = function(object) if object == triwall then return slots, 24 end return {}, 0 end,
+        getStoredContainer = function(object) return (object == inA or object == inB) and triwall or nil end,
+        removeStoredItemServer = function(object, skipUnpark)
+            removed[#removed + 1] = object
+            equal(skipUnpark, true, "sold parts leave the pallet without being put down")
+            return true
+        end,
+    }
+    O.pallets = {[triwall] = true, [loose] = true}
+    equal(F.getPartAction(triwall), F.ACTION_DELIVER, "a filled pallet in a dealer zone offers the sale")
+    local contents = F.getDeliveryQuote(triwall)
+    equal(#contents.parts, 2, "both stored parts, from either compartment")
+    equal(#contents.pallets, 0, "no fluids in a pallet sale")
+    for _, part in ipairs(contents.parts) do equal(part ~= loose, true, "a loose part nearby is not included") end
+    equal(contents.total, 900, "dealer prices of the stored parts")
+    equal(F.getDeliveryQuote(triwall, {loose}), nil, "a part outside the pallet cannot join")
+    F.showActionDialog(triwall)
+    equal(#dialog.orderLines, 2, "every part inside starts in the cart")
+    local signature = F.getQuoteSignature(contents)
+    equal(F.deliverServer(triwall, nil, signature, {inA, inB}), true, "the pallet's parts are sold")
+    equal(#removed, 2, "both parts left their slots")
+    equal(inA.isDeleted and inB.isDeleted, true, "sold parts are gone")
+    equal(triwall.isDeleted, nil, "the pallet stays (no sell price)")
+    slots = {}
+    equal(F.getPartAction(triwall), nil, "an empty pallet offers no sale")
+    -- Outside a dealer zone: collection prices.
+    triwall.rootNode.x, position.x = 50, 51
+    local inC = box("inC", 1, 50)
+    inC.parked = true
+    slots = {[2] = inC}
+    equal(F.getPartAction(triwall), F.ACTION_PICKUP, "outside a dealer zone the parts are collected")
+    equal(F.getPickupQuote(triwall).total, 400, "collection prices")
+    -- A sellable pallet (sell price, only parts inside) goes with its parts.
+    triwall.getSellPrice = function() return 100 end
+    ADS_VehicleToolBox.getUsedCount = function(object)
+        local used = 0
+        if object == triwall then for _, stored in pairs(slots) do if not stored.isDeleted then used = used + 1 end end end
+        return used, 24
+    end
+    local withPallet = F.getPickupQuote(triwall)
+    equal(withPallet.triWall, triwall, "the pallet is part of the sale")
+    equal(withPallet.total, 500, "collection prices of the parts plus the pallet at full price")
+    equal(F.getPickupQuote(triwall, {triwall}), nil, "the pallet cannot go without its parts")
+    equal(F.getPickupQuote(triwall, {inC}).triWall, nil, "the parts can go without the pallet")
+    F.showActionDialog(triwall)
+    equal(#dialog.orderLines, 2, "the part and the pallet start in the cart")
+    equal(F.pickupServer(triwall, nil, F.getQuoteSignature(withPallet), {inC, triwall}), true, "parts and pallet sold")
+    equal(inC.isDeleted and triwall.isDeleted, true, "the pallet is sold with its parts")
+    -- An empty pallet sells on its own; one holding a tool does not.
+    local empty = item("emptyTriwall", 50)
+    empty.getSellPrice = function() return 50 end
+    ADS_TriWallPallet.isPallet = function(object) return object == empty end
+    slots = {}
+    ADS_VehicleToolBox.getUsedCount = function() return #slots, 24 end
+    equal(F.getPartAction(empty), F.ACTION_PICKUP, "an empty pallet can be sold")
+    equal(F.getPickupQuote(empty).total, 50, "for its sell price, no collection discount")
+    ADS_VehicleToolBox.getUsedCount = function() return 1, 24 end
+    equal(F.getPartAction(empty), nil, "a pallet holding a tool is not sold")
+    ADS_TriWallPallet, ADS_VehicleToolBox = nil, nil
+    O.pallets = {}
+end
 print("ADS_PartsResale: " .. checks .. " price, catalog, cart, input and network checks passed")

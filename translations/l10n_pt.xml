@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Comprar %d peças por %s? Serão entregues na loja."/>
         <text name="ads_parts_confirm_vehicle" text="Comprar %d peças por %s? Serão entregues no veículo."/>
         <text name="ads_parts_confirm_workshop" text="Comprar %d peças por %s? Serão entregues na oficina &quot;%s&quot;."/>
+        <text name="ads_parts_confirm_packaged" text="Comprar %d peças por %s? Serão embaladas numa palete de cartão triplo na loja."/>
         <text name="ads_parts_delivered" text="%d peças foram entregues no ponto de entrega da loja."/>
         <text name="ads_parts_delivery" text="Entrega"/>
         <text name="ads_parts_delivery_store" text="Levantamento na loja"/>
         <text name="ads_parts_delivery_vehicle" text="No veículo: %s"/>
         <text name="ads_parts_delivery_workshop" text="Oficina: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Levantamento na loja (embalado)"/>
         <text name="ads_parts_delivery_workshop_default" text="Oficina"/>
         <text name="ads_parts_delivery_limit" text="Uma entrega leva no máximo %d peças: remova algumas ou escolha o levantamento."/>
         <text name="ads_parts_delivery_fee" text="Entrega"/>
@@ -219,6 +221,7 @@
         <text name="ads_parts_delivery_hint_workshop" text="Um estafeta leva as peças à oficina, no máximo %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d peças foram entregues no veículo."/>
         <text name="ads_parts_delivered_workshop" text="%d peças foram entregues na oficina &quot;%s&quot;."/>
+        <text name="ads_parts_delivered_packaged" text="%d peças aguardam no ponto de entrega da loja, embaladas numa palete de cartão triplo."/>
         <text name="ads_parts_error_deliveryInvalid" text="Este local de entrega não está disponível."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Uma entrega leva no máximo %d peças."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Não há espaço livre no local de entrega. Liberte a área ou escolha o levantamento na loja."/>
@@ -2134,6 +2137,10 @@
         <text name="ads_field_service_skid_name" text="Estação móvel de assistência ADS"/>
         <text name="ads_field_service_skid_function" text="Estação portátil para atestar fluidos, abastecer com gasóleo, limpar com ar e carregar baterias. Pode ser presa com cintas para o transporte. Também recolhe óleo e líquido de refrigeração usados."/>
         <text name="ads_field_service_skid_locker_store" text="Guardar no armário da estação (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="Palete de peças em cartão triplo ADS"/>
+        <text name="ads_triwall_pallet_function" text="Caixa de cartão sobre palete de blocos com um compartimento separado de 12 lugares de cada lado para peças, filtros, baterias, jerricãs (sem ferramentas). Os objetos pousados em cima são guardados automaticamente"/>
+        <text name="ads_triwall_pallet_store" text="Guardar neste lado da palete (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Na palete de peças"/>
         <text name="ads_tool_case_contents" text="Conteúdo"/>
         <text name="ads_tool_case_empty" text="Vazia"/>
         <text name="ads_tool_case_with_tools" text="Com ferramentas"/>

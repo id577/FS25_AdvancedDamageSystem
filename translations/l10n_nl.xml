@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="%d onderdelen kopen voor %s? Ze worden bij de winkel afgeleverd."/>
         <text name="ads_parts_confirm_vehicle" text="%d onderdelen kopen voor %s? Ze worden bij het voertuig afgeleverd."/>
         <text name="ads_parts_confirm_workshop" text="%d onderdelen kopen voor %s? Ze worden in werkplaats &quot;%s&quot; afgeleverd."/>
+        <text name="ads_parts_confirm_packaged" text="%d onderdelen kopen voor %s? Ze worden bij de winkel verpakt in een pallet van driewandig karton."/>
         <text name="ads_parts_delivered" text="%d onderdelen zijn afgeleverd bij het afleverpunt van de winkel."/>
         <text name="ads_parts_delivery" text="Levering"/>
         <text name="ads_parts_delivery_store" text="Afhalen in de winkel"/>
         <text name="ads_parts_delivery_vehicle" text="Naar het voertuig: %s"/>
         <text name="ads_parts_delivery_workshop" text="Werkplaats: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Ophalen bij de winkel (verpakt)"/>
         <text name="ads_parts_delivery_workshop_default" text="Werkplaats"/>
         <text name="ads_parts_delivery_limit" text="Een levering omvat max. %d onderdelen: verwijder er enkele of kies afhalen."/>
         <text name="ads_parts_delivery_fee" text="Levering"/>
@@ -219,6 +221,7 @@
         <text name="ads_parts_delivery_hint_workshop" text="Een koerier brengt de onderdelen naar de werkplaats, max. %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d onderdelen zijn bij het voertuig afgeleverd."/>
         <text name="ads_parts_delivered_workshop" text="%d onderdelen zijn in werkplaats &quot;%s&quot; afgeleverd."/>
+        <text name="ads_parts_delivered_packaged" text="%d onderdelen staan verpakt in een pallet van driewandig karton klaar bij het afleverpunt van de winkel."/>
         <text name="ads_parts_error_deliveryInvalid" text="Deze afleverplek is niet beschikbaar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Een levering omvat hoogstens %d onderdelen."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Er is geen vrije ruimte op de afleverplek. Maak ruimte vrij of kies afhalen in de winkel."/>
@@ -2135,6 +2138,10 @@
         <text name="ads_field_service_skid_name" text="Mobiel ADS-servicestation"/>
         <text name="ads_field_service_skid_function" text="Verplaatsbaar station om vloeistoffen bij te vullen, diesel te tanken, met lucht te reinigen en accu’s op te laden. Met spanbanden vast te zetten voor transport. Vangt ook afgewerkte olie en gebruikte koelvloeistof op."/>
         <text name="ads_field_service_skid_locker_store" text="In de kast van het station leggen (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="ADS-onderdelenpallet (driewandig karton)"/>
+        <text name="ads_triwall_pallet_function" text="Doos op een blokpallet met aan elke kant een apart vak met 12 plaatsen voor onderdelen, filters, accu's, jerrycans (geen gereedschap). Spullen die je bovenop legt, worden automatisch opgeborgen"/>
+        <text name="ads_triwall_pallet_store" text="In deze kant van de pallet leggen (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="In onderdelenpallet"/>
         <text name="ads_tool_case_contents" text="Inhoud"/>
         <text name="ads_tool_case_empty" text="Leeg"/>
         <text name="ads_tool_case_with_tools" text="Met gereedschap"/>

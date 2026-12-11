@@ -72,7 +72,8 @@ M.ERRORS = {
 -- the parts are for, or into an own workshop of the farm. A delivery to the
 -- vehicle or a workshop puts every item on its own free spot found on the
 -- ground there, so it carries at most DELIVERY_MAX_UNITS items.
-M.DELIVERY = {STORE = 1, VEHICLE = 2, WORKSHOP = 3}
+-- PACKAGED: picked up at the shop, packed in tri-wall pallets (flat fee per pallet).
+M.DELIVERY = {STORE = 1, VEHICLE = 2, WORKSHOP = 3, PACKAGED = 4}
 M.DELIVERY_MAX_UNITS = 6
 -- Courier fee of a delivery to the vehicle or a workshop: a call-out charge,
 -- the road distance from the shop (straight line x ROAD_FACTOR) and handling
@@ -470,21 +471,23 @@ end
 -- One bought part to the shop delivery place: a fixed-size part as its own
 -- item in its grade, anything else in a parts box for the model (the
 -- vehicle, or the model target without one).
-local function deliverPart(vehicle, modelTarget, line, farmId, position, atStore)
+local function deliverPart(vehicle, modelTarget, line, farmId, position, atStore, callback)
     if M.getGradedPart(line.componentId) ~= nil then
         return ADS_ConsumablePack.spawnNewPartServer(line.componentId, line.grade,
             M.getConsumableQuality(line.tier), {
                 cost = line.unitPrice,
                 farmId = farmId,
                 atStore = atStore,
-                position = position
+                position = position,
+                callback = callback
             })
     end
     return ADS_SparePartsBox.spawnBox(vehicle or modelTarget, line.componentId, line.tier, {
         cost = line.unitPrice,
         farmId = farmId,
         atStore = atStore,
-        position = position
+        position = position,
+        callback = callback
     })
 end
 
@@ -622,6 +625,8 @@ end
 function M.getDeliveryFee(delivery, vehicle, farmId, units)
     if delivery == nil or delivery.kind == nil or delivery.kind == M.DELIVERY.STORE then
         return 0
+    elseif delivery.kind == M.DELIVERY.PACKAGED then
+        return M.getPackagedFee(units)
     end
     local node = getDeliveryNode(delivery, vehicle, farmId)
     if node == nil or node == 0 then
@@ -640,12 +645,31 @@ function M.getDeliveryFee(delivery, vehicle, farmId, units)
     return math.max(math.floor(amount / fee.ROUND + 0.5) * fee.ROUND, fee.ROUND)
 end
 
---- Delivery options of an order: {kind, name, placeable}. The vehicle is
---- offered when the parts are for a vehicle, then every own workshop of
+--- Parts a packed tri-wall pallet holds.
+local function getPartsPerPallet()
+    local pallet = ADS_TriWallPallet
+    local count = pallet ~= nil and pallet.getStorageSlotCount ~= nil and pallet.getStorageSlotCount(nil) or nil
+    return math.max(tonumber(count) or 24, 1)
+end
+
+--- Fee of a packaged pickup of units parts: PACKAGED_FEE per tri-wall
+--- pallet (one pallet holds a full storage of parts).
+function M.getPackagedFee(units)
+    local config = ADS_Config ~= nil and ADS_Config.TRIWALL_PALLET or nil
+    local fee = config ~= nil and tonumber(config.PACKAGED_FEE) or 50
+    return fee * math.max(math.ceil(math.max(units or 0, 1) / getPartsPerPallet()), 1)
+end
+
+--- Delivery options of an order: {kind, name, placeable}. Parts for a
+--- vehicle (from the vehicle or a workshop) can also be picked up packed in
+--- a tri-wall pallet or delivered to the vehicle, then every own workshop of
 --- the farm.
 function M.getDeliveryOptions(vehicle, farmId)
     local options = {{kind = M.DELIVERY.STORE}}
     if vehicle ~= nil and not vehicle.isShopTarget and vehicle.components ~= nil then
+        if ADS_TriWallPallet ~= nil and ADS_TriWallPallet.deliverPartsServer ~= nil then
+            options[#options + 1] = {kind = M.DELIVERY.PACKAGED}
+        end
         options[#options + 1] = {kind = M.DELIVERY.VEHICLE}
     end
     if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getFarmWorkshops ~= nil and farmId ~= nil then
@@ -712,8 +736,13 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery
     if expectedTotal ~= nil and math.abs(total - expectedTotal) > 1 then
         return false, M.ERRORS.PRICE_CHANGED
     end
+    local kind = delivery ~= nil and delivery.kind or M.DELIVERY.STORE
+    local packaged = kind == M.DELIVERY.PACKAGED
+    if packaged and (vehicle == nil or ADS_TriWallPallet == nil or ADS_TriWallPallet.deliverPartsServer == nil) then
+        return false, M.ERRORS.DELIVERY_INVALID
+    end
     local spots = nil
-    if delivery ~= nil and delivery.kind ~= nil and delivery.kind ~= M.DELIVERY.STORE then
+    if kind ~= M.DELIVERY.STORE and not packaged then
         local spotError
         spots, spotError = M.findDeliverySpots(delivery, vehicle, farmId, units)
         if spots == nil then
@@ -731,6 +760,25 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery
     end
 
     local position = spots == nil and getFallbackPosition(vehicle) or nil
+    -- Packaged pickup: the parts arrive packed in tri-wall pallets at the
+    -- shop (ADS_TriWallPallet.deliverPartsServer). If the pallets cannot be
+    -- made, the parts come loose and the packaging fee is refunded.
+    if packaged then
+        local parts = {}
+        for _, line in ipairs(lines) do
+            for _ = 1, line.count do
+                parts[#parts + 1] = function(partPosition, atStore, callback)
+                    return deliverPart(vehicle, modelTarget, line, farmId, partPosition or position, atStore, callback)
+                end
+            end
+        end
+        if ADS_TriWallPallet.deliverPartsServer(farmId, parts, position) then
+            return true, units
+        end
+        if fee > 0 then
+            ADS_Workshop.changeFarmBalance(farmId, fee)
+        end
+    end
     local index = 0
     for _, line in ipairs(lines) do
         for _ = 1, line.count do
