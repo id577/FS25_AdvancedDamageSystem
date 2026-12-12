@@ -29,15 +29,11 @@ body:
     attributes:
       label: "What problem would this solve?"
       description: "Explain who would benefit and why."
-    validations:
-      required: true
   - type: "textarea"
     id: "gameplay"
     attributes:
       label: "How would it work in the game?"
       description: "Walk us through the player's actions and the expected outcome."
-    validations:
-      required: true
   - type: "textarea"
     id: "real-world"
     attributes:
@@ -57,18 +53,10 @@ body:
         - "Provide technical information"
         - "Test the change"
         - "Share the idea only"
-    validations:
-      required: true
   - type: "textarea"
     id: "references"
     attributes:
       label: "Additional materials"
-  - type: "checkboxes"
-    id: "confirmation"
+  - type: "markdown"
     attributes:
-      label: "Before submitting"
-      options:
-        - label: "I searched existing suggestions."
-          required: true
-        - label: "I understand that submitting an idea does not guarantee implementation."
-          required: true
+      value: "Please search existing issues before submitting. Suggestions are reviewed individually and may not be implemented."

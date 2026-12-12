@@ -10,8 +10,6 @@ body:
     attributes:
       label: "ADS version"
       description: "For development builds, include the branch and commit if known."
-    validations:
-      required: true
   - type: "dropdown"
     id: "area"
     attributes:
@@ -41,8 +39,6 @@ body:
         - "Slightly too difficult"
         - "Too difficult"
         - "Other"
-    validations:
-      required: true
   - type: "textarea"
     id: "observations"
     attributes:
@@ -64,8 +60,6 @@ body:
     attributes:
       label: "ADS settings"
       description: "Attach screenshots, list changes from defaults or state that you used defaults."
-    validations:
-      required: true
   - type: "textarea"
     id: "examples"
     attributes:
@@ -75,8 +69,6 @@ body:
     id: "target"
     attributes:
       label: "What would feel balanced to you?"
-    validations:
-      required: true
   - type: "textarea"
     id: "details"
     attributes:

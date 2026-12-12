@@ -9,14 +9,10 @@ body:
     attributes:
       label: "ADS version"
       description: "For development builds, include the branch and commit if known."
-    validations:
-      required: true
   - type: "input"
     id: "game-version"
     attributes:
       label: "Farming Simulator 25 version"
-    validations:
-      required: true
   - type: "dropdown"
     id: "mode"
     attributes:
@@ -40,8 +36,6 @@ body:
     id: "expected"
     attributes:
       label: "What did you expect to happen?"
-    validations:
-      required: true
   - type: "textarea"
     id: "steps"
     attributes:
@@ -51,8 +45,6 @@ body:
         1. ...
         2. ...
         3. ...
-    validations:
-      required: true
   - type: "textarea"
     id: "equipment"
     attributes:
@@ -68,15 +60,13 @@ body:
         - "Not tested"
         - "Unable to test"
         - "Not applicable"
-    validations:
-      required: true
   - type: "upload"
     id: "log"
     attributes:
-      label: "FS25 log.txt"
-      description: "Attach the full log from Documents/My Games/FarmingSimulator2025/log.txt before restarting the game. Remove personal information and server credentials before posting publicly."
+      label: "FS25 log.txt (optional)"
+      description: "You can submit without a log. It records game errors and loaded mods, so finding the cause can be harder without it. On Windows, open Documents → My Games → FarmingSimulator2025 and copy log.txt before restarting the game. Remove personal details and server credentials before attaching the copy."
     validations:
-      required: true
+      required: false
       accept: ".txt"
   - type: "textarea"
     id: "media"
@@ -88,10 +78,6 @@ body:
     attributes:
       label: "Additional information"
       description: "Include relevant ADS settings, frequency and save history."
-  - type: "checkboxes"
-    id: "confirmation"
+  - type: "markdown"
     attributes:
-      label: "Before submitting"
-      options:
-        - label: "I searched existing issues and found no matching report."
-          required: true
+      value: "Please search existing issues before submitting."

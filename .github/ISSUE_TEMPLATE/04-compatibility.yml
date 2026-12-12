@@ -20,8 +20,6 @@ body:
     attributes:
       label: "ADS version"
       description: "For development builds, include the branch and commit if known."
-    validations:
-      required: true
   - type: "input"
     id: "mod"
     attributes:
@@ -46,8 +44,6 @@ body:
         - "Multiplayer client"
         - "Dedicated server"
         - "All modes"
-    validations:
-      required: true
   - type: "textarea"
     id: "description"
     attributes:
@@ -72,8 +68,6 @@ body:
         - "Not tested"
         - "Unable to test"
         - "Not applicable"
-    validations:
-      required: true
   - type: "dropdown"
     id: "without"
     attributes:
@@ -83,13 +77,11 @@ body:
         - "No"
         - "Not tested"
         - "Not applicable"
-    validations:
-      required: true
   - type: "upload"
     id: "log"
     attributes:
-      label: "FS25 log.txt"
-      description: "Attach the full log from Documents/My Games/FarmingSimulator2025/log.txt before restarting the game. Remove personal information and server credentials before posting publicly."
+      label: "FS25 log.txt (optional)"
+      description: "You can submit without a log. It records game errors and loaded mods, so finding the cause can be harder without it. On Windows, open Documents → My Games → FarmingSimulator2025 and copy log.txt before restarting the game. Remove personal details and server credentials before attaching the copy."
     validations:
       required: false
       accept: ".txt"
