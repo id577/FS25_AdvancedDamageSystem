@@ -1,0 +1,60 @@
+name: "🌍 Translation"
+description: "Report a translation issue or offer localization help."
+title: "[Translation] "
+labels:
+  - "translation"
+body:
+  - type: "dropdown"
+    id: "kind"
+    attributes:
+      label: "Request type"
+      options:
+        - "Incorrect translation"
+        - "Missing translation"
+        - "Technical terminology"
+        - "Text does not fit"
+        - "Wording improvement"
+        - "New language"
+        - "Offer to help translate"
+    validations:
+      required: true
+  - type: "input"
+    id: "language"
+    attributes:
+      label: "Language"
+    validations:
+      required: true
+  - type: "input"
+    id: "ads-version"
+    attributes:
+      label: "ADS version"
+      description: "For development builds, include the branch and commit if known."
+  - type: "textarea"
+    id: "location"
+    attributes:
+      label: "Where does the text appear?"
+      description: "Name the menu, dialog, hint or gameplay situation."
+  - type: "textarea"
+    id: "current"
+    attributes:
+      label: "Current text"
+  - type: "textarea"
+    id: "suggested"
+    attributes:
+      label: "Suggested text"
+  - type: "textarea"
+    id: "reason"
+    attributes:
+      label: "Why is this wording more accurate or natural?"
+  - type: "upload"
+    id: "screenshot"
+    attributes:
+      label: "Screenshot"
+  - type: "dropdown"
+    id: "contribution"
+    attributes:
+      label: "Can you submit the changes yourself?"
+      options:
+        - "Yes"
+        - "No"
+        - "I need help"

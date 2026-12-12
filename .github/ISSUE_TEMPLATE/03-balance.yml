@@ -1,0 +1,83 @@
+name: "⚖️ Balance Feedback"
+description: "Share gameplay observations and suggest balance changes."
+title: "[Balance] "
+labels:
+  - "balance"
+  - "discussion"
+body:
+  - type: "input"
+    id: "ads-version"
+    attributes:
+      label: "ADS version"
+      description: "For development builds, include the branch and commit if known."
+    validations:
+      required: true
+  - type: "dropdown"
+    id: "area"
+    attributes:
+      label: "What needs adjustment?"
+      options:
+        - "Overall vehicle wear"
+        - "Breakdown frequency"
+        - "Individual component wear"
+        - "Consumable use and wear"
+        - "Service intervals"
+        - "Maintenance and repair costs"
+        - "Maintenance and repair time"
+        - "Temperatures"
+        - "Dirt and cleaning"
+        - "Overall difficulty"
+        - "Other"
+    validations:
+      required: true
+  - type: "dropdown"
+    id: "rating"
+    attributes:
+      label: "How does the current balance feel?"
+      options:
+        - "Too easy"
+        - "Slightly too easy"
+        - "Generally good with room for adjustment"
+        - "Slightly too difficult"
+        - "Too difficult"
+        - "Other"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "observations"
+    attributes:
+      label: "What did you observe?"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "vehicle"
+    attributes:
+      label: "Vehicle details"
+      description: "Model, power, operating hours and whether purchased new or used."
+  - type: "textarea"
+    id: "conditions"
+    attributes:
+      label: "Operating conditions"
+      description: "Work type, implements, load, weather and driving habits."
+  - type: "textarea"
+    id: "settings"
+    attributes:
+      label: "ADS settings"
+      description: "Attach screenshots, list changes from defaults or state that you used defaults."
+    validations:
+      required: true
+  - type: "textarea"
+    id: "examples"
+    attributes:
+      label: "Examples and statistics"
+      description: "Over how many operating hours? Include failures, service frequency and costs."
+  - type: "textarea"
+    id: "target"
+    attributes:
+      label: "What would feel balanced to you?"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "details"
+    attributes:
+      label: "Additional information"

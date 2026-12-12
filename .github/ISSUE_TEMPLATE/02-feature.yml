@@ -1,0 +1,74 @@
+name: "💡 Feature Request"
+description: "Propose a new mechanic or an improvement to ADS."
+title: "[Feature] "
+labels:
+  - "discussion"
+body:
+  - type: "dropdown"
+    id: "kind"
+    attributes:
+      label: "Type of suggestion"
+      options:
+        - "New gameplay mechanic"
+        - "Improvement to an existing mechanic"
+        - "Tool or equipment"
+        - "Interface"
+        - "Setting"
+        - "Realism"
+        - "Other"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "idea"
+    attributes:
+      label: "What would you like to add or change?"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "problem"
+    attributes:
+      label: "What problem would this solve?"
+      description: "Explain who would benefit and why."
+    validations:
+      required: true
+  - type: "textarea"
+    id: "gameplay"
+    attributes:
+      label: "How would it work in the game?"
+      description: "Walk us through the player's actions and the expected outcome."
+    validations:
+      required: true
+  - type: "textarea"
+    id: "real-world"
+    attributes:
+      label: "How does this work in real life?"
+      description: "Examples, photos and documentation links are welcome."
+  - type: "textarea"
+    id: "interactions"
+    attributes:
+      label: "Connections to existing ADS systems"
+  - type: "dropdown"
+    id: "contribution"
+    attributes:
+      label: "How would you like to help?"
+      options:
+        - "Implement the change myself"
+        - "Help with development"
+        - "Provide technical information"
+        - "Test the change"
+        - "Share the idea only"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "references"
+    attributes:
+      label: "Additional materials"
+  - type: "checkboxes"
+    id: "confirmation"
+    attributes:
+      label: "Before submitting"
+      options:
+        - label: "I searched existing suggestions."
+          required: true
+        - label: "I understand that submitting an idea does not guarantee implementation."
+          required: true
