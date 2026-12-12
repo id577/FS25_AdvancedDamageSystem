@@ -62,8 +62,6 @@ body:
     attributes:
       label: "Sources and evidence"
       description: "Link the manufacturer specifications or give the manual title, edition and page. For first-hand observations, describe how you verified the data. Flag estimates and conflicting sources."
-    validations:
-      required: true
   - type: "textarea"
     id: "attachments"
     attributes:

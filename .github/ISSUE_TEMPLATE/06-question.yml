@@ -18,8 +18,6 @@ body:
         - "Multiplayer"
         - "Development and contributing"
         - "Other"
-    validations:
-      required: true
   - type: "textarea"
     id: "question"
     attributes:
