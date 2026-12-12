@@ -1,0 +1,71 @@
+name: "🚜 Vehicle Data"
+description: "Supply or correct vehicle specifications for the ADS catalog."
+title: "[Vehicle Data] "
+labels:
+  - "vehicle catalog"
+body:
+  - type: "input"
+    id: "make"
+    attributes:
+      label: "Manufacturer"
+    validations:
+      required: true
+  - type: "input"
+    id: "model"
+    attributes:
+      label: "Exact model and series"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "variant"
+    attributes:
+      label: "Model year and configuration"
+      description: "Include market, engine, transmission, optional packages and any serial range that affects the specification."
+  - type: "textarea"
+    id: "game"
+    attributes:
+      label: "Vehicle in FS25"
+      description: "Identify the base game, DLC or mod and link the mod if applicable. Include the shop configuration and catalog key from ads_vehicleProfileInfo if known."
+  - type: "input"
+    id: "ads-version"
+    attributes:
+      label: "ADS version"
+      description: "For development builds, include the branch and commit if known."
+  - type: "textarea"
+    id: "current"
+    attributes:
+      label: "Current ADS values or missing information"
+  - type: "textarea"
+    id: "specs"
+    attributes:
+      label: "Proposed specifications"
+      description: "List each value with units and the variant it applies to. For detailed fields below, summarize the correction here."
+    validations:
+      required: true
+  - type: "textarea"
+    id: "fluids"
+    attributes:
+      label: "Fluid capacities"
+      description: "Give litres or specify the gallon type. Distinguish service refill from total capacity, with or without filters, and shared from separate oil circuits."
+  - type: "textarea"
+    id: "hydraulics"
+    attributes:
+      label: "Hydraulic system"
+      description: "Include pump type, rated flow and RPM, pressure, steering circuit and lift capacity with measurement point. Distinguish standard and optional pumps."
+  - type: "textarea"
+    id: "equipment"
+    attributes:
+      label: "Equipment and construction"
+      description: "For example, power steering, ECU, reversible fan, onboard compressor or a documented service air outlet. Identify factory options."
+  - type: "textarea"
+    id: "sources"
+    attributes:
+      label: "Sources and evidence"
+      description: "Link the manufacturer specifications or give the manual title, edition and page. For first-hand observations, describe how you verified the data. Flag estimates and conflicting sources."
+    validations:
+      required: true
+  - type: "textarea"
+    id: "attachments"
+    attributes:
+      label: "Supporting photos or diagrams"
+      description: "Only share material you have permission to publish. Hide private identifiers."

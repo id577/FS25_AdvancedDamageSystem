@@ -1,0 +1,209 @@
+# Developing Advanced Damage System
+
+You can contribute a fix even if you've never written Lua. Start with one change you can describe and test in Farming Simulator 25. Knowing how a machine behaves in the field can be just as useful as knowing how to program.
+
+Read the [contribution rules](CONTRIBUTING.md) and [technical guidelines](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/AGENTS.md) before editing. Already comfortable with Git? Branch from the latest upstream `dev`, then jump to the [AI prompts](#ai-prompts), [automated tests](#automated-tests), or [ADS console tools](#ads-console-tools).
+
+## Pick a task
+
+Browse [open issues](https://github.com/id577/FS25_AdvancedDamageSystem/issues). Look for `good first issue` for beginner-friendly tasks and `help wanted` for approved work. Check the [label guide](CONTRIBUTING.md#issue-labels) and recent comments. To claim a free `help wanted` implementation task, comment “I'll work on this” and start. For other existing issues, ask before implementing a change. You can share feedback and test results without claiming a task. Discuss major new ideas before investing time in them.
+
+## Set up your workspace
+
+You'll need a GitHub account, a Git client, and an editor. The steps below use [GitHub Desktop](https://desktop.github.com/) as an optional graphical client. Use any editor you like, such as [VS Code](https://code.visualstudio.com/). Install [Python](https://www.python.org/downloads/) for the tests. You'll need FS25 for gameplay and interface checks.
+
+A **fork** is your copy on GitHub. A **clone** is the local copy you edit. A **branch** keeps one task's changes together. ADS ships releases from `main` and accepts contributions into **`dev`**.
+
+1. Open the [ADS repository](https://github.com/id577/FS25_AdvancedDamageSystem) and select **Fork**. Keep the name `FS25_AdvancedDamageSystem`. Clear **Copy the main branch only** if offered so your fork includes `dev`. Create the fork.
+2. Close FS25. Back up important saves and move existing ADS folders and ZIPs outside `mods`. Keep a separate test save. Development builds may change saved data.
+3. In GitHub Desktop, sign in and choose **File → Clone repository**. Select **your fork**. Set the final local path to the folder below, adjusting it if Windows redirects Documents.
+
+```text
+C:\Users\<username>\Documents\My Games\FarmingSimulator2025\mods\FS25_AdvancedDamageSystem
+```
+
+4. Clone and select `dev` under **Current Branch**. Check that `modDesc.xml` sits directly inside `FS25_AdvancedDamageSystem`. If there's another folder between them, check the clone path.
+5. Launch FS25 and confirm ADS appears in the mod list. Enable it on your test save. Reproduce the original issue if possible and record what happens before editing. Close the game before switching branches.
+
+### Start each task from an up-to-date dev branch
+
+1. On GitHub, open **your fork**, select `dev`, then use **Sync fork → Update branch** if behind. Check that the source is the original ADS `dev`. If GitHub reports conflicts, stop and ask for help before discarding anything.
+2. In Desktop, finish or stash outstanding work, select `dev`, then **Fetch origin** and **Pull origin** if offered. This brings the updated fork down to your computer.
+3. Choose **Current Branch → New Branch**. Start from `dev` and use a descriptive name such as `fix/123-hydraulic-temperature` or `translation/german`. Check the active branch before editing.
+
+See GitHub's guides to [syncing a fork](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork) and [updating a local branch](https://docs.github.com/en/desktop/working-with-your-remote-repository-on-github-or-github-enterprise/syncing-your-branch-in-github-desktop).
+
+## AI prompts
+
+Open the folder containing `modDesc.xml` in Codex, Claude Code, Cursor, or another coding tool. Use your preferred language. Expand a step, copy the prompt, and replace the bracketed text. Check the result before moving on. For a large task, repeat the implementation and testing steps for each small part.
+
+<details>
+<summary>1. Investigate an issue and agree on a plan</summary>
+
+```text
+Read AGENTS.md and CONTRIBUTING.md. Investigate this ADS task.
+
+[Paste the issue, expected behavior, and reproduction steps here.]
+
+Trace the current behavior through the relevant code. Separate confirmed findings from assumptions. Explain the smallest change that would satisfy the issue, the files involved, and any effects on gameplay, saves, multiplayer, or performance. Suggest acceptance criteria I can test in FS25. Wait for my approval before editing.
+```
+
+</details>
+
+<details>
+<summary>2. Implement one agreed change</summary>
+
+```text
+Read AGENTS.md and implement only this agreed step.
+
+[Paste the agreed plan or step here.]
+
+Check the working tree first and preserve unrelated edits. Follow nearby code and existing ADS systems. Check save and network compatibility where relevant. Update affected hints, translations, documentation, and the current changelog as required. Add focused tests where useful. Run relevant checks and explain what changed in terms a player can verify. Leave the changes uncommitted.
+```
+
+</details>
+
+<details>
+<summary>3. Review the changes before testing</summary>
+
+```text
+Review my branch against the latest original ADS dev branch. Verify the base revision and include uncommitted changes and new files. Read AGENTS.md. Check the issue requirements, Lua 5.1 compatibility, regressions, performance, and affected save or multiplayer paths. Run relevant automated tests. Report findings with file locations, player impact, and reproduction steps. Separate confirmed bugs from risks and list checks still needed in FS25. Do not edit files.
+```
+
+</details>
+
+<details>
+<summary>4. Prepare an in-game test and investigate unexpected results</summary>
+
+```text
+Read AGENTS.md. Prepare a short FS25 test for this change.
+
+[Describe the change, available vehicles, and test environment.]
+
+Give me the setup, actions, expected observations, and cleanup in order. Verify any ADS console commands against their handlers. Flag commands that change saved state. If I provide log excerpts or observations, explain what they prove and suggest the next check. Do not claim to have played the game or edit files.
+```
+
+</details>
+
+<details>
+<summary>5. Draft a commit and pull request</summary>
+
+```text
+Inspect the actual diff against the original ADS dev branch, including local edits and new files. Flag unrelated changes. Draft an English commit message and pull request for this issue.
+
+[Issue number, actual test results, and remaining limitations.]
+
+Explain the player impact and give reproducible verification steps. Separate automated results, personal in-game checks, and untested cases. Do not invent results, commit, push, or publish anything.
+```
+
+</details>
+
+<details>
+<summary>6. Address review feedback</summary>
+
+```text
+Read AGENTS.md and compare these review comments with the current code.
+
+[Paste the comments and any test evidence here.]
+
+Explain which findings you can reproduce. Fix confirmed issues within the agreed scope, preserving unrelated work. Ask before changing the intended behavior. Rerun relevant tests, list the in-game checks I should repeat, and draft a reply for each comment. Do not post replies or push changes.
+```
+
+</details>
+
+You own the submitted change. Make sure you can explain what players should experience and personally test any gameplay or interface changes.
+
+## Automated tests
+
+Open a terminal in the folder containing `modDesc.xml`. Install the dependencies once.
+
+```powershell
+python -m pip install lupa numpy Pillow
+```
+
+Choose tests from [tests/](https://github.com/id577/FS25_AdvancedDamageSystem/tree/dev/tests) that cover your change. For example, these check the workshop API and hydraulic readings.
+
+```powershell
+python tests/run_tests.py ADS_WorkshopAPITest.lua ADS_HydraulicReadingsTest.lua
+```
+
+Run `python tests/run_tests.py` for the full suite. On a fresh clone, `ADS_DamageBarSelectionTest.lua` and `ADS_HydraulicScopesTest.lua` lack local reference files. See [the runner](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/tests/run_tests.py) for exact paths. Report missing dependencies separately and investigate other failures.
+
+## In-game testing
+
+Restart FS25 after editing scripts. Use a disposable save with ADS and only the mods needed to reproduce the issue. Repeat the original steps with the same vehicle, configuration, and settings. Compare the result with your baseline and check a nearby case that should stay unchanged.
+
+Check `Documents\My Games\FarmingSimulator2025\log.txt` for new errors, warnings, and Lua call stacks. Save relevant excerpts before relaunching and remove private information before sharing. Capture screenshots or video for visual changes.
+
+For persistent changes, load a **copy** of an existing save, save it, reload it, and verify the values. For synchronization changes, test with a server and connected client, including a dedicated server if affected. Ask for help in the PR if you lack that setup.
+
+## ADS console tools
+
+### Open the console on PC
+
+With FS25 closed, back up `game.xml` in the same folder as `log.txt`. Inside the existing `<development>` section, set `<controls>true</controls>`. Keep the other settings. Start FS25, load your test save, and press the key below Esc (usually backtick or tilde) twice to reach the input line. Enter one command at a time. Press the key again to close the console. See the [FS25 console guide](https://www.farmsimgame.com/Docs/Farming-Simulator-25/Developer-Console/) for setup help.
+
+Use single-player for these examples. Sit in an ADS-supported tractor. Check the vehicle name in the output before changing anything. When finished, close the game and restore the original controls setting if you changed it.
+
+### Identify the vehicle and its current state
+
+| Command | What to look for |
+| --- | --- |
+| `ads_vehicleProfileInfo` | Catalog key, match status, configuration, and construction details. Include these when a bug affects only one model. |
+| `ads_getDebugVehicleInfo` | Vehicle identity and capabilities. Compare a working machine with the affected one. |
+| `ads_getServiceState` | Service state and progress. Compare before and during a workshop order. |
+| `ads_hydraulicInfo` | Implement movement and hydraulic heat on the host. Check while operating the implement. |
+
+### Check a misplaced inspection point
+
+1. Sit in the vehicle or stand within 15 m of it. Run `ads_inspectionPoints info` and check the reported point sources and coordinates.
+2. Run `ads_inspectionPoints draw on`. Close the console and compare the markers with the model. Capture a screenshot from an angle that shows the offset.
+3. Target the same vehicle and run `ads_inspectionPoints draw off`.
+
+### Trace one engine start
+
+On the host or in single-player, sit in the vehicle with the engine stopped. Run `ads_starterTrace on` and check that the confirmation names your vehicle. Close the console and attempt one start. Run `ads_starterTrace off` afterwards. Search `log.txt` for `ADS starter [` to see timing, starter resource, and events. Include the sequence around the symptom.
+
+### Compare hydraulic pump settings
+
+Use a tractor with an active hydraulic simulation in single-player or on the host. Start without other manual overrides.
+
+1. Run `ads_hydraulicSim info` and record the pump flow and source. If the command reports no pump or disabled simulation, check the profile and settings first.
+2. Run `ads_hydraulicSim set pumpFlowLpm 80`. Check the reported flow in litres per minute. Repeat the same lift at the same engine speed and load. A consumer may already be flow-limited, so record what actually changes.
+3. Run `ads_hydraulicSim reset` and check the original values again with `ads_hydraulicSim info`. Reset clears **all** manual hydraulic overrides on the vehicle and attached implements.
+
+### Reproduce component wear without waiting
+
+**Use a disposable save copy.** This changes component state and can affect saved progress. Keep an untouched baseline in case the game autosaves.
+
+1. Run `ads_setComponentResource` without arguments. The expected missing-component message is followed by `ADS: Available components:` for this vehicle.
+2. If the list includes `alternator`, run `ads_setComponentResource alternator 0.25`. The value is remaining resource on a 0–1 scale. Look for `0.250` and the separately calculated efficiency in the confirmation.
+3. Repeat the relevant test and compare with the baseline. This sets wear directly and does not demonstrate how quickly normal operation causes it. Discard the test copy afterwards.
+
+For more commands, search for `addConsoleCommand` in [ADS_ConsoleCommands.lua](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/scripts/ADS_ConsoleCommands.lua) and read the matching handler before use. Some commands change the vehicle even when arguments are omitted.
+
+## Submit your work
+
+1. In Desktop, review **Changes**, including new files. Leave out unrelated edits, backups, logs, and temporary files. Check the [PR requirements](CONTRIBUTING.md#prepare-a-pull-request-for-review) and leave the mod version unchanged.
+2. Enter a short English summary such as `fix: correct hydraulic oil temperature calculation`. Use `feat:` for a feature, `fix:` for a bug, `docs:` for documentation, or `test:` for tests. Add details where useful.
+3. **Commit** records the selected changes locally. **Publish branch** or **Push origin** sends your commits to your fork.
+4. Choose **Create Pull Request** or open the branch on GitHub. Check both sides before submitting.
+
+| GitHub field | Select |
+| --- | --- |
+| Base repository | `id577/FS25_AdvancedDamageSystem` |
+| Base | **`dev`** |
+| Head repository | Your fork |
+| Compare | Your task branch |
+
+Link the issue with `Related to #123` using the actual number. Explain the change, verification steps, results, limitations, and checks still needed. Attach visual evidence for interface or graphics work. Use a **draft** for early feedback.
+
+## Respond to review
+
+The maintainer may ask for changes, further testing, or discussion. Make revisions on the same branch, repeat affected checks, commit, and push. The existing pull request updates automatically. Explain what you verified and what remains open. If a merge conflict is unclear, ask before discarding anyone's changes.
+
+After the maintainer merges your work, [sync your fork and start a fresh branch](#start-each-task-from-an-up-to-date-dev-branch) for the next task.
+
+## Help without writing code
+
+Reproduce a report, test a PR in multiplayer, compare maintenance costs across machines, share equipment specifications with sources, translate a hint, or contribute original models and recordings. For test reports, include the ADS version or commit, vehicle configuration, steps, and observed result. A clear report can save another contributor hours of investigation.

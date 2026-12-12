@@ -1,0 +1,42 @@
+name: "❓ Question"
+description: "Ask about installation, settings, gameplay or contributing."
+title: "[Question] "
+labels:
+  - "question"
+body:
+  - type: "dropdown"
+    id: "category"
+    attributes:
+      label: "Topic"
+      options:
+        - "Installation and updates"
+        - "ADS settings"
+        - "How a mechanic works"
+        - "Troubleshooting a vehicle"
+        - "Maintenance and repairs"
+        - "Tools and equipment"
+        - "Multiplayer"
+        - "Development and contributing"
+        - "Other"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "question"
+    attributes:
+      label: "What would you like to know?"
+    validations:
+      required: true
+  - type: "input"
+    id: "ads-version"
+    attributes:
+      label: "ADS version"
+      description: "For development builds, include the branch and commit if known."
+  - type: "textarea"
+    id: "details"
+    attributes:
+      label: "Additional information"
+  - type: "textarea"
+    id: "media"
+    attributes:
+      label: "Screenshots or video"
+      description: "Drop files here or paste a link."

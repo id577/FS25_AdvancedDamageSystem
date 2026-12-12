@@ -14,7 +14,7 @@ See all the new ADS features in action in the latest showcase.
 
 Advanced Damage System is an open-source project released under the **GNU GPLv3** license.
 
-With how rapidly modern development tools and AI-assisted workflows are evolving, building complex mods is no longer limited to a single developer. ADS is becoming a project **created by me, but developed and grown by the community**: you don't have to stop at suggesting an idea — anyone can propose a feature, fix a bug, or implement a new mechanic right away and open a Pull Request.
+**[Read the contribution guide](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/CONTRIBUTING.md)** to claim a task, propose a mechanic, or submit a pull request to `dev`. First-time contributors and players using AI tools are welcome. If you have a major change in mind, discuss it in an issue before investing time in implementation.
 
 The `dev` branch includes architectural and design guidelines ([`AGENTS.md`](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/AGENTS.md)) along with automated tests so that both developers and AI-assisted contributors can follow the mod's philosophy and codebase conventions. Whether you contribute code, translations, balance feedback, or bug reports, you can help shape the future of ADS.
 

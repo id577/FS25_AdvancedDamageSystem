@@ -1,0 +1,97 @@
+name: "🐛 Bug Report"
+description: "Report unexpected behavior in ADS."
+title: "[Bug] "
+labels:
+  - "unconfirmed bug"
+body:
+  - type: "input"
+    id: "ads-version"
+    attributes:
+      label: "ADS version"
+      description: "For development builds, include the branch and commit if known."
+    validations:
+      required: true
+  - type: "input"
+    id: "game-version"
+    attributes:
+      label: "Farming Simulator 25 version"
+    validations:
+      required: true
+  - type: "dropdown"
+    id: "mode"
+    attributes:
+      label: "Game mode"
+      options:
+        - "Single-player"
+        - "Multiplayer host"
+        - "Multiplayer client"
+        - "Dedicated server"
+        - "All modes"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "problem"
+    attributes:
+      label: "What happened?"
+      description: "Describe the symptoms and when they appeared."
+    validations:
+      required: true
+  - type: "textarea"
+    id: "expected"
+    attributes:
+      label: "What did you expect to happen?"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "steps"
+    attributes:
+      label: "Steps to reproduce"
+      description: "If it only happened once, describe what you did just before it happened."
+      placeholder: |-
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: "textarea"
+    id: "equipment"
+    attributes:
+      label: "Vehicles and implements"
+      description: "Include make, model, configuration, attachments and links to modded equipment."
+  - type: "dropdown"
+    id: "isolation"
+    attributes:
+      label: "Did you test with only ADS enabled?"
+      options:
+        - "Yes, the issue persisted"
+        - "Yes, the issue disappeared"
+        - "Not tested"
+        - "Unable to test"
+        - "Not applicable"
+    validations:
+      required: true
+  - type: "upload"
+    id: "log"
+    attributes:
+      label: "FS25 log.txt"
+      description: "Attach the full log from Documents/My Games/FarmingSimulator2025/log.txt before restarting the game. Remove personal information and server credentials before posting publicly."
+    validations:
+      required: true
+      accept: ".txt"
+  - type: "textarea"
+    id: "media"
+    attributes:
+      label: "Screenshots or video"
+      description: "Drop files here or paste a link."
+  - type: "textarea"
+    id: "details"
+    attributes:
+      label: "Additional information"
+      description: "Include relevant ADS settings, frequency and save history."
+  - type: "checkboxes"
+    id: "confirmation"
+    attributes:
+      label: "Before submitting"
+      options:
+        - label: "I searched existing issues and found no matching report."
+          required: true
