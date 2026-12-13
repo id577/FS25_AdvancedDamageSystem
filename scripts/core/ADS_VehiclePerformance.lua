@@ -39,6 +39,8 @@ local modDirectory = g_currentModDirectory or ""
 -- objects without them must remain safe during save loading and MP joins.
 -- Physical torque refreshes require a native motorized node; scripted map
 -- equipment can retain a motor object without owning a physics motor.
+-- Physical USB ignition locks (g_ignitionLockManager) bypass Motorized:startMotor,
+-- so client input sync and setMotorState route their START edge through startMotor.
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -390,6 +392,9 @@ function M.initializeState(vehicle)
     spec.lastAppliedMotorPerformanceScale = nil
     spec.starterAttemptInProgress = false
     spec.starterAttemptNextAllowedTimeMs = 0
+    spec.ignitionLockStartHeld = false
+    spec.ignitionLockStartTriggered = false
+    spec.allowNativeMotorStartingDepth = 0
 end
 
 function M.invalidateResolvedEffects(vehicle)
@@ -545,6 +550,12 @@ function M.normalizeState(vehicle)
     spec.starterAttemptInProgress = spec.starterAttemptInProgress == true
     spec.starterAttemptNextAllowedTimeMs = math.max(
         tonumber(spec.starterAttemptNextAllowedTimeMs) or 0,
+        0
+    )
+    spec.ignitionLockStartHeld = spec.ignitionLockStartHeld == true
+    spec.ignitionLockStartTriggered = spec.ignitionLockStartTriggered == true
+    spec.allowNativeMotorStartingDepth = math.max(
+        math.floor(tonumber(spec.allowNativeMotorStartingDepth) or 0),
         0
     )
 
@@ -13602,8 +13613,50 @@ M.EffectRegistry.IDLE_HUNTING_EFFECT.handler = {
 -- ----------------------------------------------------------
 
 local function setMotorStateWithExhaust(vehicle, superFunc, ...)
-    local motorState = select(1, ...)
+    local motorState, noEventSend = ...
     local previousState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+
+    if spec ~= nil and vehicle.isClient == true and spec.ignitionLockStartHeld == true
+        and (MotorState == nil or motorState ~= MotorState.STARTING)
+        and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
+        ADS_VehiclePerformance.syncIgnitionLockInput(vehicle)
+    end
+
+    if spec ~= nil and MotorState ~= nil and motorState == MotorState.STARTING
+        and (previousState == MotorState.OFF or previousState == MotorState.IGNITION)
+        and (tonumber(spec.allowNativeMotorStartingDepth) or 0) <= 0
+        and not (not vehicle.isServer and noEventSend == true)
+        and not (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() == true)
+        and vehicle.isClient == true and noEventSend ~= true
+        and g_ignitionLockManager ~= nil and g_ignitionLockManager.getIsAvailable ~= nil
+        and g_ignitionLockManager:getIsAvailable() == true
+        and IgnitionLockState ~= nil and IgnitionLockState.START ~= nil
+        and g_ignitionLockManager.getState ~= nil
+        and g_ignitionLockManager:getState() == IgnitionLockState.START
+        and not (vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true) then
+        local isActiveForInput = false
+        if vehicle.getIsActiveForInput ~= nil then
+            isActiveForInput = vehicle:getIsActiveForInput(true) == true
+        elseif g_currentMission ~= nil then
+            isActiveForInput = g_currentMission.controlledVehicle == vehicle
+        end
+
+        if isActiveForInput then
+            if not spec.ignitionLockStartHeld
+                and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
+                ADS_VehiclePerformance.syncIgnitionLockInput(vehicle, true)
+            end
+            if not spec.ignitionLockStartTriggered then
+                spec.ignitionLockStartTriggered = true
+                if vehicle.startMotor ~= nil then
+                    vehicle:startMotor(false)
+                end
+            end
+            return
+        end
+    end
+
     if AdvancedDamageSystem.flushInactiveSimulation ~= nil
         and (motorState == nil or vehicle.getMotorState == nil or previousState ~= motorState) then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
@@ -14282,6 +14335,83 @@ function M.beginStarterAttempt(vehicle, isManual)
     return true
 end
 
+function M.syncIgnitionLockInput(vehicle, isActiveForInputIgnoreSelection)
+    if vehicle == nil or vehicle.isClient ~= true then
+        return false
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then
+        return false
+    end
+
+    local isActiveForInput = false
+    if isActiveForInputIgnoreSelection ~= nil then
+        isActiveForInput = isActiveForInputIgnoreSelection == true
+    elseif vehicle.getIsActiveForInput ~= nil then
+        isActiveForInput = vehicle:getIsActiveForInput(true) == true
+    elseif g_currentMission ~= nil then
+        isActiveForInput = g_currentMission.controlledVehicle == vehicle
+    end
+
+    local isAIActive = vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true
+    local isExcluded = vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() == true
+    local lockAvailable = g_ignitionLockManager ~= nil
+        and g_ignitionLockManager.getIsAvailable ~= nil
+        and g_ignitionLockManager:getIsAvailable() == true
+        and IgnitionLockState ~= nil
+        and IgnitionLockState.START ~= nil
+    local canUseLock = isActiveForInput and not isAIActive and not isExcluded and lockAvailable
+    local isStartPosition = canUseLock
+        and g_ignitionLockManager.getState ~= nil
+        and g_ignitionLockManager:getState() == IgnitionLockState.START
+
+    if isStartPosition then
+        local wasHeld = spec.startButtonHeld == true
+        local prevDown = spec.startButtonDown
+        local prevHeld = spec.startButtonHeld
+        local prevUp = spec.startButtonUp
+
+        spec.ignitionLockStartHeld = true
+        spec.startButtonDown = not wasHeld
+        spec.startButtonHeld = true
+        spec.startButtonUp = false
+
+        if prevDown ~= spec.startButtonDown or prevHeld ~= spec.startButtonHeld or prevUp ~= spec.startButtonUp then
+            if ADS_StartButtonEvent ~= nil and ADS_StartButtonEvent.send ~= nil then
+                ADS_StartButtonEvent.send(vehicle, spec.startButtonDown, spec.startButtonHeld, spec.startButtonUp)
+            end
+        end
+        return true
+    end
+
+    if spec.ignitionLockStartHeld == true or spec.ignitionLockStartTriggered == true then
+        local wasLockHeld = spec.ignitionLockStartHeld == true
+        spec.ignitionLockStartHeld = false
+        spec.ignitionLockStartTriggered = false
+
+        if wasLockHeld then
+            local wasHeld = spec.startButtonHeld == true
+            local prevDown = spec.startButtonDown
+            local prevHeld = spec.startButtonHeld
+            local prevUp = spec.startButtonUp
+
+            spec.startButtonDown = false
+            spec.startButtonHeld = false
+            spec.startButtonUp = canUseLock and wasHeld
+            M.resetStarterAttempt(vehicle)
+
+            if prevDown ~= spec.startButtonDown or prevHeld ~= spec.startButtonHeld or prevUp ~= spec.startButtonUp then
+                if ADS_StartButtonEvent ~= nil and ADS_StartButtonEvent.send ~= nil then
+                    ADS_StartButtonEvent.send(vehicle, spec.startButtonDown, spec.startButtonHeld, spec.startButtonUp)
+                end
+            end
+        end
+    end
+
+    return false
+end
+
 function ADS_VehiclePerformance.onStartButtonAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
     local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -14365,13 +14495,26 @@ end
 function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed, settled)
     local spec = self.spec_AdvancedDamageSystem
 
+    local function invokeNativeStartMotor(vehicle, nativeFn, skipEventSend)
+        if spec == nil then
+            return nativeFn(vehicle, skipEventSend)
+        end
+        spec.allowNativeMotorStartingDepth = math.max(tonumber(spec.allowNativeMotorStartingDepth) or 0, 0) + 1
+        local ok, result = pcall(nativeFn, vehicle, skipEventSend)
+        spec.allowNativeMotorStartingDepth = math.max((tonumber(spec.allowNativeMotorStartingDepth) or 1) - 1, 0)
+        if not ok then
+            error(result, 0)
+        end
+        return result
+    end
+
     -- Native startMotor ignores requests while the motor is STARTING or ON.
     -- AutoDrive repeats its request during STARTING, and Motorized:onAIJobStarted
     -- calls it on a running motor: neither engages the starter.
     if spec ~= nil and not passed and self.getMotorState ~= nil and MotorState ~= nil then
         local motorState = self:getMotorState()
         if motorState == MotorState.STARTING or motorState == MotorState.ON then
-            superFunc(self, noEventSend)
+            invokeNativeStartMotor(self, superFunc, noEventSend)
             return
         end
     end
@@ -14464,7 +14607,7 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
             AdvancedDamageSystem.flushInactiveSimulation(self)
         end
-        superFunc(self, noEventSend)
+        invokeNativeStartMotor(self, superFunc, noEventSend)
         return
     end
 
@@ -14549,12 +14692,12 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
     end
 
     if engineFailure == nil and engineHardStart == nil then
-        superFunc(self, noEventSend)
+        invokeNativeStartMotor(self, superFunc, noEventSend)
         return
     end
 
     if isAutomationStart and not engineFailure then
-        superFunc(self, noEventSend)
+        invokeNativeStartMotor(self, superFunc, noEventSend)
         return
     end
 

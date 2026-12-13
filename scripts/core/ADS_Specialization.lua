@@ -1104,6 +1104,8 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.startButtonDown = false
     spec.startButtonHeld = false
     spec.startButtonUp = false
+    spec.ignitionLockStartHeld = false
+    spec.ignitionLockStartTriggered = false
     spec.throttleControlActionEvents = {}
     spec.fanReversalActionEvents = {}
     spec.fanReversalHoldStart = nil
@@ -1265,11 +1267,17 @@ function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
     spec.blinkingWarningTimer = 0
 
     local hadStartInput = spec.startButtonDown or spec.startButtonHeld or spec.startButtonUp
+        or spec.ignitionLockStartHeld == true
     spec.startButtonDown = false
     spec.startButtonHeld = false
     spec.startButtonUp = false
+    spec.ignitionLockStartHeld = false
+    spec.ignitionLockStartTriggered = false
 
     if hadStartInput then
+        if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.resetStarterAttempt ~= nil then
+            ADS_VehiclePerformance.resetStarterAttempt(self)
+        end
         ADS_StartButtonEvent.send(self, false, false, false)
     end
 
@@ -1346,6 +1354,9 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
     spec.fanReversalHoldStart = nil
 
     if not isActiveForInputIgnoreSelection then
+        if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
+            ADS_VehiclePerformance.syncIgnitionLockInput(self, false)
+        end
         if spec.fullThrottleOverridePressed then
             spec.fullThrottleOverridePressed = false
             ADS_FullThrottleEvent.send(self, false)
@@ -1691,11 +1702,15 @@ end
 --                          UPDATE
 -- ==========================================================
 
-function AdvancedDamageSystem:onUpdate(dt, ...)
+function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSelection, isSelected)
     if self.adsPointEditorPreview then return end
     local spec = self.spec_AdvancedDamageSystem
     ADS_ThrottleControl.update(self)
     if self:getIsADSExcluded() then
+        if spec.ignitionLockStartHeld == true
+            and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
+            ADS_VehiclePerformance.syncIgnitionLockInput(self, false)
+        end
         if spec.radiatorFanDust ~= nil then ADS_Consumables.releaseRadiatorFanDust(self) end
         if spec.radiatorFanAudio ~= nil then ADS_Consumables.releaseRadiatorFanAudio(self) end
         if spec.coolingFanAudio ~= nil then ADS_Consumables.releaseCoolingFanAudio(self) end
@@ -1705,6 +1720,9 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     self:updateVehicleStateSnapshot(dt)
     ADS_Thermal.syncVanillaMotorTemperature(self)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
+        ADS_VehiclePerformance.syncIgnitionLockInput(self, isActiveForInputIgnoreSelection)
+    end
 
     local updateDelay = ADS_Config.SPECIALIZATION.UPDATE_DELAY
     spec.onUpdateTimer = spec.onUpdateTimer + dt
