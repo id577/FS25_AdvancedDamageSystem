@@ -2,6 +2,7 @@
 --                  ADVANCED DAMAGE SYSTEM
 --                         AUDIO API
 -- ==========================================================
+-- Dedicated hosts register definitions but never load or play samples.
 -- Fan layers load with ADS-only gain and source settings; vehicle sound XML
 -- and model volume factors cannot alter their common playback profile.
 
@@ -146,6 +147,7 @@ local function loadSamples(owner, scope, audioGroup)
 end
 
 function M.loadVehicleSamples(vehicle)
+    if ADS_Utils.isHeadlessServer() then return nil end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then return nil end
     if vehicle.isClient ~= true then
@@ -168,6 +170,7 @@ function M.releaseVehicleSamples(vehicle)
 end
 
 function M.loadGlobalSamples()
+    if ADS_Utils.isHeadlessServer() then return nil end
     M.samples = M.samples or {}
     local loaded = loadSamples({audioBaseDirectory = modDirectory}, "global2D", AudioGroup.GUI)
     if loaded ~= nil then for key, sample in pairs(loaded) do M.samples[key] = sample end end
@@ -182,6 +185,7 @@ function M.releaseGlobalSamples()
 end
 
 function M.loadToolSamples(handTool)
+    if ADS_Utils.isHeadlessServer() then return nil end
     if handTool == nil or handTool.isClient ~= true then
         return nil
     end
@@ -239,6 +243,7 @@ function M.releaseToolSamples(handTool)
 end
 
 local function resolveSample(owner, id, options)
+    if ADS_Utils.isHeadlessServer() then return nil end
     -- Detachable loaders share the current carrier's loaded boom-pivot sample.
     if id == "vehicle.boomPivot" and ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader(owner) then
         local tractor = owner.getAttacherVehicle ~= nil and owner:getAttacherVehicle() or nil

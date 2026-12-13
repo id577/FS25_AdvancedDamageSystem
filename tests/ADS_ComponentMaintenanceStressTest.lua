@@ -231,4 +231,20 @@ leased.propertyState = 1
 state(leased).totalStress = 1.003
 equal(M.markDirty(leased), false, "owned vehicle ignores previous lease thresholds")
 
+-- A dirty flag alone cannot protect the threshold if the codec rounds the
+-- remaining resource back up to the exact repair minimum.
+local minimum = ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
+local worn = vehicle()
+state(worn).resource = minimum
+M.initializeSyncState(worn)
+for _, resource in ipairs({minimum - 0.0000001, minimum, minimum - 0.001}) do
+    state(worn).resource = resource
+    equal(M.markDirty(worn), true, "crossing the repair minimum requests sync")
+    local update = {}
+    M.writeUpdateStream(worn, update, 1)
+    M.readUpdateStream(client, update)
+    equal(state(client).resource < minimum, resource < minimum, "repair eligibility survives update")
+    equal(M.markDirty(worn), false, "unchanged resource stays clean")
+end
+
 print("Component maintenance stress: " .. checks .. " checks passed")

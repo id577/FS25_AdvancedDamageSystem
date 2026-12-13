@@ -26,6 +26,7 @@ local M = ADS_Components
 -- pre-failure assessment, so later operation cannot revoke that claim.
 -- Small changes sync immediately if the lease return assessment changes.
 -- Exhausted parts sync terminal failures only when created or advanced.
+-- Save and network records preserve which side of the repair limit a part is on.
 -- Boxed parts retain their resource and stress at installation. Removed parts
 -- also carry their defect, its discovery and active breakdowns. Other replacements roll the
 -- defect chance using the workshop's installation quality.
@@ -3892,9 +3893,15 @@ local function getOrderedStateIds(components)
     return ids
 end
 
+local function getMinimumRepairResource()
+    local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
+    return tonumber(maintenanceConfig ~= nil and maintenanceConfig.COMPONENT_MIN_REPAIR_RESOURCE or nil) or 0.40
+end
+
 -- The existing component record format also carries fitted tyres. Qualify
 -- their slot by specification so a different tyre never inherits its tread.
 local function serializeState(components, tyres)
+    local minimumRepairResource = getMinimumRepairResource()
     local entries = {}
     local ids = getOrderedStateIds(components)
     if tyres ~= nil then
@@ -3914,9 +3921,11 @@ local function serializeState(components, tyres)
                     .. ":" .. string.format("%.9f", stress))
             end
         end
+        -- Six decimals can round a worn part back into the repairable range.
+        local nearRepairLimit = math.abs(state.resource - minimumRepairResource) <= 0.0000005
         table.insert(entries, table.concat({
             ADS_Utils.encodeDelimitedString(componentId),
-            string.format("%.6f", state.resource),
+            string.format(nearRepairLimit and "%.17g" or "%.6f", state.resource),
             string.format("%.6f", state.stress),
             ADS_Utils.encodeDelimitedString(state.partType),
             string.format("%.3f", state.lastStressTime),
@@ -4098,11 +4107,6 @@ local function getResourceSyncBand(resource)
         return 5
     end
     return 6
-end
-
-local function getMinimumRepairResource()
-    local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
-    return tonumber(maintenanceConfig ~= nil and maintenanceConfig.COMPONENT_MIN_REPAIR_RESOURCE or nil) or 0.40
 end
 
 local function evaluateMaintenanceStress(state, forFailure, periodBaseline)

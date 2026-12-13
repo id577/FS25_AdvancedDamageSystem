@@ -5407,6 +5407,7 @@ end
 -- Runs on the 100 ms specialization timer. Speed is smoothed so rpm steps
 -- and network updates never zipper; the reversal owns the loop while active.
 function M.updateCoolingFanAudio(vehicle, dt)
+    if ADS_Utils.isHeadlessServer() then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.AUDIO
     if not vehicle.isClient or ADS_Audio == nil or not isCoolingFanAudioEnabled(config)
@@ -5445,6 +5446,7 @@ function M.updateCoolingFanAudio(vehicle, dt)
 end
 
 function M.updateRadiatorFanAudio(vehicle)
+    if ADS_Utils.isHeadlessServer() then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.radiatorFanAudio
     if state == nil then return end
@@ -5525,6 +5527,7 @@ function M.updateRadiatorFanAudio(vehicle)
 end
 
 function M.receiveRadiatorFanPresentation(vehicle, status, remaining, elapsed, demand)
+    if ADS_Utils.isHeadlessServer() then return end
     M.receiveRadiatorFanDust(vehicle, status, remaining, demand, elapsed)
     updateRadiatorFanIndicator(vehicle, status, remaining, elapsed)
     if not vehicle.isClient or ADS_Audio == nil then return end
@@ -5631,6 +5634,7 @@ local function setFanDustDemand(vehicle, state, demand, burstStrength)
 end
 
 function M.receiveRadiatorFanDust(vehicle, status, remaining, demand, elapsed)
+    if ADS_Utils.isHeadlessServer() then return end
     if not vehicle.isClient then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.radiatorFanDust
@@ -5683,6 +5687,7 @@ end
 -- Control and weather reads retain the specialization's periodic cycle. The
 -- renderer below only advances already resolved sources and independent puffs.
 function M.updateRadiatorFanDust(vehicle)
+    if ADS_Utils.isHeadlessServer() then return end
     local state = vehicle.spec_AdvancedDamageSystem.radiatorFanDust
     if state == nil then return end
     local now = getFanPresentationTime()
@@ -5785,6 +5790,7 @@ end
 --- airflow (optional, radiator / air intake blow-out): {x, y, z} unit direction of the air
 --- jet; puffs then leave the hit point sideways across it instead of along the normal.
 function M.updateAirFilterDustPresentation(state, dt, demand, x, y, z, nx, ny, nz, airflow)
+    if ADS_Utils.isHeadlessServer() then return nil end
     local puffs = ADS_ExhaustPuffs
     if puffs == nil then return nil end
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST
@@ -5837,6 +5843,7 @@ function M.updateAirFilterDustPresentation(state, dt, demand, x, y, z, nx, ny, n
 end
 
 function M.updateRadiatorFanDustPresentation(vehicle, dt)
+    if ADS_Utils.isHeadlessServer() then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec ~= nil and spec.radiatorFanDust or nil
     if state == nil or dt <= 0 then return end

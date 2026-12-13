@@ -1750,12 +1750,15 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
     spec.onUpdateTimer = spec.onUpdateTimer % updateDelay
     local updateDt = updateDelay
 
-    if self.isClient and ADS_ServicePointHud ~= nil then
-        ADS_ServicePointHud.updatePreShiftInspectionCache(self)
+    local present = self.isClient and not ADS_Utils.isHeadlessServer()
+    if present then
+        if ADS_ServicePointHud ~= nil then
+            ADS_ServicePointHud.updatePreShiftInspectionCache(self)
+        end
+        if spec.radiatorFanDust ~= nil then ADS_Consumables.updateRadiatorFanDust(self) end
+        if spec.radiatorFanAudio ~= nil then ADS_Consumables.updateRadiatorFanAudio(self) end
+        ADS_Consumables.updateCoolingFanAudio(self, updateDt)
     end
-    if spec.radiatorFanDust ~= nil then ADS_Consumables.updateRadiatorFanDust(self) end
-    if spec.radiatorFanAudio ~= nil then ADS_Consumables.updateRadiatorFanAudio(self) end
-    if self.isClient then ADS_Consumables.updateCoolingFanAudio(self, updateDt) end
 
     registerVehicle(self)
 
@@ -1765,10 +1768,11 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
 
     ADS_VehiclePerformance.syncRuntimeStates(self, updateDt)
 
-    syncBlinkingWarning(self, updateDt)
-    if ADS_Hydraulic ~= nil then ADS_Hydraulic.updateSound(self, updateDt) end
-
-    ADS_VehiclePerformance.syncSideNotifications(self)
+    if present then
+        syncBlinkingWarning(self, updateDt)
+        if ADS_Hydraulic ~= nil then ADS_Hydraulic.updateSound(self, updateDt) end
+        ADS_VehiclePerformance.syncSideNotifications(self)
+    end
 
     ADS_VehiclePerformance.syncDisableAiWorkers(self)
 
@@ -1788,6 +1792,8 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
 end
 
 function AdvancedDamageSystem:onPostUpdate(dt)
+    if not self.isClient or ADS_Utils.isHeadlessServer()
+        or ADS_ExhaustPuffs.skipDistantPresentation(self, dt) then return end
     -- Independent puff positions must follow each rendered frame, after all
     -- vehicle specializations finish updating their transforms. Exhaust and
     -- fan dust share this path; controls retain the specialization interval.

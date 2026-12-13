@@ -558,6 +558,9 @@ ADS_Config = {
 -- ==========================================================
 
     SPECIALIZATION = {
+        PUFF_CULL_DISTANCE = 100, -- metres from the active camera; zero disables distance culling
+        PUFF_CULL_HYSTERESIS = 10,
+        PUFF_CULL_INTERVAL = 500,
         UPDATE_DELAY = 100,
         ENABLE_WARNING_MESSAGES = true
     },

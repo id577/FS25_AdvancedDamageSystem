@@ -14,6 +14,8 @@
 -- Demand reuses ADS's existing throttle model in the specialization timer.
 -- A client-local STARTING edge schedules a brief visual full-pedal impulse
 -- independently of the late ON flag. It never changes engine inputs or replays on ON/load.
+-- Dedicated hosts never allocate a layer. Distant clients drain existing
+-- particles and return the exhaust outlet to the native renderer.
 -- Presentation must run every frame: births are timed inside the frame and
 -- each already emitted puff has an independent position, size and fade.
 -- Color profiles use numeric effect metadata for normal save/network
@@ -462,7 +464,7 @@ end
 
 local function updateControls(vehicle, dt)
     local state = vehicle.spec_AdvancedDamageSystem.exhaustSmoke
-    if state == nil or state.draining then return end
+    if state == nil or state.draining or state.distanceCulled then return end
     local effect = ADS_VehiclePerformance.resolveEffect(vehicle, EFFECT_NAME)
     local shared = config()
     state.emissionEnabled = effect ~= nil and effect.value > 0 and not state.failed
@@ -517,9 +519,10 @@ local function updateControls(vehicle, dt)
 end
 
 function M.onMotorStateChanged(vehicle, previousState, currentState)
+    if ADS_Utils.isHeadlessServer() then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec ~= nil and spec.exhaustSmoke or nil
-    if state == nil then return end
+    if state == nil or state.distanceCulled then return end
     if state.stockSuppressed then hideStockEffects(state) end
     if MotorState == nil or currentState == nil then return end
     if currentState ~= MotorState.STARTING and currentState ~= MotorState.ON then
@@ -692,7 +695,85 @@ function M.release(vehicle)
     spec.exhaustSmoke = nil
 end
 
+-- Keep the display decision local to the camera. Entering a vehicle takes
+-- precedence over a cached far result, including after a camera switch.
+local function isDistant(vehicle, spec, dt)
+    local cfg = ADS_Config.SPECIALIZATION
+    local limit = cfg.PUFF_CULL_DISTANCE
+    if limit == nil or limit <= 0 or vehicle.rootNode == nil or g_cameraManager == nil
+        or g_cameraManager.getActiveCamera == nil then return false end
+    local root = vehicle.rootVehicle or vehicle
+    if root.getIsEntered ~= nil and root:getIsEntered() then
+        spec.puffDistanceTimer = 0
+        return false
+    end
+    spec.puffDistanceTimer = (spec.puffDistanceTimer or 0) - dt
+    if spec.puffDistanceTimer > 0 then return spec.puffsDistant end
+    spec.puffDistanceTimer = cfg.PUFF_CULL_INTERVAL
+    local camera = g_cameraManager:getActiveCamera()
+    if camera == nil or camera == 0 or not entityExists(camera) or not entityExists(vehicle.rootNode) then
+        return false
+    end
+    local x, y, z = getWorldTranslation(vehicle.rootNode)
+    local cx, cy, cz = getWorldTranslation(camera)
+    if spec.puffsDistant then limit = math.max(limit - cfg.PUFF_CULL_HYSTERESIS, 0) end
+    return (x - cx)^2 + (y - cy)^2 + (z - cz)^2 > limit * limit
+end
+
+local function setLayerDistance(state, distant)
+    if state == nil or (state.distanceCulled == true) == distant then return end
+    state.distanceCulled = distant
+    -- Never interpolate a trail from the old position when rendering resumes.
+    for _, outlet in ipairs(state.outlets) do
+        outlet.x, outlet.y, outlet.z = nil, nil, nil
+        outlet.vx, outlet.vy, outlet.vz, outlet.remainder = nil, nil, nil, 0
+    end
+end
+
+function M.skipDistantPresentation(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then return true end
+    local smoke, dust = spec.exhaustSmoke, spec.radiatorFanDust
+    if smoke == nil and dust == nil then return true end
+    if vehicle:getIsADSExcluded() then
+        M.release(vehicle)
+        if dust ~= nil then ADS_Consumables.releaseRadiatorFanDust(vehicle) end
+        return true
+    end
+    local distant = isDistant(vehicle, spec, dt)
+    spec.puffsDistant = distant
+    if not distant then
+        if smoke ~= nil and smoke.distanceCulled then
+            setLayerDistance(smoke, false)
+            updateControls(vehicle, ADS_Config.SPECIALIZATION.UPDATE_DELAY)
+        end
+        if dust ~= nil and dust.distanceCulled then setLayerDistance(dust, false) end
+        return false
+    end
+    local active = false
+    if smoke ~= nil then
+        if not smoke.distanceCulled then
+            setLayerDistance(smoke, true)
+            setStockSuppression(vehicle, smoke, false)
+            smoke.lastThrottle, smoke.burst, smoke.emissionDemand, smoke.demand = nil, 0, nil, 0
+        end
+        smoke.startupBurstAtMs = nil
+        if #smoke.active > 0 then M.updatePuffLayer(smoke, dt) end
+        active = #smoke.active > 0
+        if smoke.draining and not active then M.release(vehicle) end
+    end
+    if dust ~= nil then
+        setLayerDistance(dust, true)
+        if #dust.active > 0 then M.updatePuffLayer(dust, dt) end
+        if not dust.emitting and #dust.active == 0 then ADS_Consumables.releaseRadiatorFanDust(vehicle) end
+        active = active or #dust.active > 0
+    end
+    if active and vehicle.raiseActive ~= nil then vehicle:raiseActive() end
+    return true
+end
+
 function M.update(vehicle, dt)
+    if ADS_Utils.isHeadlessServer() then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec ~= nil and spec.exhaustSmoke or nil
     if state == nil or dt <= 0 then return end
@@ -733,6 +814,7 @@ function M.update(vehicle, dt)
 end
 
 local function apply(vehicle)
+    if ADS_Utils.isHeadlessServer() then return end
     if not vehicle.isClient or vehicle.spec_motorized == nil or config().ENABLED == false then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.exhaustSmoke
@@ -751,6 +833,7 @@ local function apply(vehicle)
 end
 
 function M.onConfigChanged()
+    if ADS_Utils.isHeadlessServer() then return end
     local enabled = config().ENABLED ~= false
     if enabled == smokeEnabled then return end
     smokeEnabled = enabled

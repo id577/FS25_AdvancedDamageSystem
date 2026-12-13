@@ -219,4 +219,25 @@ for _, initial in ipairs({false, 0.25, 0.99999, 1}) do
     assertEqual(exhausted.lifecycleCount, previousLifecycle + expected, "no repeated effect activation")
 end
 
+-- Terminal progress disables repair. A nearly complete fault must still be
+-- repairable on the client, even when both values share the last sync bucket.
+local nearTerminal = makeVehicle({"alternator"})
+nearTerminal:addBreakdown("ALTERNATOR_FAILURE", {breakdownProgress = 0.99999})
+M.writeStream(nearTerminal, 1)
+M.readStream(joinedClient, 1)
+assertEqual(joinedClient:getActiveBreakdowns().ALTERNATOR_FAILURE.breakdownProgress < 1, true,
+    "initial stream preserves a non-terminal failure")
+local fault = nearTerminal:getActiveBreakdowns().ALTERNATOR_FAILURE
+fault.breakdownProgress = 1
+assertEqual(M.markDirty(nearTerminal), true, "last fraction of progress syncs immediately")
+M.writeUpdateStream(nearTerminal, 1, 8)
+M.readUpdateStream(joinedClient, 1)
+assertEqual(joinedClient:getActiveBreakdowns().ALTERNATOR_FAILURE.breakdownProgress, 1,
+    "terminal progress reaches the client")
+assertEqual(M.markDirty(nearTerminal), false, "terminal progress stays clean after sync")
+fault.breakdownProgress = 0.99998
+assertEqual(M.markDirty(nearTerminal), true, "leaving terminal progress also syncs")
+fault.breakdownProgress = 0.99997
+assertEqual(M.markDirty(nearTerminal), false, "minor changes below terminal progress stay throttled")
+
 print("ADS_AddBreakdownTest: passed")

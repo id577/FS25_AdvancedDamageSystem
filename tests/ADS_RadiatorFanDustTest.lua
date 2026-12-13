@@ -939,6 +939,24 @@ for _, slot in ipairs(state.active) do
         "remote interpolation cannot launch a rogue puff")
     near(slot.puff.driftX, 0, "missing weather safely means calm air")
 end
+-- A distant camera stops births while real pooled particles finish.
+do
+    local oldRoot = v.rootNode
+    v.rootNode = 1
+    nodes[999], data[999] = true, {position = {500, 0, 0}}
+    g_cameraManager = {getActiveCamera = function() return 999 end}
+    for _ = 1, 50 do
+        g_time = g_time + 100
+        M.updateRadiatorFanDust(v)
+        assert(ADS_ExhaustPuffs.skipDistantPresentation(v, 100))
+    end
+    assert(#state.active == 0 and state.emitting, "distant residual dust drains while the fan runs")
+    data[999].position = {0, 0, 0}
+    assert(not ADS_ExhaustPuffs.skipDistantPresentation(v, 500))
+    frame(v, 100)
+    assert(#state.active > 0, "live dust emission resumes on return")
+    nodes[999], data[999], g_cameraManager, v.rootNode = nil, nil, nil, oldRoot
+end
 v.excluded = true
 frame(v, 16)
 equal(v.spec_AdvancedDamageSystem.radiatorFanDust, nil, "exclusion releases all puff slots")

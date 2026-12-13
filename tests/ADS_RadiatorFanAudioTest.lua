@@ -5,6 +5,7 @@ math.clamp = function(v, a, b) return math.min(math.max(v, a), b) end
 AdvancedDamageSystem = {}
 g_currentModDirectory = ""
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Audio.lua")
 local definition = ADS_Audio.getDefinition("vehicle.radiatorFan")
 equal(definition.xmlKey, "radiatorFan", "stock sample registry matches XML")

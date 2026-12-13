@@ -3,6 +3,7 @@ ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 local M = ADS_VehiclePerformance
 local modDirectory = g_currentModDirectory or ""
 
+-- Component failures reaching or leaving 100% sync even within the last progress bucket.
 -- Harvest failures act on the combine and its native cutters; work-speed
 -- penalties leave transport speed intact. Yield losses are capped per profile
 -- and limited to finite hoppers for root/vegetable/sugarcane/vine/cotton units.
@@ -105,16 +106,18 @@ local function serializeForDirtyCheck(breakdowns)
             0.0,
             1.0
         )
+        local terminal = breakdown.componentId ~= nil and breakdownProgress == 1.0
         breakdownProgress = math.floor(breakdownProgress / syncStep + 0.5) * syncStep
         local visible = breakdown.isVisible and 1 or 0
         local selected = breakdown.isSelectedForRepair and 1 or 0
         table.insert(parts, string.format(
-            "%s,%.4f,%d,%d,%s",
+            "%s,%.4f,%d,%d,%s,%d",
             id,
             breakdownProgress,
             visible,
             selected,
-            tostring(breakdown.componentId or "")
+            tostring(breakdown.componentId or ""),
+            terminal and 1 or 0
         ))
     end
 
@@ -379,6 +382,7 @@ function M.initializeState(vehicle)
     spec.effectRuntime = {}
     spec.effectRevision = 0
     spec.resolvedEffectCache = {}
+    spec.neutralHitchRevision, spec.neutralCylinderRevision = nil, nil
     spec.effectUpdateBatchDepth = 0
     spec.effectUpdateBatchResolvedChanged = false
     spec.effectUpdateBatchLifecycleChanged = false
@@ -404,6 +408,7 @@ function M.invalidateResolvedEffects(vehicle)
     end
 
     spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0) + 1
+    spec.neutralHitchRevision, spec.neutralCylinderRevision = nil, nil
     spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
         and spec.resolvedEffectCache
         or {}
@@ -794,13 +799,16 @@ function M.updateActiveFunctions(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     -- The specialization calls this at its 100 ms cadence. Frame/physics hooks
     -- only consume these samples and account for movement since sampling.
-    M.restoreCottonModuleState(vehicle)
-    M.captureCottonModuleState(vehicle)
-    M.updateHydraulicHoldDriftStates(vehicle)
-    M.updateWorkEquipmentStickingStates(vehicle)
-    if ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil then
-        local loader = ADS_ImplementState.getAttachedFrontLoader(vehicle)
-        if loader ~= nil then M.updateWorkEquipmentStickingStates(loader) end
+    if vehicle.spec_baler ~= nil or spec.cottonModuleRestorePending or spec.cottonModuleState ~= nil then
+        M.restoreCottonModuleState(vehicle)
+        M.captureCottonModuleState(vehicle)
+    end
+    local loader = M.updateHydraulicHoldDriftStates(vehicle)
+    if vehicle.spec_cylindered ~= nil and vehicle.spec_cylindered.adsWorkEquipmentInput ~= nil then
+        M.updateWorkEquipmentStickingStates(vehicle)
+    end
+    if loader ~= nil and loader.spec_cylindered ~= nil and loader.spec_cylindered.adsWorkEquipmentInput ~= nil then
+        M.updateWorkEquipmentStickingStates(loader)
     end
     for _, func in pairs(spec.activeFunctions or {}) do
         func(vehicle, dt)
@@ -7478,6 +7486,7 @@ end
 function M.reconcileEffectLifecycle(self)
     local spec = self.spec_AdvancedDamageSystem
     if not spec then return end
+    spec.neutralHitchRevision, spec.neutralCylinderRevision = nil, nil
 
     if self:getIsADSExcluded() then
         local previousRuntime = spec.effectRuntime or {}
@@ -7534,7 +7543,8 @@ function M.reconcileEffectLifecycle(self)
                 and currentEffect.metadata.message
                 or nil
             local previousMessage = runtime ~= nil and runtime.lastNotificationMessage or nil
-            if self.isClient and currentMessage ~= nil and currentMessage ~= previousMessage then
+            if self.isClient and currentMessage ~= nil and currentMessage ~= previousMessage
+                and not ADS_Utils.isHeadlessServer() then
                 local rootVehicle = self.rootVehicle or self
                 local hasEnteredPlayer = hasEnteredPlayerInVehicleChain(rootVehicle)
 
@@ -7877,19 +7887,71 @@ do
         return M.getImplementDismantledWorkWarning(implement) ~= nil
     end
 
+    -- Only active conditions and debug overrides can supply dynamic AI flags.
+    -- Index static wear sources separately. The resolver still owns thresholds,
+    -- interpolation, aggregation and exclusion checks.
+    local wearCatalog, wearAiIds
+    local function canDisableAi(definition)
+        return (definition.metadata ~= nil and definition.metadata.disableAi)
+            or (definition.parameters ~= nil and definition.parameters.disableAi ~= nil)
+    end
+
+    local function disablesAi(vehicle, id)
+        -- Preserve the same domain as getImplementEffectIds, including the
+        -- shared work-equipment effects of a mounted front loader.
+        if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+            if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedFrontLoader ~= nil
+                and ADS_ImplementState.isSupportedFrontLoader(vehicle) then
+                if not M.FRONT_LOADER_EFFECTS[id] then return false end
+            elseif M.EffectRegistry[id] == nil or M.EffectRegistry[id].domain ~= "implement" then
+                return false
+            end
+        end
+        local effect = M.resolveEffect(vehicle, id)
+        return effect ~= nil and effect.metadata ~= nil and effect.metadata.disableAi
+    end
+
+    local function hasDisableAiEffect(vehicle, spec)
+        if spec.activeBreakdowns ~= nil then
+            for id, state in pairs(spec.activeBreakdowns) do
+                local condition = type(state) == "table" and getConditionDefinition(id) or nil
+                if condition ~= nil and condition.effects ~= nil then
+                    for _, definition in ipairs(condition.effects) do
+                        if canDisableAi(definition) and disablesAi(vehicle, definition.id) then return true end
+                    end
+                end
+            end
+        end
+        if spec.debugEffects ~= nil then
+            for id, params in pairs(spec.debugEffects) do
+                if type(params) == "table" and params.disableAi and disablesAi(vehicle, id) then return true end
+            end
+        end
+        local catalog = ADS_Components ~= nil and ADS_Components.COMPONENTS_BY_ID or nil
+        if catalog ~= wearCatalog then
+            wearCatalog, wearAiIds = catalog, {}
+            for _, component in pairs(catalog or {}) do
+                for _, definition in ipairs(component.wearEffects or {}) do
+                    if canDisableAi(definition) then wearAiIds[definition.id] = true end
+                end
+            end
+        end
+        if wearAiIds ~= nil then
+            for id in pairs(wearAiIds) do
+                if disablesAi(vehicle, id) then return true end
+            end
+        end
+        return false
+    end
+
     local function hasImplementDisableAiEffect(implement)
         if ADS_Components ~= nil and ADS_Components.hasDismantledComponent ~= nil
             and not isTargetAdsExcluded(implement, true)
             and ADS_Components.hasDismantledComponent(implement) then
             return true
         end
-        for _, effectId in ipairs(getImplementEffectIds(implement)) do
-            local effectData = M.resolveEffect(implement, effectId)
-            if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.disableAi then
-                return true
-            end
-        end
-        return false
+        local spec = implement.spec_AdvancedDamageSystemImplement
+        return spec ~= nil and hasDisableAiEffect(implement, spec)
     end
 
     function M.syncDisableAiWorkers(vehicle)
@@ -7907,12 +7969,9 @@ do
             return
         end
 
-        for effectId, _ in pairs(M.EffectRegistry) do
-            local effectData = M.resolveEffect(vehicle, effectId)
-            if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.disableAi then
-                stopAiOnVehicle(vehicle)
-                return
-            end
+        if hasDisableAiEffect(vehicle, spec) then
+            stopAiOnVehicle(vehicle)
+            return
         end
 
         for _, implement in ipairs(collectAttachedSupportedImplements(vehicle)) do
@@ -7956,6 +8015,7 @@ do
     end
 
     function M.syncImplementNotifications(implement, suppressInitial)
+        if ADS_Utils.isHeadlessServer() then return end
         local spec = implement ~= nil and implement.spec_AdvancedDamageSystemImplement or nil
         if spec == nil then
             return
@@ -11952,6 +12012,7 @@ M.EffectRegistry.HYDRAULIC_HOLD_DRIFT_EFFECT.handler = {
                     local state = samples ~= nil and samples.hitches[entry.jointDescIndex] or nil
                     if state ~= nil and state.speedRatio > 0 then
                         joint.ads_holdDriftForced = true
+                        v.spec_attacherJoints.adsHoldDriftCleanup = true
                         -- Leakage changes pose, not the player's lower command.
                     end
                 end
@@ -11982,6 +12043,9 @@ M.EffectRegistry.HYDRAULIC_HOLD_DRIFT_EFFECT.handler = {
 -- ==========================================================
 
 local function getHydraulicEffectValue(vehicle, effectName)
+    local ads = vehicle.spec_AdvancedDamageSystem
+    local cached = ads ~= nil and ads.resolvedEffectCache ~= nil and ads.resolvedEffectCache[effectName] or nil
+    if cached ~= nil and cached.revision == ads.effectRevision and cached.effect == false then return 0 end
     local effect = M.resolveEffect(vehicle, effectName)
     return effect ~= nil and (tonumber(effect.value) or 0) or 0
 end
@@ -12041,6 +12105,7 @@ function M.setHydraulicHitchMoveDown(self, superFunc, index, moveDown, noEventSe
     local wasDrifting = joint ~= nil and joint.ads_holdDriftForced == true
     if wasDrifting then
         joint.ads_holdDriftForced, joint.ads_holdDriftPreviousAlpha = false, nil
+        self.spec_attacherJoints.adsHoldDriftCleanup = true
         local ads = self.spec_AdvancedDamageSystem
         if ads ~= nil then
             if ads.hydraulicHoldDriftCache ~= nil then ads.hydraulicHoldDriftCache.hitches[index] = nil end
@@ -12068,20 +12133,38 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
         return superFunc(self, dt, ...)
     end
     local rootVehicle = self:getRootVehicle()
+    -- Only reuse a neutral result for this root and simulation mode. Flow
+    -- can change between frames without an effect revision (shared pump).
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    local simulated = simulation ~= nil and simulation.ENABLED == true
+    local flowRatio = getFlowRatio(rootVehicle, "lift")
+    local ads = self.spec_AdvancedDamageSystem
+    local cacheable = self == rootVehicle and ads ~= nil
+    local samples = ads ~= nil and ads.hydraulicHoldDriftCache or nil
+    local hitches = samples ~= nil and samples.hitches or nil
+    local cleanup = spec.adsHoldDriftCleanup
+        or (ads ~= nil and ads.hitchHoldDriftStates ~= nil and next(ads.hitchHoldDriftStates) ~= nil)
+        or (ads ~= nil and ads.hitchHoldRestorePending ~= nil and next(ads.hitchHoldRestorePending) ~= nil)
+        or (hitches ~= nil and next(hitches) ~= nil)
+    if cacheable and not cleanup and flowRatio >= 1 and ads.neutralHitchRevision ~= nil
+        and ads.neutralHitchRevision == ads.effectRevision and ads.neutralHitchSimulated == simulated then
+        return superFunc(self, dt, ...)
+    end
     local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
     local holdModifier = self == rootVehicle and getHydraulicEffectValue(rootVehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT") or 0
     local hitchModifier = self == rootVehicle
         and getHydraulicEffectValue(rootVehicle, "HITCH_SPEED_MODIFIER") or 0
     -- Leaking hitch cylinders act through the simulation; without it they
     -- slow the hitch here (a failed cylinder stops it).
-    local simulation = ADS_Config.HYDRAULICS.SIMULATION
     if self == rootVehicle and (simulation == nil or simulation.ENABLED ~= true) then
         local leakage = getHydraulicEffectValue(rootVehicle, "HITCH_CYLINDER_LEAKAGE_EFFECT")
         local loss = leakage >= 1 and 1 or leakage * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
         hitchModifier = math.max(hitchModifier - loss, -1)
     end
-    local ads = self.spec_AdvancedDamageSystem
-    if holdModifier <= 0 then
+    if holdModifier > 0 then
+        spec.adsHoldDriftCleanup = true
+    elseif cleanup then
+        spec.adsHoldDriftCleanup = nil
         for _, joint in pairs(spec.attacherJoints or {}) do
             joint.ads_holdDriftForced, joint.ads_holdDriftPreviousAlpha, joint.ads_holdDriftCommandPending = nil, nil, nil
         end
@@ -12089,15 +12172,20 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
             if entry.object ~= nil then restoreHydraulicHoldDriftSpeedLimitBypass(entry.object) end
         end
         if ads ~= nil then
-            if next(ads.hitchHoldDriftStates) ~= nil then
-                ads.hitchHoldDriftStates, ads.hitchHoldRestorePending = {}, {}
+            if ads.hitchHoldDriftStates ~= nil and next(ads.hitchHoldDriftStates) ~= nil then
+                ads.hitchHoldDriftStates = {}
                 M.markDirty(self)
             end
-            if ads.hydraulicHoldDriftCache ~= nil then ads.hydraulicHoldDriftCache.hitches = {} end
+            if ads.hitchHoldRestorePending ~= nil and next(ads.hitchHoldRestorePending) ~= nil then
+                ads.hitchHoldRestorePending = {}
+            end
+            if hitches ~= nil and next(hitches) ~= nil then ads.hydraulicHoldDriftCache.hitches = {} end
         end
     end
-    local flowRatio = getFlowRatio(rootVehicle, "lift")
     if hydraulicModifier == 0 and holdModifier == 0 and hitchModifier == 0 and flowRatio >= 1 then
+        if cacheable and (self.getIsADSExcluded == nil or not self:getIsADSExcluded()) then
+            ads.neutralHitchRevision, ads.neutralHitchSimulated = ads.effectRevision, simulated
+        end
         return superFunc(self, dt, ...)
     end
 
@@ -12648,7 +12736,7 @@ function M.updateHydraulicHoldDriftStates(vehicle)
     local hitchStrength = getHydraulicEffectValue(vehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT")
     if workStrength <= 0 and hitchStrength <= 0 then
         spec.hydraulicHoldDriftCache = nil
-        return
+        return loader
     end
     local samples = {hitches = {}}
     spec.hydraulicHoldDriftCache = samples
@@ -12667,6 +12755,7 @@ function M.updateHydraulicHoldDriftStates(vehicle)
         end
         M.markDirty(vehicle)
     end
+    return loader
 end
 end
 
@@ -13017,11 +13106,23 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
     local mountedLoader = isLoader and self ~= rootVehicle and ADS_ImplementState ~= nil
         and ADS_ImplementState.getAttachedFrontLoader ~= nil and ADS_ImplementState.getAttachedFrontLoader(rootVehicle) == self
     local workEquipment = mountedLoader or (self == rootVehicle and not isLoader)
+    -- Only reuse a neutral result for this root and simulation mode. Flow
+    -- can change between frames without an effect revision (shared pump).
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    local simulated = simulation ~= nil and simulation.ENABLED == true
+    local flowRatio = getFlowRatio(rootVehicle, "cylinders")
+    local ads = self.spec_AdvancedDamageSystem
+    local cacheable = self == rootVehicle and ads ~= nil and implement == nil
+    local cleanup = spec.adsWorkEquipmentInput ~= nil or spec.adsHoldDriftRemainders ~= nil
+        or spec.adsHoldDriftPreviousRotations ~= nil
+    if cacheable and not cleanup and flowRatio >= 1 and ads.neutralCylinderRevision ~= nil
+        and ads.neutralCylinderRevision == ads.effectRevision and ads.neutralCylinderSimulated == simulated then
+        return superFunc(self, dt, ...)
+    end
     local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
     local workModifier = workEquipment and getHydraulicEffectValue(self, "WORK_EQUIPMENT_SPEED_MODIFIER") or 0
     -- Leaking boom cylinders act through the simulation; without it they slow
     -- the boom here (a failed cylinder stops it).
-    local simulation = ADS_Config.HYDRAULICS.SIMULATION
     if workEquipment and (simulation == nil or simulation.ENABLED ~= true) then
         local leakage = getHydraulicEffectValue(self, "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT")
         local loss = leakage >= 1 and 1 or leakage * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
@@ -13036,11 +13137,13 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         spec.adsHoldDriftPreviousRotations = nil
     end
     local implementModifier = M.getImplementHydraulicSpeedModifier(self)
-    local flowRatio = getFlowRatio(rootVehicle, "cylinders")
     local boomFlowRatio = mountedLoader and getFlowRatio(rootVehicle, "cylinders", self) or flowRatio
     if hydraulicModifier == 0 and workModifier == 0 and driftStrength == 0
         and backlashDelayMs == 0 and stickingStrength == 0 and flowRatio >= 1 and boomFlowRatio >= 1 and implementModifier == 0 then
         M.combineImplementHydraulicPerformance(self, 1, 0, "cylindered")
+        if cacheable and (self.getIsADSExcluded == nil or not self:getIsADSExcluded()) then
+            ads.neutralCylinderRevision, ads.neutralCylinderSimulated = ads.effectRevision, simulated
+        end
         return superFunc(self, dt, ...)
     end
 

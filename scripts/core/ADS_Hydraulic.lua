@@ -102,6 +102,8 @@ local JOINT_ALPHA_EPSILON = 0.0001
 -- Order of the synchronized flow ratios; the stream layout depends on it.
 local FLOW_FUNCTIONS = {M.FUNCTIONS.LIFT, M.FUNCTIONS.FOLD, M.FUNCTIONS.TURNOVER,
     M.FUNCTIONS.CYLINDERS, M.FUNCTIONS.MOTOR, M.FUNCTIONS.TIPPING, M.FUNCTIONS.AUXILIARY}
+local FLOW_INDEX = {}
+for index, id in ipairs(FLOW_FUNCTIONS) do FLOW_INDEX[id] = index end
 local FLOW_STEP_BITS = 5
 
 -- ==========================================================
@@ -1912,10 +1914,10 @@ function M.getFlowRatio(vehicle, functionId, arm)
     end
     local steps = spec ~= nil and spec.hydraulicFlowSteps or nil
     if steps == nil then return 1 end
-    for index, id in ipairs(FLOW_FUNCTIONS) do
-        if id == functionId then return number(steps[index], getStepCount(), 0) / getStepCount() end
-    end
-    return 1
+    local index = FLOW_INDEX[functionId]
+    if index == nil then return 1 end
+    local count = getStepCount()
+    return number(steps[index], count, 0) / count
 end
 
 -- Same layout in the full and the update stream: one value per function, then
@@ -2090,6 +2092,7 @@ end
 
 -- Runs in the specialization timer (100 ms) on every client.
 function M.updateSound(vehicle, dt)
+    if ADS_Utils.isHeadlessServer() then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isClient or ADS_Audio == nil or ADS_Audio.updateLoop == nil then return end
     local C = config().SOUND

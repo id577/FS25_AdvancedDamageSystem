@@ -196,6 +196,50 @@ local server = vehicle(false)
 handler.apply(server)
 check(server.spec_AdvancedDamageSystem.exhaustSmoke == nil and loads == 0, "dedicated server creates no visual resources")
 
+-- Camera culling releases stock suppression and lets old puffs finish in
+-- world space. A local driver bypasses even a cached far decision.
+do
+    local subject, cameraReads = vehicle(true), 0
+    local spec = subject.spec_AdvancedDamageSystem
+    subject.rootNode = 20
+    subject.getIsEntered = function(self) return self.entered end
+    nodes[40] = {position = {0, 0, 0}}
+    g_cameraManager = {getActiveCamera = function() cameraReads = cameraReads + 1; return 40 end}
+    handler.apply(subject)
+    drive(subject, 800, 16)
+    local smoke = spec.exhaustSmoke
+    check(#smoke.active > 0 and not nodes[30].visible, "near smoke suppresses native exhaust")
+    local dust = P.createPuffLayer()
+    dust.outlets, dust.emitting = {{x = 2, remainder = 0.9}}, true
+    spec.radiatorFanDust = dust
+    check(not P.skipDistantPresentation(subject, 16), "near vehicle renders")
+    nodes[40].position[1] = 120
+    check(not P.skipDistantPresentation(subject, 16) and cameraReads == 1, "distance decision is cached")
+    check(P.skipDistantPresentation(subject, 500) and nodes[30].visible, "far vehicle restores native exhaust")
+    check(dust.distanceCulled and dust.outlets[1].remainder == 0 and smoke.outlets[1].x == nil, "both trails reset")
+    local count = births
+    for _ = 1, 100 do P.skipDistantPresentation(subject, 100) end
+    subject.raised = false
+    P.skipDistantPresentation(subject, 100)
+    check(#smoke.active == 0 and births == count and not subject.raised, "old puffs expire and wakeups stop")
+    nodes[40].position[1] = 95
+    check(P.skipDistantPresentation(subject, 500), "hysteresis prevents rapid toggling")
+    nodes[40].position[1] = 85
+    check(not P.skipDistantPresentation(subject, 500) and not dust.distanceCulled, "approach restores both layers")
+    drive(subject, 800, 16)
+    check(births > count and not nodes[30].visible, "near vehicle emits and suppresses stock again")
+    nodes[40].position[1] = 1000
+    check(P.skipDistantPresentation(subject, 500), "far after camera switch")
+    subject.entered = true
+    check(not P.skipDistantPresentation(subject, 1), "enter overrides a cached far result")
+    subject.entered = false
+    spec.radiatorFanDust = nil
+    handler.remove(subject)
+    for _ = 1, 100 do P.skipDistantPresentation(subject, 100) end
+    check(spec.exhaustSmoke == nil and loads == releases, "draining far smoke releases the pool")
+    nodes[40], g_cameraManager = nil, nil
+end
+
 -- All automatic/debug color profiles use the same diesel gate. Carrying fuel
 -- is not consuming it, and a catalog declaration overrides provisional DIESEL.
 do
