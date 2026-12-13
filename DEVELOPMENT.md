@@ -6,7 +6,11 @@ Read the [contribution rules](CONTRIBUTING.md) and [technical guidelines](https:
 
 ## Pick a task
 
-Browse [open issues](https://github.com/id577/FS25_AdvancedDamageSystem/issues). Look for `good first issue` for beginner-friendly tasks and `help wanted` for approved work. Check the [label guide](CONTRIBUTING.md#issue-labels) and recent comments. To claim a free `help wanted` implementation task, comment “I'll work on this” and start. For other existing issues, ask before implementing a change. You can share feedback and test results without claiming a task. Discuss major new ideas before investing time in them.
+Browse [open issues](https://github.com/id577/FS25_AdvancedDamageSystem/issues) and the [Development Board](https://github.com/users/id577/projects/1/views/1). The [task lifecycle](CONTRIBUTING.md#task-lifecycle) explains each stage and priority. Look for `help wanted` to find available work and `good first issue` for beginner-friendly tasks.
+
+Check the assignee, recent comments, and linked pull requests. To claim a free `help wanted` implementation task, comment “I'll work on this.” If the issue asks for a plan, wait for the maintainer to approve it before coding. For staged work, check whether each stage needs approval. For other existing issues, ask before starting. Discuss major new ideas before investing time in them.
+
+You can share feedback or test results without claiming a task. See the [label guide](CONTRIBUTING.md#issue-labels) for ways to help.
 
 ## Set up your workspace
 
