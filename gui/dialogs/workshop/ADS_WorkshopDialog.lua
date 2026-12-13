@@ -4279,6 +4279,29 @@ local function populateServiceDetails(self, cell, row, masked)
             end
             local quote = getOrderItemQuote(self, action.item,
                 getOrderItemQuality(self, action.item))
+            if row[action.prefix .. "ActionKind"] == "replaceConsumable"
+                and usesNearbyParts(self)
+                and ADS_PlayerWorkshop ~= nil
+                and ADS_PlayerWorkshop.getProcedureStoragePartStatus ~= nil then
+                local stockFromStorage
+                if self.orderSelection[action.item.id] == true and self.orderStockById ~= nil then
+                    stockFromStorage = self.orderStockById[action.item.id]
+                end
+                local partStatus = ADS_PlayerWorkshop.getProcedureStoragePartStatus(
+                    self.vehicle,
+                    quote ~= nil and quote.procedure or getItemDescriptor(action.item, getOrderItemQuality(self, action.item)),
+                    self.partsInventory,
+                    getWorkshopContext(self),
+                    {
+                        allocation = self.orderPartsById ~= nil and self.orderPartsById[action.item.id] or nil,
+                        stockFromStorage = stockFromStorage
+                    }
+                )
+                if partStatus ~= nil and partStatus.fromStorage and partStatus.isUsed then
+                    descriptionKey = "ads_ws_detail_replace_consumable_used_description"
+                    descriptionText = "Install a used consumable from stock - current condition"
+                end
+            end
             local blockedReason = getWorkshopBlockReason(self, quote)
                 or getMissingToolsText(self, quote)
             populateActionTools(self, cell, action.prefix, quote)
@@ -4609,9 +4632,25 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         local hasQuality = item.qualityType ~= nil
         if usesNearbyParts(self) then
             local quote = getOrderItemQuote(self, item, getOrderItemQuality(self, item))
-            if quote ~= nil and quote.requirements.parts ~= nil then
-                if partStatus ~= nil then
-                    partStatus:setVisible(true)
+            if quote ~= nil and ((quote.requirements ~= nil and quote.requirements.parts ~= nil)
+                or item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE) then
+                local storageStatus
+                if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.getProcedureStoragePartStatus ~= nil then
+                    local stockFromStorage
+                    if self.orderSelection[item.id] == true and self.orderStockById ~= nil then
+                        stockFromStorage = self.orderStockById[item.id]
+                    end
+                    storageStatus = ADS_PlayerWorkshop.getProcedureStoragePartStatus(
+                        self.vehicle,
+                        quote.procedure,
+                        self.partsInventory,
+                        getWorkshopContext(self),
+                        {
+                            allocation = self.orderPartsById ~= nil and self.orderPartsById[item.id] or nil,
+                            stockFromStorage = stockFromStorage
+                        }
+                    )
+                elseif quote.requirements ~= nil and quote.requirements.parts ~= nil then
                     -- Stock status is independent of other work restrictions.
                     local ctx = getWorkshopContext(self)
                     local canBuyMissing = ADS_PlayerWorkshop.canBuyMissingParts ~= nil
@@ -4622,19 +4661,31 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
                             {quote.procedure}, self.partsInventory, {ctx = ctx, allowMissing = canBuyMissing})
                         allocation = results[1]
                     end
-                    local textKey, color = "ads_self_repair_part_missing", ADS_Utils.COLOR_ORANGE
-                    if allocation.fromStorage then
-                        textKey = allocation.isUsed and "ads_self_repair_part_used" or "ads_self_repair_part_available"
-                        color = allocation.isUsed and ADS_Utils.COLOR_YELLOW or ADS_Utils.COLOR_GREEN
-                    elseif allocation.allowed and canBuyMissing then
-                        textKey = "ads_own_setting_parts_buy"
-                        color = ADS_Utils.COLOR_YELLOW
-                    end
-                    partStatus:setText(g_i18n:getText(textKey))
-                    partStatus:setTextColor(color[1], color[2], color[3], color[4])
+                    storageStatus = {
+                        fromStorage = allocation ~= nil and allocation.fromStorage == true,
+                        isUsed = allocation ~= nil and allocation.isUsed == true,
+                        allowed = allocation ~= nil and allocation.allowed == true,
+                        canBuyMissing = canBuyMissing
+                    }
                 end
-                setElementBoundsPx(name, 44, 22, 158, 17)
-                setElementBoundsPx(price, 205, 22, 58, 17)
+                if storageStatus ~= nil then
+                    if partStatus ~= nil then
+                        partStatus:setVisible(true)
+                        -- Stock status is independent of other work restrictions.
+                        local textKey, color = "ads_self_repair_part_missing", ADS_Utils.COLOR_ORANGE
+                        if storageStatus.fromStorage then
+                            textKey = storageStatus.isUsed and "ads_self_repair_part_used" or "ads_self_repair_part_available"
+                            color = storageStatus.isUsed and ADS_Utils.COLOR_YELLOW or ADS_Utils.COLOR_GREEN
+                        elseif storageStatus.allowed and storageStatus.canBuyMissing then
+                            textKey = "ads_own_setting_parts_buy"
+                            color = ADS_Utils.COLOR_YELLOW
+                        end
+                        partStatus:setText(g_i18n:getText(textKey))
+                        partStatus:setTextColor(color[1], color[2], color[3], color[4])
+                    end
+                    setElementBoundsPx(name, 44, 22, 158, 17)
+                    setElementBoundsPx(price, 205, 22, 58, 17)
+                end
             end
         end
         if qualityOption ~= nil then

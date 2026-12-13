@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Maintenance"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Replace the fluid and restore level and quality"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Install a new consumable - 100% condition"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Install a used consumable from stock - current condition"/>
         <text name="ads_ws_detail_lubricate_description" text="Restore the lubrication level and reduce component wear"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Fluid condition requires attention. Top up restores the level; replacement restores level and quality."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Fluid level and quality are within the normal operating range."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Replacement required"/>
         <text name="ads_inspection_status_filter_loading" text="Slightly dirty"/>
         <text name="ads_inspection_status_filter_restricted" text="Restricted"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Needs disassembly"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Disassemble to inspect"/>
         <text name="ads_inspection_status_lubricant_low" text="Lubricant low"/>
         <text name="ads_inspection_status_lubrication_required" text="Lubrication required"/>
         <text name="ads_inspection_status_battery_oxidation" text="Oxidation traces"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Pallet of Used Fluids"/>
         <text name="ads_part_info_count" text="Quantity"/>
         <text name="ads_part_info_charge" text="Charge"/>
+        <text name="ads_part_info_status" text="Status"/>
         <text name="ads_part_info_condition" text="Condition"/>
         <text name="ads_part_info_clogging" text="Clogging"/>
         <text name="ads_part_install_action" text="Install"/>

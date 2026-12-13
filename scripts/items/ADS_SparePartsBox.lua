@@ -857,6 +857,8 @@ function M:showInfo(superFunc, box)
     box:addLine(getLocalizedText("ads_spare_parts_quality"),
         getLocalizedText("ads_spec_part_types_" .. string.lower(state.tier)))
     if not state.isPreview then
+        box:addLine(getLocalizedText("ads_part_info_status"),
+            getLocalizedText(M.isUsed(self) and "ads_wrench_part_used" or "ads_wrench_part_new"))
         local resource = tonumber(state.resource)
         if resource == nil or resource < 0 then
             resource = 1.0

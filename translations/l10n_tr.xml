@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Bakım"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Sıvıyı değiştir ve seviye ile kaliteyi geri getir"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Yeni sarf malzemesi tak - %100 durum"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Stoktan kullanılmış sarf malzemesi tak – mevcut durum"/>
         <text name="ads_ws_detail_lubricate_description" text="Yağlama seviyesini geri getir ve bileşen aşınmasını azalt"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Sıvı durumu dikkat gerektiriyor. Tamamlama seviyeyi; değişim seviye ve kaliteyi geri getirir."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Sıvı seviyesi ve kalitesi normal çalışma aralığında."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Değişim gerekli"/>
         <text name="ads_inspection_status_filter_loading" text="Hafif kirli"/>
         <text name="ads_inspection_status_filter_restricted" text="Akış kısıtlı"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Söküm gerekli"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Sökülerek kontrol"/>
         <text name="ads_inspection_status_lubricant_low" text="Yağlayıcı az"/>
         <text name="ads_inspection_status_lubrication_required" text="Yağlama gerekli"/>
         <text name="ads_inspection_status_battery_oxidation" text="Oksidasyon izleri"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Atık Sıvı Paleti"/>
         <text name="ads_part_info_count" text="Miktar"/>
         <text name="ads_part_info_charge" text="Şarj"/>
+        <text name="ads_part_info_status" text="Parça"/>
         <text name="ads_part_info_condition" text="Durum"/>
         <text name="ads_part_info_clogging" text="Tıkanma"/>
         <text name="ads_part_install_action" text="Tak"/>

@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Obsługa"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Wymień płyn i przywróć poziom oraz jakość"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Zamontuj nowy materiał eksploatacyjny – stan 100%"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Zamontuj używany materiał ze składu – obecny stan"/>
         <text name="ads_ws_detail_lubricate_description" text="Przywróć poziom smarowania i zmniejsz zużycie komponentu"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Stan płynu wymaga uwagi. Dopełnienie przywraca poziom; wymiana przywraca poziom i jakość."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Poziom i jakość płynu mieszczą się w normalnym zakresie pracy."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Wymaga wymiany"/>
         <text name="ads_inspection_status_filter_loading" text="Lekko zabrudzony"/>
         <text name="ads_inspection_status_filter_restricted" text="Ograniczony przepływ"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Do demontażu"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Ocena po demontażu"/>
         <text name="ads_inspection_status_lubricant_low" text="Niski poziom smaru"/>
         <text name="ads_inspection_status_lubrication_required" text="Wymagane smarowanie"/>
         <text name="ads_inspection_status_battery_oxidation" text="Ślady utleniania"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Paleta zużytych płynów"/>
         <text name="ads_part_info_count" text="Ilość"/>
         <text name="ads_part_info_charge" text="Naładowanie"/>
+        <text name="ads_part_info_status" text="Część"/>
         <text name="ads_part_info_condition" text="Kondycja"/>
         <text name="ads_part_info_clogging" text="Zabrudzenie"/>
         <text name="ads_part_install_action" text="Zamontuj"/>

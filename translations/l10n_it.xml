@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Manutenzione"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Sostituisce il fluido e ripristina livello e qualità"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Installa un nuovo materiale di consumo - condizione 100%"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Installa un consumabile usato da magazzino – stato attuale"/>
         <text name="ads_ws_detail_lubricate_description" text="Ripristina il livello di lubrificazione e riduce l'usura dei componenti"/>
         <text name="ads_ws_detail_fluid_attention_description" text="La condizione del fluido richiede attenzione. Il rabbocco ripristina il livello; la sostituzione ripristina livello e qualità."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Il livello e la qualità del fluido rientrano nel normale intervallo operativo."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Da sostituire"/>
         <text name="ads_inspection_status_filter_loading" text="Leggermente sporco"/>
         <text name="ads_inspection_status_filter_restricted" text="Ostruito"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Da smontare"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Verifica da smontato"/>
         <text name="ads_inspection_status_lubricant_low" text="Lubrificante basso"/>
         <text name="ads_inspection_status_lubrication_required" text="Da lubrificare"/>
         <text name="ads_inspection_status_battery_oxidation" text="Tracce di ossidazione"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Pallet di fluidi esausti"/>
         <text name="ads_part_info_count" text="Quantità"/>
         <text name="ads_part_info_charge" text="Carica"/>
+        <text name="ads_part_info_status" text="Ricambio"/>
         <text name="ads_part_info_condition" text="Stato"/>
         <text name="ads_part_info_clogging" text="Ostruzione"/>
         <text name="ads_part_install_action" text="Installa"/>

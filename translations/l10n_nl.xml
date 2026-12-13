@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Onderhoud"/>
         <text name="ads_ws_detail_replace_fluid_description" text="De vloeistof verversen en niveau en kwaliteit herstellen"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Een nieuw verbruiksmiddel plaatsen - 100% staat"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Gebruikt verbruiksmiddel uit voorraad plaatsen – huidige staat"/>
         <text name="ads_ws_detail_lubricate_description" text="Het smeerniveau herstellen en slijtage van onderdelen verminderen"/>
         <text name="ads_ws_detail_fluid_attention_description" text="De staat van de vloeistof vraagt aandacht. Bijvullen herstelt het niveau; verversen herstelt niveau en kwaliteit."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Vloeistofniveau en -kwaliteit liggen binnen het normale werkbereik."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Vervanging nodig"/>
         <text name="ads_inspection_status_filter_loading" text="Licht vervuild"/>
         <text name="ads_inspection_status_filter_restricted" text="Beperkt"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Demontage nodig"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Controle na demontage"/>
         <text name="ads_inspection_status_lubricant_low" text="Smeermiddel laag"/>
         <text name="ads_inspection_status_lubrication_required" text="Smering nodig"/>
         <text name="ads_inspection_status_battery_oxidation" text="Sporen van oxidatie"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Pallet afgewerkte vloeistoffen"/>
         <text name="ads_part_info_count" text="Aantal"/>
         <text name="ads_part_info_charge" text="Lading"/>
+        <text name="ads_part_info_status" text="Status"/>
         <text name="ads_part_info_condition" text="Staat"/>
         <text name="ads_part_info_clogging" text="Verstopping"/>
         <text name="ads_part_install_action" text="Plaatsen"/>

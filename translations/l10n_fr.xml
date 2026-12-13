@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Entretien"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Remplacer le fluide et rétablir niveau et qualité"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Installer un consommable neuf – état 100 %"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Installer un consommable d&apos;occasion du stock – état actuel"/>
         <text name="ads_ws_detail_lubricate_description" text="Rétablir le niveau de graissage et réduire l&apos;usure du composant"/>
         <text name="ads_ws_detail_fluid_attention_description" text="L&apos;état du fluide mérite attention. Le complément rétablit le niveau ; le remplacement rétablit niveau et qualité."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Le niveau et la qualité du fluide sont dans la plage de fonctionnement normale."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Remplacement nécessaire"/>
         <text name="ads_inspection_status_filter_loading" text="Légèrement sale"/>
         <text name="ads_inspection_status_filter_restricted" text="Débit restreint"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Démontage requis"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Contrôle au démontage"/>
         <text name="ads_inspection_status_lubricant_low" text="Lubrifiant bas"/>
         <text name="ads_inspection_status_lubrication_required" text="Graissage requis"/>
         <text name="ads_inspection_status_battery_oxidation" text="Traces d&apos;oxydation"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Palette de fluides usagés"/>
         <text name="ads_part_info_count" text="Quantité"/>
         <text name="ads_part_info_charge" text="Charge"/>
+        <text name="ads_part_info_status" text="Statut"/>
         <text name="ads_part_info_condition" text="État"/>
         <text name="ads_part_info_clogging" text="Encrassement"/>
         <text name="ads_part_install_action" text="Installer"/>

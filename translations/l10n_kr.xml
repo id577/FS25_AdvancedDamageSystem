@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="정비"/>
         <text name="ads_ws_detail_replace_fluid_description" text="유체를 교체하고 수준과 품질 복원"/>
         <text name="ads_ws_detail_replace_consumable_description" text="새 소모품 장착 - 상태 100%"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="재고 중고 소모품 장착 - 현재 상태 유지"/>
         <text name="ads_ws_detail_lubricate_description" text="윤활 수준 복원 및 구성품 마모 감소"/>
         <text name="ads_ws_detail_fluid_attention_description" text="유체 상태에 주의가 필요합니다. 보충은 수준을, 교체는 수준과 품질을 회복시킵니다."/>
         <text name="ads_ws_detail_fluid_normal_description" text="유체의 수준과 품질이 정상 작동 범위 내에 있습니다."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="교환 필요"/>
         <text name="ads_inspection_status_filter_loading" text="약간 오염됨"/>
         <text name="ads_inspection_status_filter_restricted" text="흐름 제한됨"/>
-        <text name="ads_inspection_status_requires_disassembly" text="분해 필요"/>
+        <text name="ads_inspection_status_requires_disassembly" text="분해 후 점검"/>
         <text name="ads_inspection_status_lubricant_low" text="윤활유 부족"/>
         <text name="ads_inspection_status_lubrication_required" text="윤활 필요"/>
         <text name="ads_inspection_status_battery_oxidation" text="산화 흔적"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="폐액 팔레트"/>
         <text name="ads_part_info_count" text="수량"/>
         <text name="ads_part_info_charge" text="충전"/>
+        <text name="ads_part_info_status" text="구분"/>
         <text name="ads_part_info_condition" text="상태"/>
         <text name="ads_part_info_clogging" text="막힘"/>
         <text name="ads_part_install_action" text="설치"/>

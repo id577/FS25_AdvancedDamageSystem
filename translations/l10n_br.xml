@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Manutenção"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Trocar o fluido e restaurar nível e qualidade"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Instalar um novo consumível - 100% de estado"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Instalar consumível usado do estoque – estado atual"/>
         <text name="ads_ws_detail_lubricate_description" text="Restaurar o nível de lubrificação e reduzir o desgaste do componente"/>
         <text name="ads_ws_detail_fluid_attention_description" text="O estado do fluido exige atenção. Completar restaura o nível; a troca restaura nível e qualidade."/>
         <text name="ads_ws_detail_fluid_normal_description" text="O nível e a qualidade do fluido estão dentro da faixa normal de operação."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Troca necessária"/>
         <text name="ads_inspection_status_filter_loading" text="Levemente sujo"/>
         <text name="ads_inspection_status_filter_restricted" text="Obstruído"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Requer desmont."/>
+        <text name="ads_inspection_status_requires_disassembly" text="Avaliar ao desmontar"/>
         <text name="ads_inspection_status_lubricant_low" text="Lubrificante baixo"/>
         <text name="ads_inspection_status_lubrication_required" text="Requer lubrificação"/>
         <text name="ads_inspection_status_battery_oxidation" text="Traços de oxidação"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Palete de fluidos usados"/>
         <text name="ads_part_info_count" text="Quantidade"/>
         <text name="ads_part_info_charge" text="Carga"/>
+        <text name="ads_part_info_status" text="Peça"/>
         <text name="ads_part_info_condition" text="Estado"/>
         <text name="ads_part_info_clogging" text="Obstrução"/>
         <text name="ads_part_install_action" text="Instalar"/>

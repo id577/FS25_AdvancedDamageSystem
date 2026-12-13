@@ -176,4 +176,95 @@ renderDetails(dialog, detailCell, fluidRow, false)
 equal(elements.secondaryActionDescription.text, W.formatReason("workshopConsumableNotOffered"),
     "another workshop keeps its actual service restriction")
 
+do
+    local origQuoteProcedure = M.quoteProcedure
+    local origCalcConsumable = M.calculateConsumableProcedure
+    local origConsumablePack = ADS_ConsumablePack
+
+    local oilFilterItem = register({id = "consumable_oilFilter_replace",
+        procedureType = M.PROCEDURE_TYPES.REPLACE_CONSUMABLE,
+        targetId = "oilFilter", consumableQuality = "ORIGINAL", hours = 0.25})
+    local batteryItem = register({id = "consumable_battery_replace",
+        procedureType = M.PROCEDURE_TYPES.REPLACE_CONSUMABLE,
+        targetId = "battery", consumableQuality = "ORIGINAL", hours = 0.25})
+
+    local function boxFilter(id, isUsed, resource)
+        return {uniqueId = id, isServer = true, rootNode = {x = 4, y = 0, z = 0},
+            [SPEC] = {state = {componentId = "oilFilter", tier = "OEM", vehicleModel = "tractor.xml",
+                resource = resource, stress = 0, isUsed = isUsed},
+                reservation = {vehicleId = "", workOrderId = 0}}}
+    end
+    local usedFilterBox = boxFilter("usedFilter", true, 0.7)
+    local newFilterBox = boxFilter("newFilter", false, 1.0)
+
+    M.quoteProcedure = function(_, descriptor)
+        return {allowed = true, procedure = descriptor, price = 0, workHours = 0.25,
+            requirements = {parts = M.getProcedurePartRequirement(descriptor)}}
+    end
+    M.calculateConsumableProcedure = function(_, _, targetId)
+        if targetId == "battery" then
+            return {grade = "M", quantity = 1}
+        end
+        return nil
+    end
+
+    local stockDialog = setmetatable({vehicle = vehicle, workshopType = AdvancedDamageSystem.WORKSHOP.OWN,
+        orderList = {}, orderListItems = {oilFilterItem, batteryItem}, orderSelection = {},
+        orderQualityById = {[oilFilterItem.id] = "ORIGINAL", [batteryItem.id] = "ORIGINAL"},
+        isManageList = function() return false end}, {__index = ADS_WorkshopDialog})
+    local filterRow = {primaryId = oilFilterItem.id, primaryActionKind = "replaceConsumable"}
+    local batteryRow = {primaryId = batteryItem.id, primaryActionKind = "replaceConsumable"}
+
+    -- Boxed filter: only used box in stock -> used consumable description; with new box -> new description.
+    stockDialog.partsInventory = {boxes = {usedFilterBox}, stock = {}}
+    renderDetails(stockDialog, detailCell, filterRow, false)
+    equal(elements.primaryActionDescription.text, "Install a used consumable from stock - current condition",
+        "used boxed filter in stock shows used consumable description")
+
+    stockDialog.partsInventory = {boxes = {usedFilterBox, newFilterBox}, stock = {}}
+    renderDetails(stockDialog, detailCell, filterRow, false)
+    equal(elements.primaryActionDescription.text, "Install a new consumable - 100% condition",
+        "new boxed filter in stock shows new consumable description")
+
+    -- Loose graded consumable (battery) in OWN stock: used loose battery vs new battery/pallet.
+    local usedBatteryPack = {isPack = true, targetId = "battery", grade = "M", quality = "ORIGINAL",
+        condition = 0.75, isUsed = true, isPallet = false, count = 1, rootNode = {x = 4, y = 0, z = 0}}
+    local newBatteryPallet = {isPack = true, targetId = "battery", grade = "M", quality = "ORIGINAL",
+        condition = 1.0, isUsed = false, isPallet = true, count = 4, rootNode = {x = 4, y = 0, z = 0}}
+    ADS_ConsumablePack = {
+        isPack = function(obj) return obj ~= nil and obj.isPack == true end,
+        getPartState = function(obj) return obj end,
+        getSelection = function(obj) return 2, obj.quality, obj.count end,
+        isExtractablePallet = function(obj) return obj.isPallet == true end,
+        isGrippable = function(obj) return not obj.isPallet end,
+        getPartCondition = function(obj) return obj.condition end,
+        isUsed = function(obj) return obj.isUsed == true end
+    }
+
+    stockDialog.partsInventory = {boxes = {}, stock = {}}
+    P.collectStockSources(usedBatteryPack, stockDialog.partsInventory.stock)
+    renderDetails(stockDialog, detailCell, batteryRow, false)
+    equal(elements.primaryActionDescription.text, "Install a used consumable from stock - current condition",
+        "used loose battery in stock shows used consumable description")
+
+    stockDialog.orderListItems = {batteryItem}
+    stockDialog:populateCellForItemInSection(stockDialog.orderList, 1, 1, cell)
+    equal(status.visible, true, "stock battery order status is visible")
+    equal(status.text, "ads_self_repair_part_used", "used stock battery order row shows Used part")
+    for index = 1, 4 do equal(status.color[index], ADS_Utils.COLOR_YELLOW[index], "used stock battery status color") end
+
+    P.collectStockSources(newBatteryPallet, stockDialog.partsInventory.stock)
+    renderDetails(stockDialog, detailCell, batteryRow, false)
+    equal(elements.primaryActionDescription.text, "Install a new consumable - 100% condition",
+        "pallet/new battery takes priority and shows new consumable description")
+
+    stockDialog:populateCellForItemInSection(stockDialog.orderList, 1, 1, cell)
+    equal(status.text, "ads_self_repair_part_available", "new stock battery order row shows Part available")
+    for index = 1, 4 do equal(status.color[index], ADS_Utils.COLOR_GREEN[index], "new stock battery status color") end
+
+    M.quoteProcedure = origQuoteProcedure
+    M.calculateConsumableProcedure = origCalcConsumable
+    ADS_ConsumablePack = origConsumablePack
+end
+
 print("ADS_PartsSelection: allocation, order rows, fluid refusal, self-service copy and material-shortage planning passed")

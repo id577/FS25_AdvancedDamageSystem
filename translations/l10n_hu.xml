@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Karbantartás"/>
         <text name="ads_ws_detail_replace_fluid_description" text="A folyadék cseréje, a szint és a minőség helyreállítása"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Új fogyóeszköz beépítése – 100%-os állapot"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Használt fogyóeszköz beépítése készletről – jelenlegi állapot"/>
         <text name="ads_ws_detail_lubricate_description" text="A kenési szint helyreállítása és az alkatrész kopásának csökkentése"/>
         <text name="ads_ws_detail_fluid_attention_description" text="A folyadék állapotára figyelni kell. Az utántöltés a szintet, a csere a szintet és a minőséget állítja helyre."/>
         <text name="ads_ws_detail_fluid_normal_description" text="A folyadék szintje és minősége a normál üzemi tartományon belül van."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Cserét igényel"/>
         <text name="ads_inspection_status_filter_loading" text="Enyhén szennyezett"/>
         <text name="ads_inspection_status_filter_restricted" text="Áramlás korlátozva"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Szétszerelendő"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Kiszerelve vizsgálható"/>
         <text name="ads_inspection_status_lubricant_low" text="Kenőanyag kevés"/>
         <text name="ads_inspection_status_lubrication_required" text="Kenés szükséges"/>
         <text name="ads_inspection_status_battery_oxidation" text="Oxidáció nyomai"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Használt folyadékokkal teli raklap"/>
         <text name="ads_part_info_count" text="Mennyiség"/>
         <text name="ads_part_info_charge" text="Töltés"/>
+        <text name="ads_part_info_status" text="Alkatrész"/>
         <text name="ads_part_info_condition" text="Állapot"/>
         <text name="ads_part_info_clogging" text="Eldugulás"/>
         <text name="ads_part_install_action" text="Beépítés"/>

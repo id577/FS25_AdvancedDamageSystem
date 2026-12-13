@@ -958,4 +958,61 @@ assertEqual(dirt(usedGrade.testBody), 0, "disabled effect remains clean")
 assertEqual(dirt(handBodies.S), 0, "disabled effect also leaves proxy clean")
 assertEqual(usedFilter[SPEC].state.clogging, 1, "visual toggle does not change gameplay state")
 
+-- Loose parts report New/Used status and condition without revealing exact percentages.
+do
+    local function findInfoValue(lines, titleKey)
+        for _, line in ipairs(lines) do
+            if line.title == titleKey then return line.value end
+        end
+        return nil
+    end
+
+    local newBattery = makeVehicle(2, 1, false, "battery")
+    newBattery.configFileName = "objects/battery/battery.xml"
+    newBattery[SPEC].state = { health = 1.0, soc = 0.9 }
+    assertEqual(ADS_ConsumablePack.isUsed(newBattery), false, "100% loose battery is new")
+    assertEqual(ADS_ConsumablePack.getPartCondition(newBattery), 1.0, "new battery condition is 1.0")
+    local newBatteryState = ADS_ConsumablePack.getPartState(newBattery)
+    assertEqual(newBatteryState.isUsed, false, "getPartState exposes new status")
+    local newBatteryLines = ADS_ConsumablePack.getInfoLines(newBattery)
+    assertEqual(findInfoValue(newBatteryLines, "ads_part_info_status"), "ads_wrench_part_new",
+        "new battery info panel shows New status")
+    assertEqual(findInfoValue(newBatteryLines, "ads_part_info_condition"), "ads_inspection_status_serviceable",
+        "new battery keeps pre-shift visual condition text")
+
+    local usedBattery = makeVehicle(2, 1, false, "battery")
+    usedBattery.configFileName = "objects/battery/battery.xml"
+    usedBattery[SPEC].state = { health = 0.80, soc = 0.7 }
+    assertEqual(ADS_ConsumablePack.isUsed(usedBattery), true, "worn loose battery is used even when serviceable")
+    assertEqual(ADS_ConsumablePack.getPartCondition(usedBattery), 0.80, "used battery condition matches health")
+    local usedBatteryLines = ADS_ConsumablePack.getInfoLines(usedBattery)
+    assertEqual(findInfoValue(usedBatteryLines, "ads_part_info_status"), "ads_wrench_part_used",
+        "used battery info panel shows Used status")
+    assertEqual(findInfoValue(usedBatteryLines, "ads_part_info_condition"), "ads_inspection_status_serviceable",
+        "used serviceable battery keeps pre-shift visual condition text")
+
+    local newAirFilter = makeVehicle(2, 1, false, "airFilter")
+    newAirFilter.configFileName = "objects/airFilterBox/airFilterBox.xml"
+    newAirFilter[SPEC].state = { clogging = 0, permanentClogging = 0 }
+    assertEqual(ADS_ConsumablePack.isUsed(newAirFilter), false, "new boxed air filter is new")
+    local newFilterLines = ADS_ConsumablePack.getInfoLines(newAirFilter)
+    assertEqual(findInfoValue(newFilterLines, "ads_part_info_status"), "ads_wrench_part_new",
+        "new boxed air filter info panel shows New status")
+
+    local removedAirFilter = makeVehicle(2, 1, false, "airFilter")
+    removedAirFilter.configFileName = "objects/airFilter/airFilter.xml"
+    removedAirFilter[SPEC].state = { clogging = 0, permanentClogging = 0 }
+    assertEqual(ADS_ConsumablePack.isUsed(removedAirFilter), true, "bare removed air filter is used even when clean")
+    local removedFilterLines = ADS_ConsumablePack.getInfoLines(removedAirFilter)
+    assertEqual(findInfoValue(removedFilterLines, "ads_part_info_status"), "ads_wrench_part_used",
+        "bare removed air filter info panel shows Used status")
+    assertEqual(findInfoValue(removedFilterLines, "ads_part_info_clogging"), "ads_inspection_status_clean",
+        "clean removed air filter keeps pre-shift clogging wording")
+
+    local batteryPallet = makeVehicle(2, 4, true, "battery")
+    batteryPallet[SPEC].state = { health = 1.0, soc = 0.9 }
+    assertEqual(ADS_ConsumablePack.isUsed(batteryPallet), false, "pallet is not marked used")
+    assertEqual(#ADS_ConsumablePack.getInfoLines(batteryPallet), 0, "pallet returns no loose-part info lines")
+end
+
 print("ADS_ConsumablePackRuntimeTest: PASS")

@@ -330,12 +330,104 @@ check(clientVehicle.spec_AdvancedDamageSystem.aiWorkerPid == nil, "client does n
 combine.aiActive = false
 step(combine, 1, 100)
 pid = combine.spec_AdvancedDamageSystem.aiWorkerPid
-near(combine.cruiseSpeed, 40, "AI stop restores cruise speed to vehicle max forward speed")
+near(combine.cruiseSpeed, 40, "AI stop restores cruise speed to baseCruiseSpeed")
 check(pid.integral == 0 and pid.lastError == 0 and pid.filteredStress == 0 and pid.currentReduction == 0,
     "AI stop resets PID accumulators")
 check(pid.baseCruiseSpeed == nil and pid.lastAppliedSpeed == nil and pid.lastObservedCruiseSpeed == nil
     and pid.smoothedTargetSpeed == nil and pid.lastBaseSpeedLimit == nil
     and pid.lastAppliedBaseSpeedLimit == nil and pid.isImplementClamped == false,
     "AI stop clears all transient cruise tracking fields")
+
+-- ----------------------------------------------------------
+-- 7. AI stop restores player preset instead of max forward speed
+-- ----------------------------------------------------------
+-- 7a. No overload: AI stop does not write cruise speed at all
+local tractor, seeder = createCombine({
+    maxSpeed = 53,
+    initialCruiseSpeed = 25,
+    headerSpeedLimit = 12
+})
+tractor.getCruiseControlMaxSpeed = function()
+    return 53
+end
+seeder.lowered = true
+setLoad(tractor, 0.25, 80)
+step(tractor, 10, 100)
+check(tractor.setterCalls == 0, "no overload leaves cruise setter untouched while running")
+tractor.aiActive = false
+step(tractor, 1, 100)
+check(tractor.setterCalls == 0, "AI stop after no-overload run does not overwrite cruise preset")
+near(tractor.cruiseSpeed, 25, "AI stop preserves initial 25 km/h cruise preset")
+
+-- 7b. Overload then recovery while lowered -> AI stop restores 25 km/h (not 53, not stuck at 12)
+tractor, seeder = createCombine({
+    maxSpeed = 53,
+    initialCruiseSpeed = 25,
+    headerSpeedLimit = 12
+})
+tractor.getCruiseControlMaxSpeed = function()
+    return 53
+end
+seeder.lowered = true
+setLoad(tractor, 0.99, 98)
+step(tractor, 25, 100)
+check(tractor.cruiseSpeed < 12, "overload reduces speed below 12 km/h seeder limit")
+
+setLoad(tractor, 0.25, 80)
+step(tractor, 50, 100)
+near(tractor.cruiseSpeed, 12, "lowered seeder recovers to 12 km/h working speed", applyTolerance)
+
+tractor.aiActive = false
+step(tractor, 1, 100)
+near(tractor.cruiseSpeed, 25, "AI stop restores baseCruiseSpeed 25 km/h instead of 53 km/h max")
+
+-- 7c. Extended Cruise Control preset simulation
+local eccTractor, eccSeeder = createCombine({
+    maxSpeed = 53,
+    initialCruiseSpeed = 25,
+    headerSpeedLimit = 12
+})
+local eccSpeedGroup = { forward = 25, reverse = 15 }
+eccTractor.getCruiseControlMaxSpeed = function()
+    return 53
+end
+local baseSetCruiseControlMaxSpeed = eccTractor.setCruiseControlMaxSpeed
+eccTractor.setCruiseControlMaxSpeed = function(self, speed, speedReverse)
+    baseSetCruiseControlMaxSpeed(self, speed, speedReverse)
+    if speed ~= nil then
+        eccSpeedGroup.forward = self.cruiseSpeed
+    end
+end
+
+eccSeeder.lowered = true
+setLoad(eccTractor, 0.99, 98)
+step(eccTractor, 20, 100)
+check(eccSpeedGroup.forward < 12, "overload temporarily updates active ECC speed group below 12 km/h")
+
+eccTractor.aiActive = false
+step(eccTractor, 1, 100)
+near(eccTractor.cruiseSpeed, 25, "AI stop restores ECC tractor cruiseSpeed to 25 km/h")
+near(eccSpeedGroup.forward, 25, "AI stop restores ECC active speed group to 25 km/h")
+
+-- 7d. restoreCruiseSpeed == false skips write even when lastAppliedSpeed ~= nil
+local soilTractor, _ = createCombine({
+    maxSpeed = 53,
+    initialCruiseSpeed = 25,
+    headerSpeedLimit = 12
+})
+soilTractor.getCruiseControlMaxSpeed = function()
+    return 53
+end
+setLoad(soilTractor, 0.99, 98)
+step(soilTractor, 15, 100)
+local cruiseBeforeSkipReset = soilTractor.cruiseSpeed
+local callsBeforeSkipReset = soilTractor.setterCalls
+check(soilTractor.spec_AdvancedDamageSystem.aiWorkerPid.lastAppliedSpeed ~= nil,
+    "overload set lastAppliedSpeed before explicit skip reset")
+M.resetAiWorkerCruiseControlState(soilTractor, false)
+check(soilTractor.setterCalls == callsBeforeSkipReset,
+    "resetAiWorkerCruiseControlState(vehicle, false) skips cruise write")
+near(soilTractor.cruiseSpeed, cruiseBeforeSkipReset,
+    "resetAiWorkerCruiseControlState(vehicle, false) leaves cruiseSpeed untouched")
 
 print(string.format("ADS_AIWorkerCruiseControlTest: %d assertions passed", assertions))

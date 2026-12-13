@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Údržba"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Vyměnit kapalinu a obnovit hladinu i kvalitu"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Nainstalovat nový spotřební materiál – 100% stav"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Nainstalovat použitý materiál ze skladu – aktuální stav"/>
         <text name="ads_ws_detail_lubricate_description" text="Obnovit hladinu maziva a snížit opotřebení komponentu"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Stav kapaliny vyžaduje pozornost. Dolití obnoví hladinu; výměna obnoví hladinu i kvalitu."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Hladina i kvalita kapaliny jsou v běžném provozním rozsahu."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Nutná výměna"/>
         <text name="ads_inspection_status_filter_loading" text="Mírně znečištěný"/>
         <text name="ads_inspection_status_filter_restricted" text="Omezený průtok"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Nutná demontáž"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Kontrola po demontáži"/>
         <text name="ads_inspection_status_lubricant_low" text="Málo maziva"/>
         <text name="ads_inspection_status_lubrication_required" text="Vyžaduje mazání"/>
         <text name="ads_inspection_status_battery_oxidation" text="Stopy oxidace"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Paleta s použitými provozními kapalinami"/>
         <text name="ads_part_info_count" text="Množství"/>
         <text name="ads_part_info_charge" text="Nabití"/>
+        <text name="ads_part_info_status" text="Díl"/>
         <text name="ads_part_info_condition" text="Stav"/>
         <text name="ads_part_info_clogging" text="Zanesení"/>
         <text name="ads_part_install_action" text="Nainstalovat"/>

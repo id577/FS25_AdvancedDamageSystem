@@ -161,9 +161,18 @@ function M.resetAiWorkerCruiseControlState(vehicle, restoreCruiseSpeed)
         return
     end
 
-    if restoreCruiseSpeed ~= false and state.baseCruiseSpeed ~= nil and state.baseCruiseSpeed > 0 then
-        local motor = vehicle:getMotor()
-        vehicle:setCruiseControlMaxSpeed(motor:getMaximumForwardSpeed() * 3.6, nil)
+    if restoreCruiseSpeed ~= false
+            and state.lastAppliedSpeed ~= nil
+            and state.baseCruiseSpeed ~= nil
+            and state.baseCruiseSpeed > 0 then
+        local restoreSpeed = state.baseCruiseSpeed
+        if vehicle.getCruiseControlMaxSpeed ~= nil then
+            local maxCruiseSpeed = vehicle:getCruiseControlMaxSpeed()
+            if maxCruiseSpeed ~= nil and maxCruiseSpeed > 0 then
+                restoreSpeed = math.min(restoreSpeed, maxCruiseSpeed)
+            end
+        end
+        vehicle:setCruiseControlMaxSpeed(restoreSpeed, nil)
     end
 
     state.integral = 0

@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Wartung"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Flüssigkeit wechseln und Füllstand sowie Qualität wiederherstellen"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Neues Verbrauchsmaterial einbauen – 100 % Zustand"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Gebrauchtes Verbrauchsmaterial aus Bestand einbauen – aktueller Zustand"/>
         <text name="ads_ws_detail_lubricate_description" text="Schmierstand wiederherstellen und Komponentenverschleiß senken"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Der Zustand der Flüssigkeit erfordert Aufmerksamkeit. Auffüllen stellt den Füllstand wieder her, ein Wechsel stellt Füllstand und Qualität wieder her."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Füllstand und Qualität der Flüssigkeit liegen im normalen Betriebsbereich."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Wechsel erforderlich"/>
         <text name="ads_inspection_status_filter_loading" text="Leicht verschmutzt"/>
         <text name="ads_inspection_status_filter_restricted" text="Durchfluss begrenzt"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Demontage nötig"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Prüfung nach Ausbau"/>
         <text name="ads_inspection_status_lubricant_low" text="Schmierstoff niedrig"/>
         <text name="ads_inspection_status_lubrication_required" text="Schmierung nötig"/>
         <text name="ads_inspection_status_battery_oxidation" text="Oxidationsspuren"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Palette mit gebrauchten Flüssigkeiten"/>
         <text name="ads_part_info_count" text="Anzahl"/>
         <text name="ads_part_info_charge" text="Ladung"/>
+        <text name="ads_part_info_status" text="Status"/>
         <text name="ads_part_info_condition" text="Zustand"/>
         <text name="ads_part_info_clogging" text="Verschmutzung"/>
         <text name="ads_part_install_action" text="Einbauen"/>

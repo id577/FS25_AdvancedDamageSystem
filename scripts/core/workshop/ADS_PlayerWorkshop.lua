@@ -385,7 +385,8 @@ function M.scanParts(vehicle, ctx)
     end
     for _, source in ipairs(inventory.stock) do
         signature[#signature + 1] = table.concat({tostring(source.object), source.kind, source.key,
-            tostring(source.tier), string.format("%.1f", source.amount)}, ":")
+            tostring(source.tier), string.format("%.1f", source.amount),
+            tostring(source.isUsed == true), string.format("%.3f", tonumber(source.condition) or 1)}, ":")
     end
     table.sort(signature)
     inventory.signature = table.concat(signature, "|")
@@ -567,8 +568,22 @@ function M.collectStockSources(object, list)
         if state ~= nil and state.targetId ~= nil and count > 0
             and (pallet or ADS_ConsumablePack.isGrippable(object)) then
             local condition = tonumber(state.condition)
+            if condition == nil and ADS_ConsumablePack.getPartCondition ~= nil then
+                condition = tonumber(ADS_ConsumablePack.getPartCondition(object))
+            end
+            if condition == nil then
+                if state.targetId == "battery" and state.health ~= nil then
+                    condition = tonumber(state.health)
+                elseif state.targetId == "airFilter" and (state.clogging ~= nil or state.permanentClogging ~= nil) then
+                    local clogging = tonumber(state.clogging) or 0
+                    local permanent = tonumber(state.permanentClogging) or clogging
+                    condition = 1 - math.max(clogging, permanent)
+                end
+            end
             if condition == nil or condition < 0 then condition = 1.0 end
-            local isUsed = not pallet and (state.isUsed == true or condition < 0.9999)
+            local isUsed = not pallet and (state.isUsed == true
+                or (ADS_ConsumablePack.isUsed ~= nil and ADS_ConsumablePack.isUsed(object) == true)
+                or condition < 0.9999)
             list[#list + 1] = {object = object, kind = M.STOCK_KINDS.PACK, key = state.targetId,
                 tier = state.quality, grade = string.upper(tostring(state.grade)), amount = count,
                 isPallet = pallet, condition = condition, isUsed = isUsed}
@@ -645,7 +660,10 @@ local function getStockRank(source)
         end
         return source.opened and 1 or 3
     elseif source.kind == M.STOCK_KINDS.PACK then
-        return source.isPallet and 1 or 2
+        if source.isPallet then
+            return 1
+        end
+        return source.isUsed == true and 3 or 2
     end
     return 1
 end
@@ -662,6 +680,13 @@ function M.getStockSources(need, inventory, usedPartsMode)
         local rankA, rankB = getStockRank(a), getStockRank(b)
         if rankA ~= rankB then
             return rankA < rankB
+        end
+        if a.kind == M.STOCK_KINDS.PACK and b.kind == M.STOCK_KINDS.PACK then
+            local condA = tonumber(a.condition) or 1
+            local condB = tonumber(b.condition) or 1
+            if math.abs(condA - condB) > 0.0001 then
+                return condA > condB
+            end
         end
         return a.amount < b.amount
     end)
@@ -726,6 +751,69 @@ function M.checkOrderStock(vehicle, procedures, inventory, ctx, options)
         end
     end
     return true
+end
+
+--- Whether a procedure takes its part from nearby storage (new vs used),
+--- buys new, or is missing a part. Covers both boxed parts and loose packs.
+function M.getProcedureStoragePartStatus(vehicle, procedure, inventory, ctx, options)
+    if vehicle == nil or procedure == nil then
+        return nil
+    end
+    local canBuyMissing
+    if options ~= nil and options.allowMissing ~= nil then
+        canBuyMissing = options.allowMissing == true
+    else
+        canBuyMissing = M.canBuyMissingParts(ctx, vehicle)
+    end
+    local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
+    if requirement ~= nil then
+        local allocation = options ~= nil and options.allocation or nil
+        if allocation == nil then
+            local _, _, results = M.checkOrderParts(vehicle, {procedure}, inventory,
+                {ctx = ctx, allowMissing = canBuyMissing})
+            allocation = results ~= nil and results[1] or nil
+        end
+        if allocation == nil then
+            return nil
+        end
+        return {
+            fromStorage = allocation.fromStorage == true,
+            isUsed = allocation.fromStorage == true and allocation.isUsed == true,
+            allowed = allocation.allowed == true,
+            canBuyMissing = canBuyMissing
+        }
+    end
+    if M.usesStockMaterials(ctx, vehicle) and M.isStockProcedure(procedure) then
+        local need = M.getStockNeed(vehicle, procedure, ctx)
+        if need == nil or need.kind ~= M.STOCK_KINDS.PACK then
+            return nil
+        end
+        if options ~= nil and options.stockFromStorage == false then
+            return {
+                fromStorage = false,
+                isUsed = false,
+                allowed = canBuyMissing,
+                canBuyMissing = canBuyMissing
+            }
+        end
+        local stockInventory = inventory or M.scanParts(vehicle, ctx)
+        local sources = M.getStockSources(need, stockInventory, M.getUsedPartsMode(ctx))
+        if sources[1] ~= nil then
+            return {
+                fromStorage = true,
+                isUsed = sources[1].isUsed == true,
+                allowed = true,
+                canBuyMissing = canBuyMissing
+            }
+        end
+        return {
+            fromStorage = false,
+            isUsed = false,
+            allowed = canBuyMissing,
+            canBuyMissing = canBuyMissing
+        }
+    end
+    return nil
 end
 
 --- Server: takes the material of a need out of the storage. Returns true,

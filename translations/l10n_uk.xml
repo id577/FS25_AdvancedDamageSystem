@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Обслуговування"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Замінити рідину та відновити рівень і якість"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Встановити новий витратний матеріал — стан 100%"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Встановити Б/В витратний матеріал зі складу — поточний стан"/>
         <text name="ads_ws_detail_lubricate_description" text="Відновити рівень змащення та зменшити знос вузла"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Стан рідини потребує уваги. Доливання відновлює рівень; заміна відновлює рівень і якість."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Рівень і якість рідини в межах нормального робочого діапазону."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Потребує заміни"/>
         <text name="ads_inspection_status_filter_loading" text="Злегка забруднений"/>
         <text name="ads_inspection_status_filter_restricted" text="Обмежений"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Потребує розбирання"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Огляд зі зняттям"/>
         <text name="ads_inspection_status_lubricant_low" text="Мало мастила"/>
         <text name="ads_inspection_status_lubrication_required" text="Потрібне змащування"/>
         <text name="ads_inspection_status_battery_oxidation" text="Сліди окислення"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Палета з відпрацьованими рідинами"/>
         <text name="ads_part_info_count" text="Кількість"/>
         <text name="ads_part_info_charge" text="Заряд"/>
+        <text name="ads_part_info_status" text="Деталь"/>
         <text name="ads_part_info_condition" text="Стан"/>
         <text name="ads_part_info_clogging" text="Забруднення"/>
         <text name="ads_part_install_action" text="Встановити"/>

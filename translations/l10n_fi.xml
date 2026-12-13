@@ -1234,6 +1234,7 @@
         <text name="ads_ws_tip_component_section_service" text="Huolto"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Vaihda neste ja palauta taso ja laatu"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Asenna uusi kuluva tarvike – 100 % kunto"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Asenna käytetty kuluva tarvike varastosta – nykyinen kunto"/>
         <text name="ads_ws_detail_lubricate_description" text="Palauta voitelun taso ja vähennä komponentin kulumista"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Nesteen kunto vaatii huomiota. Täydennys palauttaa tason; vaihto palauttaa tason ja laadun."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Nesteen taso ja laatu ovat tavanomaisella toiminta-alueella."/>
@@ -1741,7 +1742,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Vaihdettava"/>
         <text name="ads_inspection_status_filter_loading" text="Hieman likainen"/>
         <text name="ads_inspection_status_filter_restricted" text="Virtaus rajoittunut"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Purettava"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Tarkistus irrottamalla"/>
         <text name="ads_inspection_status_lubricant_low" text="Voiteluainetta vähän"/>
         <text name="ads_inspection_status_lubrication_required" text="Voitelu tarvitaan"/>
         <text name="ads_inspection_status_battery_oxidation" text="Hapettumisen jälkiä"/>
@@ -2378,6 +2379,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Käytettyjen nesteiden lava"/>
         <text name="ads_part_info_count" text="Määrä"/>
         <text name="ads_part_info_charge" text="Lataus"/>
+        <text name="ads_part_info_status" text="Tila"/>
         <text name="ads_part_info_condition" text="Kunto"/>
         <text name="ads_part_info_clogging" text="Tukkeutuma"/>
         <text name="ads_part_install_action" text="Asenna"/>
