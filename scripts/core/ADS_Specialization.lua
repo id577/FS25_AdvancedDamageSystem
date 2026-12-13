@@ -295,6 +295,19 @@ local function detectHasCVTTransmission(vehicle)
     return motor ~= nil and motor.minForwardGearRatio ~= nil
 end
 
+-- CVT Addon only owns the transmission temperature while one of its gearbox
+-- configurations is actually fitted: the specialization alone is present on
+-- every vehicle it supports, also with the shop configuration removed, and
+-- configuration 8 disables the addon in its own menu while 0 means unset.
+local function detectHasCVTAddon(vehicle)
+    local cvtSpec = vehicle ~= nil and vehicle.spec_CVTaddon or nil
+    if cvtSpec == nil or cvtSpec.CVTcfgExists ~= true then
+        return false
+    end
+    local cvtConfig = tonumber(cvtSpec.CVTconfig) or 0
+    return cvtConfig ~= 0 and cvtConfig ~= 8
+end
+
 function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
     local baseVehicleType = vehicle ~= nil and vehicle.type ~= nil and vehicle.type.name or nil
     local storeCategories = AdvancedDamageSystem.getStoreCategoryNames(vehicle)
@@ -310,7 +323,7 @@ function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
         hasWheels = AdvancedDamageSystem.getHasWheels(vehicle),
         isElectricVehicle = detectIsElectricVehicle(vehicle),
         hasCVTTransmission = detectHasCVTTransmission(vehicle),
-        hasCVTAddon = false,
+        hasCVTAddon = detectHasCVTAddon(vehicle),
         isExcludedByDefault = false,
         isADSExcluded = false,
 
@@ -668,6 +681,12 @@ function AdvancedDamageSystem.hasCVTTransmission(vehicle)
 end
 
 function AdvancedDamageSystem.hasCVTAddon(vehicle)
+    -- The fitted configuration can change without an ADS profile refresh
+    -- (CVT Addon menu toggle), so its live spec fields stay authoritative
+    -- whenever the other mod is present on this vehicle.
+    if vehicle ~= nil and vehicle.spec_CVTaddon ~= nil then
+        return detectHasCVTAddon(vehicle)
+    end
     return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasCVTAddon")
 end
 

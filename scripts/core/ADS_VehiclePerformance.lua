@@ -5865,8 +5865,9 @@ function M.syncCVTaddonBreakdown(vehicle)
     local breakdownId = 'CVT_ADDON_MALFUNCTION'
     local spec_CVTaddon = vehicle.spec_CVTaddon
     if spec_CVTaddon ~= nil then
-        local shouldHaveBreakdown = spec_CVTaddon.CVTdamage > 60.0
-        local breakdownProgress = math.clamp((spec_CVTaddon.CVTdamage - 60) / 40, 0, 1)
+        local cvtDamage = tonumber(spec_CVTaddon.CVTdamage) or 0
+        local shouldHaveBreakdown = cvtDamage > 60.0
+        local breakdownProgress = math.clamp((cvtDamage - 60) / 40, 0, 1)
 
         if shouldHaveBreakdown and not vehicle:hasBreakdown(breakdownId) then
             vehicle:addBreakdown(breakdownId, { breakdownProgress = breakdownProgress })

@@ -1391,10 +1391,19 @@ function M.updateThermalSystems(vehicle, dt, inactive)
         vehicle:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
     end
 
-    if vehicleHaveCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) then
-        -- CVTaddon mirrors the engine temperature. A parked step uses the
-        -- engine just cooled above rather than a newly running native reading.
-        local temperature = inactive and spec.rawEngineTemperature or vehicle.spec_motorized.motorTemperature.value
+    if AdvancedDamageSystem.hasCVTAddon(vehicle) then
+        -- CVTaddon owns the transmission temperature and mirrors it into the
+        -- vanilla motor temperature. Mirror that value back only while the
+        -- engine runs: with the engine stopped, the vanilla field is not
+        -- driven by CVTaddon any more and third-party mods (Dashboard Live
+        -- jumps it on vehicle entry, the vanilla model cools it at its own
+        -- rate) can leave a stale or heated value in it. A stopped engine
+        -- step therefore cools the transmission together with the ADS engine
+        -- temperature just updated above, also after the sleeping snap.
+        local motorizedSpec = vehicle.spec_motorized
+        local vanillaTemperature = motorizedSpec ~= nil and motorizedSpec.motorTemperature ~= nil
+            and motorizedSpec.motorTemperature.value or nil
+        local temperature = (inactive or not isMotorStarted) and spec.rawEngineTemperature or vanillaTemperature
         spec.rawTransmissionTemperature = sanitizeNumber(temperature, spec.rawEngineTemperature, -80, 180)
     else
         vehicle:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
@@ -1403,6 +1412,15 @@ function M.updateThermalSystems(vehicle, dt, inactive)
     if hasHydraulicOilNode then
         M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, motorRpm, eviromentTemp, dirt)
     end
+
+    -- The scheduled simulation also runs for parked and sleeping vehicles,
+    -- whose onUpdate may not run between ADS steps. Reassert the ADS engine
+    -- temperature in the shared vanilla field there as well, so a value left
+    -- behind by the vanilla model or another mod does not survive parked
+    -- cooling and reappear as a hot engine on the next vehicle entry.
+    -- This is a no-op for CVT Addon vehicles: their transmission temperature
+    -- owns the vanilla field (see syncVanillaMotorTemperature).
+    M.syncVanillaMotorTemperature(vehicle)
 end
 
 function M.getSmoothedTemperature(vehicle, dt)
