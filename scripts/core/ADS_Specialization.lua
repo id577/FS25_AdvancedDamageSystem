@@ -737,6 +737,7 @@ source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Hydraulic.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Tyres.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleSetup.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_PartsShop.lua")
@@ -1160,6 +1161,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         return
     end
 
+    ADS_Components.initializeTyres(self)
     if spec ~= nil and savegame ~= nil then
         local key = savegame.key .. ".AdvancedDamageSystem"
 
