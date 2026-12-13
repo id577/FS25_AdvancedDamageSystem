@@ -535,7 +535,11 @@ ADS_Config = {
 
     SPECIALIZATION = {
         UPDATE_DELAY = 100,
-        ENABLE_WARNING_MESSAGES = true
+        ENABLE_WARNING_MESSAGES = true,
+        -- CVT Addon integration: CVT Addon keeps driving physics, ADS keeps
+        -- temperatures, wear, failures and repairs. Set false to restore the
+        -- previous non-integrated behavior (config value only at this stage).
+        CVT_ADDON_INTEGRATION = true
     },
 
 -- ==========================================================

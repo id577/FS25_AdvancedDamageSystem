@@ -1292,8 +1292,9 @@ local function getHottestPowertrainTemperature(vehicle)
     if spec == nil then return 20 end
     local rawEngineTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, 20, -80, 160)
     local rawTransmissionTemp = nil
-    if AdvancedDamageSystem.hasCVTTransmission(vehicle)
-            and not AdvancedDamageSystem.hasCVTAddon(vehicle) then
+    if AdvancedDamageSystem.hasCVTTransmission(vehicle) then
+        -- The transmission temperature is ADS-owned also for CVT Addon
+        -- integrated vehicles, so it counts toward overheating protection.
         rawTransmissionTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, 20, -80, 180)
     end
     return math.max(rawEngineTemp, rawTransmissionTemp or -80)
@@ -5858,27 +5859,16 @@ function M.syncInsufficientFuelSupplyEffect(vehicle)
 end
 
 function M.syncCVTaddonBreakdown(vehicle)
-    if not AdvancedDamageSystem.hasCVTAddon(vehicle) then return end
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isServer then return end
-
-    local breakdownId = 'CVT_ADDON_MALFUNCTION'
-    local spec_CVTaddon = vehicle.spec_CVTaddon
-    if spec_CVTaddon ~= nil then
-        local shouldHaveBreakdown = spec_CVTaddon.CVTdamage > 60.0
-        local breakdownProgress = math.clamp((spec_CVTaddon.CVTdamage - 60) / 40, 0, 1)
-
-        if shouldHaveBreakdown and not vehicle:hasBreakdown(breakdownId) then
-            vehicle:addBreakdown(breakdownId, { breakdownProgress = breakdownProgress })
-        elseif not shouldHaveBreakdown and vehicle:hasBreakdown(breakdownId) then
-            vehicle:removeBreakdown(breakdownId)
-        elseif shouldHaveBreakdown and vehicle:hasBreakdown(breakdownId) then
-            vehicle:setBreakdownProgress(breakdownId, breakdownProgress)
-        end
-    else
-        if vehicle:hasBreakdown(breakdownId) then
-            vehicle:removeBreakdown(breakdownId)
-        end
+    -- Retired with the CVT Addon integration: ADS components are the only
+    -- source of transmission faults, so CVT Addon damage never creates an
+    -- ADS breakdown. The CVT_ADDON_MALFUNCTION registry slot is retained
+    -- (registry ids are append-only network protocol), but it is no longer
+    -- added. Remove only this legacy fault where an older save already has
+    -- it; unrelated breakdowns are never touched.
+    if vehicle == nil or not vehicle.isServer then return end
+    if vehicle.hasBreakdown ~= nil and vehicle.removeBreakdown ~= nil
+            and vehicle:hasBreakdown('CVT_ADDON_MALFUNCTION') then
+        vehicle:removeBreakdown('CVT_ADDON_MALFUNCTION')
     end
 end
 

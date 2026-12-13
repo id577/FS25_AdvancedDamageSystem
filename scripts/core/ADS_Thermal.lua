@@ -1391,14 +1391,13 @@ function M.updateThermalSystems(vehicle, dt, inactive)
         vehicle:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
     end
 
-    if vehicleHaveCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) then
-        -- CVTaddon mirrors the engine temperature. A parked step uses the
-        -- engine just cooled above rather than a newly running native reading.
-        local temperature = inactive and spec.rawEngineTemperature or vehicle.spec_motorized.motorTemperature.value
-        spec.rawTransmissionTemperature = sanitizeNumber(temperature, spec.rawEngineTemperature, -80, 180)
-    else
-        vehicle:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
-    end
+    -- ADS owns the transmission temperature even with CVT Addon driving
+    -- physics active. Copying the vanilla motor temperature here (the old
+    -- path) mixed CVT Addon's own heating coefficients into the ADS reading
+    -- and brought back hot values after parking or sleeping. The ADS model
+    -- cools engine, transmission and hydraulic oil from their own states.
+    M.clearCVTAddonConditionState(vehicle)
+    vehicle:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
 
     if hasHydraulicOilNode then
         M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, motorRpm, eviromentTemp, dirt)
@@ -2476,17 +2475,54 @@ end
 --                    OVERWRITTEN FUNCTIONS
 -- ==========================================================
 
+-- CVT Addon tracks its own wear/damage and condition flags inside the same
+-- onUpdateTick that applies its driving physics. For an integrated vehicle
+-- ADS owns vehicle condition, so clear that parallel state before anything
+-- reads it (ADS HUD, Dashboard Live telemetry, synchronized clients). The
+-- driving inputs themselves (ranges, ramps, pedals) are left untouched.
+local CVT_ADDON_CONDITION_FLAG_FIELDS = {
+    "forDBL_warnheat", "forDBL_warndamage",
+    "forDBL_critheat", "forDBL_critdamage",
+    "forDBL_highpressure", "forDBL_cvtwear", "forDBL_motorcoldlamp"
+}
+
+function M.clearCVTAddonConditionState(vehicle)
+    if vehicle == nil or not AdvancedDamageSystem.hasCVTAddon(vehicle) then
+        return false
+    end
+
+    local cvtSpec = vehicle.spec_CVTaddon
+    if cvtSpec == nil then
+        return false
+    end
+
+    if (tonumber(cvtSpec.CVTdamage) or 0) ~= 0 then
+        cvtSpec.CVTdamage = 0
+    end
+    for _, fieldName in ipairs(CVT_ADDON_CONDITION_FLAG_FIELDS) do
+        if cvtSpec[fieldName] ~= nil and cvtSpec[fieldName] ~= 0 then
+            cvtSpec[fieldName] = 0
+        end
+    end
+    return true
+end
+
 -- Writes the ADS engine temperature into the vanilla Motorized value
 -- (dashboard needle, vanilla HUD and other mods read it from there).
 -- Called every frame from onUpdate on server and clients, so it does not
 -- depend on when or where the game calls updateMotorTemperature.
+-- This also runs for CVT Addon integrated vehicles: ADS temperatures stay
+-- authoritative for CVT Addon's own preglow/cold checks and for telemetry,
+-- instead of the vanilla value integrated with CVT Addon's coefficients.
 function M.syncVanillaMotorTemperature(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local motorizedSpec = vehicle.spec_motorized
+    M.clearCVTAddonConditionState(vehicle)
+
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local motorizedSpec = vehicle ~= nil and vehicle.spec_motorized or nil
     if spec == nil or motorizedSpec == nil or motorizedSpec.motorTemperature == nil then
         return false
     end
-    if AdvancedDamageSystem.hasCVTAddon(vehicle) or AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+    if AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         return false
     end
 
@@ -2496,10 +2532,14 @@ end
 
 function M.updateMotorTemperature(vehicle, superFunc, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or vehicle:getIsADSExcluded() or AdvancedDamageSystem.hasCVTAddon(vehicle) then
+    if spec == nil or vehicle:getIsADSExcluded() then
         return superFunc(vehicle, dt)
     end
 
+    -- Do not run the vanilla model for integrated vehicles either: it would
+    -- integrate motorTemperature.value with the heating/cooling coefficients
+    -- CVT Addon wrote earlier in its update. ADS has already computed the
+    -- temperatures from its own states.
     M.syncVanillaMotorTemperature(vehicle)
 end
 

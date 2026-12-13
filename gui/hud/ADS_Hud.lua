@@ -2565,16 +2565,9 @@ function ADS_Hud:drawDashboard()
                 end
             end
 
-            if AdvancedDamageSystem.hasCVTAddon(vehicle) then
-                local spec_CVTaddon = vehicle.spec_CVTaddon
-
-                if hudIndicatorId == self.indicators.warning.name and targetColor == colors.DEFAULT and (spec_CVTaddon.forDBL_warndamage == 1 or spec_CVTaddon.forDBL_warnheat == 1 or spec_CVTaddon.forDBL_highpressure == 1) then
-                    targetColor = colors.WARNING
-                end
-                if hudIndicatorId == self.indicators.warning.name and targetColor == colors.WARNING and (spec_CVTaddon.forDBL_critdamage == 1 or spec_CVTaddon.forDBL_critheat == 1) then
-                    targetColor = colors.CRITICAL
-                end
-            end
+            -- No CVT Addon condition flags here: for integrated vehicles ADS
+            -- clears them every frame and the ADS indicators above are the
+            -- only condition display.
 
             local hasTransmissionTemp = ADS_VehicleProfile.getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL
 

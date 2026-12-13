@@ -111,6 +111,12 @@ function AdvancedDamageSystem.getWarningMessagesEnabled()
         or ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES ~= false
 end
 
+function AdvancedDamageSystem.isCVTAddonIntegrationEnabled()
+    return ADS_Config == nil
+        or ADS_Config.SPECIALIZATION == nil
+        or ADS_Config.SPECIALIZATION.CVT_ADDON_INTEGRATION ~= false
+end
+
 function AdvancedDamageSystem.isFiniteNumber(value)
     return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
 end
@@ -295,9 +301,66 @@ local function detectHasCVTTransmission(vehicle)
     return motor ~= nil and motor.minForwardGearRatio ~= nil
 end
 
+-- CVT Addon 2.1 exposes two separate values on the vehicle:
+--   * the shop configuration "CVTaddon" (index 2 = installed, 1 = not
+--     installed, absent = no shop option), mirrored by spec_CVTaddon.CVTcfgExists;
+--   * the live GUI selection spec_CVTaddon.CVTconfig: 0 unset, 8 disabled,
+--     1-3 classic, 4-6 modern, 7 HST, 9 manual, 10 electric drive,
+--     11 harvester drive.
+-- ADS integration is active only for an installed shop configuration with an
+-- enabled live selection. CVT Addon keeps driving physics in these modes;
+-- ADS keeps sole control over temperatures, wear, failures and repairs.
+local CVT_ADDON_MODE_NAMES = {
+    [0] = "unset",
+    [1] = "classic", [2] = "classic", [3] = "classic",
+    [4] = "modern", [5] = "modern", [6] = "modern",
+    [7] = "hst",
+    [8] = "disabled",
+    [9] = "manual",
+    [10] = "electric",
+    [11] = "harvester"
+}
+
+function AdvancedDamageSystem.resolveCVTAddonState(cvtSpec, configurations)
+    if cvtSpec == nil then
+        return { installed = false, config = 0, integrated = false, mode = "none" }
+    end
+
+    local configId = math.floor(tonumber(cvtSpec.CVTconfig) or 0)
+    -- The live shop configuration wins over CVTcfgExists, which CVT Addon
+    -- only recomputes on load and which would otherwise miss a workshop
+    -- removal (or report a vehicle without a shop option as installed).
+    local shopConfiguration = configurations ~= nil and tonumber(configurations["CVTaddon"]) or nil
+    local shopInstalled = shopConfiguration ~= nil and shopConfiguration == 2
+        or (shopConfiguration == nil and cvtSpec.CVTcfgExists == true)
+    local mode = CVT_ADDON_MODE_NAMES[configId] or "unknown"
+    local integrated = shopInstalled
+        and configId ~= 0
+        and configId ~= 8
+        and CVT_ADDON_MODE_NAMES[configId] ~= nil
+
+    return {
+        installed = shopInstalled == true,
+        config = configId,
+        integrated = integrated == true,
+        mode = mode
+    }
+end
+
+function AdvancedDamageSystem.getCVTAddonState(vehicle)
+    local state = AdvancedDamageSystem.resolveCVTAddonState(
+        vehicle ~= nil and vehicle.spec_CVTaddon or nil,
+        vehicle ~= nil and vehicle.configurations or nil)
+    if not AdvancedDamageSystem.isCVTAddonIntegrationEnabled() then
+        state.integrated = false
+    end
+    return state
+end
+
 function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
     local baseVehicleType = vehicle ~= nil and vehicle.type ~= nil and vehicle.type.name or nil
     local storeCategories = AdvancedDamageSystem.getStoreCategoryNames(vehicle)
+    local cvtAddonState = AdvancedDamageSystem.getCVTAddonState(vehicle)
 
     return {
         resolvedVehicleType = tostring(baseVehicleType or "unknown"),
@@ -310,7 +373,10 @@ function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
         hasWheels = AdvancedDamageSystem.getHasWheels(vehicle),
         isElectricVehicle = detectIsElectricVehicle(vehicle),
         hasCVTTransmission = detectHasCVTTransmission(vehicle),
-        hasCVTAddon = false,
+        hasCVTAddon = cvtAddonState.integrated,
+        cvtAddonInstalled = cvtAddonState.installed,
+        cvtAddonConfig = cvtAddonState.config,
+        cvtAddonMode = cvtAddonState.mode,
         isExcludedByDefault = false,
         isADSExcluded = false,
 
@@ -668,7 +734,23 @@ function AdvancedDamageSystem.hasCVTTransmission(vehicle)
 end
 
 function AdvancedDamageSystem.hasCVTAddon(vehicle)
-    return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasCVTAddon")
+    -- The CVT Addon GUI selection can change after the ADS capabilities were
+    -- built (menu change, workshop change, save load). Re-read the live
+    -- spec_CVTaddon state instead of trusting the cached capability, and
+    -- refresh the cached fields for debug and console consumers.
+    if vehicle == nil or vehicle.spec_CVTaddon == nil then
+        return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasCVTAddon")
+    end
+
+    local state = AdvancedDamageSystem.getCVTAddonState(vehicle)
+    local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle)
+    if capabilities ~= nil then
+        capabilities.hasCVTAddon = state.integrated
+        capabilities.cvtAddonInstalled = state.installed
+        capabilities.cvtAddonConfig = state.config
+        capabilities.cvtAddonMode = state.mode
+    end
+    return state.integrated
 end
 
 function AdvancedDamageSystem.getIsElectricVehicle(vehicle)
