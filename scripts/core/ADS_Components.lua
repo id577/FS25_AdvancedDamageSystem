@@ -2,6 +2,9 @@ ADS_Components = ADS_Components or {}
 
 local M = ADS_Components
 
+-- Fitted tyres use standard component states and vehicle-local definitions.
+-- Their resource is usable tread. Keep them out of the static registry used
+-- for time wear, failures, workshop services, inspection and vehicle pricing.
 -- Self-propelled boom components share the loader-grease activity window.
 -- Detachable tractor loaders use the same boom definitions on their own component state.
 -- Their oil stress modifiers come from the carrier that supplies hydraulic oil.
@@ -3869,10 +3872,20 @@ local function getOrderedStateIds(components)
     return ids
 end
 
-local function serializeState(components)
+-- The existing component record format also carries fitted tyres. Qualify
+-- their slot by specification so a different tyre never inherits its tread.
+local function serializeState(components, tyres)
     local entries = {}
-    for _, componentId in ipairs(getOrderedStateIds(components)) do
-        local state = normalizeComponentState(componentId, components[componentId])
+    local ids = getOrderedStateIds(components)
+    if tyres ~= nil then
+        for _, record in ipairs(tyres.records) do
+            ids[#ids + 1] = record
+        end
+    end
+    for _, componentId in ipairs(ids) do
+        local tyre = tyres ~= nil and tyres.byRecord[componentId] or nil
+        local state = tyre ~= nil and normalizeComponentState(tyre.id, tyre.state)
+            or normalizeComponentState(componentId, components[componentId])
         local history = {}
         for _, factorId in ipairs(getOrderedStateIds(state.stressHistory)) do
             local stress = sanitizeNumber(state.stressHistory[factorId], 0, 0)
@@ -3920,7 +3933,7 @@ local function deserializeStressHistory(serialized)
     return history
 end
 
-local function deserializeState(serialized, sourceVersion)
+local function deserializeState(serialized, sourceVersion, tyres)
     local result = {}
     if serialized == nil or serialized == "" then
         return result
@@ -3943,7 +3956,11 @@ local function deserializeState(serialized, sourceVersion)
         local isDefectVersion = isTotalStressVersion or (version == 5 and #fields == 6)
         local isCurrentVersion = isDefectVersion or (version == 4 and #fields == 5)
         local isLegacyVersion = version >= 2 and version <= 3 and #fields == 7
-        if (isCurrentVersion or isLegacyVersion) and M.COMPONENTS_BY_ID[componentId] ~= nil then
+        local tyre = tyres ~= nil and tyres.byRecord[componentId] or nil
+        if tyre ~= nil and isDiscoveryVersion then
+            -- Only tread is simulated. Never import stress or failure metadata.
+            tyre.state.resource = sanitizeNumber(fields[2], tyre.state.resource, 0, 1)
+        elseif (isCurrentVersion or isLegacyVersion) and M.COMPONENTS_BY_ID[componentId] ~= nil then
             local stressIndex = isCurrentVersion and 3 or 4
             local partTypeIndex = isCurrentVersion and 4 or 6
             local lastStressTimeIndex = isCurrentVersion and 5 or 7
@@ -4015,7 +4032,31 @@ local function computeStateHash(vehicle)
     if spec == nil then
         return ""
     end
-    return serializeState(spec.components)
+    -- Periodic dirty checks only need tyre identity and tread. Avoid encoding
+    -- paths and formatting inactive stress fields on every simulation tick.
+    local components = serializeState(spec.components)
+    if spec.tyres == nil then return components end
+    local parts = {components}
+    for _, record in ipairs(spec.tyres.records) do
+        parts[#parts + 1] = record
+        local resource = spec.tyres.byRecord[record].state.resource
+        parts[#parts + 1] = string.format("%.6f", sanitizeNumber(resource, 1, 0, 1))
+    end
+    return table.concat(parts, "\0")
+end
+
+function M.initializeTyres(vehicle)
+    local spec = getComponentSpec(vehicle)
+    if spec == nil then return end
+    local fitted = ADS_Tyres.discover(vehicle)
+    if fitted ~= nil then
+        fitted.records = getOrderedStateIds(fitted.byRecord)
+        for record, tyre in pairs(fitted.byRecord) do
+            local previous = spec.tyres ~= nil and spec.tyres.byRecord[record] or nil
+            tyre.state = previous ~= nil and previous.state or createComponentState(tyre.id)
+        end
+    end
+    spec.tyres = fitted
 end
 
 function M.initializeState(vehicle)
@@ -4380,7 +4421,7 @@ function M.saveState(vehicle, xmlFile, key)
         return
     end
     xmlFile:setValue(key .. "#componentStateVersion", M.STATE_VERSION)
-    xmlFile:setValue(key .. "#componentsState", serializeState(spec.components))
+    xmlFile:setValue(key .. "#componentsState", serializeState(spec.components, spec.tyres))
     xmlFile:setValue(key .. "#componentSimulationTime", math.max(tonumber(spec.componentSimulationTime) or 0, 0))
 end
 
@@ -4398,7 +4439,7 @@ function M.loadState(vehicle, xmlFile, key)
     local serializedState = (loadedVersion >= 2 and loadedVersion <= M.STATE_VERSION)
         and xmlFile:getValue(key .. "#componentsState", "")
         or ""
-    local loadedState = deserializeState(serializedState, loadedVersion)
+    local loadedState = deserializeState(serializedState, loadedVersion, spec.tyres)
     spec.components = reconcileApplicableState(vehicle, loadedState)
     spec._hasLoadedComponentState = serializedState ~= "" and next(loadedState) ~= nil
     spec.componentSimulationTime = sanitizeNumber(
@@ -5156,7 +5197,7 @@ function M.writeStream(vehicle, streamId)
         return
     end
     streamWriteUInt8(streamId, M.STATE_VERSION)
-    streamWriteString(streamId, serializeState(spec.components))
+    streamWriteString(streamId, serializeState(spec.components, spec.tyres))
 end
 
 function M.readStream(vehicle, streamId)
@@ -5165,7 +5206,7 @@ function M.readStream(vehicle, streamId)
         return
     end
     spec.componentStateVersion = streamReadUInt8(streamId)
-    spec.components = deserializeState(streamReadString(streamId), spec.componentStateVersion)
+    spec.components = deserializeState(streamReadString(streamId), spec.componentStateVersion, spec.tyres)
     spec._hasLoadedComponentState = true
     M.recalculateSystemResources(vehicle)
 end
@@ -5197,8 +5238,11 @@ end
 --                           GETTERS
 -- ==========================================================
 
-function M.getComponentDefinition(componentId)
-    return M.COMPONENTS_BY_ID[componentId]
+function M.getComponentDefinition(componentId, vehicle)
+    if vehicle == nil then return M.COMPONENTS_BY_ID[componentId] end
+    local spec = getComponentSpec(vehicle)
+    local tyres = spec ~= nil and spec.tyres or nil
+    return M.COMPONENTS_BY_ID[componentId] or (tyres ~= nil and tyres.byId[componentId] or nil)
 end
 
 -- Nominal life excludes operating conditions, part quality and vehicle reliability.
@@ -5224,6 +5268,8 @@ end
 
 function M.getComponentState(vehicle, componentId)
     local spec = getComponentSpec(vehicle)
+    local tyre = spec ~= nil and spec.tyres ~= nil and spec.tyres.byId[componentId] or nil
+    if tyre ~= nil then return tyre.state end
     return spec ~= nil and spec.components ~= nil and spec.components[componentId] or nil
 end
 
@@ -5672,6 +5718,8 @@ function M.setComponentDefect(vehicle, componentId, isDefective)
     if state == nil or vehicle == nil or not vehicle.isServer then
         return false
     end
+    local spec = getComponentSpec(vehicle)
+    if spec.tyres ~= nil and spec.tyres.byId[componentId] ~= nil then return false end
     state.defect = isDefective == true
     if not state.defect then
         state.defectRevealed = false
@@ -5803,6 +5851,9 @@ function M.getSystemComponentCount(vehicle, systemId)
     end
 
     local requestedSystemId = tostring(systemId)
+    if requestedSystemId == "tyres" and spec.tyres ~= nil then
+        return #spec.tyres.records
+    end
     local count = 0
     for componentId, _ in pairs(spec.components) do
         local definition = M.COMPONENTS_BY_ID[componentId]
@@ -6090,7 +6141,9 @@ function M.isApplicable(vehicle, applicability)
     return rule ~= nil and rule(vehicle) == true
 end
 
-function M.getApplicableComponents(vehicle)
+-- Existing callers enumerate parts with generic wear and service rules.
+-- Opt in to vehicle-local slots only when the consumer supports them.
+function M.getApplicableComponents(vehicle, includeTyres)
     local result = {}
     if isTractorFrontLoader(vehicle) then
         for _, definition in ipairs(M.ASSEMBLIES_BY_ID.workEquipment.components) do
@@ -6099,7 +6152,7 @@ function M.getApplicableComponents(vehicle)
         return result
     end
 
-    local _, vehicleDomain = getComponentSpec(vehicle)
+    local spec, vehicleDomain = getComponentSpec(vehicle)
     for _, systemDefinition in ipairs(M.REGISTRY) do
         local systemDomain = systemDefinition.domain or "motorized"
         if (vehicleDomain == nil or systemDomain == vehicleDomain)
@@ -6115,6 +6168,11 @@ function M.getApplicableComponents(vehicle)
                     end
                 end
             end
+        end
+    end
+    if includeTyres == true and spec ~= nil and spec.tyres ~= nil then
+        for _, record in ipairs(spec.tyres.records) do
+            result[#result + 1] = spec.tyres.byRecord[record]
         end
     end
     return result
