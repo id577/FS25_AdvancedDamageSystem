@@ -48,17 +48,22 @@ end
 
 local vehicle = makeVehicle(true)
 equal(vehicle:hasBreakdown(stateId), false, "new vehicle has no anti-theft system")
-for _, loaded in ipairs({false, true}) do
-    g_modIsLoaded = loaded and {} or nil
-    equal(M.isAdditionalWorkApplicable(vehicle, workId), false, "missing Contractor blocks card")
-    equal(handler.validate(vehicle, procedure), false, "missing Contractor blocks server validation")
-    equal(M.applyAdditionalWork(vehicle, workId), false, "missing Contractor blocks installation")
+for _, case in ipairs({
+    {label = "registry unavailable", allowed = false},
+    {label = "neither mod", loaded = {}, allowed = false},
+    {label = "both disabled", loaded = {FS25_TheContractor = false, FS25_DM_RealisticFarmFinance = false}, allowed = false},
+    {label = "Contractor only", loaded = {FS25_TheContractor = true}, allowed = true},
+    {label = "RFA only", loaded = {FS25_DM_RealisticFarmFinance = true}, allowed = true},
+    {label = "both mods", loaded = {FS25_TheContractor = true, FS25_DM_RealisticFarmFinance = true}, allowed = true}
+}) do
+    g_modIsLoaded = case.loaded
+    local candidate = makeVehicle(true)
+    equal(M.isAdditionalWorkApplicable(candidate, workId), case.allowed, case.label .. " workshop card")
+    equal(handler.validate(candidate, procedure), case.allowed, case.label .. " order validation")
+    equal(M.applyAdditionalWork(candidate, workId), case.allowed, case.label .. " installation")
+    equal(candidate:hasBreakdown(stateId), case.allowed, case.label .. " installed state")
 end
-g_modIsLoaded.FS25_TheContractor = false
-equal(M.isAdditionalWorkApplicable(vehicle, workId), false, "disabled Contractor blocks installation")
-g_modIsLoaded.FS25_TheContractor = true
-equal(M.isAdditionalWorkApplicable(vehicle, workId), true, "loaded Contractor enables card")
-equal(handler.validate(vehicle, procedure), true, "server accepts eligible order")
+g_modIsLoaded = {FS25_DM_RealisticFarmFinance = true}
 
 local implement = makeVehicle(true)
 implement.spec_drivable = nil
@@ -86,10 +91,10 @@ local xml = {values = {}}
 function xml:setValue(key, value) self.values[key] = value end
 function xml:getValue(key, fallback) return self.values[key] or fallback end
 P.saveState(vehicle, xml, "vehicle.ads")
-g_modIsLoaded.FS25_TheContractor = false
+g_modIsLoaded = {}
 local restored = makeVehicle(true)
 P.loadState(restored, xml, "vehicle.ads")
-equal(restored:hasBreakdown(stateId), true, "save/load retains installation without Contractor")
+equal(restored:hasBreakdown(stateId), true, "save/load retains installation without either mod")
 equal(definition.state.isApplicable(restored), true, "disabled mod does not invalidate purchased system")
 equal(definition.state.checkActivate(restored), true, "runtime state retains installation")
 equal(M.isAdditionalWorkApplicable(restored, workId), false, "new installation stays blocked")
