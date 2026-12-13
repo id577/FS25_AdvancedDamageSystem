@@ -15,6 +15,7 @@ The mod includes a temperature model for key systems, advanced battery and alter
 Changelog 0.13.0.2:
 - Fixed the Collector's Edition USB ignition lock bypassing ADS starter simulation, cold/hard starts, battery/filter checks, and engine failure handling.
 - Fixed AI overload control keeping cruise control stuck at the lowered implement's working speed after raising a header or implement (for example during Courseplay self-unload).
+- The workshop anti-theft upgrade is also available with Realistic Farm Administration.
 
 Changelog 0.13.0.1:
 - Added support for detachable front loaders: their components wear and can fail, and their pivots need lubrication. Loaders can be inspected and serviced, and retain their condition when moved between tractors.
@@ -305,6 +306,7 @@ Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batt
 Changelog 0.13.0.2:
 - Behoben: Das USB-Zündschloss der Collector’s Edition umging die ADS-Anlassersimulation, Kalt-/Schwerstarts, Batterie-/Filterprüfungen und Motorschaden-Logik.
 - Behoben: Die KI-Überlastregelung ließ den Tempomaten nach dem Anheben eines Schneidwerks oder Arbeitsgeräts (z. B. beim Courseplay-Selbstentladen) auf der Arbeitsgeschwindigkeit hängen.
+- Die Diebstahlsicherung ist jetzt auch mit Realistic Farm Administration in der Werkstatt verfügbar.
 
 Changelog 0.13.0.1:
 - Unterstützung für abnehmbare Frontlader hinzugefügt: Ihre Bauteile verschleißen und können ausfallen, und ihre Gelenke müssen geschmiert werden. Frontlader können geprüft und gewartet werden und behalten ihren Zustand beim Wechsel zwischen Traktoren.
@@ -588,6 +590,7 @@ Le mod comprend un modèle thermique pour les systèmes clés, une simulation av
 Changelog 0.13.0.2:
 - Correction du contacteur à clé USB de l’édition Collector qui contournait la simulation du démarreur ADS, les démarrages à froid/difficiles, les vérifications batterie/filtres et la gestion des pannes moteur.
 - Correction du contrôle de surcharge IA qui maintenait le régulateur de vitesse bloqué à la vitesse de travail de l’outil après avoir relevé la barre de coupe ou l’outil (par exemple lors du déchargement autonome avec Courseplay).
+- Le système antivol est aussi disponible en atelier avec Realistic Farm Administration.
 
 Changelog 0.13.0.1:
 - Prise en charge des chargeurs frontaux amovibles : leurs composants s'usent et peuvent tomber en panne, et leurs articulations nécessitent un graissage. Les chargeurs peuvent être inspectés et entretenus et conservent leur état lorsqu'ils changent de tracteur.

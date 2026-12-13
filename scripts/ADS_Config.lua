@@ -4386,8 +4386,8 @@ ADS_Config = {
         -- them can be installed on a vehicle and only one can enter an order.
         -- A work with a stateId installs that condition state when completed;
         -- the factory choice has no state of its own and removes the states
-        -- of its alternatives. requiredMod gates installation without removing
-        -- an installed state; requiredModTitle is the mod name the card shows.
+        -- of its alternatives. requiredMod accepts a mod ID or a list of alternative IDs
+        -- and gates installation. requiredModTitle supplies the workshop label.
         -- requiredApplicability names an ADS_Components applicability the
         -- vehicle must have (engine firmware needs an electronic engine
         -- control unit). A factory choice stays orderable while one of its
@@ -4579,8 +4579,8 @@ ADS_Config = {
                 name = "Anti-theft system",
                 descriptionKey = "ads_ws_additional_anti_theft_system_description",
                 description = "",
-                requiredMod = "FS25_TheContractor",
-                requiredModTitle = "The Contractor",
+                requiredMod = {"FS25_TheContractor", "FS25_DM_RealisticFarmFinance"},
+                requiredModTitle = "The Contractor / Realistic Farm Administration",
                 priceRatio = 0.006,
                 minPrice = 800,
                 maxPrice = 1500,
