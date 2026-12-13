@@ -1274,6 +1274,13 @@ function M:update(dt)
         return
     end
 
+    local minVehicles = tonumber(ADS_Config.MAIN.MIN_VEHICLES_PER_FRAME) or 4
+    local divisor = math.max(tonumber(ADS_Config.MAIN.FRAME_VEHICLE_DIVISOR) or 8, 1)
+    local maxVehiclesPerFrame = math.max(minVehicles, math.ceil(self.numVehicles / divisor))
+    if vehiclesToUpdate > maxVehiclesPerFrame then
+        vehiclesToUpdate = maxVehiclesPerFrame
+    end
+
     for i = 1, vehiclesToUpdate do
         local vehicle = nil
         self.previousKey, vehicle = next(self.vehicles, self.previousKey)
@@ -1291,8 +1298,15 @@ function M:update(dt)
             AdvancedDamageSystem.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
 
             local spec = vehicle.spec_AdvancedDamageSystem
-            spec.metaUpdateTimer = spec.metaUpdateTimer + ADS_Config.MAIN.UPDATE_DELAY
-            if spec.metaUpdateTimer > ADS_Config.MAIN.META_UPDATE_DELAY then
+            local now = g_currentMission ~= nil and g_currentMission.time or nil
+            local metaElapsed = ADS_Config.MAIN.UPDATE_DELAY
+            if now ~= nil and spec.lastMetaSampleTime ~= nil and now >= spec.lastMetaSampleTime then
+                metaElapsed = now - spec.lastMetaSampleTime
+            end
+            spec.lastMetaSampleTime = now
+            spec.metaUpdateTimer = spec.metaUpdateTimer + metaElapsed
+            local metaDelay = math.max(tonumber(ADS_Config.MAIN.META_UPDATE_DELAY) or 1, 1)
+            if spec.metaUpdateTimer > metaDelay then
 
                 if g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather ~= nil then
                     M.currentWeather = g_currentMission.environment.weather:getCurrentWeatherType()
@@ -1309,11 +1323,14 @@ function M:update(dt)
 
                 spec.isUnderRoof = vehicle:isUnderRoof()
 
-                spec.metaUpdateTimer = spec.metaUpdateTimer - ADS_Config.MAIN.META_UPDATE_DELAY
+                spec.metaUpdateTimer = spec.metaUpdateTimer % metaDelay
             end
         end
     end
-    self.updateAlphaTimer = self.updateAlphaTimer - vehiclesToUpdate * timePerVehicle
+    self.updateAlphaTimer = math.min(
+        self.updateAlphaTimer - vehiclesToUpdate * timePerVehicle,
+        ADS_Config.MAIN.UPDATE_DELAY
+    )
     updateOpenWorkshopDialog()
 end
 

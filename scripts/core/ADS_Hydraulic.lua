@@ -1781,7 +1781,33 @@ local function updateReadings(vehicle, state)
     end
     spec.hydraulicReadings = state ~= nil and {flow = flow, pressure = pressure, demand = demand,
         flowWarning = flowWarning, pressureWarning = pressureWarning} or nil
-    if spec.adsDirtyFlag_vehicleState ~= nil then vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState) end
+
+    local synced = spec._lastSyncedHydraulicReadings
+    local shouldRaiseDirty = false
+    if synced == nil or state == nil then
+        shouldRaiseDirty = (synced ~= nil) or (state ~= nil)
+    elseif synced.flowWarning ~= flowWarning or synced.pressureWarning ~= pressureWarning then
+        shouldRaiseDirty = true
+    elseif (synced.flow == 0) ~= (flow == 0)
+        or (synced.pressure == 0) ~= (pressure == 0)
+        or (synced.demand == 0) ~= (demand == 0) then
+        shouldRaiseDirty = true
+    elseif vehicle.getIsControlled == nil or vehicle:getIsControlled() == true then
+        if math.abs(flow - synced.flow) >= 5
+            or math.abs(pressure - synced.pressure) >= 2
+            or math.abs(demand - synced.demand) >= 5 then
+            shouldRaiseDirty = true
+        end
+    end
+
+    if shouldRaiseDirty then
+        spec._lastSyncedHydraulicReadings = spec.hydraulicReadings
+        if ADS_VehicleState ~= nil and ADS_VehicleState.raiseDirty ~= nil then
+            ADS_VehicleState.raiseDirty(vehicle)
+        elseif spec.adsDirtyFlag_vehicleState ~= nil then
+            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState)
+        end
+    end
 end
 
 -- Current pump outlet pressure, not the pressure trapped behind individual

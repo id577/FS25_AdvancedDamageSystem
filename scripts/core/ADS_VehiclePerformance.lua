@@ -712,7 +712,9 @@ function M.readUpdateStream(vehicle, streamId)
             -- properties must still follow the new effect values.
             M.refreshMotorPerformance(vehicle, false)
         end
+        return true
     end
+    return false
 end
 
 -- ==========================================================
@@ -7561,11 +7563,25 @@ function M.recalculateAndApplyIndicators(self)
     local spec = self.spec_AdvancedDamageSystem
     if not spec then return end
 
+    if self:getIsADSExcluded() then
+        if spec.activeIndicators == nil or next(spec.activeIndicators) ~= nil then
+            spec.activeIndicators = {}
+        end
+        return
+    end
+
+    local activeBreakdowns = self:getActiveBreakdowns()
+    if activeBreakdowns == nil or next(activeBreakdowns) == nil then
+        if spec.activeIndicators == nil or next(spec.activeIndicators) ~= nil then
+            spec.activeIndicators = {}
+        end
+        return
+    end
+
     spec.activeIndicators = {}
-    if self:getIsADSExcluded() then return end
     local aggregatedIndicatorData = {}
 
-    for id, breakdown in pairs(self:getActiveBreakdowns()) do
+    for id, breakdown in pairs(activeBreakdowns) do
         local registryEntry = getConditionDefinition(id)
         if registryEntry then
             local breakdownProgress = math.clamp(
@@ -7879,6 +7895,15 @@ do
     function M.syncDisableAiWorkers(vehicle)
         local spec = vehicle.spec_AdvancedDamageSystem
         if spec == nil or not vehicle.isServer then
+            return
+        end
+
+        local isAiActive = vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive()
+        local autoDriveActive = vehicle.ad ~= nil
+            and vehicle.ad.stateModule ~= nil
+            and vehicle.ad.stateModule.isActive ~= nil
+            and vehicle.ad.stateModule:isActive()
+        if not isAiActive and not autoDriveActive then
             return
         end
 

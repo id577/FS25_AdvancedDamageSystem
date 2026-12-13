@@ -13,6 +13,7 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.0.2:
+- Reduced repeated multiplayer updates for fully worn parts and fixed delayed updates to preventive repair charges when returning leased vehicles.
 - Fixed the Collector's Edition USB ignition lock bypassing ADS starter simulation, cold/hard starts, battery/filter checks, and engine failure handling.
 - Fixed AI overload control keeping cruise control stuck at the lowered implement's working speed after raising a header or implement (for example during Courseplay self-unload).
 - Fixed AI overload control resetting cruise control to the vehicle's maximum speed instead of restoring the previous cruise speed when the AI worker stops (also preventing Extended Cruise Control presets from being overwritten).
@@ -306,6 +307,7 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.0.2:
+- Weniger wiederholte Mehrspieler-Updates für vollständig verschlissene Teile. Die Kosten für vorbeugende Reparaturen bei der Rückgabe von Leasingfahrzeugen werden jetzt ohne Verzögerung aktualisiert.
 - Behoben: Das USB-Zündschloss der Collector’s Edition umging die ADS-Anlassersimulation, Kalt-/Schwerstarts, Batterie-/Filterprüfungen und Motorschaden-Logik.
 - Behoben: Die KI-Überlastregelung ließ den Tempomaten nach dem Anheben eines Schneidwerks oder Arbeitsgeräts (z. B. beim Courseplay-Selbstentladen) auf der Arbeitsgeschwindigkeit hängen.
 - Behoben: Die KI-Überlastregelung setzte den Tempomaten beim Stoppen des Helfers auf die Höchstgeschwindigkeit des Fahrzeugs zurück statt auf die zuvor eingestellte Geschwindigkeit (wodurch auch Presets von Extended Cruise Control überschrieben wurden).
@@ -592,6 +594,7 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.0.2:
+- Réduction des synchronisations répétées des pièces totalement usées en multijoueur et correction du retard d’actualisation des frais de réparation préventive lors de la restitution des véhicules loués.
 - Correction du contacteur à clé USB de l’édition Collector qui contournait la simulation du démarreur ADS, les démarrages à froid/difficiles, les vérifications batterie/filtres et la gestion des pannes moteur.
 - Correction du contrôle de surcharge IA qui maintenait le régulateur de vitesse bloqué à la vitesse de travail de l’outil après avoir relevé la barre de coupe ou l’outil (par exemple lors du déchargement autonome avec Courseplay).
 - Correction du contrôle de surcharge IA qui réinitialisait le régulateur de vitesse à la vitesse maximale du véhicule au lieu de restaurer la vitesse précédemment réglée à l'arrêt de l'ouvrier IA (ce qui écrasait également les préréglages d'Extended Cruise Control).

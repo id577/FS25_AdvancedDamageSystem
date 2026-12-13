@@ -24,6 +24,8 @@ local M = ADS_Components
 -- or grease. Assessment baselines restart after installation/proper repair;
 -- lifetime history stays intact. The first unresolved failure freezes its
 -- pre-failure assessment, so later operation cannot revoke that claim.
+-- Small changes sync immediately if the lease return assessment changes.
+-- Exhausted parts sync terminal failures only when created or advanced.
 -- Boxed parts retain their resource and stress at installation. Removed parts
 -- also carry their defect, its discovery and active breakdowns. Other replacements roll the
 -- defect chance using the workshop's installation quality.
@@ -143,7 +145,25 @@ M.APPLICABILITY = {
 
 M.STATE_VERSION = 10
 
+M.SYNC_RESOURCE_EPSILON = 0.005
+M.SYNC_STRESS_EPSILON = 0.005
+M.SYNC_TOTAL_STRESS_EPSILON = 0.005
+M.SYNC_HISTORY_EPSILON = 0.01
+M.SYNC_MAX_STALE_MS = 60000
+
 local UNATTRIBUTED_STRESS_ID = "__unattributed"
+local EMPTY_FAILURES = {}
+
+local function shouldCollectDebugData()
+    if ADS_Config ~= nil and ADS_Config.DEBUG == true then
+        return true
+    end
+    if g_dedicatedServer ~= nil
+        or (g_currentMission ~= nil and g_currentMission.missionDynamicInfo ~= nil) then
+        return false
+    end
+    return true
+end
 
 local function toFailureId(componentId)
     return string.upper(
@@ -4045,9 +4065,359 @@ local function computeStateHash(vehicle)
     return table.concat(parts, "\0")
 end
 
+local function invalidateSerializedStreamCache(spec)
+    if spec ~= nil then
+        spec._cachedSerializedComponents = nil
+        spec._cachedSerializedComponentsTime = nil
+    end
+end
+
+local function syncFloatChanged(firstValue, secondValue, epsilon)
+    if (firstValue == nil) ~= (secondValue == nil) then
+        return true
+    end
+    if firstValue == nil then
+        return false
+    end
+    return math.abs(firstValue - secondValue) > epsilon
+end
+
+local function getResourceSyncBand(resource)
+    local wear = 1 - sanitizeNumber(resource, 1.0, 0.0, 1.0)
+    if wear <= 0.01 then
+        return 0
+    elseif wear < 0.20 then
+        return 1
+    elseif wear < 0.40 then
+        return 2
+    elseif wear < 0.60 then
+        return 3
+    elseif wear < 0.80 then
+        return 4
+    elseif wear < 1.0 then
+        return 5
+    end
+    return 6
+end
+
+local function getMinimumRepairResource()
+    local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
+    return tonumber(maintenanceConfig ~= nil and maintenanceConfig.COMPONENT_MIN_REPAIR_RESOURCE or nil) or 0.40
+end
+
+local function evaluateMaintenanceStress(state, forFailure, periodBaseline)
+    local source = type(state) == "table" and state or {}
+    local total = sanitizeNumber(source.totalStress, 0, 0)
+    local maintenance = sanitizeNumber(source.maintenanceStress, 0, 0)
+    local totalBaseline = sanitizeNumber(source.stressBaseline, total, 0)
+    local maintenanceBaseline = sanitizeNumber(source.maintenanceStressBaseline, maintenance, 0)
+    if type(periodBaseline) == "table" then
+        totalBaseline = math.max(totalBaseline, sanitizeNumber(periodBaseline.totalStress, 0, 0))
+        maintenanceBaseline = math.max(maintenanceBaseline, sanitizeNumber(periodBaseline.maintenanceStress, 0, 0))
+    end
+    total = math.max(total - totalBaseline, 0)
+    maintenance = math.max(maintenance - maintenanceBaseline, 0)
+    local defect = source.defect == true
+    if forFailure then
+        total = sanitizeNumber(source.failureTotalStress, 0, 0)
+        maintenance = sanitizeNumber(source.failureMaintenanceStress, 0, 0)
+        defect = defect or source.failureDefect == true
+    end
+    maintenance = math.min(maintenance, total)
+    local share = total > 0 and maintenance / total or 0
+    local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
+    local config = maintenanceConfig ~= nil and maintenanceConfig.CONDITION_MONITOR or {}
+    local minimum = sanitizeNumber(config.MIN_MAINTENANCE_STRESS, 0.10, 0)
+    local minimumShare = sanitizeNumber(config.MIN_MAINTENANCE_STRESS_SHARE, 0.25, 0, 1)
+    local requiresRepair = not defect and maintenance > 0
+        and maintenance + 1e-9 >= minimum and share + 1e-9 >= minimumShare
+    return total, maintenance, share, defect, requiresRepair
+end
+
+local function hasStressHistoryChanged(cachedHistory, liveHistory, epsilon)
+    if type(liveHistory) ~= "table" then
+        local changed = cachedHistory ~= nil and (cachedHistory._count or 0) > 0
+        return changed, changed
+    end
+    local liveCount = 0
+    local hasMinorDelta = false
+    for factorId, rawValue in pairs(liveHistory) do
+        local value = sanitizeNumber(rawValue, 0, 0)
+        if value > 0 then
+            liveCount = liveCount + 1
+            local cachedValue = cachedHistory ~= nil and cachedHistory[factorId] or nil
+            if cachedValue == nil then
+                return true, true
+            end
+            local diff = math.abs(cachedValue - value)
+            if diff > epsilon then
+                return true, true
+            end
+            if diff > 1e-9 then
+                hasMinorDelta = true
+            end
+        end
+    end
+    local cachedCount = cachedHistory ~= nil and cachedHistory._count or 0
+    local countChanged = liveCount ~= cachedCount
+    return countChanged, countChanged or hasMinorDelta
+end
+
+local function hasComponentEntryChanged(cached, state, leaseBaseline)
+    if cached == nil or state == nil then
+        return true, true
+    end
+    local partType = getInstalledPartType(state.partType)
+    local defect = state.defect == true
+    local installed = state.installed ~= false
+    local failureDefect = state.failureDefect == true
+    local defectRevealed = state.defectRevealed == true
+    local failureTotalStress = state.failureTotalStress ~= nil and sanitizeNumber(state.failureTotalStress, 0, 0) or nil
+    local failureMaintenanceStress = failureTotalStress ~= nil
+        and sanitizeNumber(state.failureMaintenanceStress, 0, 0) or nil
+
+    if cached.partType ~= partType
+        or cached.defect ~= defect
+        or cached.installed ~= installed
+        or cached.failureDefect ~= failureDefect
+        or cached.defectRevealed ~= defectRevealed then
+        return true, true
+    end
+
+    local resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+    local stress = sanitizeNumber(state.stress, 0.0, 0.0, resource)
+    local totalStress = sanitizeNumber(state.totalStress, 0.0, 0.0)
+    local maintenanceStress = sanitizeNumber(state.maintenanceStress, 0.0, 0.0, totalStress)
+    local stressBaseline = sanitizeNumber(state.stressBaseline, 0.0, 0.0)
+    local maintenanceStressBaseline = sanitizeNumber(state.maintenanceStressBaseline, 0.0, 0.0)
+
+    local minimumRepairResource = getMinimumRepairResource()
+    if (cached.resource < minimumRepairResource) ~= (resource < minimumRepairResource)
+        or getResourceSyncBand(cached.resource) ~= getResourceSyncBand(resource) then
+        return true, true
+    end
+
+    if (cached.stress <= 0) ~= (stress <= 0)
+        or (cached.totalStress <= 0) ~= (totalStress <= 0)
+        or (cached.maintenanceStress <= 0) ~= (maintenanceStress <= 0) then
+        return true, true
+    end
+
+    local _, _, _, _, requiresRepair = evaluateMaintenanceStress(state, false, nil)
+    local _, _, _, _, failureRequiresRepair = evaluateMaintenanceStress(state, true, nil)
+    if cached.requiresRepair ~= requiresRepair
+        or cached.failureRequiresRepair ~= failureRequiresRepair then
+        return true, true
+    end
+
+    if syncFloatChanged(cached.resource, resource, M.SYNC_RESOURCE_EPSILON)
+        or syncFloatChanged(cached.stress, stress, M.SYNC_STRESS_EPSILON)
+        or syncFloatChanged(cached.totalStress, totalStress, M.SYNC_TOTAL_STRESS_EPSILON)
+        or syncFloatChanged(cached.maintenanceStress, maintenanceStress, M.SYNC_TOTAL_STRESS_EPSILON)
+        or syncFloatChanged(cached.stressBaseline, stressBaseline, M.SYNC_TOTAL_STRESS_EPSILON)
+        or syncFloatChanged(cached.maintenanceStressBaseline, maintenanceStressBaseline, M.SYNC_TOTAL_STRESS_EPSILON)
+        or syncFloatChanged(cached.failureTotalStress, failureTotalStress, M.SYNC_TOTAL_STRESS_EPSILON)
+        or syncFloatChanged(cached.failureMaintenanceStress, failureMaintenanceStress, M.SYNC_TOTAL_STRESS_EPSILON) then
+        return true, true
+    end
+
+    local historyChanged, historyMinor = hasStressHistoryChanged(cached.stressHistory, state.stressHistory, M.SYNC_HISTORY_EPSILON)
+    if historyChanged then
+        return true, true
+    end
+
+    -- A used machine can cross a lease threshold without changing its general
+    -- assessment. Compare both states over the same lease and repair period.
+    if leaseBaseline ~= nil and (cached.totalStress ~= totalStress
+        or cached.maintenanceStress ~= maintenanceStress
+        or cached.stressBaseline ~= stressBaseline
+        or cached.maintenanceStressBaseline ~= maintenanceStressBaseline) then
+        local _, _, _, _, previousRepair = evaluateMaintenanceStress(cached, false, leaseBaseline)
+        local _, _, _, _, currentRepair = evaluateMaintenanceStress(state, false, leaseBaseline)
+        if previousRepair ~= currentRepair then
+            return true, true
+        end
+    end
+
+    local hasMinorDelta = historyMinor
+        or syncFloatChanged(cached.resource, resource, 1e-9)
+        or syncFloatChanged(cached.stress, stress, 1e-9)
+        or syncFloatChanged(cached.totalStress, totalStress, 1e-9)
+        or syncFloatChanged(cached.maintenanceStress, maintenanceStress, 1e-9)
+        or syncFloatChanged(cached.stressBaseline, stressBaseline, 1e-9)
+        or syncFloatChanged(cached.maintenanceStressBaseline, maintenanceStressBaseline, 1e-9)
+        or syncFloatChanged(cached.failureTotalStress, failureTotalStress, 1e-9)
+        or syncFloatChanged(cached.failureMaintenanceStress, failureMaintenanceStress, 1e-9)
+    return false, hasMinorDelta
+end
+
+local function hasComponentMapChanged(vehicle, cachedSnapshot, liveMap)
+    if cachedSnapshot == nil or cachedSnapshot.entries == nil then
+        return true, true
+    end
+    local leaseBaselines
+    if ADS_Leasing ~= nil and ADS_Leasing.isLeasedVehicle ~= nil and ADS_Leasing.isLeasedVehicle(vehicle) then
+        leaseBaselines = ADS_Leasing.getServiceRecord(vehicle).componentBaselines
+    end
+    local entries = cachedSnapshot.entries
+    local liveCount = 0
+    local hasMinorDelta = false
+    for componentId, state in pairs(liveMap or {}) do
+        liveCount = liveCount + 1
+        local changed, minorDelta = hasComponentEntryChanged(entries[componentId], state,
+            leaseBaselines ~= nil and leaseBaselines[componentId] or nil)
+        if changed then
+            return true, true
+        end
+        if minorDelta then
+            hasMinorDelta = true
+        end
+    end
+    local countChanged = liveCount ~= (cachedSnapshot._count or 0)
+    return countChanged, countChanged or hasMinorDelta
+end
+
+local function captureComponentMapSnapshot(targetMap, liveMap)
+    local snapshot = type(targetMap) == "table" and targetMap or {}
+    local entries = snapshot.entries
+    if type(entries) ~= "table" then
+        entries = {}
+        snapshot.entries = entries
+    end
+
+    for componentId in pairs(entries) do
+        if liveMap == nil or liveMap[componentId] == nil then
+            entries[componentId] = nil
+        end
+    end
+
+    local count = 0
+    for componentId, state in pairs(liveMap or {}) do
+        count = count + 1
+        local entry = entries[componentId]
+        if type(entry) ~= "table" then
+            entry = { stressHistory = {} }
+            entries[componentId] = entry
+        end
+        local resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+        local totalStress = sanitizeNumber(state.totalStress, 0.0, 0.0)
+        local failureTotalStress = state.failureTotalStress ~= nil and sanitizeNumber(state.failureTotalStress, 0, 0) or nil
+        entry.resource = resource
+        entry.stress = sanitizeNumber(state.stress, 0.0, 0.0, resource)
+        entry.partType = getInstalledPartType(state.partType)
+        entry.defect = state.defect == true
+        entry.installed = state.installed ~= false
+        entry.totalStress = totalStress
+        entry.maintenanceStress = sanitizeNumber(state.maintenanceStress, 0.0, 0.0, totalStress)
+        entry.stressBaseline = sanitizeNumber(state.stressBaseline, 0.0, 0.0)
+        entry.maintenanceStressBaseline = sanitizeNumber(state.maintenanceStressBaseline, 0.0, 0.0)
+        entry.failureTotalStress = failureTotalStress
+        entry.failureMaintenanceStress = failureTotalStress ~= nil
+            and sanitizeNumber(state.failureMaintenanceStress, 0.0, 0.0) or nil
+        entry.failureDefect = state.failureDefect == true
+        entry.defectRevealed = state.defectRevealed == true
+        local _, _, _, _, requiresRepair = evaluateMaintenanceStress(state, false, nil)
+        local _, _, _, _, failureRequiresRepair = evaluateMaintenanceStress(state, true, nil)
+        entry.requiresRepair = requiresRepair
+        entry.failureRequiresRepair = failureRequiresRepair
+
+        local historySnapshot = entry.stressHistory
+        if type(historySnapshot) ~= "table" then
+            historySnapshot = {}
+            entry.stressHistory = historySnapshot
+        end
+        local liveHistory = state.stressHistory
+        for factorId in pairs(historySnapshot) do
+            if factorId ~= "_count" then
+                local liveValue = type(liveHistory) == "table" and sanitizeNumber(liveHistory[factorId], 0, 0) or 0
+                if liveValue <= 0 then
+                    historySnapshot[factorId] = nil
+                end
+            end
+        end
+        local historyCount = 0
+        if type(liveHistory) == "table" then
+            for factorId, rawValue in pairs(liveHistory) do
+                local value = sanitizeNumber(rawValue, 0, 0)
+                if value > 0 then
+                    historyCount = historyCount + 1
+                    historySnapshot[factorId] = value
+                end
+            end
+        end
+        historySnapshot._count = historyCount
+    end
+    snapshot._count = count
+    return snapshot
+end
+
+local function hasTyresChanged(cachedTyres, liveTyres)
+    if (cachedTyres == nil) ~= (liveTyres == nil) then
+        return true, true
+    end
+    if liveTyres == nil then
+        return false, false
+    end
+    local liveRecords = liveTyres.records or {}
+    local cachedRecords = cachedTyres.records or {}
+    if #cachedRecords ~= #liveRecords then
+        return true, true
+    end
+    local minimumRepairResource = getMinimumRepairResource()
+    local hasMinorDelta = false
+    for index, record in ipairs(liveRecords) do
+        if cachedRecords[index] ~= record then
+            return true, true
+        end
+        local tyreEntry = liveTyres.byRecord[record]
+        local resource = sanitizeNumber(tyreEntry ~= nil and tyreEntry.state ~= nil and tyreEntry.state.resource or nil, 1, 0, 1)
+        local cachedResource = cachedTyres.resources[record]
+        if cachedResource == nil
+            or (cachedResource < minimumRepairResource) ~= (resource < minimumRepairResource)
+            or getResourceSyncBand(cachedResource) ~= getResourceSyncBand(resource)
+            or syncFloatChanged(cachedResource, resource, M.SYNC_RESOURCE_EPSILON) then
+            return true, true
+        end
+        if syncFloatChanged(cachedResource, resource, 1e-9) then
+            hasMinorDelta = true
+        end
+    end
+    return false, hasMinorDelta
+end
+
+local function captureTyresSnapshot(cachedTyres, liveTyres)
+    if liveTyres == nil then
+        return nil
+    end
+    local snapshot = type(cachedTyres) == "table" and cachedTyres or {}
+    local records = snapshot.records
+    if type(records) ~= "table" then
+        records = {}
+        snapshot.records = records
+    end
+    for i = #records, 1, -1 do
+        records[i] = nil
+    end
+    local resources = snapshot.resources
+    if type(resources) ~= "table" then
+        resources = {}
+        snapshot.resources = resources
+    end
+    for k in pairs(resources) do
+        resources[k] = nil
+    end
+    for index, record in ipairs(liveTyres.records or {}) do
+        records[index] = record
+        local tyreEntry = liveTyres.byRecord[record]
+        resources[record] = sanitizeNumber(tyreEntry ~= nil and tyreEntry.state ~= nil and tyreEntry.state.resource or nil, 1, 0, 1)
+    end
+    return snapshot
+end
+
 function M.initializeTyres(vehicle)
     local spec = getComponentSpec(vehicle)
     if spec == nil then return end
+    invalidateSerializedStreamCache(spec)
     local fitted = ADS_Tyres.discover(vehicle)
     if fitted ~= nil then
         fitted.records = getOrderedStateIds(fitted.byRecord)
@@ -4064,6 +4434,7 @@ function M.initializeState(vehicle)
     if spec == nil then
         return
     end
+    invalidateSerializedStreamCache(spec)
     spec.components = {}
     spec.componentSystemResources = {}
     spec.conditionLevel = 1.0
@@ -4077,6 +4448,7 @@ function M.initializeFromOperatingHours(vehicle, operatingHours)
     if spec == nil then
         return false
     end
+    invalidateSerializedStreamCache(spec)
 
     local resolvedOperatingHours = operatingHours ~= nil
         and math.max(tonumber(operatingHours) or 0, 0)
@@ -4369,6 +4741,7 @@ function M.finalizeLoadedState(vehicle)
     if spec == nil then
         return
     end
+    invalidateSerializedStreamCache(spec)
     if vehicle.isServer and spec._hasLoadedComponentState ~= true then
         M.initializeFromOperatingHours(vehicle)
         if isTractorFrontLoader(vehicle) and vehicle.getDamageAmount ~= nil then
@@ -4406,7 +4779,11 @@ function M.reconcileInstalledComponents(vehicle)
     spec.components = reconcileApplicableState(vehicle, spec.components)
     pruneOrphanedComponentFailures(vehicle)
     M.recalculateSystemResources(vehicle)
-    return computeStateHash(vehicle) ~= before
+    local changed = computeStateHash(vehicle) ~= before
+    if changed then
+        invalidateSerializedStreamCache(spec)
+    end
+    return changed
 end
 
 function M.registerSavegameSchema(schema, baseKey)
@@ -4430,6 +4807,7 @@ function M.loadState(vehicle, xmlFile, key)
     if spec == nil then
         return
     end
+    invalidateSerializedStreamCache(spec)
 
     local loadedVersion = sanitizeNumber(
         xmlFile:getValue(key .. "#componentStateVersion", 0),
@@ -4518,9 +4896,8 @@ local function getApplicableFailureModes(vehicle, definition)
     return result
 end
 
--- A new failure always starts at zero progress; only its progression rate
--- depends on the component condition (see breakdownConditionRateMultiplier).
-local function triggerComponentFailure(vehicle, definition)
+-- Stress failures start at zero. Exhausted parts start at maximum progress.
+local function triggerComponentFailure(vehicle, definition, initialProgress)
     local failureModes = getApplicableFailureModes(vehicle, definition)
     if #failureModes == 0 or vehicle.addBreakdown == nil then
         return false, nil
@@ -4528,7 +4905,7 @@ local function triggerComponentFailure(vehicle, definition)
 
     local failureMode = failureModes[math.random(1, #failureModes)]
     local wasAdded = vehicle:addBreakdown(failureMode, {
-        breakdownProgress = 0.0,
+        breakdownProgress = initialProgress or 0.0,
         isVisible = true,
         componentId = definition.id
     }) == true
@@ -4586,12 +4963,16 @@ local function componentHasFailureMode(definition, failureMode)
 end
 
 local function getComponentFailures(vehicle, definition)
-    local failures = {}
     local spec = getComponentSpec(vehicle)
     if spec == nil or ADS_VehiclePerformance == nil then
-        return failures
+        return EMPTY_FAILURES
     end
-    for failureMode, breakdown in pairs(spec.activeBreakdowns or {}) do
+    local activeBreakdowns = spec.activeBreakdowns
+    if activeBreakdowns == nil or next(activeBreakdowns) == nil then
+        return EMPTY_FAILURES
+    end
+    local failures = {}
+    for failureMode, breakdown in pairs(activeBreakdowns) do
         if type(breakdown) == "table" then
             local componentId = breakdown.componentId
             if (componentId == nil or componentId == "")
@@ -4647,24 +5028,23 @@ local function getBreakdownProgressChangeFlags(vehicle, breakdownId, oldProgress
 end
 
 local function forceMaximumComponentFailure(vehicle, definition, componentFailures)
-    if #componentFailures > 0 then
-        local resolvedEffectsChanged = false
-        for _, failure in ipairs(componentFailures) do
-            if (tonumber(failure.state.breakdownProgress) or 0.0) ~= 1.0 then
-                resolvedEffectsChanged = true
-            end
-            failure.state.breakdownProgress = 1.0
-        end
-        ADS_VehiclePerformance.raiseDirty(vehicle)
-        return true, componentFailures[1].id, resolvedEffectsChanged, resolvedEffectsChanged
+    if #componentFailures == 0 then
+        -- addBreakdown already synchronizes the initial progress.
+        return triggerComponentFailure(vehicle, definition, 1.0)
     end
 
-    local failureModes = getApplicableFailureModes(vehicle, definition)
-    if #failureModes == 0 then
-        return false, nil, false, false
+    local changed = false
+    for _, failure in ipairs(componentFailures) do
+        if failure.state.breakdownProgress ~= 1.0 then
+            failure.state.breakdownProgress = 1.0
+            changed = true
+        end
     end
-    local wasTriggered, failureId = triggerComponentFailure(vehicle, definition)
-    return wasTriggered, failureId, wasTriggered, wasTriggered
+    if changed then
+        -- Even the final fraction inside a rounded network bucket matters.
+        ADS_VehiclePerformance.raiseDirty(vehicle)
+    end
+    return changed, componentFailures[1].id
 end
 
 -- The lubrication deficit factor a component wears from names the oil that
@@ -4720,7 +5100,7 @@ local function getFactorRate(vehicle, factorId, multiplier, assemblyId)
     return math.max(tonumber(intensity) or 0, 0) * math.max(tonumber(multiplier) or 0, 0)
 end
 
-local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService, options, maintenanceFactors)
+local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService, options, maintenanceFactors, collectDebug)
     local spec, domain = getComponentSpec(vehicle)
     local usePerformance = ADS_VehiclePerformance ~= nil
     -- Old saves and external failures may not have passed the addition hook.
@@ -4941,7 +5321,9 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         ),
         1.0 / math.max(sanitizeNumber(state.resource, 1.0, 0.0, 1.0), 0.0001)
     )
-    if hasFailure and not isUnderService then
+    -- Let the terminal path see the original progress before rounding to 100%.
+    local canTriggerFailure = usePerformance and #(definition.failureModes or {}) > 0
+    if hasFailure and not isUnderService and (state.resource > 0 or not canTriggerFailure) then
         local breakdownFactorRate = factorWearRate
         if useOperatingFactors and definition.breakdownAccelerationFactors ~= nil then
             breakdownFactorRate = 0.0
@@ -5002,23 +5384,11 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local failureTriggered = false
     local failureProgressed = false
     local affectedFailureId = nil
-    if usePerformance and #(definition.failureModes or {}) > 0 then
+    if canTriggerFailure then
         if state.resource <= 0 then
-            local resolvedEffectsChanged
-            local lifecycleChanged
-            failureProgressed, affectedFailureId, resolvedEffectsChanged, lifecycleChanged = forceMaximumComponentFailure(
-                vehicle,
-                definition,
-                componentFailures
-            )
-            breakdownEffectsChanged = breakdownEffectsChanged or resolvedEffectsChanged == true
-            breakdownLifecycleChanged = breakdownLifecycleChanged or lifecycleChanged == true
-            for _, failure in ipairs(getComponentFailures(vehicle, definition)) do
-                failure.state.breakdownProgress = 1.0
-            end
-            if failureProgressed and ADS_VehiclePerformance.raiseDirty ~= nil then
-                ADS_VehiclePerformance.raiseDirty(vehicle)
-            end
+            failureProgressed, affectedFailureId = forceMaximumComponentFailure(vehicle, definition, componentFailures)
+            breakdownEffectsChanged = failureProgressed
+            breakdownLifecycleChanged = failureProgressed
         elseif state.stress >= effectiveResource and not hasFailure then
             state.stress = effectiveResource
             failureTriggered, affectedFailureId = triggerComponentFailure(vehicle, definition)
@@ -5047,6 +5417,12 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
                 currentWearProgress
             )
         end
+    end
+
+    local resolvedEffectsChanged = breakdownEffectsChanged or wearEffectsChanged
+    local lifecycleChanged = breakdownLifecycleChanged or wearLifecycleChanged
+    if not collectDebug then
+        return nil, resolvedEffectsChanged, lifecycleChanged
     end
 
     -- Display click damage separately from ongoing hourly stress rates.
@@ -5086,11 +5462,11 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         failureProgressed = failureProgressed,
         breakdownConditionRateMultiplier = breakdownConditionRateMultiplier,
         affectedFailureId = affectedFailureId,
-        resolvedEffectsChanged = breakdownEffectsChanged or wearEffectsChanged,
-        lifecycleChanged = breakdownLifecycleChanged or wearLifecycleChanged,
+        resolvedEffectsChanged = resolvedEffectsChanged,
+        lifecycleChanged = lifecycleChanged,
         wearEffectsChanged = wearEffectsChanged,
         wearLifecycleChanged = wearLifecycleChanged
-    }
+    }, resolvedEffectsChanged, lifecycleChanged
 end
 
 function M.update(vehicle, dt, options)
@@ -5106,8 +5482,10 @@ function M.update(vehicle, dt, options)
         return false
     end
 
+    invalidateSerializedStreamCache(spec)
     spec.componentSimulationTime = math.max(tonumber(spec.componentSimulationTime) or 0, 0) + dtHours
-    spec.componentDebug = {}
+    local collectDebug = shouldCollectDebugData()
+    spec.componentDebug = collectDebug and {} or nil
     local isUnderService = not (options ~= nil and options.inactive == true)
         and vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
 
@@ -5128,7 +5506,7 @@ function M.update(vehicle, dt, options)
             state = normalizeComponentState(componentId, state)
             spec.components[componentId] = state
             if state.installed ~= false then
-                local componentDebug = updateComponent(
+                local componentDebug, compResolvedChanged, compLifecycleChanged = updateComponent(
                     vehicle,
                     definition,
                     state,
@@ -5136,11 +5514,14 @@ function M.update(vehicle, dt, options)
                     spec.componentSimulationTime,
                     isUnderService,
                     options,
-                    maintenanceFactors
+                    maintenanceFactors,
+                    collectDebug
                 )
-                spec.componentDebug[componentId] = componentDebug
-                resolvedEffectsChanged = resolvedEffectsChanged or componentDebug.resolvedEffectsChanged == true
-                lifecycleChanged = lifecycleChanged or componentDebug.lifecycleChanged == true
+                if collectDebug then
+                    spec.componentDebug[componentId] = componentDebug
+                end
+                resolvedEffectsChanged = resolvedEffectsChanged or compResolvedChanged == true
+                lifecycleChanged = lifecycleChanged or compLifecycleChanged == true
             end
         end
     end
@@ -5149,7 +5530,11 @@ function M.update(vehicle, dt, options)
     end
 
     M.recalculateSystemResources(vehicle)
-    M.markDirty(vehicle)
+    if resolvedEffectsChanged or lifecycleChanged then
+        M.raiseDirty(vehicle)
+    else
+        M.markDirty(vehicle)
+    end
     if usePerformance and ADS_VehiclePerformance.markDirty ~= nil then
         ADS_VehiclePerformance.markDirty(vehicle)
     end
@@ -5164,12 +5549,18 @@ end
 function M.initializeSyncState(vehicle)
     local spec = getComponentSpec(vehicle)
     if spec ~= nil then
-        spec._lastSyncComponentsHash = computeStateHash(vehicle)
+        invalidateSerializedStreamCache(spec)
+        spec._componentsDirtySince = nil
+        spec._lastSyncComponents = captureComponentMapSnapshot(spec._lastSyncComponents, spec.components)
+        spec._lastSyncTyres = captureTyresSnapshot(spec._lastSyncTyres, spec.tyres)
     end
 end
 
 function M.raiseDirty(vehicle)
     local spec = getComponentSpec(vehicle)
+    if spec ~= nil then
+        invalidateSerializedStreamCache(spec)
+    end
     if vehicle == nil or not vehicle.isServer or spec == nil
         or spec.adsDirtyFlag_components == nil then
         return false
@@ -5185,8 +5576,22 @@ function M.markDirty(vehicle)
         or spec.adsDirtyFlag_components == nil then
         return false
     end
-    if spec._lastSyncComponentsHash ~= computeStateHash(vehicle) then
+    local componentsChanged, componentsMinor = hasComponentMapChanged(vehicle, spec._lastSyncComponents, spec.components)
+    local tyresChanged, tyresMinor = hasTyresChanged(spec._lastSyncTyres, spec.tyres)
+    if componentsChanged or tyresChanged then
         return M.raiseDirty(vehicle)
+    end
+    if componentsMinor or tyresMinor then
+        invalidateSerializedStreamCache(spec)
+        local now = g_time
+        if now ~= nil then
+            spec._componentsDirtySince = spec._componentsDirtySince or now
+            if (now - spec._componentsDirtySince) >= M.SYNC_MAX_STALE_MS then
+                return M.raiseDirty(vehicle)
+            end
+        end
+    else
+        spec._componentsDirtySince = nil
     end
     return false
 end
@@ -5196,8 +5601,20 @@ function M.writeStream(vehicle, streamId)
     if spec == nil then
         return
     end
+    local now = g_time
+    local serialized = nil
+    if now ~= nil and spec._cachedSerializedComponents ~= nil
+        and spec._cachedSerializedComponentsTime == now then
+        serialized = spec._cachedSerializedComponents
+    else
+        serialized = serializeState(spec.components, spec.tyres)
+        if now ~= nil then
+            spec._cachedSerializedComponents = serialized
+            spec._cachedSerializedComponentsTime = now
+        end
+    end
     streamWriteUInt8(streamId, M.STATE_VERSION)
-    streamWriteString(streamId, serializeState(spec.components, spec.tyres))
+    streamWriteString(streamId, serialized)
 end
 
 function M.readStream(vehicle, streamId)
@@ -5205,6 +5622,7 @@ function M.readStream(vehicle, streamId)
     if spec == nil then
         return
     end
+    invalidateSerializedStreamCache(spec)
     spec.componentStateVersion = streamReadUInt8(streamId)
     spec.components = deserializeState(streamReadString(streamId), spec.componentStateVersion, spec.tyres)
     spec._hasLoadedComponentState = true
@@ -5231,7 +5649,9 @@ function M.readUpdateStream(vehicle, streamId)
         if domain == "motorized" and vehicle.reconcileEffectLifecycle ~= nil then
             vehicle:reconcileEffectLifecycle()
         end
+        return true
     end
+    return false
 end
 
 -- ==========================================================
@@ -5278,33 +5698,15 @@ end
 --- Leasing supplies an additional start baseline and includes operation after
 --- a failure; the later of lease start and proper repair owns the period.
 function M.getComponentMaintenanceAssessment(vehicle, componentId, forFailure, periodBaseline)
-    local state = M.getComponentState(vehicle, componentId) or {}
-    local total = sanitizeNumber(state.totalStress, 0, 0)
-    local maintenance = sanitizeNumber(state.maintenanceStress, 0, 0)
-    local totalBaseline = sanitizeNumber(state.stressBaseline, total, 0)
-    local maintenanceBaseline = sanitizeNumber(state.maintenanceStressBaseline, maintenance, 0)
-    if type(periodBaseline) == "table" then
-        totalBaseline = math.max(totalBaseline, sanitizeNumber(periodBaseline.totalStress, 0, 0))
-        maintenanceBaseline = math.max(maintenanceBaseline, sanitizeNumber(periodBaseline.maintenanceStress, 0, 0))
-    end
-    total = math.max(total - totalBaseline, 0)
-    maintenance = math.max(maintenance - maintenanceBaseline, 0)
-    local defect = state.defect == true
-    if forFailure then
-        total = sanitizeNumber(state.failureTotalStress, 0, 0)
-        maintenance = sanitizeNumber(state.failureMaintenanceStress, 0, 0)
-        defect = defect or state.failureDefect == true
-    end
-    maintenance = math.min(maintenance, total)
-    local share = total > 0 and maintenance / total or 0
-    local config = ADS_Config.MAINTENANCE.CONDITION_MONITOR or {}
-    local minimum = sanitizeNumber(config.MIN_MAINTENANCE_STRESS, 0.10, 0)
-    local minimumShare = sanitizeNumber(config.MIN_MAINTENANCE_STRESS_SHARE, 0.25, 0, 1)
+    local state = M.getComponentState(vehicle, componentId)
+    local total, maintenance, share, defect, requiresRepair =
+        evaluateMaintenanceStress(state, forFailure, periodBaseline)
     return {
-        totalStress = total, maintenanceStress = maintenance, share = share,
+        totalStress = total,
+        maintenanceStress = maintenance,
+        share = share,
         defect = defect,
-        requiresRepair = not defect and maintenance > 0
-            and maintenance + 1e-9 >= minimum and share + 1e-9 >= minimumShare
+        requiresRepair = requiresRepair
     }
 end
 

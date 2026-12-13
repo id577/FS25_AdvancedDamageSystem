@@ -882,6 +882,7 @@ function AdvancedDamageSystem.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onLoad", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onPostLoad", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onEnterVehicle", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onLeaveVehicle", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onUpdate", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onPostUpdate", AdvancedDamageSystem)
@@ -1006,11 +1007,13 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
         ADS_VehicleState.readUpdateStream(self, streamId)
         ADS_Thermal.readUpdateStream(self, streamId)
         ADS_Electrical.readUpdateStream(self, streamId)
-        ADS_Consumables.readUpdateStream(self, streamId)
-        ADS_Components.readUpdateStream(self, streamId)
-        ADS_VehiclePerformance.readUpdateStream(self, streamId)
+        local consumablesUpdated = ADS_Consumables.readUpdateStream(self, streamId)
+        local componentsUpdated = ADS_Components.readUpdateStream(self, streamId)
+        local performanceUpdated = ADS_VehiclePerformance.readUpdateStream(self, streamId)
         ADS_Maintenance.readUpdateStream(self, streamId)
-        ADS_Consumables.refreshDerivedOilState(self)
+        if consumablesUpdated or componentsUpdated or performanceUpdated then
+            ADS_Consumables.refreshDerivedOilState(self)
+        end
     end
 end
 -- ==========================================================
@@ -1258,6 +1261,14 @@ end
 -- ==========================================================
 --                          INPUT
 -- ==========================================================
+
+function AdvancedDamageSystem:onEnterVehicle(isControlling)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil or not self.isServer or self:getIsADSExcluded() then
+        return
+    end
+    ADS_VehicleState.raiseDirty(self)
+end
 
 function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
     local spec = self.spec_AdvancedDamageSystem
@@ -1630,6 +1641,9 @@ local function syncBlinkingWarning(vehicle, dt)
     local isActiveForInput = vehicle:getIsActiveForInput(true)
     local isAiActive = vehicle:getIsAIActive()
     local isUnderService = vehicle:isUnderService()
+    if not isActiveForInput or isAiActive or isUnderService then
+        return
+    end
     local isMotorStarted = vehicle:getIsMotorStarted()
 
     if isMotorStarted and isActiveForInput and not isAiActive
@@ -1998,7 +2012,7 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
     self:updateFactors(dt, inactive)
     -- Establish the lease's own period before this step generates stress.
     if self.isServer then ADS_Leasing.refreshService(self) end
-    self:updateComponents(dt, options)
+    local componentsUpdated = self:updateComponents(dt, options)
 
     if self.isServer then
         ADS_ParkedLeaks.updateServer(self)
@@ -2011,8 +2025,10 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
         ADS_Thermal.markDirty(self)
         ADS_Electrical.markDirty(self)
         ADS_Consumables.markDirty(self)
-        ADS_Components.markDirty(self)
-        ADS_VehiclePerformance.markDirty(self)
+        if not componentsUpdated then
+            ADS_Components.markDirty(self)
+            ADS_VehiclePerformance.markDirty(self)
+        end
         ADS_Maintenance.markDirty(self)
     end
 end

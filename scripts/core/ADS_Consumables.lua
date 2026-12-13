@@ -3387,7 +3387,9 @@ end
 function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
         M.readStream(vehicle, streamId)
+        return true
     end
+    return false
 end
 
 function M.writeImplementStream(vehicle, streamId)

@@ -29,6 +29,17 @@ ADS_Factors = ADS_Factors or {}
 
 local M = ADS_Factors
 
+local function shouldCollectDebugData()
+    if ADS_Config ~= nil and ADS_Config.DEBUG == true then
+        return true
+    end
+    if g_dedicatedServer ~= nil
+        or (g_currentMission ~= nil and g_currentMission.missionDynamicInfo ~= nil) then
+        return false
+    end
+    return true
+end
+
 -- ==========================================================
 --                         CONSTANTS
 -- ==========================================================
@@ -2192,13 +2203,18 @@ function M.update(vehicle, dt, inactive)
     evaluateChassisFactors(frame, context)
     evaluateFuelFactors(frame, context)
     evaluateWorkProcessFactors(frame, context)
-    frame.diagnostics = buildDiagnostics(context, runtime)
+    local collectDebug = shouldCollectDebugData()
+    if collectDebug then
+        frame.diagnostics = buildDiagnostics(context, runtime)
+    end
     local shock = frame.eventImpacts.ptoEngagementShock
     setFactor(frame, "ptoEngagementShock", shock ~= nil and math.min(shock.intensity, 1) or 0)
-    local lastShock = runtime.lastPtoEngagement
-    frame.diagnostics.ptoEngagementShock = lastShock ~= nil
-        and string.format("last R%.2f I%.2f; events %d", lastShock.rpmRatio,
-            lastShock.intensity, shock ~= nil and shock.count or 0) or ""
+    if collectDebug then
+        local lastShock = runtime.lastPtoEngagement
+        frame.diagnostics.ptoEngagementShock = lastShock ~= nil
+            and string.format("last R%.2f I%.2f; events %d", lastShock.rpmRatio,
+                lastShock.intensity, shock ~= nil and shock.count or 0) or ""
+    end
 
     spec.factorFrame = frame
     return frame
@@ -2290,7 +2306,9 @@ function M.updateImplement(vehicle, dt, inactive)
     else
         local context = buildImplementContext(vehicle, dt)
         evaluateImplementFactors(frame, context, runtime)
-        frame.diagnostics = buildImplementDiagnostics(context, runtime, frame)
+        if shouldCollectDebugData() then
+            frame.diagnostics = buildImplementDiagnostics(context, runtime, frame)
+        end
     end
 
     spec.factorFrame = frame

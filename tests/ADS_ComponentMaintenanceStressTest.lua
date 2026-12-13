@@ -191,4 +191,44 @@ near(assessment(hooked, true).maintenanceStress, 0.1, "real addition hook captur
 state(hooked).totalStress, state(hooked).maintenanceStress = 0.8, 0.3
 equal(hooked:addBreakdown("ALTERNATOR_FAILURE"), false, "duplicate real addition is rejected")
 near(assessment(hooked, true).maintenanceStress, 0.1, "rejected additions cannot overwrite evidence")
+
+-- Lease penalties use a later start than the component's general history.
+Mission00 = {}
+Utils = {prependedFunction = function() end}
+addModEventListener = function() end
+dofile("scripts/ADS_Leasing.lua")
+local record = {componentBaselines = {alternator = {totalStress = 0.6, maintenanceStress = 0}}}
+ADS_Leasing.getServiceRecord = function() return record end
+local leased, client = vehicle(), vehicle()
+leased.propertyState, client.propertyState = 3, 3
+client.isServer = false
+local function leaseRepair(target)
+    return ADS_Leasing.getComponentMaintenanceAssessment(target, "alternator").requiresRepair
+end
+local function checkLeaseTransition(total, maintenance, nextTotal, nextMaintenance, expected)
+    local part = state(leased)
+    part.totalStress, part.maintenanceStress = total, maintenance
+    M.initializeSyncState(leased)
+    local initialStream = {}
+    M.writeStream(leased, initialStream)
+    M.readStream(client, initialStream)
+    equal(leaseRepair(client), not expected, "client starts on previous side of lease threshold")
+    part.totalStress, part.maintenanceStress = nextTotal, nextMaintenance
+    equal(assessment(leased).requiresRepair, false, "general assessment stays below threshold")
+    equal(leaseRepair(leased), expected, "lease assessment changes")
+    equal(M.markDirty(leased), true, "lease-only change immediately requests sync")
+    local update = {}
+    M.writeUpdateStream(leased, update, 1)
+    M.readUpdateStream(client, update)
+    equal(leaseRepair(client), expected, "lease assessment agrees after update")
+    equal(M.markDirty(leased), false, "unchanged lease does not repeat the update")
+end
+checkLeaseTransition(0.699, 0.099, 0.701, 0.101, true)
+checkLeaseTransition(1.003, 0.101, 1.005, 0.101, false)
+state(leased).totalStress = 1.006
+equal(M.markDirty(leased), false, "small changes within the lease band stay throttled")
+leased.propertyState = 1
+state(leased).totalStress = 1.003
+equal(M.markDirty(leased), false, "owned vehicle ignores previous lease thresholds")
+
 print("Component maintenance stress: " .. checks .. " checks passed")

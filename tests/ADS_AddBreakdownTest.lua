@@ -195,4 +195,28 @@ for _, restored in ipairs({ loaded, joinedClient }) do
     assertEqual(restoredBreakdown.isSelectedForRepair, false, "repair selection survives save and network")
 end
 
+-- A terminal failure must sync exactly once, even inside the last rounded
+-- progress bucket. Later parked ticks must not resend unchanged breakdowns.
+dofile("scripts/core/ADS_Factors.lua")
+local parked = {inactive = true, isUnderRoof = true}
+for _, initial in ipairs({false, 0.25, 0.99999, 1}) do
+    local exhausted = makeVehicle({"alternator"})
+    if initial then
+        assertEqual(exhausted:addBreakdown("ALTERNATOR_FAILURE", {breakdownProgress = initial}),
+            true, "seed existing alternator failure")
+    end
+    exhausted.spec_AdvancedDamageSystem.components.alternator.resource = 0
+    exhausted.dirtyCount = 0
+    local previousLifecycle = exhausted.lifecycleCount
+    ADS_Components.update(exhausted, 2000, parked)
+    assertEqual(exhausted:getActiveBreakdowns().ALTERNATOR_FAILURE.breakdownProgress, 1,
+        "exhausted alternator reaches maximum progress")
+    local expected = initial == 1 and 0 or 1
+    assertEqual(exhausted.dirtyCount, expected, "only new or changed failures sync once")
+    assertEqual(exhausted.lifecycleCount, previousLifecycle + expected, "terminal effects reconciled once")
+    for i = 1, 30 do ADS_Components.update(exhausted, 2000, parked) end
+    assertEqual(exhausted.dirtyCount, expected, "no repeat sync over a minute parked")
+    assertEqual(exhausted.lifecycleCount, previousLifecycle + expected, "no repeated effect activation")
+end
+
 print("ADS_AddBreakdownTest: passed")
