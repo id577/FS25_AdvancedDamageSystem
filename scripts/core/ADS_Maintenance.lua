@@ -2816,9 +2816,19 @@ function M.getAdditionalWorkUnavailableReason(vehicle, targetId)
     if definition == nil or vehicle == nil then
         return ADDITIONAL_WORK_NOT_APPLICABLE
     end
-    if definition.requiredMod ~= nil
-        and (g_modIsLoaded == nil or g_modIsLoaded[definition.requiredMod] ~= true) then
-        return "additionalWorkRequiresMod", {definition.requiredModTitle or definition.requiredMod}
+    local requiredMod = definition.requiredMod
+    if requiredMod ~= nil then
+        local modIds = type(requiredMod) == "table" and requiredMod or {requiredMod}
+        local available = false
+        for _, modId in ipairs(modIds) do
+            if g_modIsLoaded ~= nil and g_modIsLoaded[modId] == true then
+                available = true
+                break
+            end
+        end
+        if not available then
+            return "additionalWorkRequiresMod", {definition.requiredModTitle or table.concat(modIds, " / ")}
+        end
     end
     if definition.repaintsVehicle == true then
         return vehicle.spec_wearable == nil and "additionalWorkNoPaint" or nil
