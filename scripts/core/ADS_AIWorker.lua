@@ -25,6 +25,10 @@ local M = ADS_AIWorker
 --                         HELPERS
 -- ==========================================================
 
+-- Tolerance above half-step integer rounding so rounded cruise-control
+-- readbacks are not mistaken for manual player input (FS25 steps by 1 km/h).
+local MANUAL_CRUISE_CHANGE_TOLERANCE = 0.55
+
 local function createPidState()
     return {
         integral = 0,
@@ -33,7 +37,12 @@ local function createPidState()
         currentReduction = 0,
         baseCruiseSpeed = nil,
         applyTimer = 0,
-        lastAppliedSpeed = nil
+        lastAppliedSpeed = nil,
+        lastObservedCruiseSpeed = nil,
+        smoothedTargetSpeed = nil,
+        lastBaseSpeedLimit = nil,
+        lastAppliedBaseSpeedLimit = nil,
+        isImplementClamped = false
     }
 end
 
@@ -164,6 +173,11 @@ function M.resetAiWorkerCruiseControlState(vehicle, restoreCruiseSpeed)
     state.baseCruiseSpeed = nil
     state.applyTimer = 0
     state.lastAppliedSpeed = nil
+    state.lastObservedCruiseSpeed = nil
+    state.smoothedTargetSpeed = nil
+    state.lastBaseSpeedLimit = nil
+    state.lastAppliedBaseSpeedLimit = nil
+    state.isImplementClamped = false
 
     if ADS_Config.DEBUG and spec.debugData and spec.debugData.aiWorker then
         resetDebugState(spec.debugData.aiWorker)
@@ -306,6 +320,7 @@ function M.updateAiWorkerCruiseControl(vehicle, dt)
         + config.KD * derivative
     local reductionRate = math.max(config.REDUCTION_RATE_DOWN or 8.0, 0.1)
     local recoveryRate = math.max(config.RECOVERY_RATE_UP or 2.5, 0.1)
+    local previousReduction = state.currentReduction or 0
     rateCommand = math.clamp(rateCommand, -recoveryRate, reductionRate)
     state.currentReduction = math.clamp(
         state.currentReduction + rateCommand * dtSeconds,
@@ -324,40 +339,99 @@ function M.updateAiWorkerCruiseControl(vehicle, dt)
     end
 
     local minSpeed = math.max(config.MIN_SPEED or 5.0, 0)
-    local estimatedBaseCruiseSpeed = math.max(cruiseSpeed + state.currentReduction, minSpeed)
     if state.baseCruiseSpeed == nil then
-        state.baseCruiseSpeed = estimatedBaseCruiseSpeed
+        state.baseCruiseSpeed = math.max(cruiseSpeed, minSpeed)
+        state.lastObservedCruiseSpeed = cruiseSpeed
+        state.smoothedTargetSpeed = cruiseSpeed
+        state.lastBaseSpeedLimit = state.baseCruiseSpeed
+        state.lastAppliedBaseSpeedLimit = nil
+        state.isImplementClamped = false
+    else
+        local lastObserved = state.lastObservedCruiseSpeed or cruiseSpeed
+        local externalDelta = cruiseSpeed - lastObserved
+        if externalDelta > MANUAL_CRUISE_CHANGE_TOLERANCE then
+            if state.isImplementClamped then
+                if cruiseSpeed > state.baseCruiseSpeed then
+                    state.baseCruiseSpeed = math.max(cruiseSpeed, minSpeed)
+                    if previousReduction <= 0 then
+                        state.isImplementClamped = false
+                        state.smoothedTargetSpeed = cruiseSpeed
+                        state.lastBaseSpeedLimit = nil
+                        state.lastAppliedBaseSpeedLimit = nil
+                    end
+                end
+            else
+                state.baseCruiseSpeed = math.max(
+                    state.baseCruiseSpeed + externalDelta,
+                    cruiseSpeed,
+                    minSpeed
+                )
+                state.smoothedTargetSpeed = cruiseSpeed
+                state.lastBaseSpeedLimit = nil
+                state.lastAppliedBaseSpeedLimit = nil
+            end
+            state.lastObservedCruiseSpeed = cruiseSpeed
+        elseif externalDelta < -MANUAL_CRUISE_CHANGE_TOLERANCE then
+            local estimatedBaseCruiseSpeed = math.max(cruiseSpeed + previousReduction, minSpeed)
+            state.baseCruiseSpeed = math.min(state.baseCruiseSpeed, estimatedBaseCruiseSpeed)
+            state.lastObservedCruiseSpeed = cruiseSpeed
+            state.smoothedTargetSpeed = cruiseSpeed
+            state.lastBaseSpeedLimit = nil
+            if state.lastAppliedBaseSpeedLimit ~= nil then
+                state.lastAppliedBaseSpeedLimit = math.min(
+                    state.lastAppliedBaseSpeedLimit,
+                    state.baseCruiseSpeed
+                )
+            end
+        end
     end
 
-    if estimatedBaseCruiseSpeed > state.baseCruiseSpeed then
-        state.baseCruiseSpeed = estimatedBaseCruiseSpeed
-    elseif state.currentReduction < 0.25 then
-        local syncDownRate = math.max(config.BASE_SYNC_DOWN_RATE or 1.8, 0.1)
-        local syncBlend = math.min(dtSeconds * syncDownRate, 1.0)
-        state.baseCruiseSpeed = state.baseCruiseSpeed
-            + (estimatedBaseCruiseSpeed - state.baseCruiseSpeed) * syncBlend
+    local implementSpeedLimit = vehicle:getAiWorkerImplementSpeedLimit()
+    local hasImplementClampLimit = implementSpeedLimit ~= math.huge
+        and implementSpeedLimit < state.baseCruiseSpeed
+
+    if not hasImplementClampLimit then
+        state.isImplementClamped = false
+    elseif state.currentReduction > 0 then
+        state.isImplementClamped = true
     end
 
     local baseSpeedLimit = state.baseCruiseSpeed
-    local implementSpeedLimit = vehicle:getAiWorkerImplementSpeedLimit()
-    if implementSpeedLimit ~= math.huge then
+    if state.isImplementClamped then
         baseSpeedLimit = math.min(baseSpeedLimit, implementSpeedLimit)
     end
 
-    local targetSpeed = math.max(minSpeed, baseSpeedLimit - state.currentReduction)
+    local previousBaseSpeedLimit = state.lastBaseSpeedLimit or baseSpeedLimit
+    local baseSpeedLimitIncrease = math.max(baseSpeedLimit - previousBaseSpeedLimit, 0)
+    local currentTarget = state.smoothedTargetSpeed or cruiseSpeed
+
+    if baseSpeedLimitIncrease > 0 then
+        currentTarget = currentTarget + baseSpeedLimitIncrease
+    elseif baseSpeedLimit < currentTarget then
+        currentTarget = baseSpeedLimit
+    end
+
+    local rawTargetSpeed = math.max(minSpeed, baseSpeedLimit - state.currentReduction)
     local maxUpStep = recoveryRate * dtSeconds
     local maxDownStep = reductionRate * dtSeconds
-    if targetSpeed > cruiseSpeed then
-        targetSpeed = math.min(targetSpeed, cruiseSpeed + maxUpStep)
-    elseif targetSpeed < cruiseSpeed then
-        targetSpeed = math.max(targetSpeed, cruiseSpeed - maxDownStep)
+    if rawTargetSpeed > currentTarget then
+        currentTarget = math.min(rawTargetSpeed, currentTarget + maxUpStep)
+    elseif rawTargetSpeed < currentTarget then
+        currentTarget = math.max(rawTargetSpeed, currentTarget - maxDownStep)
     end
-    targetSpeed = math.floor(targetSpeed * 10 + 0.5) / 10
+
+    state.smoothedTargetSpeed = currentTarget
+    state.lastBaseSpeedLimit = baseSpeedLimit
+
+    local targetSpeed = math.floor(currentTarget * 10 + 0.5) / 10
 
     state.applyTimer = (state.applyTimer or 0) + dtMs
     local applyInterval = math.max(config.APPLY_INTERVAL_MS or 180, 50)
     local minApplyDelta = math.max(config.MIN_APPLY_DELTA or 0.2, 0.01)
-    local shouldApply = emergency
+    local implementClampReleased = state.lastAppliedBaseSpeedLimit ~= nil
+        and baseSpeedLimit > state.lastAppliedBaseSpeedLimit + minApplyDelta
+        and math.abs(targetSpeed - cruiseSpeed) >= minApplyDelta
+    local shouldApply = emergency or implementClampReleased
 
     if not shouldApply and state.applyTimer >= applyInterval then
         local lastAppliedSpeed = state.lastAppliedSpeed or cruiseSpeed
@@ -370,6 +444,8 @@ function M.updateAiWorkerCruiseControl(vehicle, dt)
     if shouldApply then
         vehicle:setCruiseControlMaxSpeed(targetSpeed, nil)
         state.lastAppliedSpeed = targetSpeed
+        state.lastObservedCruiseSpeed = vehicle:getCruiseControlSpeed() or targetSpeed
+        state.lastAppliedBaseSpeedLimit = baseSpeedLimit
         state.applyTimer = 0
     end
 
