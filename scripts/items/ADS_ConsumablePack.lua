@@ -20,6 +20,11 @@
 --  loose parts and cannot supply a vehicle while still attached to the pallet.
 --  Pallets use the shared GIANTS euro pallet visual, floor collisions and fork
 --  trigger. Loose parts retain their own scaled trigger and no pallet physics.
+--  The pallet base shapes (euro floor slabs and the deck in the pack i3d) must
+--  not collide with the fork node: their mask excludes VEHICLE_FORK, like the
+--  floor slabs, so the blades pass through the base to the trigger and the
+--  mount joint carries the pallet. A fork-colliding deck depenetrates against
+--  the fork node while the joint pulls the pallet in and can launch the carrier.
 --  The whole pallet can be hand-carried up to USED_FLUIDS.MAX_CARRY_MASS_KG,
 --  including its remaining cargo; firm grip still extracts one item only.
 --  Tension belts use the box outlines of grade#beltHulls when present,
@@ -434,6 +439,38 @@ local function readState(vehicle, streamId)
     if spec.targetId == "airFilter" then ADS_Consumables.normalizeAirFilterState(spec.state) end
 end
 
+--- Chooses the carrier trigger for this pack kind (loose part or pallet) and
+--- disables the other one. Mountable normally registers the loose trigger
+--- first (parent specializations load before this one), but the recheck in
+--- onLoadFinished keeps exactly one trigger registered either way: a pallet
+--- left on the large loose trigger mounts on any approach height, and the
+--- joint then yanks pallet and carrier together from a bad pose.
+local function selectMountTrigger(vehicle, spec)
+    local chosenTrigger = spec.isPallet and spec.palletMountTrigger or spec.looseMountTrigger
+    if chosenTrigger == nil or chosenTrigger == 0 then
+        return
+    end
+    local unusedTrigger = chosenTrigger == spec.palletMountTrigger and spec.looseMountTrigger or spec.palletMountTrigger
+    local mountable = vehicle.spec_mountable
+    if mountable ~= nil and mountable.dynamicMountTriggerId ~= chosenTrigger then
+        if vehicle.isServer then
+            if mountable.dynamicMountTriggerId ~= nil and mountable.dynamicMountTriggerId ~= 0 then
+                removeTrigger(mountable.dynamicMountTriggerId)
+            end
+            if spec.registeredMountTrigger ~= chosenTrigger then
+                addTrigger(chosenTrigger, "mountableTriggerCallback", vehicle)
+                spec.registeredMountTrigger = chosenTrigger
+            end
+        end
+        mountable.dynamicMountTriggerId = chosenTrigger
+    end
+    spec.mountTrigger = chosenTrigger
+    if unusedTrigger ~= nil and unusedTrigger ~= 0 and unusedTrigger ~= chosenTrigger then
+        setCollisionFilterGroup(unusedTrigger, 0)
+        setCollisionFilterMask(unusedTrigger, 0)
+    end
+end
+
 -- ==========================================================
 --                          LOADING
 -- ==========================================================
@@ -453,6 +490,7 @@ function ADS_ConsumablePack:onLoad(savegame)
     spec.stacksNode = xml:getValue(key .. "#stacksNode", nil, self.components, self.i3dMappings)
     spec.mountTriggerSize = getVector3(xml, key .. "#mountTriggerSize")
     spec.mountTrigger = xml:getValue("vehicle.dynamicMount#triggerNode", nil, self.components, self.i3dMappings)
+    spec.looseMountTrigger = spec.mountTrigger
     spec.palletMountTrigger = xml:getValue(key .. "#palletMountTrigger", nil, self.components, self.i3dMappings)
     spec.palletCollisions = collectCollisions(
         xml:getValue(key .. "#palletCollision", nil, self.components, self.i3dMappings), {}, spec.palletMountTrigger)
@@ -492,30 +530,9 @@ function ADS_ConsumablePack:onLoad(savegame)
     spec.isPallet = spec.looseItemFilename ~= nil or configuredAmount > 1
     spec.remainingCount = math.min(configuredAmount, getMaxCount(spec))
 
-    if spec.palletMountTrigger ~= nil and spec.palletMountTrigger ~= 0 then
-        -- Mountable has already registered the loose-part trigger. Choose the
-        -- carrier trigger before physics starts; stock changes keep this choice.
-        local unusedTrigger = spec.palletMountTrigger
-        if spec.isPallet and self.spec_mountable ~= nil then
-            local mountable = self.spec_mountable
-            unusedTrigger = mountable.dynamicMountTriggerId
-            if self.isServer then
-                if unusedTrigger ~= nil then
-                    removeTrigger(unusedTrigger)
-                end
-                addTrigger(spec.palletMountTrigger, "mountableTriggerCallback", self)
-            end
-            mountable.dynamicMountTriggerId = spec.palletMountTrigger
-            spec.mountTrigger = spec.palletMountTrigger
-        end
-        if unusedTrigger == spec.mountTrigger then
-            unusedTrigger = nil
-        end
-        if unusedTrigger ~= nil and unusedTrigger ~= 0 then
-            setCollisionFilterGroup(unusedTrigger, 0)
-            setCollisionFilterMask(unusedTrigger, 0)
-        end
-    end
+    -- Choose the carrier trigger before physics starts; stock changes keep
+    -- the choice, and onLoadFinished rechecks it (see selectMountTrigger).
+    selectMountTrigger(self, spec)
 
     -- Carried part state: a new part starts healthy. Old savegames without
     -- the attributes keep these defaults.
@@ -532,6 +549,7 @@ function ADS_ConsumablePack:onLoad(savegame)
 end
 
 function ADS_ConsumablePack:onLoadFinished(savegame)
+    selectMountTrigger(self, self[SPEC])
     ADS_ConsumablePack.applyConfiguration(self)
     -- From here on the compound body is live in physics.
     self[SPEC].compoundLocked = true

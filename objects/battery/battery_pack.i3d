@@ -174,7 +174,7 @@
     <Shape name="battery_pack" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="72" staticFriction="1" dynamicFriction="1" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
       <TransformGroup name="collisions" visibility="false" nodeId="73">
         <TransformGroup name="colPallet" nodeId="74">
-          <Shape name="colPalletDeck" translation="0 0.133 -1.00412e-08" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="75" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1" staticFriction="1" dynamicFriction="1"/>
+          <Shape name="colPalletDeck" translation="0 0.133 -1.00412e-08" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3dfb83" nodeId="75" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1" staticFriction="1" dynamicFriction="1"/>
           <ReferenceNode name="colPalletRunner1" referenceId="18" referenceRuntimeLoaded="true" nodeId="76"/>
           <TransformGroup name="colPalletRunner2" nodeId="77"/>
           <TransformGroup name="colPalletRunner3" nodeId="78"/>

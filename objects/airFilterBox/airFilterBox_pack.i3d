@@ -164,7 +164,7 @@
     <Shape name="airFilterBox_pack" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="81" staticFriction="1" dynamicFriction="1" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
       <TransformGroup name="collisions" visibility="false" nodeId="82">
         <TransformGroup name="colPallet" nodeId="83">
-          <Shape name="colPalletDeck" translation="0 0.133 -1.00412e-08" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="84" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1" staticFriction="1" dynamicFriction="1"/>
+          <Shape name="colPalletDeck" translation="0 0.133 -1.00412e-08" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3dfb83" nodeId="84" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1" staticFriction="1" dynamicFriction="1"/>
           <ReferenceNode name="colPalletRunner1" referenceId="18" referenceRuntimeLoaded="true" nodeId="85"/>
           <TransformGroup name="colPalletRunner2" nodeId="86"/>
           <TransformGroup name="colPalletRunner3" nodeId="87"/>
