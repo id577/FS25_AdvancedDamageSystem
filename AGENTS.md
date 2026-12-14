@@ -54,6 +54,10 @@ Players must be able to recognize that their decisions affect a machine's servic
 
 When adding a mechanic or feature that can be disabled without disrupting the rest of the simulation, include a setting to turn it off. If its degree of impact can be scaled, include a setting to adjust it as well.
 
+### 8. Performance and scalability by design
+
+Design each mechanic for both a single vehicle and a large multiplayer fleet. Account for CPU work, temporary allocations, network traffic and dedicated-server behavior from the start. Inactive mechanics should cost very little. Preserve simulation accuracy, responsiveness and gameplay when optimizing.
+
 ## Repository Workflow and Scope
 
 - Target Pull Requests at the **`dev`** branch. The `main` branch is a clean release branch containing only runtime mod files.
@@ -106,7 +110,7 @@ When adding a mechanic or feature that can be disabled without disrupting the re
 ## FS25 Runtime, Timers, and Performance
 
 - **Lua 5.1 only:** FS25 runs Lua 5.1. Do not use Lua 5.2+ syntax or standard library features (`goto`, `//` floor division, native bitwise operators `&`/`|`, etc.). Load mod files via `source(modDirectory .. "...")`, never `require`.
-- **Dedicated server safety:** Server-side simulation must run safely when `g_dedicatedServer ~= nil`. Never access client-only HUD, rendering, audio playback, input, or local player state from server logic.
+- **Dedicated server safety:** Use `ADS_Utils.isHeadlessServer()` to guard client presentation. A dedicated host can report `vehicle.isClient == true`. Never access client-only HUD, rendering, audio playback, input, or local player state from server logic.
 - **Timer-based updates:** Avoid per-frame calculations whenever periodic updates, cached snapshots, or event-driven invalidation preserve responsiveness and correctness.
 - Extend the update cycle that already owns the subsystem before adding a new timer:
   - `ADS_Main.update` distributes vehicles across frames and runs `adsUpdate` on a user-configurable interval (`ADS_Config.MAIN.UPDATE_DELAY`, default 250 ms) for active vehicles, plus a slower passive parked cycle (`ADS_Config.MAIN.INACTIVE_UPDATE_DELAY`) for inactive vehicles. Preserve this distribution instead of processing the entire fleet in one frame.
@@ -114,6 +118,14 @@ When adding a mechanic or feature that can be disabled without disrupting the re
   - Runtime states and active effects use the specialization timer in `AdvancedDamageSystem:onUpdate` (`SPECIALIZATION.UPDATE_DELAY`, 100 ms). Keep periodic effect evaluation in this cycle rather than moving it into per-frame callbacks.
 - Keep timer intervals in `ADS_Config.lua`. Because main and passive intervals are configurable, always use the cycle's actual elapsed `dt` and preserve remainder handling — never assume a hardcoded tick length or pass only a single frame's `dt` to a periodic calculation.
 - Keep per-frame paths lightweight: timer accumulation, necessary input/physics hooks, and smooth presentation. Skip work for excluded vehicles or inactive subsystems, and document any calculation that genuinely requires every-frame execution in a nearby comment.
+
+### Frequently executed code
+
+- Check capabilities and active state before expensive work. Keep the healthy or idle path cheap. When an effect ends, restore modified state and release resources once before skipping further work. Preserve required native callbacks and their return values.
+- Prefer active effects and cached vehicle capabilities over repeated registry, component or attachment scans. Avoid temporary tables, deep copies, string formatting, full serialization and repeated engine queries in frequent callbacks. Explain unavoidable expensive work near the code.
+- For each cache, identify what invalidates it and how it is rebuilt after relevant changes, loading or joining a session. Release retained references on removal. Read live physics inputs whenever they can change independently of the cache, such as available hydraulic flow between effect revisions.
+- Skip unnecessary HUD work when the interface is hidden. For costly distant effects, consider camera distance, local control and transitions back into view. Let existing particles expire and avoid keeping vehicles awake solely for invisible effects. Keep simulation and replication independent of visibility.
+- Remove redundant work first. Get explicit approval before reducing simulation frequency, precision or gameplay scope, batching elapsed wear, or changing unrelated base-game behavior for performance.
 
 ## Lua and Formatting
 
@@ -128,7 +140,8 @@ When adding a mechanic or feature that can be disabled without disrupting the re
 
 - The server remains the source of truth: the client sends a request, the server validates permissions and data, changes the state, and synchronizes the result.
 - Carry every new persistent or networked field through its entire lifecycle: default value, schema, save/load, and stream/update stream. Write and read order and types must be strictly symmetrical.
-- After a server-side change to synchronized state, raise the dirty flag or send the designated event.
+- Send a complete initial state to joining clients. For ongoing updates, raise the appropriate dirty flag or send the designated event when replicated state changes. Avoid duplicate delivery, repeated unchanged updates and sending server-only intermediates. Use the smallest existing update group that preserves consistency.
+- When filtering small changes, compare against the last state marked for replication so gradual changes accumulate. Preserve gameplay thresholds even when rounded values match. Replicate failures, repair eligibility, action availability and charge changes promptly. Keep one-shot events distinct even when their payloads match.
 - Preserve backward compatibility with existing savegames, public names, and the network protocol unless explicitly changing them. Load new fields with safe defaults.
 - **Public APIs and external integrations:** Keep public symbols and contracts backward-compatible in `ADS_Workshop` / `ADS_WorkshopState`, `ADS_RepairContracts` (*The Contractor*), `ADS_UsedVehicles.registerSeller` (*Used Equipment Yards*), and `<advancedDamageSystem>` vehicle XML overrides used by vehicle modders.
 
@@ -146,6 +159,16 @@ When adding a mechanic or feature that can be disabled without disrupting the re
 - **Dependencies:** `python -m pip install lupa numpy Pillow`
 - **Run specific tests:** `python tests/run_tests.py ADS_WorkshopAPITest.lua` (runs each Lua test in an isolated real Lua 5.1 runtime and Python tests in separate processes).
 - **Important note on full runs:** Two integration tests (`ADS_DamageBarSelectionTest.lua` and `ADS_HydraulicScopesTest.lua`) depend on local game/mod reference sources under `1_other_data/` that are not distributed in this repository. An unfiltered `python tests/run_tests.py` run will fail on those two tests on a fresh clone — this is expected. Do not delete, skip silently, or stub out those tests; run targeted tests for your changed area instead.
+
+### Performance Review Checklist
+
+For changes to recurring work, simulation, effects or replication, review the applicable questions before finishing. Use 300 vehicles, 30 running machines including 20 AI helpers, and 8 connected players on a dedicated server as an illustrative workload. Scale verification to the risk of the change.
+
+- How often does the code run per vehicle and across the fleet? Can timers align and produce a spike in one frame?
+- What work remains for healthy, parked, unsupported or distant vehicles? Which scans, allocations and engine calls repeat?
+- What runs on a dedicated server, a listen host and a remote client? Does each transition into and out of an effect restore the correct state?
+- What triggers an update, how much data is sent per recipient, and can a late joiner or a client crossing a gameplay threshold see stale state?
+- For substantial changes, add or extend focused regression tests. Count expensive calls, dirty flags or events under unchanged state and through transitions. See `tests/ADS_MultiplayerHotPathsTest.lua` and `tests/ADS_MultiplayerSyncPerformanceTest.lua`. Report synthetic results separately from measured in-game performance.
 
 ### Verification Standards
 

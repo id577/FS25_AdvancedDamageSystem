@@ -387,4 +387,56 @@ do
     equal(ADS_Components.hasComponent(drill, "seedDistribution"), true, "catalog restores distribution")
 end
 
+do
+    local file = "data/vehicles/unia/fenix3000/fenix3000.xml"
+    storeItems[file] = {categoryName = "SEEDERS"}
+    local drill = makeImplement(file, "SEEDERS", {uniqueId = "fenix", isCultivator = false, seeder = true})
+    equal(hud.getPointIconPath("inspection", drill), "images/icons/vehicles/seeder.dds", "drill radial icon")
+    equal(hud.getPointIconPath("inspection", cultiv), "images/icons/vehicles/tillagePlow.dds", "soil tool radial icon")
+    local function flows(vehicle)
+        local fields = {}
+        for _, state in ipairs(S.getFieldStates(vehicle)) do fields[state.path] = state.value end
+        return fields["hydraulics.motorFlowLpm"], fields["hydraulics.strokeFlowLpm"]
+    end
+    local function motorLocked(vehicle, fanDrive)
+        local setup = D.new()
+        setup:setVehicle(vehicle)
+        if fanDrive ~= nil then setup.draft["seeding.fanDrive"] = fanDrive end
+        for _, field in ipairs(setup.states) do
+            if field.path == "hydraulics.motorFlowLpm" then
+                local cell = makeMockCell()
+                setup.sections = {{items = {field}}}
+                setup:populateCellForItemInSection(nil, 1, 1, cell)
+                return cell.attrs.fieldValue.disabled
+            end
+        end
+    end
+    equal(motorLocked(drill), false, "hydraulic fan flow is editable")
+    equal(motorLocked(ADS_Main.vehicles["horsch/versa3KR/versa"]), true, "no motor demand on a gravity drill")
+    local legacy = makeImplement("data/vehicles/test/legacyDrill.xml", "SEEDERS",
+        {uniqueId = "legacyDrill", isCultivator = false, seeder = true})
+    legacy.adsHydraulicXmlValues = {motorFlowLpm = 17}
+    equal(flows(legacy), 17, "legacy mod retains its explicit XML hydraulic drive")
+    equal(legacy.spec_AdvancedDamageSystemImplement.implementCapabilities.hasHydraulicLines, true,
+        "hydraulic meter requires supply lines")
+    equal(S.handleRequest(legacy, {["seeding.meterDrive"] = "electric"}, true), S.RESULTS.OK, "override legacy drive")
+    equal(flows(legacy), 0, "explicit electric drive suppresses legacy flow")
+    local motor, cylinder = flows(drill)
+    equal(motor, 30, "Fenix motor demand")
+    equal(cylinder, 25, "Fenix cylinder flow")
+    equal(flows(cultiv), nil, "no motor selector on ordinary cultivator")
+    equal(flows(ADS_Main.vehicles["horsch/versa3KR/versa"]), 0, "Versa has no continuous load")
+    equal(S.handleRequest(drill, {["hydraulics.motorFlowLpm"] = 24}, true), S.RESULTS.OK, "set working flow")
+    equal(ADS_Hydraulic.getDataValue(drill, "motorFlowLpm"), 24, "simulation uses working flow")
+    equal(ADS_Hydraulic.getDataValue(drill, "strokeFlowLpm"), 25, "stroke flow unchanged")
+    equal(motorLocked(drill, "mechanical"), true, "draft drive type locks a configured flow")
+    equal(S.handleRequest(drill, {["hydraulics.motorFlowLpm"] = 24, ["seeding.fanDrive"] = "mechanical"}, true),
+        S.RESULTS.OK, "switch to mechanical fan")
+    equal(flows(drill), 0, "stored flow does not override mechanical drive")
+    equal(ADS_Hydraulic.getDataValue(drill, "motorFlowLpm"), nil, "no motor after setup refresh")
+    equal(motorLocked(drill, "hydraulic"), false, "draft drive change reopens rating")
+    equal(S.handleRequest(drill, {}, true), S.RESULTS.OK, "reset working flow")
+    equal(flows(drill), 30, "reset restores Fenix profile")
+end
+
 print("Assertions: " .. checks)

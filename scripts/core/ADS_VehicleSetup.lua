@@ -2,6 +2,7 @@
 --                      VEHICLE SETUP
 -- ==========================================================
 
+-- Seeders expose continuous hydraulic demand separately from cylinder motion.
 -- Per-model construction values an admin enters in game ("vehicle setup"): a
 -- one-time correction of catalog/heuristic data that is not realistic, not a
 -- gameplay mechanic. The values are a layer on top of the catalog in
@@ -253,7 +254,15 @@ M.IMPLEMENT_FIELDS = {
     }
 }
 
-M.FIELDS_BY_PATH = {}
+-- Inactive drive types show zero. Hydraulic types use the simulation's
+-- combined rating or its estimate when the model has no declared flow.
+local seederMotorFlow = numberField("hydraulics.motorFlowLpm", "hydraulics", 1, 1000, 1, "l/min",
+    function(vehicle)
+        local flow, source = ADS_Hydraulic.getDataValue(vehicle, "motorFlowLpm", true)
+        return flow or 0, source or "default"
+    end)
+
+M.FIELDS_BY_PATH = {[seederMotorFlow.path] = seederMotorFlow}
 local frontLoaderLiftCapacity = numberField("hydraulics.liftCapacityKg", "hydraulics", 100, 100000, 100, "kg",
     readImplementLiftCapacity)
 frontLoaderLiftCapacity.labelKey = "ads_vs_field_hydraulics_boomLiftCapacityKg"
@@ -784,6 +793,7 @@ function M.getFieldStates(vehicle)
                     fields[#fields + 1] = field
                 end
             end
+            if seeder then fields[#fields + 1] = seederMotorFlow end
         end
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end

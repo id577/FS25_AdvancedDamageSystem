@@ -78,14 +78,14 @@ vehicles["basegame:data/vehicles/amazone/citan15001C/citan15001C.xml"] = {
     references = {"Claude estimate: motorFlowLpm, strokeFlowLpm"}
 }
 
--- Kuhn Maxima 3 TI L: fan ~40 l/min, fold/lift ~30 l/min.
+-- Kuhn Maxima 3 TI L: mechanical fan, fold/lift ~30 l/min.
 vehicles["basegame:data/vehicles/kuhn/maxima3TIL/maxima3TIL.xml"] = {
     features = {
         seeding = {method = "precision", delivery = "pneumatic", meterDrive = "electric",
             fanDrive = "mechanical", opener = "disc", preparation = "none"},
-        hydraulics = {motorFlowLpm = 40, strokeFlowLpm = 30}
+        hydraulics = {strokeFlowLpm = 30}
     },
-    references = {"Claude estimate: motorFlowLpm, strokeFlowLpm"}
+    references = {"Claude estimate: strokeFlowLpm"}
 }
 
 -- Kuhn Espro 6000 RC: fan ~40 l/min, fold/lift ~30 l/min.
@@ -98,14 +98,14 @@ vehicles["basegame:data/vehicles/kuhn/espro6000RC/espro6000RC.xml"] = {
     references = {"Claude estimate: motorFlowLpm, strokeFlowLpm"}
 }
 
--- Kverneland Optima RS 9 m: fan ~50 l/min, fold/lift ~40 l/min.
+-- Kverneland Optima RS 9 m: mechanical fan, fold/lift ~40 l/min.
 vehicles["basegame:data/vehicles/kverneland/optimaRS9m/optimaRS9m.xml"] = {
     features = {
         seeding = {method = "precision", delivery = "pneumatic", meterDrive = "electric",
             fanDrive = "mechanical", opener = "disc", preparation = "none"},
-        hydraulics = {motorFlowLpm = 50, strokeFlowLpm = 40}
+        hydraulics = {strokeFlowLpm = 40}
     },
-    references = {"Claude estimate: motorFlowLpm, strokeFlowLpm"}
+    references = {"Claude estimate: strokeFlowLpm"}
 }
 
 -- Pöttinger Aerosem VT 5000 DD: fan ~40 l/min, lift ~30 l/min.
@@ -202,7 +202,7 @@ vehicles["basegame:data/vehicles/unia/fenix3000/fenix3000.xml"] = {
     references = {"Claude estimate: motorFlowLpm, strokeFlowLpm"}
 }
 
--- Ultima 800 with hydraulic metering, seed tines and rear roller.
+-- Ultima 800 with hydraulic metering, seed tines and rear roller. Combined flow estimated from both drives.
 vehicles["basegame:data/vehicles/koeckerling/ultima800/ultima800.xml"] = {
     features = {
         seeding = {method = "row", delivery = "pneumatic", meterDrive = "hydraulic",
@@ -220,7 +220,7 @@ vehicles["basegame:data/vehicles/kuhn/btfr6030/btfr6030.xml"] = {
     references = {"https://www.kuhn.com/en/crop/seed-drills/integrated-seed-drills/integrated-air-seed-drills/btf-btfr"}
 }
 
--- Sola Velox 300/12 precision planter.
+-- Sola Velox 300/12 precision planter. Flow estimated from the fan drive.
 vehicles["basegame:data/vehicles/sola/velox300_12/velox300_12.xml"] = {
     features = {
         seeding = {method = "precision", delivery = "pneumatic", meterDrive = "electric",

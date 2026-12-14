@@ -91,6 +91,10 @@ local M = ADS_VehicleCatalog
 --           machine it is the flow of its own boom),
 --           liftCapacityKg (front loader/crane arm), motorFlowLpm and
 --           motorPressureBar (hydraulic motors running while turned on)
+--       For seed drills, seeding.fanDrive (none/mechanical/hydraulic) and
+--       seeding.meterDrive (none/mechanical/electric/hydraulic) select the
+--       tractor-powered motors. motorFlowLpm is their combined demand.
+--       Without a rating, HYDRAULICS.SIMULATION.SEEDER_MOTOR supplies estimates.
 --       Values are manufacturer data: litres per minute, bar, kg at the hitch.
 --
 -- Hardware and disabled mod systems still constrain declarations. Component

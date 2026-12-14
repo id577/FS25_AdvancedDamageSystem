@@ -661,11 +661,20 @@ local function detectSeedingProfile(vehicle, hasSowingArea, resolve)
         or vehicle.spec_cultivator ~= nil and "cultivator"
         or vehicle.spec_roller ~= nil and "roller" or "none"
     local delivery = resolve("seeding.delivery", "gravity", "default")
+    local meterDrive = resolve("seeding.meterDrive", nil, "default")
+    local fanDrive = resolve("seeding.fanDrive", nil, "default")
+    if meterDrive == nil and fanDrive == nil and delivery == "gravity"
+        and ADS_Hydraulic ~= nil and ADS_Hydraulic.getSeederXmlMotorFlow ~= nil
+        and ADS_Hydraulic.getSeederXmlMotorFlow(vehicle) ~= nil then
+        -- Existing mods can specify only motorFlowLpm. On a gravity drill
+        -- the meter is the only drive, unless a profile explicitly says otherwise.
+        meterDrive = resolve("seeding.meterDrive", "hydraulic", "xml")
+    end
     return {
         method = resolve("seeding.method", planter and "precision" or "row", "construction"),
         delivery = delivery,
-        meterDrive = resolve("seeding.meterDrive", "mechanical", "default"),
-        fanDrive = resolve("seeding.fanDrive", delivery == "pneumatic" and "hydraulic" or "none", "default"),
+        meterDrive = meterDrive or resolve("seeding.meterDrive", "mechanical", "default"),
+        fanDrive = fanDrive or resolve("seeding.fanDrive", delivery == "pneumatic" and "hydraulic" or "none", "default"),
         opener = resolve("seeding.opener", "disc", "default"),
         preparation = resolve("seeding.preparation", preparation, "construction")
     }
@@ -779,7 +788,9 @@ function M.detectCapabilities(vehicle)
             end
         end
     end
-    if seeding ~= nil and seeding.fanDrive == "hydraulic" then hasHydraulicLines = true end
+    if seeding ~= nil and (seeding.fanDrive == "hydraulic" or seeding.meterDrive == "hydraulic") then
+        hasHydraulicLines = true
+    end
     capabilities.hasHydraulicLines = supported
         and resolveImplementFeature("hydraulics.hasHydraulicLines", hasHydraulicLines, "construction")
         or hasHydraulicLines

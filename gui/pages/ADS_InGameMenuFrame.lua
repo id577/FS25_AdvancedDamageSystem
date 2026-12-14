@@ -212,6 +212,7 @@ local VEHICLE_ICON_TINTS = {
     ["front_loader.dds"] = {0.98, 0.62, 0.34, 1},
     ["telehandler.dds"] = {0.98, 0.62, 0.34, 1},
     ["skid_steer.dds"] = {0.98, 0.62, 0.34, 1},
+    ["seeder.dds"] = {0.64, 0.84, 0.46, 1},
     ["tillagePlow.dds"] = {0.86, 0.76, 0.58, 1},
     -- road transport
     ["truck.dds"] = {0.58, 0.74, 0.98, 1},
@@ -251,7 +252,8 @@ local function getVehicleIconFilename(vehicle)
         and ADS_ImplementState.isTractorFrontLoader(vehicle) then
         iconName = "front_loader.dds"
     elseif vehicle.spec_AdvancedDamageSystemImplement ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) ~= nil then
-        iconName = "tillagePlow.dds"
+        local caps = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
+        iconName = caps ~= nil and caps.seeding ~= nil and "seeder.dds" or "tillagePlow.dds"
     end
     local modDir = M.MOD_DIR or g_currentModDirectory or ""
     return Utils.getFilename("images/icons/vehicles/" .. iconName, modDir)

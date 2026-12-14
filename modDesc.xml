@@ -13,6 +13,8 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.0.3:
+- Seed drills and planters now draw continuous hydraulic flow only for hydraulically driven fans or seed meters.
+- Seed drills and planters now have a dedicated icon, separate repair groups and a hydraulic motor flow setting.
 - Added component profiles and construction settings for seed drills and precision planters.
 
 Changelog 0.13.0.2:
@@ -312,6 +314,8 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.0.3:
+- Sämaschinen benötigen nur bei hydraulischem Gebläse- oder Dosierantrieb einen kontinuierlichen Ölstrom.
+- Sämaschinen haben jetzt ein eigenes Symbol, getrennte Reparaturgruppen und eine Einstellung für den Ölbedarf der Hydromotoren.
 - Bauteilprofile und Einstellungen zur Bauweise für Drillmaschinen und Einzelkornsämaschinen hinzugefügt.
 
 Changelog 0.13.0.2:
@@ -604,6 +608,8 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.0.3:
+- Les semoirs ne demandent un débit hydraulique continu que si la turbine ou le doseur est entraîné hydrauliquement.
+- Les semoirs disposent désormais d’une icône dédiée, de groupes de réparation distincts et d’un réglage du débit des moteurs hydrauliques.
 - Ajout de profils de composants et de réglages de configuration pour les semoirs en ligne et monograines.
 
 Changelog 0.13.0.2:

@@ -3108,6 +3108,7 @@
         <text name="ads_vs_field_tillage_hasTransportChassis" text="Podwozie transportowe"/>
         <text name="ads_vs_field_hydraulics_hasHydraulicLines" text="Przewody hydrauliczne"/>
         <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="Siłowniki hydrauliczne"/>
+        <text name="ads_vs_field_hydraulics_motorFlowLpm" text="Przepływ roboczy (silniki hydrauliczne)"/>
         <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="Przepływ siłowników"/>
         <text name="ads_vs_value_plow" text="Pług"/>
         <text name="ads_vs_value_subsoiler" text="Głębosz"/>
@@ -3194,6 +3195,7 @@
         <text name="ads_component_implement_tool_bearings" text="Working tool bearings"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulic cylinders"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Hydraulic hoses &amp; lines"/>
+        <text name="ads_ws_seeder_shared" text="Podzespoły wspólne"/>
         <text name="ads_component_assembly_seeding" text="Układ wysiewu"/>
         <text name="ads_component_seed_openers" text="Redlice"/>
         <text name="ads_component_seed_row_units" text="Sekcje wysiewające"/>

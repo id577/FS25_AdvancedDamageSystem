@@ -335,6 +335,23 @@ local function getShownByPath(self, path)
     return (getShown(self, target))
 end
 
+-- Preview drive edits before applying the model. Preserve any saved flow
+-- while both drives are non-hydraulic so switching back restores it.
+local function getFieldValue(self, state)
+    if state.path ~= "hydraulics.motorFlowLpm" then return getShown(self, state) end
+    local fan = getShownByPath(self, "seeding.fanDrive")
+    local meter = getShownByPath(self, "seeding.meterDrive")
+    local flow, source = ADS_Hydraulic.getSeederMotorFlow(self.vehicle, fan, meter, true)
+    if flow == nil then return 0, "constraint" end
+    if self.draft[state.path] ~= nil then
+        return self.draft[state.path], self.draft[state.path] == self.stored[state.path] and "player" or "pending"
+    end
+    if self.stored[state.path] ~= nil then
+        return state.defaultValue > 0 and state.defaultValue or flow, "pending"
+    end
+    return flow, getSourceKind(source)
+end
+
 -- Fields that do not apply under the current shown settings or machine
 -- construction stay visible in grey and cannot be edited.
 local function isFieldLocked(self, state)
@@ -361,7 +378,7 @@ local function isFieldLocked(self, state)
     if ELECTRIC_LOCKED_FIELDS[path] and getShownByPath(self, FUEL_TYPE_FIELD) == "electric" then
         return true
     end
-    local value, kind = getShown(self, state)
+    local value, kind = getFieldValue(self, state)
     if kind == "constraint" then return true end
     if value == nil and self.draft[path] == nil then return true end
     return false
@@ -441,7 +458,7 @@ function M:populateCellForItemInSection(list, section, index, cell)
     local state = data ~= nil and data.items[index] or nil
     if state == nil then return end
     local field = state.field
-    local value, kind = getShown(self, state)
+    local value, kind = getFieldValue(self, state)
 
     local locked = isFieldLocked(self, state)
 

@@ -4883,6 +4883,9 @@ ADS_Config = {
             },
             -- Pressure of loads that are not weighed, as a share of the relief pressure.
             FUNCTION_PRESSURE_RATIO = { fold = 0.5, plowRotation = 0.7, neutral = 0.45, motor = 0.55 },
+            -- Total working demand is declared per drill when known. Otherwise
+            -- estimate only the drives supplied by the tractor hydraulics.
+            SEEDER_MOTOR = { FAN_LPM = 30, METER_LPM = 10 },
             -- Reel motor of a turned-on grain header without motorFlowLpm data
             -- (ADS_Hydraulic.getReelMotorFlow): a cutter for any of CROPS has a reel,
             -- flow BASE_LPM + PER_METER_LPM x work width (DEFAULT_WIDTH_M without one).

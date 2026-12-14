@@ -1,4 +1,6 @@
 -- Hydraulic pump and consumer simulation of the machine and its implements.
+-- Seed drills draw continuous flow only for hydraulic fan or meter drives.
+-- The combined motor rating excludes transient folding and hitch demand.
 -- The result is shown in the debug panel and printed by ads_hydraulicSim. The
 -- speed of the actuators (see Speed below) and the oil heat (transmission oil
 -- or the separate hydraulic oil node, see Heat and Circuit below) follow it.
@@ -177,7 +179,7 @@ local function getXmlValues(object)
 end
 
 -- Returns value, source ("console", "catalog:*", "xml") or nil.
-function M.getDataValue(object, field, ignoreOverride)
+local function getDeclaredValue(object, field, ignoreOverride)
     if object == nil or ADS_VehicleProfile.HYDRAULIC_FIELDS[field] == nil then return nil end
     local overrides = object.adsHydraulicOverrides
     if not ignoreOverride and overrides ~= nil and overrides[field] ~= nil then return overrides[field], "console" end
@@ -186,6 +188,35 @@ function M.getDataValue(object, field, ignoreOverride)
     value = getXmlValues(object)[field]
     if value ~= nil then return value, "xml" end
     return nil, nil
+end
+
+-- Legacy mod XML may declare a motor without a seeding profile. Only this
+-- authored signal can infer a drive, never a player or console flow override.
+function M.getSeederXmlMotorFlow(object)
+    return getXmlValues(object).motorFlowLpm
+end
+
+-- A configured flow rates the whole drill, even with two hydraulic drives.
+-- A dormant flow override must never turn a mechanical drive into a motor.
+function M.getSeederMotorFlow(object, fanDrive, meterDrive, ignoreOverride)
+    local fan, meter = fanDrive == "hydraulic", meterDrive == "hydraulic"
+    if not fan and not meter then return nil, "constraint" end
+    local flow, source = getDeclaredValue(object, "motorFlowLpm", ignoreOverride)
+    if flow ~= nil then return flow, source end
+    local rates = config().SEEDER_MOTOR
+    return (fan and rates.FAN_LPM or 0) + (meter and rates.METER_LPM or 0), "estimate"
+end
+
+function M.getDataValue(object, field, ignoreOverride)
+    if field == "motorFlowLpm" and object ~= nil then
+        local spec = object.spec_AdvancedDamageSystemImplement
+        local caps = spec ~= nil and spec.implementCapabilities or nil
+        local seeding = caps ~= nil and caps.seeding or nil
+        if seeding ~= nil then
+            return M.getSeederMotorFlow(object, seeding.fanDrive, seeding.meterDrive, ignoreOverride)
+        end
+    end
+    return getDeclaredValue(object, field, ignoreOverride)
 end
 
 -- Transient manual value for tests in game; nil removes it. Returns success.
@@ -1069,12 +1100,19 @@ function M.getReelMotorFlow(object)
     return flow or nil
 end
 
--- Motors run with declared data; without it only a grain header's reel is
--- estimated, any other unknown implement draws nothing.
+-- A drive excluded by construction cannot fall back to a reel on a hybrid tool.
 local function addMotorConsumer(context, row, object)
-    if object.getIsTurnedOn == nil or not object:getIsTurnedOn() then return end
+    if object.getIsTurnedOn == nil or not object:getIsTurnedOn() then
+        -- Some mod drills engage on lowering and have no separate switch.
+        local sowing = object.spec_sowingMachine
+        if sowing == nil or sowing.needsActivation ~= false or sowing.isWorking ~= true then return end
+        local spec = object.spec_AdvancedDamageSystemImplement
+        local caps = spec ~= nil and spec.implementCapabilities or nil
+        if caps == nil or caps.seeding == nil then return end
+    end
     local flow, source = M.getDataValue(object, "motorFlowLpm")
     if flow == nil then
+        if source == "constraint" then return end
         flow = M.getReelMotorFlow(object)
         source = "estimate, reel"
     end

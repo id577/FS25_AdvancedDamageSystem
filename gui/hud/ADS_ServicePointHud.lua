@@ -3843,6 +3843,8 @@ function M.getPointIconPath(key, target)
         if ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader(target) then
             return FRONT_LOADER_ICON
         end
+        local caps = target.spec_AdvancedDamageSystemImplement.implementCapabilities
+        if caps ~= nil and caps.seeding ~= nil then return "images/icons/vehicles/seeder.dds" end
         return "images/icons/vehicles/tillagePlow.dds"
     end
     local point = points[key]

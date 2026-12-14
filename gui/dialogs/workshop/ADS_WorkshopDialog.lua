@@ -1,3 +1,4 @@
+-- Seeder repair sections separate soil tools, shared hardware and seed equipment.
 -- Consumable rows share inspection's live replacement-hour counter between name and status.
 -- Maintenance and Overview share consumable names, type and replacement-hour help.
 -- Shared pre-shift findings are displayed as words or dipstick bands, never percentages.
@@ -3162,11 +3163,19 @@ function ADS_WorkshopDialog:buildServiceData()
             and ADS_Components.SYSTEMS_BY_ID[definition.systemId] or nil
         local implement = target.spec_AdvancedDamageSystemImplement
         local caps = implement ~= nil and implement.implementCapabilities or nil
-        local systemTitle = getLocalizedText(
-            caps ~= nil and caps.seeding ~= nil and "ads_component_assembly_seeding"
-                or (systemDefinition ~= nil and systemDefinition.name),
-            definition.systemId
-        )
+        -- Presentation only. Inspection and recheck records keep their original system ID.
+        local sectionId = definition.systemId
+        local titleKey = systemDefinition ~= nil and systemDefinition.name or nil
+        if caps ~= nil and caps.seeding ~= nil then
+            if definition.assemblyId == "implementSeeding" then
+                sectionId, titleKey = "implementSeeding", "ads_component_assembly_seeding"
+            elseif definition.assemblyId == "implementWorkingTools" and caps.tillageProfile ~= "none" then
+                sectionId, titleKey = "implementWorkingTools", "ads_vs_tab_tillage"
+            else
+                sectionId, titleKey = "implementShared", "ads_ws_seeder_shared"
+            end
+        end
+        local systemTitle = getLocalizedText(titleKey, sectionId)
         local efficiency = state ~= nil
             and math.clamp(tonumber(state.efficiency) or 1, 0, 1) or nil
         local statusView = ADS_WorkshopDialog.getComponentStatusView(
@@ -3297,7 +3306,7 @@ function ADS_WorkshopDialog:buildServiceData()
         self.repairData[#self.repairData + 1] = row
 
         local section = self.repairSections[#self.repairSections]
-        if section == nil or section.id ~= definition.systemId then
+        if section == nil or section.id ~= sectionId then
             local sectionTitle = systemTitle
             if systemRequiresRecheck then
                 sectionTitle = string.format(
@@ -3306,7 +3315,7 @@ function ADS_WorkshopDialog:buildServiceData()
                     getLocalizedText("ads_ws_freshness_recheck", "Recheck")
                 )
             end
-            section = {id = definition.systemId, title = sectionTitle, items = {}}
+            section = {id = sectionId, title = sectionTitle, items = {}}
             self.repairSections[#self.repairSections + 1] = section
         end
         section.items[#section.items + 1] = row
