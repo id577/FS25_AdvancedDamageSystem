@@ -569,11 +569,13 @@ local function collectInfoLines(boxItem)
     return lines
 end
 local usedInfoLines = collectInfoLines(bUsedLow)
-local usedCondLine = nil
+local usedCondLine, usedStatusLine = nil, nil
 for _, l in ipairs(usedInfoLines) do
     if l.title == "ads_part_info_condition" then usedCondLine = l.value end
+    if l.title == "ads_part_info_status" then usedStatusLine = l.value end
 end
 equal(usedCondLine, AdvancedDamageSystem.STATES.NORMAL, "0.40 -> NORMAL overall condition text")
+equal(usedStatusLine, "ads_wrench_part_used", "used box info panel shows Used status")
 bUsedLow[SPEC_KEY].state.resource = 0.28
 local badLines = collectInfoLines(bUsedLow)
 local badCondLine = nil
@@ -583,18 +585,28 @@ end
 equal(badCondLine, AdvancedDamageSystem.STATES.BAD, "0.28 -> BAD overall condition text")
 bUsedLow[SPEC_KEY].state.resource = 0.40
 local newInfoLines = collectInfoLines(bNewPrem)
-local newCondLine = nil
+local newCondLine, newStatusLine = nil, nil
 for _, l in ipairs(newInfoLines) do
     if l.title == "ads_part_info_condition" then newCondLine = l.value end
+    if l.title == "ads_part_info_status" then newStatusLine = l.value end
 end
 equal(newCondLine, AdvancedDamageSystem.STATES.EXCELLENT, "1.0 -> EXCELLENT overall condition text")
+equal(newStatusLine, "ads_wrench_part_new", "new box info panel shows New status")
+local pristineUsedBox = makeBox("pristineUsed", "radiator", "OEM", true, 1.0, 0.0, 6.0, 5)
+local pristineStatusLine = nil
+for _, l in ipairs(collectInfoLines(pristineUsedBox)) do
+    if l.title == "ads_part_info_status" then pristineStatusLine = l.value end
+end
+equal(pristineStatusLine, "ads_wrench_part_used", "pristine removed box still shows Used status")
 local previewBox = makeBox("prev", "radiator", "OEM", false, 1.0, 0.0, 6.0, 5)
 previewBox[SPEC_KEY].state.isPreview = true
-local prevHasCond = false
+local prevHasCond, prevHasStatus = false, false
 for _, l in ipairs(collectInfoLines(previewBox)) do
     if l.title == "ads_part_info_condition" then prevHasCond = true end
+    if l.title == "ads_part_info_status" then prevHasStatus = true end
 end
 equal(prevHasCond, false, "preview box omits condition line")
+equal(prevHasStatus, false, "preview box omits status line")
 
 print("Test 3 passed: dismantle/install procedures, used parts, candidate sorting, event symmetry")
 

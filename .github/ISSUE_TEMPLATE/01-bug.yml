@@ -1,0 +1,83 @@
+name: "🐛 Bug Report"
+description: "Report unexpected behavior in ADS."
+title: "[Bug] "
+labels:
+  - "unconfirmed bug"
+body:
+  - type: "input"
+    id: "ads-version"
+    attributes:
+      label: "ADS version"
+      description: "For development builds, include the branch and commit if known."
+  - type: "input"
+    id: "game-version"
+    attributes:
+      label: "Farming Simulator 25 version"
+  - type: "dropdown"
+    id: "mode"
+    attributes:
+      label: "Game mode"
+      options:
+        - "Single-player"
+        - "Multiplayer host"
+        - "Multiplayer client"
+        - "Dedicated server"
+        - "All modes"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "problem"
+    attributes:
+      label: "What happened?"
+      description: "Describe the symptoms and when they appeared."
+    validations:
+      required: true
+  - type: "textarea"
+    id: "expected"
+    attributes:
+      label: "What did you expect to happen?"
+  - type: "textarea"
+    id: "steps"
+    attributes:
+      label: "Steps to reproduce"
+      description: "If it only happened once, describe what you did just before it happened."
+      placeholder: |-
+        1. ...
+        2. ...
+        3. ...
+  - type: "textarea"
+    id: "equipment"
+    attributes:
+      label: "Vehicles and implements"
+      description: "Include make, model, configuration, attachments and links to modded equipment."
+  - type: "dropdown"
+    id: "isolation"
+    attributes:
+      label: "Did you test with only ADS enabled?"
+      options:
+        - "Yes, the issue persisted"
+        - "Yes, the issue disappeared"
+        - "Not tested"
+        - "Unable to test"
+        - "Not applicable"
+  - type: "upload"
+    id: "log"
+    attributes:
+      label: "FS25 log.txt (optional)"
+      description: "You can submit without a log. It records game errors and loaded mods, so finding the cause can be harder without it. On Windows, open Documents → My Games → FarmingSimulator2025 and copy log.txt before restarting the game. Remove personal details and server credentials before attaching the copy."
+    validations:
+      required: false
+      accept: ".txt"
+  - type: "textarea"
+    id: "media"
+    attributes:
+      label: "Screenshots or video"
+      description: "Drop files here or paste a link."
+  - type: "textarea"
+    id: "details"
+    attributes:
+      label: "Additional information"
+      description: "Include relevant ADS settings, frequency and save history."
+  - type: "markdown"
+    attributes:
+      value: "Please search existing issues before submitting."

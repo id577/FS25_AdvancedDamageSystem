@@ -84,6 +84,8 @@ local FLUID_TOOLTIP_TITLE_KEYS = {
     maintenanceLevel = "ads_inspection_tip_title_level",
     maintenanceFilterCondition = "ads_ws_tip_title_filter_states",
     maintenanceGreaseLevel = "ads_ws_tip_title_grease_level",
+    meterCleanliness = "ads_seed_meter_cleanliness",
+    cleanSeedMeter = "ads_seed_meter_action",
     maintenanceFastenersLevel = "ads_ws_tip_title_fasteners_level",
     maintenanceBatteryCondition = "ads_ws_tip_title_battery_states",
     maintenanceBatteryCharge = "ads_ws_tip_title_battery_charge",
@@ -183,7 +185,7 @@ local EXTERNAL_TOOLTIP_STATUSES = {"clean", "slightly_dirty", "dirty", "critical
 local EXTERNAL_TOOLTIP_TARGETS = {radiator = true, airIntake = true}
 local GREASE_TOOLTIP_TARGETS = {
     workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true,
-    implementJointLubrication = true, implementBearingLubrication = true
+    implementJointLubrication = true, implementBearingLubrication = true, implementChainLubrication = true
 }
 local GREASE_TOOLTIP_STATUSES = {"lubricated", "lubricant_low", "lubrication_required"}
 local FASTENERS_TOOLTIP_TARGETS = {
@@ -191,7 +193,8 @@ local FASTENERS_TOOLTIP_TARGETS = {
 }
 local FASTENERS_TOOLTIP_STATUSES = {"fasteners_tight", "fasteners_slightly_loose", "fasteners_loose"}
 function M.isConsumable(consumableKey)
-    return FLUID_QUALITY_STATUSES[consumableKey] ~= nil or PART_TOOLTIPS[consumableKey] ~= nil
+    return consumableKey == "seedMeterCleanliness"
+        or FLUID_QUALITY_STATUSES[consumableKey] ~= nil or PART_TOOLTIPS[consumableKey] ~= nil
         or GREASE_TOOLTIP_TARGETS[consumableKey] == true
         or FASTENERS_TOOLTIP_TARGETS[consumableKey] == true
 end
@@ -250,6 +253,7 @@ local function getHoveredFluidTooltip(cell, targets)
             or FLUID_QUALITY_STATUSES[cell.adsFluidTooltipRow.consumableKey] ~= nil
             or (kind == "maintenanceStates" and PART_TOOLTIPS[cell.adsFluidTooltipRow.consumableKey] ~= nil)
             or (kind == "maintenanceStates" and GREASE_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true)
+            or (kind == "maintenanceStates" and cell.adsFluidTooltipRow.consumableKey == "seedMeterCleanliness")
             or (kind == "maintenanceStates" and FASTENERS_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true)
         if COMPONENT_METRIC_TOOLTIP_KEYS[kind] ~= nil or kind == "componentWarranty" then
             applicable = cell.adsFluidTooltipType == "procedure" and cell.adsFluidTooltipRow.componentId ~= nil
@@ -258,6 +262,8 @@ local function getHoveredFluidTooltip(cell, targets)
             applicable = part == AIR_FILTER_TOOLTIP or part == INTERNAL_FILTER_TOOLTIP
         elseif kind == "maintenanceGreaseLevel" then
             applicable = GREASE_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true
+        elseif kind == "meterCleanliness" then
+            applicable = cell.adsFluidTooltipRow.consumableKey == "seedMeterCleanliness"
         elseif kind == "maintenanceFastenersLevel" then
             applicable = FASTENERS_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true
         elseif kind == "maintenanceBatteryCondition" or kind == "maintenanceBatteryCharge" then
@@ -371,7 +377,11 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
     local external = EXTERNAL_TOOLTIP_TARGETS[row.target] == true
     local grease = GREASE_TOOLTIP_TARGETS[row.consumableKey] == true
     local fasteners = FASTENERS_TOOLTIP_TARGETS[row.consumableKey] == true
-    if kind == "executor" then
+    if row.consumableKey == "seedMeterCleanliness" or kind == "cleanSeedMeter" or kind == "meterCleanliness" then
+        table.insert(paragraphs, g_i18n:getText("ads_seed_meter_help"))
+    elseif row.consumableKey == "implementChainLubrication" and kind ~= "tiers" then
+        table.insert(paragraphs, g_i18n:getText("ads_seed_chain_help"))
+    elseif kind == "executor" then
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_executor_intro"))
         for _, option in ipairs({"me", "staff"}) do
             table.insert(paragraphs, "")
@@ -988,7 +998,8 @@ function M.update(self, dt, lists, targets, getStatusColor, getProcedureTooltip,
     local titleGap = getNormalizedScreenValues(12, 0)
     local grease = GREASE_TOOLTIP_TARGETS[row.consumableKey] == true
     local fasteners = FASTENERS_TOOLTIP_TARGETS[row.consumableKey] == true
-    local titleKey = kind == "maintenanceStates" and row.consumableKey == "battery" and "ads_ws_tip_title_battery_states"
+    local titleKey = row.consumableKey == "seedMeterCleanliness" and "ads_seed_meter"
+        or kind == "maintenanceStates" and row.consumableKey == "battery" and "ads_ws_tip_title_battery_states"
         or kind == "maintenanceStates" and grease and "ads_inspection_tip_title_grease_states"
         or kind == "maintenanceStates" and fasteners and "ads_inspection_tip_title_fasteners_states"
         or kind == "maintenanceStates" and PART_TOOLTIPS[row.consumableKey] ~= nil

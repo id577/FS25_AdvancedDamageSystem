@@ -445,6 +445,35 @@ local function findRow(rows, id)
     return nil
 end
 
+-- Seeding groups are a display split within one inspection system.
+;(function()
+    local drill = makeVehicle({})
+    local caps = {seeding = {}, tillageProfile = "discHarrow"}
+    drill.spec_AdvancedDamageSystemImplement = {implementCapabilities = caps}
+    local original = ADS_Components.getApplicableComponents
+    local parts = {}
+    local function add(id, assembly)
+        local part = {id = id, name = id, systemId = "implementTillage", assemblyId = assembly,
+            workshop = COMPONENT_DEFINITIONS.radiator.workshop}
+        COMPONENT_DEFINITIONS[id] = part
+        parts[#parts + 1] = part
+    end
+    add("harrowDiscs", "implementWorkingTools")
+    add("implementHydraulicHoses", "implementHydraulics")
+    add("implementFrame", "implementChassis")
+    add("seedMeter", "implementSeeding")
+    ADS_Components.getApplicableComponents = function() return parts end
+    local groups = buildRows(drill).repairSections
+    assertEqual(#groups, 3, "combined drill has three repair groups")
+    assertEqual(groups[1].id, "implementWorkingTools", "soil tools first")
+    assertEqual(#groups[2].items, 2, "frame and hydraulics together")
+    assertEqual(groups[3].items[1].componentId, "seedMeter", "meter in seeding group")
+    caps.tillageProfile = "none"
+    assertEqual(#buildRows(drill).repairSections, 2, "no soil heading without a tillage profile")
+    ADS_Components.getApplicableComponents = original
+    for _, part in ipairs(parts) do COMPONENT_DEFINITIONS[part.id] = nil end
+end)()
+
 -- Removing a cart item must not recycle its clicked cell while the engine
 -- still handles the click, or disturb the selection of other repair works.
 ;(function()

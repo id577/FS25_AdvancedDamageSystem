@@ -1445,17 +1445,14 @@ end
 -- farm in start order; the first BAYS of them are in work. The own mobile
 -- workshop has no bays. The parts sources fixed at their start (orderParts)
 -- follow every running staff order, at either place.
-local function reconcileBays(farmId, record)
-    local running, inBuilding = {}, {}
-    for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
-        if vehicle.uniqueId ~= nil and getVehicleFarmId(vehicle) == farmId then
-            local workOrder, ctx = getStaffWorkOrder(vehicle)
-            if workOrder ~= nil then
-                running[vehicle.uniqueId] = true
-                inBuilding[vehicle.uniqueId] = hasBuilding(ctx)
-            end
-        end
+local function reconcileBays(farmId, record, running, inBuilding)
+    if (running == nil or next(running) == nil)
+        and (record.orderParts == nil or next(record.orderParts) == nil)
+        and (record.bays == nil or #record.bays == 0) then
+        return
     end
+    running = running or {}
+    inBuilding = inBuilding or {}
     local staleParts = {}
     for uniqueId in pairs(record.orderParts or {}) do
         if not running[uniqueId] then
@@ -1698,26 +1695,13 @@ end
 
 -- Server: frees every person whose place has no progressing order that
 -- needs them any more, so a waiting order elsewhere takes them on its next tick.
-local function reconcileCrew(farmId, record)
+local function reconcileCrew(farmId, record, working)
     if record.crew == nil or next(record.crew) == nil then
         return
     end
-    local working = {}
-    for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
-        if getVehicleFarmId(vehicle) == farmId then
-            local workOrder, ctx = getStaffWorkOrder(vehicle)
-            if workOrder ~= nil and workOrder.hold == nil then
-                local need = getOrderNeed(vehicle, workOrder)
-                local place = need ~= nil and getCrewPlace(ctx, vehicle) or nil
-                if place ~= nil then
-                    working[need.role .. "|" .. place] = true
-                end
-            end
-        end
-    end
     local released = {}
     for role, place in pairs(record.crew) do
-        if not working[role .. "|" .. tostring(place)] then
+        if working == nil or not working[role .. "|" .. tostring(place)] then
             released[#released + 1] = role
         end
     end
@@ -1734,6 +1718,44 @@ end
 --                        SERVER SCAN
 -- ==========================================================
 
+local function collectActiveStaffSnapshot()
+    local runningByFarm = {}
+    local inBuildingByFarm = {}
+    local workingByFarm = {}
+    for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
+        local farmId = getVehicleFarmId(vehicle)
+        if farmId ~= nil then
+            local workOrder, ctx = getStaffWorkOrder(vehicle)
+            if workOrder ~= nil then
+                local uniqueId = vehicle.uniqueId
+                if uniqueId ~= nil then
+                    local farmRunning = runningByFarm[farmId]
+                    if farmRunning == nil then
+                        farmRunning = {}
+                        runningByFarm[farmId] = farmRunning
+                        inBuildingByFarm[farmId] = {}
+                    end
+                    farmRunning[uniqueId] = true
+                    inBuildingByFarm[farmId][uniqueId] = hasBuilding(ctx)
+                end
+                if workOrder.hold == nil then
+                    local need = getOrderNeed(vehicle, workOrder)
+                    local place = need ~= nil and getCrewPlace(ctx, vehicle) or nil
+                    if place ~= nil then
+                        local farmWorking = workingByFarm[farmId]
+                        if farmWorking == nil then
+                            farmWorking = {}
+                            workingByFarm[farmId] = farmWorking
+                        end
+                        farmWorking[need.role .. "|" .. place] = true
+                    end
+                end
+            end
+        end
+    end
+    return runningByFarm, inBuildingByFarm, workingByFarm
+end
+
 --- One server pass over all farms: external staff, plan, salary, bays and crew. Exposed for the
 --- console commands and tests.
 function M.processServer()
@@ -1744,12 +1766,14 @@ function M.processServer()
     end
     local now = M.getPlanAbsoluteHours()
     local month = M.getMonthIndex()
+    local runningByFarm, inBuildingByFarm, workingByFarm = collectActiveStaffSnapshot()
     for _, farmId in ipairs(getFarmIds()) do
         if M.isContractorStaffEnabled() then refreshFarmStaff(farmId) end
         local record = M.getRecord(farmId)
         processFarm(farmId, record, now, month)
-        reconcileBays(farmId, M.getRecord(farmId))
-        reconcileCrew(farmId, M.getRecord(farmId))
+        local refreshed = M.getRecord(farmId)
+        reconcileBays(farmId, refreshed, runningByFarm[farmId], inBuildingByFarm[farmId])
+        reconcileCrew(farmId, refreshed, workingByFarm[farmId])
     end
 end
 
@@ -1767,10 +1791,10 @@ function M.onConfigChanged()
     end
 end
 
-local scanner = {elapsed = 0}
+local scanner = {elapsed = 250}
 
 function scanner:loadMap()
-    self.elapsed = 0
+    self.elapsed = 250
 end
 
 function scanner:deleteMap()

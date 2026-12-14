@@ -2578,9 +2578,7 @@ local function updateChassisBrakingState(vehicle)
     local brakePedal = math.clamp(brakePedalRaw, 0, 1)
     local isBraking = isBrakingByAxis or brakePedal > brakePedalThreshold
 
-    local ownMass = tonumber(vehicle.getTotalMass ~= nil and vehicle:getTotalMass(true) or 0) or 0
-    local totalMass = tonumber(vehicle.getTotalMass ~= nil and vehicle:getTotalMass() or 0) or 0
-    local brakeMassRatio = ownMass > 0 and math.max(totalMass / ownMass, 0) or 0
+    local brakeMassRatio = selfMass > 0 and math.max(totalMass / selfMass, 0) or 0
 
     brakeState.pedal = brakePedal
     brakeState.massRatio = brakeMassRatio
@@ -2771,6 +2769,72 @@ function M.getFuelLevelRatio(vehicle)
     return math.clamp(level / capacity, 0, 1)
 end
 
+local function resolveFuelUsageRatio(vehicle)
+    local motorizedSpec = vehicle.spec_motorized
+    if motorizedSpec == nil then
+        return 0
+    end
+
+    local fuelConsumer = nil
+
+    if motorizedSpec.consumersByFillTypeName ~= nil then
+        fuelConsumer = motorizedSpec.consumersByFillTypeName["DIESEL"]
+            or motorizedSpec.consumersByFillTypeName["RED_DIESEL"]
+            or motorizedSpec.consumersByFillTypeName["METHANE"]
+            or motorizedSpec.consumersByFillTypeName["ELECTRICCHARGE"]
+    end
+
+    if fuelConsumer == nil and motorizedSpec.consumers ~= nil then
+        for _, consumer in pairs(motorizedSpec.consumers) do
+            if consumer ~= nil and consumer.fillType ~= nil then
+                if consumer.fillType == FillType.DIESEL
+                or consumer.fillType == FillType.RED_DIESEL
+                or consumer.fillType == FillType.METHANE
+                or consumer.fillType == FillType.ELECTRICCHARGE then
+                    fuelConsumer = consumer
+                    break
+                end
+            end
+        end
+    end
+
+    local baseFuelUsageLh = 0
+    if fuelConsumer ~= nil and fuelConsumer.usage ~= nil then
+        if fuelConsumer.permanentConsumption then
+            baseFuelUsageLh = (fuelConsumer.usage or 0) * 60 * 60 * 1000
+        else
+            baseFuelUsageLh = fuelConsumer.usage or 0
+        end
+    end
+
+    local currentFuelUsageLh = AdvancedDamageSystem.sanitizeNumber(motorizedSpec.lastFuelUsage, 0, 0, 10000)
+
+    local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
+    local usageFactor = 1.5
+    if missionInfo ~= nil then
+        if missionInfo.fuelUsage == 1 then
+            usageFactor = 1.0
+        elseif missionInfo.fuelUsage == 3 then
+            usageFactor = 2.5
+        end
+    end
+
+    local damageFactor = 1.0
+    if vehicle.getVehicleDamage ~= nil and Motorized ~= nil and Motorized.DAMAGED_USAGE_INCREASE ~= nil then
+        local vehicleDamage = vehicle:getVehicleDamage() or 0
+        if vehicleDamage > 0 then
+            damageFactor = damageFactor * (1 + vehicleDamage * Motorized.DAMAGED_USAGE_INCREASE)
+        end
+    end
+
+    local maxFuelUsageLh = baseFuelUsageLh * usageFactor * damageFactor
+    if maxFuelUsageLh > 0 then
+        return currentFuelUsageLh / maxFuelUsageLh
+    end
+
+    return 0
+end
+
 local function updateFuelState(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
@@ -2783,77 +2847,11 @@ local function updateFuelState(vehicle, dt)
         spec.fuelState = fuelState
     end
 
-    local function resolveFuelUsageRatio()
-        local motorizedSpec = vehicle.spec_motorized
-        if motorizedSpec == nil then
-            return 0
-        end
-
-        local fuelConsumer = nil
-
-        if motorizedSpec.consumersByFillTypeName ~= nil then
-            fuelConsumer = motorizedSpec.consumersByFillTypeName["DIESEL"]
-                or motorizedSpec.consumersByFillTypeName["RED_DIESEL"]
-                or motorizedSpec.consumersByFillTypeName["METHANE"]
-                or motorizedSpec.consumersByFillTypeName["ELECTRICCHARGE"]
-        end
-
-        if fuelConsumer == nil and motorizedSpec.consumers ~= nil then
-            for _, consumer in pairs(motorizedSpec.consumers) do
-                if consumer ~= nil and consumer.fillType ~= nil then
-                    if consumer.fillType == FillType.DIESEL
-                    or consumer.fillType == FillType.RED_DIESEL
-                    or consumer.fillType == FillType.METHANE
-                    or consumer.fillType == FillType.ELECTRICCHARGE then
-                        fuelConsumer = consumer
-                        break
-                    end
-                end
-            end
-        end
-
-        local baseFuelUsageLh = 0
-        if fuelConsumer ~= nil and fuelConsumer.usage ~= nil then
-            if fuelConsumer.permanentConsumption then
-                baseFuelUsageLh = (fuelConsumer.usage or 0) * 60 * 60 * 1000
-            else
-                baseFuelUsageLh = fuelConsumer.usage or 0
-            end
-        end
-
-        local currentFuelUsageLh = AdvancedDamageSystem.sanitizeNumber(motorizedSpec.lastFuelUsage, 0, 0, 10000)
-
-        local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
-        local usageFactor = 1.5
-        if missionInfo ~= nil then
-            if missionInfo.fuelUsage == 1 then
-                usageFactor = 1.0
-            elseif missionInfo.fuelUsage == 3 then
-                usageFactor = 2.5
-            end
-        end
-
-        local damageFactor = 1.0
-        if vehicle.getVehicleDamage ~= nil and Motorized ~= nil and Motorized.DAMAGED_USAGE_INCREASE ~= nil then
-            local vehicleDamage = vehicle:getVehicleDamage() or 0
-            if vehicleDamage > 0 then
-                damageFactor = damageFactor * (1 + vehicleDamage * Motorized.DAMAGED_USAGE_INCREASE)
-            end
-        end
-
-        local maxFuelUsageLh = baseFuelUsageLh * usageFactor * damageFactor
-        if maxFuelUsageLh > 0 then
-            return currentFuelUsageLh / maxFuelUsageLh
-        end
-
-        return 0
-    end
-
     fuelState.level = M.getFuelLevelRatio(vehicle) or 0
 
     if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
         and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
-        fuelState.currentUsageRatio = resolveFuelUsageRatio()
+        fuelState.currentUsageRatio = resolveFuelUsageRatio(vehicle)
 
         local highFuelDemandConfig = ADS_Config.FACTORS.HIGH_FUEL_DEMAND
         local smoothingTimeSeconds = math.max(
@@ -3130,6 +3128,7 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncVehicleState_fuelUsageRaw = spec._fuelUsageRaw
     spec._lastSyncVehicleState_motorLoad = getSyncMotorLoad(vehicle)
     spec._lastSyncVehicleState_dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
+    spec._lastSyncedHydraulicReadings = spec.hydraulicReadings
 end
 
 function M.raiseDirty(vehicle)
@@ -3143,6 +3142,15 @@ function M.raiseDirty(vehicle)
     return true
 end
 
+M.SYNC_OPERATING_TIME_EPSILON = 15000.0
+
+local function isVehicleControlledByPlayer(vehicle)
+    if vehicle == nil or vehicle.getIsControlled == nil then
+        return true
+    end
+    return vehicle:getIsControlled() == true
+end
+
 function M.markDirty(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if vehicle == nil or not vehicle.isServer or spec == nil or spec.adsDirtyFlag_vehicleState == nil then
@@ -3151,15 +3159,21 @@ function M.markDirty(vehicle)
 
     local operatingTime = getSyncOperatingTime(vehicle)
     local realOperatingTime = spec.realOperatingTime or 0
-    local motorLoad = getSyncMotorLoad(vehicle)
-    local dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
+    local timeEpsilon = M.SYNC_OPERATING_TIME_EPSILON
 
-    if syncFloatChanged(spec._lastSyncVehicleState_operatingTime, operatingTime, 1.0)
-        or syncFloatChanged(spec._lastSyncVehicleState_realOperatingTime, realOperatingTime, 1.0)
-        or syncFloatChanged(spec._lastSyncVehicleState_fuelUsageRaw, spec._fuelUsageRaw, 0.3)
-        or syncFloatChanged(spec._lastSyncVehicleState_motorLoad, motorLoad, 0.01)
-        or syncFloatChanged(spec._lastSyncVehicleState_dynamicMotorLoad, dynamicMotorLoad, 0.01) then
+    if syncFloatChanged(spec._lastSyncVehicleState_operatingTime, operatingTime, timeEpsilon)
+        or syncFloatChanged(spec._lastSyncVehicleState_realOperatingTime, realOperatingTime, timeEpsilon) then
         return M.raiseDirty(vehicle)
+    end
+
+    if isVehicleControlledByPlayer(vehicle) then
+        local motorLoad = getSyncMotorLoad(vehicle)
+        local dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
+        if syncFloatChanged(spec._lastSyncVehicleState_fuelUsageRaw, spec._fuelUsageRaw, 0.3)
+            or syncFloatChanged(spec._lastSyncVehicleState_motorLoad, motorLoad, 0.02)
+            or syncFloatChanged(spec._lastSyncVehicleState_dynamicMotorLoad, dynamicMotorLoad, 0.02) then
+            return M.raiseDirty(vehicle)
+        end
     end
 
     return false

@@ -2,6 +2,7 @@
 --                      VEHICLE SETUP
 -- ==========================================================
 
+-- Seeders expose continuous hydraulic demand separately from cylinder motion.
 -- Per-model construction values an admin enters in game ("vehicle setup"): a
 -- one-time correction of catalog/heuristic data that is not realistic, not a
 -- gameplay mechanic. The values are a layer on top of the catalog in
@@ -62,7 +63,7 @@ M.RESULTS = {
 
 M.IMPLEMENT_MAX_SPEED_KMH = 1.0
 
-M.TABS = {"general", "tillage", "engine", "transmission", "hydraulics", "electrical", "pneumatics", "fluids", "harvest"}
+M.TABS = {"general", "seeding", "tillage", "engine", "transmission", "hydraulics", "electrical", "pneumatics", "fluids", "harvest"}
 
 -- Components are listed on the tab of their system.
 M.SYSTEM_TABS = {
@@ -227,6 +228,12 @@ M.IMPLEMENT_FIELDS = {
     numberField("reliability", "general", 0.1, 3.0, 0.05, nil),
     numberField("maintainability", "general", 0.1, 3.0, 0.05, nil),
 
+    enumField("seeding.method", "seeding", {"row", "precision"}),
+    enumField("seeding.delivery", "seeding", {"gravity", "pneumatic"}),
+    enumField("seeding.meterDrive", "seeding", {"none", "mechanical", "electric", "hydraulic"}),
+    enumField("seeding.fanDrive", "seeding", {"none", "mechanical", "hydraulic"}),
+    enumField("seeding.opener", "seeding", {"disc", "tine"}),
+    enumField("seeding.preparation", "seeding", {"none", "discHarrow", "cultivator", "powerHarrow", "roller"}),
     enumField("tillage.profile", "tillage", {"plow", "subsoiler", "cultivator", "discHarrow", "roller"}),
     booleanField("tillage.hasRotatingSoilBearings", "tillage"),
     booleanField("tillage.hasJointLubrication", "tillage"),
@@ -247,7 +254,15 @@ M.IMPLEMENT_FIELDS = {
     }
 }
 
-M.FIELDS_BY_PATH = {}
+-- Inactive drive types show zero. Hydraulic types use the simulation's
+-- combined rating or its estimate when the model has no declared flow.
+local seederMotorFlow = numberField("hydraulics.motorFlowLpm", "hydraulics", 1, 1000, 1, "l/min",
+    function(vehicle)
+        local flow, source = ADS_Hydraulic.getDataValue(vehicle, "motorFlowLpm", true)
+        return flow or 0, source or "default"
+    end)
+
+M.FIELDS_BY_PATH = {[seederMotorFlow.path] = seederMotorFlow}
 local frontLoaderLiftCapacity = numberField("hydraulics.liftCapacityKg", "hydraulics", 100, 100000, 100, "kg",
     readImplementLiftCapacity)
 frontLoaderLiftCapacity.labelKey = "ads_vs_field_hydraulics_boomLiftCapacityKg"
@@ -565,11 +580,12 @@ end
 
 -- Same order as AdvancedDamageSystem:onPostLoad. Capabilities and the profile
 -- are derived on every peer; caches built from them are dropped.
-local function resolveProfile(vehicle, withoutPlayerLayer)
+local function resolveProfile(vehicle, suppressed)
+    local suppressedLayer = (suppressed == true or type(suppressed) == "string") and suppressed or nil
     if isImplementVehicle(vehicle) then
         local spec = vehicle.spec_AdvancedDamageSystemImplement
         spec.vehicleProfile = spec.vehicleProfile or {}
-        spec.vehicleProfile.playerLayerSuppressed = withoutPlayerLayer == true or nil
+        spec.vehicleProfile.playerLayerSuppressed = suppressedLayer
         if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.resolveImplementProfile ~= nil then
             ADS_VehicleProfile.resolveImplementProfile(vehicle)
         end
@@ -584,7 +600,7 @@ local function resolveProfile(vehicle, withoutPlayerLayer)
     end
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.vehicleProfile = spec.vehicleProfile or {}
-    spec.vehicleProfile.playerLayerSuppressed = withoutPlayerLayer == true or nil
+    spec.vehicleProfile.playerLayerSuppressed = suppressedLayer
     AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
     ADS_VehicleProfile.finalizeLoadedState(vehicle)
     vehicle.adsSeparateHydraulicCircuit = nil
@@ -738,15 +754,17 @@ local function readComponent(vehicle, field)
     return present == true, source or "construction"
 end
 
+local function readField(vehicle, field, context)
+    if field.componentId ~= nil then
+        return readComponent(vehicle, field)
+    end
+    return field.read(vehicle, field, context)
+end
+
 local function readValues(vehicle, fields)
     local values, context = {}, {}
     for _, field in ipairs(fields) do
-        local value, source
-        if field.componentId ~= nil then
-            value, source = readComponent(vehicle, field)
-        else
-            value, source = field.read(vehicle, field, context)
-        end
+        local value, source = readField(vehicle, field, context)
         values[field.path] = {value = value, source = source}
     end
     return values
@@ -771,22 +789,50 @@ function M.getFieldStates(vehicle)
             fields[#fields + 1] = frontLoaderLiftCapacity
             fields[#fields + 1] = frontLoaderStrokeFlow
         else
-            for _, field in ipairs(M.IMPLEMENT_FIELDS) do fields[#fields + 1] = field end
+            local seeder = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding ~= nil
+            for _, field in ipairs(M.IMPLEMENT_FIELDS) do
+                local tillageOnly = field.path == "tillage.profile" or field.path == "tillage.hasTransportChassis"
+                if (seeder and not tillageOnly) or (not seeder and field.tab ~= "seeding") then
+                    fields[#fields + 1] = field
+                end
+            end
+            if seeder then fields[#fields + 1] = seederMotorFlow end
         end
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end
         collectComponentFields(vehicle, fields)
     end
     local defaults = readValues(vehicle, fields)
+    local overrideCount = 0
+    for _ in pairs(overrides) do overrideCount = overrideCount + 1 end
+    local baseValues = {}
+    if overrideCount >= 2 then
+        for _, field in ipairs(fields) do
+            if overrides[field.path] ~= nil then
+                resolveProfile(vehicle, field.path)
+                local value = readField(vehicle, field, {})
+                baseValues[field.path] = {value = value}
+            end
+        end
+    end
     resolveProfile(vehicle, false)
     local effective = readValues(vehicle, fields)
 
     local states = {}
     for _, field in ipairs(fields) do
+        local baseValue
+        if overrides[field.path] == nil then
+            baseValue = effective[field.path].value
+        elseif overrideCount == 1 then
+            baseValue = defaults[field.path].value
+        else
+            baseValue = baseValues[field.path].value
+        end
         states[#states + 1] = {
             field = field, path = field.path, tab = field.tab, kind = field.kind,
             value = effective[field.path].value, source = effective[field.path].source,
             defaultValue = defaults[field.path].value, defaultSource = defaults[field.path].source,
+            baseValue = baseValue, hasBaseValue = true,
             playerValue = overrides[field.path]
         }
     end

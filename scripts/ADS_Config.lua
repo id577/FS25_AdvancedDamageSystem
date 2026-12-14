@@ -558,6 +558,9 @@ ADS_Config = {
 -- ==========================================================
 
     SPECIALIZATION = {
+        PUFF_CULL_DISTANCE = 100, -- metres from the active camera; zero disables distance culling
+        PUFF_CULL_HYSTERESIS = 10,
+        PUFF_CULL_INTERVAL = 500,
         UPDATE_DELAY = 100,
         ENABLE_WARNING_MESSAGES = true
     },
@@ -3172,6 +3175,22 @@ ADS_Config = {
                 plow = 0.85
             }
         },
+        -- The meter accumulates residue per productive hectare relative to its
+        -- rated capacity. At default settings a reference crop soils it in 10 h.
+        SEED_METER_DIRT_MULTIPLIER = 1.0,
+        SEEDING_SERVICE = {
+            METER_LOSS_PER_INTERVAL = 0.50,
+            -- Remaining cleanliness at each inspection band.
+            SLIGHT = 0.70, SERVICE = 0.50, HEAVY = 0.30, CRITICAL = 0.10,
+            VOLUME_SHARE = 0.30,
+            ROW_LITERS_PER_SQM = 0.0308,
+            PRECISION_LITERS_PER_SQM = 0.0053,
+            MIN_RATE_FACTOR = 0.75, MAX_RATE_FACTOR = 1.25,
+            CLEAN_TIME_MS = 12000,
+            BLOW_RADIUS = 1.25,
+            CHAIN_RATE = 0.8, CHAIN_RAIN = 0.30, CHAIN_DIRT = 0.25,
+            BEARING_MULTIPLIER = 0.85
+        },
         -- Implement bolted fasteners: loss per interval from active soil work
         -- and transport vibration (~5 h active work to 50%), zero when parked.
         IMPLEMENT_FASTENERS_REDUCE_RATE = 0.50,
@@ -3211,6 +3230,7 @@ ADS_Config = {
             loaderLubrication = "ORIGINAL",
             workUnitLubrication = "PREMIUM",
             implementJointLubrication = "ORIGINAL",
+            implementChainLubrication = "PREMIUM",
             implementBearingLubrication = "PREMIUM"
         },
         -- Fresh grease pumped into a full point pushes the old out evenly: a
@@ -3227,6 +3247,7 @@ ADS_Config = {
             loaderLubrication = 50,
             workUnitLubrication = 60,
             implementJointLubrication = 35,
+            implementChainLubrication = 40,
             implementBearingLubrication = 50
         },
         GREASE_REFERENCE_MASS_TONS = 8,
@@ -4037,7 +4058,7 @@ ADS_Config = {
                         anchors = {{"workUnitLubrication", 0.40, 0}, {"airIntake", -0.40, 0},
                             {"motorOil", 0.50, -0.80}}},
                     {id = "implementWorkingTools", icon = "harrowDiscs", label = "ads_component_assembly_implement_working_tools",
-                        assemblies = {"implementWorkingTools"},
+                        assemblies = {"implementWorkingTools", "implementSeeding"},
                         anchors = {{"implementBearingLubrication", 0.25, 0}, {"inspection", 0.45, -0.65}}},
                     {id = "implementHydraulics", icon = "implementHydraulicCylinders", label = "ads_component_assembly_implement_hydraulics",
                         assemblies = {"implementHydraulics"},
@@ -4310,6 +4331,7 @@ ADS_Config = {
                     MATERIAL_PRICE = 2,
                     LABOR_HOURS = 0.20
                 },
+                implementChainLubrication = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 2, LABOR_HOURS = 0.20},
                 implementBearingLubrication = {
                     SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 2,
@@ -4335,6 +4357,9 @@ ADS_Config = {
                     MATERIAL_PRICE = 5,
                     LABOR_HOURS = 0.40
                 }
+            },
+            CLEANING = {
+                seedMeterCleanliness = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 0, LABOR_HOURS = 0.20}
             },
             FASTENERS = {
                 implementFasteners = {
@@ -4386,8 +4411,8 @@ ADS_Config = {
         -- them can be installed on a vehicle and only one can enter an order.
         -- A work with a stateId installs that condition state when completed;
         -- the factory choice has no state of its own and removes the states
-        -- of its alternatives. requiredMod gates installation without removing
-        -- an installed state; requiredModTitle is the mod name the card shows.
+        -- of its alternatives. requiredMod accepts a mod ID or a list of alternative IDs
+        -- and gates installation. requiredModTitle supplies the workshop label.
         -- requiredApplicability names an ADS_Components applicability the
         -- vehicle must have (engine firmware needs an electronic engine
         -- control unit). A factory choice stays orderable while one of its
@@ -4579,8 +4604,8 @@ ADS_Config = {
                 name = "Anti-theft system",
                 descriptionKey = "ads_ws_additional_anti_theft_system_description",
                 description = "",
-                requiredMod = "FS25_TheContractor",
-                requiredModTitle = "The Contractor",
+                requiredMod = {"FS25_TheContractor", "FS25_DM_RealisticFarmFinance"},
+                requiredModTitle = "The Contractor / Realistic Farm Administration",
                 priceRatio = 0.006,
                 minPrice = 800,
                 maxPrice = 1500,
@@ -4880,6 +4905,9 @@ ADS_Config = {
             },
             -- Pressure of loads that are not weighed, as a share of the relief pressure.
             FUNCTION_PRESSURE_RATIO = { fold = 0.5, plowRotation = 0.7, neutral = 0.45, motor = 0.55 },
+            -- Total working demand is declared per drill when known. Otherwise
+            -- estimate only the drives supplied by the tractor hydraulics.
+            SEEDER_MOTOR = { FAN_LPM = 30, METER_LPM = 10 },
             -- Reel motor of a turned-on grain header without motorFlowLpm data
             -- (ADS_Hydraulic.getReelMotorFlow): a cutter for any of CROPS has a reel,
             -- flow BASE_LPM + PER_METER_LPM x work width (DEFAULT_WIDTH_M without one).
@@ -6434,6 +6462,8 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "ALT_MAX_OUTPUT", valueType = "float", configPath = "ELECTRICAL.ALT_MAX_OUTPUT" },
     { xmlKey = "IDLE_CURRENT_A", valueType = "float", configPath = "ELECTRICAL.IDLE_CURRENT_A" },
     { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
+    { xmlKey = "SEED_METER_DIRT_MULTIPLIER", valueType = "float", configPath = "CONSUMABLES.SEED_METER_DIRT_MULTIPLIER",
+        normalize = function(value) return math.clamp(value, 0, 5) end },
     { xmlKey = "LUBRICATION_DRYING_SPEED", valueType = "float", configPath = "CONSUMABLES.LUBRICATION_DRYING_SPEED" },
     { xmlKey = "PUDDLE_FADE_SPEED", valueType = "float", configPath = "SERVICE_POINTS.FIELD_DRAIN.PUDDLE_FADE_SPEED",
         normalize = function(value) return math.clamp(value, 0, 10) end },

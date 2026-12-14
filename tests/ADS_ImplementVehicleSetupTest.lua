@@ -118,7 +118,9 @@ local function makeImplement(configPath, category, opts)
         dirtyRaised = 0,
         spec_AdvancedDamageSystemImplement = spec,
         spec_cultivator = opts.isCultivator ~= false and {} or nil,
-        spec_workArea = opts.isCultivator ~= false and {workAreas = {{type = WorkAreaType.CULTIVATOR}}} or nil,
+        spec_sowingMachine = opts.seeder and {} or nil,
+        spec_workArea = opts.seeder and {workAreas = {{type = WorkAreaType.SOWINGMACHINE}}}
+            or opts.isCultivator ~= false and {workAreas = {{type = WorkAreaType.CULTIVATOR}}} or nil,
         spec_trailer = opts.isTrailer == true and {tipSides = {{}}} or nil,
         spec_connectionHoses = opts.hasLines == true and {hoseNodes = {{type = "hydraulicIn"}}} or nil,
         spec_foldable = opts.hasFoldable == true and {hasFoldingParts = true, foldingParts = {{}}} or nil,
@@ -155,6 +157,42 @@ local S = ADS_VehicleSetup
 local D = nil
 dofile("gui/dialogs/ADS_VehicleSetupDialog.lua")
 D = ADS_VehicleSetupDialog
+
+-- Catalog and per-model construction must agree with the installed components.
+do
+    local function check(value, label) equal(value, true, label) end
+    WorkAreaType.SOWINGMACHINE = 91
+    local function drill(path)
+        local file = "data/vehicles/" .. path .. ".xml"
+        storeItems[file] = {categoryName = "SEEDERS"}
+        return makeImplement(file, "SEEDERS", {uniqueId = path, isCultivator = false, seeder = true})
+    end
+    local function installed(v, id)
+        return ADS_Components.hasComponent(v, id)
+    end
+    local versa = drill("horsch/versa3KR/versa")
+    local espro = drill("kuhn/espro6000RC/espro6000RC")
+    local matrix = drill("grimme/matrix1800/matrix1800")
+    local bar = drill("kuhn/btfr6030/btfr6030")
+    local caps = versa.spec_AdvancedDamageSystemImplement.implementCapabilities
+    equal(caps.seeding.meterDrive, "electric", "mechanical drill can have electric metering")
+    check(installed(versa, "seedMeter") and not installed(versa, "seedFan")
+        and not installed(versa, "seedDistribution") and not installed(versa, "cultivatorTines"),
+        "Versa excludes the separate Kredo and blower")
+    check(installed(espro, "seedFan") and installed(espro, "seedDistribution")
+        and installed(espro, "harrowDiscs") and not installed(espro, "implementRunningGear"),
+        "combined drill adds pneumatic delivery and soil tools")
+    check(installed(bar, "seedDistribution") and installed(bar, "cultivatorTines")
+        and not installed(bar, "seedMeter") and not installed(bar, "seedFan"), "remote hopper owns meter and fan")
+    equal(matrix.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.method, "precision", "precision")
+    check(not installed(matrix, "seedFan"), "precision does not imply a blower")
+    local fields = {}
+    for _, state in ipairs(S.getFieldStates(versa)) do fields[state.path] = state.value end
+    equal(fields["seeding.delivery"], "gravity", "delivery setup field")
+    equal(fields["tillage.hasTransportChassis"], nil, "no running gear selector")
+    equal(fields["tillage.profile"], nil, "no duplicate tillage selector")
+    check(not S.isValidValue("seeding.preparation", "plow"), "invalid soil tool rejected")
+end
 
 local cultiv = makeImplement("data/vehicles/test/cultivator_mod.xml", "CULTIVATORS", {
     uniqueId = "cultiv_1",
@@ -333,6 +371,72 @@ do
     function loader:getAttacherVehicle() return {} end
     equal(D.getBlockReason(loader), S.RESULTS.NO_VEHICLE, "mounted loader cannot open separate setup")
     equal(S.validateRequest(loader, true), S.RESULTS.NO_VEHICLE, "server refuses stale setup on mounting")
+end
+
+do
+    local drill = ADS_Main.vehicles["kuhn/espro6000RC/espro6000RC"]
+    local meter = ADS_Components.getComponentState(drill, "seedMeter")
+    meter.resource = 0.63
+    equal(S.handleRequest(drill, {["seeding.delivery"] = "gravity", ["seeding.fanDrive"] = "none",
+        ["seeding.preparation"] = "none"}, true), S.RESULTS.OK, "apply seeder override")
+    equal(ADS_Components.hasComponent(drill, "seedDistribution"), false, "gravity removes distribution")
+    equal(ADS_Components.hasComponent(drill, "seedFan"), false, "no fan after override")
+    equal(ADS_Components.hasComponent(drill, "harrowDiscs"), false, "no disc harrow after override")
+    approx(ADS_Components.getComponentState(drill, "seedMeter").resource, 0.63, "meter condition retained")
+    equal(S.handleRequest(drill, {}, true), S.RESULTS.OK, "restore catalog")
+    equal(ADS_Components.hasComponent(drill, "seedDistribution"), true, "catalog restores distribution")
+end
+
+do
+    local file = "data/vehicles/unia/fenix3000/fenix3000.xml"
+    storeItems[file] = {categoryName = "SEEDERS"}
+    local drill = makeImplement(file, "SEEDERS", {uniqueId = "fenix", isCultivator = false, seeder = true})
+    equal(hud.getPointIconPath("inspection", drill), "images/icons/vehicles/seeder.dds", "drill radial icon")
+    equal(hud.getPointIconPath("inspection", cultiv), "images/icons/vehicles/tillagePlow.dds", "soil tool radial icon")
+    local function flows(vehicle)
+        local fields = {}
+        for _, state in ipairs(S.getFieldStates(vehicle)) do fields[state.path] = state.value end
+        return fields["hydraulics.motorFlowLpm"], fields["hydraulics.strokeFlowLpm"]
+    end
+    local function motorLocked(vehicle, fanDrive)
+        local setup = D.new()
+        setup:setVehicle(vehicle)
+        if fanDrive ~= nil then setup.draft["seeding.fanDrive"] = fanDrive end
+        for _, field in ipairs(setup.states) do
+            if field.path == "hydraulics.motorFlowLpm" then
+                local cell = makeMockCell()
+                setup.sections = {{items = {field}}}
+                setup:populateCellForItemInSection(nil, 1, 1, cell)
+                return cell.attrs.fieldValue.disabled
+            end
+        end
+    end
+    equal(motorLocked(drill), false, "hydraulic fan flow is editable")
+    equal(motorLocked(ADS_Main.vehicles["horsch/versa3KR/versa"]), true, "no motor demand on a gravity drill")
+    local legacy = makeImplement("data/vehicles/test/legacyDrill.xml", "SEEDERS",
+        {uniqueId = "legacyDrill", isCultivator = false, seeder = true})
+    legacy.adsHydraulicXmlValues = {motorFlowLpm = 17}
+    equal(flows(legacy), 17, "legacy mod retains its explicit XML hydraulic drive")
+    equal(legacy.spec_AdvancedDamageSystemImplement.implementCapabilities.hasHydraulicLines, true,
+        "hydraulic meter requires supply lines")
+    equal(S.handleRequest(legacy, {["seeding.meterDrive"] = "electric"}, true), S.RESULTS.OK, "override legacy drive")
+    equal(flows(legacy), 0, "explicit electric drive suppresses legacy flow")
+    local motor, cylinder = flows(drill)
+    equal(motor, 30, "Fenix motor demand")
+    equal(cylinder, 25, "Fenix cylinder flow")
+    equal(flows(cultiv), nil, "no motor selector on ordinary cultivator")
+    equal(flows(ADS_Main.vehicles["horsch/versa3KR/versa"]), 0, "Versa has no continuous load")
+    equal(S.handleRequest(drill, {["hydraulics.motorFlowLpm"] = 24}, true), S.RESULTS.OK, "set working flow")
+    equal(ADS_Hydraulic.getDataValue(drill, "motorFlowLpm"), 24, "simulation uses working flow")
+    equal(ADS_Hydraulic.getDataValue(drill, "strokeFlowLpm"), 25, "stroke flow unchanged")
+    equal(motorLocked(drill, "mechanical"), true, "draft drive type locks a configured flow")
+    equal(S.handleRequest(drill, {["hydraulics.motorFlowLpm"] = 24, ["seeding.fanDrive"] = "mechanical"}, true),
+        S.RESULTS.OK, "switch to mechanical fan")
+    equal(flows(drill), 0, "stored flow does not override mechanical drive")
+    equal(ADS_Hydraulic.getDataValue(drill, "motorFlowLpm"), nil, "no motor after setup refresh")
+    equal(motorLocked(drill, "hydraulic"), false, "draft drive change reopens rating")
+    equal(S.handleRequest(drill, {}, true), S.RESULTS.OK, "reset working flow")
+    equal(flows(drill), 30, "reset restores Fenix profile")
 end
 
 print("Assertions: " .. checks)

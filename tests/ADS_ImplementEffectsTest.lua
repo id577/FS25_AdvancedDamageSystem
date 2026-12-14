@@ -2207,6 +2207,12 @@ do
         equal(#page.rows, 1, "client shows the owned plow in the active fleet")
         equal(page.rows[1].vehicle, remote, "fleet uses the synced implement")
         equal(page.rows[1].vehicleIconFilename, "images/icons/vehicles/tillagePlow.dds", "fleet uses the tillage icon")
+        local iconCaps = remote.spec_AdvancedDamageSystemImplement.implementCapabilities
+        iconCaps.seeding = {method = "row"}
+        page:reloadRows()
+        equal(page.rows[1].vehicleIconFilename, "images/icons/vehicles/seeder.dds", "combined drill uses the seed icon")
+        iconCaps.seeding = nil
+        page:reloadRows()
         check(page.rows[1].conditionValue >= 0 and page.rows[1].costValue > 0, "fleet reads saved inspection and service costs")
         equal(page.rows[1].serviceInterval, nil, "implement does not offer a motorized service interval")
         equal(#page.serviceRows, 1, "client shows the mobile work order in active service")

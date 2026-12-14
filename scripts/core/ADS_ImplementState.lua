@@ -7,6 +7,7 @@
 -- nodes with the grease marker and stays independent of the current pose.
 -- Soil-contact transitions queue entry shocks; lifting or a long contact
 -- loss rearms them, while brief gaps leave the current entry consumed.
+-- Seed drills combine independent metering, delivery and soil preparation profiles.
 -- Tractor front loaders are identified by their own couplings and driven tools.
 -- Their component state belongs to the loader, independently of its carrier.
 -- Their driven tools also supply the grease activity and boom pivot position.
@@ -56,12 +57,12 @@ local cachedGroundTypeNames
 -- ==========================================================
 
 --- Single source of truth for implement profiles currently simulated by ADS.
---- Extend this check when adding new implement categories (seeders, trailers,
+--- Extend this check when adding new implement categories (trailers,
 --- sprayers, balers, headers, etc.) in future releases.
 function M.isSupportedImplementProfile(capabilities)
     return capabilities ~= nil
-        and capabilities.tillageProfile ~= nil
-        and capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE
+        and (capabilities.seeding ~= nil or (capabilities.tillageProfile ~= nil
+            and capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE))
 end
 
 function M.isSupportedImplement(vehicle)
@@ -101,7 +102,7 @@ end
 -- retain their own simulation profile and use the tractor's menu when mounted.
 function M.isStandaloneServiceImplement(vehicle)
     if M.isTractorFrontLoader(vehicle) then return M.isDetachedFrontLoader(vehicle) end
-    return M.isSupportedTillageImplement(vehicle)
+    return M.isSupportedImplement(vehicle)
 end
 
 function M.getAttachedFrontLoader(vehicle)
@@ -466,7 +467,7 @@ local function getVehicleStoreMetadata(vehicle)
     local category = storeItem ~= nil and storeItem.categoryName ~= nil and string.upper(tostring(storeItem.categoryName)) or ""
     local typeName = vehicle.typeName ~= nil and string.lower(tostring(vehicle.typeName)) or ""
     local configName = vehicle.configFileName ~= nil and string.lower(tostring(vehicle.configFileName)) or ""
-    return category, typeName, configName
+    return category, typeName, configName, storeItem
 end
 
 local function getFrontLoaderTools(vehicle)
@@ -525,8 +526,7 @@ local function detectTillageProfile(vehicle, hasRollerWorkArea)
 
     local category, typeName, configName = getVehicleStoreMetadata(vehicle)
 
-    -- Combined seeders/planters (direct drills, seeding rollers, seeding weeders)
-    -- stay in vanilla until seeders/planters receive dedicated ADS support.
+    -- Direct planting alone does not establish a separate tillage tool.
     if vehicle.spec_sowingMachine ~= nil or vehicle.spec_planter ~= nil
         or category == "SEEDERS" or category == "SEEDER"
         or category == "PLANTERS" or category == "PLANTER" then
@@ -643,6 +643,50 @@ function M.findBearingGreaseNode(vehicle, visibleOnly)
     return bestNode
 end
 
+-- Only a sowing work area can own seed components. Store bundles and supply
+-- tanks can share the category of the drill they supply. Generic blower sounds
+-- also occur on gravity drills and are not evidence of pneumatic delivery.
+local function detectSeedingProfile(vehicle, hasSowingArea, resolve)
+    local sowing = vehicle.spec_sowingMachine
+    if not hasSowingArea or (sowing == nil and vehicle.spec_planter == nil)
+        or vehicle.spec_weeder ~= nil or vehicle.spec_AdvancedDamageSystem ~= nil then return nil end
+    if sowing ~= nil and sowing.seedFillType ~= nil and FillType ~= nil and FillType.SEEDS ~= nil
+        and sowing.seedFillType ~= FillType.SEEDS then return nil end
+
+    local category, _, _, item = getVehicleStoreMetadata(vehicle)
+    if category ~= "" and category ~= "SEEDERS" and category ~= "SEEDER"
+        and category ~= "PLANTERS" and category ~= "PLANTER" and category ~= "ROLLERS" then return nil end
+    local planter = category == "PLANTERS" or category == "PLANTER" or vehicle.spec_planter ~= nil
+    local preparation = vehicle.spec_powerHarrow ~= nil and "powerHarrow"
+        or vehicle.spec_cultivator ~= nil and "cultivator"
+        or vehicle.spec_roller ~= nil and "roller" or "none"
+    local width = 0
+    for _, area in ipairs(vehicle.spec_workArea.workAreas) do
+        if area.type == WorkAreaType.SOWINGMACHINE then width = width + (tonumber(area.workWidth) or 0) end
+    end
+    local ratedWidth = item and item.specs and tonumber(item.specs.workingWidth)
+    if ratedWidth and ratedWidth > 0 then width = ratedWidth end
+    local delivery = resolve("seeding.delivery", "gravity", "default")
+    local meterDrive = resolve("seeding.meterDrive", nil, "default")
+    local fanDrive = resolve("seeding.fanDrive", nil, "default")
+    if meterDrive == nil and fanDrive == nil and delivery == "gravity"
+        and ADS_Hydraulic ~= nil and ADS_Hydraulic.getSeederXmlMotorFlow ~= nil
+        and ADS_Hydraulic.getSeederXmlMotorFlow(vehicle) ~= nil then
+        -- Existing mods can specify only motorFlowLpm. On a gravity drill
+        -- the meter is the only drive, unless a profile explicitly says otherwise.
+        meterDrive = resolve("seeding.meterDrive", "hydraulic", "xml")
+    end
+    return {
+        width = width,
+        method = resolve("seeding.method", planter and "precision" or "row", "construction"),
+        delivery = delivery,
+        meterDrive = meterDrive or resolve("seeding.meterDrive", "mechanical", "default"),
+        fanDrive = fanDrive or resolve("seeding.fanDrive", delivery == "pneumatic" and "hydraulic" or "none", "default"),
+        opener = resolve("seeding.opener", "disc", "default"),
+        preparation = resolve("seeding.preparation", preparation, "construction")
+    }
+end
+
 function M.detectCapabilities(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil or spec.implementCapabilities == nil then
@@ -654,6 +698,7 @@ function M.detectCapabilities(vehicle)
     local hasWorkAreas = false
     local hasSoilWorkArea = false
     local hasStonePickerWorkArea = false
+    local hasSowingArea = false
     local hasRollerWorkArea = false
     local workArea = vehicle.spec_workArea
     if workArea ~= nil and workArea.workAreas ~= nil then
@@ -661,6 +706,9 @@ function M.detectCapabilities(vehicle)
             if WorkAreaType == nil or area.type ~= WorkAreaType.AUXILIARY then
                 hasWorkAreas = true
                 if WorkAreaType ~= nil then
+                    if WorkAreaType.SOWINGMACHINE ~= nil and area.type == WorkAreaType.SOWINGMACHINE then
+                        hasSowingArea = true
+                    end
                     if (WorkAreaType.PLOW ~= nil and area.type == WorkAreaType.PLOW)
                         or (WorkAreaType.PLOW_SHARE ~= nil and area.type == WorkAreaType.PLOW_SHARE)
                         or (WorkAreaType.CULTIVATOR ~= nil and area.type == WorkAreaType.CULTIVATOR)
@@ -689,9 +737,18 @@ function M.detectCapabilities(vehicle)
     capabilities.hasWorkAreas = hasWorkAreas
     spec.frontLoaderTools, spec.frontLoaderPivotTool = getFrontLoaderTools(vehicle)
     capabilities.isTractorFrontLoader = spec.frontLoaderTools ~= nil
-    capabilities.tillageProfile = detectedProfile ~= M.TILLAGE_PROFILES.NONE
-        and resolveImplementFeature("tillage.profile", detectedProfile, "construction")
-        or M.TILLAGE_PROFILES.NONE
+    local seeding = detectSeedingProfile(vehicle, hasSowingArea, resolveImplementFeature)
+    capabilities.seeding = seeding
+    if seeding ~= nil then
+        -- Active harrows use the same working teeth as standalone power harrows.
+        capabilities.tillageProfile = seeding.preparation == "powerHarrow"
+            and M.TILLAGE_PROFILES.CULTIVATOR or seeding.preparation
+    else
+        capabilities.tillageProfile = detectedProfile ~= M.TILLAGE_PROFILES.NONE
+            and resolveImplementFeature("tillage.profile", detectedProfile, "construction")
+            or M.TILLAGE_PROFILES.NONE
+    end
+    local supported = M.isSupportedImplementProfile(capabilities)
     capabilities.hasSoilTools = vehicle.spec_plow ~= nil
         or vehicle.spec_cultivator ~= nil
         or vehicle.spec_powerHarrow ~= nil
@@ -738,7 +795,10 @@ function M.detectCapabilities(vehicle)
             end
         end
     end
-    capabilities.hasHydraulicLines = detectedProfile ~= M.TILLAGE_PROFILES.NONE
+    if seeding ~= nil and (seeding.fanDrive == "hydraulic" or seeding.meterDrive == "hydraulic") then
+        hasHydraulicLines = true
+    end
+    capabilities.hasHydraulicLines = supported
         and resolveImplementFeature("hydraulics.hasHydraulicLines", hasHydraulicLines, "construction")
         or hasHydraulicLines
 
@@ -776,12 +836,13 @@ function M.detectCapabilities(vehicle)
     local detectedHydraulicCylinders = hasHydraulicActuator
         or hasHydraulicSoundActuator
         or (capabilities.hasHydraulicLines and hasCylinderTranslatingPart)
-    capabilities.hasHydraulicCylinders = detectedProfile ~= M.TILLAGE_PROFILES.NONE
+    capabilities.hasHydraulicCylinders = supported
         and resolveImplementFeature("hydraulics.hasHydraulicCylinders", detectedHydraulicCylinders, "construction")
         or detectedHydraulicCylinders
 
     capabilities.isTrailed = hasTrailedJoint(vehicle.spec_attachable, capabilities.hasOwnWheels)
-    local detectedRotatingBearings = capabilities.tillageProfile == M.TILLAGE_PROFILES.DISC_HARROW
+    local detectedRotatingBearings = (seeding ~= nil and (seeding.opener == "disc" or seeding.preparation == "powerHarrow"))
+        or capabilities.tillageProfile == M.TILLAGE_PROFILES.DISC_HARROW
         or capabilities.tillageProfile == M.TILLAGE_PROFILES.ROLLER
         or vehicle.spec_powerHarrow ~= nil
         or (capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE and M.findBearingGreaseNode(vehicle) ~= nil)
@@ -794,17 +855,18 @@ function M.detectCapabilities(vehicle)
         and ADS_VehicleProfile.getObjectCatalogValue ~= nil
         and ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints.implementJointLubricationNode") ~= nil
     local detectedJointLubrication = capabilities.hasFoldable == true
+        or (seeding ~= nil and seeding.method == "precision")
         or hasTurnAnimation
         or hasAuthoredJointNode
         or hasCatalogJointNode
 
-    if detectedProfile ~= M.TILLAGE_PROFILES.NONE then
+    if supported then
         capabilities.hasRotatingSoilBearings = resolveImplementFeature(
             "tillage.hasRotatingSoilBearings",
             detectedRotatingBearings,
             "construction"
         )
-        capabilities.hasTransportChassis = resolveImplementFeature(
+        capabilities.hasTransportChassis = seeding == nil and resolveImplementFeature(
             "tillage.hasTransportChassis",
             detectedTransportChassis,
             "construction"

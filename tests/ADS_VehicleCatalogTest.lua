@@ -79,6 +79,13 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
                 local expectedType = point:match("Hose$") and "boolean" or point:match("Node$") and "string" or "table"
                 equal(type(value), expectedType, "service point declaration: " .. identity .. " " .. point)
             end
+        elseif group == "seeding" then
+            local object = {configFileName = identity:gsub("^basegame:", "")}
+            for _, key in ipairs({"method", "delivery", "meterDrive", "fanDrive", "opener", "preparation"}) do
+                local path = "seeding." .. key
+                local value = M.getObjectCatalogValue(object, path)
+                equal(M.validateFeature(path, value), true, "valid seeding field: " .. identity .. " " .. path)
+            end
         elseif group == "tillage" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
             local tool = M.getObjectCatalogValue(object, "tillage.workingTool")

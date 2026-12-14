@@ -150,6 +150,8 @@ local ROW_ICONS = {
     hitchLubrication = "consumables/hitchLubrication.dds",
     implementJointLubrication = "consumables/implementJointLubrication.dds",
     implementBearingLubrication = "consumables/implementBearingLubrication.dds",
+    implementChainLubrication = "consumables/implementChainLubrication.dds",
+    seedMeterCleanliness = "components/seedMeter.dds",
     implementFasteners = "components/implementFrame.dds"
 }
 
@@ -431,7 +433,7 @@ function ADS_InspectionDialog.getInspectionPointDetails(vehicle, key)
     if isPart then badges[#badges + 1] = ADS_Utils.getConsumableSizeBadge(vehicle, key) end
     badges[#badges + 1] = getConsumableTierBadge(consumables, key)
     local replacement
-    if isPart or FLUID_DETAIL_KEYS[key] or key == "implementFasteners" then
+    if isPart or FLUID_DETAIL_KEYS[key] or key == "implementFasteners" or key == "seedMeterCleanliness" then
         replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, state)
         if replacement == "-" then replacement = nil end
     end
@@ -829,8 +831,7 @@ function ADS_InspectionDialog:updateModeLayout()
 end
 
 function ADS_InspectionDialog:updateLubricationLayout()
-    local rowCount = self.isImplement and math.min(#self.lubricationData, LUBRICATION_BASE_ROWS)
-        or #self.lubricationData
+    local rowCount = #self.lubricationData
     local extraHeight = math.max(rowCount - LUBRICATION_BASE_ROWS, 0)
         * (INSPECTION_ROW_HEIGHT + INSPECTION_ROW_SPACING)
     local hasLubrication = rowCount > 0
@@ -902,8 +903,7 @@ function ADS_InspectionDialog:updateFindingsLayout()
     -- Extra fluid / filter rows (separate work hydraulics) grow their panels.
     local fluidsExtraY = getExtraRowsHeight(#(self.technicalFluidsData or {}), FLUID_LIST_BASE_ROWS)
     local filtersExtraY = getExtraRowsHeight(#(self.filtersData or {}), FILTER_LIST_BASE_ROWS)
-    local lubricationExtraY = not self.isImplement
-        and getExtraRowsHeight(#(self.lubricationData or {}), LUBRICATION_BASE_ROWS) or 0
+    local lubricationExtraY = getExtraRowsHeight(#(self.lubricationData or {}), LUBRICATION_BASE_ROWS)
     local lowerExtraY = math.max(filtersExtraY, lubricationExtraY)
     applyGrowth(self, base, FLUIDS_GROWTH, fluidsExtraY)
     applyGrowth(self, base, FILTERS_GROWTH, filtersExtraY)
@@ -936,8 +936,10 @@ function ADS_InspectionDialog:updateFindingsLayout()
     self.inspectionRightPanel:setPosition(nil, base.rightY + panelGrowthY)
     local totalExtraY = panelGrowthY + lowerExtraY + fluidsExtraY
     if self.isImplement then
-        local _, panelHeight = getNormalizedScreenValues(0, IMPLEMENT_LUBRICATION_PANEL_HEIGHT)
-        local _, surfaceHeight = getNormalizedScreenValues(0, IMPLEMENT_LUBRICATION_PANEL_HEIGHT - 4)
+        local height = IMPLEMENT_LUBRICATION_PANEL_HEIGHT + math.max(#(self.lubricationData or {}) - LUBRICATION_BASE_ROWS, 0)
+            * (INSPECTION_ROW_HEIGHT + INSPECTION_ROW_SPACING)
+        local _, panelHeight = getNormalizedScreenValues(0, height)
+        local _, surfaceHeight = getNormalizedScreenValues(0, height - 4)
         local compactBodyHeight = panelHeight + base.rightY
         self.inspectionRightPanel:setSize(nil, panelHeight)
         self.rightPanelBorder:setSize(nil, panelHeight)
@@ -971,6 +973,16 @@ function ADS_InspectionDialog:updateImplementRows()
                 supported = true
             }
         end
+    end
+    if consumables.seedMeterCleanliness and ADS_Consumables.isConsumableApplicable(vehicle, "seedMeterCleanliness") then
+        local meter = consumables.seedMeterCleanliness
+        self.lubricationData[#self.lubricationData + 1] = {
+            consumableKey = "seedMeterCleanliness", iconKey = "seedMeterCleanliness",
+            title = g_i18n:getText("ads_seed_meter"),
+            conditionStatusKey = ADS_ServicePoints.getSeedMeterCondition(meter.level),
+            replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, meter),
+            supported = true
+        }
     end
     if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
         and ADS_Consumables.isConsumableApplicable(vehicle, "implementFasteners") then

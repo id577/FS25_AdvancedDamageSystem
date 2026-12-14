@@ -53,7 +53,7 @@ getWorldTranslation = function(node) return 0, node.y or 0, 0 end
 
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_VehicleCatalog.lua")
-for _, category in ipairs({"tractorsS", "tractorsM", "tractorsL", "planters", "loaders"}) do
+for _, category in ipairs({"tractorsS", "tractorsM", "tractorsL", "planters", "seeders", "rootCrops", "loaders"}) do
     dofile("scripts/core/catalog/" .. category .. ".lua")
 end
 dofile("scripts/core/ADS_VehicleProfile.lua")
@@ -311,6 +311,68 @@ for _, entry in ipairs(H.getState(rex).consumers) do
     check(entry.functionId ~= "motor", "switched-off motor draws nothing")
 end
 check(preceaIndex == 3, "implement index")
+
+-- Exercise the tractor circuit for every catalog drill, including those
+-- with no declared motor flow. A combined rating is consumed exactly once.
+do
+    local totals = {hydraulic = 0, other = 0}
+    local function verify(drill, expected, label)
+        local tractor = makeTractor("data/vehicles/test/seedCarrier.xml", 200, 8)
+        attach(tractor, drill, {})
+        local active = true
+        drill.getIsTurnedOn = function() return active end
+        local function demand()
+            H.update(tractor, 200)
+            local amount = 0
+            for _, entry in ipairs(H.getState(tractor).consumers) do
+                if entry.functionId == "motor" then amount = amount + entry.demand end
+            end
+            return amount
+        end
+        equal(demand(), expected, label .. " running")
+        active = false
+        equal(demand(), 0, label .. " off")
+        drill.spec_sowingMachine = {needsActivation = false, isWorking = true}
+        equal(demand(), expected, label .. " automatic engagement")
+        drill.spec_sowingMachine.isWorking = false
+        equal(demand(), 0, label .. " automatic disengagement")
+    end
+    for identity, profile in pairs(ADS_VehicleCatalog.vehicles) do
+        local seed = profile.features and profile.features.seeding
+        if seed ~= nil then
+            local drill = makeImplement(identity:gsub("^basegame:", ""), 3, {
+                spec_AdvancedDamageSystemImplement = {implementCapabilities = {seeding = seed}}
+            })
+            local rated = profile.features.hydraulics and profile.features.hydraulics.motorFlowLpm
+            local expected = 0
+            if seed.fanDrive == "hydraulic" or seed.meterDrive == "hydraulic" then
+                totals.hydraulic = totals.hydraulic + 1
+                expected = rated or (C.SEEDER_MOTOR.FAN_LPM
+                    + (seed.meterDrive == "hydraulic" and C.SEEDER_MOTOR.METER_LPM or 0))
+            else
+                totals.other = totals.other + 1
+                equal(rated, nil, identity .. " no phantom rating")
+            end
+            verify(drill, expected, identity)
+        end
+    end
+    equal(totals.hydraulic, 16, "catalog hydraulic drills")
+    equal(totals.other, 6, "catalog drills without onboard hydraulic drives")
+
+    local seed = {fanDrive = "none", meterDrive = "hydraulic"}
+    local drill = makeImplement("data/vehicles/test/seed.xml", 2, {
+        spec_AdvancedDamageSystemImplement = {implementCapabilities = {seeding = seed}}
+    })
+    verify(drill, C.SEEDER_MOTOR.METER_LPM, "meter only")
+    drill.adsHydraulicXmlValues = {motorFlowLpm = 37, strokeFlowLpm = 29}
+    seed.fanDrive = "hydraulic"
+    verify(drill, 37, "combined XML rating")
+    seed.fanDrive, seed.meterDrive = "mechanical", "electric"
+    verify(drill, 0, "inactive XML rating")
+    equal(H.getDataValue(drill, "strokeFlowLpm"), 29, "folding still available")
+    H.setOverride(drill, "motorFlowLpm", 80)
+    verify(drill, 0, "console flow cannot install a hydraulic motor")
+end
 
 -- Reel motor of a grain header without data (scoped locals).
 do

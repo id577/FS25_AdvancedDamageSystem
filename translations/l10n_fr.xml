@@ -375,6 +375,25 @@
         <text name="ads_workshopCloseHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ferme. Au-delà, les travaux du concessionnaire sont suspendus ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
         <text name="ads_cloggingSpeed_label" text="Vitesse D'encrassement"/>
         <text name="ads_cloggingSpeed_tooltip" text="Règle la vitesse d’encrassement du radiateur et de l’admission d’air. Référence lors d’une récolte sèche avec l’intervalle d’huile par défaut de 5 h : à 100 %, atteindre 50 % d’encrassement du radiateur prend environ 2 à 2,5 h ; à 200 %, environ 1 à 1,2 h. La vitesse réelle dépend de la surface, du travail, de la météo, de la vitesse du ventilateur et de la charge moteur."/>
+        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
+        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
+        <text name="ads_seed_meter" text="Seed meter"/>
+        <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
+        <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
+        <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
+        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
+        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
+        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
+        <text name="ads_seed_meter_action" text="Clean seed meter"/>
+        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
+        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
+        <text name="ads_seed_meter_required" text="Cleaning required"/>
+        <text name="ads_seed_meter_done" text="Cleaned"/>
+        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
+        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
+        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
+        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
         <text name="ads_lubricationDryingSpeed_label" text="Vitesse de Consommation de la Graisse"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Règle la consommation de graisse aux quatre points lorsque le moteur tourne. À 200 %, la graisse dure deux fois moins longtemps ; à 50 %, deux fois plus longtemps. Moteur coupé, la perte de graisse suit le calendrier du jeu."/>
         <text name="ads_fieldInspectionDuration_label" text="Temps par point de contrôle"/>
@@ -1243,6 +1262,7 @@
         <text name="ads_ws_tip_component_section_service" text="Entretien"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Remplacer le fluide et rétablir niveau et qualité"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Installer un consommable neuf – état 100 %"/>
+        <text name="ads_ws_detail_replace_consumable_used_description" text="Installer un consommable d&apos;occasion du stock – état actuel"/>
         <text name="ads_ws_detail_lubricate_description" text="Rétablir le niveau de graissage et réduire l&apos;usure du composant"/>
         <text name="ads_ws_detail_fluid_attention_description" text="L&apos;état du fluide mérite attention. Le complément rétablit le niveau ; le remplacement rétablit niveau et qualité."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Le niveau et la qualité du fluide sont dans la plage de fonctionnement normale."/>
@@ -1750,7 +1770,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Remplacement nécessaire"/>
         <text name="ads_inspection_status_filter_loading" text="Légèrement sale"/>
         <text name="ads_inspection_status_filter_restricted" text="Débit restreint"/>
-        <text name="ads_inspection_status_requires_disassembly" text="Démontage requis"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Contrôle au démontage"/>
         <text name="ads_inspection_status_lubricant_low" text="Lubrifiant bas"/>
         <text name="ads_inspection_status_lubrication_required" text="Graissage requis"/>
         <text name="ads_inspection_status_battery_oxidation" text="Traces d&apos;oxydation"/>
@@ -2391,6 +2411,7 @@
         <text name="ads_infohud_pallet_used_coolant" text="Palette de fluides usagés"/>
         <text name="ads_part_info_count" text="Quantité"/>
         <text name="ads_part_info_charge" text="Charge"/>
+        <text name="ads_part_info_status" text="Statut"/>
         <text name="ads_part_info_condition" text="État"/>
         <text name="ads_part_info_clogging" text="Encrassement"/>
         <text name="ads_part_install_action" text="Installer"/>
@@ -3096,6 +3117,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Capacité de levage avant"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Capacité de levage du bras"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Débit du bras"/>
+        <text name="ads_vs_tab_seeding" text="Semis"/>
+        <text name="ads_vs_field_seeding_method" text="Type de semis"/>
+        <text name="ads_vs_field_seeding_delivery" text="Transport des semences"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Entraînement du doseur"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Entraînement de la turbine"/>
+        <text name="ads_vs_field_seeding_opener" text="Type de soc"/>
+        <text name="ads_vs_field_seeding_preparation" text="Préparation du sol"/>
+        <text name="ads_vs_value_row" text="En ligne"/>
+        <text name="ads_vs_value_precision" text="Monograine"/>
+        <text name="ads_vs_value_gravity" text="Par gravité"/>
+        <text name="ads_vs_value_pneumatic" text="Pneumatique"/>
+        <text name="ads_vs_value_hydraulic" text="Hydraulique"/>
+        <text name="ads_vs_value_disc" text="À disques"/>
+        <text name="ads_vs_value_tine" text="À dents"/>
+        <text name="ads_vs_value_powerHarrow" text="Herse rotative"/>
         <text name="ads_vs_tab_tillage" text="Travail du sol"/>
         <text name="ads_vs_result_moving" text="Arrêtez d&apos;abord l&apos;outil."/>
         <text name="ads_vs_field_tillage_profile" text="Type d&apos;outil"/>
@@ -3104,6 +3140,7 @@
         <text name="ads_vs_field_tillage_hasTransportChassis" text="Train roulant de transport"/>
         <text name="ads_vs_field_hydraulics_hasHydraulicLines" text="Flexibles hydrauliques"/>
         <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="Vérins hydrauliques"/>
+        <text name="ads_vs_field_hydraulics_motorFlowLpm" text="Débit en travail (moteurs hydrauliques)"/>
         <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="Débit des vérins"/>
         <text name="ads_vs_value_plow" text="Charrue"/>
         <text name="ads_vs_value_subsoiler" text="Sous-soleuse"/>
@@ -3190,6 +3227,14 @@
         <text name="ads_component_implement_tool_bearings" text="Roulements des outils de travail"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Vérins hydrauliques"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Flexibles et conduites hydrauliques"/>
+        <text name="ads_ws_seeder_shared" text="Composants communs"/>
+        <text name="ads_component_assembly_seeding" text="Équipement de semis"/>
+        <text name="ads_component_seed_openers" text="Socs semeurs"/>
+        <text name="ads_component_seed_row_units" text="Éléments semeurs"/>
+        <text name="ads_component_seed_meter" text="Doseur"/>
+        <text name="ads_component_seed_meter_drive" text="Entraînement du doseur"/>
+        <text name="ads_component_seed_fan" text="Turbine"/>
+        <text name="ads_component_seed_distribution" text="Distribution des semences"/>
         <text name="ads_component_implement_frame" text="Châssis et attelage"/>
         <text name="ads_component_implement_running_gear" text="Train roulant et essieux"/>
         <text name="ads_settings_section_performance" text="Performances"/>

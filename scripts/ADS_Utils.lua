@@ -1,5 +1,12 @@
 ADS_Utils = {}
 
+-- isClient alone is not reliable on a dedicated host. Remote clients can
+-- have server information too, so never use that table alone as a signal.
+function ADS_Utils.isHeadlessServer()
+    return g_dedicatedServer ~= nil or g_isDedicatedServer == true
+        or (g_dedicatedServerInfo ~= nil and g_server ~= nil and g_client == nil)
+end
+
 -- ==========================================================
 --                   NUMBER SERIALIZATION
 -- ==========================================================
@@ -182,13 +189,15 @@ end
 -- ==========================================================
 
 function ADS_Utils.serializeBreakdowns(breakdownsTable, preservePrecision)
-    local format = preservePrecision and "v4,%s,%d,%d,%s,%.17g" or "v4,%s,%d,%d,%s,%.4f"
     local parts = {}
     for id, breakdown in pairs(breakdownsTable) do
         local visible = breakdown.isVisible and 1 or 0
         local selected = breakdown.isSelectedForRepair and 1 or 0
         local componentId = ADS_Utils.encodeDelimitedString(breakdown.componentId or "")
         local breakdownProgress = math.clamp(tonumber(breakdown.breakdownProgress) or 0.0, 0.0, 1.0)
+        -- Rounding to 1 would disable repair before the failure is terminal.
+        local nearTerminal = componentId ~= "" and breakdownProgress >= 0.99995 and breakdownProgress < 1
+        local format = (preservePrecision or nearTerminal) and "v4,%s,%d,%d,%s,%.17g" or "v4,%s,%d,%d,%s,%.4f"
         local system = string.format(format, id, visible, selected, componentId, breakdownProgress)
         table.insert(parts, system)
     end

@@ -18,6 +18,7 @@ local modDirectory = g_currentModDirectory
 local ICON_DIRECTORY = "images/icons/workshop/"
 local TAB_ICONS = {
     general = ICON_DIRECTORY .. "workshop_vehicle_reliability.dds",
+    seeding = ICON_DIRECTORY .. "workshop_components.dds",
     tillage = ICON_DIRECTORY .. "workshop_components.dds",
     engine = ICON_DIRECTORY .. "workshop_performance_engine_power.dds",
     transmission = ICON_DIRECTORY .. "workshop_performance_transmission.dds",
@@ -290,6 +291,18 @@ function M:setVehicle(vehicle)
     return true
 end
 
+-- Value the field would resolve to without its own player override (keeping
+-- other stored overrides). Uses explicit if/else because false is a valid value.
+local function getBaselineValue(self, state)
+    if state.hasBaseValue == true then
+        return state.baseValue
+    end
+    if self.stored[state.path] == nil then
+        return state.value
+    end
+    return state.defaultValue
+end
+
 -- Value shown in the row and its source kind: the draft value where the
 -- player set one (pending until applied), the resolved value otherwise.
 local function getShown(self, state)
@@ -303,7 +316,7 @@ local function getShown(self, state)
         end
         return draftValue, "pending"
     end
-    if self.stored[state.path] ~= nil then return state.defaultValue, "pending" end
+    if self.stored[state.path] ~= nil then return getBaselineValue(self, state), "pending" end
     return state.value, getSourceKind(state.source)
 end
 
@@ -334,6 +347,24 @@ local function getShownByPath(self, path)
     return (getShown(self, target))
 end
 
+-- Preview drive edits before applying the model. Preserve any saved flow
+-- while both drives are non-hydraulic so switching back restores it.
+local function getFieldValue(self, state)
+    if state.path ~= "hydraulics.motorFlowLpm" then return getShown(self, state) end
+    local fan = getShownByPath(self, "seeding.fanDrive")
+    local meter = getShownByPath(self, "seeding.meterDrive")
+    local flow, source = ADS_Hydraulic.getSeederMotorFlow(self.vehicle, fan, meter, true)
+    if flow == nil then return 0, "constraint" end
+    if self.draft[state.path] ~= nil then
+        return self.draft[state.path], self.draft[state.path] == self.stored[state.path] and "player" or "pending"
+    end
+    if self.stored[state.path] ~= nil then
+        local fallback = getBaselineValue(self, state)
+        return (type(fallback) == "number" and fallback > 0) and fallback or flow, "pending"
+    end
+    return flow, getSourceKind(source)
+end
+
 -- Fields that do not apply under the current shown settings or machine
 -- construction stay visible in grey and cannot be edited.
 local function isFieldLocked(self, state)
@@ -360,7 +391,7 @@ local function isFieldLocked(self, state)
     if ELECTRIC_LOCKED_FIELDS[path] and getShownByPath(self, FUEL_TYPE_FIELD) == "electric" then
         return true
     end
-    local value, kind = getShown(self, state)
+    local value, kind = getFieldValue(self, state)
     if kind == "constraint" then return true end
     if value == nil and self.draft[path] == nil then return true end
     return false
@@ -440,7 +471,7 @@ function M:populateCellForItemInSection(list, section, index, cell)
     local state = data ~= nil and data.items[index] or nil
     if state == nil then return end
     local field = state.field
-    local value, kind = getShown(self, state)
+    local value, kind = getFieldValue(self, state)
 
     local locked = isFieldLocked(self, state)
 
@@ -497,7 +528,7 @@ function M:onClickValue(choiceIndex, option)
     if state == nil or choices == nil or choices[choiceIndex] == nil or isFieldLocked(self, state) then return end
     local value = choices[choiceIndex]
     -- The baseline needs no player value: the model keeps following its data.
-    local baseline = self.stored[path] == nil and state.value or state.defaultValue
+    local baseline = getBaselineValue(self, state)
     if sameValue(state.field, value, baseline) then
         self.draft[path] = nil
     else

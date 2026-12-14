@@ -737,6 +737,7 @@ source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Hydraulic.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Tyres.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleSetup.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_PartsShop.lua")
@@ -881,6 +882,7 @@ function AdvancedDamageSystem.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onLoad", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onPostLoad", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onEnterVehicle", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onLeaveVehicle", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onUpdate", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onPostUpdate", AdvancedDamageSystem)
@@ -1005,11 +1007,13 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
         ADS_VehicleState.readUpdateStream(self, streamId)
         ADS_Thermal.readUpdateStream(self, streamId)
         ADS_Electrical.readUpdateStream(self, streamId)
-        ADS_Consumables.readUpdateStream(self, streamId)
-        ADS_Components.readUpdateStream(self, streamId)
-        ADS_VehiclePerformance.readUpdateStream(self, streamId)
+        local consumablesUpdated = ADS_Consumables.readUpdateStream(self, streamId)
+        local componentsUpdated = ADS_Components.readUpdateStream(self, streamId)
+        local performanceUpdated = ADS_VehiclePerformance.readUpdateStream(self, streamId)
         ADS_Maintenance.readUpdateStream(self, streamId)
-        ADS_Consumables.refreshDerivedOilState(self)
+        if consumablesUpdated or componentsUpdated or performanceUpdated then
+            ADS_Consumables.refreshDerivedOilState(self)
+        end
     end
 end
 -- ==========================================================
@@ -1104,6 +1108,8 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.startButtonDown = false
     spec.startButtonHeld = false
     spec.startButtonUp = false
+    spec.ignitionLockStartHeld = false
+    spec.ignitionLockStartTriggered = false
     spec.throttleControlActionEvents = {}
     spec.fanReversalActionEvents = {}
     spec.fanReversalHoldStart = nil
@@ -1160,6 +1166,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         return
     end
 
+    ADS_Components.initializeTyres(self)
     if spec ~= nil and savegame ~= nil then
         local key = savegame.key .. ".AdvancedDamageSystem"
 
@@ -1255,6 +1262,14 @@ end
 --                          INPUT
 -- ==========================================================
 
+function AdvancedDamageSystem:onEnterVehicle(isControlling)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil or not self.isServer or self:getIsADSExcluded() then
+        return
+    end
+    ADS_VehicleState.raiseDirty(self)
+end
+
 function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
@@ -1265,11 +1280,17 @@ function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
     spec.blinkingWarningTimer = 0
 
     local hadStartInput = spec.startButtonDown or spec.startButtonHeld or spec.startButtonUp
+        or spec.ignitionLockStartHeld == true
     spec.startButtonDown = false
     spec.startButtonHeld = false
     spec.startButtonUp = false
+    spec.ignitionLockStartHeld = false
+    spec.ignitionLockStartTriggered = false
 
     if hadStartInput then
+        if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.resetStarterAttempt ~= nil then
+            ADS_VehiclePerformance.resetStarterAttempt(self)
+        end
         ADS_StartButtonEvent.send(self, false, false, false)
     end
 
@@ -1346,6 +1367,9 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
     spec.fanReversalHoldStart = nil
 
     if not isActiveForInputIgnoreSelection then
+        if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
+            ADS_VehiclePerformance.syncIgnitionLockInput(self, false)
+        end
         if spec.fullThrottleOverridePressed then
             spec.fullThrottleOverridePressed = false
             ADS_FullThrottleEvent.send(self, false)
@@ -1617,6 +1641,9 @@ local function syncBlinkingWarning(vehicle, dt)
     local isActiveForInput = vehicle:getIsActiveForInput(true)
     local isAiActive = vehicle:getIsAIActive()
     local isUnderService = vehicle:isUnderService()
+    if not isActiveForInput or isAiActive or isUnderService then
+        return
+    end
     local isMotorStarted = vehicle:getIsMotorStarted()
 
     if isMotorStarted and isActiveForInput and not isAiActive
@@ -1691,11 +1718,15 @@ end
 --                          UPDATE
 -- ==========================================================
 
-function AdvancedDamageSystem:onUpdate(dt, ...)
+function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSelection, isSelected)
     if self.adsPointEditorPreview then return end
     local spec = self.spec_AdvancedDamageSystem
     ADS_ThrottleControl.update(self)
     if self:getIsADSExcluded() then
+        if spec.ignitionLockStartHeld == true
+            and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
+            ADS_VehiclePerformance.syncIgnitionLockInput(self, false)
+        end
         if spec.radiatorFanDust ~= nil then ADS_Consumables.releaseRadiatorFanDust(self) end
         if spec.radiatorFanAudio ~= nil then ADS_Consumables.releaseRadiatorFanAudio(self) end
         if spec.coolingFanAudio ~= nil then ADS_Consumables.releaseCoolingFanAudio(self) end
@@ -1705,6 +1736,9 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     self:updateVehicleStateSnapshot(dt)
     ADS_Thermal.syncVanillaMotorTemperature(self)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
+        ADS_VehiclePerformance.syncIgnitionLockInput(self, isActiveForInputIgnoreSelection)
+    end
 
     local updateDelay = ADS_Config.SPECIALIZATION.UPDATE_DELAY
     spec.onUpdateTimer = spec.onUpdateTimer + dt
@@ -1716,12 +1750,15 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     spec.onUpdateTimer = spec.onUpdateTimer % updateDelay
     local updateDt = updateDelay
 
-    if self.isClient and ADS_ServicePointHud ~= nil then
-        ADS_ServicePointHud.updatePreShiftInspectionCache(self)
+    local present = self.isClient and not ADS_Utils.isHeadlessServer()
+    if present then
+        if ADS_ServicePointHud ~= nil then
+            ADS_ServicePointHud.updatePreShiftInspectionCache(self)
+        end
+        if spec.radiatorFanDust ~= nil then ADS_Consumables.updateRadiatorFanDust(self) end
+        if spec.radiatorFanAudio ~= nil then ADS_Consumables.updateRadiatorFanAudio(self) end
+        ADS_Consumables.updateCoolingFanAudio(self, updateDt)
     end
-    if spec.radiatorFanDust ~= nil then ADS_Consumables.updateRadiatorFanDust(self) end
-    if spec.radiatorFanAudio ~= nil then ADS_Consumables.updateRadiatorFanAudio(self) end
-    if self.isClient then ADS_Consumables.updateCoolingFanAudio(self, updateDt) end
 
     registerVehicle(self)
 
@@ -1731,10 +1768,11 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
 
     ADS_VehiclePerformance.syncRuntimeStates(self, updateDt)
 
-    syncBlinkingWarning(self, updateDt)
-    if ADS_Hydraulic ~= nil then ADS_Hydraulic.updateSound(self, updateDt) end
-
-    ADS_VehiclePerformance.syncSideNotifications(self)
+    if present then
+        syncBlinkingWarning(self, updateDt)
+        if ADS_Hydraulic ~= nil then ADS_Hydraulic.updateSound(self, updateDt) end
+        ADS_VehiclePerformance.syncSideNotifications(self)
+    end
 
     ADS_VehiclePerformance.syncDisableAiWorkers(self)
 
@@ -1754,6 +1792,8 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
 end
 
 function AdvancedDamageSystem:onPostUpdate(dt)
+    if not self.isClient or ADS_Utils.isHeadlessServer()
+        or ADS_ExhaustPuffs.skipDistantPresentation(self, dt) then return end
     -- Independent puff positions must follow each rendered frame, after all
     -- vehicle specializations finish updating their transforms. Exhaust and
     -- fan dust share this path; controls retain the specialization interval.
@@ -1978,7 +2018,7 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
     self:updateFactors(dt, inactive)
     -- Establish the lease's own period before this step generates stress.
     if self.isServer then ADS_Leasing.refreshService(self) end
-    self:updateComponents(dt, options)
+    local componentsUpdated = self:updateComponents(dt, options)
 
     if self.isServer then
         ADS_ParkedLeaks.updateServer(self)
@@ -1991,8 +2031,10 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
         ADS_Thermal.markDirty(self)
         ADS_Electrical.markDirty(self)
         ADS_Consumables.markDirty(self)
-        ADS_Components.markDirty(self)
-        ADS_VehiclePerformance.markDirty(self)
+        if not componentsUpdated then
+            ADS_Components.markDirty(self)
+            ADS_VehiclePerformance.markDirty(self)
+        end
         ADS_Maintenance.markDirty(self)
     end
 end

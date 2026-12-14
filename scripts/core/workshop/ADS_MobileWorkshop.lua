@@ -521,10 +521,10 @@ local function scanVehicle(vehicle)
     end)
 end
 
-local scanner = {elapsed = 0}
+local scanner = {elapsed = 500}
 
 function scanner:loadMap()
-    self.elapsed = 0
+    self.elapsed = 500
 end
 
 function scanner:deleteMap()

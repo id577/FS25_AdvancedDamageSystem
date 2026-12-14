@@ -33,7 +33,8 @@
 --  A single part carries its own state (battery: condition and charge, air
 --  filter: current and permanent clogging); grade and quality come from the
 --  shop configurations and are never stored on the part.
---  Info panels use pre-shift visual condition text and hide battery charge.
+--  Info panels use pre-shift visual condition text, indicate new/used status,
+--  and hide battery charge.
 --  Cached condition visuals show filter dust or battery dirt and terminal
 --  oxidation on both the world model and the hand proxy.
 --  Air-filter clogging also drives shader dirt on the box, bare element and
@@ -1422,6 +1423,55 @@ function ADS_ConsumablePack.getPartTargetId(vehicle)
     if spec ~= nil and spec.looseItemFilename == nil then return spec.targetId end
 end
 
+local function isRemovedAirFilterItem(vehicle)
+    local filename = vehicle ~= nil and vehicle.configFileName or nil
+    return type(filename) == "string"
+        and string.find(string.lower(filename), "airfilter[/\\]airfilter%.xml$") ~= nil
+end
+
+--- Normalized 0..1 condition of the part carried by this pack (battery health
+--- or 1 - effective air-filter clogging). Pallets hold new parts (1.0).
+function ADS_ConsumablePack.getPartCondition(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    if spec == nil or spec.looseItemFilename ~= nil then
+        return nil
+    end
+    if spec.isPallet then
+        return 1.0
+    end
+    if spec.targetId == "battery" then
+        return sanitizeStateValue(spec.state.health, 1)
+    elseif spec.targetId == "airFilter" then
+        local clogging = sanitizeStateValue(spec.state.clogging, 0)
+        local permanentClogging = sanitizeStateValue(spec.state.permanentClogging, clogging)
+        return 1 - math.max(clogging, permanentClogging)
+    end
+    return 1.0
+end
+
+--- Whether a loose part is used rather than new shop stock.
+function ADS_ConsumablePack.isUsed(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    if spec == nil or spec.looseItemFilename ~= nil or spec.isPallet then
+        return false
+    end
+    if spec.targetId == "airFilter" then
+        if isRemovedAirFilterItem(vehicle) then
+            return true
+        end
+        if ADS_Consumables ~= nil and ADS_Consumables.isUsedAirFilter ~= nil
+            and ADS_Consumables.isUsedAirFilter(spec.state) then
+            return true
+        end
+        local clogging = sanitizeStateValue(spec.state.clogging, 0)
+        local permanentClogging = sanitizeStateValue(spec.state.permanentClogging, clogging)
+        return math.max(clogging, permanentClogging) > 0.0001
+    elseif spec.targetId == "battery" then
+        return sanitizeStateValue(spec.state.health, 1) < 0.9999
+    end
+    return false
+end
+
 --- State of the part carried by this item. Grade and quality come from the
 --- shop configurations; the stored values only cover the part kind itself
 --- (battery: health and soc, air filter: current and permanent clogging).
@@ -1435,6 +1485,8 @@ function ADS_ConsumablePack.getPartState(vehicle)
         targetId = spec.targetId,
         grade = ADS_Canisters.GRADE_BY_DESIGN_CONFIG[gradeIndex],
         quality = quality,
+        condition = ADS_ConsumablePack.getPartCondition(vehicle),
+        isUsed = ADS_ConsumablePack.isUsed(vehicle),
         health = spec.state.health,
         soc = spec.state.soc,
         clogging = spec.state.clogging,
@@ -1518,7 +1570,9 @@ function ADS_ConsumablePack.getInfoLines(vehicle)
     local lines = {
         { title = g_i18n:getText("ads_part_info_size"), value = state.grade },
         { title = g_i18n:getText("ads_part_info_quality"),
-          value = g_i18n:getText("ads_ws_quality_" .. (TIER_SUFFIXES[state.quality] or "original")) }
+          value = g_i18n:getText("ads_ws_quality_" .. (TIER_SUFFIXES[state.quality] or "original")) },
+        { title = g_i18n:getText("ads_part_info_status"),
+          value = g_i18n:getText(ADS_ConsumablePack.isUsed(vehicle) and "ads_wrench_part_used" or "ads_wrench_part_new") }
     }
 
     local titleKey = state.targetId == "battery" and "ads_part_info_condition" or "ads_part_info_clogging"

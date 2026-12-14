@@ -4322,7 +4322,7 @@ end
 
 local function getImplementProfileLabel(capabilities)
     if capabilities == nil then return "none" end
-    return capabilities.isTractorFrontLoader == true and "frontLoader" or tostring(capabilities.tillageProfile or "none")
+    return capabilities.isTractorFrontLoader == true and "frontLoader" or (capabilities.seeding ~= nil and capabilities.seeding.method or tostring(capabilities.tillageProfile or "none"))
 end
 
 local function collectSupportedImplements(implementObjects, isServer)

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "Player guide"
+    url: "https://github.com/id577/FS25_AdvancedDamageSystem#readme"
+    about: "Learn how to play with ADS and configure the mod."
+  - name: "Contributing"
+    url: "https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/CONTRIBUTING.md"
+    about: "Find and claim a task or propose a change."
+  - name: "Development guide"
+    url: "https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/DEVELOPMENT.md"
+    about: "Set up a development copy, test changes and submit a pull request."

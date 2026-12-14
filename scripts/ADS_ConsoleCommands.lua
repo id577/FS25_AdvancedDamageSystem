@@ -1,6 +1,7 @@
 -- ==========================================================
 --                     CONSOLE COMMANDS
 -- ==========================================================
+-- ads_tyreInfo prints a local, read-only snapshot of FS25 wheel and tyre identities.
 
 AdvancedDamageSystem.ConsoleCommands = {}
 
@@ -546,6 +547,10 @@ function AdvancedDamageSystem.ConsoleCommands:setComponentResource(rawArgs, rawA
 
     local spec = vehicle.spec_AdvancedDamageSystem
     local componentId, state = resolveInstalledComponent(spec, args[1])
+    local tyre = spec.tyres ~= nil and spec.tyres.byId[args[1]] or nil
+    if tyre ~= nil then
+        componentId, state = tyre.id, tyre.state
+    end
     if state == nil then
         print(string.format("ADS Error: Unknown or missing component '%s'.", tostring(args[1])))
         printAvailableComponents(spec)
@@ -559,6 +564,11 @@ function AdvancedDamageSystem.ConsoleCommands:setComponentResource(rawArgs, rawA
     end
 
     state.resource = value
+    if tyre ~= nil then
+        ADS_Components.raiseDirty(vehicle)
+        print(string.format("[ADS Tyres] %s resource=%.6f", componentId, value))
+        return
+    end
     applyComponentConsoleChanges(vehicle, true)
     print(string.format(
         "ADS: Set resource for component '%s' on '%s' to %.3f (efficiency %.3f).",
@@ -1095,6 +1105,55 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicAutoThrottle(rawArgs, ...
     print(string.format("  demand: work %.1f l/min | total %.1f l/min | caps: cold %.0f rpm | max %.0f rpm",
         tonumber(at.workDemand) or 0, tonumber(at.totalDemand) or 0,
         tonumber(at.coldCapRpm) or 0, tonumber(at.maxAllowedRpm) or 0))
+end
+
+-- Keep this local even in multiplayer so we can compare the actual metadata
+-- on each peer. No wheel state, graphics nodes or network events are modified.
+function AdvancedDamageSystem.ConsoleCommands:tyreInfo(label)
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local spec = vehicle.spec_wheels
+    if spec == nil or spec.wheels == nil then
+        print("[ADS Tyres] No wheel data for this vehicle.")
+        return
+    end
+
+    local tag = tostring(label or "snapshot"):gsub("[^%w_-]", "_"):sub(1, 40)
+    local config = spec.configItem or {}
+    print(string.format("[ADS Tyres] BEGIN %s vehicle=%s server=%s client=%s config=%s saveId=%s brand=%s",
+        tag, vehicle:getFullName(), tostring(vehicle.isServer), tostring(vehicle.isClient),
+        tostring(spec.wheelConfigurationId), tostring(config.saveId), tostring(config.wheelBrandName)))
+
+    local visuals, tyres = 0, 0
+    local fitted = vehicle.spec_AdvancedDamageSystem.tyres
+    for i, wheel in ipairs(spec.wheels) do
+        local parts = wheel.visualWheels or {}
+        print(string.format("[ADS Tyres] wheel=%d slot=%s mount=%s left=%s visuals=%d",
+            i, tostring(wheel.wheelIndex), ADS_Tyres.getMount(vehicle, wheel) or "?", tostring(wheel.isLeft), #parts))
+        for j, visual in ipairs(parts) do
+            visuals = visuals + 1
+            local hasTyre = false
+            for _, part in ipairs(visual.visualParts or {}) do
+                if ADS_Tyres.isTyrePart(part) then
+                    hasTyre = true
+                    print(string.format("[ADS Tyres] wheel=%d visual=%d asset=%s node=%s",
+                        i, j, tostring(part.filename), tostring(part.indexPath)))
+                end
+            end
+            if hasTyre then tyres = tyres + 1 end
+            local tyre = fitted ~= nil and fitted.byVisual[visual] or nil
+            if tyre ~= nil then
+                print(string.format("[ADS Tyres] wheel=%d visual=%d component=%s resource=%.6f spec=%s",
+                    i, j, tyre.id, ADS_Components.getComponentResource(vehicle, tyre.id), tyre.specification))
+            end
+            print(string.format("[ADS Tyres] wheel=%d visual=%d tyre=%s connected=%s offset=%s width=%s radius=%s variant=%s xml=%s",
+                i, j, tostring(hasTyre), tostring(visual.connectedVisualWheel ~= nil),
+                tostring(visual.connectedVisualWheelOffset), tostring(visual.width), tostring(visual.radius),
+                tostring(visual.externalConfigId), tostring(visual.externalXMLFilename)))
+        end
+    end
+    print(string.format("[ADS Tyres] END %s wheels=%d visuals=%d tyres=%d components=%d", tag, #spec.wheels, visuals, tyres,
+        ADS_Components.getSystemComponentCount(vehicle, "tyres")))
 end
 
 function AdvancedDamageSystem.ConsoleCommands:vehicleProfileInfo()
@@ -2622,7 +2681,7 @@ function AdvancedDamageSystem.ConsoleCommands:implEffects()
             "  [%d] %s (prof=%s, maxForce=%.1fkN, excluded=%s)",
             index,
             getVehicleDisplayName(implObj),
-            implObj == frontLoader and "frontLoader" or tostring(caps.tillageProfile or "none"),
+            implObj == frontLoader and "frontLoader" or (caps.seeding ~= nil and caps.seeding.method or tostring(caps.tillageProfile or "none")),
             maxForce,
             tostring(implSpec.isExcludedByPlayer == true)
         ))
@@ -4592,6 +4651,7 @@ addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", A
 addConsoleCommand("ads_reinitializeVehicle", "Generates ownership history and resets the log. Usage: ads_reinitializeVehicle [random|normal|careful|economical|neglected] [seed]", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_vehicleSetup", "Vehicle setup of the current vehicle's model: default and effective construction values with sources; set/reset change the model (admin, engine off). Usage: ads_vehicleSetup [open | info [tab|text] | set <field> <value|clear> | reset | list | export]", "vehicleSetup", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_tyreInfo", "Prints wheel mounts and tyre assets of the current ADS vehicle. Usage: ads_tyreInfo [label]", "tyreInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_vehicleProfileInfo", "Prints construction features, catalog identity, configurations and resolution sources.", "vehicleProfileInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_harvestInfo", "Prints harvest profile and cached drive/crop/unloading activity on the host.", "harvestInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_hydraulicInfo", "Prints implement hydraulic strokes, their command source, the stroke guard and hydraulic heat on the host.", "hydraulicInfo", AdvancedDamageSystem.ConsoleCommands)

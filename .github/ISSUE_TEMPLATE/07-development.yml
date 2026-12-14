@@ -1,0 +1,99 @@
+name: "🛠️ Development Task"
+description: "Define an agreed development task with acceptance criteria and an in-game test."
+title: "[Task] "
+body:
+  - type: "markdown"
+    attributes:
+      value: "Use this form for agreed work. For a new idea, choose **Feature Request**. The maintainer adds **help wanted** when the task is available."
+  - type: "textarea"
+    id: "goal"
+    attributes:
+      label: "Goal"
+      description: "What should this achieve and why?"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "current"
+    attributes:
+      label: "Current behavior"
+  - type: "textarea"
+    id: "expected"
+    attributes:
+      label: "Expected player experience"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "requirements"
+    attributes:
+      label: "Implementation requirements"
+      description: "List the changes as Markdown tasks."
+      placeholder: |-
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: "textarea"
+    id: "systems"
+    attributes:
+      label: "Interactions with existing systems"
+  - type: "textarea"
+    id: "approach"
+    attributes:
+      label: "Technical recommendations"
+      description: "Suggest existing functions and patterns to reuse."
+  - type: "textarea"
+    id: "files"
+    attributes:
+      label: "Relevant files and subsystems"
+      description: "Include paths under scripts/, gui/ or translations/ where appropriate."
+  - type: "textarea"
+    id: "scope"
+    attributes:
+      label: "Out of scope"
+      description: "Identify behaviors, balance values and interfaces to preserve."
+  - type: "textarea"
+    id: "settings"
+    attributes:
+      label: "Settings and defaults"
+      description: "Can players disable the mechanic or adjust its impact?"
+  - type: "textarea"
+    id: "ui"
+    attributes:
+      label: "Interface and localization"
+      description: "Include hints, tutorials and translations."
+  - type: "textarea"
+    id: "network"
+    attributes:
+      label: "Multiplayer and save compatibility"
+      description: "Cover server authority, synchronization and existing saves."
+  - type: "textarea"
+    id: "acceptance"
+    attributes:
+      label: "Acceptance criteria"
+      description: "List observable outcomes that demonstrate completion."
+      placeholder: |-
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: "textarea"
+    id: "testing"
+    attributes:
+      label: "In-game test procedure"
+      description: "Include the setup, actions and expected results."
+      placeholder: |-
+        1. ...
+        2. ...
+        3. ...
+
+        Expected result
+        ...
+    validations:
+      required: true
+  - type: "textarea"
+    id: "references"
+    attributes:
+      label: "Related issues and supporting materials"
+  - type: "markdown"
+    attributes:
+      value: "Read [AGENTS.md](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/AGENTS.md) and [CONTRIBUTING.md](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/CONTRIBUTING.md) before starting. Follow the ADS design and architecture guidelines, clarify ambiguous requirements and target `dev` with your pull request."

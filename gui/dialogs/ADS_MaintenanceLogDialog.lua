@@ -29,6 +29,8 @@ local CONSUMABLE_NAMES = {
     hitchLubrication = "ads_ws_consumable_hitch_lubrication",
     implementJointLubrication = "ads_lubrication_point_implement_joints",
     implementBearingLubrication = "ads_lubrication_point_implement_bearings",
+    implementChainLubrication = "ads_lubrication_point_seed_chain",
+    seedMeterCleanliness = "ads_seed_meter",
     implementFasteners = "ads_fasteners_point_implement",
     battery = "ads_ws_consumable_battery"
 }
@@ -44,6 +46,7 @@ local PROCEDURE_NAME_KEYS = {
     replaceFluid = "ads_ws_detail_replace",
     replaceConsumable = "ads_ws_detail_replace",
     lubricate = "ads_ws_detail_lubricate",
+    cleanSeedMeter = "ads_seed_meter_action",
     tightenFasteners = "ads_ws_detail_tighten",
     additionalWork = "ads_ws_additional_work",
     -- Hired-worker self-service only (ADS_Maintenance.BLOW_OUT_LOG_PROCEDURE_TYPE).
@@ -61,10 +64,10 @@ local CONSUMABLE_SECTIONS = {
     {id = "lubrication", titleKey = "ads_log_section_lubrication", ids = {
         workUnitLubrication = true, chassisLubrication = true,
         loaderLubrication = true, hitchLubrication = true,
-        implementJointLubrication = true, implementBearingLubrication = true
+        implementJointLubrication = true, implementBearingLubrication = true, implementChainLubrication = true
     }},
     {id = "other", titleKey = "ads_ws_section_other", ids = {
-        implementFasteners = true
+        implementFasteners = true, seedMeterCleanliness = true
     }}
 }
 
@@ -75,6 +78,7 @@ local CONSUMABLE_KINDS = {
     workUnitLubrication = "lubrication", chassisLubrication = "lubrication",
     loaderLubrication = "lubrication", hitchLubrication = "lubrication",
     implementJointLubrication = "lubrication", implementBearingLubrication = "lubrication",
+    implementChainLubrication = "lubrication", seedMeterCleanliness = "cleaning",
     implementFasteners = "fasteners"
 }
 
@@ -110,6 +114,7 @@ local CONSUMABLE_STATUS_TEXT_KEYS = {
     replace = "ads_ws_component_status_replacement",
     topUp = "ads_state_fluid_overall_top_up_required",
     lubricate = "ads_state_lubrication_level_required",
+    clean = "ads_seed_meter_required",
     tighten = "ads_ws_status_tighten",
     attention = "ads_ws_component_status_attention",
     normal = "ads_ws_component_status_normal"
@@ -433,6 +438,8 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
                         state.clogging ~= nil and (1 - (tonumber(state.clogging) or 0)) or nil,
                         false, isExact("clogging"))
                 }
+            elseif kind == "cleaning" then
+                metrics = {createMetric("ads_seed_meter_cleanliness", "Cleanliness", state.level, false, true)}
             elseif kind == "fasteners" then
                 metrics = {
                     createMetric("ads_ws_detail_fasteners", "Tightness", state.level, false, true)
@@ -450,8 +457,8 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
                 or (SERVICE_ICON_DIRECTORY .. "consumables/" .. id .. ".dds")
             local row = {
                 name = getText(ADS_Consumables.getConsumableNameKey(vehicle, id, CONSUMABLE_NAMES[id]), id),
-                sizeBadge = kind ~= "fasteners" and ADS_Utils.getConsumableSizeBadge(vehicle, id) or nil,
-                tierBadge = kind ~= "fasteners" and ADS_Utils.getTierBadge("consumable",
+                sizeBadge = kind ~= "fasteners" and kind ~= "cleaning" and ADS_Utils.getConsumableSizeBadge(vehicle, id) or nil,
+                tierBadge = kind ~= "fasteners" and kind ~= "cleaning" and ADS_Utils.getTierBadge("consumable",
                     getConsumableTier(vehicle, id, state), id) or nil,
                 icon = iconFilename,
                 metrics = metrics,

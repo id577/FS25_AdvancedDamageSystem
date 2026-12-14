@@ -1753,10 +1753,10 @@ function M.processServer()
     end
 end
 
-local scanner = {elapsed = 0}
+local scanner = {elapsed = 1500}
 
 function scanner:loadMap()
-    self.elapsed = 0
+    self.elapsed = 1500
     statusSignatures = {}
 end
 

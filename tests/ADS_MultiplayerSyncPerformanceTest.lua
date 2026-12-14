@@ -1,0 +1,673 @@
+-- Multiplayer sync throttling, serialization memoization, server debug gating,
+-- AI/blinking fast-paths, and single-pass workshop reconciliation tests.
+-- Run: python tests/run_tests.py ADS_MultiplayerSyncPerformanceTest.lua
+
+local checks = 0
+local function check(condition, message)
+    checks = checks + 1
+    if not condition then
+        error(message or "assertion failed", 2)
+    end
+end
+
+local function equal(actual, expected, message)
+    check(actual == expected, string.format("%s: expected %s, got %s", tostring(message), tostring(expected), tostring(actual)))
+end
+
+math.clamp = function(value, minimum, maximum)
+    return math.min(math.max(value, minimum), maximum)
+end
+
+Logging = {
+    warning = function() end,
+    error = function() end,
+    info = function() end
+}
+addModEventListener = function() end
+SpecializationUtil = {
+    registerFunction = function() end,
+    registerEventListener = function() end
+}
+AttacherJoints = {
+    JOINTTYPE_IMPLEMENT = 1,
+    JOINTTYPE_TRAILER = 2,
+    JOINTTYPE_TRAILERLOW = 3,
+    JOINTTYPE_TRAILERCAR = 4
+}
+MotorState = { OFF = 0, ON = 1, STARTING = 2 }
+g_modsDirectory = "C:/Mods/"
+g_baseDirectory = "C:/Game/"
+g_time = 1000
+g_i18n = { getText = function(_, key) return key end }
+
+local currentIsServer = true
+local farm1 = { farmId = 1, money = 100000 }
+local farm2 = { farmId = 2, money = 100000 }
+g_farmManager = {
+    getFarms = function() return { farm1, farm2 } end,
+    getFarmById = function(_, id) return id == 1 and farm1 or (id == 2 and farm2 or nil) end
+}
+g_currentMission = {
+    isMissionStarted = true,
+    missionInfo = { timeScale = 1, savegameDirectory = "testSavegame" },
+    environment = {
+        currentDay = 10,
+        currentMonotonicDay = 10,
+        dayTime = 3600000,
+        daysPerPeriod = 8,
+        currentYear = 1,
+        currentPeriod = 12,
+        weather = { getIsRaining = function() return false end }
+    },
+    getIsServer = function() return currentIsServer end
+}
+
+local streamBuffer = {}
+local streamPos = 1
+local function resetStream()
+    streamBuffer = {}
+    streamPos = 1
+end
+function streamWriteBool(_, value)
+    streamBuffer[#streamBuffer + 1] = value == true
+    return value == true
+end
+function streamReadBool()
+    local val = streamBuffer[streamPos]
+    streamPos = streamPos + 1
+    return val == true
+end
+function streamWriteUInt8(_, value)
+    streamBuffer[#streamBuffer + 1] = value
+end
+function streamReadUInt8()
+    local val = streamBuffer[streamPos]
+    streamPos = streamPos + 1
+    return val
+end
+function streamWriteInt32(_, value)
+    streamBuffer[#streamBuffer + 1] = value
+end
+function streamReadInt32()
+    local val = streamBuffer[streamPos]
+    streamPos = streamPos + 1
+    return val
+end
+function streamWriteFloat32(_, value)
+    streamBuffer[#streamBuffer + 1] = value
+end
+function streamReadFloat32()
+    local val = streamBuffer[streamPos]
+    streamPos = streamPos + 1
+    return val
+end
+function streamWriteString(_, value)
+    streamBuffer[#streamBuffer + 1] = tostring(value or "")
+end
+function streamReadString()
+    local val = streamBuffer[streamPos]
+    streamPos = streamPos + 1
+    return val
+end
+function bitAND(a, b)
+    local result, bit = 0, 1
+    while a > 0 and b > 0 do
+        if (a % 2 == 1) and (b % 2 == 1) then
+            result = result + bit
+        end
+        a = math.floor(a / 2)
+        b = math.floor(b / 2)
+        bit = bit * 2
+    end
+    return result
+end
+
+AdvancedDamageSystem = {
+    PART_TYPES = { OEM = "OEM", USED = "USED", PREMIUM = "PREMIUM" },
+    TRANSMISSION_TYPES = { MANUAL = 1, POWERSHIFT = 2, CVT = 3 },
+    getVehicleCapability = function(vehicle, name)
+        if name == "hasWheels" then return true end
+        if name == "hasCrawlerTracks" then return false end
+        if name == "hydraulicsEnabled" then return true end
+        return false
+    end,
+    sanitizeNumber = function(value, fallback, minimum, maximum)
+        local result = tonumber(value)
+        if result == nil or result ~= result or result == math.huge or result == -math.huge then
+            result = tonumber(fallback) or 0
+        end
+        if minimum ~= nil then result = math.max(result, minimum) end
+        if maximum ~= nil then result = math.min(result, maximum) end
+        return result
+    end,
+    getIsElectricVehicle = function() return false end,
+    hasCVTTransmission = function() return false end,
+    isGearboxSynchronized = function() return true end
+}
+
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_VehicleState.lua")
+
+ADS_Thermal = {
+    getCoolingFanSpeed = function() return 0 end,
+    getEngineTemperature = function() return 80 end,
+    getTransmissionTemperature = function() return 60 end,
+    getHydraulicOilTemperature = function() return 45 end
+}
+dofile("scripts/core/ADS_Factors.lua")
+
+local crossThresholdFlag = false
+local realResolveEffect = nil
+ADS_VehiclePerformance = nil
+dofile("scripts/core/ADS_VehiclePerformance.lua")
+dofile("scripts/core/ADS_Components.lua")
+dofile("scripts/core/ADS_VehicleCatalog.lua")
+dofile("scripts/core/ADS_VehicleProfile.lua")
+dofile("scripts/core/ADS_Hydraulic.lua")
+dofile("scripts/core/workshop/ADS_Workshop.lua")
+dofile("scripts/core/workshop/ADS_WorkshopState.lua")
+dofile("scripts/core/workshop/ADS_OwnWorkshop.lua")
+
+-- 1. ADS_Components: quantized markDirty, immediate effect-threshold dirty, memoization, debug skip
+do
+    local compMod = ADS_Components
+    local perfMod = ADS_VehiclePerformance
+    local origDidCross = perfMod.didCrossEffectThreshold
+    local origDidBucket = perfMod.didResolvedEffectBucketChange
+    perfMod.didCrossEffectThreshold = function() return crossThresholdFlag end
+    perfMod.didResolvedEffectBucketChange = function() return false end
+
+    ADS_Config.COMPONENTS.DEFAULT_VEHICLE_LIFESPAN = 100
+    ADS_Config.COMPONENTS.VEHICLE_LIFESPAN = 100
+    compMod.COMPONENTS_BY_ID.alternator = {
+        id = "alternator",
+        nominalLife = 1,
+        stressMultiplier = 10,
+        activityMode = compMod.ACTIVITY_MODES.ALWAYS,
+        idleMode = false,
+        wearFactors = { engineLoad = 1 },
+        wearEffects = { { id = "ENGINE_TORQUE_MODIFIER", minProgress = 0.0, maxProgress = 1.0, minValue = 0.0, maxValue = 0.5 } },
+        failureModes = {},
+        workshop = { repairAllowed = true }
+    }
+
+    local v = {
+        isServer = true,
+        dirtyCount = 0,
+        lifecycleCount = 0,
+        spec_AdvancedDamageSystem = {
+            components = {
+                alternator = { resource = 1.0, stress = 0.0, totalStress = 0.0, partType = "OEM" }
+            },
+            reliability = 1.0,
+            activeBreakdowns = {},
+            adsDirtyFlag_components = 4
+        },
+        getIsADSExcluded = function() return false end,
+        isUnderService = function() return false end,
+        getIsMotorStarted = function() return true end,
+        raiseDirtyFlags = function(self) self.dirtyCount = self.dirtyCount + 1 end,
+        reconcileEffectLifecycle = function(self) self.lifecycleCount = self.lifecycleCount + 1 end
+    }
+    compMod.initializeSyncState(v)
+
+    -- Sub-epsilon wear within the same band does not trigger dirty (delta <= 0.005)
+    v.spec_AdvancedDamageSystem.components.alternator.resource = 0.997
+    equal(compMod.markDirty(v), false, "sub-epsilon component changes stay clean")
+    equal(v.dirtyCount, 0, "dirtyCount unchanged for sub-epsilon wear")
+
+    -- Cumulative sub-epsilon delta > 0.005 raises dirty relative to last synced snapshot
+    v.spec_AdvancedDamageSystem.components.alternator.resource = 0.994
+    equal(compMod.markDirty(v), true, "cumulative wear delta > 0.005 raises dirty")
+    equal(v.dirtyCount, 1, "dirtyCount incremented once")
+
+    -- Crossing COMPONENT_MIN_REPAIR_RESOURCE (0.40) by < 0.005 raises dirty immediately
+    v.spec_AdvancedDamageSystem.components.alternator.resource = 0.401
+    compMod.initializeSyncState(v)
+    local dirtyBeforeRepairThreshold = v.dirtyCount
+    v.spec_AdvancedDamageSystem.components.alternator.resource = 0.399
+    equal(compMod.markDirty(v), true, "crossing min repair resource (0.401 -> 0.399) raises dirty immediately")
+    equal(v.dirtyCount, dirtyBeforeRepairThreshold + 1, "dirtyCount incremented on min repair threshold crossing")
+
+    -- Crossing requiresRepair threshold (maintenanceStress 0.099 -> 0.101) raises dirty immediately
+    v.spec_AdvancedDamageSystem.components.alternator.resource = 0.500
+    v.spec_AdvancedDamageSystem.components.alternator.totalStress = 0.200
+    v.spec_AdvancedDamageSystem.components.alternator.maintenanceStress = 0.099
+    v.spec_AdvancedDamageSystem.components.alternator.stressBaseline = 0
+    v.spec_AdvancedDamageSystem.components.alternator.maintenanceStressBaseline = 0
+    compMod.initializeSyncState(v)
+    equal(compMod.getComponentMaintenanceAssessment(v, "alternator").requiresRepair, false,
+        "pre-threshold maintenance assessment does not require repair")
+    local dirtyBeforeAssess = v.dirtyCount
+    v.spec_AdvancedDamageSystem.components.alternator.maintenanceStress = 0.101
+    equal(compMod.getComponentMaintenanceAssessment(v, "alternator").requiresRepair, true,
+        "post-threshold maintenance assessment requires repair")
+    equal(compMod.markDirty(v), true, "crossing requiresRepair threshold raises dirty immediately")
+    equal(v.dirtyCount, dirtyBeforeAssess + 1, "dirtyCount incremented on requiresRepair transition")
+
+    -- Crossing wear state band (0.801 -> 0.799) raises dirty immediately
+    v.spec_AdvancedDamageSystem.components.alternator.resource = 0.801
+    compMod.initializeSyncState(v)
+    local dirtyBeforeBand = v.dirtyCount
+    v.spec_AdvancedDamageSystem.components.alternator.resource = 0.799
+    equal(compMod.markDirty(v), true, "crossing resource wear band (0.801 -> 0.799) raises dirty immediately")
+    equal(v.dirtyCount, dirtyBeforeBand + 1, "dirtyCount incremented on wear band transition")
+
+    -- Zero transition on stress (0.002 -> 0) raises dirty immediately
+    v.spec_AdvancedDamageSystem.components.alternator.stress = 0.002
+    compMod.initializeSyncState(v)
+    local dirtyBeforeZero = v.dirtyCount
+    v.spec_AdvancedDamageSystem.components.alternator.stress = 0
+    equal(compMod.markDirty(v), true, "zero transition on stress raises dirty immediately")
+    equal(v.dirtyCount, dirtyBeforeZero + 1, "dirtyCount incremented on stress zero transition")
+
+    -- SYNC_MAX_STALE_MS flushes sub-epsilon drift after 60s, while identical state never syncs
+    v.spec_AdvancedDamageSystem.components.alternator.resource = 0.750
+    v.spec_AdvancedDamageSystem.components.alternator.stress = 0.010
+    v.spec_AdvancedDamageSystem.components.alternator.totalStress = 0.050
+    v.spec_AdvancedDamageSystem.components.alternator.maintenanceStress = 0.010
+    compMod.initializeSyncState(v)
+    local dirtyBeforeStale = v.dirtyCount
+    g_time = 100000
+    equal(compMod.markDirty(v), false, "identical state stays clean at t=100s")
+    g_time = 200000
+    equal(compMod.markDirty(v), false, "identical state stays clean even after 100s")
+    v.spec_AdvancedDamageSystem.components.alternator.resource = 0.749
+    g_time = 210000
+    equal(compMod.markDirty(v), false, "first sub-epsilon drift starts staleness timer without syncing")
+    g_time = 210000 + compMod.SYNC_MAX_STALE_MS
+    equal(compMod.markDirty(v), true, "sub-epsilon drift flushes after SYNC_MAX_STALE_MS")
+    equal(v.dirtyCount, dirtyBeforeStale + 1, "staleness flush incremented dirtyCount once")
+
+    -- Tyre wear crossing min repair resource / wear band raises dirty immediately
+    v.spec_AdvancedDamageSystem.tyres = {
+        records = { "wheel1" },
+        byRecord = {
+            wheel1 = { id = "wheel1", state = { resource = 0.401 } }
+        }
+    }
+    compMod.initializeSyncState(v)
+    local dirtyBeforeTyre = v.dirtyCount
+    v.spec_AdvancedDamageSystem.tyres.byRecord.wheel1.state.resource = 0.399
+    equal(compMod.markDirty(v), true, "tyre crossing min repair resource raises dirty immediately")
+    equal(v.dirtyCount, dirtyBeforeTyre + 1, "tyre threshold crossing incremented dirtyCount")
+    v.spec_AdvancedDamageSystem.tyres = nil
+    compMod.initializeSyncState(v)
+    v.dirtyCount = 1
+
+    -- Dedicated server skips componentDebug unless ADS_Config.DEBUG == true
+    local prevDed = g_dedicatedServer
+    local prevDebug = ADS_Config.DEBUG
+    g_dedicatedServer = {}
+    ADS_Config.DEBUG = false
+    v.factors = { engineLoad = 0.5 }
+    local origGet = ADS_Factors.get
+    local origConsume = ADS_Factors.consumeEventImpact
+    ADS_Factors.get = function(_, id) return id == "engineLoad" and 0.5 or 0 end
+    ADS_Factors.consumeEventImpact = function() return 0 end
+
+    -- First update seeds stressHistory.engineLoad (new key syncs once); subsequent 500ms tick stays clean
+    compMod.update(v, 500, { dtHours = 0.001 })
+    local dirtyBeforeSmallStep = v.dirtyCount
+    compMod.update(v, 500, { dtHours = 0.001 })
+    equal(v.spec_AdvancedDamageSystem.componentDebug, nil, "server skips componentDebug when DEBUG=false")
+    equal(v.dirtyCount, dirtyBeforeSmallStep, "small M.update step without effect crossing does not raise dirty immediately")
+
+    -- Effect threshold crossing inside M.update raises dirty immediately
+    crossThresholdFlag = true
+    compMod.update(v, 500, { dtHours = 0.001 })
+    equal(v.dirtyCount, dirtyBeforeSmallStep + 1, "crossing effect threshold inside M.update raises dirty immediately")
+    crossThresholdFlag = false
+
+    ADS_Config.DEBUG = true
+    compMod.update(v, 500, { dtHours = 0.001 })
+    check(type(v.spec_AdvancedDamageSystem.componentDebug) == "table", "DEBUG=true populates componentDebug")
+
+    ADS_Factors.get = origGet
+    ADS_Factors.consumeEventImpact = origConsume
+    g_dedicatedServer = prevDed
+    ADS_Config.DEBUG = prevDebug
+
+    -- writeStream memoization at same g_time + invalidation on raiseDirty + readUpdateStream bool
+    g_time = 25000
+    resetStream()
+    compMod.writeUpdateStream(v, streamBuffer, 4)
+    local cachedStr = v.spec_AdvancedDamageSystem._cachedSerializedComponents
+    equal(v.spec_AdvancedDamageSystem._cachedSerializedComponentsTime, 25000, "writeStream caches payload timestamp")
+    check(type(cachedStr) == "string" and #cachedStr > 0, "writeStream stores serialized string")
+
+    -- Sentinel confirms second write at identical g_time reuses memoized payload
+    v.spec_AdvancedDamageSystem._cachedSerializedComponents = "MEMO_HIT_SENTINEL"
+    resetStream()
+    compMod.writeStream(v, streamBuffer)
+    equal(streamBuffer[2], "MEMO_HIT_SENTINEL", "same g_time writeStream reuses cached payload")
+
+    compMod.raiseDirty(v)
+    equal(v.spec_AdvancedDamageSystem._cachedSerializedComponents, nil, "raiseDirty invalidates stream cache")
+
+    -- raiseDirty invalidates cache even when adsDirtyFlag_components == nil
+    resetStream()
+    compMod.writeStream(v, streamBuffer)
+    check(v.spec_AdvancedDamageSystem._cachedSerializedComponents ~= nil, "cache populated before flagless raiseDirty")
+    local savedDirtyFlag = v.spec_AdvancedDamageSystem.adsDirtyFlag_components
+    v.spec_AdvancedDamageSystem.adsDirtyFlag_components = nil
+    equal(compMod.raiseDirty(v), false, "raiseDirty returns false without dirty flag")
+    equal(v.spec_AdvancedDamageSystem._cachedSerializedComponents, nil, "raiseDirty still clears stream cache without dirty flag")
+    v.spec_AdvancedDamageSystem.adsDirtyFlag_components = savedDirtyFlag
+
+    -- writeStream with g_time == nil still serializes non-empty valid payload
+    local prevTime = g_time
+    g_time = nil
+    resetStream()
+    compMod.writeStream(v, streamBuffer)
+    check(type(streamBuffer[2]) == "string" and #streamBuffer[2] > 0, "writeStream with g_time == nil produces valid string")
+    equal(v.spec_AdvancedDamageSystem._cachedSerializedComponents, nil, "writeStream with g_time == nil does not cache stale payload")
+    g_time = prevTime
+
+    resetStream()
+    compMod.writeUpdateStream(v, streamBuffer, 4)
+    streamPos = 1
+    equal(compMod.readUpdateStream(v, streamBuffer), true, "readUpdateStream returns true when data bit set")
+    resetStream()
+    streamWriteBool(streamBuffer, false)
+    streamPos = 1
+    equal(compMod.readUpdateStream(v, streamBuffer), false, "readUpdateStream returns false when data bit clear")
+
+    perfMod.didCrossEffectThreshold = origDidCross
+    perfMod.didResolvedEffectBucketChange = origDidBucket
+end
+
+-- 2. ADS_VehicleState.markDirty: 15s operatingTime epsilon & controlled-only load/fuel
+do
+    local VS = ADS_VehicleState
+    local controlled = false
+    local v = {
+        isServer = true,
+        dirtyCount = 0,
+        operatingTime = 100000,
+        spec_motorized = { motorLoad = 0.2 },
+        spec_AdvancedDamageSystem = {
+            adsDirtyFlag_vehicleState = 1,
+            realOperatingTime = 100000,
+            _fuelUsageRaw = 5.0,
+            dynamicMotorLoad = 0.2,
+            motorLoad = 0.2
+        },
+        getIsControlled = function() return controlled end,
+        getMotorLoadPercentage = function(self) return self.spec_motorized.motorLoad end,
+        getTotalMass = function() return 10 end,
+        raiseDirtyFlags = function(self) self.dirtyCount = self.dirtyCount + 1 end
+    }
+    VS.initializeSyncState(v)
+
+    -- Unoccupied vehicle: 5s operating time + big load/fuel swings do not mark dirty
+    v.operatingTime = 105000
+    v.spec_AdvancedDamageSystem.realOperatingTime = 105000
+    v.spec_motorized.motorLoad = 0.9
+    v.spec_AdvancedDamageSystem.motorLoad = 0.9
+    v.spec_AdvancedDamageSystem.dynamicMotorLoad = 0.9
+    v.spec_AdvancedDamageSystem._fuelUsageRaw = 25.0
+    equal(VS.markDirty(v), false, "unoccupied vehicle skips load/fuel and <15s time sync")
+    equal(v.dirtyCount, 0, "unoccupied vehicle dirtyCount remains 0")
+
+    -- >= 15s operating time still syncs even when unoccupied
+    v.operatingTime = 115500
+    equal(VS.markDirty(v), true, ">= 15s operatingTime raises dirty on unoccupied vehicle")
+    equal(v.dirtyCount, 1, "operatingTime delta triggers one sync")
+
+    -- Controlled vehicle syncs load/fuel deltas
+    controlled = true
+    VS.initializeSyncState(v)
+    v.spec_motorized.motorLoad = 0.95
+    v.spec_AdvancedDamageSystem.motorLoad = 0.95
+    equal(VS.markDirty(v), true, "controlled vehicle raises dirty on >= 0.02 motorLoad delta")
+    equal(v.dirtyCount, 2, "controlled load delta increments dirtyCount")
+end
+
+-- 3. ADS_Hydraulic: unoccupied ignores small jitter, syncs warning/zero transitions; controlled syncs >=5 flow
+do
+    local H = ADS_Hydraulic
+    local controlled = false
+    local v = {
+        isServer = true,
+        dirtyCount = 0,
+        adsHydraulic = nil,
+        rootNode = {},
+        spec_motorized = {
+            isMotorStarted = true,
+            motor = {
+                lastModulatedMotorRpm = 1200,
+                maxRpm = 2200,
+                minRpm = 800,
+                peakMotorPower = 60,
+                getLastModulatedMotorRpm = function(self) return self.lastModulatedMotorRpm end
+            }
+        },
+        spec_AdvancedDamageSystem = {
+            adsDirtyFlag_vehicleState = 2,
+            hydraulicTemperature = 50,
+            transmissionTemperature = 50,
+            implements = {},
+            components = { mainHydraulicPump = { resource = 1.0, stress = 0.0 } },
+            adsVehicleCapabilities = { hasWheels = true, hydraulicsEnabled = true }
+        },
+        getMotor = function(self) return self.spec_motorized.motor end,
+        getTotalMass = function() return 8 end,
+        getIsControlled = function() return controlled end,
+        getIsMotorStarted = function() return true end,
+        getIsADSExcluded = function() return false end,
+        getOwnerFarmId = function() return 1 end,
+        raiseDirtyFlags = function(self) self.dirtyCount = self.dirtyCount + 1 end
+    }
+    -- Configure mock hydraulic pump via init
+    H.update(v, 200)
+    equal(v.dirtyCount, 1, "first hydraulic reading update raises dirty")
+    local readings = H.getReadings(v)
+    check(readings ~= nil, "hydraulicReadings populated")
+
+    -- Unoccupied tiny load within active regime does not raise dirty
+    v.spec_motorized.motor.lastModulatedMotorRpm = 1250
+    v.spec_motorized.motor.getLastModulatedMotorRpm = function() return 1250 end
+    H.update(v, 200)
+    equal(v.dirtyCount, 1, "unoccupied hydraulic jitter does not raise dirty")
+
+    -- Controlled vehicle with large RPM/flow shift raises dirty
+    controlled = true
+    v.spec_motorized.motor.lastModulatedMotorRpm = 2200
+    v.spec_motorized.motor.getLastModulatedMotorRpm = function() return 2200 end
+    H.update(v, 200)
+    equal(v.dirtyCount, 2, "controlled hydraulic flow change >= 5 raises dirty")
+
+    -- Stopping motor -> zero transition raises dirty even when unoccupied
+    controlled = false
+    v.spec_motorized.isMotorStarted = false
+    v.getIsMotorStarted = function() return false end
+    H.update(v, 200)
+    equal(v.dirtyCount, 3, "zero/stop transition raises dirty even on unoccupied vehicle")
+
+    -- Hydraulic sync baseline stays unified with ADS_VehicleState.raiseDirty (onEnterVehicle scenario)
+    v.spec_motorized.isMotorStarted = true
+    v.getIsMotorStarted = function() return true end
+    v.spec_motorized.motor.lastModulatedMotorRpm = 2200
+    v.spec_motorized.motor.getLastModulatedMotorRpm = function() return 2200 end
+    controlled = true
+    H.update(v, 200)
+    local dirtyAtHighRpm = v.dirtyCount
+    controlled = false
+    -- Drop RPM/flow slightly while unoccupied so H.update updates hydraulicReadings without raising dirty
+    v.spec_motorized.motor.lastModulatedMotorRpm = 2000
+    v.spec_motorized.motor.getLastModulatedMotorRpm = function() return 2000 end
+    H.update(v, 200)
+    equal(v.dirtyCount, dirtyAtHighRpm, "unoccupied RPM drop did not raise dirty")
+    -- Simulate player entering vehicle: ADS_VehicleState.raiseDirty syncs live readings (2000 RPM) to client
+    ADS_VehicleState.raiseDirty(v)
+    equal(v.dirtyCount, dirtyAtHighRpm + 1, "onEnterVehicle VehicleState.raiseDirty sends live hydraulic readings")
+    -- Now RPM returns to 2200 while player controls vehicle -> must raise dirty relative to 2000 RPM, not old 2200 baseline!
+    controlled = true
+    v.spec_motorized.motor.lastModulatedMotorRpm = 2200
+    v.spec_motorized.motor.getLastModulatedMotorRpm = function() return 2200 end
+    H.update(v, 200)
+    equal(v.dirtyCount, dirtyAtHighRpm + 2, "returning to pre-exit RPM after forced sync raises dirty")
+end
+
+-- 4. ADS_Factors.update: skips diagnostics allocation on dedicated server when DEBUG=false
+do
+    local prevDed = g_dedicatedServer
+    local prevDebug = ADS_Config.DEBUG
+    g_dedicatedServer = {}
+    ADS_Config.DEBUG = false
+
+    local v = {
+        isServer = true,
+        spec_motorized = {
+            isMotorStarted = true,
+            motor = {
+                lastModulatedMotorRpm = 1400,
+                maxRpm = 2200,
+                minRpm = 800,
+                getLastModulatedMotorRpm = function() return 1400 end
+            }
+        },
+        spec_AdvancedDamageSystem = {
+            motorLoad = 0.6,
+            dynamicMotorLoad = 0.6,
+            engineTemperature = 85,
+            transmissionTemperature = 65,
+            hydraulicTemperature = 50
+        },
+        getIsADSExcluded = function() return false end,
+        getIsMotorStarted = function() return true end,
+        getLastSpeed = function() return 10 end,
+        getTotalMass = function() return 8 end
+    }
+
+    local frame = ADS_Factors.update(v, 500, false)
+    check(frame ~= nil and type(frame.values) == "table", "ADS_Factors produces frame values")
+    equal(next(frame.diagnostics), nil, "dedicated server leaves frame.diagnostics empty when DEBUG=false")
+
+    ADS_Config.DEBUG = true
+    local debugFrame = ADS_Factors.update(v, 500, false)
+    check(next(debugFrame.diagnostics) ~= nil, "DEBUG=true populates frame.diagnostics")
+
+    -- Implement factor diagnostics are also skipped when DEBUG=false on server/live mission
+    ADS_Config.DEBUG = false
+    local implVehicle = {
+        isServer = true,
+        spec_AdvancedDamageSystemImplement = {
+            implementType = ADS_ImplementState ~= nil and "TOOL" or nil
+        },
+        getIsADSExcluded = function() return false end,
+        getIsADSImplementExcluded = function() return false end,
+        getTotalMass = function() return 4 end
+    }
+    if ADS_Factors.updateImplement ~= nil then
+        local implFrame = ADS_Factors.updateImplement(implVehicle, 500, false)
+        if implFrame ~= nil then
+            equal(next(implFrame.diagnostics), nil, "dedicated server leaves implement diagnostics empty when DEBUG=false")
+        end
+    end
+
+    g_dedicatedServer = prevDed
+    ADS_Config.DEBUG = prevDebug
+end
+
+-- 5. ADS_VehiclePerformance: syncDisableAiWorkers & recalculateAndApplyIndicators fast-paths
+do
+    local P = ADS_VehiclePerformance
+    local resolveCalls = 0
+    local origResolve = P.resolveEffect
+    P.resolveEffect = function(vehicle, effectId)
+        resolveCalls = resolveCalls + 1
+        return origResolve(vehicle, effectId)
+    end
+
+    local idleVeh = {
+        isServer = true,
+        spec_AdvancedDamageSystem = { activeBreakdowns = {}, activeIndicators = {} },
+        getIsADSExcluded = function() return false end,
+        getActiveBreakdowns = function(self) return self.spec_AdvancedDamageSystem.activeBreakdowns end,
+        getIsAIActive = function() return false end
+    }
+    P.syncDisableAiWorkers(idleVeh)
+    equal(resolveCalls, 0, "syncDisableAiWorkers exits before EffectRegistry loop when AI & AutoDrive inactive")
+
+    local indicatorsRef = idleVeh.spec_AdvancedDamageSystem.activeIndicators
+    P.recalculateAndApplyIndicators(idleVeh)
+    equal(idleVeh.spec_AdvancedDamageSystem.activeIndicators, indicatorsRef,
+        "recalculateAndApplyIndicators keeps empty table reference without re-allocating")
+
+    P.resolveEffect = origResolve
+end
+
+-- 6. ADS_OwnWorkshop.processServer: multi-farm single-pass reconciliation (stale cleanup + active guest/hold order)
+do
+    local O = ADS_OwnWorkshop
+    ADS_Config.MAINTENANCE.OWN_WORKSHOP.SALARY_MULTIPLIER = 0
+    currentIsServer = true
+
+    local origWorkOrderStatus = ADS_Maintenance and ADS_Maintenance.WORK_ORDER_STATUS or nil
+    local origResolveContext = ADS_Workshop.resolveContext
+    local buildingCtx = { features = { [O.UPGRADES_FEATURE] = true, [O.BUILDING_FEATURE] = true } }
+    local v1 = { uniqueId = "veh1", ownerFarmId = 1, getOwnerFarmId = function() return 1 end }
+    -- v2 belongs to farm 2, but farm 1 is servicing it as a guest work order on hold
+    local v2 = {
+        uniqueId = "veh2",
+        ownerFarmId = 2,
+        getOwnerFarmId = function() return 2 end,
+        mockCtx = buildingCtx,
+        spec_AdvancedDamageSystem = {
+            workOrder = {
+                status = "running",
+                workshopType = "OWN",
+                guestProviderFarmId = 1,
+                hold = "waitingParts"
+            }
+        }
+    }
+    ADS_Main = { vehicles = { v1, v2 } }
+
+    ADS_Maintenance = ADS_Maintenance or {}
+    ADS_Maintenance.WORK_ORDER_STATUS = ADS_Maintenance.WORK_ORDER_STATUS or { RUNNING = "running" }
+    local runningStatus = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
+    v2.spec_AdvancedDamageSystem.workOrder.status = runningStatus
+    ADS_Maintenance.getVehicleSpec = ADS_Maintenance.getVehicleSpec or function(vehicle)
+        return vehicle and vehicle.spec_AdvancedDamageSystem or nil
+    end
+    ADS_Maintenance.getVehicleFarmId = ADS_Maintenance.getVehicleFarmId or function(vehicle)
+        return vehicle and vehicle.ownerFarmId or nil
+    end
+    ADS_Workshop.resolveContext = function(_, vehicle)
+        return vehicle and vehicle.mockCtx or nil
+    end
+
+    ADS_WorkshopState.update(O.STATE_MODULE, 1, function(data)
+        data.orderParts = { staleVeh = { oem = 1 }, veh2 = { oem = 2 } }
+        data.bays = { "staleVeh", "veh2" }
+        data.crew = { mechanic = "building" }
+    end)
+    ADS_WorkshopState.update(O.STATE_MODULE, 2, function(data)
+        data.orderParts = { veh2 = { oem = 1 } }
+        data.bays = { "veh2" }
+        data.crew = { mechanic = "building" }
+    end)
+
+    O.processServer()
+    local rec1 = O.getRecord(1)
+    local rec2 = O.getRecord(2)
+    equal(rec1.orderParts.staleVeh, nil, "farm 1 stale orderParts cleared")
+    check(rec1.orderParts.veh2 ~= nil, "farm 1 active guest order on hold keeps orderParts")
+    equal(#rec1.bays, 1, "farm 1 keeps 1 active bay")
+    equal(rec1.bays[1], "veh2", "farm 1 bay keeps guest vehicle")
+    equal(rec1.crew.mechanic, nil, "farm 1 hold order releases crew")
+    equal(rec2.orderParts.veh2, nil, "farm 2 without active order clears stale orderParts")
+    equal(#rec2.bays, 0, "farm 2 without running order clears bay")
+    equal(rec2.crew.mechanic, nil, "farm 2 without active staff order clears crew")
+
+    ADS_Workshop.resolveContext = origResolveContext
+    if origWorkOrderStatus ~= nil then
+        ADS_Maintenance.WORK_ORDER_STATUS = origWorkOrderStatus
+    end
+end
+
+print(string.format("ADS_MultiplayerSyncPerformanceTest: all %d checks passed", checks))

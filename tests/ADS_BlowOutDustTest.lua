@@ -5,6 +5,7 @@ g_currentModName, g_currentModDirectory = "ADS", "/"
 g_i18n = {getText = function(_, k) return k end}
 math.clamp = math.clamp or function(v, a, b) return math.max(a, math.min(b, v)) end
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 local C = ADS_Consumables
 local emitted = {}

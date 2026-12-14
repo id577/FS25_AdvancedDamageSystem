@@ -147,8 +147,11 @@ near(state(v).totalStress, 1.3, "excluded vehicles never generate lifetime stres
 v.excluded = false
 M.initializeSyncState(v)
 local dirtyBefore = v.dirtyCount
-state(v).totalStress = state(v).totalStress + 0.0000001
-equal(M.markDirty(v), true, "a total-only change marks synchronized state dirty")
+state(v).totalStress = state(v).totalStress + 0.0001
+equal(M.markDirty(v), false, "a tiny sub-epsilon change stays unflagged immediately")
+equal(v.dirtyCount, dirtyBefore, "dirty flag is not raised for sub-epsilon change")
+state(v).totalStress = state(v).totalStress + 0.006
+equal(M.markDirty(v), true, "accumulated total-only changes mark synchronized state dirty")
 equal(v.dirtyCount, dirtyBefore + 1, "dirty flag is raised")
 
 -- The same serializer must preserve all fields in savegames and both streams.
