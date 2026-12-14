@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Aktiviert oder deaktiviert den ADS-Abgasrauch. Bei Deaktivierung bleibt der normale Fahrzeugauspuff aktiv."/>
         <text name="ads_usedFluids_label" text="Abgelassene Flüssigkeiten sammeln"/>
         <text name="ads_usedFluids_tooltip" text="Steuert die automatische Sammlung beim Ablassen über das Menü und bei der Wartung."/>
+        <text name="ads_triWallAutoLoad_label" text="Autobeladung der Teilepalette"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Lagert auf den Deckel einer Teilepalette fallengelassene Gegenstände automatisch ein, für alle Spieler. Aus: Gegenstände nur über die Seitenfächer einlagern."/>
         <text name="ads_puddleFadeSpeed_label" text="Verblassen von Flüssigkeitsflecken"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Wie schnell Öl- und Kühlmittelflecken am Boden verschwinden. Die normale Dauer hängt vom Untergrund ab und läuft in Spielzeit: auf Beton und Asphalt bleibt Öl tagelang, auf Schotter und Gras stundenlang, ein bearbeitetes Feld saugt es in einer Stunde auf. Kühlmittel trocknet schneller. Die letzte Option entfernt Flecken in etwa 10 Sekunden. Mit einem Hochdruckreiniger lässt sich ein Fleck in etwa sechs Sekunden entfernen."/>
         <text name="ads_puddleFadeSpeed_instant" text="Fast sofort"/>

@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="ADS egzoz dumanını açar veya kapatır. Kapatıldığında aracın standart egzozu etkin kalır."/>
         <text name="ads_usedFluids_label" text="Boşaltılan sıvıları topla"/>
         <text name="ads_usedFluids_tooltip" text="Menüden boşaltırken ve bakım sırasında atıkların otomatik toplanmasını yönetir."/>
+        <text name="ads_triWallAutoLoad_label" text="Yedek parça paleti otomatik yükleme"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Yedek parça paletinin kapağına bırakılan eşyaları tüm oyuncular için otomatik olarak yerleştirir. Kapalıyken eşyalar yalnızca yan bölmelerden konur."/>
         <text name="ads_puddleFadeSpeed_label" text="Sıvı lekelerinin kaybolması"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Yerdeki yağ ve antifriz lekelerinin ne kadar hızlı kaybolacağı. Normal süre zemine bağlıdır ve oyun zamanıyla işler: beton ve asfaltta yağ günlerce, çakıl ve çimde saatlerce kalır, işlenmiş tarla onu bir saatte emer. Antifriz daha hızlı kurur. Son seçenek lekeleri yaklaşık 10 saniyede temizler. Basınçlı yıkama makinesi bir lekeyi yaklaşık altı saniyede temizler."/>
         <text name="ads_puddleFadeSpeed_instant" text="Neredeyse anında"/>

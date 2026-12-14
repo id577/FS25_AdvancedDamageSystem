@@ -68,7 +68,8 @@ local SETTINGS_SCHEMA = {
     { "puddleFadeSpeed", "float", { "SERVICE_POINTS", "FIELD_DRAIN", "PUDDLE_FADE_SPEED" } },
     { "instantEvacuation", "bool", { "MAINTENANCE", "EVACUATION", "INSTANT" } },
     { "mainUpdateDelay", "float", { "MAIN", "UPDATE_DELAY" } },
-    { "inactiveUpdateDelay", "float", { "MAIN", "INACTIVE_UPDATE_DELAY" } }
+    { "inactiveUpdateDelay", "float", { "MAIN", "INACTIVE_UPDATE_DELAY" } },
+    { "triWallAutoLoad", "bool", { "TRIWALL_PALLET", "AUTO_LOAD_ENABLED" } }
 }
 
 local STREAM_WRITERS = {

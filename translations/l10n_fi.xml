@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Ottaa ADS-pakokaasusavun käyttöön tai poistaa sen käytöstä. Kun se on pois käytöstä, ajoneuvon tavallinen pakokaasu pysyy käytössä."/>
         <text name="ads_usedFluids_label" text="Kerää lasketut nesteet"/>
         <text name="ads_usedFluids_tooltip" text="Määrittää, kerätäänkö jäte automaattisesti valikkotyhjennyksessä ja huollossa."/>
+        <text name="ads_triWallAutoLoad_label" text="Varaosalavan automaattinen lastaus"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Tallettaa varaosalavan kannelle pudotetut esineet automaattisesti kaikille pelaajille. Pois: esineet laitetaan vain sivulokeroiden kautta."/>
         <text name="ads_puddleFadeSpeed_label" text="Nestetahrojen häviäminen"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Kuinka nopeasti öljy- ja jäähdytysnestetahrat katoavat maasta. Normaali kesto riippuu alustasta ja kulkee pelin ajassa: betonilla ja asfaltilla öljy säilyy päiviä, soralla ja nurmella tunteja, muokattu pelto imee sen tunnissa. Jäähdytysneste kuivuu nopeammin. Viimeinen vaihtoehto poistaa tahrat noin 10 sekunnissa. Painepesuri poistaa tahran noin kuudessa sekunnissa."/>
         <text name="ads_puddleFadeSpeed_instant" text="Lähes heti"/>

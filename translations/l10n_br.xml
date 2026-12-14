@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Ativa ou desativa a fumaça do escapamento ADS. Quando desativada, o escapamento padrão do veículo permanece ativo."/>
         <text name="ads_usedFluids_label" text="Coletar fluidos drenados"/>
         <text name="ads_usedFluids_tooltip" text="Controla a coleta automática de resíduos na drenagem pelo menu e durante a manutenção."/>
+        <text name="ads_triWallAutoLoad_label" text="Carregamento automático do palete de peças"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Guarda automaticamente os itens soltos sobre a tampa de um palete de peças, para todos os jogadores. Desligado: itens entram só pelos compartimentos laterais."/>
         <text name="ads_puddleFadeSpeed_label" text="Desaparecimento de manchas de fluidos"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez com que somem as manchas de óleo e arrefecimento no chão. A duração normal depende da superfície e corre no tempo do jogo: em concreto e asfalto o óleo fica dias, em cascalho e grama horas, um campo trabalhado o absorve em uma hora. O líquido de arrefecimento seca mais rápido. A última opção remove as manchas em cerca de 10 segundos. Uma lavadora de alta pressão remove uma mancha em cerca de seis segundos."/>
         <text name="ads_puddleFadeSpeed_instant" text="Quase instantâneo"/>

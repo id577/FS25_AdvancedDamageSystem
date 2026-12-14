@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="ADS 배기 연기를 켜거나 끕니다. 끄면 차량의 기본 배기 효과가 유지됩니다."/>
         <text name="ads_usedFluids_label" text="배출 유체 수거"/>
         <text name="ads_usedFluids_tooltip" text="메뉴에서 배출하거나 정비할 때 폐액을 자동으로 수거할지 설정합니다."/>
+        <text name="ads_triWallAutoLoad_label" text="부품 팔레트 자동 적재"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="부품 팔레트 뚜껑 위에 놓은 물건을 모든 플레이어에 대해 자동으로 보관합니다. 끄면 측면 칸으로만 넣을 수 있습니다."/>
         <text name="ads_puddleFadeSpeed_label" text="액체 얼룩 사라짐 속도"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="바닥의 오일 및 냉각수 얼룩이 사라지는 속도입니다. 기본 지속 시간은 표면에 따라 다르며 게임 시간 기준입니다: 콘크리트와 아스팔트에서는 오일이 며칠, 자갈과 잔디에서는 몇 시간 남고, 경작한 밭은 한 시간 안에 흡수합니다. 냉각수는 더 빨리 마릅니다. 마지막 옵션은 약 10초 만에 얼룩을 지웁니다. 고압 세척기로 얼룩을 씻어 내는 데 약 6초가 걸립니다."/>
         <text name="ads_puddleFadeSpeed_instant" text="거의 즉시"/>

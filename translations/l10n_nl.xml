@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Schakelt ADS-uitlaatrook in of uit. Bij uitschakeling blijft de standaarduitlaat van het voertuig actief."/>
         <text name="ads_usedFluids_label" text="Afgetapte vloeistoffen opvangen"/>
         <text name="ads_usedFluids_tooltip" text="Bepaalt of afval automatisch wordt opgevangen bij aftappen via het menu en bij onderhoud."/>
+        <text name="ads_triWallAutoLoad_label" text="Automatisch laden onderdelenpallet"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Slaat voorwerpen die op het deksel van een onderdelenpallet worden losgelaten automatisch op, voor alle spelers. Uit: alleen opslaan via de zijvakken."/>
         <text name="ads_puddleFadeSpeed_label" text="Verdwijnen van vloeistofvlekken"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Hoe snel olie- en koelvloeistofvlekken op de grond verdwijnen. De normale duur hangt af van de ondergrond en loopt in speltijd: op beton en asfalt blijft olie dagen liggen, op grind en gras uren, een bewerkt veld neemt het binnen een uur op. Koelvloeistof droogt sneller. De laatste optie verwijdert vlekken in ongeveer 10 seconden. Een hogedrukreiniger verwijdert een vlek in ongeveer zes seconden."/>
         <text name="ads_puddleFadeSpeed_instant" text="Bijna direct"/>

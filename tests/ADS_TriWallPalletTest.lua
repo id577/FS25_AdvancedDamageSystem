@@ -320,6 +320,31 @@ do
     g_currentMission.vehicleSystem.vehicles = {}
 end
 
+-- Auto loading setting: off for everyone (admin).
+do
+    local vehicles = {}
+    g_currentMission.vehicleSystem.vehicles = vehicles
+
+    -- Admin setting off: nothing is scanned or stored.
+    cfg.AUTO_LOAD_ENABLED = false
+    local resting = newCanister()
+    putItem(resting, "restingRoot", -0.1, 1.22, 0)
+    vehicles[#vehicles + 1] = resting
+    local reads = 0
+    local baseTranslation = getWorldTranslation
+    getWorldTranslation = function(node) reads = reads + 1; return baseTranslation(node) end
+    tick(delay * 4)
+    getWorldTranslation = baseTranslation
+    assert(reads == 0, "no scan while auto loading is off for everyone")
+    assert(Box.getStoredContainer(resting) == nil, "nothing loads while it is off")
+    cfg.AUTO_LOAD_ENABLED = true
+    tick(scan)
+    assert(Box.getStoredContainer(resting) == nil)
+    tick(delay + scan)
+    assert(Box.getStoredContainer(resting) == pallet, "on again: loads after the usual delay")
+    g_currentMission.vehicleSystem.vehicles = {}
+end
+
 -- Compartment 1 full: drops go to compartment 2; both full: refused.
 for slot = 1, perSide do
     if Box.getSlots(pallet)[slot] == nil then assert(Box.storeItemServer(pallet, slot, newCanister())) end

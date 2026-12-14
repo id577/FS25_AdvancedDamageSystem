@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Attiva o disattiva il fumo di scarico ADS. Se disattivato, lo scarico standard del veicolo rimane attivo."/>
         <text name="ads_usedFluids_label" text="Raccogli i fluidi scaricati"/>
         <text name="ads_usedFluids_tooltip" text="Gestisce la raccolta automatica durante lo scarico dal menu e la manutenzione."/>
+        <text name="ads_triWallAutoLoad_label" text="Carico automatico del pallet ricambi"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Ripone automaticamente gli oggetti lasciati sul coperchio di un pallet ricambi, per tutti i giocatori. Disattivato: si ripongono solo dai vani laterali."/>
         <text name="ads_puddleFadeSpeed_label" text="Scomparsa delle macchie di fluidi"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Velocità con cui scompaiono le macchie di olio e liquido di raffreddamento a terra. La durata normale dipende dalla superficie e scorre in tempo di gioco: su cemento e asfalto l'olio resta per giorni, su ghiaia ed erba per ore, un campo lavorato lo assorbe in un'ora. Il refrigerante si asciuga prima. L'ultima opzione elimina le macchie in circa 10 secondi. Un’idropulitrice rimuove una macchia in circa sei secondi."/>
         <text name="ads_puddleFadeSpeed_instant" text="Quasi istantaneo"/>

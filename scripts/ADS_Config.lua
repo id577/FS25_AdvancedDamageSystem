@@ -5393,6 +5393,9 @@ ADS_Config = {
 
     -- Tri-wall parts pallet (ADS_TriWallPallet): a separate compartment on each side.
     TRIWALL_PALLET = {
+        -- Items dropped on the lid are stored automatically (admin setting,
+        -- all players).
+        AUTO_LOAD_ENABLED = true,
         SLOTS_PER_SIDE = 12, -- capped by ADS_VehicleToolBox.MAX_SLOTS (one wheel)
         LOCKER_REACH = 2.2,
         LOCKER_MAX_SPEED_KMH = 0.5,
@@ -6390,6 +6393,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "EXHAUST_SMOKE_RATE", valueType = "float", configPath = "VEHICLE_PERFORMANCE.EXHAUST_SMOKE.RATE", normalize = function(value) return ADS_Config.normalizeExhaustSmokeSetting("RATE", value) end },
     { xmlKey = "USED_FLUIDS_ENABLED", valueType = "bool", configPath = "USED_FLUIDS.ENABLED" },
     { xmlKey = "MANUAL_DRAIN_ENABLED", valueType = "bool", configPath = "USED_FLUIDS.MANUAL_DRAIN_ENABLED" },
+    { xmlKey = "TRIWALL_AUTO_LOAD_ENABLED", valueType = "bool", configPath = "TRIWALL_PALLET.AUTO_LOAD_ENABLED" },
     { xmlKey = "AI_OVERLOAD_CONTROL", valueType = "bool", configPath = "AI_WORKER.ENABLED" },
     { xmlKey = "CONTRACT_VEHICLE_PROTECTION", valueType = "bool", configPath = "AI_WORKER.CONTRACT_VEHICLE_PROTECTION" },
     { xmlKey = "AI_WORKER_TARGET_STRESS", valueType = "float", configPath = "AI_WORKER.PID.TARGET_STRESS" },

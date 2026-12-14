@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Active ou désactive la fumée d’échappement ADS. Si désactivée, l’échappement standard du véhicule reste actif."/>
         <text name="ads_usedFluids_label" text="Collecter les fluides vidangés"/>
         <text name="ads_usedFluids_tooltip" text="Gère la collecte automatique des fluides vidangés depuis le menu et lors de l’entretien."/>
+        <text name="ads_triWallAutoLoad_label" text="Chargement auto de la palette de pièces"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Range automatiquement les objets lâchés sur le couvercle d&apos;une palette de pièces, pour tous les joueurs. Désactivé : rangement uniquement par les compartiments latéraux."/>
         <text name="ads_puddleFadeSpeed_label" text="Disparition des taches de fluides"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Vitesse de disparition des taches d'huile et de liquide de refroidissement au sol. La durée normale dépend de la surface et suit le temps de jeu : sur béton et asphalte, l'huile reste des jours, sur gravier et herbe des heures, un champ travaillé l'absorbe en une heure. Le liquide de refroidissement sèche plus vite. La dernière option efface les taches en 10 secondes environ. Un nettoyeur haute pression efface une tache en environ six secondes."/>
         <text name="ads_puddleFadeSpeed_instant" text="Presque instantané"/>

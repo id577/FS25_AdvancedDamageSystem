@@ -130,7 +130,7 @@ local expectedFields = {
     CLOGGING_SPEED = "float", LUBRICATION_DRYING_SPEED = "float",
     PRESHIFT_INSPECTION_POINT_MS = "float", PRESHIFT_INSPECTION_CACHE = "bool",
     MAIN_UPDATE_DELAY = "float", INACTIVE_UPDATE_DELAY = "float", PUDDLE_FADE_SPEED = "float",
-    MANUAL_DRAIN_ENABLED = "bool", INSTANT_EVACUATION = "bool",
+    MANUAL_DRAIN_ENABLED = "bool", INSTANT_EVACUATION = "bool", TRIWALL_AUTO_LOAD_ENABLED = "bool",
     RAYCAST_DISTANCE = "float",
     JUMPER_CABLES_MAX_CONNECTION_DISTANCE = "float", DEBUG_MODE = "bool"
 }
@@ -162,9 +162,9 @@ for key, expectedType in pairs(expectedFields) do
     scalarCount = scalarCount + 1
     if expectedType == "float" then floatCount = floatCount + 1 else boolCount = boolCount + 1 end
 end
-assertEqual(scalarCount, 56, "scalar field count")
+assertEqual(scalarCount, 57, "scalar field count")
 assertEqual(floatCount, 39, "float field count")
-assertEqual(boolCount, 17, "bool field count")
+assertEqual(boolCount, 18, "bool field count")
 assertEqual(savegameFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to savegame")
 assertEqual(sharedFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to shared settings")
 assertEqual(savegameFile.values[scalarPath("EXHAUST_SMOKE_ENABLED")].value, false, "savegame writes disabled smoke")

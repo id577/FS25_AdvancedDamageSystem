@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Enables or disables ADS exhaust smoke. When disabled, the standard vehicle exhaust remains active."/>
         <text name="ads_usedFluids_label" text="Collect drained fluids"/>
         <text name="ads_usedFluids_tooltip" text="Controls automatic waste collection when draining through the menu or during service."/>
+        <text name="ads_triWallAutoLoad_label" text="Parts pallet auto load"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Stores items dropped on the lid of a parts pallet automatically, for all players. When off, items go in only through the side compartments."/>
         <text name="ads_puddleFadeSpeed_label" text="Fluid stain fading"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="How fast oil and coolant stains on the floor disappear. Normal lifetime depends on the surface and runs on game time: concrete and asphalt keep oil for days, gravel and grass for hours, a worked field soaks it in within an hour. Coolant dries faster. The last option clears stains in about 10 seconds. A pressure washer removes a stain in about six seconds."/>
         <text name="ads_puddleFadeSpeed_instant" text="Almost instant"/>

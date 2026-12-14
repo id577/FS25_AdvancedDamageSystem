@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Włącza lub wyłącza dym z wydechu ADS. Po wyłączeniu standardowy wydech pojazdu pozostaje aktywny."/>
         <text name="ads_usedFluids_label" text="Zbieraj spuszczone płyny"/>
         <text name="ads_usedFluids_tooltip" text="Steruje automatycznym zbieraniem odpadów przy spuszczaniu z menu i podczas serwisu."/>
+        <text name="ads_triWallAutoLoad_label" text="Automatyczny załadunek palety na części"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Automatycznie chowa przedmioty upuszczone na pokrywę palety na części, dla wszystkich graczy. Wyłączone: tylko przez boczne przegrody."/>
         <text name="ads_puddleFadeSpeed_label" text="Znikanie plam płynów"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Jak szybko znikają plamy oleju i płynu chłodniczego na ziemi. Normalny czas zależy od nawierzchni i biegnie w czasie gry: na betonie i asfalcie olej zostaje na dni, na żwirze i trawie na godziny, uprawione pole wchłania go w godzinę. Płyn chłodniczy wysycha szybciej. Ostatnia opcja usuwa plamy w około 10 sekund. Myjka ciśnieniowa usuwa plamę w około sześć sekund."/>
         <text name="ads_puddleFadeSpeed_instant" text="Prawie natychmiast"/>

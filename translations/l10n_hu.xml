@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Be- vagy kikapcsolja az ADS kipufogófüstöt. Kikapcsolva a jármű alapértelmezett kipufogója marad aktív."/>
         <text name="ads_usedFluids_label" text="Leeresztett folyadékok gyűjtése"/>
         <text name="ads_usedFluids_tooltip" text="A menüs leeresztés és a szerviz során keletkező hulladék automatikus gyűjtését vezérli."/>
+        <text name="ads_triWallAutoLoad_label" text="Alkatrészraklap automatikus berakodása"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Az alkatrészraklap tetejére ejtett tárgyakat automatikusan elrakja, minden játékosnak. Kikapcsolva: csak az oldalsó rekeszeken át."/>
         <text name="ads_puddleFadeSpeed_label" text="Folyadékfoltok eltűnése"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Milyen gyorsan tűnnek el az olaj- és hűtőfolyadékfoltok a talajon. A szokásos idő a felülettől függ és játékidőben telik: betonon és aszfalton az olaj napokig marad, kavicson és füvön órákig, a megművelt föld egy óra alatt beszívja. A hűtőfolyadék gyorsabban szárad. Az utolsó lehetőség kb. 10 másodperc alatt eltünteti a foltokat. A magasnyomású mosó körülbelül hat másodperc alatt eltávolít egy foltot."/>
         <text name="ads_puddleFadeSpeed_instant" text="Szinte azonnal"/>

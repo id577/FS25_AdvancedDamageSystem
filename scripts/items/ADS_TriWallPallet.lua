@@ -15,6 +15,8 @@
 -- let go of there is stored, after LOAD_TRIGGER_DELAY_MS, in the first free slot of either
 -- compartment (ADS_VehicleToolBox.storeDroppedServer). An item that does not
 -- fit, or finds the pallet full, stays where it was dropped.
+-- Auto loading can be turned off for everyone (admin setting
+-- TRIWALL_PALLET.AUTO_LOAD_ENABLED).
 -- Supply: work orders on a vehicle within SUPPLY_RADIUS count the parts and
 -- materials in both compartments as at hand (ADS_PlayerWorkshop.scanParts);
 -- the server takes one out and puts it down beside the vehicle when the
@@ -54,6 +56,15 @@ end
 
 function M.isPallet(pallet)
     return pallet ~= nil and pallet[SPEC] ~= nil and not pallet.isDeleted and not pallet.isDeleting
+end
+
+-- ==========================================================
+--                     AUTO LOADING SETTINGS
+-- ==========================================================
+
+--- Admin setting: auto loading for all players.
+function M.isAutoLoadEnabled()
+    return config().AUTO_LOAD_ENABLED ~= false
 end
 
 -- ==========================================================
@@ -415,6 +426,12 @@ local function updateLoading(pallet, dt)
     if not spec.loadEnabled then return end
     -- Stay active: the zone is checked even while the pallet itself rests.
     pallet:raiseActive()
+    if not M.isAutoLoadEnabled() then
+        -- Off for everyone (admin setting): no scans; start fresh when it is on again.
+        if next(spec.loading) ~= nil then spec.loading = {} end
+        spec.loadScanMs, spec.nearItems = 0, nil
+        return
+    end
     spec.loadScanMs = spec.loadScanMs + dt
     spec.nearMs = spec.nearMs + dt
     local interval = config().LOAD_SCAN_INTERVAL_MS

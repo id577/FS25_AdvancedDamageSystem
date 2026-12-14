@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Ativa ou desativa o fumo de escape ADS. Quando desativado, o escape padrão do veículo permanece ativo."/>
         <text name="ads_usedFluids_label" text="Recolher fluidos escoados"/>
         <text name="ads_usedFluids_tooltip" text="Controla a recolha automática de resíduos ao drenar pelo menu e durante a manutenção."/>
+        <text name="ads_triWallAutoLoad_label" text="Carregamento automático da palete de peças"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Guarda automaticamente os itens largados sobre a tampa de uma palete de peças, para todos os jogadores. Desligado: os itens só entram pelos compartimentos laterais."/>
         <text name="ads_puddleFadeSpeed_label" text="Desaparecimento de manchas de fluidos"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez com que desaparecem as manchas de óleo e de líquido de refrigeração no chão. A duração normal depende da superfície e corre em tempo de jogo: em betão e asfalto o óleo fica dias, em gravilha e relva horas, um campo trabalhado absorve-o numa hora. O líquido de refrigeração seca mais depressa. A última opção remove as manchas em cerca de 10 segundos. Uma máquina de lavar a alta pressão remove uma mancha em cerca de seis segundos."/>
         <text name="ads_puddleFadeSpeed_instant" text="Quase instantâneo"/>

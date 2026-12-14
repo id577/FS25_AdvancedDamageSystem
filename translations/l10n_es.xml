@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Activa o desactiva el humo de escape ADS. Al desactivarlo, el escape estándar del vehículo permanece activo."/>
         <text name="ads_usedFluids_label" text="Recoger los fluidos drenados"/>
         <text name="ads_usedFluids_tooltip" text="Controla la recogida automática de residuos al drenar desde el menú y durante el mantenimiento."/>
+        <text name="ads_triWallAutoLoad_label" text="Carga automática del palé de recambios"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Guarda automáticamente los objetos soltados sobre la tapa de un palé de recambios, para todos los jugadores. Desactivado: solo se guardan por los compartimentos laterales."/>
         <text name="ads_puddleFadeSpeed_label" text="Desaparición de manchas de fluidos"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez con la que desaparecen las manchas de aceite y refrigerante del suelo. La duración normal depende de la superficie y corre en tiempo de juego: en hormigón y asfalto el aceite dura días, en grava y hierba horas, un campo labrado lo absorbe en una hora. El refrigerante se seca antes. La última opción elimina las manchas en unos 10 segundos. Una hidrolimpiadora elimina una mancha en unos seis segundos."/>
         <text name="ads_puddleFadeSpeed_instant" text="Casi instantáneo"/>

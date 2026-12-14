@@ -384,6 +384,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Zapíná nebo vypíná výfukový kouř ADS. Po vypnutí zůstane aktivní standardní výfuk vozidla."/>
         <text name="ads_usedFluids_label" text="Sbírat vypuštěné kapaliny"/>
         <text name="ads_usedFluids_tooltip" text="Řídí automatický sběr odpadu při vypouštění v nabídce a při servisu."/>
+        <text name="ads_triWallAutoLoad_label" text="Automatické nakládání palety na díly"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Automaticky uloží předměty položené na víko palety na díly, pro všechny hráče. Vypnuto: ukládání jen přes boční přihrádky."/>
         <text name="ads_puddleFadeSpeed_label" text="Mizení skvrn kapalin"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Jak rychle mizí skvrny oleje a chladicí kapaliny na zemi. Běžná doba závisí na povrchu a běží v herním čase: na betonu a asfaltu vydrží olej dny, na štěrku a trávě hodiny, zpracované pole ho vsákne za hodinu. Chladicí kapalina vysychá rychleji. Poslední volba odstraní skvrny zhruba za 10 sekund. Vysokotlaký čistič smyje skvrnu přibližně za šest sekund."/>
         <text name="ads_puddleFadeSpeed_instant" text="Téměř okamžitě"/>
