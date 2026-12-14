@@ -224,9 +224,11 @@
         <text name="ads_parts_delivered_packaged" text="%d alkatrész vár háromrétegű kartonos raklapba csomagolva az üzlet átvételi pontján."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d alkatrész csomagolatlanul vár az üzlet átvételi pontján: a háromrétegű kartonos raklapot nem sikerült előkészíteni. A(z) %s csomagolási díjat visszatérítettük."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d alkatrész vár az üzlet átvételi pontján: %d háromrétegű kartonos raklapokba csomagolva, %d csomagolatlanul. A nem előkészített raklapok %s csomagolási díját visszatérítettük."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="Ez a szállítási hely nem érhető el."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Egy szállítás legfeljebb %d alkatrészt tartalmazhat."/>
         <text name="ads_parts_error_deliveryNoSpace" text="A szállítási helyen nincs szabad hely. Szabadíts fel helyet, vagy válaszd a bolti átvételt."/>
+        <text name="ads_parts_error_storeNoSpace" text="A bolt átvételi pontján nincs szabad hely. Szabadíts fel helyet, csökkentsd a rendelést, vagy válassz kiszállítást."/>
         <text name="ads_parts_error_emptyOrder" text="A rendelés üres."/>
         <text name="ads_parts_error_orderTooLarge" text="Egy rendelésben legfeljebb %d alkatrész lehet."/>
         <text name="ads_parts_error_invalidOrder" text="A rendelés olyan alkatrészt tartalmaz, amely ehhez a járműhöz nem kapható."/>

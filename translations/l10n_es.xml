@@ -224,9 +224,11 @@
         <text name="ads_parts_delivered_packaged" text="%d piezas esperan en el punto de entrega de la tienda, embaladas en un palé de triple canal."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d piezas esperan sin embalar en el punto de entrega de la tienda: no se pudo preparar el palé de triple canal. Se ha reembolsado la tarifa de embalaje de %s."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d piezas esperan en el punto de entrega de la tienda: %d embaladas en palés de triple canal, %d sin embalar. Se ha reembolsado la tarifa de embalaje de %s de los palés que no se pudieron preparar."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="Este lugar de entrega no está disponible."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Una entrega admite como máximo %d piezas."/>
         <text name="ads_parts_error_deliveryNoSpace" text="No hay espacio libre en el lugar de entrega. Despeja la zona o elige la recogida en la tienda."/>
+        <text name="ads_parts_error_storeNoSpace" text="No hay espacio libre en el punto de entrega de la tienda. Despeja la zona, reduce el pedido o elige envío por mensajería."/>
         <text name="ads_parts_error_emptyOrder" text="El pedido está vacío."/>
         <text name="ads_parts_error_orderTooLarge" text="Como máximo %d piezas por pedido."/>
         <text name="ads_parts_error_invalidOrder" text="El pedido contiene piezas no disponibles para este vehículo."/>

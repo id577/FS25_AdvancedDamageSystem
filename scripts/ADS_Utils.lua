@@ -2218,10 +2218,69 @@ function ADS_Utils.setStoreDeliveryPlace(data)
     if data:setLoadingPlace(mission.storeSpawnPlaces, mission.usedStorePlaces, nil, true) == true then
         return true
     end
-    -- FS25's setLoadingPlace marks the data invalid when no place fits, and
-    -- setPosition does not clear it, so a fallback position would never load.
+    -- FS25's setLoadingPlace sets validLocation = false when no place fits, and
+    -- setPosition leaves validLocation false, causing applyPositionData to fail.
     data.validLocation = true
     return false
+end
+
+---Reserves shop delivery places for every item in specs ({filename,
+---configurations}) on a temporary copy of mission.usedStorePlaces. When
+---deferCommit is true, returns spots, commit without mutating
+---mission.usedStorePlaces until commit() is called; otherwise commits
+---immediately and returns spots. Returns nil when any item does not fit.
+function ADS_Utils.reserveStoreDeliveryPlaces(specs, deferCommit)
+    if type(specs) ~= "table" or #specs == 0 then
+        if deferCommit == true then
+            return {}, function() end
+        end
+        return {}
+    end
+    local mission = g_currentMission
+    if mission == nil or mission.storeSpawnPlaces == nil or VehicleLoadingData == nil then
+        return nil
+    end
+    mission.usedStorePlaces = mission.usedStorePlaces or {}
+    local workingUsedPlaces = {}
+    for place, width in pairs(mission.usedStorePlaces) do
+        workingUsedPlaces[place] = width
+    end
+
+    local spots = {}
+    for index, spec in ipairs(specs) do
+        if type(spec) ~= "table" or type(spec.filename) ~= "string" or spec.filename == "" then
+            return nil
+        end
+        local probe = VehicleLoadingData.new()
+        probe:setFilename(spec.filename)
+        if probe.isValid == false then
+            return nil
+        end
+        if spec.configurations ~= nil and probe.setConfigurations ~= nil then
+            probe:setConfigurations(spec.configurations)
+        end
+        if probe.setLoadingPlace == nil
+            or probe:setLoadingPlace(mission.storeSpawnPlaces, workingUsedPlaces, nil, true) ~= true then
+            return nil
+        end
+        spots[index] = {
+            probe.position[1],
+            probe.position[2],
+            probe.position[3],
+            probe.rotation ~= nil and probe.rotation[2] or 0
+        }
+    end
+
+    local function commit()
+        for place, width in pairs(workingUsedPlaces) do
+            mission.usedStorePlaces[place] = width
+        end
+    end
+    if deferCommit == true then
+        return spots, commit
+    end
+    commit()
+    return spots
 end
 
 ---Ground point beside a vehicle (right side, offset along it), the fallback

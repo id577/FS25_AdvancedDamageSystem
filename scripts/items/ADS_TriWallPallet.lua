@@ -193,87 +193,70 @@ end
 -- ==========================================================
 -- A parts order picked up at the shop packaged (ADS_PartsShop.DELIVERY
 -- .PACKAGED, PACKAGED_FEE per pallet) arrives packed in tri-wall pallets
--- (one per full storage) on the shop delivery places; with those full, each
--- pallet goes to its own spot the caller found at the shop. The parts of a
--- pallet that cannot be made come loose at the shop, and the caller learns
--- how many pallets failed so it can refund their fee.
+-- (one per full storage). Pallets follow the shop pickup of loose parts: the
+-- shop reserves one shop delivery place per pallet before charging
+-- (reserveDeliveryPlaces) and refuses the order when they do not all fit;
+-- each pallet then loads on its reserved place. A pallet that fails to load
+-- unpacks its parts (the caller places each on a free shop place of its own
+-- or refunds it) and is reported so the caller refunds its fee.
 
--- Loose parts around a base point: a grid of LOOSE_COLUMNS columns,
--- LOOSE_SPACING apart, so parts never spawn into each other.
-local LOOSE_SPACING = 0.6
-local LOOSE_COLUMNS = 4
-
---- Position of the index-th loose part around base {x, y, z} (nil: nil).
-function M.getLoosePartPosition(base, index)
-    if base == nil then return nil end
-    local column = (index - 1) % LOOSE_COLUMNS
-    local row = math.floor((index - 1) / LOOSE_COLUMNS)
-    return {base[1] + (column - (LOOSE_COLUMNS - 1) * 0.5) * LOOSE_SPACING, base[2],
-        base[3] + row * LOOSE_SPACING}
+--- Server: reserves one shop delivery place per pallet for count pallets
+--- (ADS_Utils.reserveStoreDeliveryPlaces, deferred): spots {x, y, z, rotY}
+--- and commit(), or nil when they do not all fit.
+function M.reserveDeliveryPlaces(count)
+    if ADS_Utils.reserveStoreDeliveryPlaces == nil then
+        return nil
+    end
+    local specs = {}
+    for index = 1, count do
+        specs[index] = {filename = Utils.getFilename(PALLET_XML, MOD_DIRECTORY)}
+    end
+    return ADS_Utils.reserveStoreDeliveryPlaces(specs, true)
 end
 
--- One pallet of an order is done: packed or loose. The order reports once
--- every pallet is done.
-local function finishDeliveryPallet(order, partCount, packed)
-    if packed then
-        order.packedUnits = order.packedUnits + partCount
-    else
-        order.looseUnits = order.looseUnits + partCount
-        order.loosePallets = order.loosePallets + 1
-    end
-    order.pending = order.pending - 1
-    if order.pending == 0 and order.onDone ~= nil then
-        order.onDone({packedUnits = order.packedUnits, looseUnits = order.looseUnits,
-            loosePallets = order.loosePallets})
-    end
-end
-
-local function deliverLoose(parts, base)
-    for index, spawn in ipairs(parts) do
-        spawn(M.getLoosePartPosition(base, index), true, nil)
+local function unpackParts(parts)
+    for _, part in ipairs(parts) do
+        part.unpack()
     end
 end
 
 local function onDeliveryPalletLoaded(_, vehicles, loadingState, arguments)
     local pallet = vehicles ~= nil and vehicles[1] or nil
     if loadingState ~= VehicleLoadingState.OK or not M.isPallet(pallet) then
-        Logging.warning("ADS: Could not load the tri-wall pallet of a parts order, parts delivered loose")
+        Logging.warning("ADS: Could not load the tri-wall pallet of a parts order (%s)", tostring(loadingState))
         for _, vehicle in ipairs(vehicles or {}) do
             if not vehicle.isDeleted then vehicle:delete() end
         end
-        deliverLoose(arguments.parts, arguments.spot)
-        finishDeliveryPallet(arguments.order, #arguments.parts, false)
+        unpackParts(arguments.parts)
+        arguments.onPallet(false)
         return
     end
     M.setDeliveredWithOrder(pallet)
     local x, y, z = getWorldTranslation(pallet.rootNode)
     -- Each part loads above the pallet and goes straight into its slot; one
     -- that cannot be stored falls onto the lid, and the loading zone takes it.
-    for slot, spawn in ipairs(arguments.parts) do
-        spawn({x, y + 2.5, z}, false, function(item)
-            if item ~= nil and not item.isDeleted and M.isPallet(pallet) then
+    for slot, part in ipairs(arguments.parts) do
+        part.spawn({x, y + 2.5, z}, function(item)
+            if not item.isDeleted and M.isPallet(pallet) then
                 ADS_VehicleToolBox.storeItemServer(pallet, slot, item)
             end
         end)
     end
-    finishDeliveryPallet(arguments.order, #arguments.parts, true)
+    arguments.onPallet(true)
 end
 
---- Server: deliver the parts of an order packed in tri-wall pallets. parts:
---- a list of spawn(position, atStore, callback(item or nil)) functions, one
---- per part. fallbackSpots: list of {x, y, z} at the shop, one per pallet,
---- used when the shop delivery places are full (a pallet without one comes
---- loose). onDone({packedUnits, looseUnits, loosePallets}) runs once every
---- pallet has loaded or failed. Returns false (nothing done) when there are
---- no parts or the pallets cannot be made; the caller then delivers loose.
-function M.deliverPartsServer(farmId, parts, fallbackSpots, onDone)
+--- Server: deliver the parts of an order packed in tri-wall pallets on the
+--- places reserved by reserveDeliveryPlaces. parts: one {spawn(position,
+--- onStored(item)), unpack()} per part; spots: {x, y, z, rotY} per pallet.
+--- onPallet(loaded) runs once per pallet; a pallet without a spot or that
+--- fails to load unpacks its parts. Returns false (nothing done) when there are
+--- no parts or pallets cannot be loaded at all.
+function M.deliverPartsServer(farmId, parts, spots, onPallet)
     if g_server == nil or #parts == 0 or VehicleLoadingData == nil then
         return false
     end
-    fallbackSpots = fallbackSpots or {}
+    spots = spots or {}
     local perPallet = M.getStorageSlotCount(nil)
-    local order = {pending = math.ceil(#parts / perPallet), packedUnits = 0, looseUnits = 0,
-        loosePallets = 0, onDone = onDone}
     local palletIndex = 0
     for first = 1, #parts, perPallet do
         palletIndex = palletIndex + 1
@@ -281,21 +264,20 @@ function M.deliverPartsServer(farmId, parts, fallbackSpots, onDone)
         for index = first, math.min(first + perPallet - 1, #parts) do
             chunk[#chunk + 1] = parts[index]
         end
-        local spot = fallbackSpots[palletIndex]
-        local data = VehicleLoadingData.new()
-        data:setFilename(Utils.getFilename(PALLET_XML, MOD_DIRECTORY))
-        local placed = ADS_Utils.setStoreDeliveryPlace(data)
-        if not placed and spot ~= nil then
+        local spot = spots[palletIndex]
+        if spot == nil then
+            unpackParts(chunk)
+            onPallet(false)
+        else
+            local data = VehicleLoadingData.new()
+            data:setFilename(Utils.getFilename(PALLET_XML, MOD_DIRECTORY))
             data:setPosition(spot[1], spot[2], spot[3])
-            placed = true
-        end
-        if placed then
+            if spot[4] ~= nil and data.setRotation ~= nil then
+                data:setRotation(0, spot[4], 0)
+            end
             data:setPropertyState(VehiclePropertyState.OWNED)
             data:setOwnerFarmId(farmId)
-            data:load(onDeliveryPalletLoaded, M, {parts = chunk, spot = spot or fallbackSpots[1], order = order})
-        else
-            deliverLoose(chunk, nil)
-            finishDeliveryPallet(order, #chunk, false)
+            data:load(onDeliveryPalletLoaded, M, {parts = chunk, onPallet = onPallet})
         end
     end
     return true

@@ -224,9 +224,11 @@
         <text name="ads_parts_delivered_packaged" text="%d parts are waiting at the shop delivery point, packed in a tri-wall pallet."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d parts are waiting at the shop delivery point, unpacked: the tri-wall pallet could not be made. The packaging fee of %s was refunded."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d parts are waiting at the shop delivery point: %d packed in tri-wall pallets, %d unpacked. The packaging fee of %s for the pallets that could not be made was refunded."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="This delivery place is not available."/>
         <text name="ads_parts_error_deliveryTooLarge" text="A delivery takes at most %d parts."/>
         <text name="ads_parts_error_deliveryNoSpace" text="There is no free space at the delivery place. Clear some room or choose pickup at the shop."/>
+        <text name="ads_parts_error_storeNoSpace" text="There is no free space at the shop delivery point. Clear some room, reduce the order, or choose courier delivery."/>
         <text name="ads_parts_error_emptyOrder" text="The order is empty."/>
         <text name="ads_parts_error_orderTooLarge" text="At most %d parts per order."/>
         <text name="ads_parts_error_invalidOrder" text="The order contains parts that cannot be sold for this vehicle."/>

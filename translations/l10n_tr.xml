@@ -224,9 +224,11 @@
         <text name="ads_parts_delivered_packaged" text="%d parça, üç katlı karton bir palete paketlenmiş olarak mağazanın teslim noktasında bekliyor."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d parça mağazanın teslim noktasında paketlenmeden bekliyor: üç katlı karton palet hazırlanamadı. %s paketleme ücreti iade edildi."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d parça mağazanın teslim noktasında bekliyor: %d tanesi üç katlı karton paletlere paketlendi, %d tanesi paketlenmedi. Hazırlanamayan paletlerin %s paketleme ücreti iade edildi."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="Bu teslimat yeri kullanılamıyor."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Bir teslimat en fazla %d parça alır."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Teslimat yerinde boş alan yok. Yer açın veya mağazadan teslim almayı seçin."/>
+        <text name="ads_parts_error_storeNoSpace" text="Mağaza teslimat noktasında boş alan yok. Yer açın, siparişi azaltın veya kurye teslimatını seçin."/>
         <text name="ads_parts_error_emptyOrder" text="Sipariş boş."/>
         <text name="ads_parts_error_orderTooLarge" text="Bir siparişte en fazla %d parça olabilir."/>
         <text name="ads_parts_error_invalidOrder" text="Sipariş bu araç için satılmayan parçalar içeriyor."/>

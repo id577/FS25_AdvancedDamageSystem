@@ -224,9 +224,11 @@
         <text name="ads_parts_delivered_packaged" text="%d dílů čeká zabalených v paletě s trojvrstvým kartonem na výdejním místě obchodu."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d dílů čeká nezabalených na výdejním místě obchodu: paletu s trojvrstvým kartonem se nepodařilo připravit. Poplatek za balení %s byl vrácen."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d dílů čeká na výdejním místě obchodu: %d zabalených v paletách s trojvrstvým kartonem, %d nezabalených. Poplatek za balení %s za palety, které se nepodařilo připravit, byl vrácen."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="Toto místo doručení není dostupné."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Doručení zahrnuje nejvýše %d dílů."/>
         <text name="ads_parts_error_deliveryNoSpace" text="V místě doručení není volné místo. Uvolněte prostor nebo zvolte osobní odběr."/>
+        <text name="ads_parts_error_storeNoSpace" text="Na výdejním místě obchodu není volné místo. Uvolněte prostor, snižte počet dílů nebo zvolte doručení."/>
         <text name="ads_parts_error_emptyOrder" text="Objednávka je prázdná."/>
         <text name="ads_parts_error_orderTooLarge" text="Nejvýše %d dílů v jedné objednávce."/>
         <text name="ads_parts_error_invalidOrder" text="Objednávka obsahuje díly, které pro toto vozidlo nelze koupit."/>

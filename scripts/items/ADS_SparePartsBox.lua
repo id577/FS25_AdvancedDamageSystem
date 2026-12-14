@@ -923,6 +923,13 @@ function M.getComponentSizeName(componentId)
     return config.PREVIEW_SIZES[sizeName] ~= nil and sizeName or "M"
 end
 
+--- XML filename of the physical item spawned for a sold component or filter.
+function M.getSpawnFilename(componentId)
+    local sizeName = M.getComponentSizeName(componentId)
+    local relative = PART_XML_FILES[componentId] or PREVIEW_XML_FILES[sizeName]
+    return relative ~= nil and (MOD_DIRECTORY .. relative) or nil
+end
+
 function M.isBox(object)
     return type(object) == "table" and object[SPEC] ~= nil and object[SPEC].state ~= nil
 end
@@ -1047,7 +1054,7 @@ end
 -- ==========================================================
 
 local function onBoxLoaded(_, vehicles, loadingState, arguments)
-    if loadingState ~= VehicleLoadingState.OK then
+    if loadingState ~= VehicleLoadingState.OK or vehicles == nil or vehicles[1] == nil then
         Logging.error("ADS: Could not load spare parts box (%s)", tostring(loadingState))
         for _, vehicle in ipairs(vehicles or {}) do
             if not vehicle.isDeleted then
@@ -1061,7 +1068,7 @@ local function onBoxLoaded(_, vehicles, loadingState, arguments)
     end
     print(string.format("ADS: Parts box %s created for %s", arguments.sizeName, arguments.vehicleName))
     if arguments.callback ~= nil then
-        arguments.callback(vehicles ~= nil and vehicles[1] or nil)
+        arguments.callback(vehicles[1])
     end
 end
 
@@ -1112,6 +1119,9 @@ local function loadBox(state, sizeName, farmId, position, cost, callback, atStor
             Logging.warning("ADS: No free shop delivery place, parts box placed beside the vehicle")
         end
         data:setPosition(position[1], position[2], position[3])
+        if position[4] ~= nil and data.setRotation ~= nil then
+            data:setRotation(0, position[4], 0)
+        end
     end
     data:setPropertyState(VehiclePropertyState.OWNED)
     data:setOwnerFarmId(farmId)
@@ -1123,7 +1133,7 @@ end
 --- without an instance, which then needs options.position). options: cost (purchase cost carried by the box, default
 --- 0), farmId (default: the vehicle owner), atStore (deliver to a free shop
 --- delivery place like a bought item; falls back to the position below),
---- position {x, y, z} (default: beside the vehicle), offset (along the
+--- position {x, y, z[, rotY]} (default: beside the vehicle), offset (along the
 --- vehicle for the default position), callback(box or nil) once loaded. The caller charges the farm; the box
 --- only carries the cost so installing it never bills the part again.
 --- partState keeps a removed part's condition, faults and diagnostic result.

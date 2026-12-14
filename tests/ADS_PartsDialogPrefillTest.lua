@@ -16,7 +16,7 @@ ADS_PartsShop = {TIERS = {"AFTERMARKET", "OEM", "PREMIUM"},
     supportsVehicle = function(vehicle) return vehicle.spec_AdvancedDamageSystem ~= nil end,
     getMaxOrderUnits = function() return 5 end,
     DELIVERY = {STORE = 1, VEHICLE = 2, WORKSHOP = 3}, DELIVERY_MAX_UNITS = 6,
-    ERRORS = {DELIVERY_TOO_LARGE = "deliveryTooLarge"},
+    ERRORS = {DELIVERY_TOO_LARGE = "deliveryTooLarge", STORE_NO_SPACE = "storeNoSpace"},
     getDeliveryOptions = function() return {{kind = 1}} end,
     getCatalog = function() return catalog end}
 g_gui = {showDialog = function(_, name) equal(name, "ADS_PartsDialog", "opens parts menu") end}
@@ -50,14 +50,17 @@ equal(dialog.requestPending, false, "prefill never sends a purchase")
 print("ADS_PartsDialog: prefill, quality, counts and cap passed")
 
 -- Server replies, rather than sending a request, determine when to close.
-local closes, messages = 0, 0
+local closes, messages, lastInfoText = 0, 0, nil
 g_i18n = {getText = function(_, key)
     if key == "ads_parts_delivered" then return "Delivered %d" end
+    if key == "ads_parts_error_storeNoSpace" then return "No room at shop." end
     return key
 end}
-InfoDialog = {show = function() messages = messages + 1 end}
+InfoDialog = {show = function(text) messages = messages + 1; lastInfoText = text end}
 dialog.close = function(self) closes = closes + 1; self.vehicle = nil end
 dialog.order.radiator = {tier = "OEM", count = 1}
+dialog.repairCart = {order = {radiator = {tier = "OEM", count = 1}}}
+dialog.pendingRepairCart = dialog.repairCart
 dialog.requestPending = true
 local refreshBeforeReply = refreshed
 ADS_PartsDialog.onPurchaseResult(false, "insufficientFunds", 0)
@@ -65,39 +68,52 @@ equal(closes, 0, "failed purchase keeps parts menu open")
 equal(dialog.order.radiator.count, 1, "failed purchase keeps selected order")
 equal(dialog.requestPending, false, "failed reply unlocks controls")
 equal(refreshed, refreshBeforeReply + 1, "failed reply refreshes menu")
+dialog.pendingRepairCart = dialog.repairCart
+dialog.requestPending = true
+ADS_PartsDialog.onPurchaseResult(false, ADS_PartsShop.ERRORS.STORE_NO_SPACE, 0)
+equal(closes, 0, "storeNoSpace keeps parts menu open")
+equal(dialog.requestPending, false, "storeNoSpace unlocks controls")
+equal(dialog.order.radiator.count, 1, "storeNoSpace keeps selected order")
+equal(dialog.repairCart.order.radiator.count, 1, "storeNoSpace keeps repair cart order")
+equal(lastInfoText, "No room at shop.", "storeNoSpace formats error text cleanly")
+dialog.pendingRepairCart = dialog.repairCart
 dialog.requestPending = true
 ADS_PartsDialog.onPurchaseResult(true, nil, 1)
 equal(closes, 1, "successful purchase closes parts menu")
 equal(dialog:getOrderUnits(), 0, "successful reply clears purchased order")
 equal(dialog.requestPending, false, "successful reply ends pending state")
-equal(messages, 2, "result notifications preserved")
+equal(messages, 3, "result notifications preserved")
 ADS_PartsDialog.onPurchaseResult(true, nil, 1)
 equal(closes, 1, "late reply cannot close another dialog")
 print("ADS_PartsDialog: successful reply closes; failed reply preserves menu passed")
 
--- A packaged pickup names what was delivered: packed, partly or fully loose
--- with the refunded packaging fee.
+-- A packaged pickup names what was delivered: packed, partly or fully
+-- unpacked with the refunded packaging fee, or parts that could not be
+-- delivered with the refund.
 do
     local shown
     InfoDialog = {show = function(text) shown = text end}
     local formats = {ads_parts_delivered_packaged = " %d", ads_parts_delivered_packaged_loose = " %d|%s",
-        ads_parts_delivered_packaged_partial = " %d|%d|%d|%s"}
+        ads_parts_delivered_packaged_partial = " %d|%d|%d|%s", ads_parts_delivered_packaged_failed = " %d|%d|%s"}
     g_i18n = {getText = function(_, key) return key .. (formats[key] or "") end,
         formatMoney = function(_, value) return "$" .. tostring(value) end}
     ADS_PartsShop.DELIVERY.PACKAGED = 4
-    local function reply(units, looseUnits, refund)
+    local function reply(units, failedUnits, refund, unpackedUnits)
         dialog.pendingDelivery = {kind = 4}
-        ADS_PartsDialog.onPurchaseResult(true, nil, units, looseUnits, refund)
+        ADS_PartsDialog.onPurchaseResult(true, nil, units, failedUnits, refund, unpackedUnits)
         return shown
     end
-    equal(reply(3, 0, 0):find("ads_parts_delivered_packaged ", 1, true) ~= nil, true, "all packed")
-    equal(reply(3, nil, nil):find("ads_parts_delivered_packaged ", 1, true) ~= nil, true, "no loose count: packed")
-    local loose = reply(3, 3, 50)
-    equal(loose:find("ads_parts_delivered_packaged_loose", 1, true) ~= nil, true, "all loose")
+    equal(reply(3, 0, 0, 0):find("ads_parts_delivered_packaged ", 1, true) ~= nil, true, "all packed")
+    equal(reply(3, nil, nil, nil):find("ads_parts_delivered_packaged ", 1, true) ~= nil, true, "no counts: packed")
+    local loose = reply(3, 0, 50, 3)
+    equal(loose:find("ads_parts_delivered_packaged_loose", 1, true) ~= nil, true, "all unpacked")
     equal(loose:find("$50", 1, true) ~= nil, true, "names the refund")
-    local partial = reply(30, 6, 50)
+    local partial = reply(30, 0, 50, 6)
     equal(partial:find("ads_parts_delivered_packaged_partial 30|24|6|$50", 1, true) ~= nil, true,
-        "partly loose names packed, loose and refund")
+        "partly unpacked names packed, unpacked and refund")
+    local failed = reply(30, 6, 5450, 0)
+    equal(failed:find("ads_parts_delivered_packaged_failed 6|30|$5450", 1, true) ~= nil, true,
+        "failed parts name the refund")
     ADS_PartsShop.DELIVERY.PACKAGED = nil
     print("ADS_PartsDialog: packaged result message passed")
 end

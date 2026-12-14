@@ -224,9 +224,11 @@
         <text name="ads_parts_delivered_packaged" text="%d części czeka w punkcie dostaw sklepu, zapakowanych na palecie z kartonem trójwarstwowym."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d części czeka bez opakowania w punkcie dostaw sklepu: nie udało się przygotować palety z kartonem trójwarstwowym. Opłata za pakowanie w wysokości %s została zwrócona."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d części czeka w punkcie dostaw sklepu: %d zapakowanych na paletach z kartonem trójwarstwowym, %d bez opakowania. Opłata za pakowanie w wysokości %s za palety, których nie udało się przygotować, została zwrócona."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="To miejsce dostawy jest niedostępne."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Dostawa obejmuje najwyżej %d części."/>
         <text name="ads_parts_error_deliveryNoSpace" text="W miejscu dostawy nie ma wolnego miejsca. Zrób miejsce lub wybierz odbiór w sklepie."/>
+        <text name="ads_parts_error_storeNoSpace" text="W punkcie odbioru sklepu nie ma wolnego miejsca. Zrób miejsce, zmniejsz zamówienie lub wybierz dostawę."/>
         <text name="ads_parts_error_emptyOrder" text="Zamówienie jest puste."/>
         <text name="ads_parts_error_orderTooLarge" text="Maksymalnie %d części w jednym zamówieniu."/>
         <text name="ads_parts_error_invalidOrder" text="Zamówienie zawiera części niedostępne dla tego pojazdu."/>

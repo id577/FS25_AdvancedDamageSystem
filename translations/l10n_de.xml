@@ -224,9 +224,11 @@
         <text name="ads_parts_delivered_packaged" text="%d Teile warten verpackt in einer Triwall-Palette am Lieferpunkt des Shops."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d Teile warten unverpackt am Lieferpunkt des Shops: Die Triwall-Palette konnte nicht bereitgestellt werden. Die Verpackungsgebühr von %s wurde erstattet."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d Teile warten am Lieferpunkt des Shops: %d verpackt in Triwall-Paletten, %d unverpackt. Die Verpackungsgebühr von %s für die nicht bereitgestellten Paletten wurde erstattet."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="Dieser Lieferort ist nicht verfügbar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Eine Lieferung umfasst höchstens %d Teile."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Am Lieferort ist kein Platz frei. Schaffe Platz oder wähle Abholung im Shop."/>
+        <text name="ads_parts_error_storeNoSpace" text="Am Auslieferungsbereich des Shops ist kein Platz frei. Schaffe Platz, verkleinere die Bestellung oder wähle Lieferung."/>
         <text name="ads_parts_error_emptyOrder" text="Die Bestellung ist leer."/>
         <text name="ads_parts_error_orderTooLarge" text="Höchstens %d Teile pro Bestellung."/>
         <text name="ads_parts_error_invalidOrder" text="Die Bestellung enthält Teile, die für dieses Fahrzeug nicht erhältlich sind."/>

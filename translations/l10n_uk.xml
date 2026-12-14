@@ -224,9 +224,11 @@
         <text name="ads_parts_delivered_packaged" text="%d деталей чекають у пункті видачі магазину, упаковані в палету з тришарового картону."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d деталей чекають у пункті видачі магазину без упаковки: палету з тришарового картону не вдалося підготувати. Плату за упаковку %s повернено."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d деталей чекають у пункті видачі магазину: %d упаковані в палети з тришарового картону, %d без упаковки. Плату за упаковку %s за непідготовлені палети повернено."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="Це місце доставки недоступне."/>
         <text name="ads_parts_error_deliveryTooLarge" text="З доставкою можна замовити не більше %d запчастин."/>
         <text name="ads_parts_error_deliveryNoSpace" text="У місці доставки немає вільного місця. Звільніть майданчик або оберіть самовивіз."/>
+        <text name="ads_parts_error_storeNoSpace" text="На майданчику видачі магазину немає вільного місця. Звільніть майданчик, зменште замовлення або оберіть доставку."/>
         <text name="ads_parts_error_emptyOrder" text="Замовлення порожнє."/>
         <text name="ads_parts_error_orderTooLarge" text="В одному замовленні не більше %d деталей."/>
         <text name="ads_parts_error_invalidOrder" text="У замовленні є деталі, які не можна купити для цієї техніки."/>

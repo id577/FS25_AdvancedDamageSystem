@@ -30,10 +30,12 @@ local M = ADS_PartsShop
 --     .getGradedPartPrice), and delivered as their own shop item
 --     (ADS_ConsumablePack) rather than a parts box;
 --   - the server re-quotes the order, refuses a drifted total, checks the
---     purchase permission and the balance, charges the farm once and delivers
---     one item per part to the shop or a free spot at the destination. Delivery
---     spots use nearby solid floors and precise obstacle geometry so empty
---     workshop interiors remain usable under a roof.
+--     purchase permission and the balance, reserves every shop or courier
+--     delivery spot before charging (refusing the order when space is lacking),
+--     charges the farm once, spawns one item per part at its reserved spot, and
+--     refunds any part (and the delivery fee if nothing delivers) on load
+--     failure. Delivery spots use nearby solid floors and precise obstacle
+--     geometry so empty workshop interiors remain usable under a roof.
 --
 -- Two ways in. From a vehicle or tillage implement the equipment decides
 -- which parts are listed and the size grades. From the vehicle shop there is
@@ -65,7 +67,8 @@ M.ERRORS = {
     SERVER_ONLY = "serverOnly",
     DELIVERY_INVALID = "deliveryInvalid",
     DELIVERY_TOO_LARGE = "deliveryTooLarge",
-    DELIVERY_NO_SPACE = "deliveryNoSpace"
+    DELIVERY_NO_SPACE = "deliveryNoSpace",
+    STORE_NO_SPACE = "storeNoSpace"
 }
 
 -- Where the parts go: the shop delivery places (pickup), beside the vehicle
@@ -86,11 +89,6 @@ local SLOT_HALF_EXTENTS = {0.55, 0.4, 0.55}
 local SLOT_GRID_STEPS = 3
 local SLOT_SIDE_ROWS = {0, 1, -1, 2, -2}
 local SURFACE_PROBE_HEIGHT = 0.5
--- Packaged pickup with the shop delivery places full: tri-wall pallets go
--- on a grid around the first shop place, one pallet (1.2 x 1.0 m) per spot.
-local PALLET_SPACING = 1.8
-local PALLET_HALF_EXTENTS = {0.65, 0.6, 0.55}
-local PALLET_GRID_STEPS = 3
 local SURFACE_PROBE_DISTANCE = 6
 
 -- ==========================================================
@@ -464,17 +462,31 @@ function M.quoteOrder(vehicle, items, modelTarget)
     return total, lines, units
 end
 
--- Where a part goes when the shop delivery places are full: beside the
--- vehicle it is for, else on the first delivery place.
-local function getFallbackPosition(vehicle)
-    if vehicle ~= nil and vehicle.components ~= nil and vehicle.isDeleted ~= true then
-        return {ADS_Utils.getDropPositionBesideVehicle(vehicle)}
+-- Spawn specifications of every item in a shop pickup order, in spawn order.
+-- Returns nil when any part has no valid spawn spec.
+local function buildStoreSpawnSpecs(lines)
+    local specs = {}
+    for _, line in ipairs(lines) do
+        local filename, configurations
+        if M.getGradedPart(line.componentId) ~= nil then
+            if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.getNewPartSpawnSpec ~= nil then
+                filename, configurations = ADS_ConsumablePack.getNewPartSpawnSpec(
+                    line.componentId, line.grade, M.getConsumableQuality(line.tier))
+            end
+        elseif ADS_SparePartsBox ~= nil and ADS_SparePartsBox.getSpawnFilename ~= nil then
+            filename = ADS_SparePartsBox.getSpawnFilename(line.componentId)
+        end
+        if filename == nil then
+            return nil
+        end
+        for _ = 1, line.count do
+            specs[#specs + 1] = {filename = filename, configurations = configurations}
+        end
     end
-    local x, y, z = ADS_Utils.getStoreDeliveryFallbackPosition()
-    return x ~= nil and {x, y, z} or nil
+    return specs
 end
 
--- One bought part to the shop delivery place: a fixed-size part as its own
+-- One bought part to its reserved delivery spot: a fixed-size part as its own
 -- item in its grade, anything else in a parts box for the model (the
 -- vehicle, or the model target without one).
 local function deliverPart(vehicle, modelTarget, line, farmId, position, atStore, callback)
@@ -560,9 +572,8 @@ local function getSurfaceHeight(x, baseY, z)
 end
 
 -- Whether nothing (walls, objects, vehicles, other items) takes the space of
--- an item standing on the floor at this spot (halfExtents: SLOT_HALF_EXTENTS).
-local function isSlotFree(x, y, z, rotY, halfExtents)
-    halfExtents = halfExtents or SLOT_HALF_EXTENTS
+-- an item standing on the floor at this spot.
+local function isSlotFree(x, y, z, rotY)
     local mask = sumFlags({"STATIC_OBJECT", "BUILDING", "VEHICLE", "DYNAMIC_OBJECT", "TREE", "PLAYER"})
     if overlapBox == nil or mask == nil then
         return true
@@ -570,8 +581,8 @@ local function isSlotFree(x, y, z, rotY, halfExtents)
     slotProbe.blocked = false
     -- A building's AABB also encloses its empty interior. Test actual geometry
     -- so only walls, low ceilings and other physical obstacles block a slot.
-    overlapBox(x, y + halfExtents[2] + 0.1, z, 0, rotY, 0,
-        halfExtents[1], halfExtents[2], halfExtents[3],
+    overlapBox(x, y + SLOT_HALF_EXTENTS[2] + 0.1, z, 0, rotY, 0,
+        SLOT_HALF_EXTENTS[1], SLOT_HALF_EXTENTS[2], SLOT_HALF_EXTENTS[3],
         "onSlotOverlap", slotProbe, mask, true, true, true, true)
     return not slotProbe.blocked
 end
@@ -729,52 +740,132 @@ function M.findDeliverySpots(delivery, vehicle, farmId, count)
     return spots
 end
 
---- Server only: spots {x, y, z} at the shop for count tri-wall pallets, used
---- when the shop delivery places are full: a grid around the first shop
---- place, nearest first, only spots clear of obstacles. Each pallet gets its
---- own spot; fewer spots than pallets leaves the rest without one (those come
---- loose with their fee refunded); empty without shop delivery places.
-function M.findShopPalletSpots(count)
-    local baseX, baseY, baseZ = ADS_Utils.getStoreDeliveryFallbackPosition()
-    if baseX == nil or count <= 0 then
-        return {}
+local function logWarning(...)
+    if Logging ~= nil and Logging.warning ~= nil then
+        Logging.warning(...)
     end
-    local candidates = {}
-    for ix = -PALLET_GRID_STEPS, PALLET_GRID_STEPS do
-        for iz = -PALLET_GRID_STEPS, PALLET_GRID_STEPS do
-            candidates[#candidates + 1] = {ix * PALLET_SPACING, iz * PALLET_SPACING, ix * ix + iz * iz}
-        end
-    end
-    table.sort(candidates, function(a, b)
-        if a[3] ~= b[3] then
-            return a[3] < b[3]
-        end
-        return a[1] * 100 + a[2] < b[1] * 100 + b[2]
-    end)
-    local spots = {}
-    for _, offset in ipairs(candidates) do
-        if #spots >= count then
-            break
-        end
-        local x, z = baseX + offset[1], baseZ + offset[2]
-        local y = getSurfaceHeight(x, baseY, z)
-        if isSlotFree(x, y, z, 0, PALLET_HALF_EXTENTS) then
-            spots[#spots + 1] = {x, y + 0.15, z}
-        end
-    end
-    return spots
 end
 
---- Server only: charges the farm and delivers the parts to the shop.
+-- Packaged pickup, after the farm is charged: every pallet loads on its
+-- reserved shop place and its parts are packed into it
+-- (ADS_TriWallPallet.deliverPartsServer). Failures follow the shop pickup:
+-- a part that does not load is refunded. A pallet that does not load has its
+-- fee refunded and its parts are unpacked: each takes a free shop delivery
+-- place of its own like a plain pickup, and one without a place is refunded.
+-- The rest of the packaging fee is refunded when no part is delivered.
+-- onPackaged(units, failedUnits, refund, unpackedUnits) runs once every
+-- pallet and part has settled.
+local function deliverPackaged(vehicle, modelTarget, lines, units, farmId, fee, spots, onPackaged)
+    local pendingParts, pendingPallets = units, getPalletCount(units)
+    local failedUnits, unpackedUnits, refund, feeRefund = 0, 0, 0, 0
+    local reported = false
+    local function refundAmount(amount)
+        if amount > 0 then
+            ADS_Workshop.changeFarmBalance(farmId, amount)
+            refund = refund + amount
+        end
+    end
+    local function report()
+        if reported or pendingParts > 0 or pendingPallets > 0 then
+            return
+        end
+        reported = true
+        if failedUnits >= units and feeRefund < fee then
+            refundAmount(fee - feeRefund)
+            feeRefund = fee
+            logWarning("ADS: Refunded the packaging fee after all parts failed to load")
+        end
+        if onPackaged ~= nil then
+            onPackaged(units, failedUnits, refund, unpackedUnits)
+        end
+    end
+    local function settlePart(part, loaded)
+        if part.settled then
+            return
+        end
+        part.settled = true
+        pendingParts = pendingParts - 1
+        if loaded == nil then
+            failedUnits = failedUnits + 1
+            refundAmount(part.line.unitPrice or 0)
+            logWarning("ADS: Refunded %s for undelivered part '%s'",
+                tostring(part.line.unitPrice), tostring(part.line.componentId))
+        elseif part.unpacked then
+            unpackedUnits = unpackedUnits + 1
+        end
+        report()
+    end
+    local function settlePallet(loaded)
+        pendingPallets = pendingPallets - 1
+        if not loaded and feeRefund < fee then
+            local amount = math.min(getFeePerPallet(), fee - feeRefund)
+            feeRefund = feeRefund + amount
+            refundAmount(amount)
+            logWarning("ADS: Refunded the packaging fee %s of a tri-wall pallet that failed to load",
+                tostring(amount))
+        end
+        report()
+    end
+
+    local parts = {}
+    for _, line in ipairs(lines) do
+        local specs = buildStoreSpawnSpecs({{componentId = line.componentId, grade = line.grade,
+            tier = line.tier, count = 1}})
+        local spec = specs ~= nil and specs[1] or nil
+        for _ = 1, line.count do
+            local part = {line = line, settled = false}
+            -- spawn(position, onStored): load the part at position; unpack():
+            -- its pallet failed, so it takes a shop place of its own or is
+            -- refunded.
+            function part.spawn(position, onStored)
+                local started = deliverPart(vehicle, modelTarget, line, farmId, position, false, function(object)
+                    settlePart(part, object)
+                    if object ~= nil and onStored ~= nil then
+                        onStored(object)
+                    end
+                end)
+                if not started then
+                    settlePart(part, nil)
+                end
+            end
+            function part.unpack()
+                local spots = spec ~= nil and ADS_Utils.reserveStoreDeliveryPlaces ~= nil
+                    and ADS_Utils.reserveStoreDeliveryPlaces({spec}) or nil
+                if spots == nil or spots[1] == nil then
+                    settlePart(part, nil)
+                    return
+                end
+                part.unpacked = true
+                part.spawn(spots[1])
+            end
+            parts[#parts + 1] = part
+        end
+    end
+    if not ADS_TriWallPallet.deliverPartsServer(farmId, parts, spots, settlePallet) then
+        for _ = 1, pendingPallets do
+            settlePallet(false)
+        end
+        for _, part in ipairs(parts) do
+            part.unpack()
+        end
+    end
+    return true, units, true
+end
+
+--- Server only: charges the farm and delivers the parts to their reserved spots.
 --- expectedTotal is the total the buyer saw; a drifted price refuses the
 --- order instead of charging a different sum. modelTarget: a purchase from
 --- the vehicle shop (vehicle nil). delivery: {kind, placeable} (default:
---- the shop); the spots of a delivery to the vehicle or a workshop are found
---- before the farm is charged. Returns true and the number of parts, or
---- false and an error code. A packaged pickup returns true, the number of
---- parts and true, and reports once the pallets have loaded through
---- onPackaged(units, looseUnits, refund): parts of a pallet that could not be
---- made come loose at the shop and that pallet's fee is refunded.
+--- the shop); delivery spots at the shop, beside the vehicle, or at a workshop
+--- are reserved before the farm is charged, and any part that fails to load
+--- is refunded. Returns true and the number of parts, or false and an error
+--- code. A packaged pickup reserves one shop delivery place per tri-wall
+--- pallet the same way, returns true, the number of parts and true, and
+--- reports once every pallet and part has loaded or failed through
+--- onPackaged(units, failedUnits, refund, unpackedUnits): a part that fails is refunded; a
+--- pallet that fails has its fee refunded and its parts unpacked onto free
+--- shop places (refunded where none is free); the whole packaging fee is
+--- refunded when nothing is delivered.
 function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery, onPackaged)
     if g_server == nil then
         return false, M.ERRORS.SERVER_ONLY
@@ -787,22 +878,18 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery
     if fee == nil then
         return false, M.ERRORS.DELIVERY_INVALID
     end
+    local kind = delivery ~= nil and delivery.kind or M.DELIVERY.STORE
+    local isStore = kind == M.DELIVERY.STORE
+    if not isStore and kind ~= M.DELIVERY.PACKAGED and units > M.DELIVERY_MAX_UNITS then
+        return false, M.ERRORS.DELIVERY_TOO_LARGE
+    end
     total = total + fee
     if expectedTotal ~= nil and math.abs(total - expectedTotal) > 1 then
         return false, M.ERRORS.PRICE_CHANGED
     end
-    local kind = delivery ~= nil and delivery.kind or M.DELIVERY.STORE
     local packaged = kind == M.DELIVERY.PACKAGED
     if packaged and (vehicle == nil or ADS_TriWallPallet == nil or ADS_TriWallPallet.deliverPartsServer == nil) then
         return false, M.ERRORS.DELIVERY_INVALID
-    end
-    local spots = nil
-    if kind ~= M.DELIVERY.STORE and not packaged then
-        local spotError
-        spots, spotError = M.findDeliverySpots(delivery, vehicle, farmId, units)
-        if spots == nil then
-            return false, spotError
-        end
     end
     local farm = g_farmManager ~= nil and g_farmManager:getFarmById(farmId) or nil
     if farm == nil then
@@ -810,61 +897,90 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery
     elseif getFarmBalance(farm) < total then
         return false, M.ERRORS.INSUFFICIENT_FUNDS
     end
+    local spots, commitStorePlaces
+    if isStore then
+        local specs = buildStoreSpawnSpecs(lines)
+        if specs == nil then
+            return false, M.ERRORS.INVALID
+        end
+        if ADS_Utils.reserveStoreDeliveryPlaces ~= nil then
+            spots, commitStorePlaces = ADS_Utils.reserveStoreDeliveryPlaces(specs, true)
+        end
+        if spots == nil or #spots < units then
+            return false, M.ERRORS.STORE_NO_SPACE
+        end
+    elseif packaged then
+        spots, commitStorePlaces = ADS_TriWallPallet.reserveDeliveryPlaces(getPalletCount(units))
+        if spots == nil or #spots < getPalletCount(units) then
+            return false, M.ERRORS.STORE_NO_SPACE
+        end
+    else
+        local spotError
+        spots, spotError = M.findDeliverySpots(delivery, vehicle, farmId, units)
+        if spots == nil then
+            return false, spotError
+        end
+    end
     if not ADS_Workshop.changeFarmBalance(farmId, -total) then
         return false, M.ERRORS.PAYMENT_FAILED
     end
+    if commitStorePlaces ~= nil then
+        commitStorePlaces()
+    end
 
-    local position = spots == nil and getFallbackPosition(vehicle) or nil
-    -- Packaged pickup: the parts arrive packed in tri-wall pallets at the
-    -- shop (ADS_TriWallPallet.deliverPartsServer); with the shop places full
-    -- each pallet gets its own spot beside them (findShopPalletSpots). The
-    -- fee of every pallet that cannot be made is refunded and its parts come
-    -- loose at the shop.
-    if packaged then
-        local palletSpots = M.findShopPalletSpots(getPalletCount(units))
-        position = palletSpots[1] or position
-        local parts = {}
-        for _, line in ipairs(lines) do
-            for _ = 1, line.count do
-                parts[#parts + 1] = function(partPosition, atStore, callback)
-                    return deliverPart(vehicle, modelTarget, line, farmId, partPosition or position, atStore, callback)
-                end
+    local remaining = units
+    local deliveredCount = 0
+    local syncFailed = 0
+    local inLoop = true
+    local refundedFee = false
+    local function onPartSettled(loaded, unitPrice, componentId)
+        if loaded ~= nil then
+            deliveredCount = deliveredCount + 1
+        else
+            if inLoop then
+                syncFailed = syncFailed + 1
+            end
+            if unitPrice > 0 then
+                ADS_Workshop.changeFarmBalance(farmId, unitPrice)
+            end
+            if Logging ~= nil and Logging.warning ~= nil then
+                Logging.warning("ADS: Refunded %s for undelivered part '%s'", tostring(unitPrice), tostring(componentId))
             end
         end
-        local function onDelivered(result)
-            local refund = math.min(getFeePerPallet() * (result.loosePallets or 0), fee)
-            if refund > 0 then
-                ADS_Workshop.changeFarmBalance(farmId, refund)
-            end
-            if onPackaged ~= nil then
-                onPackaged(units, math.min(result.looseUnits or 0, units), refund)
-            end
-        end
-        if ADS_TriWallPallet.deliverPartsServer(farmId, parts, palletSpots, onDelivered) then
-            return true, units, true
-        end
-        if fee > 0 then
+        remaining = remaining - 1
+        if remaining == 0 and deliveredCount == 0 and fee > 0 and not refundedFee then
+            refundedFee = true
             ADS_Workshop.changeFarmBalance(farmId, fee)
+            if Logging ~= nil and Logging.warning ~= nil then
+                Logging.warning("ADS: Refunded delivery fee %s after all parts failed to load", tostring(fee))
+            end
         end
-        for index, spawn in ipairs(parts) do
-            spawn(ADS_TriWallPallet.getLoosePartPosition ~= nil
-                and ADS_TriWallPallet.getLoosePartPosition(position, index) or position, true, nil)
-        end
-        if onPackaged ~= nil then
-            onPackaged(units, units, fee)
-        end
-        return true, units, true
+    end
+
+    if packaged then
+        return deliverPackaged(vehicle, modelTarget, lines, units, farmId, fee, spots, onPackaged)
     end
     local index = 0
     for _, line in ipairs(lines) do
         for _ = 1, line.count do
             index = index + 1
-            if spots ~= nil then
-                deliverPart(vehicle, modelTarget, line, farmId, spots[index], false)
-            else
-                deliverPart(vehicle, modelTarget, line, farmId, position, true)
+            local settled = false
+            local function onLoaded(object)
+                if settled then
+                    return
+                end
+                settled = true
+                onPartSettled(object, line.unitPrice, line.componentId)
+            end
+            local started = deliverPart(vehicle, modelTarget, line, farmId, spots[index], false, onLoaded)
+            if not started then
+                onLoaded(nil)
             end
         end
     end
-    return true, units
+    inLoop = false
+    if remaining == 0 and deliveredCount == 0 then
+        return false, M.ERRORS.INVALID
+    end
+    return true, units - syncFailed
 end
