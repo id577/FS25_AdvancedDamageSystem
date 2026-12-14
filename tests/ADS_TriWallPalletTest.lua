@@ -227,6 +227,99 @@ position.pallet = {0, 0, 0}
 g_currentMission.playerSystem = nil
 g_currentMission.vehicleSystem.vehicles = {}
 
+-- Idle cost: only items near the zone are checked every scan; one shared
+-- pass over all vehicles finds them again every LOAD_NEAR_REFRESH_MS.
+do
+    local reads = {}
+    local baseTranslation = getWorldTranslation
+    getWorldTranslation = function(node)
+        reads[node] = (reads[node] or 0) + 1
+        return baseTranslation(node)
+    end
+    local vehicles = {}
+    g_currentMission.vehicleSystem.vehicles = vehicles
+    local far = {}
+    for index = 1, 50 do
+        far[index] = newCanister()
+        putItem(far[index], "far" .. index, 30 + index, 0, 0)
+        vehicles[#vehicles + 1] = far[index]
+    end
+    local near = newCanister()
+    putItem(near, "nearRoot", 3, 0.2, 0)
+    vehicles[#vehicles + 1] = near
+    local refresh = cfg.LOAD_NEAR_REFRESH_MS
+    assert(refresh > 3 * scan and cfg.LOAD_NEAR_RADIUS >= 3, "the test needs scans between passes")
+    tick(scan) -- new vehicles: a pass at once
+    reads = {}
+    tick(3 * scan)
+    assert(reads.far1 == nil and reads.far50 == nil, "far items are not read between passes")
+    assert(reads.nearRoot == 3, "a near item is checked every scan")
+    tick(scan)
+    assert(reads.far1 == 1 and reads.far50 == 1, "one pass after LOAD_NEAR_REFRESH_MS")
+
+    -- A near item carried onto the lid and let go of: stored after the same delay as before.
+    local handNode = "nearRoot"
+    g_currentMission.playerSystem = {getPlayerCount = function() return 1 end, getPlayerByIndex = function()
+        return {hands = {spec_hands = {heldItemNode = handNode}}}
+    end}
+    position.nearRoot = {0.1, 1.22, 0}
+    tick(delay * 2)
+    assert(Box.getStoredContainer(near) == nil, "still in the hands")
+    handNode = nil
+    tick(delay - scan)
+    assert(Box.getStoredContainer(near) == nil, "not before the delay")
+    tick(2 * scan)
+    assert(Box.getStoredContainer(near) == pallet, "a carried item loads as before")
+
+    -- A new item (a delivery part) spawned on the lid starts a pass at once.
+    local spawned = newCanister()
+    putItem(spawned, "spawnedRoot", -0.1, 1.22, 0.1)
+    vehicles[#vehicles + 1] = spawned
+    tick(delay - scan)
+    assert(Box.getStoredContainer(spawned) == nil)
+    tick(2 * scan)
+    assert(Box.getStoredContainer(spawned) == pallet, "a spawned item loads after the delay as before")
+
+    -- A far item that reaches the lid between passes is found by the next pass.
+    position.far2 = {0, 1.22, 0}
+    tick(refresh + delay + scan)
+    assert(Box.getStoredContainer(far[2]) == pallet, "found by the next pass")
+
+    -- The pallet moved (on a trailer, on forks): a pass at once at its new place.
+    position.far5 = {35, 1.22, 0}
+    position.triWallLoadTrigger = {35, 1.35, 0}
+    tick(scan)
+    assert(spec.loading[far[5]] ~= nil, "a moved pallet finds the items at its new place at once")
+    tick(delay)
+    assert(Box.getStoredContainer(far[5]) == pallet)
+    position.triWallLoadTrigger = {0, 1.35, 0}
+
+    -- Two pallets share one pass over all vehicles.
+    local other = {
+        id = 3, components = {}, i3dMappings = {}, isServer = true, isClient = true, rootNode = "pallet",
+        getLastSpeed = function() return 0 end, getOwnerFarmId = function() return 1 end,
+        getFullName = function() return "Tri-wall pallet" end, raiseActive = noop,
+    }
+    other["spec_ADS_TEST.adsTriWallPallet"] = {}
+    Pallet.onLoad(other)
+    tick(refresh) -- both pallets in sync
+    Pallet.onUpdate(other, refresh)
+    reads = {}
+    for _ = 1, math.ceil(refresh / scan) do
+        Pallet.onUpdate(pallet, scan)
+        Pallet.onUpdate(other, scan)
+    end
+    assert(reads.far50 == 1, "one pass for all pallets")
+    assert(#other["spec_ADS_TEST.adsTriWallPallet"].nearItems == #spec.nearItems)
+    Box.onVehicleDelete(other)
+    Pallet.onDelete(other)
+    other.isDeleted = true
+
+    getWorldTranslation = baseTranslation
+    g_currentMission.playerSystem = nil
+    g_currentMission.vehicleSystem.vehicles = {}
+end
+
 -- Compartment 1 full: drops go to compartment 2; both full: refused.
 for slot = 1, perSide do
     if Box.getSlots(pallet)[slot] == nil then assert(Box.storeItemServer(pallet, slot, newCanister())) end

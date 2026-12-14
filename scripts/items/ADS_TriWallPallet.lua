@@ -36,6 +36,8 @@ local COMPARTMENT_SIDES = {
 -- Loading trigger node on top of the carton.
 local LOAD_TRIGGER_NODE = "triWallLoadTrigger"
 local pallets = {}
+-- Server: pallets that watch their loading zone.
+local loaders = {}
 
 -- Store button of the tool case wheel at a compartment ("... (%d/%d)").
 M.STORE_TEXT_KEY = "ads_triwall_pallet_store"
@@ -310,13 +312,18 @@ function M:onLoad()
     -- Items lying in the loading zone: {[item] = {looseMs, refused}}. The
     -- zone is the triWallLoadTrigger box; the server looks for items in it
     -- every LOAD_SCAN_INTERVAL_MS (no physics callback: it does not depend
-    -- on collision flags of other mods' items).
+    -- on collision flags of other mods' items), among the items within
+    -- LOAD_NEAR_RADIUS, which one shared pass over all vehicles finds about
+    -- once a second.
     spec.loading = {}
     spec.loadScanMs = 0
     spec.loadZone = I3DUtil.indexToObject(self.components, LOAD_TRIGGER_NODE, self.i3dMappings)
     if spec.loadZone == 0 then spec.loadZone = nil end
     spec.loadEnabled = self.isServer and spec.loadZone ~= nil
         and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG
+    -- Near items (refreshNearItems): only these are checked against the zone.
+    spec.nearItems, spec.nearMs = nil, 0
+    if spec.loadEnabled then loaders[self] = true end
     if spec.loadZone == nil and self.isServer then
         Logging.warning("ADS: %s has no %s node; drop loading is off.", tostring(self.configFileName), LOAD_TRIGGER_NODE)
     end
@@ -330,19 +337,71 @@ local function isInLoadZone(zone, x, y, z)
         and ly >= cfg.LOAD_ZONE_MIN_Y and ly <= cfg.LOAD_ZONE_MAX_Y
 end
 
--- Server: the items whose root lies in the zone now.
+-- Vehicle list and its length at the last near-item pass: a new item (a
+-- spawned delivery part, a bought item) starts a new pass at once.
+local nearVehicles, nearVehicleCount
+
+local function getMissionVehicles()
+    return g_currentMission.vehicleSystem ~= nil and g_currentMission.vehicleSystem.vehicles or {}
+end
+
+-- Server: one pass over all vehicles for all loading pallets together. Each
+-- pallet keeps the vehicles whose root lies within LOAD_NEAR_RADIUS of its
+-- zone (in hands or not: a held item may be let go of on the lid later), and
+-- only those are checked every LOAD_SCAN_INTERVAL_MS.
+local function refreshNearItems()
+    local radius = config().LOAD_NEAR_RADIUS
+    local zones = {}
+    for pallet in pairs(loaders) do
+        local spec = pallet[SPEC]
+        if M.isPallet(pallet) then
+            local x, y, z = getWorldTranslation(spec.loadZone)
+            spec.nearItems, spec.nearMs = {}, 0
+            spec.nearX, spec.nearY, spec.nearZ = x, y, z
+            zones[#zones + 1] = {pallet = pallet, items = spec.nearItems, x = x, y = y, z = z}
+        end
+    end
+    local vehicles = getMissionVehicles()
+    nearVehicles, nearVehicleCount = vehicles, #vehicles
+    if #zones == 0 then return end
+    for _, item in pairs(vehicles) do
+        if not item.isDeleted and item.rootNode ~= nil and item.rootNode ~= 0 then
+            local x, y, z = getWorldTranslation(item.rootNode)
+            for _, zone in ipairs(zones) do
+                if item ~= zone.pallet and math.abs(x - zone.x) <= radius and math.abs(z - zone.z) <= radius
+                    and math.abs(y - zone.y) <= radius then
+                    zone.items[#zone.items + 1] = item
+                end
+            end
+        end
+    end
+end
+
+-- Whether the pallet's near items are out of date: none yet, LOAD_NEAR_REFRESH_MS
+-- passed, the pallet moved LOAD_NEAR_MOVE_M (on a trailer, forks) or a
+-- vehicle was added or removed.
+local function needsNearRefresh(spec)
+    if spec.nearItems == nil or spec.nearMs >= config().LOAD_NEAR_REFRESH_MS then return true end
+    local vehicles = getMissionVehicles()
+    if vehicles ~= nearVehicles or #vehicles ~= nearVehicleCount then return true end
+    local x, y, z = getWorldTranslation(spec.loadZone)
+    local move = config().LOAD_NEAR_MOVE_M
+    local dx, dy, dz = x - spec.nearX, y - spec.nearY, z - spec.nearZ
+    return dx * dx + dy * dy + dz * dz > move * move
+end
+
+-- Server: the loose items whose root lies in the zone now, among the near items.
 local function scanLoadZone(pallet)
-    local zone = pallet[SPEC].loadZone
+    local spec = pallet[SPEC]
+    local zone = spec.loadZone
     local zx, zy, zz = getWorldTranslation(zone)
     local found = {}
-    local vehicles = g_currentMission.vehicleSystem ~= nil and g_currentMission.vehicleSystem.vehicles or {}
-    for _, item in pairs(vehicles) do
+    for _, item in ipairs(spec.nearItems) do
         -- Items in hands or stored anywhere do not count (a release restarts the delay).
-        if item ~= pallet and not item.isDeleted and item.rootNode ~= nil and item.rootNode ~= 0
-            and ADS_VehicleToolBox.isLooseItem(item) then
+        if not item.isDeleted and item.rootNode ~= nil and item.rootNode ~= 0 then
             local x, y, z = getWorldTranslation(item.rootNode)
             if math.abs(x - zx) <= 1.5 and math.abs(z - zz) <= 1.5 and math.abs(y - zy) <= 1.5
-                and isInLoadZone(zone, x, y, z) then
+                and isInLoadZone(zone, x, y, z) and ADS_VehicleToolBox.isLooseItem(item) then
                 found[item] = true
             end
         end
@@ -357,11 +416,13 @@ local function updateLoading(pallet, dt)
     -- Stay active: the zone is checked even while the pallet itself rests.
     pallet:raiseActive()
     spec.loadScanMs = spec.loadScanMs + dt
+    spec.nearMs = spec.nearMs + dt
     local interval = config().LOAD_SCAN_INTERVAL_MS
     if spec.loadScanMs < interval then return end
     local elapsed = spec.loadScanMs
     spec.loadScanMs = 0
 
+    if needsNearRefresh(spec) then refreshNearItems() end
     local loading = spec.loading
     local inZone = scanLoadZone(pallet)
     for item in pairs(loading) do
@@ -415,6 +476,7 @@ end
 
 function M:onDelete()
     pallets[self] = nil
+    loaders[self] = nil
     if self[SPEC] ~= nil and self[SPEC].handoverRegistered and ADS_OilBarrels ~= nil then
         ADS_OilBarrels.unregister(ADS_OilBarrels.pallets, self)
     end

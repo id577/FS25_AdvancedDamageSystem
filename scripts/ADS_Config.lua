@@ -5400,6 +5400,13 @@ ADS_Config = {
         -- once it has stayed there, out of anyone's hands, for this long.
         LOAD_TRIGGER_DELAY_MS = 600,
         LOAD_SCAN_INTERVAL_MS = 250,
+        -- Only items within this distance (m, per axis) of the zone are
+        -- checked every LOAD_SCAN_INTERVAL_MS. One pass over all vehicles
+        -- finds them again every LOAD_NEAR_REFRESH_MS, when the pallet has
+        -- moved LOAD_NEAR_MOVE_M, or when a vehicle is added or removed.
+        LOAD_NEAR_RADIUS = 10,
+        LOAD_NEAR_REFRESH_MS = 1000,
+        LOAD_NEAR_MOVE_M = 1,
         -- Loading zone around the triWallLoadTrigger node (its local axes, m):
         -- the root of an item lying on the lid sits just below the node.
         LOAD_ZONE_HALF_SIZE = 0.35,
