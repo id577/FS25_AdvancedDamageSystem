@@ -12,6 +12,7 @@
     <File fileId="7" filename="$data/shaders/vehicleShader.xml"/>
     <File fileId="9" filename="$data/shared/default_normal.png"/>
     <File fileId="10" filename="$data/shared/white_diffuse.png"/>
+    <File fileId="11" filename="$data/shared/default_specular.png"/>
   </Files>
 
 
@@ -22,6 +23,7 @@
       <Glossmap fileId="6"/>
       <Custommap name="detailNormal" fileId="9"/>
       <Custommap name="detailDiffuse" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="11"/>
       <CustomParameter name="smoothnessScale" value="0.25"/>
       <CustomParameter name="metalnessScale" value="0"/>
       <CustomParameter name="porosity" value="0.65"/>
