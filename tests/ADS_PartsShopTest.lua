@@ -530,6 +530,21 @@ print("ADS_PartsShop: catalog, order and purchase passed")
     raycastAll = nil
     spots = M.findDeliverySpots(vehicleDelivery, vehicle, 1, 1)
     equal(spots[1][2], 1.15, "closest-ray fallback still uses the nearby floor")
+    -- Pallets of a packaged pickup with the shop full: each gets its own
+    -- clear spot around the first shop place (x < 0 is walled off here);
+    -- with too few clear spots the rest get none and come loose.
+    local palletSpots = M.findShopPalletSpots(3)
+    equal(#palletSpots, 3, "three pallet spots")
+    for i = 1, 3 do
+        equal(palletSpots[i][1] >= 0, true, "pallet spot is clear")
+        for j = i + 1, 3 do
+            local dx, dz = palletSpots[i][1] - palletSpots[j][1], palletSpots[i][3] - palletSpots[j][3]
+            equal(dx * dx + dz * dz >= 1.79 ^ 2, true, "pallet spots apart")
+        end
+    end
+    blockedAll = true
+    equal(#M.findShopPalletSpots(2), 0, "no clear spot, no pallet spot")
+    blockedAll = false
     vehicle.components = savedComponents
     getHasTrigger = savedGetHasTrigger
     ADS_OwnWorkshop, raycastClosest, overlapBox = nil, nil, nil

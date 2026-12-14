@@ -731,8 +731,9 @@ end
 
 --- Server only: spots {x, y, z} at the shop for count tri-wall pallets, used
 --- when the shop delivery places are full: a grid around the first shop
---- place, nearest first, free spots before taken ones. Every pallet gets its
---- own spot; empty without shop delivery places.
+--- place, nearest first, only spots clear of obstacles. Each pallet gets its
+--- own spot; fewer spots than pallets leaves the rest without one (those come
+--- loose with their fee refunded); empty without shop delivery places.
 function M.findShopPalletSpots(count)
     local baseX, baseY, baseZ = ADS_Utils.getStoreDeliveryFallbackPosition()
     if baseX == nil or count <= 0 then
@@ -750,24 +751,15 @@ function M.findShopPalletSpots(count)
         end
         return a[1] * 100 + a[2] < b[1] * 100 + b[2]
     end)
-    local free, taken = {}, {}
+    local spots = {}
     for _, offset in ipairs(candidates) do
+        if #spots >= count then
+            break
+        end
         local x, z = baseX + offset[1], baseZ + offset[2]
         local y = getSurfaceHeight(x, baseY, z)
-        local spot = {x, y + 0.15, z}
         if isSlotFree(x, y, z, 0, PALLET_HALF_EXTENTS) then
-            free[#free + 1] = spot
-        else
-            taken[#taken + 1] = spot
-        end
-    end
-    local spots = {}
-    for _, list in ipairs({free, taken}) do
-        for _, spot in ipairs(list) do
-            if #spots >= count then
-                return spots
-            end
-            spots[#spots + 1] = spot
+            spots[#spots + 1] = {x, y + 0.15, z}
         end
     end
     return spots

@@ -2215,7 +2215,13 @@ function ADS_Utils.setStoreDeliveryPlace(data)
         return false
     end
     mission.usedStorePlaces = mission.usedStorePlaces or {}
-    return data:setLoadingPlace(mission.storeSpawnPlaces, mission.usedStorePlaces, nil, true) == true
+    if data:setLoadingPlace(mission.storeSpawnPlaces, mission.usedStorePlaces, nil, true) == true then
+        return true
+    end
+    -- FS25's setLoadingPlace marks the data invalid when no place fits, and
+    -- setPosition does not clear it, so a fallback position would never load.
+    data.validLocation = true
+    return false
 end
 
 ---Ground point beside a vehicle (right side, offset along it), the fallback
