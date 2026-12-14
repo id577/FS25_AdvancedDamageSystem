@@ -67,6 +67,15 @@ function M.isAutoLoadEnabled()
     return config().AUTO_LOAD_ENABLED ~= false
 end
 
+--- Server: wake the sleeping loading pallets once auto loading is on again
+--- (ADS_Config.notifyConfigValuesChanged runs after every settings change).
+function M.onConfigChanged()
+    if g_server == nil or not M.isAutoLoadEnabled() then return end
+    for pallet in pairs(loaders) do
+        if not pallet.isDeleted and pallet.raiseActive ~= nil then pallet:raiseActive() end
+    end
+end
+
 -- ==========================================================
 --                       COMPARTMENTS
 -- ==========================================================
@@ -453,14 +462,15 @@ end
 local function updateLoading(pallet, dt)
     local spec = pallet[SPEC]
     if not spec.loadEnabled then return end
-    -- Stay active: the zone is checked even while the pallet itself rests.
-    pallet:raiseActive()
     if not M.isAutoLoadEnabled() then
-        -- Off for everyone (admin setting): no scans; start fresh when it is on again.
+        -- Off for everyone (admin setting): no scans and the pallet may sleep;
+        -- onAutoLoadChanged wakes it when the setting is turned on again.
         if next(spec.loading) ~= nil then spec.loading = {} end
         spec.loadScanMs, spec.nearItems = 0, nil
         return
     end
+    -- Stay active: the zone is checked even while the pallet itself rests.
+    pallet:raiseActive()
     spec.loadScanMs = spec.loadScanMs + dt
     spec.nearMs = spec.nearMs + dt
     local interval = config().LOAD_SCAN_INTERVAL_MS

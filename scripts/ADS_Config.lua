@@ -6566,6 +6566,9 @@ function ADS_Config.notifyConfigValuesChanged()
     if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.onServiceModeChanged ~= nil then
         ADS_InspectionDialog.onServiceModeChanged()
     end
+    if ADS_TriWallPallet ~= nil and ADS_TriWallPallet.onConfigChanged ~= nil then
+        ADS_TriWallPallet.onConfigChanged()
+    end
 end
 
 -- ==========================================================

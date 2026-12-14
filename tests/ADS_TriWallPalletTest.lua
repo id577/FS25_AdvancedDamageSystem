@@ -333,11 +333,19 @@ do
     local reads = 0
     local baseTranslation = getWorldTranslation
     getWorldTranslation = function(node) reads = reads + 1; return baseTranslation(node) end
+    local wakes = 0
+    pallet.raiseActive = function() wakes = wakes + 1 end
     tick(delay * 4)
     getWorldTranslation = baseTranslation
     assert(reads == 0, "no scan while auto loading is off for everyone")
+    assert(wakes == 0, "the pallet may sleep while auto loading is off")
     assert(Box.getStoredContainer(resting) == nil, "nothing loads while it is off")
+    Pallet.onConfigChanged()
+    assert(wakes == 0, "a settings change with auto loading still off wakes nothing")
     cfg.AUTO_LOAD_ENABLED = true
+    Pallet.onConfigChanged()
+    assert(wakes == 1, "turning auto loading on wakes the pallet")
+    pallet.raiseActive = noop
     tick(scan)
     assert(Box.getStoredContainer(resting) == nil)
     tick(delay + scan)
