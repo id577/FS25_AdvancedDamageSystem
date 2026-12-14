@@ -273,11 +273,12 @@ end
 
 --- Physical item valuation, independent of its unspent purchase cost. Old
 --- boxes whose model is no longer installed fall back to that cost safely.
-function M.getResaleInfo(object)
+--- allowStored: also value a canister kept (parked) in a container.
+function M.getResaleInfo(object, allowStored)
     if object == nil or object.isDeleted then return nil end
     local info
     local canister = ADS_Canisters ~= nil and ADS_Canisters.getCanisterSaleState ~= nil
-        and ADS_Canisters.getCanisterSaleState(object) or nil
+        and ADS_Canisters.getCanisterSaleState(object, allowStored) or nil
     if canister ~= nil then
         info = canister
         info.tier = ADS_Utils.getNameByValue(getConfig().CONSUMABLE_PART_QUALITIES, info.quality)

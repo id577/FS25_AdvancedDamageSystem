@@ -799,6 +799,10 @@ end
 -- elsewhere, the same as for loose parts. The pallet itself is sold with
 -- them at its own sell price (full price, or the packaging fee of an order
 -- pallet) when nothing else is inside; an empty pallet sells on its own.
+-- Stored canisters are valued like loose ones. A stored part without a resale
+-- value (no price known for it) is still listed, at 0, so the pallet sale,
+-- which needs every part inside, can never be blocked by an item the cart
+-- cannot show.
 
 local function isPartsPallet(object)
     return ADS_TriWallPallet ~= nil and ADS_TriWallPallet.isPallet(object)
@@ -817,12 +821,18 @@ function M.getStoredParts(pallet)
 end
 
 --- A tri-wall pallet sells along with its contents when everything in it is
---- a sellable part and the farm owns it (not leased or a mission object).
+--- a sellable part of the pallet's farm and the farm owns the pallet (not
+--- leased or a mission object).
 local function canSellPartsPallet(pallet)
     if not isPartsPallet(pallet) or ADS_VehicleToolBox == nil or pallet.getSellPrice == nil then return false end
     if VehiclePropertyState ~= nil and pallet.propertyState ~= nil
         and pallet.propertyState ~= VehiclePropertyState.OWNED then return false end
-    return select(1, ADS_VehicleToolBox.getUsedCount(pallet)) == #M.getStoredParts(pallet)
+    local storedParts = M.getStoredParts(pallet)
+    local farmId = pallet:getOwnerFarmId()
+    for _, part in ipairs(storedParts) do
+        if part:getOwnerFarmId() ~= farmId then return false end
+    end
+    return select(1, ADS_VehicleToolBox.getUsedCount(pallet)) == #storedParts
 end
 
 function M.getPartAction(object)
@@ -929,12 +939,16 @@ local function getHandoverQuote(pallet, selection, isDelivery)
         for _, part in ipairs(storedParts) do
             local selected = wanted == nil or wanted[part] == true
             if selected and part:getOwnerFarmId() == farmId then
-                local info = ADS_PartsShop.getResaleInfo(part)
+                local info = ADS_PartsShop.getResaleInfo(part, true)
+                table.insert(quote.parts, part)
+                matchedCount = matchedCount + 1
                 if info ~= nil then
-                    table.insert(quote.parts, part)
-                    matchedCount = matchedCount + 1
                     table.insert(quote.lines, {part = part, info = info,
                         amount = roundMoney(getHandoverPrice(info.value, isDelivery)), dealerAmount = info.value})
+                else
+                    -- No resale value: handed over with the rest at 0.
+                    table.insert(quote.lines, {part = part, info = {isUnpriced = true, count = 1, resource = 0},
+                        amount = 0, dealerAmount = 0})
                 end
             end
         end
@@ -1238,6 +1252,12 @@ local function buildCatalogRows(quote)
             table.insert(rows, {object = pallet, kind = "parts", icon = icon,
                 name = pallet.getFullName ~= nil and pallet:getFullName() or pallet:getName(),
                 detail = "", price = formatSignedMoney(line.amount)})
+        elseif line.part ~= nil and line.info.isUnpriced then
+            local part = line.part
+            local icon = part.getImageFilename ~= nil and part:getImageFilename()
+                or MODULE_DIRECTORY .. "images/icons/workshop/badge_used_fluids.dds"
+            table.insert(rows, {object = part, kind = "parts", icon = icon,
+                name = part:getName(), detail = "", price = formatSignedMoney(line.amount)})
         elseif line.part ~= nil then
             local part, info = line.part, line.info
             local name = part:getName()
