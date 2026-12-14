@@ -488,14 +488,16 @@ do
             return true
         end
     end
-    assert(not Pallet.deliverPartsServer(1, {}, {0, 0, 0}), "no parts, no pallet")
+    local results = {}
+    local function onDone(result) results[#results + 1] = result end
+    assert(not Pallet.deliverPartsServer(1, {}, {{0, 0, 0}}, onDone), "no parts, no pallet")
     assert(#loads == 0)
-    assert(Pallet.deliverPartsServer(1, {spawner(1)}, {0, 0, 0}), "a single part is packed")
+    assert(Pallet.deliverPartsServer(1, {spawner(1)}, {{0, 0, 0}}, onDone), "a single part is packed")
     assert(#loads == 1)
     table.remove(loads, 1)
     local parts = {}
     for index = 1, 2 * perSide + 2 do parts[index] = spawner(index) end
-    assert(Pallet.deliverPartsServer(1, parts, {0, 0, 0}), "an order of 26 parts is packed")
+    assert(Pallet.deliverPartsServer(1, parts, {{0, 0, 0}, {3, 0, 0}}, onDone), "an order of 26 parts is packed")
     assert(#loads == 2, "one pallet per 24 parts")
     assert(loads[1].data.filename:find("objects/triWallPallet/triWallPallet.xml", 1, true) ~= nil)
     assert(loads[1].data.farmId == 1 and loads[1].data.position == nil, "the buyer's pallet on the shop place")
@@ -515,14 +517,29 @@ do
         "every part in its own slot, over both compartments")
     assert(spawnedParts[1].atStore == false and spawnedParts[1].position[2] > 0, "parts load above the pallet")
     assert(delivered["spec_ADS_TEST.adsTriWallPallet"].deliveredWithOrder == true, "an order pallet is marked free")
-    -- The second pallet fails: its parts go to the shop place loose.
+    assert(#results == 0, "the order reports once every pallet is done")
+    -- The second pallet fails: its parts go to the shop place loose, each on its own spot.
     loads[2].callback(loads[2].target, {}, VehicleLoadingState.ERROR, loads[2].arguments)
     assert(#spawnedParts == 2 * perSide + 2 and spawnedParts[#spawnedParts].atStore == true,
         "without a pallet the parts arrive loose")
-    -- No free shop place: the pallet goes to the fallback position.
-    loads, storePlaceFree = {}, false
-    assert(Pallet.deliverPartsServer(1, {spawner(1), spawner(2)}, {5, 0, 5}))
-    assert(loads[1].data.position[1] == 5, "fallback position")
+    local loose1, loose2 = spawnedParts[2 * perSide + 1].position, spawnedParts[2 * perSide + 2].position
+    assert(loose1[1] ~= loose2[1] or loose1[3] ~= loose2[3], "loose parts do not spawn into each other")
+    assert(#results == 1 and results[1].packedUnits == 2 * perSide and results[1].looseUnits == 2
+        and results[1].loosePallets == 1, "the failed pallet is reported for its refund")
+    -- No free shop place: every pallet goes to its own spot at the shop.
+    loads, storePlaceFree, results = {}, false, {}
+    parts = {}
+    for index = 1, 2 * perSide + 2 do parts[index] = spawner(index) end
+    assert(Pallet.deliverPartsServer(1, parts, {{5, 0, 5}, {7, 0, 5}}, onDone))
+    assert(loads[1].data.position[1] == 5 and loads[2].data.position[1] == 7, "separate shop spots")
+    -- No spot left at all: that pallet's parts come loose right away.
+    loads, results, spawnedParts = {}, {}, {}
+    assert(Pallet.deliverPartsServer(1, parts, {{5, 0, 5}}, onDone))
+    assert(#loads == 1 and #spawnedParts == 2, "the second pallet comes loose")
+    loads[1].callback(loads[1].target, {}, VehicleLoadingState.ERROR, loads[1].arguments)
+    assert(#results == 1 and results[1].loosePallets == 2 and results[1].looseUnits == 2 * perSide + 2,
+        "both pallets reported loose")
+    storePlaceFree = true
     Box.onVehicleDelete(delivered)
     Pallet.onDelete(delivered)
 end

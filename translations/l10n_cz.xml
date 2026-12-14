@@ -222,6 +222,8 @@
         <text name="ads_parts_delivered_vehicle" text="%d dílů bylo doručeno k vozidlu."/>
         <text name="ads_parts_delivered_workshop" text="%d dílů bylo doručeno do dílny „%s“."/>
         <text name="ads_parts_delivered_packaged" text="%d dílů čeká zabalených v paletě s trojvrstvým kartonem na výdejním místě obchodu."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d dílů čeká nezabalených na výdejním místě obchodu: paletu s trojvrstvým kartonem se nepodařilo připravit. Poplatek za balení %s byl vrácen."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d dílů čeká na výdejním místě obchodu: %d zabalených v paletách s trojvrstvým kartonem, %d nezabalených. Poplatek za balení %s za palety, které se nepodařilo připravit, byl vrácen."/>
         <text name="ads_parts_error_deliveryInvalid" text="Toto místo doručení není dostupné."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Doručení zahrnuje nejvýše %d dílů."/>
         <text name="ads_parts_error_deliveryNoSpace" text="V místě doručení není volné místo. Uvolněte prostor nebo zvolte osobní odběr."/>

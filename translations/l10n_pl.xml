@@ -222,6 +222,8 @@
         <text name="ads_parts_delivered_vehicle" text="Dostarczono %d części do pojazdu."/>
         <text name="ads_parts_delivered_workshop" text="Dostarczono %d części do warsztatu „%s”."/>
         <text name="ads_parts_delivered_packaged" text="%d części czeka w punkcie dostaw sklepu, zapakowanych na palecie z kartonem trójwarstwowym."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d części czeka bez opakowania w punkcie dostaw sklepu: nie udało się przygotować palety z kartonem trójwarstwowym. Opłata za pakowanie w wysokości %s została zwrócona."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d części czeka w punkcie dostaw sklepu: %d zapakowanych na paletach z kartonem trójwarstwowym, %d bez opakowania. Opłata za pakowanie w wysokości %s za palety, których nie udało się przygotować, została zwrócona."/>
         <text name="ads_parts_error_deliveryInvalid" text="To miejsce dostawy jest niedostępne."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Dostawa obejmuje najwyżej %d części."/>
         <text name="ads_parts_error_deliveryNoSpace" text="W miejscu dostawy nie ma wolnego miejsca. Zrób miejsce lub wybierz odbiór w sklepie."/>

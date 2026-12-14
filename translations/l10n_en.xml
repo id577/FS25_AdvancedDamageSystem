@@ -222,6 +222,8 @@
         <text name="ads_parts_delivered_vehicle" text="%d parts have been delivered to the vehicle."/>
         <text name="ads_parts_delivered_workshop" text="%d parts have been delivered to the workshop &quot;%s&quot;."/>
         <text name="ads_parts_delivered_packaged" text="%d parts are waiting at the shop delivery point, packed in a tri-wall pallet."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d parts are waiting at the shop delivery point, unpacked: the tri-wall pallet could not be made. The packaging fee of %s was refunded."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d parts are waiting at the shop delivery point: %d packed in tri-wall pallets, %d unpacked. The packaging fee of %s for the pallets that could not be made was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="This delivery place is not available."/>
         <text name="ads_parts_error_deliveryTooLarge" text="A delivery takes at most %d parts."/>
         <text name="ads_parts_error_deliveryNoSpace" text="There is no free space at the delivery place. Clear some room or choose pickup at the shop."/>

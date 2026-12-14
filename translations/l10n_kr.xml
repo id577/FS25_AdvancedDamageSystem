@@ -222,6 +222,8 @@
         <text name="ads_parts_delivered_vehicle" text="부품 %d개가 차량 옆으로 배송되었습니다."/>
         <text name="ads_parts_delivered_workshop" text="부품 %d개가 정비소 &quot;%s&quot;(으)로 배송되었습니다."/>
         <text name="ads_parts_delivered_packaged" text="%d개의 부품이 3중 골판지 팔레트에 포장되어 상점 배송 지점에서 기다리고 있습니다."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d개의 부품이 포장되지 않은 채 상점 배송 지점에서 기다리고 있습니다. 3중 골판지 팔레트를 준비할 수 없었습니다. 포장비 %s이(가) 환불되었습니다."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d개의 부품이 상점 배송 지점에서 기다리고 있습니다. %d개는 3중 골판지 팔레트에 포장되었고 %d개는 포장되지 않았습니다. 준비하지 못한 팔레트의 포장비 %s이(가) 환불되었습니다."/>
         <text name="ads_parts_error_deliveryInvalid" text="이 배송 장소는 사용할 수 없습니다."/>
         <text name="ads_parts_error_deliveryTooLarge" text="배송은 최대 %d개까지 가능합니다."/>
         <text name="ads_parts_error_deliveryNoSpace" text="배송 장소에 빈 공간이 없습니다. 공간을 비우거나 상점 수령을 선택하세요."/>

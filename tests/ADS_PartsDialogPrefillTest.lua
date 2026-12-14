@@ -75,6 +75,33 @@ ADS_PartsDialog.onPurchaseResult(true, nil, 1)
 equal(closes, 1, "late reply cannot close another dialog")
 print("ADS_PartsDialog: successful reply closes; failed reply preserves menu passed")
 
+-- A packaged pickup names what was delivered: packed, partly or fully loose
+-- with the refunded packaging fee.
+do
+    local shown
+    InfoDialog = {show = function(text) shown = text end}
+    local formats = {ads_parts_delivered_packaged = " %d", ads_parts_delivered_packaged_loose = " %d|%s",
+        ads_parts_delivered_packaged_partial = " %d|%d|%d|%s"}
+    g_i18n = {getText = function(_, key) return key .. (formats[key] or "") end,
+        formatMoney = function(_, value) return "$" .. tostring(value) end}
+    ADS_PartsShop.DELIVERY.PACKAGED = 4
+    local function reply(units, looseUnits, refund)
+        dialog.pendingDelivery = {kind = 4}
+        ADS_PartsDialog.onPurchaseResult(true, nil, units, looseUnits, refund)
+        return shown
+    end
+    equal(reply(3, 0, 0):find("ads_parts_delivered_packaged ", 1, true) ~= nil, true, "all packed")
+    equal(reply(3, nil, nil):find("ads_parts_delivered_packaged ", 1, true) ~= nil, true, "no loose count: packed")
+    local loose = reply(3, 3, 50)
+    equal(loose:find("ads_parts_delivered_packaged_loose", 1, true) ~= nil, true, "all loose")
+    equal(loose:find("$50", 1, true) ~= nil, true, "names the refund")
+    local partial = reply(30, 6, 50)
+    equal(partial:find("ads_parts_delivered_packaged_partial 30|24|6|$50", 1, true) ~= nil, true,
+        "partly loose names packed, loose and refund")
+    ADS_PartsShop.DELIVERY.PACKAGED = nil
+    print("ADS_PartsDialog: packaged result message passed")
+end
+
 -- Layout: the catalog keeps five rows; the options and order blocks only
 -- with a part in the order, the order block grows up to five rows; the
 -- summary takes a delivery fee row; the window follows its content.

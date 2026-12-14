@@ -222,6 +222,8 @@
         <text name="ads_parts_delivered_vehicle" text="%d osaa toimitettiin ajoneuvolle."/>
         <text name="ads_parts_delivered_workshop" text="%d osaa toimitettiin korjaamoon &quot;%s&quot;."/>
         <text name="ads_parts_delivered_packaged" text="%d osaa odottaa kolmikerroksiseen pahvilavaan pakattuna kaupan toimituspisteessä."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d osaa odottaa pakkaamattomina kaupan toimituspisteessä: kolmikerroksista pahvilavaa ei voitu toimittaa. %s pakkausmaksu hyvitettiin."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d osaa odottaa kaupan toimituspisteessä: %d pakattuna kolmikerroksisiin pahvilavoihin, %d pakkaamattomina. Toimittamatta jääneiden lavojen %s pakkausmaksu hyvitettiin."/>
         <text name="ads_parts_error_deliveryInvalid" text="Tämä toimituspaikka ei ole käytettävissä."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Toimitukseen mahtuu enintään %d osaa."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa tai valitse nouto kaupasta."/>

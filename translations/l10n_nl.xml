@@ -222,6 +222,8 @@
         <text name="ads_parts_delivered_vehicle" text="%d onderdelen zijn bij het voertuig afgeleverd."/>
         <text name="ads_parts_delivered_workshop" text="%d onderdelen zijn in werkplaats &quot;%s&quot; afgeleverd."/>
         <text name="ads_parts_delivered_packaged" text="%d onderdelen staan verpakt in een pallet van driewandig karton klaar bij het afleverpunt van de winkel."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d onderdelen staan onverpakt klaar bij het afleverpunt van de winkel: de pallet van driewandig karton kon niet worden geleverd. De verpakkingskosten van %s zijn terugbetaald."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d onderdelen staan klaar bij het afleverpunt van de winkel: %d verpakt in pallets van driewandig karton, %d onverpakt. De verpakkingskosten van %s voor de pallets die niet geleverd konden worden zijn terugbetaald."/>
         <text name="ads_parts_error_deliveryInvalid" text="Deze afleverplek is niet beschikbaar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Een levering omvat hoogstens %d onderdelen."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Er is geen vrije ruimte op de afleverplek. Maak ruimte vrij of kies afhalen in de winkel."/>

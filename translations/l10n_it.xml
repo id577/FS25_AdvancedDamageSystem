@@ -222,6 +222,8 @@
         <text name="ads_parts_delivered_vehicle" text="%d ricambi sono stati consegnati al veicolo."/>
         <text name="ads_parts_delivered_workshop" text="%d ricambi sono stati consegnati all'officina «%s»."/>
         <text name="ads_parts_delivered_packaged" text="%d ricambi ti aspettano al punto di consegna del negozio, imballati in un pallet a tripla onda."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d ricambi ti aspettano al punto di consegna del negozio, non imballati: non è stato possibile preparare il pallet a tripla onda. La tariffa di imballaggio di %s è stata rimborsata."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d ricambi ti aspettano al punto di consegna del negozio: %d imballati in pallet a tripla onda, %d non imballati. La tariffa di imballaggio di %s dei pallet non preparati è stata rimborsata."/>
         <text name="ads_parts_error_deliveryInvalid" text="Questo luogo di consegna non è disponibile."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Una consegna comprende al massimo %d ricambi."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Non c'è spazio libero nel luogo di consegna. Libera l'area o scegli il ritiro al negozio."/>

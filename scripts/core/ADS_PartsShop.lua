@@ -86,6 +86,11 @@ local SLOT_HALF_EXTENTS = {0.55, 0.4, 0.55}
 local SLOT_GRID_STEPS = 3
 local SLOT_SIDE_ROWS = {0, 1, -1, 2, -2}
 local SURFACE_PROBE_HEIGHT = 0.5
+-- Packaged pickup with the shop delivery places full: tri-wall pallets go
+-- on a grid around the first shop place, one pallet (1.2 x 1.0 m) per spot.
+local PALLET_SPACING = 1.8
+local PALLET_HALF_EXTENTS = {0.65, 0.6, 0.55}
+local PALLET_GRID_STEPS = 3
 local SURFACE_PROBE_DISTANCE = 6
 
 -- ==========================================================
@@ -555,8 +560,9 @@ local function getSurfaceHeight(x, baseY, z)
 end
 
 -- Whether nothing (walls, objects, vehicles, other items) takes the space of
--- an item standing on the floor at this spot.
-local function isSlotFree(x, y, z, rotY)
+-- an item standing on the floor at this spot (halfExtents: SLOT_HALF_EXTENTS).
+local function isSlotFree(x, y, z, rotY, halfExtents)
+    halfExtents = halfExtents or SLOT_HALF_EXTENTS
     local mask = sumFlags({"STATIC_OBJECT", "BUILDING", "VEHICLE", "DYNAMIC_OBJECT", "TREE", "PLAYER"})
     if overlapBox == nil or mask == nil then
         return true
@@ -564,8 +570,8 @@ local function isSlotFree(x, y, z, rotY)
     slotProbe.blocked = false
     -- A building's AABB also encloses its empty interior. Test actual geometry
     -- so only walls, low ceilings and other physical obstacles block a slot.
-    overlapBox(x, y + SLOT_HALF_EXTENTS[2] + 0.1, z, 0, rotY, 0,
-        SLOT_HALF_EXTENTS[1], SLOT_HALF_EXTENTS[2], SLOT_HALF_EXTENTS[3],
+    overlapBox(x, y + halfExtents[2] + 0.1, z, 0, rotY, 0,
+        halfExtents[1], halfExtents[2], halfExtents[3],
         "onSlotOverlap", slotProbe, mask, true, true, true, true)
     return not slotProbe.blocked
 end
@@ -653,12 +659,21 @@ local function getPartsPerPallet()
     return math.max(tonumber(count) or 24, 1)
 end
 
+--- Tri-wall pallets a packaged pickup of units parts needs.
+local function getPalletCount(units)
+    return math.max(math.ceil(math.max(units or 0, 1) / getPartsPerPallet()), 1)
+end
+
+--- Packaging fee of one tri-wall pallet (TRIWALL_PALLET.PACKAGED_FEE).
+local function getFeePerPallet()
+    local config = ADS_Config ~= nil and ADS_Config.TRIWALL_PALLET or nil
+    return config ~= nil and tonumber(config.PACKAGED_FEE) or 50
+end
+
 --- Fee of a packaged pickup of units parts: PACKAGED_FEE per tri-wall
 --- pallet (one pallet holds a full storage of parts).
 function M.getPackagedFee(units)
-    local config = ADS_Config ~= nil and ADS_Config.TRIWALL_PALLET or nil
-    local fee = config ~= nil and tonumber(config.PACKAGED_FEE) or 50
-    return fee * math.max(math.ceil(math.max(units or 0, 1) / getPartsPerPallet()), 1)
+    return getFeePerPallet() * getPalletCount(units)
 end
 
 --- Delivery options of an order: {kind, name, placeable}. Parts for a
@@ -714,14 +729,61 @@ function M.findDeliverySpots(delivery, vehicle, farmId, count)
     return spots
 end
 
+--- Server only: spots {x, y, z} at the shop for count tri-wall pallets, used
+--- when the shop delivery places are full: a grid around the first shop
+--- place, nearest first, free spots before taken ones. Every pallet gets its
+--- own spot; empty without shop delivery places.
+function M.findShopPalletSpots(count)
+    local baseX, baseY, baseZ = ADS_Utils.getStoreDeliveryFallbackPosition()
+    if baseX == nil or count <= 0 then
+        return {}
+    end
+    local candidates = {}
+    for ix = -PALLET_GRID_STEPS, PALLET_GRID_STEPS do
+        for iz = -PALLET_GRID_STEPS, PALLET_GRID_STEPS do
+            candidates[#candidates + 1] = {ix * PALLET_SPACING, iz * PALLET_SPACING, ix * ix + iz * iz}
+        end
+    end
+    table.sort(candidates, function(a, b)
+        if a[3] ~= b[3] then
+            return a[3] < b[3]
+        end
+        return a[1] * 100 + a[2] < b[1] * 100 + b[2]
+    end)
+    local free, taken = {}, {}
+    for _, offset in ipairs(candidates) do
+        local x, z = baseX + offset[1], baseZ + offset[2]
+        local y = getSurfaceHeight(x, baseY, z)
+        local spot = {x, y + 0.15, z}
+        if isSlotFree(x, y, z, 0, PALLET_HALF_EXTENTS) then
+            free[#free + 1] = spot
+        else
+            taken[#taken + 1] = spot
+        end
+    end
+    local spots = {}
+    for _, list in ipairs({free, taken}) do
+        for _, spot in ipairs(list) do
+            if #spots >= count then
+                return spots
+            end
+            spots[#spots + 1] = spot
+        end
+    end
+    return spots
+end
+
 --- Server only: charges the farm and delivers the parts to the shop.
 --- expectedTotal is the total the buyer saw; a drifted price refuses the
 --- order instead of charging a different sum. modelTarget: a purchase from
 --- the vehicle shop (vehicle nil). delivery: {kind, placeable} (default:
 --- the shop); the spots of a delivery to the vehicle or a workshop are found
 --- before the farm is charged. Returns true and the number of parts, or
---- false and an error code.
-function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery)
+--- false and an error code. A packaged pickup returns true, the number of
+--- parts and true, and reports once the pallets have loaded through
+--- onPackaged(units, looseUnits, refund): parts of a pallet that could not be
+--- made come loose at the shop and that pallet's fee is refunded.
+function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery, onPackaged)
     if g_server == nil then
         return false, M.ERRORS.SERVER_ONLY
     end
@@ -762,9 +824,13 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery
 
     local position = spots == nil and getFallbackPosition(vehicle) or nil
     -- Packaged pickup: the parts arrive packed in tri-wall pallets at the
-    -- shop (ADS_TriWallPallet.deliverPartsServer). If the pallets cannot be
-    -- made, the parts come loose and the packaging fee is refunded.
+    -- shop (ADS_TriWallPallet.deliverPartsServer); with the shop places full
+    -- each pallet gets its own spot beside them (findShopPalletSpots). The
+    -- fee of every pallet that cannot be made is refunded and its parts come
+    -- loose at the shop.
     if packaged then
+        local palletSpots = M.findShopPalletSpots(getPalletCount(units))
+        position = palletSpots[1] or position
         local parts = {}
         for _, line in ipairs(lines) do
             for _ = 1, line.count do
@@ -773,12 +839,29 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery
                 end
             end
         end
-        if ADS_TriWallPallet.deliverPartsServer(farmId, parts, position) then
-            return true, units
+        local function onDelivered(result)
+            local refund = math.min(getFeePerPallet() * (result.loosePallets or 0), fee)
+            if refund > 0 then
+                ADS_Workshop.changeFarmBalance(farmId, refund)
+            end
+            if onPackaged ~= nil then
+                onPackaged(units, math.min(result.looseUnits or 0, units), refund)
+            end
+        end
+        if ADS_TriWallPallet.deliverPartsServer(farmId, parts, palletSpots, onDelivered) then
+            return true, units, true
         end
         if fee > 0 then
             ADS_Workshop.changeFarmBalance(farmId, fee)
         end
+        for index, spawn in ipairs(parts) do
+            spawn(ADS_TriWallPallet.getLoosePartPosition ~= nil
+                and ADS_TriWallPallet.getLoosePartPosition(position, index) or position, true, nil)
+        end
+        if onPackaged ~= nil then
+            onPackaged(units, units, fee)
+        end
+        return true, units, true
     end
     local index = 0
     for _, line in ipairs(lines) do

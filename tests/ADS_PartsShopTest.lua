@@ -213,11 +213,18 @@ equal(select(2, M.purchase(vehicle, order, 2, 4200)), M.ERRORS.PAYMENT_FAILED, "
 do
     local packed
     local packResult = true
+    local savedTerrainHeight = getTerrainHeightAtWorldPos
+    getTerrainHeightAtWorldPos = function() return 8 end
     ADS_TriWallPallet = {getStorageSlotCount = function() return 24 end,
-        deliverPartsServer = function(farmId, parts, fallback)
-            packed = {farmId = farmId, parts = parts, fallback = fallback}
+        getLoosePartPosition = function(base, index) return {base[1] + index, base[2], base[3]} end,
+        deliverPartsServer = function(farmId, parts, fallback, onDone)
+            packed = {farmId = farmId, parts = parts, fallback = fallback, onDone = onDone}
             return packResult
         end}
+    local reports = {}
+    local function onPackaged(units, looseUnits, refund)
+        reports[#reports + 1] = {units = units, looseUnits = looseUnits, refund = refund}
+    end
     local packagedDelivery = {kind = M.DELIVERY.PACKAGED}
     equal(M.getDeliveryFee(packagedDelivery, vehicle, 1, 3), 50, "packaging fee")
     equal(M.getDeliveryFee(packagedDelivery, vehicle, 1, 24), 50, "one pallet holds 24 parts")
@@ -230,10 +237,22 @@ do
     local before = #spawned
     equal(select(2, M.purchase(vehicle, order, 1, 900 * 2 + 2400, nil, packagedDelivery)), M.ERRORS.PRICE_CHANGED,
         "the packaging fee is part of the total")
-    equal(M.purchase(vehicle, order, 1, 900 * 2 + 2400 + 50, nil, packagedDelivery), true, "packed order bought")
+    local bought, boughtUnits, deferred = M.purchase(vehicle, order, 1, 900 * 2 + 2400 + 50, nil,
+        packagedDelivery, onPackaged)
+    equal(bought, true, "packed order bought")
+    equal(boughtUnits, 3, "parts count")
+    equal(deferred, true, "the result waits for the pallets")
     equal(charges[#charges].amount, -4250, "parts and packaging charged")
     equal(#packed.parts, 3, "one spawner per part")
     equal(packed.farmId, 1, "pallet for the buyer")
+    equal(#packed.fallback, 1, "one shop spot per pallet")
+    equal(packed.fallback[1][1], 7, "the fallback spot is at the shop, not beside the vehicle")
+    equal(#reports, 0, "no result before the pallets load")
+    local chargeCount = #charges
+    packed.onDone({packedUnits = 3, looseUnits = 0, loosePallets = 0})
+    equal(#charges, chargeCount, "nothing refunded when packed")
+    equal(reports[1].looseUnits, 0, "reported packed")
+    equal(reports[1].refund, 0, "no refund")
     equal(#spawned, before, "nothing loose yet")
     local stored
     packed.parts[3]({1, 2, 3}, false, function(item) stored = item end)
@@ -248,17 +267,40 @@ do
     equal(M.purchase(vehicle, {{componentId = "alternator", tier = "OEM", count = 1}}, 1, 950, nil, packagedDelivery),
         true, "single part packed")
     equal(#packed.parts, 1, "a single part is packed")
+    -- A pallet of a larger order fails to load: its fee is refunded, the
+    -- result names the loose parts.
+    local bigOrder = {{componentId = "alternator", tier = "OEM", count = 30}}
+    local savedMaxUnits = M.getMaxOrderUnits
+    M.getMaxOrderUnits = function() return 100 end
+    farm.money = 100000
+    reports = {}
+    equal(M.purchase(vehicle, bigOrder, 1, 900 * 30 + 100, nil, packagedDelivery, onPackaged), true,
+        "two pallets bought")
+    equal(#packed.fallback, 2, "two shop spots for two pallets")
+    equal(packed.fallback[1][1] ~= packed.fallback[2][1] or packed.fallback[1][3] ~= packed.fallback[2][3], true,
+        "each pallet its own spot")
+    M.getMaxOrderUnits = savedMaxUnits
+    packed.onDone({packedUnits = 24, looseUnits = 6, loosePallets = 1})
+    equal(charges[#charges].amount, 50, "the failed pallet's fee refunded")
+    equal(reports[1].units, 30, "all parts reported")
+    equal(reports[1].looseUnits, 6, "loose parts reported")
+    equal(reports[1].refund, 50, "refund reported")
     -- No pallet could be made: the parts come loose and the fee is refunded.
     farm.money = 10000
     packResult = false
+    reports = {}
     before = #spawned
-    equal(M.purchase(vehicle, {{componentId = "alternator", tier = "OEM", count = 1}}, 1, 950, nil, packagedDelivery),
-        true, "unpacked fallback")
+    equal(M.purchase(vehicle, {{componentId = "alternator", tier = "OEM", count = 1}}, 1, 950, nil, packagedDelivery,
+        onPackaged), true, "unpacked fallback")
     equal(#spawned, before + 1, "the part comes loose")
     equal(spawned[#spawned].options.atStore, true, "at the shop place")
+    equal(spawned[#spawned].options.position[1], 8, "beside the shop place when it is full")
     equal(charges[#charges - 1].amount, -950, "charged with packaging")
     equal(charges[#charges].amount, 50, "packaging fee refunded")
+    equal(reports[1].looseUnits, 1, "reported loose")
+    equal(reports[1].refund, 50, "refund reported")
     ADS_TriWallPallet = nil
+    getTerrainHeightAtWorldPos = savedTerrainHeight
     print("ADS_PartsShop: tri-wall pallet delivery passed")
 end
 

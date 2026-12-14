@@ -222,6 +222,8 @@
         <text name="ads_parts_delivered_vehicle" text="%d alkatrész a járműhöz lett szállítva."/>
         <text name="ads_parts_delivered_workshop" text="%d alkatrész a(z) „%s” műhelybe lett szállítva."/>
         <text name="ads_parts_delivered_packaged" text="%d alkatrész vár háromrétegű kartonos raklapba csomagolva az üzlet átvételi pontján."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d alkatrész csomagolatlanul vár az üzlet átvételi pontján: a háromrétegű kartonos raklapot nem sikerült előkészíteni. A(z) %s csomagolási díjat visszatérítettük."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d alkatrész vár az üzlet átvételi pontján: %d háromrétegű kartonos raklapokba csomagolva, %d csomagolatlanul. A nem előkészített raklapok %s csomagolási díját visszatérítettük."/>
         <text name="ads_parts_error_deliveryInvalid" text="Ez a szállítási hely nem érhető el."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Egy szállítás legfeljebb %d alkatrészt tartalmazhat."/>
         <text name="ads_parts_error_deliveryNoSpace" text="A szállítási helyen nincs szabad hely. Szabadíts fel helyet, vagy válaszd a bolti átvételt."/>

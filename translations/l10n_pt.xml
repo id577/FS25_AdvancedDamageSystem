@@ -222,6 +222,8 @@
         <text name="ads_parts_delivered_vehicle" text="%d peças foram entregues no veículo."/>
         <text name="ads_parts_delivered_workshop" text="%d peças foram entregues na oficina &quot;%s&quot;."/>
         <text name="ads_parts_delivered_packaged" text="%d peças aguardam no ponto de entrega da loja, embaladas numa palete de cartão triplo."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d peças aguardam no ponto de entrega da loja, sem embalagem: a palete de cartão triplo não pôde ser fornecida. A taxa de embalagem de %s foi reembolsada."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d peças aguardam no ponto de entrega da loja: %d embaladas em paletes de cartão triplo, %d sem embalagem. A taxa de embalagem de %s das paletes não fornecidas foi reembolsada."/>
         <text name="ads_parts_error_deliveryInvalid" text="Este local de entrega não está disponível."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Uma entrega leva no máximo %d peças."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Não há espaço livre no local de entrega. Liberte a área ou escolha o levantamento na loja."/>
