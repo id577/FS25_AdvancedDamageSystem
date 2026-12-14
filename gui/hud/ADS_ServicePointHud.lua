@@ -220,6 +220,8 @@ local points = {
     workUnitLubrication = {title = "ads_inspection_lubrication_work_unit", inspectionPoint = true},
     implementJointLubrication = {title = "ads_lubrication_point_implement_joints", inspectionPoint = true},
     implementBearingLubrication = {title = "ads_lubrication_point_implement_bearings", inspectionPoint = true},
+    implementChainLubrication = {title = "ads_lubrication_point_seed_chain", inspectionPoint = true},
+    seedMeterCleanliness = {title = "ads_seed_meter", inspectionPoint = true},
     implementFasteners = {title = "ads_fasteners_point_implement", label = "ads_service_point_tighten_fasteners",
         inspectionPoint = true},
     -- The machine's compressed-air outlet for the shop blow gun (ADS_ServicePoints.getAirSupplyOffset).
@@ -233,7 +235,7 @@ local pointKeys, usingRatchet, usingPart, usingGrease, pourFluidKey, inspectionH
 -- One local for all of it: this chunk is close to Lua's limit of 200 locals.
 -- using: the held tool is one; keys: its point keys; wheel: the outlet wheel state;
 -- pending: a gun taken through the inspection wheel connects to that machine once in hand.
-local airGun = {keys = {"airSupply"}, aim = {}, serviceAirCache = {}}
+local airGun = {keys = {"airSupply", "seedMeterCleanliness"}, aim = {}, serviceAirCache = {}}
 local pourPointKeys = {}
 local GREASE_POINT_FULL = "ads_grease_gun_point_full"
 -- Per-key grease lists and l10n names, built once: labels are drawn every frame.
@@ -273,7 +275,7 @@ local manualPointKeys = {"inspection", "motorOil", "coolant", "transmissionHydra
 local currentManualKeys, findingVehicle, nextFindingRefresh = manualPointKeys, nil, 0
 
 -- Manual-point helpers in one local: this chunk is close to Lua's limit of 200 locals.
-local manualPoints = {implementKeys = {"implementJointLubrication", "implementBearingLubrication", "implementFasteners"}}
+local manualPoints = {implementKeys = {"implementJointLubrication", "implementBearingLubrication", "implementChainLubrication", "seedMeterCleanliness", "implementFasteners"}}
 M.wrenchImplementHandKeys = {"inspection", "implementFasteners"}
 
 -- Impact wrench zone inspection state and helpers, one local for the same reason.
@@ -1038,7 +1040,7 @@ local function canTarget(target, player)
             and ADS_Workshop.canUseServiceTools(target, player)
     end
     return target ~= nil and (target.spec_AdvancedDamageSystem ~= nil
-        or ((usingGrease or usingRatchet) and target.spec_AdvancedDamageSystemImplement ~= nil))
+        or ((usingGrease or usingRatchet or airGun.using) and target.spec_AdvancedDamageSystemImplement ~= nil))
         and ADS_ServicePoints.canAccess(target, player)
 end
 
@@ -1093,7 +1095,13 @@ local function getPointOffset(target, key, player)
         if marker ~= nil then return marker, reach, owner end
         return nil
     end
-    if airGun.using then return ADS_ServicePoints.getAirSupplyOffset(target) end
+    if airGun.using then
+        if key == "seedMeterCleanliness" then
+            if target.spec_AdvancedDamageSystemImplement then return ADS_ServicePoints.getInspectionPointOffset(target, key) end
+            return nil
+        end
+        return ADS_ServicePoints.getAirSupplyOffset(target)
+    end
     if usingRatchet then
         if key == ADS_ServicePoints.IMPLEMENT_FASTENERS_KEY then
             return ADS_ServicePoints.getImplementFastenersOffset(target)
@@ -3463,6 +3471,7 @@ local function getPointLabel(point)
         return "ads_hint_lubricate_" .. getGreaseName(point.key, point.greaseVehicle)
     end
     if airGun.using then
+        if point.key == "seedMeterCleanliness" then return "ads_seed_meter_action" end
         if airGun.isConnectedHere() then return "ads_air_gun_disconnect" end
         return "ads_air_gun_connect"
     end

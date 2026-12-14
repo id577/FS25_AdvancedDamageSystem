@@ -628,7 +628,7 @@ local function updateBlowOutDust(handTool, dt, vehicle, dust)
         if x == nil or handTool:getCarryingPlayer() ~= g_localPlayer then
             local zones = ADS_ServicePoints ~= nil and ADS_ServicePoints.getBlowOutZones ~= nil
                 and ADS_ServicePoints.getBlowOutZones(vehicle) or nil
-            local sphere = zones ~= nil and (zones.radiator or zones.airIntake) or nil
+            local sphere = zones ~= nil and (zones.radiator or zones.airIntake or zones.seedMeterCleanliness) or nil
             if sphere ~= nil then
                 x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, sphere[1].offset)
             else
@@ -910,6 +910,10 @@ local function formatHint(textKey, vehicle)
 end
 
 local function getAirBlowerTargetState(vehicle)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil and ADS_Consumables ~= nil then
+        local meter = ADS_Consumables.getConsumableState(vehicle, "seedMeterCleanliness")
+        if meter ~= nil then return true, meter.level >= 1, 1 - meter.level, false, true end
+    end
     local filter = vehicle ~= nil and vehicle.getAirFilterCleaningState ~= nil
         and vehicle:getAirFilterCleaningState() or nil
     if filter ~= nil then
@@ -943,6 +947,7 @@ end
 
 --- "Aim at the radiator or air intake: front, top" for the vehicle's blow-out zones.
 local function getBlowOutAimText(vehicle)
+    if vehicle.spec_AdvancedDamageSystemImplement then return g_i18n:getText("ads_seed_meter_aim") end
     local zones = ADS_ServicePoints ~= nil and ADS_ServicePoints.getBlowOutZones ~= nil
         and ADS_ServicePoints.getBlowOutZones(vehicle) or nil
     local names = {}
@@ -953,7 +958,15 @@ local function getBlowOutAimText(vehicle)
 end
 
 local function getAirBlowerHint(vehicle, spec)
-    local needsBlowOut, isAlreadyClean, _, isFilter = getAirBlowerTargetState(vehicle)
+    local needsBlowOut, isAlreadyClean, _, isFilter, isMeter = getAirBlowerTargetState(vehicle)
+    if isMeter then
+        local action = g_i18n:getText("ads_seed_meter_action")
+        local block = ADS_Consumables.getMeterCleaningBlock(vehicle)
+        if isAlreadyClean then return nil, action end
+        if block then return g_i18n:getText(block), action end
+        if spec ~= nil and not isAimingAtBlowOutZone(spec, vehicle) then return getBlowOutAimText(vehicle), action end
+        return action, action
+    end
     local actionText = isFilter and g_i18n:getText("ads_air_filter_clean_action") or nil
     if needsBlowOut and not isAlreadyClean then
         if isFilter then return actionText, actionText end
@@ -963,7 +976,8 @@ local function getAirBlowerHint(vehicle, spec)
     return nil, actionText
 end
 
-local function getAirBlowerCleanText(isFilter)
+local function getAirBlowerCleanText(isFilter, isMeter)
+    if isMeter then return g_i18n:getText("ads_seed_meter_clean") end
     return g_i18n:getText(isFilter and "ads_air_filter_already_clean" or "ads_air_blower_already_clean")
 end
 
@@ -2092,7 +2106,7 @@ function M:setAirBlowerTargetServer(targetVehicle, connection)
 
     -- A part keeps its identity even when attached to a vehicle or carrier.
     local vehicle = targetVehicle
-    if vehicle == nil or vehicle.getAirFilterCleaningState == nil then
+    if vehicle == nil or (vehicle.getAirFilterCleaningState == nil and vehicle.spec_AdvancedDamageSystemImplement == nil) then
         vehicle = normalizeConnectedVehicle(vehicle)
     end
     if (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
@@ -2100,8 +2114,8 @@ function M:setAirBlowerTargetServer(targetVehicle, connection)
         spec.serverTargetVehicle = nil
         return false
     end
-    local needsBlowOut, _, _, isFilter = getAirBlowerTargetState(vehicle)
-    if vehicle == nil or (vehicle.spec_AdvancedDamageSystem == nil and not isFilter)
+    local needsBlowOut, _, _, isFilter, isMeter = getAirBlowerTargetState(vehicle)
+    if vehicle == nil or (vehicle.spec_AdvancedDamageSystem == nil and not isFilter and not isMeter)
         or (isFilter and (not needsBlowOut or not canReachAirFilter(self, vehicle))) then
         spec.serverTargetVehicle = nil
         return false
@@ -3974,7 +3988,7 @@ function M:onActionCallback(actionName, inputValue)
     end
 
     if vehicle ~= nil and spec.toolKind == "airBlower" then
-        local needsBlowOut, isAlreadyClean, _, isFilter = getAirBlowerTargetState(vehicle)
+        local needsBlowOut, isAlreadyClean, _, isFilter, isMeter = getAirBlowerTargetState(vehicle)
 
         if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
             if self.isClient then
@@ -3989,7 +4003,7 @@ function M:onActionCallback(actionName, inputValue)
         elseif isAlreadyClean and self.isClient and (isFilter or isAimingAtBlowOutZone(spec, vehicle)) then
             -- "Already clean" only when aimed into a radiator or air intake zone; off the zones
             -- the blowing itself says where to aim.
-            g_currentMission:showBlinkingWarning(string.format(getAirBlowerCleanText(isFilter), vehicle:getFullName()), 2200)
+            g_currentMission:showBlinkingWarning(string.format(getAirBlowerCleanText(isFilter, isMeter), vehicle:getFullName()), 2200)
         end
     end
 
@@ -4023,7 +4037,9 @@ function M:handToolRaycastCallback(hitActorId, x, y, z, distance, nx, ny, nz, su
         and vehicle.getAirFilterCleaningState ~= nil and vehicle:getAirFilterCleaningState() ~= nil
     local isLooseBattery = spec.isMobileChargerCables and vehicle ~= nil
         and vehicle.getBatteryChargingState ~= nil and vehicle:getBatteryChargingState() ~= nil
-    if vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem ~= nil or isFilter or isLooseBattery)
+    local isMeter = spec.toolKind == "airBlower" and vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+        and ADS_Consumables ~= nil and ADS_Consumables.getConsumableState(vehicle, "seedMeterCleanliness") ~= nil
+    if vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem ~= nil or isFilter or isLooseBattery or isMeter)
         and distance < (spec.raycastVehicleDistance or math.huge) then
         spec.raycastVehicle = vehicle
         spec.raycastVehicleDistance = distance
@@ -4210,7 +4226,7 @@ function M:onUpdate(dt)
     if spec.toolKind == "airBlower" and self.isServer
         and (not self.isClient or not isLocalOwner(self)) then
         vehicle = spec.serverTargetVehicle
-        if vehicle == nil or vehicle.getAirFilterCleaningState == nil then
+        if vehicle == nil or (vehicle.getAirFilterCleaningState == nil and vehicle.spec_AdvancedDamageSystemImplement == nil) then
             vehicle = normalizeConnectedVehicle(vehicle)
         end
     else
@@ -4231,14 +4247,25 @@ function M:onUpdate(dt)
     end
 
     if spec.toolKind == "airBlower" then
-        local needsBlowOut, isAlreadyClean, _, isFilter = getAirBlowerTargetState(vehicle)
+        local needsBlowOut, isAlreadyClean, _, isFilter, isMeter = getAirBlowerTargetState(vehicle)
         if self.isServer and isFilter and not canReachAirFilter(self, vehicle) then
             spec.serverTargetVehicle = nil
             needsBlowOut = false
         end
         -- The gun's own raycast (owner, host) must hit a radiator or air intake zone; a remote
         -- carrier's target was checked against the zones when the server accepted it.
-        local canClean = needsBlowOut
+        local meterBlock = isMeter and ADS_Consumables.getMeterCleaningBlock(vehicle)
+        local canClean = needsBlowOut and not meterBlock
+        if self.isServer and isMeter and canClean and not isAlreadyClean then
+            local player = self:getCarryingPlayer()
+            canClean = player ~= nil and player.rootNode ~= nil and player.rootNode ~= 0 and not player.isDeleted
+                and canUseServiceTools(vehicle, player) and ADS_ServicePoints.canAccess(vehicle, player)
+            if canClean then
+                local distance = ADS_ServicePoints.getBlowOutZoneDistance(vehicle, getWorldTranslation(player.rootNode))
+                canClean = distance ~= nil and distance <= getRaycastDistance()
+                    + (ADS_Config.SERVICE_POINTS.BLOW_OUT_ZONES.SERVER_TOLERANCE or 2)
+            end
+        end
         if canClean and not isFilter and targetDistance ~= nil then
             canClean = isAimingAtBlowOutZone(spec, vehicle)
         end
@@ -4256,6 +4283,11 @@ function M:onUpdate(dt)
             if spec.lastAirBlowerHintKey ~= hintKey and self.isClient then
                 g_currentMission:showBlinkingWarning(ADS_RepairContracts.getWorkLockText(), 2200)
             end
+        elseif meterBlock and not isAlreadyClean then
+            hintKey = vehicleId .. meterBlock
+            if spec.lastAirBlowerHintKey ~= hintKey and self.isClient then
+                g_currentMission:showBlinkingWarning(g_i18n:getText(meterBlock), 2200)
+            end
         elseif not needsBlowOut then
             hintKey = vehicleId .. ":not_require"
             if spec.lastAirBlowerHintKey ~= hintKey then
@@ -4263,7 +4295,7 @@ function M:onUpdate(dt)
                     g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_air_blower_cleaning_not_require"), vehicle:getFullName()), 2200)
                 end
             end
-        elseif not isFilter and not canClean then
+        elseif not isFilter and not canClean and not meterBlock then
             -- Off the radiator and air intake zones: say where to aim, clean or not.
             hintKey = vehicleId .. ":aim_zone"
             if spec.lastAirBlowerHintKey ~= hintKey and self.isClient then
@@ -4273,13 +4305,13 @@ function M:onUpdate(dt)
             hintKey = vehicleId .. ":already_clean"
             if spec.lastAirBlowerHintKey ~= hintKey then
                 if self.isClient then
-                    g_currentMission:showBlinkingWarning(string.format(getAirBlowerCleanText(isFilter), vehicle:getFullName()), 2200)
+                    g_currentMission:showBlinkingWarning(string.format(getAirBlowerCleanText(isFilter, isMeter), vehicle:getFullName()), 2200)
                 end
             end
         end
 
         spec.lastAirBlowerHintKey = hintKey
-        setActionText(self, isFilter and g_i18n:getText("ads_air_filter_clean_action") or spec.activateText)
+        setActionText(self, isMeter and g_i18n:getText("ads_seed_meter_action") or isFilter and g_i18n:getText("ads_air_filter_clean_action") or spec.activateText)
         setAirResistanceSoundState(self, true)
 
         if not self.isServer then
@@ -4287,8 +4319,10 @@ function M:onUpdate(dt)
             sendHandToolStateToServer(self, "use", false, targetVehicle)
         end
 
-        if self.isServer and canClean and not forSale then
-            if isFilter then
+        if self.isServer and canClean and not forSale and not isAlreadyClean then
+            if isMeter then
+                ADS_Consumables.cleanSeedMeter(vehicle, dt)
+            elseif isFilter then
                 vehicle:cleanAirFilterServer(dt)
             else
                 vehicle:cleanRadiatorAndAirIntake(dt)

@@ -3175,6 +3175,22 @@ ADS_Config = {
                 plow = 0.85
             }
         },
+        -- The meter accumulates residue per productive hectare relative to its
+        -- rated capacity. At default settings a reference crop soils it in 10 h.
+        SEED_METER_DIRT_MULTIPLIER = 1.0,
+        SEEDING_SERVICE = {
+            METER_LOSS_PER_INTERVAL = 0.50,
+            -- Remaining cleanliness at each inspection band.
+            SLIGHT = 0.70, SERVICE = 0.50, HEAVY = 0.30, CRITICAL = 0.10,
+            VOLUME_SHARE = 0.30,
+            ROW_LITERS_PER_SQM = 0.0308,
+            PRECISION_LITERS_PER_SQM = 0.0053,
+            MIN_RATE_FACTOR = 0.75, MAX_RATE_FACTOR = 1.25,
+            CLEAN_TIME_MS = 12000,
+            BLOW_RADIUS = 1.25,
+            CHAIN_RATE = 0.8, CHAIN_RAIN = 0.30, CHAIN_DIRT = 0.25,
+            BEARING_MULTIPLIER = 0.85
+        },
         -- Implement bolted fasteners: loss per interval from active soil work
         -- and transport vibration (~5 h active work to 50%), zero when parked.
         IMPLEMENT_FASTENERS_REDUCE_RATE = 0.50,
@@ -3214,6 +3230,7 @@ ADS_Config = {
             loaderLubrication = "ORIGINAL",
             workUnitLubrication = "PREMIUM",
             implementJointLubrication = "ORIGINAL",
+            implementChainLubrication = "PREMIUM",
             implementBearingLubrication = "PREMIUM"
         },
         -- Fresh grease pumped into a full point pushes the old out evenly: a
@@ -3230,6 +3247,7 @@ ADS_Config = {
             loaderLubrication = 50,
             workUnitLubrication = 60,
             implementJointLubrication = 35,
+            implementChainLubrication = 40,
             implementBearingLubrication = 50
         },
         GREASE_REFERENCE_MASS_TONS = 8,
@@ -4313,6 +4331,7 @@ ADS_Config = {
                     MATERIAL_PRICE = 2,
                     LABOR_HOURS = 0.20
                 },
+                implementChainLubrication = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 2, LABOR_HOURS = 0.20},
                 implementBearingLubrication = {
                     SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 2,
@@ -4338,6 +4357,9 @@ ADS_Config = {
                     MATERIAL_PRICE = 5,
                     LABOR_HOURS = 0.40
                 }
+            },
+            CLEANING = {
+                seedMeterCleanliness = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 0, LABOR_HOURS = 0.20}
             },
             FASTENERS = {
                 implementFasteners = {
@@ -6405,6 +6427,8 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "ALT_MAX_OUTPUT", valueType = "float", configPath = "ELECTRICAL.ALT_MAX_OUTPUT" },
     { xmlKey = "IDLE_CURRENT_A", valueType = "float", configPath = "ELECTRICAL.IDLE_CURRENT_A" },
     { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
+    { xmlKey = "SEED_METER_DIRT_MULTIPLIER", valueType = "float", configPath = "CONSUMABLES.SEED_METER_DIRT_MULTIPLIER",
+        normalize = function(value) return math.clamp(value, 0, 5) end },
     { xmlKey = "LUBRICATION_DRYING_SPEED", valueType = "float", configPath = "CONSUMABLES.LUBRICATION_DRYING_SPEED" },
     { xmlKey = "PUDDLE_FADE_SPEED", valueType = "float", configPath = "SERVICE_POINTS.FIELD_DRAIN.PUDDLE_FADE_SPEED",
         normalize = function(value) return math.clamp(value, 0, 10) end },

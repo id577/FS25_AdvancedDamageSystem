@@ -368,6 +368,25 @@
         <text name="ads_workshopCloseHour_tooltip" text="Час, когда закрывается дилерская мастерская. После этого работы у дилера приостанавливаются; мобильная и собственная мастерские работают круглосуточно."/>
         <text name="ads_cloggingSpeed_label" text="Скорость Засорения"/>
         <text name="ads_cloggingSpeed_tooltip" text="Регулирует скорость засорения радиатора и воздухозаборника. Ориентир при стандартном интервале масла 5 ч во время сухой уборки урожая: при 100% засорение радиатора до 50% занимает около 2–2,5 ч, при 200% — около 1–1,2 ч. Фактическая скорость зависит от поверхности, вида работы, погоды, скорости вентилятора и нагрузки двигателя."/>
+        <text name="ads_seedMeterDirtMultiplier_label" text="Скорость загрязнения высевающего аппарата"/>
+        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Загрязнение зависит от засеянной площади и нормы высева. При отключении накопленный налёт сохраняется и не влияет на работу."/>
+        <text name="ads_seed_meter" text="Высевающий аппарат"/>
+        <text name="ads_lubrication_point_seed_chain" text="Цепь привода высевающего аппарата"/>
+        <text name="ads_hint_lubricate_seed_chain" text="Смазать цепь привода"/>
+        <text name="ads_grease_activity_seed_chain" text="Смазка цепи привода"/>
+        <text name="ads_seed_chain_help" text="Смажьте цепь механического привода шприцом. При высокой рабочей скорости, под дождём и при сильном загрязнении смазка расходуется быстрее."/>
+        <text name="ads_seed_meter_cleanliness" text="Чистота"/>
+        <text name="ads_seed_meter_stop" text="Остановите сеялку и выключите привод перед очисткой."/>
+        <text name="ads_seed_meter_empty" text="Сначала выгрузите семена. Удобрения можно оставить."/>
+        <text name="ads_seed_meter_action" text="Очистить высевающий аппарат"/>
+        <text name="ads_seed_meter_aim" text="Направьте продувочный пистолет на высевающий аппарат."/>
+        <text name="ads_seed_meter_clean" text="Высевающий аппарат %s уже чист."/>
+        <text name="ads_seed_meter_required" text="Требуется очистка"/>
+        <text name="ads_seed_meter_done" text="Очищено"/>
+        <text name="ads_ws_error_seedMeterClean" text="Высевающий аппарат уже чист."/>
+        <text name="ads_seed_meter_help" text="При посеве в аппарате накапливается налёт. Остановите сеялку, выключите привод, выгрузите семена и продуйте аппарат. В мастерской выгрузка и возврат семян входят в услугу."/>
+        <text name="ads_ws_detail_cleaning_attention_description" text="В высевающем аппарате скопился налёт. Продуйте его сжатым воздухом или закажите очистку в мастерской."/>
+        <text name="ads_ws_detail_cleaning_normal_description" text="Высевающий аппарат пока не требует очистки."/>
         <text name="ads_lubricationDryingSpeed_label" text="Скорость расхода смазки"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Регулирует расход смазки во всех четырёх точках при работающем двигателе. При 200% смазки хватает на половину времени, при 50% — вдвое дольше. При заглушённом двигателе смазка теряется по игровому календарю."/>
         <text name="ads_fieldInspectionDuration_label" text="Время осмотра одной точки"/>

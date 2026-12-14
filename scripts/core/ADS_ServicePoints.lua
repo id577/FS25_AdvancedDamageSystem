@@ -83,7 +83,7 @@ M.IMPLEMENT_FASTENERS_KEYS = {"implementFasteners"}
 M.RATCHET_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil", "implementFasteners"}
 -- The grease gun uses these keys across powered vehicles and tillage implements.
 M.LUBRICATION_POINT_KEYS = {"chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication",
-    "implementJointLubrication", "implementBearingLubrication"}
+    "implementJointLubrication", "implementBearingLubrication", "implementChainLubrication"}
 M.INSPECTION_POINT_KEYS = {"airFilter", "battery", "radiator", "airIntake",
     "chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication"}
 -- Cooling and intake rows exist only where the machine needs blow-out cleaning,
@@ -1991,6 +1991,13 @@ function M.getFastenersCondition(level)
     )
 end
 
+local meterReadings = {"ads_inspection_status_clean", "ads_inspection_status_slightly_dirty",
+    "ads_inspection_status_dirty", "ads_inspection_status_heavily_clogged", "ads_inspection_status_critically_clogged"}
+
+function M.getSeedMeterCondition(level)
+    return meterReadings[ADS_Consumables.seedMeterBand(level) + 1]
+end
+
 function M.getCloggingCondition(clogging)
     local cleanliness = 1 - clamp01(clogging, 0)
     if cleanliness >= 0.75 then
@@ -2006,6 +2013,11 @@ end
 function M.getVisualPointCondition(vehicle, key, opened)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
+        if key == "seedMeterCleanliness" then
+            local meter = ADS_Consumables.getConsumableState(vehicle, key)
+            if meter ~= nil then return M.getSeedMeterCondition(meter.level) end
+            return nil
+        end
         if key == M.IMPLEMENT_FASTENERS_KEY and M.getImplementFastenersOffset(vehicle) ~= nil
             and ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil then
             local fasteners = ADS_Consumables.getConsumableState(vehicle, key)
@@ -2200,6 +2212,11 @@ end
 -- Applicable service points, with the original tractor marker for visual checks.
 function M.getInspectionPointOffset(vehicle, key, forInspection)
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        if key == "seedMeterCleanliness" then
+            local zones = M.getBlowOutZones(vehicle)
+            local offset = zones and zones.seedMeterCleanliness[1].offset
+            return offset, offset
+        end
         if key == M.IMPLEMENT_FASTENERS_KEY then
             return M.getImplementFastenersOffset(vehicle)
         end
@@ -2221,7 +2238,7 @@ function M.isLubricationPointKey(key)
     return lubricationPointKeys[key] == true
 end
 
-local implementGreaseKeys = {implementJointLubrication = true, implementBearingLubrication = true}
+local implementGreaseKeys = {implementJointLubrication = true, implementBearingLubrication = true, implementChainLubrication = true}
 local implementGreasePoints = setmetatable({}, {__mode = "k"})
 local implementFastenersPoints = setmetatable({}, {__mode = "k"})
 
@@ -2412,7 +2429,7 @@ local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
         local offset = resolveOverride(vehicle, "grease", key, "marker", offsets[key], defaultsOnly)
         return offset, offset
     end
-    if capabilities.tillageProfile == nil or capabilities.tillageProfile == "none" then return nil end
+    if capabilities.seeding == nil and (capabilities.tillageProfile == nil or capabilities.tillageProfile == "none") then return nil end
 
     local offsets = implementGreasePoints[vehicle]
     if offsets == nil then
@@ -2424,6 +2441,11 @@ local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
                 or getImplementHingeOffset(vehicle, capabilities),
             implementBearingLubrication = getImplementBearingOffset(vehicle, capabilities)
         }
+        if capabilities.seeding ~= nil and capabilities.seeding.meterDrive == "mechanical" then
+            local limits = getPointLimits(vehicle)
+            offsets.implementChainLubrication = {limits.minX + 0.15,
+                limits.bottomY + math.min(limits.height * 0.35, 1), limits.centerZ}
+        end
         implementGreasePoints[vehicle] = offsets
     end
     return offsets[key], offsets[key]
@@ -2455,6 +2477,7 @@ local function isImplementFastenersReady(vehicle)
         or vehicle.rootNode == nil or vehicle.rootNode == 0 then
         return false
     end
+    if spec.implementCapabilities and spec.implementCapabilities.seeding then return true end
     if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement ~= nil then
         return ADS_ImplementState.isSupportedTillageImplement(vehicle) == true
     end
@@ -2690,6 +2713,22 @@ end
 --- Blow-out zones of the vehicle: {radiator = {sphere, ...}, airIntake = {...}}; a key is
 --- missing where the machine has no such part to blow out. Cached per vehicle.
 function M.getBlowOutZones(vehicle)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        local caps = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
+        if not caps or not caps.seeding or not vehicle.rootNode or vehicle.rootNode == 0 or ADS_Consumables == nil
+            or ADS_Consumables.getConsumableState(vehicle, "seedMeterCleanliness") == nil then return nil end
+        local zones = blowOutZoneCache[vehicle]
+        if zones == nil then
+            local limits = getPointLimits(vehicle)
+            local mapping = vehicle.i3dMappings and vehicle.i3dMappings.adsSeedMeter
+            local offset = mapping and mapping.nodeId and mapping.nodeId ~= 0 and {0, 0, 0, node = mapping.nodeId}
+                or {limits.centerX, limits.bottomY + math.min(limits.height * 0.45, 1.3), limits.minZ + 0.45}
+            zones = {keys = {"seedMeterCleanliness"}, seedMeterCleanliness = {
+                {offset = offset, radius = ADS_Config.CONSUMABLES.SEEDING_SERVICE.BLOW_RADIUS}}}
+            blowOutZoneCache[vehicle] = zones
+        end
+        return zones
+    end
     if not isPointVehicleReady(vehicle) then return nil end
     local zones = blowOutZoneCache[vehicle]
     if zones == nil then
@@ -2705,7 +2744,7 @@ function M.getBlowOutZoneAt(vehicle, x, y, z)
     local zones = x ~= nil and M.getBlowOutZones(vehicle) or nil
     if zones == nil then return nil end
     local bestKey, bestShare, bestDistance
-    for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
+    for _, key in ipairs(zones.keys or M.BLOW_OUT_ZONE_KEYS) do
         for _, sphere in ipairs(zones[key] or {}) do
             local cx, cy, cz = M.getOffsetPosition(vehicle, sphere.offset)
             local distance = math.sqrt((x - cx)^2 + (y - cy)^2 + (z - cz)^2)
@@ -2724,7 +2763,7 @@ function M.getBlowOutZoneDistance(vehicle, x, y, z)
     local zones = x ~= nil and M.getBlowOutZones(vehicle) or nil
     if zones == nil then return nil end
     local best
-    for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
+    for _, key in ipairs(zones.keys or M.BLOW_OUT_ZONE_KEYS) do
         for _, sphere in ipairs(zones[key] or {}) do
             local cx, cy, cz = M.getOffsetPosition(vehicle, sphere.offset)
             local distance = math.max(math.sqrt((x - cx)^2 + (y - cy)^2 + (z - cz)^2) - sphere.radius, 0)

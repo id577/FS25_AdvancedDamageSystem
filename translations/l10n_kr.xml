@@ -368,6 +368,25 @@
         <text name="ads_workshopCloseHour_tooltip" text="딜러 정비소가 닫는 시간입니다. 이 시간 이후에는 딜러 작업이 중지되며, 이동식 정비소와 자체 정비소는 24시간 운영됩니다."/>
         <text name="ads_cloggingSpeed_label" text="이물질 축적 속도"/>
         <text name="ads_cloggingSpeed_tooltip" text="라디에이터와 공기 흡입구의 막힘 속도를 조절합니다. 기본 5시간 오일 교환 주기 기준 건조한 수확 작업 참고치: 100%에서 라디에이터 50% 막힘까지 약 2~2.5시간, 200%에서는 약 1~1.2시간이 걸립니다. 실제 속도는 노면, 작업 종류, 날씨, 냉각 팬 속도 및 엔진 부하에 따라 달라집니다."/>
+        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
+        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
+        <text name="ads_seed_meter" text="Seed meter"/>
+        <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
+        <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
+        <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
+        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
+        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
+        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
+        <text name="ads_seed_meter_action" text="Clean seed meter"/>
+        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
+        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
+        <text name="ads_seed_meter_required" text="Cleaning required"/>
+        <text name="ads_seed_meter_done" text="Cleaned"/>
+        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
+        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
+        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
+        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
         <text name="ads_lubricationDryingSpeed_label" text="그리스 소모 속도"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="엔진이 작동하는 동안 네 지점의 그리스 소모 속도를 조절합니다. 200%에서는 그리스가 절반의 시간 동안, 50%에서는 두 배의 시간 동안 유지됩니다. 엔진이 꺼져 있을 때는 게임 내 달력에 따라 그리스가 줄어듭니다."/>
         <text name="ads_fieldInspectionDuration_label" text="점검 지점당 소요 시간"/>

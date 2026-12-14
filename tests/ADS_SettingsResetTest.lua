@@ -204,6 +204,11 @@ assertEqual(dryingSteps.texts[1], "10%", "grease drying starts at 10 percent")
 assertEqual(dryingSteps.texts[10], "100%", "grease drying includes the default")
 assertEqual(dryingSteps.texts[30], "300%", "grease drying ends at 300 percent")
 ADS_SettingsPage.beginSettingsSession()
+local dirt = ADS_SettingsPage.steps.seedMeterDirtMultiplier
+assertEqual(defaults.seedMeterDirtMultiplier, 1, "meter starts at 100 percent")
+assertEqual(dirt.values[1], 0, "meter can be disabled")
+assertEqual(dirt.values[51], 5, "meter can reach 500 percent")
+ADS_SettingsPage:onSeedMeterDirtMultiplierChanged(1)
 ADS_SettingsPage:onLubricationDryingSpeedChanged(20)
 assertEqual(ADS_SettingsPage.pendingConfig.lubricationDryingSpeed, 2, "grease callback records 200 percent")
 ADS_SettingsPage:onFrameClose()
@@ -216,6 +221,9 @@ local receivedDrying = ADS_SettingsSyncEvent.emptyNew()
 receivedDrying:readStream(dryingStream, nil)
 assertEqual(dryingStream.index, #dryingStream, "grease settings stream consumes every field")
 assertEqual(receivedDrying.lubricationDryingSpeed, 2, "non-default grease speed survives the stream")
+
+assertEqual(savedConfig.seedMeterDirtMultiplier, 0, "off persists independently of grease")
+assertEqual(receivedDrying.seedMeterDirtMultiplier, 0, "off survives the settings stream")
 
 local hudDocument = {}
 getUserProfileAppPath = function() return "profile/" end

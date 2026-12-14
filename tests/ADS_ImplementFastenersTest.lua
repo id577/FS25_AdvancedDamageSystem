@@ -550,13 +550,13 @@ local seeder = makeImplement({
     configFileName = "xml/non_tillage_seeder.xml",
     categoryName = "PLANTERS",
     spec_sowingMachine = {},
-    workAreas = {{type = WorkAreaType.SOWINGMACHINE, requiresGroundContact = true, lastProcessingTime = 0}}
+    workAreas = {{type = WorkAreaType.SOWINGMACHINE, workWidth = 4, requiresGroundContact = true, lastProcessingTime = 0}}
 })
 equal(ADS_ImplementState.isSupportedTillageImplement(seeder), false, "drill without soil preparation has no tillage profile")
-equal(ADS_Consumables.isConsumableApplicable(seeder, "implementFasteners"), false,
-    "non-tillage implement does not have implementFasteners")
-equal(ADS_ServicePoints.getImplementFastenersOffset(seeder), nil,
-    "non-tillage implement has no in-world fastener point")
+equal(ADS_Consumables.isConsumableApplicable(seeder, "implementFasteners"), true,
+    "seeder frame has fasteners even without soil preparation")
+equal(ADS_ServicePoints.getImplementFastenersOffset(seeder) ~= nil, true,
+    "seeder frame has a reachable fastener point")
 
 -- Rigid cultivator specifically has zero grease points, yet still gets implementFasteners.
 local rigidCultivator = makeImplement({
@@ -952,6 +952,99 @@ equal(#manualLogs, 3, "partial work logs before abort")
 -- ----------------------------------------------------------
 ptState.level = 0.40
 local dealer = AdvancedDamageSystem.WORKSHOP.DEALER
+-- Seed drill service uses the same implement runtime and dealer as fasteners.
+do
+    local C = ADS_Consumables
+    local spec = seeder.spec_AdvancedDamageSystemImplement
+    local meter = C.getConsumableState(seeder, "seedMeterCleanliness")
+    local chain = C.getConsumableState(seeder, "implementChainLubrication")
+    local sow = seeder.spec_sowingMachine
+    local oldFruit, oldPixels = g_fruitTypeManager, g_currentMission.getFruitPixelsToSqm
+    g_fruitTypeManager = {getFruitTypeByIndex = function() return {seedUsagePerSqm = 0.0053} end}
+    g_currentMission.getFruitPixelsToSqm = function() return 0.25 end
+    sow.workAreaParameters = {seedsFruitType = 1, lastChangedArea = 160000}
+    seeder.speedLimit = 10
+    local operating = spec.operatingState
+    operating.operatingMode, operating.hasWorkContact, operating.speedRatio = "WORK_CONTACT", true, 1
+    local function sowPass(dt)
+        AdvancedDamageSystemImplement.onEndWorkAreaProcessing(seeder, 50, true)
+        C.updateImplementLubricationPoints(seeder, dt, {weather = WeatherType.SUN})
+    end
+    sowPass(3600000)
+    near(meter.level, 0.9, "four hectares of reference maize at 4 m and 10 km/h")
+    near(chain.level, 0.904, "one hour at rated speed with premium grease")
+    equal(ADS_ServicePoints.getLubricationPointOffset(seeder, "implementChainLubrication") ~= nil, true, "chain point")
+    equal(ADS_ServicePoints.getBlowOutZones(seeder).seedMeterCleanliness ~= nil, true, "meter zone")
+    ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER = 0
+    sowPass(100)
+    equal(C.getConsumableState(seeder, "seedMeterCleanliness"), nil, "off hides meter service")
+    near(meter.level, 0.9, "off freezes dirt")
+    ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER = 2
+    sow.seedUsageScale = 4
+    sowPass(100)
+    near(meter.level, 0.65, "independent double dirt rate and capped volume effect")
+    sow.workAreaParameters.lastChangedArea = 0
+    sowPass(100)
+    near(meter.level, 0.65, "overlap has no meter loss")
+    ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER = 1
+    g_fruitTypeManager, g_currentMission.getFruitPixelsToSqm = oldFruit, oldPixels
+    local saved = makeMemoryXml()
+    C.saveImplementState(seeder, saved, "seed")
+    meter.level = 1
+    C.loadImplementState(seeder, saved, "seed")
+    near(meter.level, 0.65, "seed meter XML")
+    local peer = makeImplement({uniqueId = "remote_drill", categoryName = "PLANTERS",
+        configFileName = "xml/non_tillage_seeder.xml", spec_sowingMachine = {}, isServer = false, isClient = true,
+        workAreas = {{type = WorkAreaType.SOWINGMACHINE, workWidth = 4}}})
+    local stream = makeStream()
+    seeder:onWriteStream(stream, {})
+    peer:onReadStream(stream, {})
+    equal(stream.index, #stream, "seed stream symmetry")
+    near(C.getConsumableState(peer, "seedMeterCleanliness").level, 0.65, "seed meter late join")
+    near(C.getConsumableState(peer, "implementChainLubrication").level, chain.level, "chain late join")
+    sow.seedFillType, sow.fillUnitIndex = 42, 1
+    seeder.getFillUnitFillLevel = function() return 100 end
+    seeder.getFillUnitFillType = function() return 42 end
+    equal(C.getMeterCleaningBlock(seeder), "ads_seed_meter_empty", "empty seed hopper required")
+    seeder.getFillUnitFillType = function() return 43 end
+    sow.fillTypeSources = {[42] = {{vehicle = {getFillUnitFillLevel = function() return 25 end,
+        getFillUnitFillType = function() return 42 end}, fillUnitIndex = 1}}}
+    equal(C.cleanSeedMeter(seeder, 12000), false, "full external hopper blocks gun")
+    sow.fillTypeSources = {}
+    equal(C.cleanSeedMeter(seeder, 1200), true, "fertilizer alone does not block gun")
+    near(meter.level, 0.75, "partial blow-out")
+    local update = makeStream()
+    seeder:onWriteUpdateStream(update, s2cConn, spec.adsDirtyFlag_consumables)
+    peer:onReadUpdateStream(update, 0, c2sConn)
+    equal(update.index, #update, "meter update symmetry")
+    near(C.getConsumableState(peer, "seedMeterCleanliness").level, 0.75, "cleaning reaches peer")
+    seeder.getFillUnitFillType = function() return 42 end
+    local proc = {type = ADS_Maintenance.PROCEDURE_TYPES.CLEAN_SEED_METER, targetId = "seedMeterCleanliness"}
+    local offer = ADS_Maintenance.quoteProcedure(seeder, proc, dealer)
+    check(offer.allowed, "dealer accepts full hopper")
+    near(offer.laborHours, 0.20, "meter cleaning time")
+    local handler = ADS_Maintenance.getProcedureTypeHandler(proc.type)
+    equal(handler.apply(seeder, {}, proc), true, "workshop can clean loaded machine")
+    equal(meter.level, 1, "cleaning restores meter")
+    equal(ADS_Maintenance.quoteProcedure(seeder, proc, dealer).allowed, false, "no redundant cleaning")
+    meter.level = 0.50
+    local reading = ADS_ServicePoints.getVisualPointCondition(seeder, "seedMeterCleanliness")
+    equal(ADS_Maintenance.getConsumableRecommendation({level = reading}, "cleaning"), "recommended",
+        "verbal observation recommends cleaning at half")
+    equal(ADS_Maintenance.getConsumableRecommendation({level = 0.30}, "cleaning"), "critical",
+        "heavy fouling requires cleaning")
+    seeder.getFillUnitFillLevel = function() return 0 end
+    seeder.speedTrue = 4
+    equal(C.cleanSeedMeter(seeder, 6000), false, "moving drill cannot be cleaned")
+    seeder.speedTrue = 0
+    local logCount = #manualLogs
+    equal(C.cleanSeedMeter(seeder, 6000), true, "manual cleaning completes")
+    equal(#manualLogs, logCount + 1, "manual cleaning logged once")
+    equal(manualLogs[#manualLogs].procType, proc.type, "manual and workshop cleaning share procedure")
+    spec.implementCapabilities.seeding.meterDrive = "electric"
+    equal(C.getConsumableState(seeder, "implementChainLubrication"), nil, "electric drive skips chain")
+end
+
 local tightProc = {type = ADS_Maintenance.PROCEDURE_TYPES.TIGHTEN_FASTENERS, targetId = "implementFasteners"}
 local quote, err = ADS_Maintenance.quoteProcedure(ptImpl, tightProc, dealer)
 check(quote ~= nil and quote.allowed, "dealer quotes TIGHTEN_FASTENERS on loose implement: " .. tostring(err))

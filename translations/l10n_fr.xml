@@ -368,6 +368,25 @@
         <text name="ads_workshopCloseHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ferme. Au-delà, les travaux du concessionnaire sont suspendus ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
         <text name="ads_cloggingSpeed_label" text="Vitesse D'encrassement"/>
         <text name="ads_cloggingSpeed_tooltip" text="Règle la vitesse d’encrassement du radiateur et de l’admission d’air. Référence lors d’une récolte sèche avec l’intervalle d’huile par défaut de 5 h : à 100 %, atteindre 50 % d’encrassement du radiateur prend environ 2 à 2,5 h ; à 200 %, environ 1 à 1,2 h. La vitesse réelle dépend de la surface, du travail, de la météo, de la vitesse du ventilateur et de la charge moteur."/>
+        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
+        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
+        <text name="ads_seed_meter" text="Seed meter"/>
+        <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
+        <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
+        <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
+        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
+        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
+        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
+        <text name="ads_seed_meter_action" text="Clean seed meter"/>
+        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
+        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
+        <text name="ads_seed_meter_required" text="Cleaning required"/>
+        <text name="ads_seed_meter_done" text="Cleaned"/>
+        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
+        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
+        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
+        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
         <text name="ads_lubricationDryingSpeed_label" text="Vitesse de Consommation de la Graisse"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Règle la consommation de graisse aux quatre points lorsque le moteur tourne. À 200 %, la graisse dure deux fois moins longtemps ; à 50 %, deux fois plus longtemps. Moteur coupé, la perte de graisse suit le calendrier du jeu."/>
         <text name="ads_fieldInspectionDuration_label" text="Temps par point de contrôle"/>

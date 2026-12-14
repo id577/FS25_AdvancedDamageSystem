@@ -467,7 +467,7 @@ local function getVehicleStoreMetadata(vehicle)
     local category = storeItem ~= nil and storeItem.categoryName ~= nil and string.upper(tostring(storeItem.categoryName)) or ""
     local typeName = vehicle.typeName ~= nil and string.lower(tostring(vehicle.typeName)) or ""
     local configName = vehicle.configFileName ~= nil and string.lower(tostring(vehicle.configFileName)) or ""
-    return category, typeName, configName
+    return category, typeName, configName, storeItem
 end
 
 local function getFrontLoaderTools(vehicle)
@@ -653,13 +653,19 @@ local function detectSeedingProfile(vehicle, hasSowingArea, resolve)
     if sowing ~= nil and sowing.seedFillType ~= nil and FillType ~= nil and FillType.SEEDS ~= nil
         and sowing.seedFillType ~= FillType.SEEDS then return nil end
 
-    local category = getVehicleStoreMetadata(vehicle)
+    local category, _, _, item = getVehicleStoreMetadata(vehicle)
     if category ~= "" and category ~= "SEEDERS" and category ~= "SEEDER"
         and category ~= "PLANTERS" and category ~= "PLANTER" and category ~= "ROLLERS" then return nil end
     local planter = category == "PLANTERS" or category == "PLANTER" or vehicle.spec_planter ~= nil
     local preparation = vehicle.spec_powerHarrow ~= nil and "powerHarrow"
         or vehicle.spec_cultivator ~= nil and "cultivator"
         or vehicle.spec_roller ~= nil and "roller" or "none"
+    local width = 0
+    for _, area in ipairs(vehicle.spec_workArea.workAreas) do
+        if area.type == WorkAreaType.SOWINGMACHINE then width = width + (tonumber(area.workWidth) or 0) end
+    end
+    local ratedWidth = item and item.specs and tonumber(item.specs.workingWidth)
+    if ratedWidth and ratedWidth > 0 then width = ratedWidth end
     local delivery = resolve("seeding.delivery", "gravity", "default")
     local meterDrive = resolve("seeding.meterDrive", nil, "default")
     local fanDrive = resolve("seeding.fanDrive", nil, "default")
@@ -671,6 +677,7 @@ local function detectSeedingProfile(vehicle, hasSowingArea, resolve)
         meterDrive = resolve("seeding.meterDrive", "hydraulic", "xml")
     end
     return {
+        width = width,
         method = resolve("seeding.method", planter and "precision" or "row", "construction"),
         delivery = delivery,
         meterDrive = meterDrive or resolve("seeding.meterDrive", "mechanical", "default"),
@@ -848,6 +855,7 @@ function M.detectCapabilities(vehicle)
         and ADS_VehicleProfile.getObjectCatalogValue ~= nil
         and ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints.implementJointLubricationNode") ~= nil
     local detectedJointLubrication = capabilities.hasFoldable == true
+        or (seeding ~= nil and seeding.method == "precision")
         or hasTurnAnimation
         or hasAuthoredJointNode
         or hasCatalogJointNode

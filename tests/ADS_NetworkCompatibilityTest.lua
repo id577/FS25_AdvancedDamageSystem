@@ -423,6 +423,7 @@ ADS_Config = {
     },
     CONSUMABLES = {
         CLOGGING_SPEED = 1.4,
+        SEED_METER_DIRT_MULTIPLIER = 1.7,
         PRESHIFT_INSPECTION_POINT_MS = 1500,
         PRESHIFT_INSPECTION_POINT_OPTIONS_MS = realConfig.CONSUMABLES.PRESHIFT_INSPECTION_POINT_OPTIONS_MS,
         PRESHIFT_INSPECTION_CACHE_ENABLED = true
@@ -546,7 +547,8 @@ assertEventRoundTrip(
 local settingsDefaults = ADS_SettingsSyncEvent.emptyNew()
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)
-assertEqual(#stream, 50, "settings field count")
+assertEqual(#stream, 51, "settings field count")
+assertDeepEqual(stream[51], {"float32", 1.7}, "meter dirt is appended after existing settings")
 assertEqual(stream[1][2], ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, "settings float fallback reads config")
 assertEqual(stream[3][2], ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, "settings bool fallback reads config")
 assertDeepEqual(stream[45], {"bool", true}, "Contractor setting reads config")
