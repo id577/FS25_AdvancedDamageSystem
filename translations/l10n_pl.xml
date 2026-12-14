@@ -229,6 +229,7 @@
         <text name="ads_parts_error_deliveryTooLarge" text="Dostawa obejmuje najwyżej %d części."/>
         <text name="ads_parts_error_deliveryNoSpace" text="W miejscu dostawy nie ma wolnego miejsca. Zrób miejsce lub wybierz odbiór w sklepie."/>
         <text name="ads_parts_error_storeNoSpace" text="W punkcie odbioru sklepu nie ma wolnego miejsca. Zrób miejsce, zmniejsz zamówienie lub wybierz dostawę."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the tri-wall pallets. Clear some room or choose another delivery option."/>
         <text name="ads_parts_error_emptyOrder" text="Zamówienie jest puste."/>
         <text name="ads_parts_error_orderTooLarge" text="Maksymalnie %d części w jednym zamówieniu."/>
         <text name="ads_parts_error_invalidOrder" text="Zamówienie zawiera części niedostępne dla tego pojazdu."/>

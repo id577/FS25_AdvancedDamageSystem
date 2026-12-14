@@ -229,6 +229,7 @@
         <text name="ads_parts_error_deliveryTooLarge" text="Uma entrega leva no máximo %d peças."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Não há espaço livre no local de entrega. Libere a área ou escolha a retirada na loja."/>
         <text name="ads_parts_error_storeNoSpace" text="Não há espaço livre no ponto de entrega da loja. Libere espaço, reduza o pedido ou escolha a entrega."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the tri-wall pallets. Clear some room or choose another delivery option."/>
         <text name="ads_parts_error_emptyOrder" text="O pedido está vazio."/>
         <text name="ads_parts_error_orderTooLarge" text="No máximo %d peças por pedido."/>
         <text name="ads_parts_error_invalidOrder" text="O pedido contém peças indisponíveis para este veículo."/>

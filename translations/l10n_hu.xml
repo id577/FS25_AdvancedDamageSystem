@@ -229,6 +229,7 @@
         <text name="ads_parts_error_deliveryTooLarge" text="Egy szállítás legfeljebb %d alkatrészt tartalmazhat."/>
         <text name="ads_parts_error_deliveryNoSpace" text="A szállítási helyen nincs szabad hely. Szabadíts fel helyet, vagy válaszd a bolti átvételt."/>
         <text name="ads_parts_error_storeNoSpace" text="A bolt átvételi pontján nincs szabad hely. Szabadíts fel helyet, csökkentsd a rendelést, vagy válassz kiszállítást."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the tri-wall pallets. Clear some room or choose another delivery option."/>
         <text name="ads_parts_error_emptyOrder" text="A rendelés üres."/>
         <text name="ads_parts_error_orderTooLarge" text="Egy rendelésben legfeljebb %d alkatrész lehet."/>
         <text name="ads_parts_error_invalidOrder" text="A rendelés olyan alkatrészt tartalmaz, amely ehhez a járműhöz nem kapható."/>

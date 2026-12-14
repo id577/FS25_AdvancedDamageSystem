@@ -229,6 +229,7 @@
         <text name="ads_parts_error_deliveryTooLarge" text="Une livraison comprend au plus %d pièces."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Il n'y a pas de place libre au lieu de livraison. Libérez de l'espace ou choisissez le retrait au magasin."/>
         <text name="ads_parts_error_storeNoSpace" text="Il n'y a pas de place libre au point de livraison du magasin. Libérez de l'espace, réduisez la commande ou choisissez la livraison."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Il n'y a pas de place libre au point de livraison du magasin pour les palettes triple cannelure. Libérez de l'espace ou choisissez une autre option de livraison."/>
         <text name="ads_parts_error_emptyOrder" text="La commande est vide."/>
         <text name="ads_parts_error_orderTooLarge" text="%d pièces au maximum par commande."/>
         <text name="ads_parts_error_invalidOrder" text="La commande contient des pièces indisponibles pour ce véhicule."/>

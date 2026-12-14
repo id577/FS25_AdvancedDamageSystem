@@ -94,7 +94,8 @@ do
     local shown
     InfoDialog = {show = function(text) shown = text end}
     local formats = {ads_parts_delivered_packaged = " %d", ads_parts_delivered_packaged_loose = " %d|%s",
-        ads_parts_delivered_packaged_partial = " %d|%d|%d|%s", ads_parts_delivered_packaged_failed = " %d|%d|%s"}
+        ads_parts_delivered_packaged_partial = " %d|%d|%d|%s", ads_parts_delivered_packaged_failed = " %d|%d|%s",
+        ads_parts_error_storeNoSpacePackaged = " packaged", ads_parts_error_storeNoSpace = " plain"}
     g_i18n = {getText = function(_, key) return key .. (formats[key] or "") end,
         formatMoney = function(_, value) return "$" .. tostring(value) end}
     ADS_PartsShop.DELIVERY.PACKAGED = 4
@@ -114,6 +115,13 @@ do
     local failed = reply(30, 6, 5450, 0)
     equal(failed:find("ads_parts_delivered_packaged_failed 6|30|$5450", 1, true) ~= nil, true,
         "failed parts name the refund")
+    -- A full shop refuses a packaged pickup with its own wording.
+    dialog.pendingDelivery = {kind = 4}
+    ADS_PartsDialog.onPurchaseResult(false, ADS_PartsShop.ERRORS.STORE_NO_SPACE, 0)
+    equal(shown, "ads_parts_error_storeNoSpacePackaged packaged", "packaged pickup names its own no-space text")
+    dialog.pendingDelivery = {kind = ADS_PartsShop.DELIVERY.STORE}
+    ADS_PartsDialog.onPurchaseResult(false, ADS_PartsShop.ERRORS.STORE_NO_SPACE, 0)
+    equal(shown, "ads_parts_error_storeNoSpace plain", "plain pickup keeps id577's text")
     ADS_PartsShop.DELIVERY.PACKAGED = nil
     print("ADS_PartsDialog: packaged result message passed")
 end

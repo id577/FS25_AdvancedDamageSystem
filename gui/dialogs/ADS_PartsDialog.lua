@@ -923,6 +923,12 @@ function ADS_PartsDialog.onPurchaseResult(success, errorCode, units, failedUnits
     else
         local limit = errorCode == ADS_PartsShop.ERRORS.DELIVERY_TOO_LARGE
             and ADS_PartsShop.DELIVERY_MAX_UNITS or ADS_PartsShop.getMaxOrderUnits()
-        InfoDialog.show(string.format(getText("ads_parts_error_" .. tostring(errorCode), errorCode), limit))
+        local key = "ads_parts_error_" .. tostring(errorCode)
+        -- A packaged pickup cannot shrink to fit: its pallets need whole places.
+        if errorCode == ADS_PartsShop.ERRORS.STORE_NO_SPACE and delivery ~= nil
+            and delivery.kind == ADS_PartsShop.DELIVERY.PACKAGED then
+            key = "ads_parts_error_storeNoSpacePackaged"
+        end
+        InfoDialog.show(string.format(getText(key, errorCode), limit))
     end
 end
