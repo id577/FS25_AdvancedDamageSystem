@@ -23,8 +23,6 @@ Changelog 0.13.0.3:
 - Parts and materials dropped on top of the carton go into a free slot of either compartment automatically. Admins can turn this off with the Parts pallet auto load setting.
 - Work orders on a vehicle within 15 m of a parts pallet use the parts and materials stored in it and take what they need out to the vehicle.
 - G at the parts pallet sells it together with its contents, including stored canisters at their remaining value. A bought pallet sells back for its full price, one that came with a packaged order for its 50 packaging fee; a pallet holding parts cannot be sold from the shop until it is emptied.
-- The parts pallet can be lifted with a forklift and strapped on a trailer with its contents.
-- Parts orders from a vehicle or a workshop have a new delivery option, Pickup at the shop (packaged): for 50 per pallet of 24 parts, the parts arrive packed in parts pallets, each on its own shop delivery place. Like a plain pickup, the order is refused without charge when the shop delivery area cannot fit every pallet. If a pallet cannot be made, its fee is refunded and its parts are delivered unpacked to free shop delivery places; a part that cannot be delivered is refunded, and the order message says so.
 
 Changelog 0.13.0.2:
 - Reduced processing for hydraulics and AI helpers. Dedicated servers skip sound and particle effects, and distant vehicles stop emitting ADS exhaust and radiator dust.
@@ -333,8 +331,6 @@ Changelog 0.13.0.3:
 - Teile und Material, die oben auf den Karton gelegt werden, kommen automatisch auf einen freien Platz eines der beiden Fächer. Admins können das mit der Einstellung Autobeladung der Teilepalette abschalten.
 - Arbeitsaufträge an einem Fahrzeug im Umkreis von 15 m um eine Teilepalette nutzen die darin gelagerten Teile und Materialien und bringen das Benötigte zum Fahrzeug.
 - G an der Teilepalette verkauft sie samt Inhalt, gelagerte Kanister nach ihrem Restwert eingeschlossen. Eine gekaufte Palette bringt ihren vollen Preis zurück, eine mit einer verpackten Bestellung gelieferte ihre Verpackungsgebühr von 50; eine Palette mit Teilen kann erst nach dem Leeren im Shop verkauft werden.
-- Die Teilepalette kann mit einem Gabelstapler angehoben und samt Inhalt auf einem Anhänger verzurrt werden.
-- Teilebestellungen von einem Fahrzeug oder einer Werkstatt haben die neue Lieferoption Abholung im Shop (verpackt): für 50 pro Palette mit 24 Teilen kommen die Teile verpackt in Teilepaletten, jede auf einem eigenen Lieferplatz des Shops. Wie bei der normalen Abholung wird die Bestellung ohne Kosten abgelehnt, wenn nicht alle Paletten in den Auslieferungsbereich passen. Kann eine Palette nicht bereitgestellt werden, wird ihre Gebühr erstattet und ihre Teile kommen unverpackt auf freie Lieferplätze des Shops; ein Teil, das nicht geliefert werden kann, wird erstattet, und die Bestellmeldung nennt das.
 
 Changelog 0.13.0.2:
 - Aufwand für Hydraulik und KI-Helfer reduziert. Dedizierte Server verzichten auf Ton- und Partikeleffekte. Weit entfernte Fahrzeuge erzeugen keine ADS-Abgase und keinen Kühlerstaub mehr.
@@ -636,8 +632,6 @@ Changelog 0.13.0.3:
 - Les pièces et matériaux posés sur le carton vont automatiquement dans un emplacement libre de l'un des compartiments. Les administrateurs peuvent le désactiver avec le réglage Chargement auto de la palette de pièces.
 - Les ordres de travail sur un véhicule à moins de 15 m d'une palette de pièces utilisent les pièces et matériaux qui y sont stockés et apportent au véhicule ce dont ils ont besoin.
 - G à la palette de pièces la vend avec son contenu, bidons stockés compris à leur valeur restante. Une palette achetée se revend à son prix complet, celle livrée avec une commande emballée à ses 50 de frais d'emballage ; une palette contenant des pièces ne peut être vendue au magasin qu'une fois vidée.
-- La palette de pièces peut être levée avec un chariot élévateur et sanglée sur une remorque avec son contenu.
-- Les commandes de pièces depuis un véhicule ou un atelier ont une nouvelle option de livraison, Retrait au magasin (emballé) : pour 50 par palette de 24 pièces, les pièces arrivent emballées sur des palettes de pièces, chacune sur sa propre place de livraison du magasin. Comme pour un retrait simple, la commande est refusée sans frais si la zone de livraison ne peut pas accueillir toutes les palettes. Si une palette ne peut pas être fournie, ses frais sont remboursés et ses pièces sont livrées non emballées sur des places de livraison libres ; une pièce qui ne peut pas être livrée est remboursée, et le message de commande l'indique.
 
 Changelog 0.13.0.2:
 - Réduction des calculs pour l’hydraulique et les ouvriers IA. Les serveurs dédiés ignorent les sons et les particules. Les véhicules éloignés cessent d’émettre les fumées d’échappement et la poussière de radiateur d’ADS.
