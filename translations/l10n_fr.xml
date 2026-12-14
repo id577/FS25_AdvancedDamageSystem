@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Capacité de levage avant"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Capacité de levage du bras"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Débit du bras"/>
+        <text name="ads_vs_tab_seeding" text="Semis"/>
+        <text name="ads_vs_field_seeding_method" text="Type de semis"/>
+        <text name="ads_vs_field_seeding_delivery" text="Transport des semences"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Entraînement du doseur"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Entraînement de la turbine"/>
+        <text name="ads_vs_field_seeding_opener" text="Type de soc"/>
+        <text name="ads_vs_field_seeding_preparation" text="Préparation du sol"/>
+        <text name="ads_vs_value_row" text="En ligne"/>
+        <text name="ads_vs_value_precision" text="Monograine"/>
+        <text name="ads_vs_value_gravity" text="Par gravité"/>
+        <text name="ads_vs_value_pneumatic" text="Pneumatique"/>
+        <text name="ads_vs_value_hydraulic" text="Hydraulique"/>
+        <text name="ads_vs_value_disc" text="À disques"/>
+        <text name="ads_vs_value_tine" text="À dents"/>
+        <text name="ads_vs_value_powerHarrow" text="Herse rotative"/>
         <text name="ads_vs_tab_tillage" text="Travail du sol"/>
         <text name="ads_vs_result_moving" text="Arrêtez d&apos;abord l&apos;outil."/>
         <text name="ads_vs_field_tillage_profile" text="Type d&apos;outil"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Roulements des outils de travail"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Vérins hydrauliques"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Flexibles et conduites hydrauliques"/>
+        <text name="ads_component_assembly_seeding" text="Équipement de semis"/>
+        <text name="ads_component_seed_openers" text="Socs semeurs"/>
+        <text name="ads_component_seed_row_units" text="Éléments semeurs"/>
+        <text name="ads_component_seed_meter" text="Doseur"/>
+        <text name="ads_component_seed_meter_drive" text="Entraînement du doseur"/>
+        <text name="ads_component_seed_fan" text="Turbine"/>
+        <text name="ads_component_seed_distribution" text="Distribution des semences"/>
         <text name="ads_component_implement_frame" text="Châssis et attelage"/>
         <text name="ads_component_implement_running_gear" text="Train roulant et essieux"/>
         <text name="ads_settings_section_performance" text="Performances"/>

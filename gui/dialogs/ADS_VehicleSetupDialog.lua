@@ -18,6 +18,7 @@ local modDirectory = g_currentModDirectory
 local ICON_DIRECTORY = "images/icons/workshop/"
 local TAB_ICONS = {
     general = ICON_DIRECTORY .. "workshop_vehicle_reliability.dds",
+    seeding = ICON_DIRECTORY .. "workshop_components.dds",
     tillage = ICON_DIRECTORY .. "workshop_components.dds",
     engine = ICON_DIRECTORY .. "workshop_performance_engine_power.dds",
     transmission = ICON_DIRECTORY .. "workshop_performance_transmission.dds",

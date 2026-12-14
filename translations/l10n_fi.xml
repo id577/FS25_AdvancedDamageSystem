@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Etunostolaitteen nostokyky"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Puomin nostokyky"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Puomin virtaus"/>
+        <text name="ads_vs_tab_seeding" text="Kylvö"/>
+        <text name="ads_vs_field_seeding_method" text="Kylvötapa"/>
+        <text name="ads_vs_field_seeding_delivery" text="Siementen siirto"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Syöttölaitteen käyttö"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Puhaltimen käyttö"/>
+        <text name="ads_vs_field_seeding_opener" text="Vannastyyppi"/>
+        <text name="ads_vs_field_seeding_preparation" text="Kylvömuokkaus"/>
+        <text name="ads_vs_value_row" text="Rivikylvö"/>
+        <text name="ads_vs_value_precision" text="Tarkkuuskylvö"/>
+        <text name="ads_vs_value_gravity" text="Painovoimainen"/>
+        <text name="ads_vs_value_pneumatic" text="Pneumaattinen"/>
+        <text name="ads_vs_value_hydraulic" text="Hydraulinen"/>
+        <text name="ads_vs_value_disc" text="Kiekkovantaat"/>
+        <text name="ads_vs_value_tine" text="Piikkivantaat"/>
+        <text name="ads_vs_value_powerHarrow" text="Jyrsinäes"/>
         <text name="ads_vs_tab_tillage" text="Maanmuokkaus"/>
         <text name="ads_vs_result_moving" text="Pysäytä työkone ensin."/>
         <text name="ads_vs_field_tillage_profile" text="Työkoneen profiili"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Working tool bearings"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulic cylinders"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Hydraulic hoses &amp; lines"/>
+        <text name="ads_component_assembly_seeding" text="Kylvölaitteisto"/>
+        <text name="ads_component_seed_openers" text="Kylvövantaat"/>
+        <text name="ads_component_seed_row_units" text="Kylvöyksiköt"/>
+        <text name="ads_component_seed_meter" text="Syöttölaite"/>
+        <text name="ads_component_seed_meter_drive" text="Syöttölaitteen käyttö"/>
+        <text name="ads_component_seed_fan" text="Puhallin"/>
+        <text name="ads_component_seed_distribution" text="Siementen jakelujärjestelmä"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>
         <text name="ads_settings_section_performance" text="Suorituskyky"/>

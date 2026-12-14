@@ -552,7 +552,7 @@ local seeder = makeImplement({
     spec_sowingMachine = {},
     workAreas = {{type = WorkAreaType.SOWINGMACHINE, requiresGroundContact = true, lastProcessingTime = 0}}
 })
-equal(ADS_ImplementState.isSupportedTillageImplement(seeder), false, "non-tillage seeder is excluded")
+equal(ADS_ImplementState.isSupportedTillageImplement(seeder), false, "drill without soil preparation has no tillage profile")
 equal(ADS_Consumables.isConsumableApplicable(seeder, "implementFasteners"), false,
     "non-tillage implement does not have implementFasteners")
 equal(ADS_ServicePoints.getImplementFastenersOffset(seeder), nil,
@@ -1069,9 +1069,9 @@ equal(#tutNotifs, 1, "remote client displays IMPLEMENT_LOOSE_FASTENERS tutorial"
 equal(ADS_Config.TUTORIAL.MESSAGES.IMPLEMENT_LOOSE_FASTENERS, true,
     "IMPLEMENT_LOOSE_FASTENERS marked shown after trigger")
 
--- Point Editor usability recognizes supported tillage implement and excludes non-tillage implement.
+-- Standalone equipment has editor access independently of fastener availability.
 check(ADS_PointEditor.isUsable(ptImpl), "ADS_PointEditor recognizes supported tillage implement")
-equal(ADS_PointEditor.isUsable(seeder), false, "ADS_PointEditor excludes unsupported non-tillage implement")
+check(ADS_PointEditor.isUsable(seeder), "ADS_PointEditor recognizes standalone drill")
 
 -- Debug panel CONSUMABLES section displays head-vehicle and attached implement subsections
 -- (grease points + bolted fasteners) with isolated per-implement click diagnostics.

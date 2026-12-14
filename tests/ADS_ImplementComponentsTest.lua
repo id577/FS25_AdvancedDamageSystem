@@ -521,7 +521,13 @@ local seeder = makeImplement({
     spec_sowingMachine = {},
     spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
 })
-equal(#ADS_Components.getApplicableComponents(seeder), 0, "seeder gets 0 tillage components")
+for _, id in ipairs({"implementFrame", "implementToolBearings", "seedOpeners", "seedRowUnits", "seedMeter", "seedMeterDrive"}) do
+    check(ADS_Components.hasComponent(seeder, id), "gravity drill has " .. id)
+end
+for _, id in ipairs({"seedFan", "seedDistribution", "harrowDiscs", "implementRunningGear"}) do
+    check(not ADS_Components.hasComponent(seeder, id), "gravity drill omits " .. id)
+end
+check(ADS_ImplementState.isStandaloneServiceImplement(seeder), "drill has standalone workshop access")
 
 local cultivatingSeeder = makeImplement({
     uniqueId = "imp_cult_seed",
@@ -530,10 +536,10 @@ local cultivatingSeeder = makeImplement({
     spec_cultivator = {},
     spec_workArea = { workAreas = { { type = WorkAreaType.CULTIVATOR }, { type = WorkAreaType.SOWINGMACHINE } } }
 })
-equal(cultivatingSeeder.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile, "none",
-    "direct-drill cultivatingSowingMachine stays excluded (tillageProfile=none)")
-equal(#ADS_Components.getApplicableComponents(cultivatingSeeder), 0,
-    "direct-drill cultivatingSowingMachine gets 0 ADS components")
+equal(cultivatingSeeder.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile, "cultivator",
+    "cultivatingSeeder retains its soil equipment")
+check(ADS_Components.hasComponent(cultivatingSeeder, "cultivatorTines") and ADS_Components.hasComponent(cultivatingSeeder, "seedMeter"),
+    "cultivatingSeeder combines working tools and seeding")
 
 local seedingRoller = makeImplement({
     uniqueId = "imp_seed_roller",
@@ -542,10 +548,10 @@ local seedingRoller = makeImplement({
     spec_roller = {},
     spec_workArea = { workAreas = { { type = WorkAreaType.ROLLER }, { type = WorkAreaType.SOWINGMACHINE } } }
 })
-equal(seedingRoller.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile, "none",
-    "seedingRoller stays excluded (tillageProfile=none)")
-equal(#ADS_Components.getApplicableComponents(seedingRoller), 0,
-    "seedingRoller gets 0 ADS components")
+equal(seedingRoller.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile, "roller",
+    "seedingRoller retains its soil equipment")
+check(ADS_Components.hasComponent(seedingRoller, "rollerDrums") and ADS_Components.hasComponent(seedingRoller, "seedMeter"),
+    "seedingRoller combines working tools and seeding")
 
 local weederSeeder = makeImplement({
     uniqueId = "imp_weeder_seed",
@@ -791,6 +797,34 @@ equal(next(cleanDisc.spec_AdvancedDamageSystemImplement.componentDebug), nil, "e
 -- ==========================================================
 -- 4. SAVEGAME & NETWORK STREAM SYMMETRY
 -- ==========================================================
+
+do
+    local saved = makeMemoryXml()
+    local key = "vehicles.vehicle(3)"
+    ADS_Components.getComponentState(seeder, "seedMeter").resource = 0.72
+    seeder:saveToXMLFile(saved, key .. ".AdvancedDamageSystemImplement")
+    local function drill(id, server)
+        return makeImplement({
+            uniqueId = id, isServer = server, isClient = not server,
+            configFileName = "xml/seeder.xml", spec_sowingMachine = {},
+            spec_workArea = {workAreas = {{type = WorkAreaType.SOWINGMACHINE}}},
+            savegame = server and {xmlFile = saved, key = key, resetVehicles = false} or nil
+        })
+    end
+    local restored, peer = drill("seed_saved", true), drill("seed_peer", false)
+    local stream = makeStream()
+    restored:onWriteStream(stream, {})
+    peer:onReadStream(stream, {})
+    equal(stream.index, #stream, "drill full stream symmetry")
+    near(ADS_Components.getComponentState(peer, "seedMeter").resource, 0.72, "saved meter reaches peer", 0.001)
+    local update = makeStream()
+    ADS_Components.getComponentState(restored, "seedMeter").resource = 0.46
+    restored:onWriteUpdateStream(update, {getIsServer = function() return false end},
+        restored.spec_AdvancedDamageSystemImplement.adsDirtyFlag_components)
+    peer:onReadUpdateStream(update, 0, {getIsServer = function() return true end})
+    equal(update.index, #update, "drill delta stream symmetry")
+    near(ADS_Components.getComponentState(peer, "seedMeter").resource, 0.46, "updated meter reaches peer", 0.001)
+end
 
 local saveXml = makeMemoryXml()
 cleanDisc:setADSImplementPlayerExcluded(false)

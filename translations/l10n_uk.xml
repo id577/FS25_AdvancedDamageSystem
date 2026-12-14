@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Вантажопідйомність передньої навіски"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Вантажопідйомність стріли"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Витрата стріли"/>
+        <text name="ads_vs_tab_seeding" text="Посів"/>
+        <text name="ads_vs_field_seeding_method" text="Тип висіву"/>
+        <text name="ads_vs_field_seeding_delivery" text="Подача насіння"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Привід висіву"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Привід вентилятора"/>
+        <text name="ads_vs_field_seeding_opener" text="Тип сошників"/>
+        <text name="ads_vs_field_seeding_preparation" text="Передпосівний обробіток"/>
+        <text name="ads_vs_value_row" text="Рядковий"/>
+        <text name="ads_vs_value_precision" text="Точний"/>
+        <text name="ads_vs_value_gravity" text="Самопливна"/>
+        <text name="ads_vs_value_pneumatic" text="Пневматична"/>
+        <text name="ads_vs_value_hydraulic" text="Гідравлічний"/>
+        <text name="ads_vs_value_disc" text="Дискові"/>
+        <text name="ads_vs_value_tine" text="Анкерні"/>
+        <text name="ads_vs_value_powerHarrow" text="Ротаційна борона"/>
         <text name="ads_vs_tab_tillage" text="Ґрунтообробіток"/>
         <text name="ads_vs_result_moving" text="Спочатку зупиніть знаряддя."/>
         <text name="ads_vs_field_tillage_profile" text="Тип знаряддя"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Підшипники робочих органів"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Гідроциліндри"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Гідрошланги та магістралі"/>
+        <text name="ads_component_assembly_seeding" text="Посівне обладнання"/>
+        <text name="ads_component_seed_openers" text="Сошники"/>
+        <text name="ads_component_seed_row_units" text="Посівні секції"/>
+        <text name="ads_component_seed_meter" text="Висівний апарат"/>
+        <text name="ads_component_seed_meter_drive" text="Привід висіву"/>
+        <text name="ads_component_seed_fan" text="Вентилятор"/>
+        <text name="ads_component_seed_distribution" text="Система подачі насіння"/>
         <text name="ads_component_implement_frame" text="Рама та зчіпний пристрій"/>
         <text name="ads_component_implement_running_gear" text="Ходова візок і маточини"/>
         <text name="ads_settings_section_performance" text="Продуктивність"/>

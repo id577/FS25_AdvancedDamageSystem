@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Ön askı kaldırma kapasitesi"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Bom kaldırma kapasitesi"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Bom debisi"/>
+        <text name="ads_vs_tab_seeding" text="Ekim"/>
+        <text name="ads_vs_field_seeding_method" text="Ekim yöntemi"/>
+        <text name="ads_vs_field_seeding_delivery" text="Tohum iletimi"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Dozaj tahriki"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Fan tahriki"/>
+        <text name="ads_vs_field_seeding_opener" text="Ayak tipi"/>
+        <text name="ads_vs_field_seeding_preparation" text="Toprak hazırlığı"/>
+        <text name="ads_vs_value_row" text="Sıraya ekim"/>
+        <text name="ads_vs_value_precision" text="Hassas ekim"/>
+        <text name="ads_vs_value_gravity" text="Yer çekimiyle"/>
+        <text name="ads_vs_value_pneumatic" text="Pnömatik"/>
+        <text name="ads_vs_value_hydraulic" text="Hidrolik"/>
+        <text name="ads_vs_value_disc" text="Diskli"/>
+        <text name="ads_vs_value_tine" text="Ayaklı"/>
+        <text name="ads_vs_value_powerHarrow" text="Dik rotovatör"/>
         <text name="ads_vs_tab_tillage" text="Toprak işleme"/>
         <text name="ads_vs_result_moving" text="Önce ekipmanı durdurun."/>
         <text name="ads_vs_field_tillage_profile" text="Ekipman profili"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Working tool bearings"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulic cylinders"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Hydraulic hoses &amp; lines"/>
+        <text name="ads_component_assembly_seeding" text="Ekim ekipmanı"/>
+        <text name="ads_component_seed_openers" text="Ekim ayakları"/>
+        <text name="ads_component_seed_row_units" text="Ekim üniteleri"/>
+        <text name="ads_component_seed_meter" text="Tohum dozaj ünitesi"/>
+        <text name="ads_component_seed_meter_drive" text="Dozaj tahriki"/>
+        <text name="ads_component_seed_fan" text="Fan"/>
+        <text name="ads_component_seed_distribution" text="Tohum dağıtım sistemi"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>
         <text name="ads_settings_section_performance" text="Performans"/>

@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Грузоподъёмность передней навески"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Грузоподъёмность стрелы"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Расход стрелы"/>
+        <text name="ads_vs_tab_seeding" text="Посев"/>
+        <text name="ads_vs_field_seeding_method" text="Тип высева"/>
+        <text name="ads_vs_field_seeding_delivery" text="Подача семян"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Привод высева"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Привод вентилятора"/>
+        <text name="ads_vs_field_seeding_opener" text="Тип сошников"/>
+        <text name="ads_vs_field_seeding_preparation" text="Предпосевная обработка"/>
+        <text name="ads_vs_value_row" text="Рядовой"/>
+        <text name="ads_vs_value_precision" text="Точный"/>
+        <text name="ads_vs_value_gravity" text="Самотёчная"/>
+        <text name="ads_vs_value_pneumatic" text="Пневматическая"/>
+        <text name="ads_vs_value_hydraulic" text="Гидравлический"/>
+        <text name="ads_vs_value_disc" text="Дисковые"/>
+        <text name="ads_vs_value_tine" text="Анкерные"/>
+        <text name="ads_vs_value_powerHarrow" text="Ротационная борона"/>
         <text name="ads_vs_tab_tillage" text="Почвообработка"/>
         <text name="ads_vs_result_moving" text="Сначала остановите орудие."/>
         <text name="ads_vs_field_tillage_profile" text="Тип орудия"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Подшипники рабочих органов"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Гидроцилиндры"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Гидрошланги и магистрали"/>
+        <text name="ads_component_assembly_seeding" text="Посевное оборудование"/>
+        <text name="ads_component_seed_openers" text="Сошники"/>
+        <text name="ads_component_seed_row_units" text="Посевные секции"/>
+        <text name="ads_component_seed_meter" text="Высевающий аппарат"/>
+        <text name="ads_component_seed_meter_drive" text="Привод высева"/>
+        <text name="ads_component_seed_fan" text="Вентилятор"/>
+        <text name="ads_component_seed_distribution" text="Система подачи семян"/>
         <text name="ads_component_implement_frame" text="Рама и сцепное устройство"/>
         <text name="ads_component_implement_running_gear" text="Ходовая тележка и ступицы"/>
         <text name="ads_settings_section_performance" text="Производительность"/>

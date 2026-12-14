@@ -5437,6 +5437,13 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
     elseif handler.validate ~= nil then
         valid, reason, reasonArgs = handler.validate(target, quote.procedure, ctx)
     end
+    -- Replacement, dismantling and installation must share availability.
+    if valid == true and quote.requirements.category == ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT then
+        local component = ADS_Components.getComponentDefinition(quote.procedure.targetId)
+        if component ~= nil and component.workshop ~= nil and component.workshop.replacementAllowed == false then
+            valid, reason = false, "workshopServiceUnavailable"
+        end
+    end
     if valid == true then
         local ruleOk, ruleReason, ruleReasonArgs = ADS_Workshop.checkProcedure(
             ctx,

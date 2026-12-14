@@ -3,7 +3,7 @@
 -- ==========================================================
 -- Coordinates registration, persistence, network sync, and scheduled
 -- simulation for non-motorized implements using ADS_ImplementState
--- and ADS_Factors. Supported tillage profiles share workshop orders and
+-- and ADS_Factors. Supported soil and seeding profiles share workshop orders and
 -- history and condition-based resale with motorized equipment. Parked tillage implements use the shared roof probe
 -- from their own position to determine whether passive wear applies.
 -- A cracked frame limits working speed and the carrier's
@@ -531,6 +531,7 @@ function M.getDebugSnapshot(vehicle)
             hasSoilTools = caps.hasSoilTools == true,
             isStonePicker = caps.isStonePicker == true,
             isTractorFrontLoader = caps.isTractorFrontLoader == true,
+            seeding = caps.seeding,
             tillageProfile = caps.tillageProfile or M.TILLAGE_PROFILES.NONE,
             hasRotatingSoilBearings = caps.hasRotatingSoilBearings == true,
             hasTransportChassis = caps.hasTransportChassis == true

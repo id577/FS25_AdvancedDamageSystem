@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Első függesztő emelőképessége"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Gém emelőképessége"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Gém átfolyása"/>
+        <text name="ads_vs_tab_seeding" text="Vetés"/>
+        <text name="ads_vs_field_seeding_method" text="Vetési mód"/>
+        <text name="ads_vs_field_seeding_delivery" text="Magtovábbítás"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Adagoló hajtása"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Ventilátor hajtása"/>
+        <text name="ads_vs_field_seeding_opener" text="Csoroszlya típusa"/>
+        <text name="ads_vs_field_seeding_preparation" text="Magágykészítés"/>
+        <text name="ads_vs_value_row" text="Sorvetés"/>
+        <text name="ads_vs_value_precision" text="Szemenkénti"/>
+        <text name="ads_vs_value_gravity" text="Gravitációs"/>
+        <text name="ads_vs_value_pneumatic" text="Pneumatikus"/>
+        <text name="ads_vs_value_hydraulic" text="Hidraulikus"/>
+        <text name="ads_vs_value_disc" text="Tárcsás"/>
+        <text name="ads_vs_value_tine" text="Kapás"/>
+        <text name="ads_vs_value_powerHarrow" text="Forgóborona"/>
         <text name="ads_vs_tab_tillage" text="Talajművelés"/>
         <text name="ads_vs_result_moving" text="Először állítsa meg a munkagépet."/>
         <text name="ads_vs_field_tillage_profile" text="Munkagép típusa"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Working tool bearings"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulic cylinders"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Hydraulic hoses &amp; lines"/>
+        <text name="ads_component_assembly_seeding" text="Vetőberendezés"/>
+        <text name="ads_component_seed_openers" text="Csoroszlyák"/>
+        <text name="ads_component_seed_row_units" text="Vetőegységek"/>
+        <text name="ads_component_seed_meter" text="Vetőszerkezet"/>
+        <text name="ads_component_seed_meter_drive" text="Vetőszerkezet hajtása"/>
+        <text name="ads_component_seed_fan" text="Ventilátor"/>
+        <text name="ads_component_seed_distribution" text="Magelosztó rendszer"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>
         <text name="ads_settings_section_performance" text="Teljesítmény"/>

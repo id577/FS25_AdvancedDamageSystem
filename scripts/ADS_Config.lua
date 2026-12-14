@@ -4040,7 +4040,7 @@ ADS_Config = {
                         anchors = {{"workUnitLubrication", 0.40, 0}, {"airIntake", -0.40, 0},
                             {"motorOil", 0.50, -0.80}}},
                     {id = "implementWorkingTools", icon = "harrowDiscs", label = "ads_component_assembly_implement_working_tools",
-                        assemblies = {"implementWorkingTools"},
+                        assemblies = {"implementWorkingTools", "implementSeeding"},
                         anchors = {{"implementBearingLubrication", 0.25, 0}, {"inspection", 0.45, -0.65}}},
                     {id = "implementHydraulics", icon = "implementHydraulicCylinders", label = "ads_component_assembly_implement_hydraulics",
                         assemblies = {"implementHydraulics"},

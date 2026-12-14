@@ -2681,7 +2681,7 @@ function AdvancedDamageSystem.ConsoleCommands:implEffects()
             "  [%d] %s (prof=%s, maxForce=%.1fkN, excluded=%s)",
             index,
             getVehicleDisplayName(implObj),
-            implObj == frontLoader and "frontLoader" or tostring(caps.tillageProfile or "none"),
+            implObj == frontLoader and "frontLoader" or (caps.seeding ~= nil and caps.seeding.method or tostring(caps.tillageProfile or "none")),
             maxForce,
             tostring(implSpec.isExcludedByPlayer == true)
         ))

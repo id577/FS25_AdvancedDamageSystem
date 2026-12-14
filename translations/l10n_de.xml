@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Hubkraft Frontkraftheber"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Hubkraft des Auslegers"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Durchfluss des Auslegers"/>
+        <text name="ads_vs_tab_seeding" text="Aussaat"/>
+        <text name="ads_vs_field_seeding_method" text="Saatverfahren"/>
+        <text name="ads_vs_field_seeding_delivery" text="Saatgutförderung"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Dosierantrieb"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Gebläseantrieb"/>
+        <text name="ads_vs_field_seeding_opener" text="Scharart"/>
+        <text name="ads_vs_field_seeding_preparation" text="Saatbettbereitung"/>
+        <text name="ads_vs_value_row" text="Drillsaat"/>
+        <text name="ads_vs_value_precision" text="Einzelkornsaat"/>
+        <text name="ads_vs_value_gravity" text="Schwerkraft"/>
+        <text name="ads_vs_value_pneumatic" text="Pneumatisch"/>
+        <text name="ads_vs_value_hydraulic" text="Hydraulisch"/>
+        <text name="ads_vs_value_disc" text="Scheibenschare"/>
+        <text name="ads_vs_value_tine" text="Zinkenschare"/>
+        <text name="ads_vs_value_powerHarrow" text="Kreiselegge"/>
         <text name="ads_vs_tab_tillage" text="Bodenbearbeitung"/>
         <text name="ads_vs_result_moving" text="Halten Sie das Gerät zuerst an."/>
         <text name="ads_vs_field_tillage_profile" text="Geräteprofil"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Lager der Arbeitswerkzeuge"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulikzylinder"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Hydraulikschläuche &amp; Leitungen"/>
+        <text name="ads_component_assembly_seeding" text="Sätechnik"/>
+        <text name="ads_component_seed_openers" text="Säschare"/>
+        <text name="ads_component_seed_row_units" text="Säaggregate"/>
+        <text name="ads_component_seed_meter" text="Dosiergerät"/>
+        <text name="ads_component_seed_meter_drive" text="Dosierantrieb"/>
+        <text name="ads_component_seed_fan" text="Gebläse"/>
+        <text name="ads_component_seed_distribution" text="Saatgutverteilung"/>
         <text name="ads_component_implement_frame" text="Geräterahmen &amp; Anhängung"/>
         <text name="ads_component_implement_running_gear" text="Fahrwerk &amp; Achsen"/>
         <text name="ads_settings_section_performance" text="Leistung"/>

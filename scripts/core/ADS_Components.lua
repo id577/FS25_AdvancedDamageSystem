@@ -2,6 +2,8 @@ ADS_Components = ADS_Components or {}
 
 local M = ADS_Components
 
+-- Drills share the implement frame, soil tools and hydraulics. Only pneumatic
+-- delivery has a separate distribution component. Gravity tubes belong to the meter.
 -- Fitted tyres use standard component states and vehicle-local definitions.
 -- Their resource is usable tread. Keep them out of the static registry used
 -- for time wear, failures, workshop services, inspection and vehicle pricing.
@@ -82,6 +84,7 @@ M.ACTIVITY_MODES = {
     BRAKING = "braking",
     STEERING_ACTIVE = "steeringActive",
     VEHICLE_MOVING_OR_STEERING = "vehicleMovingOrSteering",
+    SEEDING_PENDING = "seedingPending",
     IMPLEMENT_WORK_CONTACT = "implementWorkContact",
     IMPLEMENT_HYDRAULIC_MOTION = "implementHydraulicMotion",
     IMPLEMENT_TRANSPORT = "implementTransport",
@@ -132,6 +135,10 @@ M.APPLICABILITY = {
     BRAKES = "brakes",
     STEERING = "steering",
     FRONT_DRIVEN_AXLE = "frontDrivenAxle",
+    IMPLEMENT_SEEDER = "implementSeeder",
+    SEED_METER = "seedMeter",
+    SEED_FAN = "seedFan",
+    SEED_DISTRIBUTION = "seedDistribution",
     IMPLEMENT_TILLAGE = "implementTillage",
     IMPLEMENT_PLOW = "implementPlow",
     IMPLEMENT_SUBSOILER = "implementSubsoiler",
@@ -352,6 +359,7 @@ local function getLifespanConfig()
 end
 
 local function estimateComponentWear(definition, operatingHours)
+    if definition.activityMode == M.ACTIVITY_MODES.SEEDING_PENDING then return 0 end
     local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
     local _, vehicleLifespan = getLifespanConfig()
     local baseWearPerHour = 1.0 / vehicleLifespan
@@ -536,6 +544,13 @@ local function getImplementCapabilities(vehicle)
     return spec.implementCapabilities
 end
 
+local function supportsImplementComponents(caps)
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil then
+        return ADS_ImplementState.isSupportedImplementProfile(caps)
+    end
+    return caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none"
+end
+
 local function isTractorFrontLoader(vehicle)
     return ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader ~= nil
         and ADS_ImplementState.isTractorFrontLoader(vehicle)
@@ -552,6 +567,7 @@ local function getActiveImplementOperatingState(vehicle)
 end
 
 M.ACTIVITY_RULES = {
+    [M.ACTIVITY_MODES.SEEDING_PENDING] = function() return false end,
     [M.ACTIVITY_MODES.ALWAYS] = function()
         return true
     end,
@@ -999,7 +1015,23 @@ M.APPLICABILITY_RULES = {
     end,
     [M.APPLICABILITY.IMPLEMENT_TILLAGE] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        return caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none"
+        return supportsImplementComponents(caps)
+    end,
+    [M.APPLICABILITY.IMPLEMENT_SEEDER] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.seeding ~= nil
+    end,
+    [M.APPLICABILITY.SEED_METER] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.seeding ~= nil and caps.seeding.meterDrive ~= "none"
+    end,
+    [M.APPLICABILITY.SEED_FAN] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.seeding ~= nil and caps.seeding.fanDrive ~= "none"
+    end,
+    [M.APPLICABILITY.SEED_DISTRIBUTION] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.seeding ~= nil and caps.seeding.delivery == "pneumatic"
     end,
     [M.APPLICABILITY.IMPLEMENT_PLOW] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
@@ -1023,31 +1055,19 @@ M.APPLICABILITY_RULES = {
     end,
     [M.APPLICABILITY.IMPLEMENT_ROTATING_SOIL_BEARINGS] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        local supported = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil
-            and ADS_ImplementState.isSupportedImplementProfile(caps)
-            or (caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none")
-        return supported and caps.hasRotatingSoilBearings == true
+        return supportsImplementComponents(caps) and caps.hasRotatingSoilBearings == true
     end,
     [M.APPLICABILITY.IMPLEMENT_HYDRAULIC_CYLINDERS] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        local supported = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil
-            and ADS_ImplementState.isSupportedImplementProfile(caps)
-            or (caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none")
-        return supported and caps.hasHydraulicCylinders == true
+        return supportsImplementComponents(caps) and caps.hasHydraulicCylinders == true
     end,
     [M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        local supported = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil
-            and ADS_ImplementState.isSupportedImplementProfile(caps)
-            or (caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none")
-        return supported and (caps.hasHydraulicLines == true or caps.hasHydraulicCylinders == true)
+        return supportsImplementComponents(caps) and (caps.hasHydraulicLines == true or caps.hasHydraulicCylinders == true)
     end,
     [M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        local supported = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil
-            and ADS_ImplementState.isSupportedImplementProfile(caps)
-            or (caps ~= nil and caps.tillageProfile ~= nil and caps.tillageProfile ~= "none")
-        return supported and caps.hasTransportChassis == true
+        return supportsImplementComponents(caps) and caps.hasTransportChassis == true
     end
 }
 
@@ -1120,6 +1140,22 @@ local function soilToolWearEffects(draftMin, draftMax, speedMin, speedMax)
             parameters = { value = { min = speedMin, max = speedMax } }
         }
     }
+end
+
+-- TODO(seeding): assign operating modes and workshop balance with the wear
+-- and service stages. Do not accrue generic engine-hour wear in the meantime.
+local function seedComponent(id, name, applicability)
+    return component({
+        id = id,
+        name = name,
+        icon = "images/icons/service/components/" .. id .. ".dds",
+        applicability = applicability or M.APPLICABILITY.IMPLEMENT_SEEDER,
+        activityMode = M.ACTIVITY_MODES.SEEDING_PENDING,
+        passiveWear = 0,
+        nominalLife = 1,
+        wearFactors = {},
+        workshop = {repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0}
+    })
 end
 
 M.REGISTRY = {
@@ -3727,6 +3763,14 @@ M.REGISTRY = {
                 }
             })
             --]=]
+        }),
+        assembly("implementSeeding", "ads_component_assembly_seeding", M.APPLICABILITY.IMPLEMENT_SEEDER, {
+            seedComponent("seedOpeners", "ads_component_seed_openers"),
+            seedComponent("seedRowUnits", "ads_component_seed_row_units"),
+            seedComponent("seedMeter", "ads_component_seed_meter", M.APPLICABILITY.SEED_METER),
+            seedComponent("seedMeterDrive", "ads_component_seed_meter_drive", M.APPLICABILITY.SEED_METER),
+            seedComponent("seedFan", "ads_component_seed_fan", M.APPLICABILITY.SEED_FAN),
+            seedComponent("seedDistribution", "ads_component_seed_distribution", M.APPLICABILITY.SEED_DISTRIBUTION)
         })
     }, "implement")
 }
@@ -4560,7 +4604,7 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
         local randomFactor = 1.0 - amplitude + math.random() * amplitude * 2.0
         entries[#entries + 1] = {
             definition = definition,
-            score = randomFactor / nominalLife,
+            score = definition.activityMode == M.ACTIVITY_MODES.SEEDING_PENDING and 0 or randomFactor / nominalLife,
             weight = priceRatio,
             minimumResource = math.min(getMinimumInitialResource() * randomFactor, 1)
         }

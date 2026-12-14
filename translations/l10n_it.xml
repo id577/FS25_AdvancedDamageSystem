@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Capacità di sollevamento anteriore"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Capacità di sollevamento del braccio"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Portata del braccio"/>
+        <text name="ads_vs_tab_seeding" text="Semina"/>
+        <text name="ads_vs_field_seeding_method" text="Tipo di semina"/>
+        <text name="ads_vs_field_seeding_delivery" text="Trasporto semi"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Azionamento dosatore"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Azionamento ventilatore"/>
+        <text name="ads_vs_field_seeding_opener" text="Tipo di assolcatore"/>
+        <text name="ads_vs_field_seeding_preparation" text="Preparazione del terreno"/>
+        <text name="ads_vs_value_row" text="A righe"/>
+        <text name="ads_vs_value_precision" text="Di precisione"/>
+        <text name="ads_vs_value_gravity" text="Per gravità"/>
+        <text name="ads_vs_value_pneumatic" text="Pneumatico"/>
+        <text name="ads_vs_value_hydraulic" text="Idraulico"/>
+        <text name="ads_vs_value_disc" text="A dischi"/>
+        <text name="ads_vs_value_tine" text="A denti"/>
+        <text name="ads_vs_value_powerHarrow" text="Erpice rotante"/>
         <text name="ads_vs_tab_tillage" text="Lavorazione terreno"/>
         <text name="ads_vs_result_moving" text="Fermate prima l&apos;attrezzo."/>
         <text name="ads_vs_field_tillage_profile" text="Profilo attrezzo"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Working tool bearings"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulic cylinders"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Hydraulic hoses &amp; lines"/>
+        <text name="ads_component_assembly_seeding" text="Attrezzatura di semina"/>
+        <text name="ads_component_seed_openers" text="Assolcatori"/>
+        <text name="ads_component_seed_row_units" text="Elementi di semina"/>
+        <text name="ads_component_seed_meter" text="Dosatore"/>
+        <text name="ads_component_seed_meter_drive" text="Azionamento dosatore"/>
+        <text name="ads_component_seed_fan" text="Ventilatore"/>
+        <text name="ads_component_seed_distribution" text="Distribuzione dei semi"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>
         <text name="ads_settings_section_performance" text="Prestazioni"/>

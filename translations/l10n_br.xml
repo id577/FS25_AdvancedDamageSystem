@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="Capacidade de elevação dianteira"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="Capacidade de elevação da lança"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="Vazão da lança"/>
+        <text name="ads_vs_tab_seeding" text="Semeadura"/>
+        <text name="ads_vs_field_seeding_method" text="Tipo de semeadura"/>
+        <text name="ads_vs_field_seeding_delivery" text="Transporte de sementes"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="Acionamento do dosador"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="Acionamento da turbina"/>
+        <text name="ads_vs_field_seeding_opener" text="Tipo de sulcador"/>
+        <text name="ads_vs_field_seeding_preparation" text="Preparo do solo"/>
+        <text name="ads_vs_value_row" text="Em linhas"/>
+        <text name="ads_vs_value_precision" text="De precisão"/>
+        <text name="ads_vs_value_gravity" text="Por gravidade"/>
+        <text name="ads_vs_value_pneumatic" text="Pneumático"/>
+        <text name="ads_vs_value_hydraulic" text="Hidráulico"/>
+        <text name="ads_vs_value_disc" text="De discos"/>
+        <text name="ads_vs_value_tine" text="De hastes"/>
+        <text name="ads_vs_value_powerHarrow" text="Grade rotativa"/>
         <text name="ads_vs_tab_tillage" text="Preparo do solo"/>
         <text name="ads_vs_result_moving" text="Pare primeiro o implemento."/>
         <text name="ads_vs_field_tillage_profile" text="Perfil do implemento"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Working tool bearings"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulic cylinders"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Hydraulic hoses &amp; lines"/>
+        <text name="ads_component_assembly_seeding" text="Equipamento de semeadura"/>
+        <text name="ads_component_seed_openers" text="Sulcadores"/>
+        <text name="ads_component_seed_row_units" text="Linhas de plantio"/>
+        <text name="ads_component_seed_meter" text="Dosador"/>
+        <text name="ads_component_seed_meter_drive" text="Acionamento do dosador"/>
+        <text name="ads_component_seed_fan" text="Turbina"/>
+        <text name="ads_component_seed_distribution" text="Distribuição de sementes"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>
         <text name="ads_settings_section_performance" text="Desempenho"/>

@@ -2046,7 +2046,7 @@ function M.getVisualFindings(vehicle)
         return findings
     end
     local implement = vehicle.spec_AdvancedDamageSystem == nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
-    if implement and (ADS_ImplementState == nil or not ADS_ImplementState.isSupportedTillageImplement(vehicle)) then
+    if implement and (ADS_ImplementState == nil or not ADS_ImplementState.isSupportedImplement(vehicle)) then
         return findings
     end
     local registry = ADS_VehiclePerformance.ConditionRegistry or {}
@@ -2817,8 +2817,10 @@ local function getImplementHitchOffset(vehicle)
 end
 
 local function getImplementWorkingToolsOffset(vehicle)
-    local profile = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.tillageProfile
-    local process = profile == "plow" and "processPlowArea"
+    local caps = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
+    local profile = caps.tillageProfile
+    local process = caps.seeding ~= nil and "processSowingMachineArea"
+        or profile == "plow" and "processPlowArea"
         or profile == "roller" and "processRollerArea"
         or vehicle.spec_weeder ~= nil and "processWeederArea"
         or vehicle.spec_ridgeFormer ~= nil and "processRidgeFormerArea"
@@ -2933,7 +2935,7 @@ end
 local findingAnchorLists = {}
 
 function M.getFindingOffset(vehicle, componentId)
-    local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)
+    local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle)
     if componentId == nil or (not implement and not isPointVehicleReady(vehicle)) then return nil end
     if vehicle.rootNode == nil or vehicle.rootNode == 0 then return nil end
     local placed = findingCache[vehicle]
@@ -2987,7 +2989,7 @@ end
 
 --- The point of an inspection zone, or nil when the vehicle has no such zone.
 function M.getInspectionZoneOffset(vehicle, zoneId, defaultsOnly)
-    local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle)
+    local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle)
     if zoneId == nil or ADS_Maintenance == nil or (not implement and not isPointVehicleReady(vehicle)) then return nil end
     local placed = zoneCache[vehicle]
     if placed == nil then
@@ -3096,7 +3098,7 @@ function M.drawDebugPoints()
         return
     end
     if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement(vehicle) then
+        if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle) then
             local marker = M.getInspectionOffset(vehicle)
             drawPointGizmo(vehicle, marker, "inspection")
             for key in pairs(implementGreaseKeys) do

@@ -35,7 +35,7 @@ local M = ADS_PartsShop
 --     spots use nearby solid floors and precise obstacle geometry so empty
 --     workshop interiors remain usable under a roof.
 --
--- Two ways in. From a vehicle or tillage implement the equipment decides
+-- Two ways in. From a vehicle or supported implement the equipment decides
 -- which parts are listed and the size grades. From the vehicle shop there is
 -- no vehicle yet: the shop's preview vehicle lists the parts on the client,
 -- and the server, which has no preview, accepts any part of the registry for
@@ -112,7 +112,7 @@ end
 
 function M.supportsVehicle(vehicle)
     return hasADS(vehicle) or (ADS_ImplementState ~= nil
-        and (ADS_ImplementState.isSupportedTillageImplement(vehicle)
+        and (ADS_ImplementState.isSupportedImplement(vehicle)
             or (ADS_ImplementState.isSupportedFrontLoader ~= nil
                 and ADS_ImplementState.isSupportedFrontLoader(vehicle))))
 end

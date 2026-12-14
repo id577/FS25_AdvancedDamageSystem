@@ -62,7 +62,7 @@ M.RESULTS = {
 
 M.IMPLEMENT_MAX_SPEED_KMH = 1.0
 
-M.TABS = {"general", "tillage", "engine", "transmission", "hydraulics", "electrical", "pneumatics", "fluids", "harvest"}
+M.TABS = {"general", "seeding", "tillage", "engine", "transmission", "hydraulics", "electrical", "pneumatics", "fluids", "harvest"}
 
 -- Components are listed on the tab of their system.
 M.SYSTEM_TABS = {
@@ -227,6 +227,12 @@ M.IMPLEMENT_FIELDS = {
     numberField("reliability", "general", 0.1, 3.0, 0.05, nil),
     numberField("maintainability", "general", 0.1, 3.0, 0.05, nil),
 
+    enumField("seeding.method", "seeding", {"row", "precision"}),
+    enumField("seeding.delivery", "seeding", {"gravity", "pneumatic"}),
+    enumField("seeding.meterDrive", "seeding", {"none", "mechanical", "electric", "hydraulic"}),
+    enumField("seeding.fanDrive", "seeding", {"none", "mechanical", "hydraulic"}),
+    enumField("seeding.opener", "seeding", {"disc", "tine"}),
+    enumField("seeding.preparation", "seeding", {"none", "discHarrow", "cultivator", "powerHarrow", "roller"}),
     enumField("tillage.profile", "tillage", {"plow", "subsoiler", "cultivator", "discHarrow", "roller"}),
     booleanField("tillage.hasRotatingSoilBearings", "tillage"),
     booleanField("tillage.hasJointLubrication", "tillage"),
@@ -771,7 +777,13 @@ function M.getFieldStates(vehicle)
             fields[#fields + 1] = frontLoaderLiftCapacity
             fields[#fields + 1] = frontLoaderStrokeFlow
         else
-            for _, field in ipairs(M.IMPLEMENT_FIELDS) do fields[#fields + 1] = field end
+            local seeder = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding ~= nil
+            for _, field in ipairs(M.IMPLEMENT_FIELDS) do
+                local tillageOnly = field.path == "tillage.profile" or field.path == "tillage.hasTransportChassis"
+                if (seeder and not tillageOnly) or (not seeder and field.tab ~= "seeding") then
+                    fields[#fields + 1] = field
+                end
+            end
         end
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end

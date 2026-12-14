@@ -3085,6 +3085,21 @@
         <text name="ads_vs_field_hydraulics_frontLiftCapacityKg" text="전방 히치 인양 능력"/>
         <text name="ads_vs_field_hydraulics_boomLiftCapacityKg" text="붐 인양 능력"/>
         <text name="ads_vs_field_hydraulics_strokeFlowLpm" text="붐 유량"/>
+        <text name="ads_vs_tab_seeding" text="파종"/>
+        <text name="ads_vs_field_seeding_method" text="파종 방식"/>
+        <text name="ads_vs_field_seeding_delivery" text="종자 이송"/>
+        <text name="ads_vs_field_seeding_meterDrive" text="계량기 구동 방식"/>
+        <text name="ads_vs_field_seeding_fanDrive" text="송풍기 구동 방식"/>
+        <text name="ads_vs_field_seeding_opener" text="골 형성기 유형"/>
+        <text name="ads_vs_field_seeding_preparation" text="파종 전 경운"/>
+        <text name="ads_vs_value_row" text="줄뿌림"/>
+        <text name="ads_vs_value_precision" text="정밀 파종"/>
+        <text name="ads_vs_value_gravity" text="중력식"/>
+        <text name="ads_vs_value_pneumatic" text="공기식"/>
+        <text name="ads_vs_value_hydraulic" text="유압식"/>
+        <text name="ads_vs_value_disc" text="디스크식"/>
+        <text name="ads_vs_value_tine" text="날식"/>
+        <text name="ads_vs_value_powerHarrow" text="동력 해로우"/>
         <text name="ads_vs_tab_tillage" text="토양 경운"/>
         <text name="ads_vs_result_moving" text="먼저 작업기를 정지하세요."/>
         <text name="ads_vs_field_tillage_profile" text="작업기 유형"/>
@@ -3179,6 +3194,13 @@
         <text name="ads_component_implement_tool_bearings" text="Working tool bearings"/>
         <text name="ads_component_implement_hydraulic_cylinders" text="Hydraulic cylinders"/>
         <text name="ads_component_implement_hydraulic_hoses" text="Hydraulic hoses &amp; lines"/>
+        <text name="ads_component_assembly_seeding" text="파종 장치"/>
+        <text name="ads_component_seed_openers" text="파종 골 형성기"/>
+        <text name="ads_component_seed_row_units" text="파종 유닛"/>
+        <text name="ads_component_seed_meter" text="종자 계량기"/>
+        <text name="ads_component_seed_meter_drive" text="계량기 구동부"/>
+        <text name="ads_component_seed_fan" text="송풍기"/>
+        <text name="ads_component_seed_distribution" text="종자 분배 시스템"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>
         <text name="ads_settings_section_performance" text="성능"/>

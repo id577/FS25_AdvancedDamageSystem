@@ -3160,8 +3160,11 @@ function ADS_WorkshopDialog:buildServiceData()
 
         local systemDefinition = ADS_Components.SYSTEMS_BY_ID ~= nil
             and ADS_Components.SYSTEMS_BY_ID[definition.systemId] or nil
+        local implement = target.spec_AdvancedDamageSystemImplement
+        local caps = implement ~= nil and implement.implementCapabilities or nil
         local systemTitle = getLocalizedText(
-            systemDefinition ~= nil and systemDefinition.name,
+            caps ~= nil and caps.seeding ~= nil and "ads_component_assembly_seeding"
+                or (systemDefinition ~= nil and systemDefinition.name),
             definition.systemId
         )
         local efficiency = state ~= nil

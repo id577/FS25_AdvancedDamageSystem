@@ -81,12 +81,14 @@ vehicles["basegame:data/vehicles/grimme/gf800/gf800.xml"] = {
     references = {"Claude estimate: machine class"}
 }
 
--- Grimme Matrix 1800 pneumatic planter: fan and drives.
+-- Grimme Matrix 1800: mechanical singulation, electric row drives.
 vehicles["basegame:data/vehicles/grimme/matrix1800/matrix1800.xml"] = {
     features = {
-        hydraulics = {motorFlowLpm = 45, strokeFlowLpm = 40}
+        seeding = {method = "precision", delivery = "gravity", meterDrive = "electric",
+            fanDrive = "none", opener = "tine", preparation = "none"},
+        hydraulics = {strokeFlowLpm = 40}
     },
-    references = {"Claude estimate: machine class"}
+    references = {"https://products.grimme.com/en/p/matrix-1800"}
 }
 
 -- Grimme RH 2460 belt/loading conveyor.
