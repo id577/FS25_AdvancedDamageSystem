@@ -222,6 +222,7 @@
         <text name="ads_parts_error_deliveryInvalid" text="Dieser Lieferort ist nicht verfügbar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Eine Lieferung umfasst höchstens %d Teile."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Am Lieferort ist kein Platz frei. Schaffe Platz oder wähle Abholung im Shop."/>
+        <text name="ads_parts_error_storeNoSpace" text="Am Auslieferungsbereich des Shops ist kein Platz frei. Schaffe Platz, verkleinere die Bestellung oder wähle Lieferung."/>
         <text name="ads_parts_error_emptyOrder" text="Die Bestellung ist leer."/>
         <text name="ads_parts_error_orderTooLarge" text="Höchstens %d Teile pro Bestellung."/>
         <text name="ads_parts_error_invalidOrder" text="Die Bestellung enthält Teile, die für dieses Fahrzeug nicht erhältlich sind."/>

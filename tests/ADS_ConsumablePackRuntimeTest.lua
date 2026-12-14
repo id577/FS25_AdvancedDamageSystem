@@ -1015,4 +1015,73 @@ do
     assertEqual(#ADS_ConsumablePack.getInfoLines(batteryPallet), 0, "pallet returns no loose-part info lines")
 end
 
+-- New loose graded part delivery: spawn spec lookup, rotY placement, and callback on OK/error.
+do
+    local prevServer = g_server
+    local prevLoadingData = VehicleLoadingData
+    local prevLogging = Logging
+    local prevCanisters = ADS_Canisters
+    g_server = {}
+    ADS_Canisters = {
+        GRADE_BY_DESIGN_CONFIG = { "S", "M", "L" },
+        QUALITY_BY_FILL_UNIT_CONFIG = { "LIZARD", "ORIGINAL", "PREMIUM" }
+    }
+    local lastLoading
+    VehicleLoadingData = {
+        new = function()
+            lastLoading = { custom = {} }
+            function lastLoading:setFilename(f) self.filename = f end
+            function lastLoading:setConfigurations(c) self.configurations = c end
+            function lastLoading:setCustomParameter(k, v) self.custom[k] = v end
+            function lastLoading:setPosition(x, y, z) self.position = { x, y, z } end
+            function lastLoading:setRotation(rx, ry, rz) self.rotation = { rx, ry, rz } end
+            function lastLoading:setPropertyState(s) self.propertyState = s end
+            function lastLoading:setOwnerFarmId(id) self.ownerFarmId = id end
+            function lastLoading:load(cb, target, args) self.callback, self.target, self.arguments = cb, target, args end
+            return lastLoading
+        end
+    }
+    Logging = { warning = function() end }
+
+    local specFile, specCfg = ADS_ConsumablePack.getNewPartSpawnSpec("battery", "L", "PREMIUM")
+    assertEqual(specFile, "objects/battery/battery.xml", "getNewPartSpawnSpec resolves battery XML")
+    assertEqual(specCfg.design, 3, "getNewPartSpawnSpec maps grade L")
+    assertEqual(specCfg.design2, 3, "getNewPartSpawnSpec maps quality PREMIUM")
+    assertEqual(specCfg.multipleItemPurchaseAmount, 1, "getNewPartSpawnSpec uses single-part amount config")
+    local filterFile, filterCfg = ADS_ConsumablePack.getNewPartSpawnSpec("airFilter", "S", "LIZARD")
+    assertEqual(filterFile, "objects/airFilterBox/airFilterBox.xml", "getNewPartSpawnSpec resolves airFilter XML")
+    assertEqual(filterCfg.design, 1, "getNewPartSpawnSpec maps airFilter grade S")
+    assertEqual(filterCfg.design2, 1, "getNewPartSpawnSpec maps airFilter quality LIZARD")
+    assertEqual(filterCfg.multipleItemPurchaseAmount, 1, "airFilter uses single-part amount config")
+    assertEqual(ADS_ConsumablePack.getNewPartSpawnSpec("unknown", "L", "PREMIUM"), nil, "unknown key returns nil")
+
+    local callbackResult = "unset"
+    local started = ADS_ConsumablePack.spawnNewPartServer("battery", "L", "PREMIUM", {
+        farmId = 1,
+        cost = 380,
+        position = { 4, 5, 6, 1.2 },
+        callback = function(part) callbackResult = part end
+    })
+    assertEqual(started, true, "spawnNewPartServer starts load")
+    assertEqual(lastLoading.rotation[2], 1.2, "spawnNewPartServer applies rotY from position[4]")
+    local failedObj = { isDeleted = false, delete = function(self) self.isDeleted = true end }
+    lastLoading.callback(lastLoading.target, { failedObj }, VehicleLoadingState.ERROR, lastLoading.arguments)
+    assertEqual(failedObj.isDeleted, true, "partially loaded part deleted on error")
+    assertEqual(callbackResult, nil, "callback receives nil on load error")
+
+    local okObj = { isDeleted = false, delete = function(self) self.isDeleted = true end }
+    ADS_ConsumablePack.spawnNewPartServer("battery", "M", "ORIGINAL", {
+        farmId = 1,
+        position = { 1, 2, 3 },
+        callback = function(part) callbackResult = part end
+    })
+    lastLoading.callback(lastLoading.target, { okObj }, VehicleLoadingState.OK, lastLoading.arguments)
+    assertEqual(callbackResult, okObj, "callback receives loaded part on OK")
+
+    g_server = prevServer
+    VehicleLoadingData = prevLoadingData
+    Logging = prevLogging
+    ADS_Canisters = prevCanisters
+end
+
 print("ADS_ConsumablePackRuntimeTest: PASS")

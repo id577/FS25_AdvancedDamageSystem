@@ -222,6 +222,7 @@
         <text name="ads_parts_error_deliveryInvalid" text="Questo luogo di consegna non è disponibile."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Una consegna comprende al massimo %d ricambi."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Non c'è spazio libero nel luogo di consegna. Libera l'area o scegli il ritiro al negozio."/>
+        <text name="ads_parts_error_storeNoSpace" text="Non c'è spazio libero al punto di consegna del negozio. Libera l'area, riduci l'ordine o scegli la consegna."/>
         <text name="ads_parts_error_emptyOrder" text="L&#x27;ordine è vuoto."/>
         <text name="ads_parts_error_orderTooLarge" text="Al massimo %d pezzi per ordine."/>
         <text name="ads_parts_error_invalidOrder" text="L&#x27;ordine contiene pezzi non disponibili per questo veicolo."/>

@@ -16,7 +16,7 @@ ADS_PartsShop = {TIERS = {"AFTERMARKET", "OEM", "PREMIUM"},
     supportsVehicle = function(vehicle) return vehicle.spec_AdvancedDamageSystem ~= nil end,
     getMaxOrderUnits = function() return 5 end,
     DELIVERY = {STORE = 1, VEHICLE = 2, WORKSHOP = 3}, DELIVERY_MAX_UNITS = 6,
-    ERRORS = {DELIVERY_TOO_LARGE = "deliveryTooLarge"},
+    ERRORS = {DELIVERY_TOO_LARGE = "deliveryTooLarge", STORE_NO_SPACE = "storeNoSpace"},
     getDeliveryOptions = function() return {{kind = 1}} end,
     getCatalog = function() return catalog end}
 g_gui = {showDialog = function(_, name) equal(name, "ADS_PartsDialog", "opens parts menu") end}
@@ -50,14 +50,17 @@ equal(dialog.requestPending, false, "prefill never sends a purchase")
 print("ADS_PartsDialog: prefill, quality, counts and cap passed")
 
 -- Server replies, rather than sending a request, determine when to close.
-local closes, messages = 0, 0
+local closes, messages, lastInfoText = 0, 0, nil
 g_i18n = {getText = function(_, key)
     if key == "ads_parts_delivered" then return "Delivered %d" end
+    if key == "ads_parts_error_storeNoSpace" then return "No room at shop." end
     return key
 end}
-InfoDialog = {show = function() messages = messages + 1 end}
+InfoDialog = {show = function(text) messages = messages + 1; lastInfoText = text end}
 dialog.close = function(self) closes = closes + 1; self.vehicle = nil end
 dialog.order.radiator = {tier = "OEM", count = 1}
+dialog.repairCart = {order = {radiator = {tier = "OEM", count = 1}}}
+dialog.pendingRepairCart = dialog.repairCart
 dialog.requestPending = true
 local refreshBeforeReply = refreshed
 ADS_PartsDialog.onPurchaseResult(false, "insufficientFunds", 0)
@@ -65,12 +68,21 @@ equal(closes, 0, "failed purchase keeps parts menu open")
 equal(dialog.order.radiator.count, 1, "failed purchase keeps selected order")
 equal(dialog.requestPending, false, "failed reply unlocks controls")
 equal(refreshed, refreshBeforeReply + 1, "failed reply refreshes menu")
+dialog.pendingRepairCart = dialog.repairCart
+dialog.requestPending = true
+ADS_PartsDialog.onPurchaseResult(false, ADS_PartsShop.ERRORS.STORE_NO_SPACE, 0)
+equal(closes, 0, "storeNoSpace keeps parts menu open")
+equal(dialog.requestPending, false, "storeNoSpace unlocks controls")
+equal(dialog.order.radiator.count, 1, "storeNoSpace keeps selected order")
+equal(dialog.repairCart.order.radiator.count, 1, "storeNoSpace keeps repair cart order")
+equal(lastInfoText, "No room at shop.", "storeNoSpace formats error text cleanly")
+dialog.pendingRepairCart = dialog.repairCart
 dialog.requestPending = true
 ADS_PartsDialog.onPurchaseResult(true, nil, 1)
 equal(closes, 1, "successful purchase closes parts menu")
 equal(dialog:getOrderUnits(), 0, "successful reply clears purchased order")
 equal(dialog.requestPending, false, "successful reply ends pending state")
-equal(messages, 2, "result notifications preserved")
+equal(messages, 3, "result notifications preserved")
 ADS_PartsDialog.onPurchaseResult(true, nil, 1)
 equal(closes, 1, "late reply cannot close another dialog")
 print("ADS_PartsDialog: successful reply closes; failed reply preserves menu passed")

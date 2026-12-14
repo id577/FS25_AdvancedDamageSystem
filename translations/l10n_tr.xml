@@ -222,6 +222,7 @@
         <text name="ads_parts_error_deliveryInvalid" text="Bu teslimat yeri kullanılamıyor."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Bir teslimat en fazla %d parça alır."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Teslimat yerinde boş alan yok. Yer açın veya mağazadan teslim almayı seçin."/>
+        <text name="ads_parts_error_storeNoSpace" text="Mağaza teslimat noktasında boş alan yok. Yer açın, siparişi azaltın veya kurye teslimatını seçin."/>
         <text name="ads_parts_error_emptyOrder" text="Sipariş boş."/>
         <text name="ads_parts_error_orderTooLarge" text="Bir siparişte en fazla %d parça olabilir."/>
         <text name="ads_parts_error_invalidOrder" text="Sipariş bu araç için satılmayan parçalar içeriyor."/>

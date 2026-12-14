@@ -35,13 +35,43 @@ ADS_Canisters = {getGradedPartPrice = function(id, grade, quality)
     return GRADED_PRICES[id] ~= nil and GRADED_PRICES[id][grade] ~= nil and GRADED_PRICES[id][grade][quality] or nil
 end}
 local delivered = {}
-ADS_ConsumablePack = {spawnNewPartServer = function(id, grade, quality, options)
-    delivered[#delivered + 1] = {id = id, grade = grade, quality = quality, options = options}
-    return true
-end}
+local newPartSpecs = {
+    battery = "objects/battery/battery.xml",
+    airFilter = "objects/airFilterBox/airFilterBox.xml"
+}
+ADS_ConsumablePack = {
+    getNewPartSpawnSpec = function(id, grade, quality)
+        local filename = newPartSpecs[id]
+        if filename == nil or grade == nil or quality == nil then
+            return nil
+        end
+        return filename, {grade = grade, quality = quality}
+    end,
+    spawnNewPartServer = function(id, grade, quality, options)
+        delivered[#delivered + 1] = {id = id, grade = grade, quality = quality, options = options}
+        return true
+    end
+}
+local storeSpaceFull = false
+local lastReservedSpecs = nil
+local reserveCalls = 0
 ADS_Utils = {
     getDropPositionBesideVehicle = function() return 1, 2, 3 end,
-    getStoreDeliveryFallbackPosition = function() return 7, 8, 9 end
+    reserveStoreDeliveryPlaces = function(specs, deferCommit)
+        reserveCalls = reserveCalls + 1
+        lastReservedSpecs = specs
+        if storeSpaceFull then
+            return nil
+        end
+        local spots = {}
+        for i = 1, #specs do
+            spots[i] = {10 + i, 20, 30 + i, 1.5}
+        end
+        if deferCommit == true then
+            return spots, function() end
+        end
+        return spots
+    end
 }
 AdvancedDamageSystem = {PART_TYPES = {
     OEM = "oem", USED = "used", AFTERMARKET = "aftermarket", PREMIUM = "premium"
@@ -77,7 +107,13 @@ end, getPartPrice = function(vehicle, componentId, partType)
     end
 end}
 local spawned = {}
+local BOX_FILENAMES = {
+    oilFilter = "objects/engineOilFilter/engineOilFilter.xml"
+}
 ADS_SparePartsBox = {
+    getSpawnFilename = function(componentId)
+        return BOX_FILENAMES[componentId] or "objects/sparePartsBox/sparePartsBox.xml"
+    end,
     spawnBox = function(vehicle, componentId, tier, options)
         spawned[#spawned + 1] = {vehicle = vehicle, componentId = componentId, tier = tier, options = options}
         return true
@@ -192,7 +228,9 @@ equal(#spawned, 3, "one box per part")
 equal(spawned[1].options.cost, 900, "box carries its unit price")
 equal(spawned[3].options.cost, 2400, "premium box carries its price")
 equal(spawned[3].tier, "PREMIUM", "box tier")
-equal(spawned[1].options.atStore, true, "boxes go to the shop delivery place")
+equal(spawned[1].options.atStore, false, "shop pickup uses pre-reserved coordinates")
+equal(spawned[1].options.position[1], 11, "first reserved shop spot x")
+equal(spawned[1].options.position[4], 1.5, "reserved shop spot carries rotY")
 equal(spawned[1].options.farmId, 1, "boxes belong to the buyer")
 equal(#delivered, 0, "parts boxes only for components and filters")
 farm.money = 10000
@@ -203,7 +241,8 @@ equal(delivered[1].id, "battery", "battery delivered")
 equal(delivered[1].grade, "L", "in the vehicle's grade")
 equal(delivered[1].quality, "LIZARD", "in the chosen quality")
 equal(delivered[1].options.cost, 140, "item carries its unit price")
-equal(delivered[1].options.atStore, true, "to the shop delivery place")
+equal(delivered[1].options.atStore, false, "graded part uses pre-reserved shop coordinates")
+equal(delivered[1].options.position[1], 11, "graded part reserved shop spot x")
 equal(delivered[2].quality, "ORIGINAL", "OEM air filter is Original")
 equal(select(2, M.purchase(vehicle, order, 2, 4200)), M.ERRORS.PAYMENT_FAILED, "unknown farm refused")
 
@@ -249,9 +288,94 @@ farm.money = 10000
 equal(M.purchase(nil, shopOrder, 1, 1150, target), true, "bought from the shop")
 equal(charges[1].amount, -1150, "charged the shop total")
 equal(spawned[1].vehicle, target, "box for the shop model")
-equal(spawned[1].options.position[1], 7, "fallback on the shop delivery place")
+equal(spawned[1].options.position[1], 11, "reserved shop spot for boxed part")
 equal(delivered[1].grade, "L", "battery in the ordered size")
-equal(delivered[1].options.position[3], 9, "battery fallback on the delivery place")
+equal(delivered[1].options.position[1], 12, "reserved shop spot for second item")
+equal(lastReservedSpecs[1].filename, "objects/sparePartsBox/sparePartsBox.xml", "first spec is box XML")
+equal(lastReservedSpecs[2].filename, "objects/battery/battery.xml", "second spec is battery XML")
+equal(lastReservedSpecs[2].configurations.grade, "L", "graded part spec preserves configuration")
+
+-- Full shop refuses before charging, for both vehicle and shop-target orders.
+-- Balance and farm checks precede store reservation, and missing spawn specs report INVALID.
+storeSpaceFull = true
+farm.money = 100
+reserveCalls = 0
+spawned, delivered, charges = {}, {}, {}
+equal(select(2, M.purchase(vehicle, order, 1, 4200)), M.ERRORS.INSUFFICIENT_FUNDS,
+    "insufficient funds takes precedence over full shop")
+equal(select(2, M.purchase(vehicle, order, 2, 4200)), M.ERRORS.PAYMENT_FAILED,
+    "unknown farm fails before reserving shop spots")
+equal(reserveCalls, 0, "balance/farm failures do not reserve shop spots")
+farm.money = 10000
+equal(select(2, M.purchase(vehicle, order, 1, 4200)), M.ERRORS.STORE_NO_SPACE,
+    "full shop refuses vehicle order before charging")
+equal(select(2, M.purchase(nil, shopOrder, 1, 1150, target)), M.ERRORS.STORE_NO_SPACE,
+    "full shop refuses shop model order before charging")
+equal(#charges, 0, "no charge when shop delivery area is full")
+equal(#spawned + #delivered, 0, "nothing spawned when shop delivery area is full")
+storeSpaceFull = false
+
+do
+    local origGetSpawnFilename = ADS_SparePartsBox.getSpawnFilename
+    ADS_SparePartsBox.getSpawnFilename = function() return nil end
+    reserveCalls = 0
+    equal(select(2, M.purchase(vehicle, order, 1, 4200)), M.ERRORS.INVALID,
+        "missing spawn spec returns INVALID instead of STORE_NO_SPACE")
+    equal(reserveCalls, 0, "invalid spawn spec skips store reservation")
+    ADS_SparePartsBox.getSpawnFilename = origGetSpawnFilename
+end
+
+-- Partial and complete load failure refunds (including fee when all fail).
+do
+    spawned, delivered, charges = {}, {}, {}
+    farm.money = 10000
+    local ok, unitsBought = M.purchase(vehicle, order, 1, 4200)
+    equal(ok, true, "order accepted when shop has room")
+    equal(unitsBought, 3, "three items started")
+    equal(#charges, 1, "initial charge recorded")
+    spawned[1].options.callback({})
+    spawned[2].options.callback(nil)
+    spawned[3].options.callback({})
+    equal(#charges, 2, "only the failed part triggers a refund")
+    equal(charges[2].amount, 900, "exact unit price refunded for failed part")
+
+    -- Duplicate callback invocation must not double-refund.
+    spawned[2].options.callback(nil)
+    equal(#charges, 2, "duplicate callback ignored")
+
+    -- Synchronous deliverPart failure refunds immediately and ignores late callback.
+    local origSpawnBox = ADS_SparePartsBox.spawnBox
+    local syncCount = 0
+    ADS_SparePartsBox.spawnBox = function(veh, compId, tier, options)
+        syncCount = syncCount + 1
+        if syncCount == 1 then
+            if options.callback ~= nil then options.callback(nil) end
+            return false
+        end
+        spawned[#spawned + 1] = {vehicle = veh, componentId = compId, tier = tier, options = options}
+        return true
+    end
+    spawned, charges = {}, {}
+    local syncOk, syncStarted = M.purchase(vehicle, {{componentId = "alternator", tier = "OEM", count = 2}}, 1, 1800)
+    equal(syncOk, true, "purchase starts remaining items")
+    equal(syncStarted, 1, "returned count reflects started items after synchronous failure")
+    equal(#charges, 2, "synchronous failure refunded once")
+    equal(charges[2].amount, 900, "synchronous failure refunds exact unit price")
+    spawned[1].options.callback({})
+    equal(#charges, 2, "remaining delivered item is not refunded")
+
+    -- Total synchronous failure returns false, INVALID and refunds everything.
+    ADS_SparePartsBox.spawnBox = function(veh, compId, tier, options)
+        return false
+    end
+    spawned, charges = {}, {}
+    local allFailOk, allFailCode = M.purchase(vehicle, {{componentId = "alternator", tier = "OEM", count = 2}}, 1, 1800)
+    equal(allFailOk, false, "all-sync-failed purchase returns false")
+    equal(allFailCode, M.ERRORS.INVALID, "all-sync-failed purchase returns INVALID")
+    equal(charges[1].amount, -1800, "initial charge recorded before spawns")
+    equal(charges[2].amount + charges[3].amount, 1800, "all unit prices refunded on total sync failure")
+    ADS_SparePartsBox.spawnBox = origSpawnBox
+end
 
 print("ADS_PartsShop: catalog, order and purchase passed")
 
@@ -361,6 +485,45 @@ print("ADS_PartsShop: catalog, order and purchase passed")
     equal(spawned[1].options.atStore, false, "not to the shop")
     equal(spawned[1].options.position ~= spawned[2].options.position, true, "each box its own spot")
     equal(delivered[1].options.position[2], 1.15, "battery on the floor")
+
+    -- If every item in a paid delivery fails asynchronously, refund all parts plus fee once.
+    spawned[1].options.callback(nil)
+    spawned[2].options.callback(nil)
+    delivered[1].options.callback(nil)
+    local refundSum = 0
+    for i = 2, #charges do
+        refundSum = refundSum + charges[i].amount
+    end
+    equal(refundSum, total, "complete courier failure refunds all parts and delivery fee")
+
+    -- Partial courier failure refunds only failed parts, never the courier fee.
+    spawned, delivered, charges = {}, {}, {}
+    equal(M.purchase(vehicle, deliveryOrder, 1, total, nil, delivery), true, "partial failure order started")
+    spawned[1].options.callback({})
+    spawned[2].options.callback(nil)
+    delivered[1].options.callback(nil)
+    local partialRefund = 0
+    for i = 2, #charges do
+        partialRefund = partialRefund + charges[i].amount
+    end
+    equal(partialRefund, partsTotal - 900, "partial courier failure refunds failed items only, keeping fee")
+
+    -- Total synchronous courier failure returns false, INVALID and refunds parts plus fee.
+    local origSpawnBox = ADS_SparePartsBox.spawnBox
+    local origSpawnNew = ADS_ConsumablePack.spawnNewPartServer
+    ADS_SparePartsBox.spawnBox = function() return false end
+    ADS_ConsumablePack.spawnNewPartServer = function() return false end
+    spawned, delivered, charges = {}, {}, {}
+    local syncCourierOk, syncCourierErr = M.purchase(vehicle, deliveryOrder, 1, total, nil, delivery)
+    equal(syncCourierOk, false, "total synchronous courier failure returns false")
+    equal(syncCourierErr, M.ERRORS.INVALID, "total synchronous courier failure returns INVALID")
+    local syncCourierRefund = 0
+    for i = 2, #charges do
+        syncCourierRefund = syncCourierRefund + charges[i].amount
+    end
+    equal(syncCourierRefund, total, "total synchronous courier failure refunds parts and fee")
+    ADS_SparePartsBox.spawnBox = origSpawnBox
+    ADS_ConsumablePack.spawnNewPartServer = origSpawnNew
 
     blockedAll = true
     spawned, delivered, charges = {}, {}, {}
@@ -477,5 +640,96 @@ do
     equal(#M.getCatalog(loader), 0, "an excluded loader has no ADS parts catalog")
     local excludedPrice = M.quoteOrder(loader, selection)
     equal(excludedPrice, nil, "an excluded loader cannot place a vehicle-specific ADS parts order")
+end
+
+-- Real ADS_Utils store delivery helpers: validLocation recovery on fallback and
+-- atomic reservation of store places without polluting usedStorePlaces on failure.
+do
+    dofile("scripts/ADS_Utils.lua")
+    local placeA = {startX = 100, startY = 0, startZ = 200, width = 3}
+    g_currentMission = {
+        storeSpawnPlaces = {placeA},
+        usedStorePlaces = {[placeA] = 1}
+    }
+    VehicleLoadingData = {
+        new = function()
+            local data = {
+                isValid = true,
+                validLocation = true,
+                position = {0, 0, 0},
+                rotation = {0, 0, 0},
+                configurations = {}
+            }
+            function data:setFilename(filename)
+                self.filename = filename
+                self.isValid = filename ~= "bad.xml"
+            end
+            function data:setConfigurations(configs)
+                self.configurations = configs
+            end
+            function data:setPosition(x, y, z)
+                self.position[1], self.position[2], self.position[3] = x, y, z
+            end
+            function data:setLoadingPlace(places, usedPlaces)
+                local used = usedPlaces[places[1]] or 0
+                local width = self.filename == "wide.xml" and 1.5 or 1.0
+                if used + width > places[1].width then
+                    self.validLocation = false
+                    return false
+                end
+                usedPlaces[places[1]] = used + width
+                self.position[1] = places[1].startX + used
+                self.position[2] = places[1].startY
+                self.position[3] = places[1].startZ
+                self.rotation[2] = 0.75
+                return true
+            end
+            return data
+        end
+    }
+
+    -- setStoreDeliveryPlace must restore validLocation = true when setLoadingPlace fails.
+    local fallbackProbe = VehicleLoadingData.new()
+    fallbackProbe:setFilename("wide.xml")
+    fallbackProbe:setLoadingPlace(g_currentMission.storeSpawnPlaces, g_currentMission.usedStorePlaces)
+    equal(fallbackProbe.validLocation, true, "first wide item fits")
+    local secondWide = VehicleLoadingData.new()
+    secondWide:setFilename("wide.xml")
+    equal(ADS_Utils.setStoreDeliveryPlace(secondWide), false, "second wide item overflows placeA")
+    equal(secondWide.validLocation, true, "setStoreDeliveryPlace restores validLocation for fallback")
+
+    -- Reset usedStorePlaces to 1 used out of 3: 2 small items fit (1+1+1 = 3), 3rd overflows.
+    g_currentMission.usedStorePlaces = {[placeA] = 1}
+    local failedSpots = ADS_Utils.reserveStoreDeliveryPlaces({
+        {filename = "small.xml"},
+        {filename = "small.xml"},
+        {filename = "small.xml"}
+    })
+    equal(failedSpots, nil, "overflowing order fails reservation")
+    equal(g_currentMission.usedStorePlaces[placeA], 1, "failed reservation leaves existing usedStorePlaces intact")
+
+    local reservedSpots = ADS_Utils.reserveStoreDeliveryPlaces({
+        {filename = "small.xml", configurations = {design = 2}},
+        {filename = "small.xml"}
+    })
+    equal(#reservedSpots, 2, "fitting order reserves every spot")
+    equal(reservedSpots[1][1], 101, "first spot starts after existing usage")
+    equal(reservedSpots[2][1], 102, "second spot advances by first item width")
+    equal(reservedSpots[1][4], 0.75, "spot records rotY")
+    equal(g_currentMission.usedStorePlaces[placeA], 3, "successful reservation commits usedStorePlaces")
+
+    -- Deferred commit inside M.purchase: if changeFarmBalance returns false, usedStorePlaces stays untouched.
+    g_currentMission.usedStorePlaces = {[placeA] = 1}
+    local origChangeBalance = ADS_Workshop.changeFarmBalance
+    local origGetSpawnFilename = ADS_SparePartsBox.getSpawnFilename
+    ADS_Workshop.changeFarmBalance = function() return false end
+    ADS_SparePartsBox.getSpawnFilename = function() return "small.xml" end
+    farm.money = 10000
+    local payOk, payErr = M.purchase(nil, {{componentId = "alternator", tier = "OEM", count = 2}}, 1, 1800, target)
+    equal(payOk, false, "failed balance charge refuses purchase")
+    equal(payErr, M.ERRORS.PAYMENT_FAILED, "failed balance charge returns PAYMENT_FAILED")
+    equal(g_currentMission.usedStorePlaces[placeA], 1, "failed balance charge does not commit store places")
+    ADS_Workshop.changeFarmBalance = origChangeBalance
+    ADS_SparePartsBox.getSpawnFilename = origGetSpawnFilename
 end
 

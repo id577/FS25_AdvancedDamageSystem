@@ -766,14 +766,18 @@ function M.validateFeature(path, value)
 end
 
 -- Player setup values of the model replace the catalog per field. Suppressed
--- while ADS_VehicleSetup resolves the defaults for its window.
+-- (true for all fields, or one path string) while ADS_VehicleSetup resolves
+-- defaults and per-field baselines for its window.
 local function applyPlayerLayer(profile)
     if profile.playerLayerSuppressed == true or profile.catalogKey == nil
         or ADS_VehicleSetup == nil or ADS_VehicleSetup.getOverrides == nil then
         return
     end
+    local skippedPath = type(profile.playerLayerSuppressed) == "string" and profile.playerLayerSuppressed or nil
     for path, value in pairs(ADS_VehicleSetup.getOverrides(profile.catalogKey) or {}) do
-        profile.catalogValues[path], profile.catalogSources[path] = value, M.PLAYER_SOURCE
+        if path ~= skippedPath then
+            profile.catalogValues[path], profile.catalogSources[path] = value, M.PLAYER_SOURCE
+        end
     end
 end
 

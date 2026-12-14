@@ -291,6 +291,18 @@ function M:setVehicle(vehicle)
     return true
 end
 
+-- Value the field would resolve to without its own player override (keeping
+-- other stored overrides). Uses explicit if/else because false is a valid value.
+local function getBaselineValue(self, state)
+    if state.hasBaseValue == true then
+        return state.baseValue
+    end
+    if self.stored[state.path] == nil then
+        return state.value
+    end
+    return state.defaultValue
+end
+
 -- Value shown in the row and its source kind: the draft value where the
 -- player set one (pending until applied), the resolved value otherwise.
 local function getShown(self, state)
@@ -304,7 +316,7 @@ local function getShown(self, state)
         end
         return draftValue, "pending"
     end
-    if self.stored[state.path] ~= nil then return state.defaultValue, "pending" end
+    if self.stored[state.path] ~= nil then return getBaselineValue(self, state), "pending" end
     return state.value, getSourceKind(state.source)
 end
 
@@ -347,7 +359,8 @@ local function getFieldValue(self, state)
         return self.draft[state.path], self.draft[state.path] == self.stored[state.path] and "player" or "pending"
     end
     if self.stored[state.path] ~= nil then
-        return state.defaultValue > 0 and state.defaultValue or flow, "pending"
+        local fallback = getBaselineValue(self, state)
+        return (type(fallback) == "number" and fallback > 0) and fallback or flow, "pending"
     end
     return flow, getSourceKind(source)
 end
@@ -515,7 +528,7 @@ function M:onClickValue(choiceIndex, option)
     if state == nil or choices == nil or choices[choiceIndex] == nil or isFieldLocked(self, state) then return end
     local value = choices[choiceIndex]
     -- The baseline needs no player value: the model keeps following its data.
-    local baseline = self.stored[path] == nil and state.value or state.defaultValue
+    local baseline = getBaselineValue(self, state)
     if sameValue(state.field, value, baseline) then
         self.draft[path] = nil
     else

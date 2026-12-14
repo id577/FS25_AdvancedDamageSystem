@@ -222,6 +222,7 @@
         <text name="ads_parts_error_deliveryInvalid" text="Deze afleverplek is niet beschikbaar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Een levering omvat hoogstens %d onderdelen."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Er is geen vrije ruimte op de afleverplek. Maak ruimte vrij of kies afhalen in de winkel."/>
+        <text name="ads_parts_error_storeNoSpace" text="Er is geen vrije ruimte op de afleverplek van de winkel. Maak ruimte vrij, verklein de bestelling of kies bezorging."/>
         <text name="ads_parts_error_emptyOrder" text="De bestelling is leeg."/>
         <text name="ads_parts_error_orderTooLarge" text="Maximaal %d onderdelen per bestelling."/>
         <text name="ads_parts_error_invalidOrder" text="De bestelling bevat onderdelen die voor dit voertuig niet verkrijgbaar zijn."/>

@@ -222,6 +222,7 @@
         <text name="ads_parts_error_deliveryInvalid" text="Tämä toimituspaikka ei ole käytettävissä."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Toimitukseen mahtuu enintään %d osaa."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa tai valitse nouto kaupasta."/>
+        <text name="ads_parts_error_storeNoSpace" text="Kaupan toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa, pienennä tilausta tai valitse kuljetus."/>
         <text name="ads_parts_error_emptyOrder" text="Tilaus on tyhjä."/>
         <text name="ads_parts_error_orderTooLarge" text="Enintään %d osaa tilausta kohden."/>
         <text name="ads_parts_error_invalidOrder" text="Tilauksessa on osia, joita ei myydä tähän ajoneuvoon."/>

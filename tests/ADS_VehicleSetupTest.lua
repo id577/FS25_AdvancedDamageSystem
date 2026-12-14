@@ -457,4 +457,89 @@ dialog.modelKey = otherKey
 dialog:onClickExport()
 equal(feedback, "ads_vs_exportEmpty", "an unconfigured model gives feedback even when another model has settings")
 
+-- Coupled boolean overrides: lowering year flips estimated powerSteering to false
+-- while defaultValue stays true; toggling to Yes, resetting, and overwriting
+-- a stored false must all use the per-field baseline instead of state.defaultValue.
+do
+    switchMission("C:/save_ps", false, true, true)
+    isServerMission = true
+    local psVehicle = makeVehicle()
+    g_currentMission.vehicleSystem.vehicles[1] = psVehicle
+    local psDialog = D.new()
+    psDialog.fieldList = {reloadData = function() end}
+    local psCell = makeCell()
+    local function findDialogState(targetDialog, targetPath)
+        return stateByPath(targetDialog.states, targetPath)
+    end
+    local function populatePath(targetDialog, targetCell, targetPath)
+        local st = assert(findDialogState(targetDialog, targetPath), "missing state " .. targetPath)
+        targetDialog.sections = {{items = {st}}}
+        targetDialog:populateCellForItemInSection(nil, 1, 1, targetCell)
+        return st
+    end
+
+    equal(S.handleRequest(psVehicle, {year = 1960}, true), S.RESULTS.OK, "set pre-1965 year")
+    equal(ADS_Hydraulic.resolvePump(psVehicle).powerSteering, false, "1960 year disables power steering by estimate")
+    assert(psDialog:setVehicle(psVehicle), "open dialog for 1960 vehicle")
+    local psState = populatePath(psDialog, psCell, "hydraulics.powerSteering")
+    equal(psState.defaultValue, true, "defaultValue remains true without overrides")
+    equal(psState.value, false, "effective value is false under year=1960")
+    equal(psState.baseValue, false, "per-field baseline reflects year=1960")
+    equal(psCell.attrs.fieldDefault.text, "ads_vs_value_true", "Default column shows Yes")
+    equal(psCell.attrs.fieldValue.adsChoices[psCell.attrs.fieldValue.state], false, "selector starts at No")
+
+    psDialog:onClickValue(2, psCell.attrs.fieldValue)
+    equal(psDialog.draft["hydraulics.powerSteering"], true, "selecting Yes records true in draft")
+    populatePath(psDialog, psCell, "hydraulics.powerSteering")
+    equal(psCell.attrs.fieldValue.adsChoices[psCell.attrs.fieldValue.state], true, "selector stays on Yes")
+    equal(psCell.attrs.sourceBadgeText.text, "ads_vs_source_pending", "unsaved Yes shows pending badge")
+
+    equal(S.handleRequest(psVehicle, psDialog.draft, true), S.RESULTS.OK, "apply Yes override")
+    equal(ADS_Hydraulic.resolvePump(psVehicle).powerSteering, true, "effective powerSteering becomes true")
+    equal(S.getOverrides(key)["hydraulics.powerSteering"], true, "powerSteering=true is stored")
+
+    -- Reset and switching back to No under {year=1960, powerSteering=true}:
+    assert(psDialog:setVehicle(psVehicle), "refresh dialog with both overrides")
+    psState = populatePath(psDialog, psCell, "hydraulics.powerSteering")
+    equal(psState.baseValue, false, "baseline under year=1960 stays false")
+    psDialog:onClickReset({adsPath = "hydraulics.powerSteering"})
+    equal(psDialog.draft["hydraulics.powerSteering"], nil, "reset clears powerSteering draft")
+    populatePath(psDialog, psCell, "hydraulics.powerSteering")
+    equal(psCell.attrs.fieldValue.adsChoices[psCell.attrs.fieldValue.state], false, "reset previews baseline No")
+    equal(psCell.attrs.sourceBadgeText.text, "ads_vs_source_pending", "reset previews pending removal")
+
+    psDialog.draft["hydraulics.powerSteering"] = true
+    psDialog:onClickValue(1, psCell.attrs.fieldValue)
+    equal(psDialog.draft["hydraulics.powerSteering"], nil, "selecting No clears redundant override")
+    equal(S.handleRequest(psVehicle, psDialog.draft, true), S.RESULTS.OK, "apply removal")
+    equal(S.getOverrides(key)["hydraulics.powerSteering"], nil, "redundant override removed")
+    local pumpAfterReset = ADS_Hydraulic.resolvePump(psVehicle)
+    equal(pumpAfterReset.powerSteering, false, "effective value returns to false")
+    equal(pumpAfterReset.sources.powerSteering, "estimate", "source returns to estimate")
+
+    -- Stored {year=1960, powerSteering=false} -> switching to Yes must persist true on first Apply:
+    equal(S.handleRequest(psVehicle, {year = 1960, ["hydraulics.powerSteering"] = false}, true),
+        S.RESULTS.OK, "store explicit false with year=1960")
+    assert(psDialog:setVehicle(psVehicle), "open dialog with explicit false")
+    psState = populatePath(psDialog, psCell, "hydraulics.powerSteering")
+    equal(psState.baseValue, false, "baseline under year=1960 is false")
+    equal(psState.defaultValue, true, "defaultValue remains true")
+    psDialog:onClickValue(2, psCell.attrs.fieldValue)
+    equal(psDialog.draft["hydraulics.powerSteering"], true, "switching stored false to Yes sets draft=true")
+    equal(S.handleRequest(psVehicle, psDialog.draft, true), S.RESULTS.OK, "first Apply succeeds")
+    equal(ADS_Hydraulic.resolvePump(psVehicle).powerSteering, true, "powerSteering is true after first Apply")
+    equal(S.getOverrides(key)["hydraulics.powerSteering"], true, "powerSteering=true stored on first Apply")
+
+    -- Synthetic state without hasBaseValue must still avoid the Lua and/or trap for false:
+    local synthDialog = D.new()
+    synthDialog.fieldList = {reloadData = function() end}
+    synthDialog.stored, synthDialog.draft = {}, {}
+    synthDialog.states = {
+        {path = "hydraulics.powerSteering", tab = "hydraulics", field = S.FIELDS_BY_PATH["hydraulics.powerSteering"],
+            value = false, source = "estimate", defaultValue = true, defaultSource = "estimate"}
+    }
+    synthDialog:onClickValue(2, {adsPath = "hydraulics.powerSteering", adsChoices = {false, true}})
+    equal(synthDialog.draft["hydraulics.powerSteering"], true, "synthetic false->true click is not dropped")
+end
+
 print("ADS_VehicleSetupTest: PASS (" .. checks .. " checks)")

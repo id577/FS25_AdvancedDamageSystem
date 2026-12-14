@@ -222,6 +222,7 @@
         <text name="ads_parts_error_deliveryInvalid" text="Это место доставки недоступно."/>
         <text name="ads_parts_error_deliveryTooLarge" text="С доставкой можно заказать не больше %d запчастей."/>
         <text name="ads_parts_error_deliveryNoSpace" text="В месте доставки нет свободного места. Освободите площадку или выберите самовывоз."/>
+        <text name="ads_parts_error_storeNoSpace" text="На площадке выдачи магазина нет свободного места. Освободите площадку, уменьшите заказ или выберите доставку."/>
         <text name="ads_parts_error_emptyOrder" text="Заказ пуст."/>
         <text name="ads_parts_error_orderTooLarge" text="В одном заказе не больше %d деталей."/>
         <text name="ads_parts_error_invalidOrder" text="В заказе есть детали, которые нельзя купить для этой техники."/>

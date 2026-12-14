@@ -580,11 +580,12 @@ end
 
 -- Same order as AdvancedDamageSystem:onPostLoad. Capabilities and the profile
 -- are derived on every peer; caches built from them are dropped.
-local function resolveProfile(vehicle, withoutPlayerLayer)
+local function resolveProfile(vehicle, suppressed)
+    local suppressedLayer = (suppressed == true or type(suppressed) == "string") and suppressed or nil
     if isImplementVehicle(vehicle) then
         local spec = vehicle.spec_AdvancedDamageSystemImplement
         spec.vehicleProfile = spec.vehicleProfile or {}
-        spec.vehicleProfile.playerLayerSuppressed = withoutPlayerLayer == true or nil
+        spec.vehicleProfile.playerLayerSuppressed = suppressedLayer
         if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.resolveImplementProfile ~= nil then
             ADS_VehicleProfile.resolveImplementProfile(vehicle)
         end
@@ -599,7 +600,7 @@ local function resolveProfile(vehicle, withoutPlayerLayer)
     end
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.vehicleProfile = spec.vehicleProfile or {}
-    spec.vehicleProfile.playerLayerSuppressed = withoutPlayerLayer == true or nil
+    spec.vehicleProfile.playerLayerSuppressed = suppressedLayer
     AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
     ADS_VehicleProfile.finalizeLoadedState(vehicle)
     vehicle.adsSeparateHydraulicCircuit = nil
@@ -753,15 +754,17 @@ local function readComponent(vehicle, field)
     return present == true, source or "construction"
 end
 
+local function readField(vehicle, field, context)
+    if field.componentId ~= nil then
+        return readComponent(vehicle, field)
+    end
+    return field.read(vehicle, field, context)
+end
+
 local function readValues(vehicle, fields)
     local values, context = {}, {}
     for _, field in ipairs(fields) do
-        local value, source
-        if field.componentId ~= nil then
-            value, source = readComponent(vehicle, field)
-        else
-            value, source = field.read(vehicle, field, context)
-        end
+        local value, source = readField(vehicle, field, context)
         values[field.path] = {value = value, source = source}
     end
     return values
@@ -800,15 +803,36 @@ function M.getFieldStates(vehicle)
         collectComponentFields(vehicle, fields)
     end
     local defaults = readValues(vehicle, fields)
+    local overrideCount = 0
+    for _ in pairs(overrides) do overrideCount = overrideCount + 1 end
+    local baseValues = {}
+    if overrideCount >= 2 then
+        for _, field in ipairs(fields) do
+            if overrides[field.path] ~= nil then
+                resolveProfile(vehicle, field.path)
+                local value = readField(vehicle, field, {})
+                baseValues[field.path] = {value = value}
+            end
+        end
+    end
     resolveProfile(vehicle, false)
     local effective = readValues(vehicle, fields)
 
     local states = {}
     for _, field in ipairs(fields) do
+        local baseValue
+        if overrides[field.path] == nil then
+            baseValue = effective[field.path].value
+        elseif overrideCount == 1 then
+            baseValue = defaults[field.path].value
+        else
+            baseValue = baseValues[field.path].value
+        end
         states[#states + 1] = {
             field = field, path = field.path, tab = field.tab, kind = field.kind,
             value = effective[field.path].value, source = effective[field.path].source,
             defaultValue = defaults[field.path].value, defaultSource = defaults[field.path].source,
+            baseValue = baseValue, hasBaseValue = true,
             playerValue = overrides[field.path]
         }
     end

@@ -412,6 +412,7 @@ VehicleLoadingData = {new = function()
     function loading:setFilename(value) self.filename = value end
     function loading:setCustomParameter(key, value) self.custom[key] = value end
     function loading:setPosition(x, y, z) self.position = {x, y, z} end
+    function loading:setRotation(rx, ry, rz) self.rotation = {rx, ry, rz} end
     function loading:setPropertyState(value) self.propertyState = value end
     function loading:setOwnerFarmId(value) self.farmId = value end
     function loading:load(callback, target, args) self.callback, self.target, self.args = callback, target, args end
@@ -440,6 +441,22 @@ server.configFileName = "C:/mods/FS25_Fendt/fendt942.xml"
 function server:getOwnerFarmId() return 1 end
 equal(ADS_SparePartsBox.spawnBox(server, "alternator", "premium", {cost = 812.5}), true, "real part requested")
 equal(loading.filename, "objects/sparePartsBox/sparePartsBox.xml", "alternator ships in the M body")
+equal(ADS_SparePartsBox.getSpawnFilename("alternator"), "objects/sparePartsBox/sparePartsBox.xml", "getSpawnFilename matches alternator box")
+equal(ADS_SparePartsBox.getSpawnFilename("oilFilter"), "objects/engineOilFilter/engineOilFilter.xml", "getSpawnFilename matches oil filter")
+equal(ADS_SparePartsBox.spawnBox(server, "alternator", "OEM", {position = {5, 6, 7, 1.25}}), true, "rotated spot accepted")
+near(loading.rotation[2], 1.25, "box receives rotY from position[4]")
+do
+    local boxResult = "unset"
+    local prevLogging = Logging
+    Logging = {error = function() end}
+    equal(ADS_SparePartsBox.spawnBox(server, "alternator", "OEM", {
+        callback = function(loaded) boxResult = loaded end
+    }), true, "callback box spawn started")
+    loading.callback(loading.target, {}, VehicleLoadingState.OK, loading.args)
+    equal(boxResult, nil, "onBoxLoaded passes nil when OK returns empty vehicles list")
+    Logging = prevLogging
+end
+equal(ADS_SparePartsBox.spawnBox(server, "alternator", "premium", {cost = 812.5}), true, "real part requested again")
 equal(loading.custom.adsSparePartsBox.isPreview, false, "real part is no sample")
 equal(loading.custom.adsSparePartsBox.tier, "PREMIUM", "requested tier")
 equal(loading.custom.adsSparePartsBox.vehicleModel, "$moddir$FS25_Fendt/fendt942.xml", "fits the target model")

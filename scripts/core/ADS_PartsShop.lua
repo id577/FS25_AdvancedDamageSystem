@@ -30,10 +30,12 @@ local M = ADS_PartsShop
 --     .getGradedPartPrice), and delivered as their own shop item
 --     (ADS_ConsumablePack) rather than a parts box;
 --   - the server re-quotes the order, refuses a drifted total, checks the
---     purchase permission and the balance, charges the farm once and delivers
---     one item per part to the shop or a free spot at the destination. Delivery
---     spots use nearby solid floors and precise obstacle geometry so empty
---     workshop interiors remain usable under a roof.
+--     purchase permission and the balance, reserves every shop or courier
+--     delivery spot before charging (refusing the order when space is lacking),
+--     charges the farm once, spawns one item per part at its reserved spot, and
+--     refunds any part (and the delivery fee if nothing delivers) on load
+--     failure. Delivery spots use nearby solid floors and precise obstacle
+--     geometry so empty workshop interiors remain usable under a roof.
 --
 -- Two ways in. From a vehicle or supported implement the equipment decides
 -- which parts are listed and the size grades. From the vehicle shop there is
@@ -65,7 +67,8 @@ M.ERRORS = {
     SERVER_ONLY = "serverOnly",
     DELIVERY_INVALID = "deliveryInvalid",
     DELIVERY_TOO_LARGE = "deliveryTooLarge",
-    DELIVERY_NO_SPACE = "deliveryNoSpace"
+    DELIVERY_NO_SPACE = "deliveryNoSpace",
+    STORE_NO_SPACE = "storeNoSpace"
 }
 
 -- Where the parts go: the shop delivery places (pickup), beside the vehicle
@@ -457,34 +460,50 @@ function M.quoteOrder(vehicle, items, modelTarget)
     return total, lines, units
 end
 
--- Where a part goes when the shop delivery places are full: beside the
--- vehicle it is for, else on the first delivery place.
-local function getFallbackPosition(vehicle)
-    if vehicle ~= nil and vehicle.components ~= nil and vehicle.isDeleted ~= true then
-        return {ADS_Utils.getDropPositionBesideVehicle(vehicle)}
+-- Spawn specifications of every item in a shop pickup order, in spawn order.
+-- Returns nil when any part has no valid spawn spec.
+local function buildStoreSpawnSpecs(lines)
+    local specs = {}
+    for _, line in ipairs(lines) do
+        local filename, configurations
+        if M.getGradedPart(line.componentId) ~= nil then
+            if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.getNewPartSpawnSpec ~= nil then
+                filename, configurations = ADS_ConsumablePack.getNewPartSpawnSpec(
+                    line.componentId, line.grade, M.getConsumableQuality(line.tier))
+            end
+        elseif ADS_SparePartsBox ~= nil and ADS_SparePartsBox.getSpawnFilename ~= nil then
+            filename = ADS_SparePartsBox.getSpawnFilename(line.componentId)
+        end
+        if filename == nil then
+            return nil
+        end
+        for _ = 1, line.count do
+            specs[#specs + 1] = {filename = filename, configurations = configurations}
+        end
     end
-    local x, y, z = ADS_Utils.getStoreDeliveryFallbackPosition()
-    return x ~= nil and {x, y, z} or nil
+    return specs
 end
 
--- One bought part to the shop delivery place: a fixed-size part as its own
+-- One bought part to its reserved delivery spot: a fixed-size part as its own
 -- item in its grade, anything else in a parts box for the model (the
 -- vehicle, or the model target without one).
-local function deliverPart(vehicle, modelTarget, line, farmId, position, atStore)
+local function deliverPart(vehicle, modelTarget, line, farmId, position, atStore, callback)
     if M.getGradedPart(line.componentId) ~= nil then
         return ADS_ConsumablePack.spawnNewPartServer(line.componentId, line.grade,
             M.getConsumableQuality(line.tier), {
                 cost = line.unitPrice,
                 farmId = farmId,
                 atStore = atStore,
-                position = position
+                position = position,
+                callback = callback
             })
     end
     return ADS_SparePartsBox.spawnBox(vehicle or modelTarget, line.componentId, line.tier, {
         cost = line.unitPrice,
         farmId = farmId,
         atStore = atStore,
-        position = position
+        position = position,
+        callback = callback
     })
 end
 
@@ -689,13 +708,14 @@ function M.findDeliverySpots(delivery, vehicle, farmId, count)
     return spots
 end
 
---- Server only: charges the farm and delivers the parts to the shop.
+--- Server only: charges the farm and delivers the parts to their reserved spots.
 --- expectedTotal is the total the buyer saw; a drifted price refuses the
 --- order instead of charging a different sum. modelTarget: a purchase from
 --- the vehicle shop (vehicle nil). delivery: {kind, placeable} (default:
---- the shop); the spots of a delivery to the vehicle or a workshop are found
---- before the farm is charged. Returns true and the number of parts, or
---- false and an error code.
+--- the shop); delivery spots at the shop, beside the vehicle, or at a workshop
+--- are reserved before the farm is charged, and any part that fails to load
+--- is refunded. Returns true and the number of parts, or false and an error
+--- code.
 function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery)
     if g_server == nil then
         return false, M.ERRORS.SERVER_ONLY
@@ -708,17 +728,13 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery
     if fee == nil then
         return false, M.ERRORS.DELIVERY_INVALID
     end
+    local isStore = delivery == nil or delivery.kind == nil or delivery.kind == M.DELIVERY.STORE
+    if not isStore and units > M.DELIVERY_MAX_UNITS then
+        return false, M.ERRORS.DELIVERY_TOO_LARGE
+    end
     total = total + fee
     if expectedTotal ~= nil and math.abs(total - expectedTotal) > 1 then
         return false, M.ERRORS.PRICE_CHANGED
-    end
-    local spots = nil
-    if delivery ~= nil and delivery.kind ~= nil and delivery.kind ~= M.DELIVERY.STORE then
-        local spotError
-        spots, spotError = M.findDeliverySpots(delivery, vehicle, farmId, units)
-        if spots == nil then
-            return false, spotError
-        end
     end
     local farm = g_farmManager ~= nil and g_farmManager:getFarmById(farmId) or nil
     if farm == nil then
@@ -726,21 +742,82 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery
     elseif getFarmBalance(farm) < total then
         return false, M.ERRORS.INSUFFICIENT_FUNDS
     end
+    local spots, commitStorePlaces
+    if isStore then
+        local specs = buildStoreSpawnSpecs(lines)
+        if specs == nil then
+            return false, M.ERRORS.INVALID
+        end
+        if ADS_Utils.reserveStoreDeliveryPlaces ~= nil then
+            spots, commitStorePlaces = ADS_Utils.reserveStoreDeliveryPlaces(specs, true)
+        end
+        if spots == nil or #spots < units then
+            return false, M.ERRORS.STORE_NO_SPACE
+        end
+    else
+        local spotError
+        spots, spotError = M.findDeliverySpots(delivery, vehicle, farmId, units)
+        if spots == nil then
+            return false, spotError
+        end
+    end
     if not ADS_Workshop.changeFarmBalance(farmId, -total) then
         return false, M.ERRORS.PAYMENT_FAILED
     end
+    if commitStorePlaces ~= nil then
+        commitStorePlaces()
+    end
 
-    local position = spots == nil and getFallbackPosition(vehicle) or nil
+    local remaining = units
+    local deliveredCount = 0
+    local syncFailed = 0
+    local inLoop = true
+    local refundedFee = false
+    local function onPartSettled(loaded, unitPrice, componentId)
+        if loaded ~= nil then
+            deliveredCount = deliveredCount + 1
+        else
+            if inLoop then
+                syncFailed = syncFailed + 1
+            end
+            if unitPrice > 0 then
+                ADS_Workshop.changeFarmBalance(farmId, unitPrice)
+            end
+            if Logging ~= nil and Logging.warning ~= nil then
+                Logging.warning("ADS: Refunded %s for undelivered part '%s'", tostring(unitPrice), tostring(componentId))
+            end
+        end
+        remaining = remaining - 1
+        if remaining == 0 and deliveredCount == 0 and fee > 0 and not refundedFee then
+            refundedFee = true
+            ADS_Workshop.changeFarmBalance(farmId, fee)
+            if Logging ~= nil and Logging.warning ~= nil then
+                Logging.warning("ADS: Refunded delivery fee %s after all parts failed to load", tostring(fee))
+            end
+        end
+    end
+
     local index = 0
     for _, line in ipairs(lines) do
         for _ = 1, line.count do
             index = index + 1
-            if spots ~= nil then
-                deliverPart(vehicle, modelTarget, line, farmId, spots[index], false)
-            else
-                deliverPart(vehicle, modelTarget, line, farmId, position, true)
+            local settled = false
+            local function onLoaded(object)
+                if settled then
+                    return
+                end
+                settled = true
+                onPartSettled(object, line.unitPrice, line.componentId)
+            end
+            local started = deliverPart(vehicle, modelTarget, line, farmId, spots[index], false, onLoaded)
+            if not started then
+                onLoaded(nil)
             end
         end
     end
-    return true, units
+    inLoop = false
+    if remaining == 0 and deliveredCount == 0 then
+        return false, M.ERRORS.INVALID
+    end
+    return true, units - syncFailed
 end
