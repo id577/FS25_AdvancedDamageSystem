@@ -952,97 +952,132 @@ equal(#manualLogs, 3, "partial work logs before abort")
 -- ----------------------------------------------------------
 ptState.level = 0.40
 local dealer = AdvancedDamageSystem.WORKSHOP.DEALER
--- Seed drill service uses the same implement runtime and dealer as fasteners.
+
+-- Mechanical seed-meter drives retain grease servicing but no blower target.
 do
-    local C = ADS_Consumables
+    local C, F = ADS_Consumables, ADS_Factors
     local spec = seeder.spec_AdvancedDamageSystemImplement
-    local meter = C.getConsumableState(seeder, "seedMeterCleanliness")
-    local chain = C.getConsumableState(seeder, "implementChainLubrication")
-    local sow = seeder.spec_sowingMachine
-    local oldFruit, oldPixels = g_fruitTypeManager, g_currentMission.getFruitPixelsToSqm
-    g_fruitTypeManager = {getFruitTypeByIndex = function() return {seedUsagePerSqm = 0.0053} end}
-    g_currentMission.getFruitPixelsToSqm = function() return 0.25 end
-    sow.workAreaParameters = {seedsFruitType = 1, lastChangedArea = 160000}
-    seeder.speedLimit = 10
+    local chainKey, factorId = "implementChainLubrication", "implementChainGreaseDeficit"
+    local oldKey = "seedMeterCleanliness"
+    local chain = C.getConsumableState(seeder, chainKey)
     local operating = spec.operatingState
     operating.operatingMode, operating.hasWorkContact, operating.speedRatio = "WORK_CONTACT", true, 1
-    local function sowPass(dt)
-        AdvancedDamageSystemImplement.onEndWorkAreaProcessing(seeder, 50, true)
-        C.updateImplementLubricationPoints(seeder, dt, {weather = WeatherType.SUN})
-    end
-    sowPass(3600000)
-    near(meter.level, 0.9, "four hectares of reference maize at 4 m and 10 km/h")
+    C.updateImplementLubricationPoints(seeder, 3600000, {weather = WeatherType.SUN})
     near(chain.level, 0.904, "one hour at rated speed with premium grease")
-    equal(ADS_ServicePoints.getLubricationPointOffset(seeder, "implementChainLubrication") ~= nil, true, "chain point")
-    equal(ADS_ServicePoints.getBlowOutZones(seeder).seedMeterCleanliness ~= nil, true, "meter zone")
-    ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER = 0
-    sowPass(100)
-    equal(C.getConsumableState(seeder, "seedMeterCleanliness"), nil, "off hides meter service")
-    near(meter.level, 0.9, "off freezes dirt")
-    ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER = 2
-    sow.seedUsageScale = 4
-    sowPass(100)
-    near(meter.level, 0.65, "independent double dirt rate and capped volume effect")
-    sow.workAreaParameters.lastChangedArea = 0
-    sowPass(100)
-    near(meter.level, 0.65, "overlap has no meter loss")
-    ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER = 1
-    g_fruitTypeManager, g_currentMission.getFruitPixelsToSqm = oldFruit, oldPixels
+    check(ADS_ServicePoints.getLubricationPointOffset(seeder, chainKey) ~= nil, "chain grease point")
+    equal(ADS_ServicePoints.getBlowOutZones(seeder), nil, "drill has no blow-out zone")
+    equal(ADS_ServicePoints.getInspectionPointOffset(seeder, oldKey), nil, "retired inspection point")
+    equal(ADS_Maintenance.getProcedureTypeHandler("cleanSeedMeter"), nil, "retired workshop procedure")
+    check(ADS_Maintenance.quoteProcedure(seeder,
+        {type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, targetId = chainKey}, dealer).allowed,
+        "dealer still greases chain")
+
+    local drive = ADS_Components.getComponentDefinition("seedMeterDrive")
+    check(drive.wearFactors[factorId] > 0, "seed meter drive consumes chain grease factor")
+    for id, definition in pairs(ADS_Components.COMPONENTS_BY_ID) do
+        if id ~= drive.id then
+            equal((definition.wearFactors or {})[factorId], nil, "chain grease does not affect " .. id)
+        end
+    end
+    for _, sample in ipairs({{1, 0}, {0.5, 0}, {0.25, 0.25}, {0, 1}}) do
+        chain.level = sample[1]
+        F.updateImplement(seeder, 100, false)
+        equal(F.get(seeder, factorId), sample[2], "quadratic chain deficit at " .. sample[1])
+    end
+    local driveState = ADS_Components.getComponentState(seeder, drive.id)
+    local meterState = ADS_Components.getComponentState(seeder, "seedMeter")
+    local driveResource, meterResource = driveState.resource, meterState.resource
+    ADS_Components.update(seeder, 3600000)
+    check(driveState.resource < driveResource, "dry working chain consumes drive resource")
+    equal(meterState.resource, meterResource, "meter itself is unaffected")
+    chain.level = 1
+    F.updateImplement(seeder, 100, false)
+    driveResource = driveState.resource
+    ADS_Components.update(seeder, 3600000)
+    equal(driveState.resource, driveResource, "lubricated drive keeps existing no-baseline-wear behavior")
+    local function hasChainDiagnostic()
+        for _, entry in ipairs(F.getDisplayEntries(seeder)) do
+            if entry.id == factorId then return true end
+        end
+        return false
+    end
+    check(hasChainDiagnostic(), "mechanical drive shows chain grease deficit even at zero intensity")
+    chain.level = 0
+    ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT.ENABLED = false
+    F.updateImplement(seeder, 100, false)
+    equal(F.get(seeder, factorId), 0, "chain wear factor can be disabled")
+    equal(hasChainDiagnostic(), false, "disabled factor is not displayed")
+    ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT.ENABLED = true
+    check(ADS_Components.isComponentActive(seeder, drive), "working chain drive applies wear")
+    operating.hasWorkContact = false
+    equal(ADS_Components.isComponentActive(seeder, drive), false, "raised chain drive does not wear")
+    operating.hasWorkContact = true
+    seeder.spec_sowingMachine.needsActivation = true
+    local originalGetIsTurnedOn = seeder.getIsTurnedOn
+    seeder.getIsTurnedOn = function() return false end
+    equal(ADS_Components.isComponentActive(seeder, drive), false, "switched-off metering drive does not wear")
+    seeder.getIsTurnedOn = function() return true end
+    check(ADS_Components.isComponentActive(seeder, drive), "enabled metering drive wears while working")
+    seeder.getIsTurnedOn = originalGetIsTurnedOn
+    seeder.spec_sowingMachine.needsActivation = nil
+    for _, mode in ipairs({"electric", "hydraulic", "none"}) do
+        spec.implementCapabilities.seeding.meterDrive = mode
+        F.updateImplement(seeder, 100, false)
+        equal(F.get(seeder, factorId), 0, mode .. " has no chain grease deficit")
+        equal(hasChainDiagnostic(), false, mode .. " has no chain diagnostic")
+        equal(ADS_Components.isComponentActive(seeder, drive), false, mode .. " has no chain wear")
+        equal(C.getConsumableState(seeder, chainKey), nil, mode .. " has no chain service")
+    end
+    spec.implementCapabilities.seeding.meterDrive = "mechanical"
+    chain.level = 0.7
     local saved = makeMemoryXml()
     C.saveImplementState(seeder, saved, "seed")
-    meter.level = 1
+    local oldPath = "seed.consumables." .. oldKey .. "#level"
+    equal(saved.data[oldPath], nil, "retired reading is not saved")
+    saved.data[oldPath] = 0.2
     C.loadImplementState(seeder, saved, "seed")
-    near(meter.level, 0.65, "seed meter XML")
+    equal(spec.consumables[oldKey], nil, "legacy reading is ignored")
+    near(chain.level, 0.7, "chain grease still loads")
+    local snapshot = "2|2||||" .. ADS_Utils.encodeDelimitedString(oldKey .. ".level|0.2;" .. chainKey .. ".level|0.7") .. "|"
+    saved.data["seed#lastInspectionSnapshot"] = ADS_Utils.encodeDelimitedString(snapshot)
+    saved.data["seed.maintenanceLog.entry(0)#isManualService"] = true
+    saved.data["seed.maintenanceLog.entry(0)#procedureType"] = "cleanSeedMeter"
+    saved.data["seed.maintenanceLog.entry(0)#targetId"] = oldKey
+    saved.data["seed.maintenanceLog.entry(1)#isManualService"] = true
+    saved.data["seed.maintenanceLog.entry(1)#procedureType"] = "lubricate"
+    saved.data["seed.maintenanceLog.entry(1)#targetId"] = chainKey
+    saved.data["seed#workOrder"] = ADS_Maintenance.serializeWorkOrder({
+        status = ADS_Maintenance.WORK_ORDER_STATUS.DRAFT, workshopType = dealer,
+        procedures = {{type = "cleanSeedMeter", targetId = oldKey}, {type = "lubricate", targetId = chainKey}}
+    })
+    ADS_Maintenance.loadState(seeder, saved, "seed")
+    equal(#spec.workOrder.procedures, 1, "retired step is removed from saved orders")
+    equal(spec.workOrder.procedures[1].targetId, chainKey, "other work stays in the order")
+    ADS_Maintenance.loadLog(seeder, saved, "seed")
+    local report = ADS_Maintenance.getLastInspectionSnapshot(seeder)
+    equal(report.consumables[oldKey], nil, "legacy inspection drops the retired reading")
+    near(report.consumables[chainKey].level, 0.7, "legacy inspection retains grease reading")
+    check(not spec.lastInspectionSnapshot:find(oldKey, 1, true), "legacy snapshot will not be re-saved with the reading")
+    equal(#spec.maintenanceLog, 1, "legacy cleaning entry is dropped")
+    equal(spec.maintenanceLog[1].targetId, chainKey, "chain service history is preserved")
+
     local peer = makeImplement({uniqueId = "remote_drill", categoryName = "PLANTERS",
         configFileName = "xml/non_tillage_seeder.xml", spec_sowingMachine = {}, isServer = false, isClient = true,
         workAreas = {{type = WorkAreaType.SOWINGMACHINE, workWidth = 4}}})
     local stream = makeStream()
-    seeder:onWriteStream(stream, {})
-    peer:onReadStream(stream, {})
+    C.writeImplementStream(seeder, stream)
+    equal(#stream, #C.IMPLEMENT_LUBRICATION_KEYS * (#C.GREASE_TYPES + 2) + 2,
+        "initial stream contains only grease and fasteners")
+    C.readImplementStream(peer, stream)
     equal(stream.index, #stream, "seed stream symmetry")
-    near(C.getConsumableState(peer, "seedMeterCleanliness").level, 0.65, "seed meter late join")
-    near(C.getConsumableState(peer, "implementChainLubrication").level, chain.level, "chain late join")
-    sow.seedFillType, sow.fillUnitIndex = 42, 1
-    seeder.getFillUnitFillLevel = function() return 100 end
-    seeder.getFillUnitFillType = function() return 42 end
-    equal(C.getMeterCleaningBlock(seeder), "ads_seed_meter_empty", "empty seed hopper required")
-    seeder.getFillUnitFillType = function() return 43 end
-    sow.fillTypeSources = {[42] = {{vehicle = {getFillUnitFillLevel = function() return 25 end,
-        getFillUnitFillType = function() return 42 end}, fillUnitIndex = 1}}}
-    equal(C.cleanSeedMeter(seeder, 12000), false, "full external hopper blocks gun")
-    sow.fillTypeSources = {}
-    equal(C.cleanSeedMeter(seeder, 1200), true, "fertilizer alone does not block gun")
-    near(meter.level, 0.75, "partial blow-out")
+    near(C.getConsumableState(peer, chainKey).level, 0.7, "peer receives chain grease")
+    chain.level = 0.3
     local update = makeStream()
     seeder:onWriteUpdateStream(update, s2cConn, spec.adsDirtyFlag_consumables)
     peer:onReadUpdateStream(update, 0, c2sConn)
-    equal(update.index, #update, "meter update symmetry")
-    near(C.getConsumableState(peer, "seedMeterCleanliness").level, 0.75, "cleaning reaches peer")
-    seeder.getFillUnitFillType = function() return 42 end
-    local proc = {type = ADS_Maintenance.PROCEDURE_TYPES.CLEAN_SEED_METER, targetId = "seedMeterCleanliness"}
-    local offer = ADS_Maintenance.quoteProcedure(seeder, proc, dealer)
-    check(offer.allowed, "dealer accepts full hopper")
-    near(offer.laborHours, 0.20, "meter cleaning time")
-    local handler = ADS_Maintenance.getProcedureTypeHandler(proc.type)
-    equal(handler.apply(seeder, {}, proc), true, "workshop can clean loaded machine")
-    equal(meter.level, 1, "cleaning restores meter")
-    equal(ADS_Maintenance.quoteProcedure(seeder, proc, dealer).allowed, false, "no redundant cleaning")
-    meter.level = 0.50
-    local reading = ADS_ServicePoints.getVisualPointCondition(seeder, "seedMeterCleanliness")
-    equal(ADS_Maintenance.getConsumableRecommendation({level = reading}, "cleaning"), "recommended",
-        "verbal observation recommends cleaning at half")
-    equal(ADS_Maintenance.getConsumableRecommendation({level = 0.30}, "cleaning"), "critical",
-        "heavy fouling requires cleaning")
-    seeder.getFillUnitFillLevel = function() return 0 end
-    seeder.speedTrue = 4
-    equal(C.cleanSeedMeter(seeder, 6000), false, "moving drill cannot be cleaned")
-    seeder.speedTrue = 0
-    local logCount = #manualLogs
-    equal(C.cleanSeedMeter(seeder, 6000), true, "manual cleaning completes")
-    equal(#manualLogs, logCount + 1, "manual cleaning logged once")
-    equal(manualLogs[#manualLogs].procType, proc.type, "manual and workshop cleaning share procedure")
-    spec.implementCapabilities.seeding.meterDrive = "electric"
-    equal(C.getConsumableState(seeder, "implementChainLubrication"), nil, "electric drive skips chain")
+    equal(update.index, #update, "seed update stream symmetry")
+    near(C.getConsumableState(peer, chainKey).level, 0.3, "peer receives later chain grease changes")
+    equal(C.getConsumableState(peer, oldKey), nil, "legacy reading is not replicated")
 end
 
 local tightProc = {type = ADS_Maintenance.PROCEDURE_TYPES.TIGHTEN_FASTENERS, targetId = "implementFasteners"}

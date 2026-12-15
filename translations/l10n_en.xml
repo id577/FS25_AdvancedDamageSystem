@@ -249,6 +249,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Full throttle override"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Adjust throttle limit (mouse wheel)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiator blow-out (hold)"/>
+        <text name="ads_throttle_zero_warning" text="Throttle limited to 0%.&#10;Hold Left Alt and scroll up to raise the throttle limit."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Throttle limit"/>
         <text name="ads_fan_reversal_hint" text="ADS: Radiator blow-out"/>
         <text name="ads_fan_reversal_unavailable" text="Radiator blow-out is not available on this vehicle"/>
@@ -376,25 +377,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="The hour of the day when the dealer workshop closes. Dealer work pauses after this time; the mobile and owned workshops work around the clock."/>
         <text name="ads_cloggingSpeed_label" text="Clogging Speed"/>
         <text name="ads_cloggingSpeed_tooltip" text="Adjusts radiator and air-intake clogging speed. Reference during dry harvesting with the default 5-hour oil interval: at 100%, 50% radiator clogging takes about 2–2.5 hours; at 200%, about 1–1.2 hours. Actual rates depend on ground surface, active work, weather, cooling fan speed and engine load."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="Grease Consumption Rate"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Scales grease loss at all four points while the engine is running. At 200%, grease lasts half as long; at 50%, twice as long. With the engine off, grease loss follows the in-game calendar."/>
         <text name="ads_fieldInspectionDuration_label" text="Time per inspection point"/>
@@ -642,7 +628,7 @@
         <text name="ads_ws_consumable_air_filter" text="Air filter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Fuel filter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Work unit lubrication"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Chassis lubrication"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Axle and steering lubrication"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Loader lubrication"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Hitch and PTO driveshaft lubrication"/>
         <text name="ads_ws_consumable_battery" text="Battery"/>
@@ -1621,7 +1607,7 @@
         <text name="ads_inspection_section_filters" text="Filters and Battery"/>
         <text name="ads_inspection_section_battery" text="Battery"/>
         <text name="ads_inspection_lubrication_work_unit" text="Work Unit"/>
-        <text name="ads_inspection_lubrication_chassis" text="Axle / steering"/>
+        <text name="ads_inspection_lubrication_chassis" text="Axle and steering"/>
         <text name="ads_inspection_lubrication_loader" text="Loader"/>
         <text name="ads_inspection_lubrication_hitch" text="Hitch"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
@@ -1800,7 +1786,6 @@
         <text name="ads_inspection_status_severe_leak" text="Severe Leak"/>
         <text name="ads_inspection_status_slightly_dirty" text="Slightly Dirty"/>
         <text name="ads_inspection_status_dirty" text="Dirty"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Heavily Clogged"/>
         <text name="ads_inspection_status_critically_clogged" text="Critically Clogged"/>
         <text name="ads_inspection_status_slightly_dry" text="Slightly Dry"/>
         <text name="ads_inspection_status_dry" text="Dry"/>
@@ -2086,7 +2071,7 @@
         <text name="ads_tutorial_battery_low_title" text="Weak Battery"/>
         <text name="ads_tutorial_battery_low_message" text="It looks like your machine's battery is almost discharged. This may be caused by a long period of standing, cold weather, battery wear, or an electrical fault.&#10;&#10;If the engine will not start, jump-start it from another vehicle using Jumper Cables, use a Mobile Jump Starter, or replace the battery.&#10;&#10;For long-term parking, disconnect the battery terminals in the Vehicle setup radial submenu to prevent battery drain. Reconnect them before starting the engine."/>
         <text name="ads_tutorial_throttle_control_title" text="Throttle Control"/>
-        <text name="ads_tutorial_throttle_control_message" text="When playing with a keyboard, you can limit the throttle to reduce engine strain during hard acceleration. By default, hold Left Alt and use the mouse wheel to set the desired limit, without pressing W. You can adjust it while stationary, driving or using cruise control. The limit applies immediately to both W and cruise control, which stays engaged. To temporarily use full throttle while driving manually, hold W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Limit accelerator travel to reduce engine load during acceleration.&#10;&#10;By default, hold Left Alt and scroll the mouse wheel to adjust the limit while stationary or driving.&#10;&#10;The limit applies to the accelerator and cruise control. It is saved per vehicle and shown next to engine load.&#10;&#10;At 0% the throttle is blocked. Set it to 100% to remove the limit.&#10;&#10;When driving manually, hold Ctrl while accelerating for temporary full throttle."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Turning with a Lowered Implement"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Easy on the turns! Sharp turning with a lowered soil-working implement puts heavy side loads on the frame, ground-engaging tools, and bearings — especially during deep tillage or turning against the furrow.&#10;&#10;Always raise the implement before headland turns, and steer smoothly at moderate speed when making slight adjustments in work."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Dropping Implement at Speed"/>
@@ -2315,21 +2300,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s does not require lubrication"/>
         <text name="ads_hint_lubricate_implement_joints" text="Grease frame joints"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Grease working bearings"/>
-        <text name="ads_hint_lubricate_front_axle" text="Grease front axle and steering"/>
+        <text name="ads_hint_lubricate_front_axle" text="Grease axle and steering"/>
         <text name="ads_hint_lubricate_hitch" text="Grease hitch and PTO shaft"/>
         <text name="ads_hint_lubricate_loader" text="Grease boom"/>
         <text name="ads_hint_lubricate_work_unit" text="Grease work unit"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Grease boom and work unit"/>
         <text name="ads_grease_activity_implement_joints" text="Greasing frame joints"/>
         <text name="ads_grease_activity_implement_bearings" text="Greasing working bearings"/>
-        <text name="ads_grease_activity_front_axle" text="Greasing front axle and steering"/>
+        <text name="ads_grease_activity_front_axle" text="Greasing axle and steering"/>
         <text name="ads_grease_activity_hitch" text="Greasing hitch and PTO shaft"/>
         <text name="ads_grease_activity_loader" text="Greasing boom"/>
         <text name="ads_grease_activity_work_unit" text="Greasing work unit"/>
         <text name="ads_grease_activity_loader_work_unit" text="Greasing boom and work unit"/>
         <text name="ads_lubrication_point_implement_joints" text="Frame joints"/>
         <text name="ads_lubrication_point_implement_bearings" text="Working bearings"/>
-        <text name="ads_lubrication_point_front_axle" text="Front axle and steering"/>
+        <text name="ads_lubrication_point_front_axle" text="Axle and steering"/>
         <text name="ads_lubrication_point_hitch" text="Hitch and PTO shaft"/>
         <text name="ads_lubrication_point_loader" text="Boom"/>
         <text name="ads_lubrication_point_work_unit" text="Work unit"/>

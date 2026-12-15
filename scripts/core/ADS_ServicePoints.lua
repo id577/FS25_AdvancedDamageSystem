@@ -1991,13 +1991,6 @@ function M.getFastenersCondition(level)
     )
 end
 
-local meterReadings = {"ads_inspection_status_clean", "ads_inspection_status_slightly_dirty",
-    "ads_inspection_status_dirty", "ads_inspection_status_heavily_clogged", "ads_inspection_status_critically_clogged"}
-
-function M.getSeedMeterCondition(level)
-    return meterReadings[ADS_Consumables.seedMeterBand(level) + 1]
-end
-
 function M.getCloggingCondition(clogging)
     local cleanliness = 1 - clamp01(clogging, 0)
     if cleanliness >= 0.75 then
@@ -2013,11 +2006,6 @@ end
 function M.getVisualPointCondition(vehicle, key, opened)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
-        if key == "seedMeterCleanliness" then
-            local meter = ADS_Consumables.getConsumableState(vehicle, key)
-            if meter ~= nil then return M.getSeedMeterCondition(meter.level) end
-            return nil
-        end
         if key == M.IMPLEMENT_FASTENERS_KEY and M.getImplementFastenersOffset(vehicle) ~= nil
             and ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil then
             local fasteners = ADS_Consumables.getConsumableState(vehicle, key)
@@ -2212,11 +2200,6 @@ end
 -- Applicable service points, with the original tractor marker for visual checks.
 function M.getInspectionPointOffset(vehicle, key, forInspection)
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-        if key == "seedMeterCleanliness" then
-            local zones = M.getBlowOutZones(vehicle)
-            local offset = zones and zones.seedMeterCleanliness[1].offset
-            return offset, offset
-        end
         if key == M.IMPLEMENT_FASTENERS_KEY then
             return M.getImplementFastenersOffset(vehicle)
         end
@@ -2713,22 +2696,6 @@ end
 --- Blow-out zones of the vehicle: {radiator = {sphere, ...}, airIntake = {...}}; a key is
 --- missing where the machine has no such part to blow out. Cached per vehicle.
 function M.getBlowOutZones(vehicle)
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-        local caps = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
-        if not caps or not caps.seeding or not vehicle.rootNode or vehicle.rootNode == 0 or ADS_Consumables == nil
-            or ADS_Consumables.getConsumableState(vehicle, "seedMeterCleanliness") == nil then return nil end
-        local zones = blowOutZoneCache[vehicle]
-        if zones == nil then
-            local limits = getPointLimits(vehicle)
-            local mapping = vehicle.i3dMappings and vehicle.i3dMappings.adsSeedMeter
-            local offset = mapping and mapping.nodeId and mapping.nodeId ~= 0 and {0, 0, 0, node = mapping.nodeId}
-                or {limits.centerX, limits.bottomY + math.min(limits.height * 0.45, 1.3), limits.minZ + 0.45}
-            zones = {keys = {"seedMeterCleanliness"}, seedMeterCleanliness = {
-                {offset = offset, radius = ADS_Config.CONSUMABLES.SEEDING_SERVICE.BLOW_RADIUS}}}
-            blowOutZoneCache[vehicle] = zones
-        end
-        return zones
-    end
     if not isPointVehicleReady(vehicle) then return nil end
     local zones = blowOutZoneCache[vehicle]
     if zones == nil then

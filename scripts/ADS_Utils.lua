@@ -1362,7 +1362,8 @@ function ADS_Utils.deserializeConsumablesSnapshot(serialized)
 
     for flattenedKey, value in pairs(ADS_Utils.deserializeNumericMap(serialized)) do
         local consumableKey, stateKey = string.match(flattenedKey, "^([^.]+)%.(.+)$")
-        if consumableKey ~= nil and stateKey ~= nil then
+        -- Legacy inspection snapshots can still contain the retired meter reading.
+        if consumableKey ~= nil and stateKey ~= nil and consumableKey ~= "seedMeterCleanliness" then
             snapshot[consumableKey] = snapshot[consumableKey] or {}
             snapshot[consumableKey][stateKey] = value
         end

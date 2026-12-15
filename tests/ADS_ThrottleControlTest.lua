@@ -144,6 +144,8 @@ equal(M.getMaxAllowedAcceleration(nil, true), 1, "missing ADS state remains supp
 -- Adjust through the input module without a driving request, then check that
 -- both physics paths use the new limit on the next cruise update.
 dofile("scripts/input/ADS_ThrottleControl.lua")
+local headless = false
+ADS_Utils.isHeadlessServer = function() return headless end
 vehicle.isClient = true
 vehicle.getIsADSExcluded = function(self) return self.excluded == true end
 vehicle.getIsEnteredForInput = function(self) return self.entered ~= false end
@@ -219,6 +221,70 @@ near(spec.acceleratorPedalLimit, 0.6, "released modifier blocks adjustment")
 equal(spec.throttleAdjustmentModeActive, false, "release ends the HUD adjustment mode")
 VehicleCamera.zoomSmoothly({vehicle = vehicle})
 equal(zoomCalls, 1, "camera zoom resumes after modifier release")
+
+-- Only a driver's own first step below 100% queues the tutorial.
+ADS_Config.TUTORIAL.MODE = true
+ADS_Config.TUTORIAL.MESSAGES.THROTTLE_CONTROL = false
+ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, 1, true)
+ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, 0.95, true)
+equal(spec.throttleTutorialPending, nil, "replication is not local input")
+ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, 1, true)
+spec.throttleAdjustmentPressed = true
+ADS_ThrottleControl.update(vehicle)
+equal(spec.throttleTutorialPending, true, "local adjustment queues the lesson")
+spec.throttleAdjustmentPressed, spec.throttleTutorialPending = false, nil
+
+local warnings, running = 0, false
+g_time = 100
+g_i18n = {getText = function(_, key) return key end}
+g_currentMission = {showBlinkingWarning = function(_, message, duration)
+    equal(message, "ads_throttle_zero_warning", "vanilla warning uses translated text")
+    equal(duration, 4000, "warning duration")
+    warnings = warnings + 1
+end}
+vehicle.getIsMotorStarted = function() return running end
+local warningsEnabled = true
+AdvancedDamageSystem.getWarningMessagesEnabled = function() return warningsEnabled end
+vehicle.getIsAIActive = function() return false end
+vehicle.isUnderService = function() return false end
+vehicle.directionMode = 2
+spec.acceleratorPedalLimit, spec.fullThrottleOverridePressed = 0, false
+local function checkWarning(axis, expected, message)
+    vehicle.spec_drivable.axisForward = axis
+    ADS_ThrottleControl.update(vehicle)
+    equal(warnings, expected, message)
+end
+checkWarning(1, 0, "motor off")
+running, headless = true, true
+checkWarning(1, 0, "dedicated host")
+headless, vehicle.entered = false, false
+checkWarning(1, 0, "other driver")
+vehicle.entered = true
+checkWarning(-1, 0, "braking")
+checkWarning(0, 0, "idle")
+spec.fullThrottleOverridePressed = true
+checkWarning(1, 0, "manual override")
+spec.fullThrottleOverridePressed = false
+checkWarning(0.35, 1, "analog pedal")
+g_time = g_time + 9999
+checkWarning(1, 1, "cooldown")
+g_time = g_time + 1
+vehicle.spec_drivable.cruiseControl.state = 1
+checkWarning(0, 2, "cruise request after cooldown")
+g_time = g_time + 10000
+spec.acceleratorPedalLimit = 0.05
+checkWarning(0, 2, "nonzero cap")
+vehicle.spec_drivable.cruiseControl.state = 0
+spec.acceleratorPedalLimit = 0
+vehicle.directionMode, vehicle.movingDirection = 1, -1
+vehicle.getAccelerationAxis = function(self)
+    return math.max(self.spec_drivable.axisForward * self.movingDirection, 0)
+end
+checkWarning(1, 2, "braking while backing up")
+warningsEnabled = false
+checkWarning(-1, 2, "disabled warning messages")
+warningsEnabled = true
+checkWarning(-1, 3, "reverse acceleration with automatic direction changes")
 
 -- F1 decoration adds the wheel label without altering shared native elements
 -- or registering another input action that could intercept wheel events.

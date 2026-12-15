@@ -1193,6 +1193,14 @@ function M.installShopHooks()
     ShopConfigScreen.onClickOk = Utils.overwrittenFunction(ShopConfigScreen.onClickOk, M.onShopBuy)
     ShopConfigScreen.onYesNoBuy = Utils.overwrittenFunction(ShopConfigScreen.onYesNoBuy, M.onShopBuy)
     BuyVehicleData.isValid = Utils.overwrittenFunction(BuyVehicleData.isValid, M.isPurchaseValid)
+    if VehicleConfigurationItemColor ~= nil then
+        VehicleConfigurationItemColor.onPostLoad = Utils.prependedFunction(
+            VehicleConfigurationItemColor.onPostLoad,
+            function(configItem, vehicle)
+                prepareToolMaterialSlots(vehicle, configItem)
+            end
+        )
+    end
     if VehicleConfigurationDataMaterial ~= nil then
         VehicleConfigurationDataMaterial.onLoadFinished = Utils.prependedFunction(
             VehicleConfigurationDataMaterial.onLoadFinished, prepareToolMaterialSlots)

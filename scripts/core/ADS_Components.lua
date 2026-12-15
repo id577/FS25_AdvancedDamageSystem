@@ -4,6 +4,8 @@ local M = ADS_Components
 
 -- Drills share the implement frame, soil tools and hydraulics. Only pneumatic
 -- delivery has a separate distribution component. Gravity tubes belong to the meter.
+-- Mechanical meter drives wear from low chain grease only while the chain is driven.
+-- Baseline wear and workshop balance for seeder components are still pending.
 -- Fitted tyres use standard component states and vehicle-local definitions.
 -- Their resource is usable tread. Keep them out of the static registry used
 -- for time wear, failures, workshop services, inspection and vehicle pricing.
@@ -85,6 +87,7 @@ M.ACTIVITY_MODES = {
     STEERING_ACTIVE = "steeringActive",
     VEHICLE_MOVING_OR_STEERING = "vehicleMovingOrSteering",
     SEEDING_PENDING = "seedingPending",
+    MECHANICAL_SEED_METER_DRIVE = "mechanicalSeedMeterDrive",
     IMPLEMENT_WORK_CONTACT = "implementWorkContact",
     IMPLEMENT_HYDRAULIC_MOTION = "implementHydraulicMotion",
     IMPLEMENT_TRANSPORT = "implementTransport",
@@ -359,7 +362,7 @@ local function getLifespanConfig()
 end
 
 local function estimateComponentWear(definition, operatingHours)
-    if definition.activityMode == M.ACTIVITY_MODES.SEEDING_PENDING then return 0 end
+    if definition.baseWearMultiplier == 0 then return 0 end
     local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
     local _, vehicleLifespan = getLifespanConfig()
     local baseWearPerHour = 1.0 / vehicleLifespan
@@ -568,6 +571,9 @@ end
 
 M.ACTIVITY_RULES = {
     [M.ACTIVITY_MODES.SEEDING_PENDING] = function() return false end,
+    [M.ACTIVITY_MODES.MECHANICAL_SEED_METER_DRIVE] = function(vehicle)
+        return ADS_ImplementState.isMechanicalSeedMeterDriveActive(vehicle, getActiveImplementOperatingState(vehicle))
+    end,
     [M.ACTIVITY_MODES.ALWAYS] = function()
         return true
     end,
@@ -1144,16 +1150,18 @@ end
 
 -- TODO(seeding): assign operating modes and workshop balance with the wear
 -- and service stages. Do not accrue generic engine-hour wear in the meantime.
-local function seedComponent(id, name, applicability)
+local function seedComponent(id, name, applicability, activityMode, wearFactors)
     return component({
         id = id,
         name = name,
         icon = "images/icons/service/components/" .. id .. ".dds",
         applicability = applicability or M.APPLICABILITY.IMPLEMENT_SEEDER,
-        activityMode = M.ACTIVITY_MODES.SEEDING_PENDING,
+        activityMode = activityMode or M.ACTIVITY_MODES.SEEDING_PENDING,
+        -- Only add the configured operating factors until base seeder wear is balanced.
+        baseWearMultiplier = 0,
         passiveWear = 0,
         nominalLife = 1,
-        wearFactors = {},
+        wearFactors = wearFactors or {},
         workshop = {repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0}
     })
 end
@@ -3768,7 +3776,9 @@ M.REGISTRY = {
             seedComponent("seedOpeners", "ads_component_seed_openers"),
             seedComponent("seedRowUnits", "ads_component_seed_row_units"),
             seedComponent("seedMeter", "ads_component_seed_meter", M.APPLICABILITY.SEED_METER),
-            seedComponent("seedMeterDrive", "ads_component_seed_meter_drive", M.APPLICABILITY.SEED_METER),
+            seedComponent("seedMeterDrive", "ads_component_seed_meter_drive", M.APPLICABILITY.SEED_METER,
+                M.ACTIVITY_MODES.MECHANICAL_SEED_METER_DRIVE,
+                {implementChainGreaseDeficit = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT.WEAR_MULTIPLIER}),
             seedComponent("seedFan", "ads_component_seed_fan", M.APPLICABILITY.SEED_FAN),
             seedComponent("seedDistribution", "ads_component_seed_distribution", M.APPLICABILITY.SEED_DISTRIBUTION)
         })
@@ -4604,7 +4614,7 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
         local randomFactor = 1.0 - amplitude + math.random() * amplitude * 2.0
         entries[#entries + 1] = {
             definition = definition,
-            score = definition.activityMode == M.ACTIVITY_MODES.SEEDING_PENDING and 0 or randomFactor / nominalLife,
+            score = definition.baseWearMultiplier == 0 and 0 or randomFactor / nominalLife,
             weight = priceRatio,
             minimumResource = math.min(getMinimumInitialResource() * randomFactor, 1)
         }
@@ -5277,6 +5287,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             baseActivityRate = math.max(tonumber(definition.passiveWear) or 0.05, 0.0)
         end
     end
+
+    baseActivityRate = baseActivityRate * (definition.baseWearMultiplier or 1.0)
 
     -- Active failures progress at full speed while the component is engaged and
     -- at the component's idle wear fraction while the vehicle idles. Passive or

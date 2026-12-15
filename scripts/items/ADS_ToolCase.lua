@@ -458,6 +458,8 @@ local function spawnToolSet(case)
     local configId = case.configurations ~= nil and case.configurations.baseColor or 1
     local configItem = ConfigurationUtil.getConfigItemByConfigId(case.configFileName, "baseColor", configId)
     local saveId = configItem ~= nil and configItem.saveId or nil
+    local customColorData = case.configurationData ~= nil and case.configurationData.baseColor ~= nil
+        and case.configurationData.baseColor[configId] or nil
     local x, y, z = getWorldTranslation(case.rootNode)
     local tools = ADS_VehicleToolBox.getSlots(case)
     for slot, path in ipairs(ADS_Canisters.CASE_TOOL_ITEMS) do
@@ -467,6 +469,14 @@ local function spawnToolSet(case)
             local loading = VehicleLoadingData.new()
             loading:setFilename(filename)
             loading:setConfigurations({baseColor = colorId or 1})
+            if colorId ~= nil and customColorData ~= nil and loading.setConfigurationData ~= nil then
+                local copied = {}
+                if customColorData.color ~= nil then
+                    copied.color = {customColorData.color[1], customColorData.color[2], customColorData.color[3]}
+                end
+                copied.materialTemplateName = customColorData.materialTemplateName
+                loading:setConfigurationData({baseColor = {[colorId] = copied}})
+            end
             loading:setPosition(x, y + 0.6 + 0.35 * slot, z)
             loading:setOwnerFarmId(case:getOwnerFarmId())
             loading:setPropertyState(VehiclePropertyState.OWNED)

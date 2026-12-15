@@ -13,12 +13,19 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.0.3:
+- Fixed full-throttle exhaust smoke when pressing the accelerator with a reduced or zero throttle limit.
+- The HUD shows the throttle limit beside engine load and 100% during manual override. A tutorial explains the first adjustment, and a warning helps when 0% blocks acceleration or cruise control.
 - Fixed spare parts shop pickup charging for parts that could not spawn when the shop delivery area was full; orders now check for space before charging and refund any part that fails to load.
-- Seed drills and planters now collect residue while sowing. Adjust the buildup rate, clean the meter with compressed air or use a workshop. Mechanical drives also need greasing.
+- Seed meters no longer require cleaning. Low chain grease accelerates wear on mechanical seed-meter drives, and the debug panel shows the grease deficit.
 - Seed drills and planters now draw continuous hydraulic flow only for hydraulically driven fans or seed meters.
+- The debug panel shows cold and overheated hydraulic oil factors for seed drills and planters with a hydraulic fan or seed meter.
 - Seed drills and planters now have a dedicated icon, separate repair groups and a hydraulic motor flow setting.
 - Added component profiles and construction settings for seed drills and precision planters.
 - Fixed Vehicle Setup boolean toggles (such as power steering after lowering the model year) snapping back to No and unable to be switched to Yes.
+- Reverse-work diagnostics now scale with speed for lowered soil tools in ground contact, reaching 100% at 15 km/h.
+- The mobile field service station now appears on the map (tool icon) and in the Vehicles menu, and can be reset or sold from there.
+- Added color selection for the DP-18 portable drain pan and compatibility with Unlimited Color Configurations for ADS equipment and tools (grease gun, service case, field service station, impact wrench, ratchet, filter pliers, and battery tester).
+- Unified axle and steering lubrication labels across workshop/contracts, pre-shift inspection, and the grease gun.
 - Added the ADS Tri-Wall Parts Pallet: a carton on a block pallet with a 12-slot compartment on each side for parts boxes of every size, filters, batteries and canisters (no tools). Open a compartment at the marker on its side, as with the field service station locker.
 - Parts and materials dropped on top of the carton go into a free slot of either compartment automatically. Admins can turn this off with the Parts pallet auto load setting.
 - Work orders on a vehicle within 15 m of a parts pallet use the parts and materials stored in it and take what they need out to the vehicle.
@@ -321,12 +328,19 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.0.3:
+- Bei reduziertem oder auf null gesetztem Gaslimit erzeugt das Gaspedal keinen Vollgasrauch mehr.
+- Das HUD zeigt die Gasbegrenzung neben der Motorlast und bei manuellem Vollgas 100 % an. Ein Hinweis erklärt die erste Einstellung. Bei 0 % erscheint eine Warnung, wenn Gas oder Tempomat blockiert sind.
 - Behoben: Bei der Shop-Abholung von Ersatzteilen wurden Teile berechnet, die bei vollem Auslieferungsbereich nicht spawnen konnten; Bestellungen prüfen jetzt vor der Bezahlung den Platz und erstatten nicht geladene Teile.
-- Sämaschinen sammeln beim Säen Rückstände an. Die Geschwindigkeit ist einstellbar. Dosierer mit Druckluft oder in der Werkstatt reinigen und mechanische Antriebe schmieren.
+- Sämaschinen-Dosierer müssen nicht mehr gereinigt werden. Zu wenig Kettenfett erhöht den Verschleiß mechanischer Dosierantriebe; das Debug-Panel zeigt den Schmiermangel an.
 - Sämaschinen benötigen nur bei hydraulischem Gebläse- oder Dosierantrieb einen kontinuierlichen Ölstrom.
+- Das Debug-Panel zeigt die Faktoren für kaltes und überhitztes Hydrauliköl bei Sämaschinen mit hydraulischem Gebläse- oder Dosierantrieb an.
 - Sämaschinen haben jetzt ein eigenes Symbol, getrennte Reparaturgruppen und eine Einstellung für den Ölbedarf der Hydromotoren.
 - Bauteilprofile und Einstellungen zur Bauweise für Drillmaschinen und Einzelkornsämaschinen hinzugefügt.
 - Behoben: Ja/Nein-Optionen in den Fahrzeugeinstellungen (z. B. Servolenkung nach Herabsetzen des Baujahrs) sprangen auf Nein zurück und ließen sich nicht auf Ja umstellen.
+- Die Diagnose für Rückwärtsarbeit mit abgesenkten Bodenbearbeitungsgeräten bei Bodenkontakt ist jetzt geschwindigkeitsabhängig und erreicht bei 15 km/h 100 %.
+- Die mobile Feld-Servicestation wird nun auf der Karte (Werkzeugsymbol) und im Fahrzeugmenü angezeigt und kann dort zurückgesetzt oder verkauft werden.
+- Farbauswahl für die tragbare DP-18-Ölauffangwanne sowie Kompatibilität mit Unlimited Color Configurations für ADS-Werkzeuge und -Geräte (Fettpresse, Servicekoffer, Feld-Servicestation, Schlagschrauber, Ratsche, Ölfilterzange und Batterietester) hinzugefügt.
+- Bezeichnungen für die Schmierung von Achse und Lenkung in Werkstatt/Aufträgen, Vorschicht-Inspektion und Fettpresse vereinheitlicht.
 - ADS-Triwall-Teilepalette hinzugefügt: ein Karton auf einer Blockpalette mit einem Fach mit 12 Plätzen auf jeder Seite für Teilekisten jeder Größe, Filter, Batterien und Kanister (keine Werkzeuge). Ein Fach wird an der Markierung auf seiner Seite geöffnet, wie beim Spind der Feldservicestation.
 - Teile und Material, die oben auf den Karton gelegt werden, kommen automatisch auf einen freien Platz eines der beiden Fächer. Admins können das mit der Einstellung Autobeladung der Teilepalette abschalten.
 - Arbeitsaufträge an einem Fahrzeug im Umkreis von 15 m um eine Teilepalette nutzen die darin gelagerten Teile und Materialien und bringen das Benötigte zum Fahrzeug.
@@ -622,12 +636,19 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.0.3:
+- Correction de la fumée d’échappement à pleine accélération lorsque la limite est réduite ou réglée à zéro.
+- Le HUD affiche la limite d’accélération à côté de la charge moteur et indique 100 % en cas de dérogation manuelle. Une aide explique le premier réglage. Une alerte signale quand la limite à 0 % bloque l’accélérateur ou le régulateur.
 - Correction du retrait de pièces au magasin facturant des pièces impossibles à faire apparaître lorsque la zone de livraison était pleine : les commandes vérifient désormais la place avant le paiement et remboursent toute pièce qui échoue au chargement.
-- Les doseurs des semoirs s’encrassent pendant le semis à une vitesse réglable. Nettoyez-les à l’air comprimé ou en atelier et graissez les entraînements mécaniques.
+- Les doseurs des semoirs n’ont plus besoin d’être nettoyés. Un manque de graisse augmente l’usure de leur entraînement mécanique par chaîne ; le panneau de débogage indique ce manque.
 - Les semoirs ne demandent un débit hydraulique continu que si la turbine ou le doseur est entraîné hydrauliquement.
+- Le panneau de débogage affiche les facteurs d’huile hydraulique froide et de surchauffe pour les semoirs à turbine ou doseur hydraulique.
 - Les semoirs disposent désormais d’une icône dédiée, de groupes de réparation distincts et d’un réglage du débit des moteurs hydrauliques.
 - Ajout de profils de composants et de réglages de configuration pour les semoirs en ligne et monograines.
 - Correction des options Oui/Non dans la configuration des véhicules (comme la direction assistée après abaissement de l’année du modèle) qui revenaient sur Non et ne pouvaient pas passer sur Oui.
+- Le diagnostic du travail en marche arrière avec un outil de travail du sol abaissé et en contact avec le sol dépend désormais de la vitesse et atteint 100 % à 15 km/h.
+- La station de service mobile apparaît désormais sur la carte (icône d’outil) et dans le menu Véhicules, où elle peut être réinitialisée ou vendue.
+- Ajout d'un choix de couleur pour le bac de vidange portable DP-18 et compatibilité avec Unlimited Color Configurations pour les équipements et outils ADS (pompe à graisse, coffret d'outils, station de service de terrain, clé à chocs, cliquet, pince à filtre et testeur de batterie).
+- Uniformisation des libellés de graissage de l'essieu et de la direction entre l'atelier/les contrats, l'inspection avant prise de poste et la pompe à graisse.
 - Ajout de la palette de pièces triple cannelure ADS : un carton sur palette à blocs avec un compartiment de 12 emplacements de chaque côté pour les caisses de pièces de toutes tailles, les filtres, les batteries et les bidons (pas d'outils). Un compartiment s'ouvre au marqueur de son côté, comme le casier de la station de service au champ.
 - Les pièces et matériaux posés sur le carton vont automatiquement dans un emplacement libre de l'un des compartiments. Les administrateurs peuvent le désactiver avec le réglage Chargement auto de la palette de pièces.
 - Les ordres de travail sur un véhicule à moins de 15 m d'une palette de pièces utilisent les pièces et matériaux qui y sont stockés et apportent au véhicule ce dont ils ont besoin.

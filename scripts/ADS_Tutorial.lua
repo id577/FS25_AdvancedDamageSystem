@@ -833,11 +833,9 @@ local function updateTutorial(self, dt)
             --                         ENGINE
             -- ----------------------------------------------------------
             elseif canShowMessage("THROTTLE_CONTROL")
-                and engineSystemEnabled
-                and isMotorStarted
-                and dynamicMotorLoad ~= nil and dynamicMotorLoad >= 0.99
-                and speed >= 10
-                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+                and (spec.throttleTutorialPending or (engineSystemEnabled and isMotorStarted
+                    and dynamicMotorLoad ~= nil and dynamicMotorLoad >= 0.99
+                    and speed >= 10 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle))) then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_throttle_control_message"),
                     0,
@@ -845,6 +843,7 @@ local function updateTutorial(self, dt)
                     true
                 )
                 messagedData.THROTTLE_CONTROL = true
+                spec.throttleTutorialPending = nil
                 finishTutorialMessage(self)
 
             elseif canShowMessage("ENGINE_OVERHEAT") and engineSystemEnabled and isMotorStarted

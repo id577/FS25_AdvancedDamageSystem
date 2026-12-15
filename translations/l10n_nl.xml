@@ -249,6 +249,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Volgas forceren"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaslimiet aanpassen (muiswiel)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiateur uitblazen (ingedrukt houden)"/>
+        <text name="ads_throttle_zero_warning" text="Gas beperkt tot 0%.&#10;Houd linker Alt ingedrukt en scrol omhoog om de limiet te verhogen."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gaslimiet"/>
         <text name="ads_fan_reversal_hint" text="ADS: Radiateur uitblazen"/>
         <text name="ads_fan_reversal_unavailable" text="Radiateur uitblazen is niet beschikbaar voor dit voertuig"/>
@@ -376,25 +377,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Het uur waarop de dealerwerkplaats sluit. Werk bij de dealer wordt na dit tijdstip gepauzeerd; de mobiele en eigen werkplaats werken de klok rond."/>
         <text name="ads_cloggingSpeed_label" text="Verstoppingssnelheid"/>
         <text name="ads_cloggingSpeed_tooltip" text="Past de vervuilingssnelheid van radiateur en luchtinlaat aan. Richtlijn tijdens droog oogsten bij het standaard olie-interval van 5 uur: bij 100% duurt 50% radiateurvervuiling ongeveer 2–2,5 uur; bij 200% ongeveer 1–1,2 uur. De werkelijke snelheid hangt af van ondergrond, actief werk, weer, ventilatorsnelheid en motorbelasting."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="Smeervetverbruik"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Regelt het vetverbruik op alle vier de punten bij draaiende motor. Bij 200% gaat het vet half zo lang mee, bij 50% twee keer zo lang. Met uitgeschakelde motor volgt het vetverlies de spelkalender."/>
         <text name="ads_fieldInspectionDuration_label" text="Tijd per inspectiepunt"/>
@@ -642,7 +628,7 @@
         <text name="ads_ws_consumable_air_filter" text="Luchtfilter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Brandstoffilter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Smering werkeenheid"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Smering chassis"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Smering as en besturing"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Smering voorlader"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Smering hefinrichting en aftakas"/>
         <text name="ads_ws_consumable_battery" text="Accu"/>
@@ -1800,7 +1786,6 @@
         <text name="ads_inspection_status_severe_leak" text="Ernstig lek"/>
         <text name="ads_inspection_status_slightly_dirty" text="Licht vuil"/>
         <text name="ads_inspection_status_dirty" text="Vuil"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Sterk verstopt"/>
         <text name="ads_inspection_status_critically_clogged" text="Kritiek verstopt"/>
         <text name="ads_inspection_status_slightly_dry" text="Iets droog"/>
         <text name="ads_inspection_status_dry" text="Droog"/>
@@ -2086,7 +2071,7 @@
         <text name="ads_tutorial_battery_low_title" text="Zwakke accu"/>
         <text name="ads_tutorial_battery_low_message" text="Het lijkt erop dat de accu van je machine bijna leeg is. Dit kan komen door lang stilstaan, koud weer, accuslijtage of een elektrische storing.&#10;&#10;Als de motor niet start, start hem dan met Startkabels vanaf een ander voertuig, gebruik een Mobiele starthulp of vervang de accu.&#10;&#10;Koppel bij langdurige stilstand de accuklemmen los via het radiale submenu voor voertuiginstellingen om ontlading te voorkomen. Sluit ze vóór het starten weer aan."/>
         <text name="ads_tutorial_throttle_control_title" text="Gascontrole"/>
-        <text name="ads_tutorial_throttle_control_message" text="Als je met een toetsenbord speelt, kun je het gas begrenzen om de motor minder te belasten bij hard optrekken. Houd standaard de linker Alt-toets ingedrukt en stel met het muiswiel de gewenste limiet in, zonder W in te drukken. Je kunt de limiet aanpassen bij stilstand, tijdens het rijden en met ingeschakelde cruisecontrol. De nieuwe limiet geldt direct voor W en de cruisecontrol, die ingeschakeld blijft. Houd W + Ctrl ingedrukt om bij handmatig rijden tijdelijk volgas te geven."/>
+        <text name="ads_tutorial_throttle_control_message" text="Beperk de slag van het gaspedaal om de motor tijdens het optrekken minder te belasten.&#10;&#10;Houd standaard linker Alt ingedrukt en draai aan het muiswiel om de limiet stilstaand of tijdens het rijden aan te passen.&#10;&#10;De limiet geldt voor het gaspedaal en de cruisecontrol. Hij wordt per voertuig opgeslagen en naast de motorbelasting weergegeven.&#10;&#10;Bij 0% is het gas geblokkeerd. Stel 100% in om de beperking op te heffen.&#10;&#10;Houd bij handmatig rijden Ctrl ingedrukt terwijl je gas geeft om tijdelijk vol gas te geven."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Draaien met neergelaten werktuig"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Voorzichtig bij het keren! Scherp sturen met een grondbewerkingswerktuig in de grond geeft zware zijdelingse belasting op het frame, de werkorganen en de lagers — vooral bij diepe bewerking of draaien tegen de voor in.&#10;&#10;Hef het werktuig altijd vóór het keren op de kopakker en stuur rustig bij matige snelheid tijdens het werk."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Hard laten zakken op snelheid"/>
@@ -2315,21 +2300,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s hoeft niet gesmeerd te worden"/>
         <text name="ads_hint_lubricate_implement_joints" text="Framescharnieren smeren"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Lagers van werkorganen smeren"/>
-        <text name="ads_hint_lubricate_front_axle" text="Vooras en besturing invetten"/>
+        <text name="ads_hint_lubricate_front_axle" text="As en besturing invetten"/>
         <text name="ads_hint_lubricate_hitch" text="Hefinrichting en aftakas invetten"/>
         <text name="ads_hint_lubricate_loader" text="Laderarm invetten"/>
         <text name="ads_hint_lubricate_work_unit" text="Werkeenheid invetten"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Laderarm en werkeenheid invetten"/>
         <text name="ads_grease_activity_implement_joints" text="Framescharnieren worden gesmeerd"/>
         <text name="ads_grease_activity_implement_bearings" text="Lagers van werkorganen worden gesmeerd"/>
-        <text name="ads_grease_activity_front_axle" text="Vooras en besturing invetten"/>
+        <text name="ads_grease_activity_front_axle" text="As en besturing invetten"/>
         <text name="ads_grease_activity_hitch" text="Hefinrichting en aftakas invetten"/>
         <text name="ads_grease_activity_loader" text="Laderarm invetten"/>
         <text name="ads_grease_activity_work_unit" text="Werkeenheid invetten"/>
         <text name="ads_grease_activity_loader_work_unit" text="Laderarm en werkeenheid invetten"/>
         <text name="ads_lubrication_point_implement_joints" text="Framescharnieren"/>
         <text name="ads_lubrication_point_implement_bearings" text="Lagers van werkorganen"/>
-        <text name="ads_lubrication_point_front_axle" text="Vooras en besturing"/>
+        <text name="ads_lubrication_point_front_axle" text="As en besturing"/>
         <text name="ads_lubrication_point_hitch" text="Hefinrichting en aftakas"/>
         <text name="ads_lubrication_point_loader" text="Laderarm"/>
         <text name="ads_lubrication_point_work_unit" text="Werkeenheid"/>

@@ -79,6 +79,8 @@ end, getDemandReading = function(v)
     return sampleDemand
 end, resolvePump = function() pumpResolutions = pumpResolutions + 1; return {maxFlow = 120, relief = 210} end}
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/input/ADS_ThrottleControl.lua")
+Drivable = {CRUISECONTROL_STATE_OFF = 0}
 dofile("gui/hud/ADS_Hud.lua")
 ADS_Hud.superClass = function() return {new = function() return setmetatable({}, {__index = ADS_Hud}) end} end
 local hud = ADS_Hud:new()
@@ -110,10 +112,10 @@ meter.repairIcon:setPosition(0.83, 0.2); meter.repairIcon:setDimension(0.02, 0.0
 meter.fuelIcon:setPosition(0.86, 0.2); meter.fuelIcon:setDimension(0.02, 0.03)
 function meter:scalePixelValuesToScreenVector(x, y) return hud:scalePixelValuesToScreenVector(x, y) end
 function meter:scalePixelToScreenWidth(value) return hud:scalePixelToScreenWidth(value) end
-local statusText, demandTexts
+local statusText, demandTexts, pedalText
 local function draw()
     draws, texts, captions, maxTexts, dotDraws, demandTexts = {}, {}, {}, {}, {}, {}
-    statusText = nil
+    statusText, pedalText = nil, nil
     hud:drawDashboard()
     local allTexts = texts
     texts = {}
@@ -125,6 +127,8 @@ local function draw()
         if isStatus then
             assert(statusText == nil, "exactly one status label")
             statusText = text
+        elseif not text.bold and text.text:sub(-1) == "%" then
+            pedalText = text
         elseif text.alignment == RenderText.ALIGN_CENTER then
             demandTexts[#demandTexts + 1] = text
         else
@@ -138,7 +142,7 @@ local function draw()
     assert(#captions == #texts, "only displayed readings have captions")
 end
 -- Flow keeps its tenth only below 10 l/min, where the "/max" suffix leaves room.
-local expected = {"47%", "91°C", "76°C", "14.1V", "40°C", "60", "140"}
+local expected = {"47", "91°C", "76°C", "14.1V", "40°C", "60", "140"}
 local expectedCaptions = {"load", "celsius", "celsius", "volts", "celsius", "litres/min", "bars"}
 local function wasRendered(overlay)
     for _, drawn in ipairs(draws) do if drawn == overlay then return true end end
@@ -147,6 +151,50 @@ end
 for _, factor in ipairs({0.75, 1, 1.5}) do
     scale = factor
     hud:storeScaledValues()
+    spec.dynamicMotorLoad, spec.acceleratorPedalLimit = 1, 0.65
+    draw()
+    assert(pedalText.text == " / 65%" and pedalText.size < texts[1].size and texts[1].text == "100")
+    assert(math.abs(pedalText.x - texts[1].x - getTextWidth(texts[1].size, texts[1].text)) < 0.000001)
+    local checks = widthChecks
+    draw()
+    assert(widthChecks == checks, "unchanged pedal readout reuses width measurements")
+    vehicle.spec_drivable = {cruiseControl = {state = 0}, axisForward = 0}
+    spec.fullThrottleOverridePressed = true
+    draw()
+    assert(pedalText.text == " / 100%" and pedalText.color[2] == ADS_Hud.COLOR_GAME_GREEN[2])
+    assert(spec.acceleratorPedalLimit == 0.65, "override leaves the saved limit intact")
+    vehicle.spec_drivable.cruiseControl.state = 1
+    draw()
+    assert(pedalText.text == " / 65%", "cruise acceleration ignores the manual override")
+    vehicle.spec_drivable.axisForward = 1
+    draw()
+    assert(pedalText.text == " / 100%", "manual input takes over from cruise")
+    spec.fullThrottleOverridePressed = false
+    draw()
+    assert(pedalText.text == " / 65%", "releasing Ctrl restores the setting")
+    vehicle.spec_drivable = nil
+    spec.acceleratorPedalLimit = 0.20
+    draw()
+    assert(pedalText.color[2] == ADS_Hud.DASHBOARD_ARC.pedalTextColor[2], "20% stays neutral")
+    for _, percent in ipairs({15, 5, 0}) do
+        spec.acceleratorPedalLimit = percent / 100
+        draw()
+        local colors = ADS_Hud.DASHBOARD_ARC.ringColors
+        assert(pedalText.color[2] == (percent == 0 and colors.critical or colors.warning)[2])
+    end
+    spec.acceleratorPedalLimit, spec.throttleAdjustmentModeActive = 1, true
+    draw()
+    assert(pedalText.text == " / 100%" and pedalText.color[2] == ADS_Hud.COLOR_GAME_GREEN[2])
+    assert(pedalText.x + getTextWidth(pedalText.size, pedalText.text)
+        <= texts[1].x + hud.indicators.engine.textWidth + 0.000001, "both 100% readings fit")
+    spec.throttleAdjustmentModeActive = false
+    hud.throttlePedalLimitEndTime = (g_time or 0) + 1
+    draw()
+    assert(pedalText.color[2] == ADS_Hud.COLOR_GAME_GREEN[2], "highlight follows the adjustment bar")
+    hud.throttlePedalLimitEndTime = 0
+    spec.dynamicMotorLoad = 0.47
+    draw()
+    assert(pedalText.text == " / 100%" and pedalText.color[2] == ADS_Hud.DASHBOARD_ARC.pedalTextColor[2])
     separatorDraws = {}
     hud:drawDashboardSeparators(meter)
     assert(#separatorDraws == 8, "seven cells are framed by six interior rules and two outer rules")
@@ -659,7 +707,10 @@ end
 motorState = 3; draw()
 checkIconColours(ADS_VehiclePerformance.COLORS.WARNING)
 motorState = 4
+spec.acceleratorPedalLimit = 0
 ADS_Config.HUD.HIDE_ENGINE_LOAD = true; draw()
+assert(pedalText == nil, "hidden load also hides pedal limit")
+spec.acceleratorPedalLimit = 1
 assert(#texts == 6 and texts[1].text == "91°C", "personal engine-load preference remains effective")
 ADS_Config.HUD.HIDE_ENGINE_LOAD = false
 ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS = true; draw()

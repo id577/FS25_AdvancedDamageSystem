@@ -249,6 +249,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="최대 가속"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="가속 제한 조정 (마우스 휠)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="라디에이터 역송풍 (길게 누르기)"/>
+        <text name="ads_throttle_zero_warning" text="가속 한도가 0%입니다.&#10;왼쪽 Alt를 누른 채 마우스 휠을 위로 돌려 한도를 높이세요."/>
         <text name="ads_throttle_adjust_hint" text="ADS: 스로틀 제한"/>
         <text name="ads_fan_reversal_hint" text="ADS: 라디에이터 역송풍"/>
         <text name="ads_fan_reversal_unavailable" text="이 차량에서는 라디에이터 역송풍을 사용할 수 없습니다"/>
@@ -376,25 +377,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="딜러 정비소가 닫는 시간입니다. 이 시간 이후에는 딜러 작업이 중지되며, 이동식 정비소와 자체 정비소는 24시간 운영됩니다."/>
         <text name="ads_cloggingSpeed_label" text="이물질 축적 속도"/>
         <text name="ads_cloggingSpeed_tooltip" text="라디에이터와 공기 흡입구의 막힘 속도를 조절합니다. 기본 5시간 오일 교환 주기 기준 건조한 수확 작업 참고치: 100%에서 라디에이터 50% 막힘까지 약 2~2.5시간, 200%에서는 약 1~1.2시간이 걸립니다. 실제 속도는 노면, 작업 종류, 날씨, 냉각 팬 속도 및 엔진 부하에 따라 달라집니다."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="그리스 소모 속도"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="엔진이 작동하는 동안 네 지점의 그리스 소모 속도를 조절합니다. 200%에서는 그리스가 절반의 시간 동안, 50%에서는 두 배의 시간 동안 유지됩니다. 엔진이 꺼져 있을 때는 게임 내 달력에 따라 그리스가 줄어듭니다."/>
         <text name="ads_fieldInspectionDuration_label" text="점검 지점당 소요 시간"/>
@@ -642,7 +628,7 @@
         <text name="ads_ws_consumable_air_filter" text="에어 필터"/>
         <text name="ads_ws_consumable_fuel_filter" text="연료 필터"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="작업 장치 윤활"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="차대 윤활"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="차축 및 조향 윤활"/>
         <text name="ads_ws_consumable_loader_lubrication" text="적재기 윤활"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="링크와 PTO 드라이브 샤프트 윤활"/>
         <text name="ads_ws_consumable_battery" text="배터리"/>
@@ -1800,7 +1786,6 @@
         <text name="ads_inspection_status_severe_leak" text="심각한 누유"/>
         <text name="ads_inspection_status_slightly_dirty" text="약간 더러움"/>
         <text name="ads_inspection_status_dirty" text="더러움"/>
-        <text name="ads_inspection_status_heavily_clogged" text="심하게 막힘"/>
         <text name="ads_inspection_status_critically_clogged" text="치명적으로 막힘"/>
         <text name="ads_inspection_status_slightly_dry" text="약간 건조함"/>
         <text name="ads_inspection_status_dry" text="건조함"/>
@@ -2086,7 +2071,7 @@
         <text name="ads_tutorial_battery_low_title" text="배터리 약함"/>
         <text name="ads_tutorial_battery_low_message" text="차량 배터리가 거의 방전된 것 같습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요.&#10;&#10;차량을 오래 세워 둘 때는 방전을 막기 위해 차량 설정 원형 하위 메뉴에서 배터리 단자를 분리하세요. 시동을 걸기 전에 다시 연결하세요."/>
         <text name="ads_tutorial_throttle_control_title" text="스로틀 제어"/>
-        <text name="ads_tutorial_throttle_control_message" text="키보드로 플레이할 때 스로틀을 제한하여 강한 가속 시 엔진의 부담을 줄일 수 있습니다. 기본 설정에서는 왼쪽 Alt를 누른 상태에서 마우스 휠로 원하는 제한값을 설정하며, W를 누를 필요는 없습니다. 정차 중, 주행 중 또는 크루즈 컨트롤이 켜진 상태에서도 조절할 수 있습니다. 새 제한값은 W를 눌렀을 때와 크루즈 컨트롤에 즉시 적용되며, 크루즈 컨트롤은 계속 켜져 있습니다. 수동 운전 중 잠시 최대 가속을 사용하려면 W + Ctrl을 누르고 있으면 됩니다."/>
+        <text name="ads_tutorial_throttle_control_message" text="가속 페달의 작동 범위를 제한하면 가속 시 엔진 부하를 줄일 수 있습니다.&#10;&#10;기본 설정에서는 정차 중이나 주행 중에 왼쪽 Alt를 누른 채 마우스 휠을 돌려 한도를 조절합니다.&#10;&#10;한도는 가속 페달과 크루즈 컨트롤에 적용되며 차량별로 저장됩니다. 설정값은 엔진 부하 옆에 표시됩니다.&#10;&#10;0%에서는 가속이 차단됩니다. 제한을 해제하려면 100%로 설정하세요.&#10;&#10;수동 운전 중 가속할 때 Ctrl을 누르고 있으면 일시적으로 최대 가속이 가능합니다."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="작업기를 내린 상태에서의 회전"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="회전 시 주의하세요! 토양 작업기를 땅에 내린 채 급회전하면 프레임, 작업 날 및 베어링에 강한 측면 하중이 걸립니다 — 특히 깊은 경운 중이거나 고랑 반대 방향으로 돌 때 더욱 심합니다.&#10;&#10;밭머리에서 회차하기 전에는 항상 작업기를 들어 올리고, 작업 중 방향을 수정할 때는 적당한 속도로 부드럽게 조향하세요."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="고속 주행 중 급강하"/>
@@ -2315,21 +2300,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s은(는) 윤활이 필요하지 않습니다"/>
         <text name="ads_hint_lubricate_implement_joints" text="프레임 관절에 그리스 주입"/>
         <text name="ads_hint_lubricate_implement_bearings" text="작업부 베어링에 그리스 주입"/>
-        <text name="ads_hint_lubricate_front_axle" text="전륜 및 조향에 그리스 주입"/>
+        <text name="ads_hint_lubricate_front_axle" text="차축 및 조향에 그리스 주입"/>
         <text name="ads_hint_lubricate_hitch" text="링크와 PTO 샤프트에 그리스 주입"/>
         <text name="ads_hint_lubricate_loader" text="붐에 그리스 주입"/>
         <text name="ads_hint_lubricate_work_unit" text="작업 장치에 그리스 주입"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="붐과 작업 장치에 그리스 주입"/>
         <text name="ads_grease_activity_implement_joints" text="프레임 관절에 그리스 주입 중"/>
         <text name="ads_grease_activity_implement_bearings" text="작업부 베어링에 그리스 주입 중"/>
-        <text name="ads_grease_activity_front_axle" text="전륜 및 조향 그리스 주입"/>
+        <text name="ads_grease_activity_front_axle" text="차축 및 조향 그리스 주입"/>
         <text name="ads_grease_activity_hitch" text="링크와 PTO 샤프트 그리스 주입"/>
         <text name="ads_grease_activity_loader" text="붐 그리스 주입"/>
         <text name="ads_grease_activity_work_unit" text="작업 장치 그리스 주입"/>
         <text name="ads_grease_activity_loader_work_unit" text="붐과 작업 장치 그리스 주입"/>
         <text name="ads_lubrication_point_implement_joints" text="프레임 관절"/>
         <text name="ads_lubrication_point_implement_bearings" text="작업부 베어링"/>
-        <text name="ads_lubrication_point_front_axle" text="전륜 및 조향"/>
+        <text name="ads_lubrication_point_front_axle" text="차축 및 조향"/>
         <text name="ads_lubrication_point_hitch" text="링크와 PTO 샤프트"/>
         <text name="ads_lubrication_point_loader" text="붐"/>
         <text name="ads_lubrication_point_work_unit" text="작업 장치"/>

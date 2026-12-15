@@ -106,6 +106,31 @@ local function tick(root, dt)
     ADS_Components.update(root, dt or 50)
 end
 
+local shockId = "ptoEngagementShock"
+local function adsImplement(root, pto)
+    local object = implement(root, pto)
+    object.isServer = true
+    object.spec_AdvancedDamageSystemImplement = {
+        implementCapabilities = {hasPtoInput = pto ~= false, tillageProfile = "cultivator"},
+        operatingState = {hasWorkContact = false},
+        hitchContext = {isAttached = true, isLowered = false, rootVehicle = root}
+    }
+    ADS_Factors.initializeState(object)
+    return object
+end
+
+local function getShockEntry(vehicle, expectedCount)
+    local shockEntry, count = nil, 0
+    for _, entry in ipairs(ADS_Factors.getDisplayEntries(vehicle)) do
+        if entry.id == shockId then
+            count = count + 1
+            shockEntry = entry
+        end
+    end
+    near(count, expectedCount, "PTO event occurs at most once in applicable debug lists")
+    return shockEntry
+end
+
 for _, case in ipairs({{0.5, 0}, {0.6, 0}, {0.7, 0.0625}, {0.8, 0.25}, {0.9, 0.5625}, {1, 1}, {1.2, 1}}) do
     for _, dt in ipairs({16, 1000}) do
         local root = rootVehicle(case[1])
@@ -133,7 +158,7 @@ end
 -- Restore/initialization and clients must not create authoritative events.
 for _, mode in ipairs({"loading", "client", "stopped", "excluded", "disabled", "nonPto", "rejected"}) do
     local root = rootVehicle(1, mode ~= "loading")
-    local object = implement(root, mode ~= "nonPto")
+    local object = adsImplement(root, mode ~= "nonPto")
     if mode == "client" then root.isServer = false end
     if mode == "stopped" then root.running = false end
     if mode == "excluded" then root.excluded = true end
@@ -142,19 +167,23 @@ for _, mode in ipairs({"loading", "client", "stopped", "excluded", "disabled", "
     root.isServer, root.running, root.excluded = true, true, false
     ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK.ENABLED = true
     tick(root)
+    ADS_Factors.updateImplement(object, 50)
     near(root.spec_AdvancedDamageSystem.components.ptoClutch.stress, 0, "no phantom impact: " .. mode)
+    near(ADS_Factors.getEventCount(object, shockId), 0, "no implement event: " .. mode)
 end
 
 -- Two genuine starts before a frame are both retained, including ON/OFF taps.
 local root = rootVehicle(1)
-local object = implement(root)
+local object = adsImplement(root)
 for _ = 1, 2 do
     turnOn(object, nativeTurnOn, true)
     turnOn(object, nativeTurnOn, false)
 end
 tick(root)
+ADS_Factors.updateImplement(object, 50)
 near(root.spec_AdvancedDamageSystem.components.ptoClutch.stress, 0.04, "both short starts are applied once")
 near(ADS_Factors.getEventCount(root, "ptoEngagementShock"), 2, "event count retains multiple starts")
+near(ADS_Factors.getEventCount(object, shockId), 2, "independent fast starts also reach the implement")
 
 -- Combine/startThreshing enables a nested cutter in the same turn-on call.
 for _, ratio in ipairs({0.5, 1}) do
@@ -172,6 +201,113 @@ for _, ratio in ipairs({0.5, 1}) do
     near(ADS_Factors.getEventCount(root, "ptoEngagementShock"), 1, "combine and header count as one command")
     near(root.spec_AdvancedDamageSystem.components.ptoClutch.stress, ratio > 0.6 and 0.020 or 0,
         "RPM is captured before automatic governor changes")
+end
+
+do
+    g_currentMission = {time = 1000}
+    local tractor = rootVehicle(0.8)
+    local front = adsImplement(tractor)
+    local rear = adsImplement(tractor)
+    local idle = adsImplement(tractor)
+    local disconnected = adsImplement(tractor)
+    disconnected:getInputPowerTakeOffs()[1].connectedOutput = nil
+    local hydraulic = adsImplement(tractor, false)
+    tractor.attachedImplements = {{object = front}, {object = rear}, {object = idle},
+        {object = disconnected}, {object = hydraulic}}
+    near(getShockEntry(idle, 1).intensity, 0, "mechanical input is visible while idle")
+    getShockEntry(hydraulic, 0)
+
+    front.onTurnedOn = function(self)
+        tractor.motor.rpm = 2000 -- after the command's capture, before its nested starts
+        rear:setIsTurnedOn(true)
+        rear:setIsTurnedOn(false)
+        rear:setIsTurnedOn(true)
+        disconnected:setIsTurnedOn(true)
+        hydraulic:setIsTurnedOn(true)
+    end
+    -- The wrapper must collect recipients from transitions, not scan the tractor's attachments.
+    local getAttachedImplements = tractor.getAttachedImplements
+    tractor.getAttachedImplements = function() error("attachment scan during PTO recording") end
+    front:setIsTurnedOn(true)
+    tractor.getAttachedImplements = getAttachedImplements
+    tick(tractor)
+    near(ADS_Factors.getEventCount(tractor, shockId), 1, "multiple implements do not duplicate the tractor event")
+    near(tractor.spec_AdvancedDamageSystem.components.ptoClutch.stress, 0.005, "tractor takes only one impact")
+    near(getShockEntry(tractor, 1).intensity, 0.25, "tractor still displays the original factor")
+    for _, tool in ipairs({front, rear}) do
+        ADS_Factors.updateImplement(tool, 50)
+        near(ADS_Factors.getEventCount(tool, shockId), 1, "each engaged implement gets one event per command")
+        local entry = getShockEntry(tool, 1)
+        near(entry.intensity, 0.25, "each recipient uses the original tractor RPM without work contact")
+        check(entry.isEvent and entry.diagnostic == "last R0.80 I0.25; events 1",
+            "implement exposes pre-engagement RPM, intensity and event count")
+    end
+    near(ADS_Factors.getFrame(front).eventImpacts[shockId].intensity, 0.25, "first implement holds its own impact")
+    check(ADS_Factors.getFrame(front).eventImpacts[shockId] ~= ADS_Factors.getFrame(rear).eventImpacts[shockId],
+        "separate frames do not share mutable impacts")
+    for _, tool in ipairs({idle, disconnected, hydraulic}) do
+        ADS_Factors.updateImplement(tool, 50)
+        near(ADS_Factors.getEventCount(tool, shockId), 0, "other attachments get no event")
+        near(ADS_Factors.getDisplayIntensity(tool, shockId), 0, "other attachments get no held peak")
+    end
+    front:setIsTurnedOn(true)
+    front:setIsTurnedOn(false)
+    ADS_Factors.updateImplement(front, 50)
+    near(ADS_Factors.getEventCount(front, shockId), 0, "repeated ON and OFF queue no extra implement events")
+    near(ADS_Factors.get(front, shockId), 0, "implement intensity clears after the event frame")
+    g_currentMission.time = 3999
+    local heldEntry = getShockEntry(front, 1)
+    check(heldEntry.isPeakHold, "implement peak is display only")
+    near(heldEntry.intensity, 0.25, "implement peak lasts the full hold window")
+    g_currentMission.time = 4000
+    near(ADS_Factors.getDisplayIntensity(front, shockId), 0, "implement peak expires at three seconds")
+    g_currentMission = nil
+end
+
+local function setAutomation(object, mode)
+    if mode == "AI" then object.getIsAIActive = function() return true end end
+    if mode == "CP" then object.getIsCpActive = function() return true end end
+    if mode == "AD" then object.ad = {stateModule = {isActive = function() return true end}} end
+end
+
+for _, mode in ipairs({"AI", "CP", "AD"}) do
+    for _, automationOnRoot in ipairs({true, false}) do
+        local tractor = rootVehicle(1)
+        local tool = adsImplement(tractor)
+        setAutomation(automationOnRoot and tractor or tool, mode)
+        tool:setIsTurnedOn(true)
+        tick(tractor)
+        ADS_Factors.updateImplement(tool, 50)
+        near(ADS_Factors.getEventCount(tractor, shockId), automationOnRoot and 0 or 1,
+            "tractor automation exclusions are unchanged: " .. mode)
+        near(ADS_Factors.getEventCount(tool, shockId), 0, "automated operation produces no implement event: " .. mode)
+    end
+end
+
+for _, mode in ipairs({"excluded", "playerExcluded", "client", "noInput"}) do
+    local tractor = rootVehicle(1)
+    local tool = adsImplement(tractor)
+    local spec = tool.spec_AdvancedDamageSystemImplement
+    if mode == "excluded" then tool.getIsADSExcluded = function() return true end end
+    if mode == "playerExcluded" then spec.isExcludedByPlayer = true end
+    if mode == "client" then tool.isServer = false end
+    if mode == "noInput" then spec.implementCapabilities.hasPtoInput = false end
+    tool:setIsTurnedOn(true)
+    tick(tractor)
+    near(ADS_Factors.getEventCount(tractor, shockId), 1, "recipient filtering preserves the tractor event: " .. mode)
+    check(spec.factorRuntime.pendingEvents[shockId] == nil, "ineligible implement receives no event: " .. mode)
+end
+
+do
+    local tractor = rootVehicle(0.6)
+    local tool = adsImplement(tractor)
+    tool:setIsTurnedOn(true)
+    tractor.motor.rpm = 2000
+    tick(tractor)
+    ADS_Factors.updateImplement(tool, 50)
+    near(getShockEntry(tool, 1).intensity, 0, "raising RPM after a safe start does not create a shock")
+    ADS_Factors.updateImplement(tool, 50)
+    near(ADS_Factors.getDisplayIntensity(tool, shockId), 0, "a zero-intensity start holds no peak")
 end
 
 root = rootVehicle(1)
@@ -227,11 +363,19 @@ near(root.spec_AdvancedDamageSystem.components.ptoClutch.resource, 0.9980, "disa
 ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER = oldStressScale
 
 root = rootVehicle(1)
-object = implement(root)
-check(not pcall(turnOn, object, function() error("rejected native operation") end, true), "native errors propagate")
+object = adsImplement(root)
+local nestedTool = adsImplement(root)
+check(not pcall(turnOn, object, function()
+    nestedTool:setIsTurnedOn(true)
+    error("rejected native operation")
+end, true), "native errors propagate")
 check(root.spec_AdvancedDamageSystem.ptoEngagementCommand == nil, "failed native calls release the command context")
+ADS_Factors.updateImplement(nestedTool, 50)
+near(ADS_Factors.getEventCount(nestedTool, shockId), 0, "a failed command discards even collected recipients")
 turnOn(object, nativeTurnOn, true)
 tick(root)
+ADS_Factors.updateImplement(object, 50)
+near(ADS_Factors.getEventCount(object, shockId), 1, "a later command reaches its own implement")
 near(root.spec_AdvancedDamageSystem.components.ptoClutch.stress, 0.020, "a later command survives an earlier native error")
 
 -- An event that reaches the existing resource ceiling triggers the usual failure.

@@ -1374,6 +1374,8 @@ ADS_Config = {
             }
         },
 
+        IMPLEMENT_REVERSE_WORK_FULL_SPEED_KMH = 15.0,
+
         IMPLEMENT_ENTRY_SHOCK = {
             ENABLED = true,
             SAFE_SPEED_RATIO = 0.50,
@@ -1418,6 +1420,13 @@ ADS_Config = {
         IMPLEMENT_BEARING_GREASE_DEFICIT = {
             LUBRICATION_THRESHOLD = 0.5,
             FULL_EFFECT_LUBRICATION_LEVEL = 0.0
+        },
+
+        IMPLEMENT_CHAIN_GREASE_DEFICIT = {
+            ENABLED = true,
+            LUBRICATION_THRESHOLD = 0.5,
+            FULL_EFFECT_LUBRICATION_LEVEL = 0.0,
+            WEAR_MULTIPLIER = 4.0
         },
 
         IMPLEMENT_LOOSE_FASTENERS = {
@@ -3175,22 +3184,8 @@ ADS_Config = {
                 plow = 0.85
             }
         },
-        -- The meter accumulates residue per productive hectare relative to its
-        -- rated capacity. At default settings a reference crop soils it in 10 h.
-        SEED_METER_DIRT_MULTIPLIER = 1.0,
-        SEEDING_SERVICE = {
-            METER_LOSS_PER_INTERVAL = 0.50,
-            -- Remaining cleanliness at each inspection band.
-            SLIGHT = 0.70, SERVICE = 0.50, HEAVY = 0.30, CRITICAL = 0.10,
-            VOLUME_SHARE = 0.30,
-            ROW_LITERS_PER_SQM = 0.0308,
-            PRECISION_LITERS_PER_SQM = 0.0053,
-            MIN_RATE_FACTOR = 0.75, MAX_RATE_FACTOR = 1.25,
-            CLEAN_TIME_MS = 12000,
-            BLOW_RADIUS = 1.25,
-            CHAIN_RATE = 0.8, CHAIN_RAIN = 0.30, CHAIN_DIRT = 0.25,
-            BEARING_MULTIPLIER = 0.85
-        },
+        IMPLEMENT_CHAIN_LUBRICATION = {RATE = 0.8, RAIN_BONUS = 0.30},
+        SEEDER_BEARING_LUBRICATION_MULTIPLIER = 0.85,
         -- Implement bolted fasteners: loss per interval from active soil work
         -- and transport vibration (~5 h active work to 50%), zero when parked.
         IMPLEMENT_FASTENERS_REDUCE_RATE = 0.50,
@@ -4357,9 +4352,6 @@ ADS_Config = {
                     MATERIAL_PRICE = 5,
                     LABOR_HOURS = 0.40
                 }
-            },
-            CLEANING = {
-                seedMeterCleanliness = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 0, LABOR_HOURS = 0.20}
             },
             FASTENERS = {
                 implementFasteners = {
@@ -6304,6 +6296,10 @@ ADS_Config.HUD = {
     -- step draws all background layers once more, the fraction a partial pass.
     BACKGROUND_OPACITY_BOOST = (0.80 - 0.58) / (0.58 * (1 - 0.58)), -- 80% panel fill opacity.
     HIDE_ENGINE_LOAD = false,
+    THROTTLE_LOW_PERCENT = 20,
+    THROTTLE_HIGHLIGHT_MS = 2000,
+    THROTTLE_WARNING_DURATION_MS = 4000,
+    THROTTLE_WARNING_COOLDOWN_MS = 10000,
     FUEL_UNIT = 1,
     -- Light symbol band (turn signals, beams, work lights, beacon) left of the
     -- instrument arc.
@@ -6462,8 +6458,6 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "ALT_MAX_OUTPUT", valueType = "float", configPath = "ELECTRICAL.ALT_MAX_OUTPUT" },
     { xmlKey = "IDLE_CURRENT_A", valueType = "float", configPath = "ELECTRICAL.IDLE_CURRENT_A" },
     { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
-    { xmlKey = "SEED_METER_DIRT_MULTIPLIER", valueType = "float", configPath = "CONSUMABLES.SEED_METER_DIRT_MULTIPLIER",
-        normalize = function(value) return math.clamp(value, 0, 5) end },
     { xmlKey = "LUBRICATION_DRYING_SPEED", valueType = "float", configPath = "CONSUMABLES.LUBRICATION_DRYING_SPEED" },
     { xmlKey = "PUDDLE_FADE_SPEED", valueType = "float", configPath = "SERVICE_POINTS.FIELD_DRAIN.PUDDLE_FADE_SPEED",
         normalize = function(value) return math.clamp(value, 0, 10) end },

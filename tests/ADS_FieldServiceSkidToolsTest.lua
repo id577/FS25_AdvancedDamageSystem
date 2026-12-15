@@ -601,4 +601,64 @@ ADS_VehicleToolBox.loadState(station, xml, "skid")
 ADS_VehicleToolBox.update(16)
 local count, ids = ADS_VehicleToolBox.getNetworkState(station)
 assert(count == 12 and ids[12] == 1 and items[1].stored and not items[2].stored)
+
+-- Restore map hotspot, Vehicles overview visibility, and reset support over Pallet.
+do
+    local prevSpecializationUtil = SpecializationUtil
+    local prevVehicle = Vehicle
+    local prevMobileCharger = ADS_MobileCharger
+    local registered = {}
+    SpecializationUtil = {
+        registerOverwrittenFunction = function(_, name, fn)
+            registered[name] = fn
+        end
+    }
+    ADS_MobileCharger = {getCanBePickedUp = noop}
+    Skid.registerOverwrittenFunctions({})
+    assert(registered.getIsMapHotspotVisible == Skid.getIsMapHotspotVisible)
+    assert(registered.getShowInVehiclesOverview == Skid.getShowInVehiclesOverview)
+    assert(registered.getCanBeReset == Skid.getCanBeReset)
+
+    local palletFalse = function() return false end
+    local dummyStation = {showInVehicleOverview = true, canBeReset = true}
+    Vehicle = {
+        getIsMapHotspotVisible = function(self) return self == dummyStation end,
+        getShowInVehiclesOverview = function(self) return self.showInVehicleOverview and self.owned == true end,
+        getCanBeReset = function(self) return self.canBeReset and not self.tourRunning end
+    }
+    assert(Skid.getIsMapHotspotVisible(dummyStation, palletFalse) == true)
+    assert(Skid.getIsMapHotspotVisible({}, palletFalse) == false)
+
+    dummyStation.owned = true
+    assert(Skid.getShowInVehiclesOverview(dummyStation, palletFalse) == true)
+    dummyStation.owned = false
+    assert(Skid.getShowInVehiclesOverview(dummyStation, palletFalse) == false)
+
+    dummyStation.tourRunning = false
+    assert(Skid.getCanBeReset(dummyStation, palletFalse) == true)
+    dummyStation.canBeReset = false
+    assert(Skid.getCanBeReset(dummyStation, palletFalse) == false)
+
+    Vehicle = nil
+    dummyStation.showInVehicleOverview = true
+    dummyStation.canBeReset = true
+    assert(Skid.getIsMapHotspotVisible(dummyStation, palletFalse) == true)
+    assert(Skid.getShowInVehiclesOverview(dummyStation, palletFalse) == true)
+    assert(Skid.getCanBeReset(dummyStation, palletFalse) == true)
+    dummyStation.showInVehicleOverview = false
+    dummyStation.canBeReset = false
+    assert(Skid.getShowInVehiclesOverview(dummyStation, palletFalse) == false)
+    assert(Skid.getCanBeReset(dummyStation, palletFalse) == false)
+
+    SpecializationUtil = prevSpecializationUtil
+    Vehicle = prevVehicle
+    ADS_MobileCharger = prevMobileCharger
+
+    local skidXmlFile = assert(io.open("objects/fieldServiceSkid/fieldServiceSkid.xml", "r"))
+    local skidXmlContent = skidXmlFile:read("*a")
+    skidXmlFile:close()
+    assert(skidXmlContent:find('<mapHotspot%s+type="TOOL"%s*/>') ~= nil,
+        "fieldServiceSkid.xml must declare a TOOL mapHotspot")
+end
+
 print("Field service station holder, fuel and locker checks passed")

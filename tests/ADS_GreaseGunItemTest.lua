@@ -112,25 +112,49 @@ VehicleConfigurationDataMaterial = { onLoadFinished = function(vehicle, config)
     end
   end
 end }
+local nativeColorItemCalls = 0
+VehicleConfigurationItemColor = { onPostLoad = function(configItem, vehicle)
+  nativeColorItemCalls = nativeColorItemCalls + 1
+  if M.isToolItem(vehicle) and configItem.configName == "baseColor" then
+    local body = vehicle.i3dMappings.body
+    if body ~= nil then
+      assert(body.slot == "adsGreaseGun_mat" and body.slotIndex == 0,
+        "gun slot is prepared before VehicleConfigurationItemColor.onPostLoad")
+    else
+      local testerBody = vehicle.i3dMappings.testerBody
+      assert(testerBody.slot == "adsBatteryTesterTrim" and testerBody.slotIndex == 1,
+        "tester slot is prepared before VehicleConfigurationItemColor.onPostLoad")
+    end
+  end
+end }
 M.installShopHooks()
 local shopGun = newItem("objects/greaseGun/greaseGunItem.xml")
 shopGun.components = {}
 shopGun.i3dMappings = { body = {} }
+VehicleConfigurationItemColor.onPostLoad({ configName = "baseColor", configKey = "" }, shopGun)
 VehicleConfigurationDataMaterial.onLoadFinished(shopGun, { configName = "baseColor" }, 2)
 local foreignGun = newItem("objects/greaseGun/greaseGunItem.xml", "OtherMod")
 foreignGun.components = {}
 foreignGun.i3dMappings = { body = {} }
+VehicleConfigurationItemColor.onPostLoad({ configName = "baseColor", configKey = "" }, foreignGun)
 VehicleConfigurationDataMaterial.onLoadFinished(foreignGun, { configName = "baseColor" }, 3)
-assert(foreignGun.i3dMappings.body.slot == nil and nativeMaterialCalls == 2,
-  "foreign items keep their slots and the native configuration loader still runs")
+assert(foreignGun.i3dMappings.body.slot == nil and nativeMaterialCalls == 2 and nativeColorItemCalls == 2,
+  "foreign items keep their slots and both native color loaders still run")
 getMaterial = function(node, index) assert(index == 0); return node.material end
 setMaterial = function(node, material, index) assert(index == 0); node.material = material end
+getHasShaderParameter = function(node, name, index) return name == "colorScale" and index == 0 and node.color ~= nil end
+getShaderParameter = function(node, _, index) assert(index == 0); return unpack(node.color) end
+setShaderParameter = function(node, _, r, g, b, a, shared, index)
+  assert(not shared and index == 0)
+  node.color = { r, g, b, a }
+end
 tool.components = {}
-tool.i3dMappings = { body = { material = "yellow" } }
-local redGun = { components = {}, i3dMappings = { body = { material = "red" } } }
-local blueGun = { components = {}, i3dMappings = { body = { material = "blue" } } }
+tool.i3dMappings = { body = { material = "yellow", color = { 0.847, 0.342, 0.005, 1 } } }
+local redGun = { components = {}, i3dMappings = { body = { material = "red", color = { 0.448, 0.007, 0.005, 1 } } } }
+local blueGun = { components = {}, i3dMappings = { body = { material = "blue", color = { 0.007, 0.055, 0.342, 1 } } } }
 H.setCanisterVehicle(tool, redGun)
-assert(tool.i3dMappings.body.material == "red", "held gun follows the purchased red body")
+assert(tool.i3dMappings.body.material == "red" and tool.i3dMappings.body.color[1] == 0.448,
+  "held gun follows the purchased red body and colorScale")
 local blueTool = { isClient = true, components = {}, i3dMappings = { body = { material = "yellow" } },
   specializationNames = { "ADS.adsCanisterHandTool", "ADS.adsHandTools" },
   getNextDirtyFlag = function() return 1 end, getCarryingPlayer = function() return nil end }

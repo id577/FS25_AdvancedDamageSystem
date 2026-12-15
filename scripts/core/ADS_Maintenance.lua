@@ -52,6 +52,7 @@
 -- Server integrations can read detached workshop receipts and historical
 -- inspection findings with getWorkshopReceipts. Receipt sequences survive
 -- reload and history resets; settlement amounts describe customer cash.
+-- Save readers discard retired seed-meter service entries and inspection readings.
 -- The tractor owns a mounted loader's workshop order and receipt. The loader
 -- keeps its own component observations and repair history.
 
@@ -181,7 +182,6 @@ M.PROCEDURE_TYPES = {
     REPLACE_FLUID = "replaceFluid",
     REPLACE_CONSUMABLE = "replaceConsumable",
     LUBRICATE = "lubricate",
-    CLEAN_SEED_METER = "cleanSeedMeter",
     TIGHTEN_FASTENERS = "tightenFasteners",
     REPAINT = "repaint",
     ADDITIONAL_WORK = "additionalWork",
@@ -411,12 +411,7 @@ function M.getConsumableRecommendation(state, kind, consumableId)
         or state.quality == "ads_inspection_status_coolant_inhibitors_low"
     local clogging = tonumber(state.clogging)
     local health = tonumber(state.health)
-    if kind == "cleaning" then
-        local band = level ~= nil and ADS_Consumables.seedMeterBand(level) or 0
-        if band >= 3 or state.level == "ads_inspection_status_heavily_clogged"
-            or state.level == "ads_inspection_status_critically_clogged" then return "critical", "clean" end
-        if band >= 2 or state.level == "ads_inspection_status_dirty" then return "recommended", "attention" end
-    elseif kind == "fluid" then
+    if kind == "fluid" then
         if qualityCritical or (quality ~= nil and quality < 0.50) then
             return "critical", "replace"
         elseif dipstickLow or (level ~= nil and level < 0.80) then
@@ -927,7 +922,8 @@ local function deserializeProcedureList(serialized)
     local result = {}
     for entry in string.gmatch(tostring(serialized or ""), "([^;]+)") do
         local procedure = deserializeProcedure(ADS_Utils.decodeDelimitedString(entry))
-        if procedure ~= nil then
+        -- Drop a retired service without blocking other work in a saved order.
+        if procedure ~= nil and procedure.type ~= "cleanSeedMeter" then
             result[#result + 1] = procedure
         end
     end
@@ -1384,7 +1380,8 @@ local function deserializeKnowledge(payload)
             elseif valueType == "b" then value = value == "true"
             elseif valueType ~= "s" then value = nil end
             local hours, time, level = tonumber(fields[9]), tonumber(fields[10]), tonumber(fields[8])
-            if value ~= nil and hours ~= nil and time ~= nil and level ~= nil then
+            if value ~= nil and hours ~= nil and time ~= nil and level ~= nil
+                and not (domain == "consumables" and id == "seedMeterCleanliness") then
                 knowledge[getKnowledgeKey(domain, id, field)] = {domain = domain, id = id, field = field, value = value,
                     source = {kind = KNOWLEDGE_KINDS[origin], origin = origin, precision = precision,
                         level = level, operatingHours = hours, time = time, date = ADS_Utils.deserializeDate(fields[11]),
@@ -1435,11 +1432,25 @@ function M.saveState(vehicle, xmlFile, key)
     )
 end
 
+-- Remove the old field from opaque inspection strings before a save or stream
+-- can write them back. Preserve the original version and all other fields.
+local function discardRetiredMeterReading(payload)
+    if not string.find(payload, "seedMeterCleanliness", 1, true) then return payload end
+    local fields = {}
+    for field in string.gmatch(payload .. "|", "(.-)|") do fields[#fields + 1] = field end
+    local version = tonumber(fields[1])
+    local index = version == 1 and 5 or (version ~= nil and version >= 2 and version <= 4 and 6 or nil)
+    if index == nil or fields[index] == nil then return payload end
+    local consumables = ADS_Utils.deserializeConsumablesSnapshot(ADS_Utils.decodeDelimitedString(fields[index]))
+    fields[index] = ADS_Utils.encodeDelimitedString(ADS_Utils.serializeConsumablesSnapshot(consumables))
+    return table.concat(fields, "|")
+end
+
 function M.loadState(vehicle, xmlFile, key)
     local spec = M.getVehicleSpec(vehicle)
     readXMLFields(spec, xmlFile, key, SERVICE_STATE_FIELDS, true)
-    spec.inspectionKnowledgePayload = xmlFile:getValue(key .. "#inspectionKnowledge", "")
-    spec.inspectionKnowledge = deserializeKnowledge(spec.inspectionKnowledgePayload)
+    spec.inspectionKnowledge = deserializeKnowledge(xmlFile:getValue(key .. "#inspectionKnowledge", ""))
+    spec.inspectionKnowledgePayload = serializeKnowledge(spec.inspectionKnowledge)
     spec.pendingZoneInspection = ADS_Utils.decodeDelimitedString(xmlFile:getValue(key .. "#pendingZoneInspection", ""))
     spec.serviceIntervalWearMultiplier = AdvancedDamageSystem.sanitizeNumber(
         xmlFile:getValue(key .. "#serviceIntervalWearMultiplier"),
@@ -1484,6 +1495,12 @@ function M.loadState(vehicle, xmlFile, key)
     )
     if spec.lastInspectionSnapshot == "" then
         spec.lastInspectionSnapshot = nil
+    else
+        spec.lastInspectionSnapshot = discardRetiredMeterReading(spec.lastInspectionSnapshot)
+    end
+    local zoneKey, zoneSnapshot = spec.pendingZoneInspection:match("^([^/]+)/(.*)$")
+    if zoneSnapshot ~= nil then
+        spec.pendingZoneInspection = zoneKey .. "/" .. discardRetiredMeterReading(zoneSnapshot)
     end
     M.normalizeState(vehicle)
 end
@@ -1646,7 +1663,7 @@ function M.loadLog(vehicle, xmlFile, key)
             )
             entry.operatingHours = xmlFile:getValue(entryKey .. "#operatingHours")
             entry.inspectionLevel = xmlFile:getValue(entryKey .. "#inspectionLevel", 0)
-            entry.inspectionSnapshot = xmlFile:getValue(entryKey .. "#inspectionSnapshot", "")
+            entry.inspectionSnapshot = discardRetiredMeterReading(xmlFile:getValue(entryKey .. "#inspectionSnapshot", ""))
             local attachmentId = xmlFile:getValue(entryKey .. "#attachmentId", "")
             entry.attachmentId = attachmentId ~= "" and attachmentId or nil
             entry.priceLines = ADS_Utils.deserializePriceLines(
@@ -1749,7 +1766,9 @@ function M.loadLog(vehicle, xmlFile, key)
             entry.conditionData.maintainability = spec.maintainability or 1
         end
 
-        table.insert(spec.maintenanceLog, entry)
+        if entry.procedureType ~= "cleanSeedMeter" then
+            table.insert(spec.maintenanceLog, entry)
+        end
         index = index + 1
     end
 end
@@ -2424,7 +2443,6 @@ function M.isPricedConsumable(targetId)
     return config.FLUIDS[targetId] ~= nil
         or config.FILTERS[targetId] ~= nil
         or config.LUBRICATION[targetId] ~= nil
-        or (config.CLEANING ~= nil and config.CLEANING[targetId] ~= nil)
         or (config.FASTENERS ~= nil and config.FASTENERS[targetId] ~= nil)
         or getGradedConsumableDefinition(targetId) ~= nil
 end
@@ -2534,9 +2552,8 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
                     quality,
                     definition
                 )
-            elseif (config.FASTENERS and config.FASTENERS[targetId] and procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS)
-                or (config.CLEANING and config.CLEANING[targetId] and procedureType == M.PROCEDURE_TYPES.CLEAN_SEED_METER) then
-                definition = procedureType == M.PROCEDURE_TYPES.CLEAN_SEED_METER and config.CLEANING[targetId] or config.FASTENERS[targetId]
+            elseif config.FASTENERS and config.FASTENERS[targetId] and procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
+                definition = config.FASTENERS[targetId]
                 category = categories.CONSUMABLE
                 materialPrice = AdvancedDamageSystem.sanitizeNumber(definition.MATERIAL_PRICE, 0, 0)
                 laborHours = AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0.25, 0)
@@ -3133,7 +3150,6 @@ function M.calculateOrderTotals(vehicle, ctx, quotes, orderOptions)
             0
         )
         if procedure.type ~= M.PROCEDURE_TYPES.LUBRICATE
-            and procedure.type ~= M.PROCEDURE_TYPES.CLEAN_SEED_METER
             and procedure.type ~= M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
             materialTotal = materialTotal + math.max(
                 tonumber(quote.materialPrice) or 0,
@@ -3424,8 +3440,6 @@ local function getConsumableProcedureType(consumableId, operation)
         return nil
     elseif ADS_Consumables.LUBRICATION_KEYS[consumableId] == true then
         return M.PROCEDURE_TYPES.LUBRICATE
-    elseif consumableId == "seedMeterCleanliness" then
-        return M.PROCEDURE_TYPES.CLEAN_SEED_METER
     elseif ADS_Consumables.FASTENERS_KEYS ~= nil
         and ADS_Consumables.FASTENERS_KEYS[consumableId] == true then
         return M.PROCEDURE_TYPES.TIGHTEN_FASTENERS
@@ -3543,7 +3557,6 @@ local function getConsumableFollowUpDescriptor(vehicle, consumableId, state,
     if recommendation == "critical" then
         local operation = statusKind == "topUp" and "topUp"
             or statusKind == "lubricate" and "lubricate"
-            or statusKind == "clean" and "clean"
             or statusKind == "tighten" and "tighten"
             or "replace"
         local procedureType = getConsumableProcedureType(consumableId, operation)
@@ -3564,10 +3577,6 @@ local function getConsumableFollowUpDescriptor(vehicle, consumableId, state,
         elseif kind == "lubrication" then
             if (tonumber(state.level) or 1) < 1 then
                 return {type = M.PROCEDURE_TYPES.LUBRICATE, targetId = consumableId}
-            end
-        elseif kind == "cleaning" then
-            if (tonumber(state.level) or 1) < 1 then
-                return {type = M.PROCEDURE_TYPES.CLEAN_SEED_METER, targetId = consumableId}
             end
         elseif kind == "fasteners" then
             if (tonumber(state.level) or 1) < 1 then
@@ -4534,7 +4543,6 @@ local function getConsumableServiceClass(targetId)
     local definition = config.FLUIDS[targetId]
         or config.FILTERS[targetId]
         or config.LUBRICATION[targetId]
-        or (config.CLEANING ~= nil and config.CLEANING[targetId] or nil)
         or (config.FASTENERS ~= nil and config.FASTENERS[targetId] or nil)
         or getGradedConsumableDefinition(targetId)
     return definition ~= nil and definition.SERVICE_CLASS or "basic"
@@ -5272,41 +5280,6 @@ M.registerProcedureType(M.PROCEDURE_TYPES.TIGHTEN_FASTENERS, {
     end
 })
 
-M.registerProcedureType(M.PROCEDURE_TYPES.CLEAN_SEED_METER, {
-    priority = 35,
-    getCategory = function(procedure)
-        return ADS_Workshop.WORK_CATEGORIES.CONSUMABLE
-    end,
-    validate = function(vehicle, procedure, ctx)
-        local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
-        if state == nil
-            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
-            or procedure.targetId ~= "seedMeterCleanliness"
-            or state.level == nil then
-            return false, "consumableNotFound"
-        elseif (tonumber(state.level) or 1) >= 1 then
-            return false, "seedMeterClean"
-        end
-        return true
-    end,
-    getRequirements = function(vehicle, procedure)
-        return {
-            category = ADS_Workshop.WORK_CATEGORIES.CONSUMABLE,
-            serviceClass = getConsumableServiceClass(procedure.targetId),
-            operation = "clean",
-            trade = ADS_Workshop.TRADES.MECHANICAL,
-            features = {}
-        }
-    end,
-    quote = quoteConsumableProcedure,
-    apply = function(vehicle, workOrder, procedure)
-        return ADS_Consumables.cleanSeedMeter(vehicle)
-    end,
-    getLogServiceType = function(procedure)
-        return AdvancedDamageSystem.STATUS.MAINTENANCE
-    end
-})
-
 M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
     priority = 50,
     getCategory = function(procedure)
@@ -5763,7 +5736,6 @@ local function isConfirmedLogEntry(entry)
         local procedureType = entry.procedureType
         if procedureType ~= M.PROCEDURE_TYPES.TOP_UP_FLUID
             and procedureType ~= M.PROCEDURE_TYPES.LUBRICATE
-            and procedureType ~= M.PROCEDURE_TYPES.CLEAN_SEED_METER
             and procedureType ~= M.PROCEDURE_TYPES.TIGHTEN_FASTENERS
             and procedureType ~= M.PROCEDURE_TYPES.REPLACE_FLUID
             and procedureType ~= M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
@@ -6021,7 +5993,6 @@ local function applyConfirmedWork(entry, procedureType, breakdowns,
         })
     elseif procedureType == M.PROCEDURE_TYPES.TOP_UP_FLUID
         or procedureType == M.PROCEDURE_TYPES.LUBRICATE
-        or procedureType == M.PROCEDURE_TYPES.CLEAN_SEED_METER
         or procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
         -- The achieved level is confirmed; the quality assessment stays with
         -- the last inspection that actually measured it.
@@ -6031,7 +6002,7 @@ local function applyConfirmedWork(entry, procedureType, breakdowns,
             local record = consumables[targetId] or createConfirmedRecord()
             consumables[targetId] = record
             local updatedFields = { level = state.level }
-            if procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS or procedureType == M.PROCEDURE_TYPES.CLEAN_SEED_METER then
+            if procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
                 updatedFields.lastReplacementOperatingHours = state.lastReplacementOperatingHours
             end
             updateConfirmedRecord(record, source, updatedFields)
@@ -6238,7 +6209,6 @@ function M.recordPreShiftInspection(vehicle, pointId)
     if pointId == "" then
         if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
             for _, id in ipairs(ADS_ServicePoints.LUBRICATION_POINT_KEYS) do changed = rememberPoint(id) or changed end
-            changed = rememberPoint("seedMeterCleanliness") or changed
             for _, id in ipairs(ADS_ServicePoints.IMPLEMENT_FASTENERS_KEYS or {}) do
                 changed = rememberPoint(id) or changed
             end
@@ -9141,7 +9111,6 @@ local function captureManualServiceResult(vehicle, entry)
     local procedureType = entry.procedureType
     local levelOnly = procedureType == M.PROCEDURE_TYPES.TOP_UP_FLUID
         or procedureType == M.PROCEDURE_TYPES.LUBRICATE
-        or procedureType == M.PROCEDURE_TYPES.CLEAN_SEED_METER
         or procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS
     local replacement = procedureType == M.PROCEDURE_TYPES.REPLACE_FLUID
         or procedureType == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
@@ -9155,7 +9124,7 @@ local function captureManualServiceResult(vehicle, entry)
     -- A top-up confirms the achieved level, not the condition of the old
     -- fluid. Replacement confirms the installed consumable's own readings.
     local fields = {level = state.level}
-    if procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS or procedureType == M.PROCEDURE_TYPES.CLEAN_SEED_METER then
+    if procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS then
         fields.lastReplacementOperatingHours = state.lastReplacementOperatingHours
     end
     if replacement then
@@ -9185,7 +9154,6 @@ function M.recordManualService(vehicle, procedureType, targetId, tier, price, li
     }
     local entry = spec.maintenanceLog[#spec.maintenanceLog]
     local isLubrication = procedureType == M.PROCEDURE_TYPES.LUBRICATE
-        or procedureType == M.PROCEDURE_TYPES.CLEAN_SEED_METER
         or procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS
     if isLubrication then
         entry = nil

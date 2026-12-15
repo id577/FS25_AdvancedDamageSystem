@@ -69,7 +69,6 @@ local SETTINGS_SCHEMA = {
     { "instantEvacuation", "bool", { "MAINTENANCE", "EVACUATION", "INSTANT" } },
     { "mainUpdateDelay", "float", { "MAIN", "UPDATE_DELAY" } },
     { "inactiveUpdateDelay", "float", { "MAIN", "INACTIVE_UPDATE_DELAY" } },
-    { "seedMeterDirtMultiplier", "float", { "CONSUMABLES", "SEED_METER_DIRT_MULTIPLIER" } },
     { "triWallAutoLoad", "bool", { "TRIWALL_PALLET", "AUTO_LOAD_ENABLED" } }
 }
 
@@ -128,10 +127,6 @@ function ADS_SettingsSyncEvent.applyConfigValues(values)
 
     for _, definition in ipairs(SETTINGS_SCHEMA) do
         local value = values[definition[1]]
-        if definition[1] == "seedMeterDirtMultiplier" and value ~= nil then
-            value = tonumber(value) or 1
-            value = value == value and math.clamp(value, 0, 5) or 1
-        end
         if definition[3][1] == "MAIN" then
             value = ADS_Config.normalizeSimulationUpdateDelay(definition[3][2], value)
         end

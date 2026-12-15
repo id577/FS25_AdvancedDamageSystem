@@ -32,76 +32,21 @@
     </base>
 
     <baseColorConfigurations title="$l10n_configuration_baseColor">
-        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE" isDefault="true">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_GRAPHITE"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_NAVY"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_OLIVE"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_SLATE_BLUE"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_OXBLOOD"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_WARM_SAND"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_BLACK"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_SILVER"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_PETROL"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_MOSS"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_COPPER"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_PLUM"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_OCHRE"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY">
-            <material materialSlotName="adsToolBox_mat">
-                <colorScale value="ADS_EQUIPMENT_IVORY"/>
-            </material>
-        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE" isDefault="true"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+        <material materialSlotName="adsToolBox_mat" materialTemplateUseColorOnly="true"/>
     </baseColorConfigurations>
 
 

@@ -123,6 +123,17 @@ local function expectShown(id, configure)
     equal(#notifications, 1, "remote client does not repeat " .. id)
 end
 
+expectShown("THROTTLE_CONTROL", function(v, s)
+    v.speed, v.running = 0, false
+    s.acceleratorPedalLimit = 0.95
+    tick()
+    equal(#notifications, 0, "a saved limit is not a local adjustment")
+    s.throttleTutorialPending = true
+    ADS_Tutorial.messageDowntime = 1500
+    tick()
+    equal(#notifications, 0, "the first adjustment respects tutorial cooldown")
+end)
+
 -- Every approved vehicle condition must actually be reachable on a remote client.
 local conditions = {
     NEEDS_REPAIR = function(v) v.broken = true end,

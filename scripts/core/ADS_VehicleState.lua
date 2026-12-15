@@ -12,6 +12,7 @@
 -- that average, active working width and current speed. No saved/wire fields.
 -- Turn-on tracking captures engine RPM before a command and groups nested
 -- harvester/header activation into one transient, server-side engagement.
+-- Only implements that actually engage in the command get the diagnostic.
 -- PTO activity, engagement and nominal load require a connected mechanical
 -- drive to this engine, or its own internal consumer. Hydraulic/electric tools
 -- may use the native PowerConsumer API without engaging the tractor's PTO.
@@ -401,11 +402,15 @@ function M.setIsTurnedOn(self, superFunc, isTurnedOn, noEventSend)
     if self.spec_turnOnVehicle.isTurnedOn == true and getIsPtoConsumerActive(self, root) then
         -- An unloaded, mechanically connected rotor still engages its drive.
         command.hasConsumer = true
+        if self ~= root and self.spec_AdvancedDamageSystemImplement ~= nil then
+            command.implements = command.implements or {}
+            command.implements[self] = true
+        end
     end
     if ownsCommand then
         spec.ptoEngagementCommand = nil
         if command.hasConsumer then
-            ADS_Factors.recordPtoEngagement(root, command.rpmRatio)
+            ADS_Factors.recordPtoEngagement(root, command.rpmRatio, command.implements)
         end
     end
     return result
@@ -416,8 +421,8 @@ function M.installPtoEngagementTracking()
         or TurnOnVehicle.registerOverwrittenFunctions == nil then
         return
     end
-    -- Non-motorized implements have no ADS specialization. Register this
-    -- wrapper for every TurnOnVehicle type and charge its motorized root only.
+    -- Register for every TurnOnVehicle type: even an implement without ADS
+    -- can engage its motorized root's PTO.
     TurnOnVehicle.registerOverwrittenFunctions = Utils.appendedFunction(
         TurnOnVehicle.registerOverwrittenFunctions,
         function(vehicleType)

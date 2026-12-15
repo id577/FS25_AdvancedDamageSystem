@@ -4,10 +4,17 @@
 -- including clutch engagement, drive condition and engine rpm, not the thermostat.
 -- Engagement shock is a transient weighted event, consumed once per component;
 -- its resource loss and stress are separate from hourly wear factors.
+-- On the implements engaged by that command it is diagnostic only.
 -- Soil entry is another one-shot event: 75% of nominal work speed is safe,
 -- nominal speed gives full intensity, and automation skips the impact.
 -- Work overspeed is continuous above 105% of nominal speed. Event peaks
 -- stay visible in diagnostics only; they never extend the actual impact.
+-- Reverse work is diagnostic only: with ground contact (not work-area processing),
+-- its intensity rises quadratically with reverse speed and caps at full intensity.
+-- Implement debug entries show factors used by installed components or explicitly
+-- enabled for diagnostics, even at zero intensity.
+-- Hydraulic seeders diagnose the carrier's oil using their own motor pressure,
+-- without applying cold or hot oil wear to the seeder.
 -- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
 -- work window as loaderLubrication; no new equipment-load factor is added.
 -- Detachable booms evaluate these same formulas with their own load and grease
@@ -28,6 +35,20 @@
 ADS_Factors = ADS_Factors or {}
 
 local M = ADS_Factors
+
+local function isPtoEngagementApplicable(capabilities)
+    return capabilities ~= nil and capabilities.hasPtoInput == true
+end
+
+local function isReverseWorkApplicable(capabilities)
+    return capabilities ~= nil and (capabilities.seeding ~= nil
+        or capabilities.tillageProfile == "plow" or capabilities.tillageProfile == "cultivator")
+end
+
+local function hasSeederHydraulicMotor(capabilities)
+    local seeding = capabilities ~= nil and capabilities.seeding or nil
+    return seeding ~= nil and (seeding.fanDrive == "hydraulic" or seeding.meterDrive == "hydraulic")
+end
 
 local function shouldCollectDebugData()
     if ADS_Config ~= nil and ADS_Config.DEBUG == true then
@@ -62,16 +83,19 @@ M.DEFINITIONS = {
     { id = "coldTransmission",                      abbreviation = "tCold",   group = "drivetrain",  debugName = "Cold transmission" },
     { id = "transmissionOverheat",                  abbreviation = "tHot",    group = "drivetrain",  debugName = "Transmission heat" },
     { id = "hydraulicLubricationDeficit",            abbreviation = "hLub",    group = "hydraulics",  debugName = "Hydraulic oil" },
-    { id = "coldHydraulicOil",                      abbreviation = "hCold",   group = "hydraulics",  debugName = "Cold hydraulic oil" },
+    { id = "coldHydraulicOil",                      abbreviation = "hCold",   group = "hydraulics",  debugName = "Cold hydraulic oil", domain = "shared",
+        isDiagnosticApplicable = hasSeederHydraulicMotor },
     { id = "heavyLift",                             abbreviation = "lift",    group = "hydraulics",  debugName = "Hydraulic pressure" },
     { id = "hydraulicShock",                        abbreviation = "hShk",    group = "hydraulics",  debugName = "Hydraulic shock" },
     { id = "hydraulicCavitation",                   abbreviation = "hCav",    group = "hydraulics",  debugName = "Pump cavitation" },
     { id = "hydraulicDryRun",                       abbreviation = "hDry",    group = "hydraulics",  debugName = "Pump running dry" },
-    { id = "hydraulicOverheat",                     abbreviation = "hHot",    group = "hydraulics",  debugName = "Hydraulic oil heat" },
+    { id = "hydraulicOverheat",                     abbreviation = "hHot",    group = "hydraulics",  debugName = "Hydraulic oil heat", domain = "shared",
+        isDiagnosticApplicable = hasSeederHydraulicMotor },
     { id = "vibration",                             abbreviation = "vib",     group = "chassis",     debugName = "Vibration" },
     { id = "ptoSharpAngle",                         abbreviation = "ptoAng",  group = "drivetrain",  debugName = "PTO angle" },
     { id = "ptoLoad",                               abbreviation = "ptoLoad", group = "drivetrain",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_load") or "PTO load" },
-    { id = "ptoEngagementShock",                    abbreviation = "ptoShock", group = "drivetrain", debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_engagement_shock") or "PTO engagement", isEvent = true },
+    { id = "ptoEngagementShock",                    abbreviation = "ptoShock", group = "drivetrain", debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_engagement_shock") or "PTO engagement", isEvent = true, domain = "shared",
+        isDiagnosticApplicable = isPtoEngagementApplicable },
     { id = "hitchGreaseDeficit",                    abbreviation = "hGrs",    group = "hydraulics",  debugName = "Hitch grease" },
     { id = "coolingDemand",                         abbreviation = "cool",    group = "cooling",     debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_cooling_fan_speed") or "Cooling fan speed" },
     { id = "coolantQualityDeficit",                 abbreviation = "coolQ",   group = "cooling",     debugName = "Coolant quality" },
@@ -99,9 +123,16 @@ M.DEFINITIONS = {
     { id = "implementFrozenSoil",                   abbreviation = "FRZ",     group = "implement",   debugName = "Frozen Soil", domain = "implement" },
     { id = "implementHardSurfaceDrag",              abbreviation = "PAV",     group = "implement",   debugName = "Hard Surface Drag", domain = "implement" },
     { id = "implementVibration",                    abbreviation = "VIB",     group = "implement",   debugName = "Transport Vibration", domain = "implement" },
-    { id = "implementJointGreaseDeficit",           abbreviation = "iJnt",    group = "implement",   debugName = "Joint grease", domain = "implement" },
-    { id = "implementBearingGreaseDeficit",         abbreviation = "iBrg",    group = "implement",   debugName = "Bearing grease", domain = "implement" },
-    { id = "implementLooseFasteners",               abbreviation = "iFst",    group = "implement",   debugName = "Loose fasteners", domain = "implement" }
+    { id = "implementJointGreaseDeficit",           abbreviation = "iJnt",    group = "implement",   debugName = "Joint grease", domain = "implement",
+        displayConsumableKey = "implementJointLubrication" },
+    { id = "implementBearingGreaseDeficit",         abbreviation = "iBrg",    group = "implement",   debugName = "Bearing grease", domain = "implement",
+        displayConsumableKey = "implementBearingLubrication" },
+    { id = "implementChainGreaseDeficit",           abbreviation = "iChn",    group = "implement",   debugName = "Seed meter chain grease", domain = "implement",
+        displayConsumableKey = "implementChainLubrication" },
+    { id = "implementLooseFasteners",               abbreviation = "iFst",    group = "implement",   debugName = "Loose fasteners", domain = "implement",
+        displayConsumableKey = "implementFasteners" },
+    { id = "implementReverseWork",                  abbreviation = "REV",     group = "implement",   debugName = "Reverse Work", domain = "implement",
+        isDiagnosticApplicable = isReverseWorkApplicable }
 }
 
 M.DIAGNOSTIC_FORMULAS = {
@@ -150,6 +181,7 @@ M.DIAGNOSTIC_FORMULAS = {
     loaderLubricationDeficit = "I = loader work window x linearBelow(loader grease level)",
     implementStoneImpact = "Event I = weight(lvl: 0/0.25/0.60/1.00) * clamp(spd / 15, 0, 1)",
     implementTurnInSoil = "quadraticAbove(curv, 1.6, 6.0) * depthK * dirK * (0.70 + 0.30 * clamp(spd / 12, 0, 1))",
+    implementReverseWork = "I = min((reverseSpeed / fullSpeed)^2, 1) for an attached, lowered soil tool with active ground reference; otherwise 0",
     implementEntryShock = "Event I = quadraticAbove(speed / rawSpeedLimit, 0.50, 1.00), clamped to 1, zero under AI/automation",
     implementWorkOverspeed = "I = quadraticAbove(speed / rawSpeedLimit, 1.05, 1.50)",
     implementWetSoil = "I = quadraticAbove(groundWetness, 0.20, 1.00)",
@@ -158,6 +190,7 @@ M.DIAGNOSTIC_FORMULAS = {
     implementVibration = "I = rootVehicle vibration factor in TRANSPORT mode",
     implementJointGreaseDeficit = "I = linearBelow(implement-joint grease level)",
     implementBearingGreaseDeficit = "I = linearBelow(implement-bearing grease level)",
+    implementChainGreaseDeficit = "I = quadraticBelow(seed meter chain grease level)",
     implementLooseFasteners = "I = linearBelow(implement fastener tightness level)"
 }
 
@@ -386,7 +419,7 @@ local function getVehicleDomain(vehicle)
     return domain
 end
 
-local function definitionMatchesDomain(definition, domain)
+local function definitionMatchesDomain(definition, domain, capabilities)
     if definition == nil then
         return false
     end
@@ -397,20 +430,22 @@ local function definitionMatchesDomain(definition, domain)
         local equipment = ADS_Config.COMPONENTS.WORK_EQUIPMENT
         return equipment.HYDRAULIC_CYLINDERS.WEAR_FACTORS[definition.id] ~= nil
             or equipment.PINS_BUSHINGS.WEAR_FACTORS[definition.id] ~= nil
+            or (definition.domain == "shared" and definition.isDiagnosticApplicable ~= nil
+                and definition.isDiagnosticApplicable(capabilities))
     end
     local defDomain = definition.domain or "motorized"
     return defDomain == "shared" or defDomain == domain
 end
 
-local function createEmptyValues(domain)
+local function createEmptyValues(domain, capabilities)
     local values = {}
     for _, definition in ipairs(M.DEFINITIONS) do
-        if definitionMatchesDomain(definition, domain) then
+        if definitionMatchesDomain(definition, domain, capabilities) then
             values[definition.id] = 0
         end
     end
     for aliasId, factorId in pairs(M.FACTOR_ALIASES) do
-        if definitionMatchesDomain(M.DEFINITIONS_BY_ID[factorId], domain) then
+        if definitionMatchesDomain(M.DEFINITIONS_BY_ID[factorId], domain, capabilities) then
             values[aliasId] = 0
         end
     end
@@ -665,6 +700,18 @@ local function buildContext(vehicle, dt)
     }
 end
 
+local function describeColdHydraulicOil(context, operatingMassRatio)
+    if context.hydraulicViscosityRatio ~= nil and context.hydraulicPressureRatio ~= nil then
+        return string.format("V%.1f x P%.2f", context.hydraulicViscosityRatio, context.hydraulicPressureRatio)
+    end
+    return string.format("T%.0f x M%.2f", context.workHydraulicOilTemperature, operatingMassRatio)
+end
+
+local function describeHydraulicOverheat(context)
+    return string.format("T%.0f%s x P%.2f", context.hydraulicOilTemperature or 0,
+        context.hasOwnHydraulicOil and "s" or "t", context.hydraulicPressureRatio or 0)
+end
+
 local function buildDiagnostics(context, runtime)
     local totalMass = math.max(context.totalMass, 0.001)
     local operatingMassRatio = context.operatingMass / totalMass
@@ -710,9 +757,7 @@ local function buildDiagnostics(context, runtime)
             context.wheelSlipIntensity
         ),
         hydraulicLubricationDeficit = string.format("oil%.2f", context.hydraulicLubricationLevel),
-        coldHydraulicOil = context.hydraulicViscosityRatio ~= nil and context.hydraulicPressureRatio ~= nil
-            and string.format("V%.1f x P%.2f", context.hydraulicViscosityRatio, context.hydraulicPressureRatio)
-            or string.format("T%.0f x M%.2f", context.workHydraulicOilTemperature, operatingMassRatio),
+        coldHydraulicOil = describeColdHydraulicOil(context, operatingMassRatio),
         heavyLift = context.hydraulicPressureRatio ~= nil
             and string.format("P%.2f", context.hydraulicPressureRatio)
             or string.format("M%.2f", liftedMassRatio),
@@ -720,8 +765,7 @@ local function buildDiagnostics(context, runtime)
         hydraulicShock = string.format("sig%.3f x H%.2f", context.vibration, context.hydraulicHeldLoadRatio),
         hydraulicCavitation = string.format("loss%.2f x D%.2f", context.hydraulicSuctionLoss, context.hydraulicDisplacedShare),
         hydraulicDryRun = string.format("dry%.2f x R%.2f", context.hydraulicDryness, context.hydraulicPumpRpmRatio),
-        hydraulicOverheat = string.format("T%.0f%s x P%.2f", context.hydraulicOilTemperature or 0,
-            context.hasOwnHydraulicOil and "s" or "t", context.hydraulicPressureRatio or 0),
+        hydraulicOverheat = describeHydraulicOverheat(context),
         ptoSharpAngle = string.format("A%.0f L%.2f R%.2f", context.ptoAngleDeg, context.dynamicMotorLoad, context.rpmRatio),
         ptoLoad = string.format("%.1f/%.1fkW L%.2f", context.ptoDemandPower, context.ptoRatedPower, context.ptoLoad),
         hitchGreaseDeficit = string.format("grease%.2f", context.hitchLubricationLevel),
@@ -783,6 +827,7 @@ function M.resetImplementFrame(vehicle)
     runtime.pendingEvents = {}
     runtime.pendingEventImpacts = {}
     runtime.eventDisplayPeaks = {}
+    runtime.lastPtoEngagement = nil
     spec.factorFrame = {
         version = M.FRAME_VERSION,
         generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
@@ -1299,10 +1344,8 @@ local function calculateBoomTransportShock(carrier, boom, vibration, isAutomatio
     return clearance ~= nil and clearance > stopClearance + 0.000001 and shock or 0
 end
 
-local function evaluateHydraulicLoadFactors(frame, context)
+local function evaluateHydraulicOilFactors(frame, context)
     local F = ADS_Config.FACTORS
-    local operatingMassRatio = context.totalMass > 0 and context.operatingMass / context.totalMass or 0
-    local liftedMassRatio = context.totalMass > 0 and context.liftedMass / context.totalMass or 0
 
     -- Cold oil: pressure on thick oil strains seals and hoses and opens the
     -- filter bypass. Coldness from the oil viscosity, load from the working
@@ -1319,6 +1362,7 @@ local function evaluateHydraulicLoadFactors(frame, context)
     -- Without the simulation: the hydraulic oil temperature and the operating
     -- mass (the machine's own boom counts through its loader work window).
     elseif not context.isAutomationActive and (context.isImplementOperating or context.isLoaderEquipmentActive) then
+        local operatingMassRatio = context.totalMass > 0 and context.operatingMass / context.totalMass or 0
         local coldSeverity = quadraticBelow(
             context.workHydraulicOilTemperature,
             sanitizeNumber(coldHydraulicOilC.TEMPERATURE_THRESHOLD, 30),
@@ -1356,11 +1400,14 @@ local function evaluateHydraulicLoadFactors(frame, context)
             sanitizeNumber(overheatC.MINIMUM_LOAD_INFLUENCE, 0.25, 0, 1))
         setFactor(frame, "hydraulicOverheat", heatSeverity * loadInfluence)
     end
+end
 
+local function evaluateHydraulicLoadFactors(frame, context)
+    evaluateHydraulicOilFactors(frame, context)
     -- Hydraulic pressure: the most loaded function against its relief, full at
     -- the relief (overload, holding against a stop, steering a heavy front at
     -- standstill). Without the simulation the lifted-mass estimate remains.
-    local heavyLiftC = F.HEAVY_LIFT
+    local heavyLiftC = ADS_Config.FACTORS.HEAVY_LIFT
     if context.hydraulicPressureRatio ~= nil then
         setFactor(frame, "heavyLift", quadraticAbove(
             context.hydraulicPressureRatio,
@@ -1368,6 +1415,7 @@ local function evaluateHydraulicLoadFactors(frame, context)
             sanitizeNumber(heavyLiftC.FULL_EFFECT_PRESSURE, 1.0)
         ))
     else
+        local liftedMassRatio = context.totalMass > 0 and context.liftedMass / context.totalMass or 0
         setFactor(frame, "heavyLift", quadraticAbove(
             liftedMassRatio,
             sanitizeNumber(heavyLiftC.MASS_RATIO_THRESHOLD, 0.6),
@@ -1816,11 +1864,38 @@ end
 --                           UPDATE
 -- ==========================================================
 
+local function hasActiveSoilGroundReference(vehicle)
+    local workAreas = vehicle.spec_workArea ~= nil and vehicle.spec_workArea.workAreas or nil
+    if workAreas == nil or WorkAreaType == nil then return false end
+    for _, area in ipairs(workAreas) do
+        local areaType = area.type
+        if areaType ~= nil and (areaType == WorkAreaType.SOWINGMACHINE or areaType == WorkAreaType.PLOW
+            or areaType == WorkAreaType.PLOWSHARE or areaType == WorkAreaType.PLOW_SHARE
+            or areaType == WorkAreaType.CULTIVATOR)
+            and area.requiresGroundContact ~= false and area.groundReferenceNode ~= nil
+            and area.groundReferenceNode.isActive == true then
+            return true
+        end
+    end
+    return false
+end
+
 local function buildImplementContext(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystemImplement
     local state = spec.operatingState or {}
     local hitch = spec.hitchContext or {}
     local caps = spec.implementCapabilities or {}
+    local chainGreaseC = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT
+    local chainLubricationState = chainGreaseC.ENABLED and caps.seeding ~= nil
+        and ADS_ImplementState.hasMechanicalSeedMeterDrive(caps)
+        and ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, "implementChainLubrication") or nil
+    local reverseWorkApplicable = isReverseWorkApplicable(caps)
+    -- FS25 stores the sign separately from speed and disables some work areas in reverse.
+    local speedKmh = sanitizeNumber(state.speedKmh, 0, 0)
+    local isReversing = speedKmh > 0 and (vehicle.movingDirection or 0) < 0
+    local reverseWorkContact = reverseWorkApplicable and hitch.isAttached == true
+        and hitch.isLowered == true and isReversing and hasActiveSoilGroundReference(vehicle)
 
     local jointLubricationApplicable = ADS_Consumables ~= nil
         and ADS_Consumables.isConsumableApplicable ~= nil
@@ -1852,8 +1927,11 @@ local function buildImplementContext(vehicle, dt)
         isLowered = hitch.isLowered == true,
         workAreaActive = hitch.workAreaActive == true,
         rootVehicle = hitch.rootVehicle,
-        speedKmh = sanitizeNumber(state.speedKmh, 0, 0),
+        speedKmh = speedKmh,
         isMoving = state.isMoving == true,
+        reverseWorkApplicable = reverseWorkApplicable,
+        isReversing = isReversing,
+        reverseWorkContact = reverseWorkContact,
         hasWorkContact = state.hasWorkContact == true,
         workContactSource = state.workContactSource,
         isOnFieldSoil = state.isOnFieldSoil == true,
@@ -1902,6 +1980,8 @@ local function buildImplementContext(vehicle, dt)
             0.0,
             1.0
         ),
+        implementChainLubricationLevel = chainLubricationState ~= nil
+            and sanitizeNumber(chainLubricationState.level, 1, 0, 1) or nil,
         implementFastenersApplicable = fastenersApplicable,
         implementFastenersLevel = sanitizeNumber(
             fastenersState ~= nil and fastenersState.level,
@@ -1915,6 +1995,10 @@ end
 
 local function evaluateImplementFactors(frame, context, runtime)
     local hasSoilTools = context.capabilities ~= nil and context.capabilities.hasSoilTools == true
+    if context.reverseWorkContact then
+        local ratio = context.speedKmh / ADS_Config.FACTORS.IMPLEMENT_REVERSE_WORK_FULL_SPEED_KMH
+        setFactor(frame, "implementReverseWork", math.min(ratio * ratio, 1))
+    end
 
     local stoneImpact = frame.eventImpacts ~= nil and frame.eventImpacts.implementStoneImpact or nil
     setFactor(frame, "implementStoneImpact", stoneImpact ~= nil and math.min(stoneImpact.intensity, 1) or 0)
@@ -2041,6 +2125,15 @@ local function evaluateImplementFactors(frame, context, runtime)
         ))
     end
 
+    if context.implementChainLubricationLevel ~= nil then
+        local chainGreaseC = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT
+        setFactor(frame, "implementChainGreaseDeficit", quadraticBelow(
+            context.implementChainLubricationLevel,
+            chainGreaseC.LUBRICATION_THRESHOLD,
+            chainGreaseC.FULL_EFFECT_LUBRICATION_LEVEL
+        ))
+    end
+
     if context.implementFastenersApplicable == true then
         local fastenersC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
             and ADS_Config.FACTORS.IMPLEMENT_LOOSE_FASTENERS or {}
@@ -2087,6 +2180,15 @@ local function buildImplementDiagnostics(context, runtime, frame)
                 sanitizeNumber(context.speedKmh, 0, 0),
                 fullSpeed
             ),
+        implementReverseWork = string.format(
+            "app=%d reverse=%d lowered=%d contact=%d spd=%.1f/%.1f km/h",
+            context.reverseWorkApplicable and 1 or 0,
+            context.isReversing and 1 or 0,
+            context.isLowered and 1 or 0,
+            context.reverseWorkContact and 1 or 0,
+            context.isReversing and context.speedKmh or 0,
+            ADS_Config.FACTORS.IMPLEMENT_REVERSE_WORK_FULL_SPEED_KMH
+        ),
         implementTurnInSoil = string.format(
             "work=%d curv=%.2f/m R=%s depth=%s dir=%s(off=%.2f) spd=%.1f",
             context.hasWorkContact and 1 or 0,
@@ -2146,12 +2248,25 @@ local function buildImplementDiagnostics(context, runtime, frame)
             context.implementBearingLubricationApplicable and 1 or 0,
             sanitizeNumber(context.implementBearingLubricationLevel, 1, 0, 1) * 100
         ),
+        implementChainGreaseDeficit = context.implementChainLubricationLevel ~= nil
+            and string.format("lvl=%.0f%%", context.implementChainLubricationLevel * 100) or nil,
         implementLooseFasteners = string.format(
             "app=%d lvl=%.0f%%",
             context.implementFastenersApplicable and 1 or 0,
             sanitizeNumber(context.implementFastenersLevel, 1, 0, 1) * 100
         )
     }
+end
+
+local function evaluatePtoEngagement(frame, runtime, collectDebug)
+    local shock = frame.eventImpacts.ptoEngagementShock
+    setFactor(frame, "ptoEngagementShock", shock ~= nil and math.min(shock.intensity, 1) or 0)
+    if collectDebug then
+        local lastShock = runtime.lastPtoEngagement
+        frame.diagnostics.ptoEngagementShock = lastShock ~= nil
+            and string.format("last R%.2f I%.2f; events %d", lastShock.rpmRatio,
+                lastShock.intensity, shock ~= nil and shock.count or 0) or ""
+    end
 end
 
 function M.update(vehicle, dt, inactive)
@@ -2207,14 +2322,7 @@ function M.update(vehicle, dt, inactive)
     if collectDebug then
         frame.diagnostics = buildDiagnostics(context, runtime)
     end
-    local shock = frame.eventImpacts.ptoEngagementShock
-    setFactor(frame, "ptoEngagementShock", shock ~= nil and math.min(shock.intensity, 1) or 0)
-    if collectDebug then
-        local lastShock = runtime.lastPtoEngagement
-        frame.diagnostics.ptoEngagementShock = lastShock ~= nil
-            and string.format("last R%.2f I%.2f; events %d", lastShock.rpmRatio,
-                lastShock.intensity, shock ~= nil and shock.count or 0) or ""
-    end
+    evaluatePtoEngagement(frame, runtime, collectDebug)
 
     spec.factorFrame = frame
     return frame
@@ -2266,6 +2374,26 @@ local function evaluateFrontLoaderFactors(frame, vehicle)
     evaluateVibration(frame, context)
 end
 
+local function evaluateSeederHydraulicDiagnostics(frame, vehicle, carrier)
+    local state = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(carrier) or nil
+    if state == nil or not state.isRunning then return end
+
+    -- The tractor's aggregate pressure may be set by steering or another tool.
+    -- Even this seeder's own folding cylinders do not load its hydraulic motor.
+    local context = {
+        hydraulicPressureRatio = ADS_Hydraulic.getWorkPressureRatio(carrier, vehicle, ADS_Hydraulic.FUNCTIONS.MOTOR),
+        hydraulicViscosityRatio = state.viscosityRatio,
+        hydraulicOilTemperature = state.oilTemperature,
+        hasOwnHydraulicOil = state.hasOwnOilTemperature == true,
+        isAutomationActive = isAutomationActive(carrier)
+    }
+    evaluateHydraulicOilFactors(frame, context)
+    if context.hydraulicViscosityRatio ~= nil and context.hydraulicPressureRatio ~= nil then
+        frame.diagnostics.coldHydraulicOil = describeColdHydraulicOil(context)
+    end
+    frame.diagnostics.hydraulicOverheat = describeHydraulicOverheat(context)
+end
+
 function M.updateImplement(vehicle, dt, inactive)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil or not vehicle.isServer
@@ -2275,13 +2403,14 @@ function M.updateImplement(vehicle, dt, inactive)
     end
 
     local domain = getVehicleDomain(vehicle)
+    local capabilities = spec.implementCapabilities
     local runtime = ensureRuntimeState(spec, "implement")
     if inactive then
         spec.factorFrame = {
             version = M.FRAME_VERSION,
             generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
             dt = sanitizeNumber(dt, 0, 0),
-            values = createEmptyValues(domain),
+            values = createEmptyValues(domain, capabilities),
             diagnostics = {},
             events = {},
             eventImpacts = {}
@@ -2293,7 +2422,7 @@ function M.updateImplement(vehicle, dt, inactive)
         version = M.FRAME_VERSION,
         generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
         dt = sanitizeNumber(dt, 0, 0),
-        values = createEmptyValues(domain),
+        values = createEmptyValues(domain, capabilities),
         diagnostics = {},
         events = runtime.pendingEvents,
         eventImpacts = runtime.pendingEventImpacts
@@ -2301,14 +2430,22 @@ function M.updateImplement(vehicle, dt, inactive)
     runtime.pendingEvents = {}
     runtime.pendingEventImpacts = {}
 
+    local collectDebug = (domain ~= "frontLoader" or isPtoEngagementApplicable(capabilities))
+        and shouldCollectDebugData()
     if domain == "frontLoader" then
         evaluateFrontLoaderFactors(frame, vehicle)
     else
         local context = buildImplementContext(vehicle, dt)
         evaluateImplementFactors(frame, context, runtime)
-        if shouldCollectDebugData() then
+        if collectDebug then
             frame.diagnostics = buildImplementDiagnostics(context, runtime, frame)
         end
+        if context.isAttached and context.rootVehicle ~= nil and hasSeederHydraulicMotor(capabilities) then
+            evaluateSeederHydraulicDiagnostics(frame, vehicle, context.rootVehicle)
+        end
+    end
+    if isPtoEngagementApplicable(capabilities) then
+        evaluatePtoEngagement(frame, runtime, collectDebug)
     end
 
     spec.factorFrame = frame
@@ -2354,20 +2491,7 @@ function M.recordEvent(vehicle, eventId, count)
     return true
 end
 
-function M.recordPtoEngagement(vehicle, rpmRatio)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local config = ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK
-    if spec == nil or not vehicle.isServer or config.ENABLED ~= true or isAutomationActive(vehicle) then
-        return false
-    end
-    local runtime = ensureRuntimeState(spec)
-    if runtime.ptoEngagementTrackingReady ~= true then
-        return false
-    end
-    rpmRatio = sanitizeNumber(rpmRatio, 0, 0)
-    local intensity = math.min(quadraticAbove(rpmRatio,
-        sanitizeNumber(config.RPM_THRESHOLD, 0.60),
-        sanitizeNumber(config.FULL_EFFECT_RPM, 1.00)), 1)
+local function queuePtoEngagement(vehicle, runtime, rpmRatio, intensity, now)
     local impact = runtime.pendingEventImpacts.ptoEngagementShock
     if impact == nil then
         impact = {intensity = 0, count = 0, consumedBy = {}}
@@ -2382,7 +2506,37 @@ function M.recordPtoEngagement(vehicle, rpmRatio)
     runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity, sequence = sequence}
     M.recordEvent(vehicle, "ptoEngagementShock", 1)
     if intensity > 0 then
-        recordEventDisplayPeak(runtime, "ptoEngagementShock", intensity, getSimulationTime())
+        recordEventDisplayPeak(runtime, "ptoEngagementShock", intensity, now)
+    end
+end
+
+function M.recordPtoEngagement(vehicle, rpmRatio, implements)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local config = ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK
+    if spec == nil or not vehicle.isServer or config.ENABLED ~= true or isAutomationActive(vehicle) then
+        return false
+    end
+    local runtime = ensureRuntimeState(spec, "motorized")
+    if runtime.ptoEngagementTrackingReady ~= true then
+        return false
+    end
+    rpmRatio = sanitizeNumber(rpmRatio, 0, 0)
+    local intensity = math.min(quadraticAbove(rpmRatio,
+        sanitizeNumber(config.RPM_THRESHOLD, 0.60),
+        sanitizeNumber(config.FULL_EFFECT_RPM, 1.00)), 1)
+    local now = intensity > 0 and getSimulationTime() or nil
+    queuePtoEngagement(vehicle, runtime, rpmRatio, intensity, now)
+    if implements ~= nil then
+        for implement in pairs(implements) do
+            local implementSpec = implement.spec_AdvancedDamageSystemImplement
+            if implement.isServer == true and implementSpec ~= nil and not implementSpec.isExcludedByPlayer
+                and isPtoEngagementApplicable(implementSpec.implementCapabilities)
+                and (implement.getIsADSExcluded == nil or not implement:getIsADSExcluded())
+                and (implement.getIsADSImplementExcluded == nil or not implement:getIsADSImplementExcluded())
+                and not isAutomationActive(implement) then
+                queuePtoEngagement(implement, ensureRuntimeState(implementSpec, "implement"), rpmRatio, intensity, now)
+            end
+        end
     end
     return true
 end
@@ -2557,12 +2711,56 @@ function M.getDisplayIntensity(vehicle, factorId, now)
     return live, false
 end
 
+local function collectUsedFactors(usedFactors, factorMap)
+    if factorMap == nil then return end
+    for id in pairs(factorMap) do
+        usedFactors[M.FACTOR_ALIASES[id] or id] = true
+    end
+end
+
+local function getUsedImplementFactors(vehicle, spec)
+    local usedFactors = {}
+    if spec.components == nil or ADS_Components == nil or ADS_Components.getComponentDefinition == nil then
+        return usedFactors
+    end
+    -- Resolve only the installed components and only when the debug UI requests entries.
+    for id, state in pairs(spec.components) do
+        if state.installed ~= false then
+            local definition = ADS_Components.getComponentDefinition(id, vehicle)
+            if definition ~= nil then
+                collectUsedFactors(usedFactors, definition.wearFactors)
+                collectUsedFactors(usedFactors, definition.eventWearFactors)
+                collectUsedFactors(usedFactors, definition.breakdownAccelerationFactors)
+            end
+        end
+    end
+    return usedFactors
+end
+
+local function isImplementDisplayApplicable(vehicle, capabilities, definition, usedFactors)
+    if not usedFactors[definition.id] and (definition.isDiagnosticApplicable == nil
+        or not definition.isDiagnosticApplicable(capabilities)) then
+        return false
+    end
+    if definition.id == "implementChainGreaseDeficit" and not ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT.ENABLED then
+        return false
+    end
+    local key = definition.displayConsumableKey
+    return key == nil or (ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, key) == true)
+end
+
 function M.getDisplayEntries(vehicle, now)
     local frame = M.getFrame(vehicle)
     local domain = getVehicleDomain(vehicle)
+    local spec = (domain == "implement" or domain == "frontLoader")
+        and vehicle.spec_AdvancedDamageSystemImplement or nil
+    local capabilities = spec ~= nil and spec.implementCapabilities or nil
+    local usedFactors = domain == "implement" and getUsedImplementFactors(vehicle, spec) or nil
     local entries = {}
     for _, definition in ipairs(M.DEFINITIONS) do
-        if definitionMatchesDomain(definition, domain) then
+        if definitionMatchesDomain(definition, domain, capabilities) and (usedFactors == nil
+            or isImplementDisplayApplicable(vehicle, capabilities, definition, usedFactors)) then
             local intensity, isPeakHold = M.getDisplayIntensity(vehicle, definition.id, now)
             table.insert(entries, {
                 id = definition.id,

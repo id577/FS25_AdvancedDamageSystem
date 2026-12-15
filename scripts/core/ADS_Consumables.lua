@@ -30,8 +30,7 @@
 -- replacement history, including after removal and blower cleaning.
 -- CLOGGING_SPEED scales both exterior channels, independently of filter wear.
 -- Both channels share total environment multipliers; harvesting supersedes field work.
--- Seed meter cleanliness follows productive sowing area and seed rate. The
--- ground-driven chain uses the existing grease gun and grease grade model.
+-- Mechanical seed-meter drives use the existing grease gun and grease grades.
 -- LUBRICATION_DRYING_SPEED scales grease loss while the engine runs. Engine-off
 -- grease loss follows the game calendar at fixed rates.
 -- Boom grease uses the motion and payload of its own work equipment.
@@ -130,18 +129,15 @@ M.IMPLEMENT_LUBRICATION_KEYS = {"implementJointLubrication", "implementBearingLu
 
 -- Use native specializations for the wire layout. Player overrides and client
 -- construction data may still be loading when the initial stream arrives.
-local function hasSeedState(vehicle)
-    return vehicle.spec_sowingMachine ~= nil or vehicle.spec_planter ~= nil
-end
-
 local function implementGreaseKeys(vehicle)
-    return hasSeedState(vehicle) and M.IMPLEMENT_LUBRICATION_KEYS or standardGreaseKeys
+    return (vehicle.spec_sowingMachine ~= nil or vehicle.spec_planter ~= nil)
+        and M.IMPLEMENT_LUBRICATION_KEYS or standardGreaseKeys
 end
 M.IMPLEMENT_FASTENERS_KEY = "implementFasteners"
 M.FASTENERS_KEYS = {
     implementFasteners = true
 }
-M.IMPLEMENT_CONSUMABLE_KEYS = {"implementJointLubrication", "implementBearingLubrication", "implementFasteners", "implementChainLubrication", "seedMeterCleanliness"}
+M.IMPLEMENT_CONSUMABLE_KEYS = {"implementJointLubrication", "implementBearingLubrication", "implementFasteners", "implementChainLubrication"}
 
 local implementLubricationKeys = {}
 M.LUBRICATION_KEYS = {
@@ -710,7 +706,6 @@ local function createImplementConsumablesState()
         implementJointLubrication = createLubricationState("implementJointLubrication"),
         implementBearingLubrication = createLubricationState("implementBearingLubrication"),
         implementChainLubrication = createLubricationState("implementChainLubrication"),
-        seedMeterCleanliness = {level = 1},
         implementFasteners = {
             level = M.DEFAULTS.LEVEL,
             lastReplacementOperatingHours = nil
@@ -739,8 +734,9 @@ local function normalizeLubricationState(state, defaultState)
 end
 
 local function ensureImplementConsumables(spec, normalize)
-    if not normalize and spec.consumables ~= nil and spec.consumables.seedMeterCleanliness ~= nil
-        and spec.consumables.implementChainLubrication ~= nil then return spec.consumables end
+    if not normalize and spec.consumables ~= nil and spec.consumables.implementChainLubrication ~= nil then
+        return spec.consumables
+    end
     local defaults = createImplementConsumablesState()
     spec.consumables = spec.consumables or defaults
     for _, key in ipairs(M.IMPLEMENT_LUBRICATION_KEYS) do
@@ -753,9 +749,6 @@ local function ensureImplementConsumables(spec, normalize)
         spec.consumables[M.IMPLEMENT_FASTENERS_KEY],
         defaults[M.IMPLEMENT_FASTENERS_KEY]
     )
-    local meter = spec.consumables.seedMeterCleanliness or defaults.seedMeterCleanliness
-    normalizeFastenersState(meter, defaults.seedMeterCleanliness)
-    spec.consumables.seedMeterCleanliness = meter
     return spec.consumables
 end
 
@@ -815,7 +808,7 @@ local function isImplementLubricationPointApplicable(vehicle, consumableKey)
         return consumableKey == "implementJointLubrication"
     end
     if consumableKey == "implementChainLubrication" then
-        return caps ~= nil and caps.seeding ~= nil and caps.seeding.meterDrive == "mechanical"
+        return ADS_ImplementState.hasMechanicalSeedMeterDrive(caps)
     end
     if ADS_ServicePoints ~= nil and ADS_ServicePoints.getLubricationPointOffset ~= nil then
         return ADS_ServicePoints.getLubricationPointOffset(vehicle, consumableKey) ~= nil
@@ -1241,8 +1234,6 @@ function M.registerImplementSavegameSchema(schemaSavegame, baseKey)
             "Operating hours at the last implement lubrication"
         )
     end
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.seedMeterCleanliness#level", "Meter cleanliness")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.seedMeterCleanliness#replacementHours", "Last meter cleaning")
     local fastenersKey = baseKey .. ".consumables." .. M.IMPLEMENT_FASTENERS_KEY
     schemaSavegame:register(XMLValueType.FLOAT, fastenersKey .. "#level", "Implement bolted fastener tightness level")
     schemaSavegame:register(
@@ -1695,12 +1686,7 @@ end
 
 function M.getConsumableState(vehicle, consumableKey)
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-        if consumableKey == "seedMeterCleanliness" then
-            local spec = vehicle.spec_AdvancedDamageSystemImplement
-            local profile = spec.implementCapabilities and spec.implementCapabilities.seeding
-            if profile == nil or profile.meterDrive == "none" or spec.isExcludedByPlayer or vehicle.isDeleted
-                or ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER <= 0 then return nil end
-        elseif M.FASTENERS_KEYS[consumableKey] == true then
+        if M.FASTENERS_KEYS[consumableKey] == true then
             if not isImplementFastenersApplicable(vehicle) then
                 return nil
             end
@@ -1720,7 +1706,6 @@ end
 --- rules: lubrication points first, then fasteners, then fluids, then the
 --- battery, and the remaining replaceable keys are filters.
 function M.getConsumableKind(consumableKey)
-    if consumableKey == "seedMeterCleanliness" then return "cleaning" end
     if M.LUBRICATION_KEYS[consumableKey] == true then
         return "lubrication"
     elseif M.FASTENERS_KEYS[consumableKey] == true then
@@ -1780,7 +1765,7 @@ function M.isConsumableApplicable(vehicle, consumableKey)
         return false
     end
 
-    if consumableKey == "seedMeterCleanliness" or implementLubricationKeys[consumableKey] or M.FASTENERS_KEYS[consumableKey] == true then
+    if implementLubricationKeys[consumableKey] or M.FASTENERS_KEYS[consumableKey] == true then
         return true
     end
     local rule = M.APPLICABILITY_BY_KEY[consumableKey]
@@ -1860,9 +1845,7 @@ end
 --- Operating thresholds are lower than return requirements by the tolerance.
 --- operation is a semantic action, mapped to procedures by maintenance.
 function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
-    -- Meter fouling is advisory. Do not have a helper refuse work or let
-    -- an uninspected meter trigger an operating penalty.
-    if consumableKey == "battery" or (forOperation and consumableKey == "seedMeterCleanliness") then return nil end
+    if consumableKey == "battery" then return nil end
     if not M.isConsumableApplicable(vehicle, consumableKey) then return nil end
     local state = M.getConsumableState(vehicle, consumableKey)
     local config = getMaintenanceConfig()
@@ -1880,7 +1863,6 @@ function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
     end
     local severity = math.max((minimum - condition) / minimum, 0)
     local operation = kind == "lubrication" and "lubricate"
-        or kind == "cleaning" and "clean"
         or kind == "fasteners" and "tighten"
         or "replace"
     if kind == "fluid" then
@@ -3201,14 +3183,6 @@ function M.saveImplementState(vehicle, xmlFile, key)
             xmlFile:setValue(pointKey .. "#replacementHours", sanitizeNumber(state.lastReplacementOperatingHours, 0, 0))
         end
     end
-    if hasSeedState(vehicle) then
-        local meter = consumables.seedMeterCleanliness
-        local key = consumablesKey .. ".seedMeterCleanliness"
-        xmlFile:setValue(key .. "#level", meter.level)
-        if meter.lastReplacementOperatingHours ~= nil then
-            xmlFile:setValue(key .. "#replacementHours", meter.lastReplacementOperatingHours)
-        end
-    end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
     local fastenersKey = consumablesKey .. "." .. M.IMPLEMENT_FASTENERS_KEY
     xmlFile:setValue(
@@ -3254,12 +3228,6 @@ function M.loadImplementState(vehicle, xmlFile, key)
         end
         local replacementHours = tonumber(xmlFile:getValue(pointKey .. "#replacementHours"))
         state.lastReplacementOperatingHours = replacementHours ~= nil and math.max(replacementHours, 0) or nil
-    end
-    if hasSeedState(vehicle) then
-        local meter = consumables.seedMeterCleanliness
-        local key = consumablesKey .. ".seedMeterCleanliness"
-        meter.level = sanitizeNumber(xmlFile:getValue(key .. "#level"), 1, 0, 1)
-        meter.lastReplacementOperatingHours = xmlFile:getValue(key .. "#replacementHours")
     end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
     local fastenersKey = consumablesKey .. "." .. M.IMPLEMENT_FASTENERS_KEY
@@ -3458,11 +3426,6 @@ function M.writeImplementStream(vehicle, streamId)
         end
         streamWriteFloat32(streamId, sanitizeNumber(state.lastReplacementOperatingHours, -1, -1))
     end
-    if hasSeedState(vehicle) then
-        local meter = consumables.seedMeterCleanliness
-        streamWriteFloat32(streamId, meter.level)
-        streamWriteFloat32(streamId, meter.lastReplacementOperatingHours or -1)
-    end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
     streamWriteFloat32(streamId, sanitizeNumber(fastenersState.level, M.DEFAULTS.LEVEL, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(fastenersState.lastReplacementOperatingHours, -1, -1))
@@ -3484,12 +3447,6 @@ function M.readImplementStream(vehicle, streamId)
         setGreaseShares(state, shares)
         local replacementHours = sanitizeNumber(streamReadFloat32(streamId), -1, -1)
         state.lastReplacementOperatingHours = replacementHours >= 0 and replacementHours or nil
-    end
-    if hasSeedState(vehicle) then
-        local meter = consumables.seedMeterCleanliness
-        meter.level = streamReadFloat32(streamId)
-        local hours = streamReadFloat32(streamId)
-        meter.lastReplacementOperatingHours = hours >= 0 and hours or nil
     end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
     fastenersState.level = sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.LEVEL, 0.0, 1.0)
@@ -3609,11 +3566,6 @@ function M.initializeImplementSyncState(vehicle)
         end
         syncState[consumableKey .. "ReplacementHours"] = state.lastReplacementOperatingHours
     end
-    if hasSeedState(vehicle) then
-        local meter = consumables.seedMeterCleanliness
-        syncState.meterLevel = meter.level
-        syncState.meterHours = meter.lastReplacementOperatingHours
-    end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
     syncState[M.IMPLEMENT_FASTENERS_KEY .. "Level"] = fastenersState.level
     syncState[M.IMPLEMENT_FASTENERS_KEY .. "ReplacementHours"] = fastenersState.lastReplacementOperatingHours
@@ -3675,14 +3627,6 @@ function M.markImplementDirty(vehicle)
                 return M.raiseDirty(vehicle)
             end
         end
-    end
-    if hasSeedState(vehicle) then
-        local meter = consumables.seedMeterCleanliness
-        local last = syncState.meterLevel
-        if syncFloatChanged(last, meter.level, M.SYNC_EPSILON)
-            or syncReplacementHoursChanged(syncState.meterHours, meter.lastReplacementOperatingHours)
-            or last == nil or M.seedMeterBand(last) ~= M.seedMeterBand(meter.level)
-            or (last == 1) ~= (meter.level == 1) then return M.raiseDirty(vehicle) end
     end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
     if syncFloatChanged(syncState[M.IMPLEMENT_FASTENERS_KEY .. "Level"], fastenersState.level, M.SYNC_EPSILON)
@@ -6675,7 +6619,7 @@ local function calculateImplementBearingLubricationMultipliers(vehicle, spec, op
         local profileMults = type(modes.PROFILE_MULTIPLIERS) == "table" and modes.PROFILE_MULTIPLIERS or {}
         local profileMult = profile ~= nil and math.max(tonumber(profileMults[profile]) or 1.0, 0) or 1.0
         if profile == "none" and spec.implementCapabilities.seeding ~= nil then
-            profileMult = C.SEEDING_SERVICE.BEARING_MULTIPLIER
+            profileMult = C.SEEDER_BEARING_LUBRICATION_MULTIPLIER
         end
         local speedPart = baseSpeed * profileMult
         local turnPart = setting("TURN_LOAD_MAX", 0.5) * getImplementTurnCurvatureRatio(state)
@@ -6696,108 +6640,29 @@ local function calculateImplementBearingLubricationMultipliers(vehicle, spec, op
 end
 
 -- ==========================================================
---                     SEED DRILL SERVICE
+--                  SEED DRILL CHAIN GREASE
 -- ==========================================================
 
-function M.seedMeterBand(level)
-    local limits = ADS_Config.CONSUMABLES.SEEDING_SERVICE
-    -- Keep float32 network readings at a boundary in the same band.
-    level = level - 0.0000001
-    if level <= limits.CRITICAL then return 4 end
-    if level <= limits.HEAVY then return 3 end
-    if level <= limits.SERVICE then return 2 end
-    if level <= limits.SLIGHT then return 1 end
-    return 0
-end
-
-local function hasSeeds(source, index, seedType)
-    return source ~= nil and not source.isDeleted and index ~= nil
-        and source:getFillUnitFillLevel(index) > 0 and source:getFillUnitFillType(index) == seedType
-end
-
-function M.getMeterCleaningBlock(vehicle)
-    local sowing = vehicle.spec_sowingMachine
-    if (vehicle.getLastSpeed ~= nil and math.abs(vehicle:getLastSpeed()) > 0.1)
-        or (sowing ~= nil and sowing.needsActivation and vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn())
-        or (vehicle.isUnderService ~= nil and vehicle:isUnderService()) then return "ads_seed_meter_stop" end
-    if sowing == nil then return "ads_service_point_unavailable" end
-    local seedType = sowing.seedFillType or FillType.SEEDS
-    if (sowing.consumableName and vehicle:getConsumableIsAvailable(sowing.consumableName))
-        or hasSeeds(vehicle, sowing.fillUnitIndex, seedType) then return "ads_seed_meter_empty" end
-    local sources = sowing.fillTypeSources and sowing.fillTypeSources[seedType]
-    if sources ~= nil then
-        for _, src in ipairs(sources) do
-            if hasSeeds(src.vehicle, src.fillUnitIndex, seedType) then return "ads_seed_meter_empty" end
-        end
-    end
-end
-
--- Workshop staff handle the seed temporarily. Never mutate the fill units.
-function M.cleanSeedMeter(vehicle, dt)
-    if not vehicle.isServer then return false end
-    local meter = M.getConsumableState(vehicle, "seedMeterCleanliness")
-    -- Finish an already accepted workshop order if the setting changed mid-job.
-    if meter == nil and dt == nil and ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER == 0 then
-        local spec = vehicle.spec_AdvancedDamageSystemImplement
-        local profile = spec and spec.implementCapabilities and spec.implementCapabilities.seeding
-        if profile and profile.meterDrive ~= "none" then meter = spec.consumables.seedMeterCleanliness end
-    end
-    if meter == nil or meter.level >= 1 then return false end
-    if dt ~= nil and (dt <= 0 or M.getMeterCleaningBlock(vehicle) ~= nil or isContractWorkLocked(vehicle)
-        or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))) then return false end
-    meter.level = dt == nil and 1 or math.min(1, meter.level + dt / ADS_Config.CONSUMABLES.SEEDING_SERVICE.CLEAN_TIME_MS)
-    if meter.level >= 1 then
-        meter.lastReplacementOperatingHours = getCurrentOperatingHours(vehicle, vehicle.spec_AdvancedDamageSystemImplement)
-        M.raiseDirty(vehicle)
-        if dt ~= nil and ADS_Maintenance ~= nil and ADS_Maintenance.recordManualService ~= nil then
-            ADS_Maintenance.recordManualService(vehicle, ADS_Maintenance.PROCEDURE_TYPES.CLEAN_SEED_METER,
-                "seedMeterCleanliness", nil, 0, nil, true)
-        end
-    end
-    return true
-end
-
-local function updateSeedService(vehicle, spec, profile, options, dtMultiplier)
-    local config = ADS_Config.CONSUMABLES
-    local service = config.SEEDING_SERVICE
-    local meter = spec.consumables.seedMeterCleanliness
+local function updateSeederChainLubrication(vehicle, spec, options, dtMultiplier)
+    local service = ADS_Config.CONSUMABLES.IMPLEMENT_CHAIN_LUBRICATION
     local state = spec.operatingState
-    local area = spec.seedArea or 0
-    if area > 0 then
-        local volume = spec.seedVolume or 0
-        spec.seedArea, spec.seedVolume = 0, 0
-        local speed = tonumber(vehicle.speedLimit) or 0
-        if speed <= 0 then speed = state.rawSpeedLimitKmh or 0 end
-        local capacity = (tonumber(profile.width) or 0) * speed * 1000
-        if capacity > 0 and profile.meterDrive ~= "none" and config.SEED_METER_DIRT_MULTIPLIER > 0 then
-            local reference = profile.method == "precision" and service.PRECISION_LITERS_PER_SQM or service.ROW_LITERS_PER_SQM
-            local rate = math.clamp(1 + service.VOLUME_SHARE * (volume / (area * reference) - 1),
-                service.MIN_RATE_FACTOR, service.MAX_RATE_FACTOR)
-            local loss = area / capacity * service.METER_LOSS_PER_INTERVAL / ADS_Config.getConsumablesWearIntervalHours()
-            meter.level = math.max(0, meter.level - loss * rate * config.SEED_METER_DIRT_MULTIPLIER)
-        end
-    end
-    if profile.meterDrive ~= "mechanical" then return end
     local underRoof = getIsVehicleUnderRoof(vehicle, spec, options)
     local wet = not underRoof and getIsWetWeather(options)
     local env, activity, channels = 1, 0, NO_GREASE_CHANNELS
-    local active = state.hasWorkContact == true and (state.speedRatio or 0) > 0
-        and (vehicle.spec_sowingMachine == nil or not vehicle.spec_sowingMachine.needsActivation
-            or vehicle:getIsTurnedOn())
+    local active = ADS_ImplementState.isMechanicalSeedMeterDriveActive(vehicle, state)
     if (options and options.inactive) or state.operatingMode == "STATIC" then
         local parkedEnv, parkedRate, _, _, _, _, _, parked = getParkedPointMultipliers(underRoof, wet)
         env, activity, channels, active = parkedEnv, parkedRate, parked, false
     elseif active then
-        local dirt = config.SEED_METER_DIRT_MULTIPLIER > 0 and math.max(0, 1 - meter.level / service.SERVICE) or 0
-        activity = state.speedRatio * (1 + service.CHAIN_DIRT * dirt)
+        activity = state.speedRatio
         spec.chainChannels = spec.chainChannels or {}
         channels = spec.chainChannels
         channels.speed = activity
-        env = wet and (1 + service.CHAIN_RAIN) or 1
+        env = wet and (1 + service.RAIN_BONUS) or 1
     end
     local dbg = spec.debugData.lubricationPoints.implementChain
     dbg.mode = active and "drive" or "idle"
-    applyLubricationReduction(spec, "implementChainLubrication", service.CHAIN_RATE, env, activity,
+    applyLubricationReduction(spec, "implementChainLubrication", service.RATE, env, activity,
         underRoof, wet, active, dtMultiplier, dbg, channels, options)
 end
 
@@ -6813,8 +6678,9 @@ function M.updateImplementLubricationPoints(self, dt, options)
     local C = ADS_Config.CONSUMABLES
     local dtMultiplier = getLubricationDtMultiplier(dt)
 
-    local seeding = spec.implementCapabilities and spec.implementCapabilities.seeding
-    if seeding ~= nil then updateSeedService(self, spec, seeding, options, dtMultiplier) end
+    if isImplementLubricationPointApplicable(self, "implementChainLubrication") then
+        updateSeederChainLubrication(self, spec, options, dtMultiplier)
+    end
 
     if isImplementLubricationPointApplicable(self, "implementJointLubrication") then
         local dbg = spec.debugData.lubricationPoints.implementJoint

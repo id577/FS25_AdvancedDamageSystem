@@ -8,12 +8,23 @@
   <Files>
     <File fileId="1" filename="drainPanBeltHulls.i3d"/>
     <File fileId="2" filename="../../images/textures/drainPan/drainPan_label.dds"/>
+    <File fileId="10" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="11" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="12" filename="$data/shared/default_normal.dds"/>
+    <File fileId="13" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
   </Files>
 
 
   <Materials>
-    <Material name="ADS | Graphite plastic" materialId="1" diffuseColor="0.0431373 0.0470588 0.0509804 1" specularColor="0.541176 1 0">
+    <Material name="ADS | Graphite plastic" materialId="1" customShaderId="10">
+      <Custommap name="detailSpecular" fileId="11"/>
+      <Custommap name="detailNormal" fileId="12"/>
+      <Custommap name="detailDiffuse" fileId="13"/>
+      <CustomParameter name="colorScale" value="0.0431373 0.0470588 0.0509804"/>
+      <CustomParameter name="smoothnessScale" value="0.54"/>
+      <CustomParameter name="metalnessScale" value="0"/>
     </Material>
+    <Material name="drainPanCollision" materialId="2" diffuseColor="0.8 0.8 0.8 1"/>
     <Material name="ADS | Waste oil surface" materialId="4" diffuseColor="0.0745098 0.0313726 0.0117647 1" specularColor="0.6 1 0">
     </Material>
     <!-- Linear RGB equivalent of the coolant stream texture. -->
@@ -30,7 +41,7 @@
   <!-- v2 (18 L): body with D-loop handles and the halved spout, DD-65 style label on the +X wall.
        Source: 1_other_data/drainPan/v2/dp_build_v2.py -->
   <Scene>
-    <Shape name="drainPan" shapeId="2" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="15" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+    <Shape name="drainPan" shapeId="2" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="15" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2">
       <Shape name="drainPan_body" shapeId="1" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1">
         <Shape name="drainPan_label" shapeId="3" nodeId="17" castsShadows="false" receiveShadows="false" materialIds="5"/>
         <TransformGroup name="drainPan_streamOutlet" translation="-0.296006 0.119225 0" rotation="96.8428 -90 0" nodeId="18"/>

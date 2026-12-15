@@ -4,8 +4,7 @@
 -- Coordinates registration, persistence, network sync, and scheduled
 -- simulation for non-motorized implements using ADS_ImplementState
 -- and ADS_Factors. Supported soil and seeding profiles share workshop orders and
--- history and condition-based resale with motorized equipment. Sowing passes
--- supply processed area and seed volume to the regular service update.
+-- history and condition-based resale with motorized equipment.
 -- Parked tillage implements use the shared roof probe
 -- from their own position to determine whether passive wear applies.
 -- A cracked frame limits working speed and the carrier's
@@ -318,31 +317,7 @@ function M.initSpecialization()
     registeredSavegameSchema = schema
 end
 
--- Sowing resets changed pixels on the next pass, before a periodic ADS tick.
--- Accumulate only productive passes here. The consumables timer owns the loss.
-function M:onEndWorkAreaProcessing(dt, hasProcessed)
-    if not self.isServer or hasProcessed == false then return end
-    local spec = self.spec_AdvancedDamageSystemImplement
-    local profile = spec and spec.implementCapabilities and spec.implementCapabilities.seeding
-    if profile == nil or spec.isExcludedByPlayer or profile.meterDrive == "none"
-        or ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER <= 0 then return end
-    local sowing = self.spec_sowingMachine
-    local params = sowing and sowing.workAreaParameters
-    if params == nil or (params.lastChangedArea or 0) <= 0 then return end
-    if spec.seedFruit ~= params.seedsFruitType then
-        local fruit = g_fruitTypeManager:getFruitTypeByIndex(params.seedsFruitType)
-        if fruit == nil then return end
-        spec.seedFruit, spec.seedLitersPerSqm = params.seedsFruitType, fruit.seedUsagePerSqm
-    end
-    local area = params.lastChangedArea * g_currentMission:getFruitPixelsToSqm()
-    spec.seedArea = (spec.seedArea or 0) + area
-    spec.seedVolume = (spec.seedVolume or 0) + area * (spec.seedLitersPerSqm or 0) * (sowing.seedUsageScale or 1)
-end
-
 function M.registerEventListeners(vehicleType)
-    if SowingMachine ~= nil and SpecializationUtil.hasSpecialization(SowingMachine, vehicleType.specializations) then
-        SpecializationUtil.registerEventListener(vehicleType, "onEndWorkAreaProcessing", M)
-    end
     SpecializationUtil.registerEventListener(vehicleType, "onLoad", M)
     SpecializationUtil.registerEventListener(vehicleType, "onPostLoad", M)
     SpecializationUtil.registerEventListener(vehicleType, "onLoadEnd", M)

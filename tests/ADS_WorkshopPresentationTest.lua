@@ -463,7 +463,18 @@ end
     add("implementFrame", "implementChassis")
     add("seedMeter", "implementSeeding")
     ADS_Components.getApplicableComponents = function() return parts end
-    local groups = buildRows(drill).repairSections
+    local originalApplicable = ADS_Consumables.isConsumableApplicable
+    local originalGrease = ADS_Consumables.getRecommendedGreaseType
+    ADS_Consumables.getRecommendedGreaseType = function() return "PREMIUM" end
+    ADS_Consumables.isConsumableApplicable = function(vehicle, key)
+        -- A stale third-party readout must not revive a retired menu row.
+        if vehicle == drill then return key == "implementChainLubrication" or key == "seedMeterCleanliness" end
+        return originalApplicable(vehicle, key)
+    end
+    local dialog = buildRows(drill)
+    assertEqual(#dialog.maintenanceData, 1, "only chain grease is offered in the maintenance menu")
+    assertEqual(dialog.maintenanceData[1].consumableKey, "implementChainLubrication", "chain service remains listed")
+    local groups = dialog.repairSections
     assertEqual(#groups, 3, "combined drill has three repair groups")
     assertEqual(groups[1].id, "implementWorkingTools", "soil tools first")
     assertEqual(#groups[2].items, 2, "frame and hydraulics together")
@@ -471,6 +482,8 @@ end
     caps.tillageProfile = "none"
     assertEqual(#buildRows(drill).repairSections, 2, "no soil heading without a tillage profile")
     ADS_Components.getApplicableComponents = original
+    ADS_Consumables.isConsumableApplicable = originalApplicable
+    ADS_Consumables.getRecommendedGreaseType = originalGrease
     for _, part in ipairs(parts) do COMPONENT_DEFINITIONS[part.id] = nil end
 end)()
 

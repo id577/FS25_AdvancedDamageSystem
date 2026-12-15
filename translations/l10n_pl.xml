@@ -249,6 +249,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Pełny gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regulacja ograniczenia gazu (kółko myszy)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Przedmuch chłodnicy (przytrzymaj)"/>
+        <text name="ads_throttle_zero_warning" text="Gaz ograniczony do 0%.&#10;Przytrzymaj lewy Alt i przewiń kółko myszy w górę, aby zwiększyć limit."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Ograniczenie gazu"/>
         <text name="ads_fan_reversal_hint" text="ADS: Przedmuch chłodnicy"/>
         <text name="ads_fan_reversal_unavailable" text="Przedmuch chłodnicy jest niedostępny w tym pojeździe"/>
@@ -376,25 +377,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Godzina, o której zamyka się warsztat dealera. Po tej godzinie prace u dealera są wstrzymywane; warsztat mobilny i własny działają całodobowo."/>
         <text name="ads_cloggingSpeed_label" text="Szybkość Zapychania Się"/>
         <text name="ads_cloggingSpeed_tooltip" text="Reguluje tempo zapychania chłodnicy i wlotu powietrza. Punkt odniesienia podczas suchych żniw przy domyślnym interwale oleju 5 godz.: przy 100% zapchanie chłodnicy do 50% trwa ok. 2–2,5 godz., przy 200% — ok. 1–1,2 godz. Rzeczywiste tempo zależy od podłoża, rodzaju pracy, pogody, obrotów wentylatora i obciążenia silnika."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="Tempo Zużycia Smaru"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Reguluje ubytek smaru we wszystkich czterech punktach przy włączonym silniku. Przy 200% smar wystarcza na połowę czasu, a przy 50% na dwa razy dłużej. Przy wyłączonym silniku ubytek smaru zależy od kalendarza gry."/>
         <text name="ads_fieldInspectionDuration_label" text="Czas na punkt kontroli"/>
@@ -642,7 +628,7 @@
         <text name="ads_ws_consumable_air_filter" text="Filtr powietrza"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtr paliwa"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Smarowanie osprzętu roboczego"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Smarowanie podwozia"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Smarowanie osi i układu kierowniczego"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Smarowanie ładowacza"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Smarowanie zaczepu i wałka WOM"/>
         <text name="ads_ws_consumable_battery" text="Akumulator"/>
@@ -1621,7 +1607,7 @@
         <text name="ads_inspection_section_filters" text="Filtry i akumulator"/>
         <text name="ads_inspection_section_battery" text="Akumulator"/>
         <text name="ads_inspection_lubrication_work_unit" text="Osprzęt roboczy"/>
-        <text name="ads_inspection_lubrication_chassis" text="Most i kierowanie"/>
+        <text name="ads_inspection_lubrication_chassis" text="Oś i układ kierowniczy"/>
         <text name="ads_inspection_lubrication_loader" text="Ładowacz"/>
         <text name="ads_inspection_lubrication_hitch" text="Zaczep"/>
         <text name="ads_inspection_status_clean" text="Czysty"/>
@@ -1800,7 +1786,6 @@
         <text name="ads_inspection_status_severe_leak" text="Silny wyciek"/>
         <text name="ads_inspection_status_slightly_dirty" text="Lekko zabrudzony"/>
         <text name="ads_inspection_status_dirty" text="Zabrudzony"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Mocno zapchany"/>
         <text name="ads_inspection_status_critically_clogged" text="Skrajnie zapchany"/>
         <text name="ads_inspection_status_slightly_dry" text="Delikatnie suchy"/>
         <text name="ads_inspection_status_dry" text="Suchy"/>
@@ -2086,7 +2071,7 @@
         <text name="ads_tutorial_battery_low_title" text="Słaby akumulator"/>
         <text name="ads_tutorial_battery_low_message" text="Wygląda na to, że akumulator maszyny jest prawie rozładowany. Może to być spowodowane długim postojem, zimną pogodą, zużyciem akumulatora lub usterką elektryczną.&#10;&#10;Jeśli silnik nie uruchomi się, odpal maszynę z innego pojazdu przy pomocy przewodów rozruchowych, użyj prostownika rozruchowego albo wymień akumulator.&#10;&#10;Przy dłuższym postoju odłącz klemy w kołowym podmenu ustawień pojazdu, aby akumulator się nie rozładował. Podłącz je ponownie przed uruchomieniem silnika."/>
         <text name="ads_tutorial_throttle_control_title" text="Sterowanie gazem"/>
-        <text name="ads_tutorial_throttle_control_message" text="Grając na klawiaturze, możesz ograniczyć gaz, aby zmniejszyć obciążenie silnika podczas intensywnego przyspieszania. Domyślnie przytrzymaj lewy Alt i ustaw odpowiedni limit kółkiem myszy, bez naciskania W. Możesz go regulować na postoju, podczas jazdy oraz przy włączonym tempomacie. Nowy limit od razu obowiązuje dla W i tempomatu, który pozostaje włączony. Aby chwilowo dać pełny gaz podczas ręcznego prowadzenia, przytrzymaj W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Ogranicz zakres pedału gazu, aby zmniejszyć obciążenie silnika podczas przyspieszania.&#10;&#10;Domyślnie przytrzymaj lewy Alt i obracaj kółkiem myszy na postoju lub podczas jazdy.&#10;&#10;Limit dotyczy pedału gazu i tempomatu. Jest zapisywany osobno dla każdego pojazdu i widoczny obok obciążenia silnika.&#10;&#10;Przy 0% gaz jest zablokowany. Ustaw 100%, aby usunąć ograniczenie.&#10;&#10;Podczas jazdy ręcznej przytrzymaj Ctrl podczas dodawania gazu, aby chwilowo uzyskać pełny gaz."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Skręcanie z opuszczoną maszyną"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Ostrożnie na uwrociach! Gwałtowny skręt z zagłębionym narzędziem powoduje silne obciążenia boczne ramy, elementów roboczych i łożysk — zwłaszcza podczas głębokiej uprawy i skrętu przeciw bruździe.&#10;&#10;Zawsze podnoś maszynę przed zawracaniem na końcu pola, a podczas pracy koryguj tor płynnie i z umiarkowaną prędkością."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Gwałtowne zagłębianie w biegu"/>
@@ -2315,21 +2300,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s nie wymaga czynności smarowania"/>
         <text name="ads_hint_lubricate_implement_joints" text="Nasmaruj przeguby ramy"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Nasmaruj łożyska elementów roboczych"/>
-        <text name="ads_hint_lubricate_front_axle" text="Nasmaruj przednią oś i układ kierowniczy"/>
+        <text name="ads_hint_lubricate_front_axle" text="Nasmaruj oś i układ kierowniczy"/>
         <text name="ads_hint_lubricate_hitch" text="Nasmaruj TUZ i wał WOM"/>
         <text name="ads_hint_lubricate_loader" text="Nasmaruj wysięgnik"/>
         <text name="ads_hint_lubricate_work_unit" text="Nasmaruj zespół roboczy"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Nasmaruj wysięgnik i zespół roboczy"/>
         <text name="ads_grease_activity_implement_joints" text="Smarowanie przegubów ramy"/>
         <text name="ads_grease_activity_implement_bearings" text="Smarowanie łożysk elementów roboczych"/>
-        <text name="ads_grease_activity_front_axle" text="Smarowanie przedniej osi i układu kierowniczego"/>
+        <text name="ads_grease_activity_front_axle" text="Smarowanie osi i układu kierowniczego"/>
         <text name="ads_grease_activity_hitch" text="Smarowanie TUZ i wału WOM"/>
         <text name="ads_grease_activity_loader" text="Smarowanie wysięgnika"/>
         <text name="ads_grease_activity_work_unit" text="Smarowanie zespołu roboczego"/>
         <text name="ads_grease_activity_loader_work_unit" text="Smarowanie wysięgnika i zespołu roboczego"/>
         <text name="ads_lubrication_point_implement_joints" text="Przeguby ramy"/>
         <text name="ads_lubrication_point_implement_bearings" text="Łożyska elementów roboczych"/>
-        <text name="ads_lubrication_point_front_axle" text="Przednia oś i układ kierowniczy"/>
+        <text name="ads_lubrication_point_front_axle" text="Oś i układ kierowniczy"/>
         <text name="ads_lubrication_point_hitch" text="TUZ i wał WOM"/>
         <text name="ads_lubrication_point_loader" text="Wysięgnik"/>
         <text name="ads_lubrication_point_work_unit" text="Zespół roboczy"/>

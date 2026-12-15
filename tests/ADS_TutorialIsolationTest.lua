@@ -190,7 +190,7 @@ end
 
 -- Execute the production specialization callback on an unselected client vehicle.
 local callbackSource = source("scripts/core/ADS_Specialization.lua")
-local start = assert(callbackSource:find("function AdvancedDamageSystem:onUpdate(dt, ...)", 1, true))
+local start = assert(callbackSource:find("function AdvancedDamageSystem:onUpdate(dt,", 1, true))
 local finish = assert(callbackSource:find("--                   MAIN SIMULATION SCHEDULE", start, true))
 local compile = loadstring or load
 assert(compile("local registerVehicle = function() end; local syncBlinkingWarning = function() end;\n"
@@ -198,6 +198,7 @@ assert(compile("local registerVehicle = function() end; local syncBlinkingWarnin
 local noop = function() end
 ADS_Thermal = {syncVanillaMotorTemperature = noop}
 ADS_Consumables.updatePreShiftInspectionCache = noop
+ADS_Consumables.updateCoolingFanAudio = noop
 AdvancedDamageSystem.updateStartButtonActionEvents = noop
 ADS_ThrottleControl = {update = noop}
 ADS_VehicleState.updateFuelConsumption = noop

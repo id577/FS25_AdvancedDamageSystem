@@ -12,6 +12,8 @@
 -- independent age-based eddies develop only beyond that jet. This makes paths
 -- independent of frame partitioning and of the vehicle's later transforms.
 -- Demand reuses ADS's existing throttle model in the specialization timer.
+-- Limit driver input before computing pedal rise, emission and plume motion.
+-- The separate startup impulse does not depend on accelerator travel.
 -- A client-local STARTING edge schedules a brief visual full-pedal impulse
 -- independently of the late ON flag. It never changes engine inputs or replays on ON/load.
 -- Dedicated hosts never allocate a layer. Distant clients drain existing
@@ -124,9 +126,17 @@ local function getDemand(vehicle, state, configuration, dt)
             vehicle:getAccelerationAxis(), 0, -1, 1
         )))
     end
+    -- W and MR's pre-physics pedal can both read 1 even with the pedal blocked.
+    -- Clamp once, before the deadzone and burst history, without scaling analog input.
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local limit = spec.acceleratorPedalLimit or 1
+    if limit < 1 and not ADS_ThrottleControl.isFullThrottleOverrideActive(vehicle) then
+        throttle = math.min(throttle, limit)
+    end
     -- The pedal is computed by server physics and never streamed, and the
     -- input axis stays at zero under cruise control or for another player's
-    -- vehicle. Remote clients use the synchronized motor load instead.
+    -- vehicle. Preserve actual synchronized load for observers (including
+    -- another driver's manual override, which is only sent to the server).
     if not vehicle.isServer and vehicle.getMotorLoadPercentage ~= nil then
         throttle = math.max(throttle, AdvancedDamageSystem.sanitizeNumber(
             vehicle:getMotorLoadPercentage(), 0, 0, 1

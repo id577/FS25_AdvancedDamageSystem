@@ -249,6 +249,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Accelerazione massima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regola limite acceleratore (rotellina del mouse)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Soffiaggio radiatore (tenere premuto)"/>
+        <text name="ads_throttle_zero_warning" text="Acceleratore limitato allo 0%.&#10;Tieni premuto Alt sinistro e scorri verso l’alto per aumentare il limite."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite acceleratore"/>
         <text name="ads_fan_reversal_hint" text="ADS: Soffiaggio radiatore"/>
         <text name="ads_fan_reversal_unavailable" text="Il soffiaggio del radiatore non è disponibile su questo veicolo"/>
@@ -376,25 +377,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Ora in cui chiude l'officina del concessionario. Dopo quest'ora i lavori del concessionario vengono sospesi; l'officina mobile e quella personale funzionano a ogni ora."/>
         <text name="ads_cloggingSpeed_label" text="Velocita di Intasamento"/>
         <text name="ads_cloggingSpeed_tooltip" text="Regola la velocità di intasamento di radiatore e presa d’aria. Riferimento durante la raccolta a secco con l’intervallo olio predefinito di 5 h: al 100 %, raggiungere il 50 % sul radiatore richiede circa 2–2,5 h; al 200 %, circa 1–1,2 h. La velocità effettiva dipende da superficie, lavoro attivo, meteo, velocità della ventola e carico del motore."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="Velocità di Consumo del Grasso"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Regola il consumo di grasso nei quattro punti a motore acceso. Al 200% il grasso dura la metà, al 50% il doppio. A motore spento, la perdita di grasso segue il calendario di gioco."/>
         <text name="ads_fieldInspectionDuration_label" text="Tempo per punto di ispezione"/>
@@ -642,7 +628,7 @@
         <text name="ads_ws_consumable_air_filter" text="Filtro aria"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtro carburante"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Lubrificazione unità di lavoro"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Lubrificazione telaio"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Lubrificazione assale e sterzo"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Lubrificazione caricatore"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Lubrificazione attacco e albero PTO"/>
         <text name="ads_ws_consumable_battery" text="Batteria"/>
@@ -1800,7 +1786,6 @@
         <text name="ads_inspection_status_severe_leak" text="Perdita Grave"/>
         <text name="ads_inspection_status_slightly_dirty" text="Leggermente Sporco"/>
         <text name="ads_inspection_status_dirty" text="Sporco"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Fortemente Ostruito"/>
         <text name="ads_inspection_status_critically_clogged" text="Criticamente Ostruito"/>
         <text name="ads_inspection_status_slightly_dry" text="Leggermente Secco"/>
         <text name="ads_inspection_status_dry" text="Secco"/>
@@ -2086,7 +2071,7 @@
         <text name="ads_tutorial_battery_low_title" text="Batteria debole"/>
         <text name="ads_tutorial_battery_low_message" text="Sembra che la batteria della tua macchina sia quasi scarica. Può dipendere da un lungo periodo di inattività, dal freddo, dall'usura della batteria o da un guasto elettrico.&#10;&#10;Se il motore non parte, avvialo da un altro veicolo con i Cavi di avviamento, usa un Avviatore d'emergenza o sostituisci la batteria.&#10;&#10;In caso di sosta prolungata, scollega i morsetti nel sottomenu radiale di configurazione del veicolo per evitare che la batteria si scarichi. Ricollegali prima di avviare il motore."/>
         <text name="ads_tutorial_throttle_control_title" text="Controllo dell’acceleratore"/>
-        <text name="ads_tutorial_throttle_control_message" text="Se giochi con la tastiera, puoi limitare l’acceleratore per ridurre lo sforzo del motore durante le accelerazioni intense. Per impostazione predefinita, tieni premuto Alt sinistro e usa la rotellina del mouse per impostare il limite desiderato, senza premere W. Puoi regolarlo da fermo, durante la guida o con il controllo della velocità attivo. Il nuovo limite si applica subito a W e al controllo della velocità, che rimane attivo. Per accelerare temporaneamente a fondo durante la guida manuale, tieni premuti W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Limita la corsa dell’acceleratore per ridurre il carico del motore durante l’accelerazione.&#10;&#10;Per impostazione predefinita, tieni premuto Alt sinistro e gira la rotellina del mouse da fermo o in movimento.&#10;&#10;Il limite vale per il pedale e il cruise control. Viene salvato per ogni veicolo e mostrato accanto al carico del motore.&#10;&#10;Allo 0% l’acceleratore è bloccato. Imposta il 100% per rimuovere il limite.&#10;&#10;Durante la guida manuale, tieni premuto Ctrl mentre acceleri per avere temporaneamente la massima accelerazione."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Svolte con attrezzo abbassato"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Attenzione in svolta! Sterzare bruscamente con un attrezzo da lavorazione interrato genera forti carichi laterali su telaio, organi lavoranti e cuscinetti — soprattutto in lavorazione profonda o sterzando contro il solco.&#10;&#10;Sollevate sempre l&apos;attrezzo prima delle manovre a fine campo e correggete la traiettoria dolcemente a velocità moderata."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Abbassamento brusco in velocità"/>
@@ -2315,21 +2300,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s non richiede ingrassaggio"/>
         <text name="ads_hint_lubricate_implement_joints" text="Ingrassare gli snodi del telaio"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Ingrassare i cuscinetti degli organi di lavoro"/>
-        <text name="ads_hint_lubricate_front_axle" text="Grassa l&apos;assale anteriore e lo sterzo"/>
+        <text name="ads_hint_lubricate_front_axle" text="Grassa l'assale e lo sterzo"/>
         <text name="ads_hint_lubricate_hitch" text="Grassa l&apos;attacco e l&apos;albero della presa di forza"/>
         <text name="ads_hint_lubricate_loader" text="Grassa il braccio"/>
         <text name="ads_hint_lubricate_work_unit" text="Grassa l&apos;attrezzo di lavoro"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Grassa il braccio e l&apos;attrezzo di lavoro"/>
         <text name="ads_grease_activity_implement_joints" text="Ingrassaggio degli snodi del telaio"/>
         <text name="ads_grease_activity_implement_bearings" text="Ingrassaggio dei cuscinetti degli organi di lavoro"/>
-        <text name="ads_grease_activity_front_axle" text="Grassaggio dell&apos;assale anteriore e dello sterzo"/>
+        <text name="ads_grease_activity_front_axle" text="Grassaggio dell'assale e dello sterzo"/>
         <text name="ads_grease_activity_hitch" text="Grassaggio dell&apos;attacco e dell&apos;albero della presa di forza"/>
         <text name="ads_grease_activity_loader" text="Grassaggio del braccio"/>
         <text name="ads_grease_activity_work_unit" text="Grassaggio dell&apos;attrezzo di lavoro"/>
         <text name="ads_grease_activity_loader_work_unit" text="Grassaggio del braccio e dell&apos;attrezzo di lavoro"/>
         <text name="ads_lubrication_point_implement_joints" text="Snodi del telaio"/>
         <text name="ads_lubrication_point_implement_bearings" text="Cuscinetti degli organi di lavoro"/>
-        <text name="ads_lubrication_point_front_axle" text="Assale anteriore e sterzo"/>
+        <text name="ads_lubrication_point_front_axle" text="Assale e sterzo"/>
         <text name="ads_lubrication_point_hitch" text="Attacco e albero della presa di forza"/>
         <text name="ads_lubrication_point_loader" text="Braccio"/>
         <text name="ads_lubrication_point_work_unit" text="Attrezzo di lavoro"/>

@@ -140,44 +140,6 @@ for _, mode in ipairs({ { true, localPlayer }, { false, localPlayer }, { true, f
 end
 g_localPlayer = localPlayer
 
--- An attached drill remains the target even when it has a powered root.
--- The server rechecks range, farm access and hopper contents during a hold.
-do
-    local gun, state = newTool(true, false, false)
-    local tractor = newVehicle()
-    local distance, access, seeds = 1, true, 0
-    local previous = ADS_ServicePoints
-    remotePlayer.rootNode = 500
-    ADS_ServicePoints = {
-        canAccess = function() return access end,
-        getBlowOutZoneDistance = function() return distance end
-    }
-    local drill = {
-        uniqueId = "drill", isServer = true, rootNode = 501,
-        spec_AdvancedDamageSystemImplement = {implementCapabilities = {seeding = {meterDrive = "electric"}}},
-        spec_sowingMachine = {fillUnitIndex = 1, seedFillType = 42},
-        getFillUnitFillLevel = function() return seeds end,
-        getFillUnitFillType = function() return 42 end,
-        getRootVehicle = function() return tractor end
-    }
-    local meter = ADS_Consumables.getConsumableState(drill, "seedMeterCleanliness")
-    meter.level = 0.4
-    request(gun, "start")
-    request(gun, "use", drill)
-    assert(state.serverTargetVehicle == drill, "attached meter retained as target")
-    M.onUpdate(gun, 1200)
-    near(meter.level, 0.5, "compressed air cleans the meter")
-    distance = 100
-    M.onUpdate(gun, 1200)
-    distance, access = 1, false
-    M.onUpdate(gun, 1200)
-    access, seeds = true, 100
-    M.onUpdate(gun, 1200)
-    near(meter.level, 0.5, "leaving range, losing access or refilling blocks cleaning")
-    near(tractor.spec_AdvancedDamageSystem.radiatorClogging, 0.5, "tractor remains untouched")
-    ADS_ServicePoints, remotePlayer.rootNode = previous, nil
-end
-
 -- Requests still pass through the existing carrier and vehicle validation.
 local tool, spec = newTool(true, true, false)
 local target = newVehicle()
