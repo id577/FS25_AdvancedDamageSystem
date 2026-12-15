@@ -13,6 +13,7 @@
 -- The node is saved and synchronized behind a presence flag.
 -- Transmission idle heat follows the gearbox profile and oil temperature.
 -- Road speed and drivetrain load blend it into the working heat model.
+-- Other mods can query getIsADSEngineTemperatureManaged before writing the vanilla temperature.
 ADS_Thermal = ADS_Thermal or {}
 
 local M = ADS_Thermal
@@ -2476,21 +2477,25 @@ end
 --                    OVERWRITTEN FUNCTIONS
 -- ==========================================================
 
+-- Query at the point of use: player exclusions can change after loading or joining.
+function M.getIsADSEngineTemperatureManaged(vehicle)
+    local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle)
+    return capabilities ~= nil and not capabilities.isADSExcluded
+        and not capabilities.hasCVTAddon and not capabilities.isElectricVehicle
+        and vehicle.spec_motorized ~= nil and vehicle.spec_motorized.motorTemperature ~= nil
+end
+
 -- Writes the ADS engine temperature into the vanilla Motorized value
 -- (dashboard needle, vanilla HUD and other mods read it from there).
 -- Called every frame from onUpdate on server and clients, so it does not
 -- depend on when or where the game calls updateMotorTemperature.
 function M.syncVanillaMotorTemperature(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local motorizedSpec = vehicle.spec_motorized
-    if spec == nil or motorizedSpec == nil or motorizedSpec.motorTemperature == nil then
-        return false
-    end
-    if AdvancedDamageSystem.hasCVTAddon(vehicle) or AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+    if not M.getIsADSEngineTemperatureManaged(vehicle) then
         return false
     end
 
-    motorizedSpec.motorTemperature.value = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    vehicle.spec_motorized.motorTemperature.value = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
     return true
 end
 
@@ -2512,6 +2517,7 @@ end
 -- ----------------------------------------------------------
 
 function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "getIsADSEngineTemperatureManaged", M.getIsADSEngineTemperatureManaged)
     SpecializationUtil.registerFunction(vehicleType, "updateThermalSystems", M.updateThermalSystems)
     SpecializationUtil.registerFunction(vehicleType, "updateEngineThermalModel", M.updateEngineThermalModel)
     SpecializationUtil.registerFunction(vehicleType, "updateTransmissionThermalModel", M.updateTransmissionThermalModel)

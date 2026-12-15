@@ -1,4 +1,4 @@
--- Tests the unset temperature sentinel handling in ADS_Thermal.
+-- Tests temperature initialization and ownership of the vanilla temperature.
 -- Run with a Lua 5.1+ host: dofile("tests/ADS_ThermalInitializationTest.lua")
 
 local function assertEqual(actual, expected, message)
@@ -73,5 +73,31 @@ M.finalizeLoadedState(vehicle)
 assertEqual(spec.engineTemperature, 40, "loaded engine temperature is preserved")
 assertEqual(spec.rawEngineTemperature, 40, "raw engine temperature follows the loaded value")
 assertEqual(spec.transmissionTemperature, 30, "loaded transmission temperature is preserved")
+
+-- Dashboard mods must see the same decision as the writer, including live exclusions.
+AdvancedDamageSystem.getVehicleCapabilities = function(v)
+    return v.spec_AdvancedDamageSystem.adsVehicleCapabilities
+end
+SpecializationUtil = {registerFunction = function(t, name, fn) t[name] = fn end}
+M.registerFunctions(vehicle)
+vehicle.spec_motorized = {motorTemperature = {}}
+local function checkOwnership(expected)
+    vehicle.spec_motorized.motorTemperature.value = 12
+    assertEqual(vehicle:getIsADSEngineTemperatureManaged(), expected, "public temperature ownership")
+    assertEqual(M.syncVanillaMotorTemperature(vehicle), expected, "temperature write")
+    assertEqual(vehicle.spec_motorized.motorTemperature.value, expected and 40 or 12, "vanilla temperature")
+end
+checkOwnership(false)
+local capabilities = {}
+spec.adsVehicleCapabilities = capabilities
+checkOwnership(true)
+for _, key in ipairs({"isADSExcluded", "isElectricVehicle", "hasCVTAddon"}) do
+    capabilities[key] = true
+    checkOwnership(false)
+    capabilities[key] = false
+    checkOwnership(true)
+end
+vehicle.spec_motorized = nil
+assertEqual(vehicle:getIsADSEngineTemperatureManaged(), false, "missing motorized specialization")
 
 print("ADS_ThermalInitializationTest: PASS")
