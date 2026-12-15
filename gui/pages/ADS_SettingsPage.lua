@@ -228,7 +228,6 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_coolingSlowdownPower"},
     {"ads_cloggingSpeed"},
     {"ads_lubricationDryingSpeed"},
-    {"ads_seedMeterDirtMultiplier"},
     {"ads_fieldInspectionDuration"},
     {"ads_preShiftInspectionCache"},
     {"ads_aiOverloadAndOverheatControl"},
@@ -582,13 +581,6 @@ function M:initializeSettingsPageControls(targetPage)
         M.steps.lubricationDryingSpeed.texts,
         g_i18n:getText("ads_lubricationDryingSpeed_label"),
         g_i18n:getText("ads_lubricationDryingSpeed_tooltip")
-    )
-    page.ads_seedMeterDirtMultiplier = M:addMultiTextOption(
-        page,
-        "onSeedMeterDirtMultiplierChanged",
-        M.steps.seedMeterDirtMultiplier.texts,
-        g_i18n:getText("ads_seedMeterDirtMultiplier_label"),
-        g_i18n:getText("ads_seedMeterDirtMultiplier_tooltip")
     )
     page.ads_fieldInspectionDuration = M:addMultiTextOption(
         page,
@@ -1047,7 +1039,6 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_coolingSlowdownPower, steps.thermalPower.values, pending.coolingSlowdownPower)
     setIndex(currentPage.ads_cloggingSpeed, steps.cloggingSpeed.values, pending.cloggingSpeed)
     setIndex(currentPage.ads_lubricationDryingSpeed, steps.lubricationDryingSpeed.values, pending.lubricationDryingSpeed)
-    setIndex(currentPage.ads_seedMeterDirtMultiplier, steps.seedMeterDirtMultiplier.values, pending.seedMeterDirtMultiplier)
     if currentPage.ads_puddleFadeSpeed ~= nil then
         setIndex(currentPage.ads_puddleFadeSpeed, steps.puddleFadeSpeed.values, pending.puddleFadeSpeed)
     end
@@ -1377,9 +1368,6 @@ end
 
 function M:onLubricationDryingSpeedChanged(state)
     setPendingValue("lubricationDryingSpeed", M.steps.lubricationDryingSpeed.values[state])
-end
-function M:onSeedMeterDirtMultiplierChanged(state)
-    setPendingValue("seedMeterDirtMultiplier", M.steps.seedMeterDirtMultiplier.values[state])
 end
 
 function M:onPuddleFadeSpeedChanged(state)
@@ -1829,10 +1817,6 @@ function M:generateAllSteps()
     end)
 
     self.steps.lubricationDryingSpeed = createSteps(0.1, 30, 0.1, function(v)
-        return string.format("%.0f%%", v * 100)
-    end)
-    self.steps.seedMeterDirtMultiplier = createSteps(0, 51, 0.1, function(v)
-        if v == 0 then return g_i18n:getText("ads_option_off") end
         return string.format("%.0f%%", v * 100)
     end)
 

@@ -39,6 +39,14 @@ VehicleMaterial = {new = function()
         applyToMaterial = function(self, node) applied[node] = self.texture end
     }
 end}
+local nativeColorItemCalls = 0
+VehicleConfigurationItemColor = {onPostLoad = function(item, vehicle)
+    nativeColorItemCalls = nativeColorItemCalls + 1
+    if vehicle.configFileName == "objects/toolBox/toolBox.xml" and item.configName == "baseColor" then
+        for _, node in ipairs({1, 2}) do equal(slots[node], "adsToolBox_mat", "slot prepared before VehicleConfigurationItemColor.onPostLoad") end
+        equal(slots[3], nil, "dark trim is excluded from recoloring")
+    end
+end}
 local nativeCalls = 0
 VehicleConfigurationDataMaterial = {onLoadFinished = function(vehicle, item)
     nativeCalls = nativeCalls + 1
@@ -107,9 +115,21 @@ local ratchetHolder, pliersHolder = {parent = box}, {parent = box}
 box.spec_handToolHolders = {handToolHolders = {holder, ratchetHolder, pliersHolder}}
 
 -- Configuration first, then async wrench spawn.
+VehicleConfigurationItemColor.onPostLoad({configName = "baseColor", configKey = ""}, box)
 VehicleConfigurationDataMaterial.onLoadFinished(box, configs[2])
 HandToolHolder.onSpawnedHandToolLoaded(holder, wrench)
 equal(applied[4], "impactWrench_navy_diffuse.dds", "late wrench takes selected color")
+
+-- Custom unlimited-color configuration (empty configKey) falls back to colorScale on the wrench.
+local customConfig = {
+    configName = "baseColor",
+    configKey = "",
+    getColorAndMaterialFromVehicle = function() return {0.42, 0.13, 0.77} end
+}
+VehicleConfigurationDataMaterial.onLoadFinished(box, customConfig)
+equal(paint[4][1], 0.42, "custom unlimited color applies colorScale to existing wrench")
+equal(paint[4][4], 0, "wrench colorScale targets material 0")
+VehicleConfigurationDataMaterial.onLoadFinished(box, configs[2])
 HandToolHolder.onSpawnedHandToolLoaded(ratchetHolder, ratchet)
 HandToolHolder.onSpawnedHandToolLoaded(pliersHolder, pliers)
 for node = 7, 9 do
@@ -134,7 +154,8 @@ HandToolHolder.onSpawnedHandToolLoaded({parent = {configFileName = "otherMod/obj
 equal(applied[4], nil, "other holders leave materials alone")
 HandToolHolder.onSpawnedHandToolLoaded(holder, nil)
 equal(applied[4], nil, "failed tool load is safe")
-equal(nativeCalls, 3, "native material loader preserved")
+equal(nativeCalls, 5, "native material loader preserved")
+equal(nativeColorItemCalls, 1, "native VehicleConfigurationItemColor loader preserved")
 
 for _, data in ipairs({
     {"objects/airCompressor/airCompressor.xml", "compressorVisual", 0, "gunVisual", 1},

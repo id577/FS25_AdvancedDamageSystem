@@ -14,6 +14,8 @@
 -- The HUD selects a nearby station or fuel recipient. Marker geometry is available
 -- for display outside action reach; the point's aim and server checks still require reach.
 -- The side switch toggles the session's work lights through a server request.
+-- Restores base vehicle map hotspot, Vehicles overview visibility, and reset
+-- support over the inherited pallet specialization.
 
 ADS_FieldServiceSkid = ADS_FieldServiceSkid or {}
 local M = ADS_FieldServiceSkid
@@ -814,12 +816,36 @@ function M:onHandToolHolderFinished(superFunc, holder, args)
     end
 end
 
+function M:getIsMapHotspotVisible(superFunc)
+    if Vehicle ~= nil and Vehicle.getIsMapHotspotVisible ~= nil then
+        return Vehicle.getIsMapHotspotVisible(self)
+    end
+    return true
+end
+
+function M:getShowInVehiclesOverview(superFunc)
+    if Vehicle ~= nil and Vehicle.getShowInVehiclesOverview ~= nil then
+        return Vehicle.getShowInVehiclesOverview(self)
+    end
+    return self.showInVehicleOverview ~= false
+end
+
+function M:getCanBeReset(superFunc)
+    if Vehicle ~= nil and Vehicle.getCanBeReset ~= nil then
+        return Vehicle.getCanBeReset(self)
+    end
+    return self.canBeReset ~= false
+end
+
 function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "onHandToolHolderFinished", M.onHandToolHolderFinished)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", ADS_MobileCharger.getCanBePickedUp)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getAllowLoadTriggerActivation",
         M.getAllowLoadTriggerActivation)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getFillUnitAllowsFillType", M.getFillUnitAllowsFillType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsMapHotspotVisible", M.getIsMapHotspotVisible)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getShowInVehiclesOverview", M.getShowInVehiclesOverview)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeReset", M.getCanBeReset)
 end
 
 local function updateTankDisplay(station, index)

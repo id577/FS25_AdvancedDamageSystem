@@ -606,4 +606,69 @@ assert(storage.requestServer(tractor, player, 1) and player.held == cartridge.pr
 assert(M.getReturnChoice(case, player) == M.ACTION.STORE, "the case offers to take the cartridge")
 assert(M.requestServer(case, player, M.ACTION.STORE) and player.held == nil, "the case takes a cartridge")
 
+-- Custom RGB color data propagates to the three spawned set tools on a newly purchased case.
+local customLoaded = {}
+VehicleLoadingData = {
+    new = function()
+        local entry = {}
+        entry.setFilename = function(_, f) entry.filename = f end
+        entry.setConfigurations = function(_, c) entry.configurations = c end
+        entry.setConfigurationData = function(_, d) entry.configurationData = d end
+        entry.setPosition = function() end
+        entry.setOwnerFarmId = function() end
+        entry.setPropertyState = function() end
+        entry.load = function(_, cb, target, args)
+            customLoaded[#customLoaded + 1] = entry
+            cb(target, {{isDeleted = false}}, VehicleLoadingState.OK, args)
+        end
+        return entry
+    end
+}
+VehicleLoadingState = {OK = 1}
+ADS_Canisters.CASE_TOOL_ITEMS = {
+    "objects/toolBox/impactWrenchItem.xml",
+    "objects/toolBox/ratchetItem.xml",
+    "objects/toolBox/filterPliersItem.xml"
+}
+ConfigurationUtil = {
+    getConfigItemByConfigId = function(_, name, index)
+        if name == "design2" then return {saveId = index == 2 and "WITH_TOOLS" or "EMPTY"} end
+        assert(name == "baseColor" and index == 18)
+        return {saveId = "CUSTOM_COLOR"}
+    end,
+    getConfigIdBySaveId = function(_, name, saveId)
+        assert(name == "baseColor" and saveId == "CUSTOM_COLOR")
+        return 18
+    end
+}
+local customCase = {
+    configFileName = "objects/toolBox/toolBox.xml",
+    rootNode = 1,
+    isServer = true,
+    isClient = false,
+    isDeleted = false,
+    [key] = {},
+    configurations = {baseColor = 18, design2 = 2},
+    configurationData = {baseColor = {[18] = {color = {0.25, 0.5, 0.75}, materialTemplateName = "calibratedPaint"}}},
+    i3dMappings = {lidPivot = 1, drawerPivot = 2, lowerDrawerPivot = 6, interactionPoint = 3},
+    getNextDirtyFlag = function() return 1 end,
+    getOwnerFarmId = function() return 1 end
+}
+storage.reset()
+M.onLoad(customCase)
+assert(customCase[key].spawnToolSet, "custom-colored case marks tool set spawn")
+M.onRegistered(customCase)
+assert(#customLoaded == 3, "custom-colored case spawns all three set tools")
+for _, entry in ipairs(customLoaded) do
+    assert(entry.configurations.baseColor == 18, "spawned tool receives CUSTOM_COLOR configId")
+    assert(entry.configurationData ~= nil and entry.configurationData.baseColor ~= nil
+        and entry.configurationData.baseColor[18] ~= nil, "spawned tool receives custom configurationData")
+    assert(entry.configurationData.baseColor[18].color[1] == 0.25
+        and entry.configurationData.baseColor[18].color[2] == 0.5
+        and entry.configurationData.baseColor[18].color[3] == 0.75,
+        "spawned tool receives exact custom RGB color")
+    assert(entry.configurationData.baseColor[18].materialTemplateName == "calibratedPaint",
+        "spawned tool receives materialTemplateName")
+end
+
 print("ADS_ToolCaseTest: passed")

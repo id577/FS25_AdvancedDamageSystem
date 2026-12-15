@@ -99,6 +99,11 @@ local function buildVisuals(self, spec)
     setTranslation(bodyCopy, 0, 0, 0)
     setRotation(bodyCopy, 0, 0, 0)
     setVisibility(bodyCopy, true)
+    if getHasShaderParameter ~= nil and getHasShaderParameter(body, "colorScale", 0)
+        and getHasShaderParameter(bodyCopy, "colorScale", 0) then
+        local r, g, b, a = getShaderParameter(body, "colorScale", 0)
+        setShaderParameter(bodyCopy, "colorScale", r, g, b, a, false, 0)
+    end
 
     local fluid = pan.i3dMappings.fluidSurface ~= nil
         and I3DUtil.indexToObject(pan.components, "fluidSurface", pan.i3dMappings) or nil

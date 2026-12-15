@@ -8,6 +8,7 @@
 -- Soil-contact transitions queue entry shocks; lifting or a long contact
 -- loss rearms them, while brief gaps leave the current entry consumed.
 -- Seed drills combine independent metering, delivery and soil preparation profiles.
+-- Mechanical meter drive activity is shared by chain grease loss and component wear.
 -- Tractor front loaders are identified by their own couplings and driven tools.
 -- Their component state belongs to the loader, independently of its carrier.
 -- Their driven tools also supply the grease activity and boom pivot position.
@@ -641,6 +642,22 @@ function M.findBearingGreaseNode(vehicle, visibleOnly)
         end
     end
     return bestNode
+end
+
+function M.hasMechanicalSeedMeterDrive(capabilities)
+    local seeding = capabilities ~= nil and capabilities.seeding or nil
+    return seeding ~= nil and seeding.meterDrive == "mechanical"
+end
+
+function M.isMechanicalSeedMeterDriveActive(vehicle, state)
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    if state == nil or state.hasWorkContact ~= true or (state.speedRatio or 0) <= 0
+        or not M.hasMechanicalSeedMeterDrive(spec ~= nil and spec.implementCapabilities or nil) then
+        return false
+    end
+    local sowing = vehicle.spec_sowingMachine
+    return sowing == nil or not sowing.needsActivation
+        or (vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true)
 end
 
 -- Only a sowing work area can own seed components. Store bundles and supply

@@ -242,6 +242,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Täysi kaasu"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Säädä kaasurajoitusta (hiiren rulla)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Jäähdyttimen puhallus (pidä pohjassa)"/>
+        <text name="ads_throttle_zero_warning" text="Kaasu on rajoitettu 0 prosenttiin.&#10;Pidä vasen Alt painettuna ja vieritä ylöspäin nostaaksesi rajaa."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Kaasuraja"/>
         <text name="ads_fan_reversal_hint" text="ADS: Jäähdyttimen puhallus"/>
         <text name="ads_fan_reversal_unavailable" text="Jäähdyttimen puhallus ei ole käytettävissä tässä ajoneuvossa"/>
@@ -369,25 +370,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Tunti, jolloin jakelijan korjaamo sulkeutuu. Tämän jälkeen jakelijan työt keskeytyvät; liikkuva ja oma korjaamo toimivat ympäri vuorokauden."/>
         <text name="ads_cloggingSpeed_label" text="Tukkeutumisnopeus"/>
         <text name="ads_cloggingSpeed_tooltip" text="Säätää jäähdyttimen ja ilmanoton tukkeutumisnopeutta. Viitearvo kuivassa puintityössä oletusarvoisella 5 tunnin öljynvaihtovälillä: 100 %:lla jäähdyttimen 50 % tukkeutuminen kestää noin 2–2,5 h ja 200 %:lla noin 1–1,2 h. Todellinen nopeus riippuu alustasta, työstä, säästä, tuulettimen nopeudesta ja moottorin kuormituksesta."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rasvan Kulumisnopeus"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Säätää rasvan kulumista kaikissa neljässä kohteessa moottorin käydessä. Asetuksella 200 % rasva kestää puolet ajasta ja asetuksella 50 % kaksi kertaa pidempään. Moottorin ollessa sammutettuna rasvan häviäminen seuraa pelin kalenteria."/>
         <text name="ads_fieldInspectionDuration_label" text="Aika tarkastuskohdetta kohti"/>
@@ -633,7 +619,7 @@
         <text name="ads_ws_consumable_air_filter" text="Ilmansuodatin"/>
         <text name="ads_ws_consumable_fuel_filter" text="Polttoainesuodatin"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Työkoneen voitelu"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Rungon voitelu"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Akselin ja ohjauksen voitelu"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Kuormaimen voitelu"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Kiinnityksen ja voimanottoakselin voitelu"/>
         <text name="ads_ws_consumable_battery" text="Akku"/>
@@ -1791,7 +1777,6 @@
         <text name="ads_inspection_status_severe_leak" text="Vakava vuoto"/>
         <text name="ads_inspection_status_slightly_dirty" text="Hieman likainen"/>
         <text name="ads_inspection_status_dirty" text="Likainen"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Pahasti tukossa"/>
         <text name="ads_inspection_status_critically_clogged" text="Kriittisesti tukossa"/>
         <text name="ads_inspection_status_slightly_dry" text="Hieman kuiva"/>
         <text name="ads_inspection_status_dry" text="Kuiva"/>
@@ -2077,7 +2062,7 @@
         <text name="ads_tutorial_battery_low_title" text="Heikko akku"/>
         <text name="ads_tutorial_battery_low_message" text="Näyttää siltä, että koneesi akku on lähes tyhjä. Syynä voi olla pitkä seisonta, kylmä sää, akun kuluminen tai sähkövika.&#10;&#10;Jos moottori ei käynnisty, käynnistä kone toisesta ajoneuvosta käynnistyskaapeleilla, käytä käynnistysavustinta tai vaihda akku.&#10;&#10;Jos kone jää pitkäksi aikaa seisomaan, irrota akun navat ajoneuvon asetusten säteittäisestä alivalikosta, jotta akku ei purkaudu. Kytke navat ennen käynnistystä."/>
         <text name="ads_tutorial_throttle_control_title" text="Kaasun hallinta"/>
-        <text name="ads_tutorial_throttle_control_message" text="Näppäimistöllä pelatessasi voit rajoittaa kaasua ja vähentää moottorin rasitusta voimakkaissa kiihdytyksissä. Oletuksena pidä vasen Alt painettuna ja aseta haluamasi raja hiiren rullalla ilman W-näppäimen painamista. Voit säätää rajaa paikallaan, ajaessasi tai vakionopeudensäätimen ollessa käytössä. Uusi raja koskee heti sekä W-näppäintä että vakionopeudensäädintä, joka pysyy päällä. Jos haluat hetkeksi täyden kaasun ajaessasi käsin, pidä W + Ctrl painettuina."/>
+        <text name="ads_tutorial_throttle_control_message" text="Rajoita kaasupolkimen liikettä vähentääksesi moottorin kuormitusta kiihdytyksessä.&#10;&#10;Oletuksena voit säätää rajaa paikallaan tai ajon aikana pitämällä vasenta Alt-näppäintä painettuna ja vierittämällä hiiren rullaa.&#10;&#10;Raja koskee kaasupoljinta ja vakionopeudensäädintä. Se tallennetaan ajoneuvokohtaisesti ja näkyy moottorin kuormituksen vieressä.&#10;&#10;Kun raja on 0 %, kaasua ei voi antaa. Poista rajoitus asettamalla arvoksi 100 %.&#10;&#10;Kun ajat itse, saat tilapäisesti täyden kaasun pitämällä Ctrl-näppäintä painettuna kaasuttaessasi."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Kääntyminen työkone alhaalla"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Varovasti käännöksissä! Jyrkkä kääntyminen maahan lasketun muokkauskoneen kanssa aiheuttaa voimakkaan sivuttaiskuorman runkoon, työosiin ja laakereihin — erityisesti syvämuokkauksessa tai vakoa vasten käännyttäessä.&#10;&#10;Nosta työkone aina ylös ennen päisteessä kääntymistä ja ohjaa työn aikana pehmeästi maltillisella nopeudella."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Raju lasku vauhdissa"/>
@@ -2302,21 +2287,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s ei tarvitse voitelua"/>
         <text name="ads_hint_lubricate_implement_joints" text="Rasvaa rungon nivelet"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Rasvaa työelinten laakerit"/>
-        <text name="ads_hint_lubricate_front_axle" text="Rasvaa etuakseli ja ohjaus"/>
+        <text name="ads_hint_lubricate_front_axle" text="Rasvaa akseli ja ohjaus"/>
         <text name="ads_hint_lubricate_hitch" text="Rasvaa kiinnitys ja voimanottoakseli"/>
         <text name="ads_hint_lubricate_loader" text="Rasvaa puomi"/>
         <text name="ads_hint_lubricate_work_unit" text="Rasvaa työkone"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Rasvaa puomi ja työkone"/>
         <text name="ads_grease_activity_implement_joints" text="Rungon nivelten rasvaus"/>
         <text name="ads_grease_activity_implement_bearings" text="Työelinten laakerien rasvaus"/>
-        <text name="ads_grease_activity_front_axle" text="Etuakselin ja ohjauksen rasvaus"/>
+        <text name="ads_grease_activity_front_axle" text="Akselin ja ohjauksen rasvaus"/>
         <text name="ads_grease_activity_hitch" text="Kiinnityksen ja voimanottoakselin rasvaus"/>
         <text name="ads_grease_activity_loader" text="Puomin rasvaus"/>
         <text name="ads_grease_activity_work_unit" text="Työkoneen rasvaus"/>
         <text name="ads_grease_activity_loader_work_unit" text="Puomin ja työkoneen rasvaus"/>
         <text name="ads_lubrication_point_implement_joints" text="Rungon nivelet"/>
         <text name="ads_lubrication_point_implement_bearings" text="Työelinten laakerit"/>
-        <text name="ads_lubrication_point_front_axle" text="Etuakseli ja ohjaus"/>
+        <text name="ads_lubrication_point_front_axle" text="Akseli ja ohjaus"/>
         <text name="ads_lubrication_point_hitch" text="Kiinnitys ja voimanottoakseli"/>
         <text name="ads_lubrication_point_loader" text="Puomi"/>
         <text name="ads_lubrication_point_work_unit" text="Työkone"/>

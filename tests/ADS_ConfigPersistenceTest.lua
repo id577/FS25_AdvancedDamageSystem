@@ -127,7 +127,7 @@ local expectedFields = {
     TEMPERATURE_CHANGE_SPEED = "float", MAX_DIRT_INFLUENCE = "float",
     WARMING_BOOST_POWER = "float", COOLING_SLOWDOWN_POWER = "float",
     BATTERY_USABLE_CAPACITY_FACTOR = "float", ALT_MAX_OUTPUT = "float", IDLE_CURRENT_A = "float",
-    SEED_METER_DIRT_MULTIPLIER = "float", CLOGGING_SPEED = "float", LUBRICATION_DRYING_SPEED = "float",
+    CLOGGING_SPEED = "float", LUBRICATION_DRYING_SPEED = "float",
     PRESHIFT_INSPECTION_POINT_MS = "float", PRESHIFT_INSPECTION_CACHE = "bool",
     MAIN_UPDATE_DELAY = "float", INACTIVE_UPDATE_DELAY = "float", PUDDLE_FADE_SPEED = "float",
     MANUAL_DRAIN_ENABLED = "bool", INSTANT_EVACUATION = "bool",
@@ -148,7 +148,6 @@ ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 2
 ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE = false
 ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED = 4
 assertEqual(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 1, "grease drying defaults to 100 percent")
-ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER = 0
 ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED = 2
 assertTrue(ADS_Config.saveToXMLFile(), "server save succeeds")
 
@@ -163,8 +162,8 @@ for key, expectedType in pairs(expectedFields) do
     scalarCount = scalarCount + 1
     if expectedType == "float" then floatCount = floatCount + 1 else boolCount = boolCount + 1 end
 end
-assertEqual(scalarCount, 57, "scalar field count")
-assertEqual(floatCount, 40, "float field count")
+assertEqual(scalarCount, 56, "scalar field count")
+assertEqual(floatCount, 39, "float field count")
 assertEqual(boolCount, 17, "bool field count")
 assertEqual(savegameFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to savegame")
 assertEqual(sharedFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to shared settings")
@@ -189,13 +188,14 @@ for messageId in pairs(ADS_Config.TUTORIAL.MESSAGES) do
     assertEqual(sharedFile.values["advancedDamageSystem.tutorialMessages." .. messageId], nil, "shared omits tutorial message")
 end
 
+savegameFile.values[scalarPath("SEED_METER_DIRT_MULTIPLIER")] = {value = 0}
 reloadConfig()
 ADS_Config.loadFromXMLFile()
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.ENABLED, false, "disabled smoke survives save/load")
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.LIFESPAN, 1, "smoke lifespan survives save/load")
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.SIZE, 0.5, "smoke size survives save/load")
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.RATE, 2, "smoke rate survives save/load")
-assertEqual(ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER, 0, "disabled dirt survives save/load")
+assertEqual(ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER, nil, "obsolete setting is ignored on load")
 assertEqual(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 2, "grease drying survives save/load")
 
 resetFiles()

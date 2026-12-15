@@ -12,14 +12,18 @@
     <File fileId="4" filename="../../images/textures/greaseCartridge/greaseCartridge_label_lizard.dds"/>
     <File fileId="5" filename="../../images/textures/greaseCartridge/greaseCartridge_label_original.dds"/>
     <File fileId="6" filename="../../images/textures/greaseCartridge/greaseCartridge_label_premium.dds"/>
+    <File fileId="7" filename="../adsPaintMaskShader.xml"/>
+    <File fileId="8" filename="../../images/textures/greaseGun/texture_paintMask.dds"/>
   </Files>
 
 
   <Materials>
-    <Material name="adsGreaseGun_mat" materialId="18">
+    <Material name="adsGreaseGun_mat" materialId="18" customShaderId="7">
       <Texture fileId="1"/>
       <Normalmap fileId="2"/>
       <Glossmap fileId="3"/>
+      <Custommap name="mPaintMask" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.847 0.342 0.005"/>
     </Material>
     <Material name="reloadSleeveMetal" materialId="19" diffuseColor="0.12 0.13 0.14 1" specularColor="0.5 1 0"/>
     <Material name="reloadCartridgeLizard" materialId="20" specularColor="0.35 1 0">

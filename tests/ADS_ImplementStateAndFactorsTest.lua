@@ -17,6 +17,15 @@ local function near(actual, expected, message)
         tostring(message) .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
 end
 
+local function entriesById(entries)
+    local byId = {}
+    for _, entry in ipairs(entries) do
+        check(byId[entry.id] == nil, "unique display entry: " .. entry.id)
+        byId[entry.id] = entry
+    end
+    return byId
+end
+
 math.clamp = function(value, minimum, maximum)
     return math.min(math.max(value, minimum), maximum)
 end
@@ -1072,80 +1081,79 @@ local factorImpl = makeImplementVehicle({
 })
 spawnAndRegister(factorImpl)
 
--- 2a. Domain isolation: motorized has 43 entries, implements have eleven.
-local motorizedEntries = ADS_Factors.getDisplayEntries(motorizedVehicle)
-equal(#motorizedEntries, 43, "motorized vehicle has 43 display factor entries")
-for _, entry in ipairs(motorizedEntries) do
-    check(entry.id ~= "implementStoneImpact", "implementStoneImpact absent from motorized entries")
-    check(entry.id ~= "implementTurnInSoil", "implementTurnInSoil absent from motorized entries")
+-- 2a. Display relevance comes from installed components and explicit diagnostics.
+do
+    local savedConsumables = ADS_Consumables
+    local points = {implementFasteners = true}
+    ADS_Consumables = {isConsumableApplicable = function(_, key) return points[key] == true end}
+
+    local roller = spawnAndRegister(makeImplementVehicle({uniqueId = "display_roller", spec_roller = {}}))
+    local rollerSpec = roller.spec_AdvancedDamageSystemImplement
+    local rollerEntries = entriesById(ADS_Factors.getDisplayEntries(roller))
+    equal(rollerEntries.implementReverseWork, nil, "roller has no reverse work diagnostic")
+    equal(rollerEntries.implementStoneImpact.abbreviation, "STN", "roller displays stone impact")
+    equal(rollerEntries.implementStoneImpact.isEvent, true, "stone impact is an event")
+    equal(rollerEntries.implementEntryShock.isEvent, true, "entry shock is an event")
+    equal(rollerEntries.implementVibration.intensity, 0, "used continuous factor is visible at zero")
+    equal(rollerEntries.implementBearingGreaseDeficit, nil, "no bearing grease factor without a point")
+    equal(rollerEntries.implementJointGreaseDeficit, nil, "no joint grease factor without a point")
+    equal(rollerEntries.implementLooseFasteners.abbreviation, "iFst", "applicable fasteners factor is visible")
+    equal(rollerEntries.engineLoad, nil, "implement excludes engine factors")
+
+    points.implementJointLubrication = true
+    points.implementBearingLubrication = true
+    points.implementFasteners = false
+    rollerEntries = entriesById(ADS_Factors.getDisplayEntries(roller))
+    equal(rollerEntries.implementJointGreaseDeficit.abbreviation, "iJnt", "joint grease factor with a point")
+    equal(rollerEntries.implementBearingGreaseDeficit.abbreviation, "iBrg", "bearing grease factor with a point")
+    equal(rollerEntries.implementLooseFasteners, nil, "no fastener factor without a point")
+
+    -- On a sparse build, FRZ is referenced only by crack acceleration and STN
+    -- only by event wear. The dismantled bearing cannot contribute its factor.
+    rollerSpec.components = {
+        implementFrame = rollerSpec.components.implementFrame,
+        implementToolBearings = {installed = false}
+    }
+    rollerSpec.factorFrame.values.implementWetSoil = 0.5
+    rollerEntries = entriesById(ADS_Factors.getDisplayEntries(roller))
+    equal(rollerEntries.implementFrozenSoil.abbreviation, "FRZ", "crack acceleration factor is displayed")
+    equal(rollerEntries.implementStoneImpact.intensity, 0, "event factor is visible at zero")
+    equal(rollerEntries.implementWetSoil, nil, "unused soil factor is hidden even at positive intensity")
+    equal(rollerEntries.implementBearingGreaseDeficit, nil, "dismantled bearing contributes no factors")
+
+    local seeder = spawnAndRegister(makeImplementVehicle({
+        uniqueId = "display_seeder", spec_sowingMachine = {},
+        spec_workArea = {workAreas = {{type = WorkAreaType.SOWINGMACHINE, requiresGroundContact = true}}}
+    }))
+    local syntheticFactor = {
+        id = "testImplementFactor", abbreviation = "TIF", group = "implement",
+        debugName = "Test Implement Factor", domain = "implement"
+    }
+    table.insert(ADS_Factors.DEFINITIONS, syntheticFactor)
+    local seederEntries = entriesById(ADS_Factors.getDisplayEntries(seeder))
+    equal(seederEntries.implementReverseWork.abbreviation, "REV", "seeder displays unbound reverse diagnostic")
+    equal(seederEntries.implementReverseWork.intensity, 0, "seeder displays REV while stopped")
+    equal(seederEntries.testImplementFactor, nil, "new unbound factor is hidden by default")
+    equal(entriesById(ADS_Factors.getDisplayEntries(roller)).testImplementFactor, nil,
+        "new unbound factor is also hidden on another implement")
+
+    syntheticFactor.isDiagnosticApplicable = function(capabilities) return capabilities.seeding ~= nil end
+    seederEntries = entriesById(ADS_Factors.getDisplayEntries(seeder))
+    equal(seederEntries.testImplementFactor.abbreviation, "TIF", "explicit diagnostic opts in relevant seeder")
+    equal(entriesById(ADS_Factors.getDisplayEntries(roller)).testImplementFactor, nil,
+        "explicit diagnostic does not opt in unrelated roller")
+
+    local motorizedEntries = entriesById(ADS_Factors.getDisplayEntries(motorizedVehicle))
+    for _, definition in ipairs(ADS_Factors.DEFINITIONS) do
+        if definition.domain == "implement" then
+            equal(motorizedEntries[definition.id], nil, "motorized excludes " .. definition.id)
+        else
+            check(motorizedEntries[definition.id] ~= nil, "motorized retains " .. definition.id)
+        end
+    end
+    table.remove(ADS_Factors.DEFINITIONS)
+    ADS_Consumables = savedConsumables
 end
-local implementEntries = ADS_Factors.getDisplayEntries(factorImpl)
-equal(#implementEntries, 11, "implement vehicle has eleven display factor entries")
-equal(implementEntries[1].id, "implementStoneImpact", "implement display entry 1 id is implementStoneImpact")
-equal(implementEntries[1].abbreviation, "STN", "implement display entry 1 abbreviation is STN")
-equal(implementEntries[1].isEvent, true, "stone impact is an event")
-equal(implementEntries[2].id, "implementTurnInSoil", "implement display entry 2 id is implementTurnInSoil")
-equal(implementEntries[2].abbreviation, "TRN", "implement display entry 2 abbreviation is TRN")
-equal(implementEntries[3].id, "implementEntryShock", "third implement factor is entry shock")
-equal(implementEntries[3].isEvent, true, "entry shock is an event")
-equal(implementEntries[4].id, "implementWorkOverspeed", "fourth implement factor is overspeed")
-equal(implementEntries[4].isEvent, false, "overspeed is continuous")
-equal(implementEntries[5].id, "implementWetSoil", "fifth implement factor is wet soil")
-equal(implementEntries[5].abbreviation, "WET", "fifth implement factor abbreviation is WET")
-equal(implementEntries[5].isEvent, false, "wet soil is continuous")
-equal(implementEntries[6].id, "implementFrozenSoil", "sixth implement factor is frozen soil")
-equal(implementEntries[6].abbreviation, "FRZ", "sixth implement factor abbreviation is FRZ")
-equal(implementEntries[6].isEvent, false, "frozen soil is continuous")
-equal(implementEntries[7].id, "implementHardSurfaceDrag", "seventh implement factor is hard surface drag")
-equal(implementEntries[7].abbreviation, "PAV", "seventh implement factor abbreviation is PAV")
-equal(implementEntries[7].isEvent, false, "hard surface drag is continuous")
-equal(implementEntries[8].id, "implementVibration", "eighth implement factor is transport vibration")
-equal(implementEntries[8].abbreviation, "VIB", "eighth implement factor abbreviation is VIB")
-equal(implementEntries[8].isEvent, false, "transport vibration is continuous")
-equal(implementEntries[9].id, "implementJointGreaseDeficit", "ninth implement factor is joint grease deficit")
-equal(implementEntries[9].abbreviation, "iJnt", "ninth implement factor abbreviation is iJnt")
-equal(implementEntries[9].isEvent, false, "joint grease deficit is continuous")
-equal(implementEntries[10].id, "implementBearingGreaseDeficit", "tenth implement factor is bearing grease deficit")
-equal(implementEntries[10].abbreviation, "iBrg", "tenth implement factor abbreviation is iBrg")
-equal(implementEntries[10].isEvent, false, "bearing grease deficit is continuous")
-equal(implementEntries[11].id, "implementLooseFasteners", "eleventh implement factor is loose fasteners")
-equal(implementEntries[11].abbreviation, "iFst", "eleventh implement factor abbreviation is iFst")
-equal(implementEntries[11].isEvent, false, "loose fasteners is continuous")
-
--- Temporarily append a synthetic implement factor to ADS_Factors.DEFINITIONS and verify domain isolation.
-local syntheticFactor = {
-    id = "testImplementFactor",
-    abbreviation = "TIF",
-    group = "implement",
-    debugName = "Test Implement Factor",
-    domain = "implement"
-}
-table.insert(ADS_Factors.DEFINITIONS, syntheticFactor)
-
-local updatedMotorizedEntries = ADS_Factors.getDisplayEntries(motorizedVehicle)
-equal(#updatedMotorizedEntries, 43, "motorized display entries exclude synthetic implement factor")
-for _, entry in ipairs(updatedMotorizedEntries) do
-    check(entry.id ~= "testImplementFactor", "synthetic implement factor absent from motorized entries")
-    check(entry.id ~= "implementStoneImpact", "implementStoneImpact still absent from motorized entries")
-    check(entry.id ~= "implementTurnInSoil", "implementTurnInSoil still absent from motorized entries")
-    check(entry.id ~= "implementWetSoil", "implementWetSoil still absent from motorized entries")
-    check(entry.id ~= "implementFrozenSoil", "implementFrozenSoil still absent from motorized entries")
-    check(entry.id ~= "implementHardSurfaceDrag", "implementHardSurfaceDrag still absent from motorized entries")
-    check(entry.id ~= "implementVibration", "implementVibration still absent from motorized entries")
-end
-
-local updatedImplementEntries = ADS_Factors.getDisplayEntries(factorImpl)
-equal(#updatedImplementEntries, 12, "implement display entries include eleven real factors and synthetic factor")
-equal(updatedImplementEntries[1].id, "implementStoneImpact", "first implement factor remains implementStoneImpact")
-equal(updatedImplementEntries[2].id, "implementTurnInSoil", "second implement factor remains implementTurnInSoil")
-equal(updatedImplementEntries[12].id, "testImplementFactor", "synthetic factor id matches")
-equal(updatedImplementEntries[12].abbreviation, "TIF", "synthetic factor abbreviation matches")
-equal(updatedImplementEntries[12].group, "implement", "synthetic factor group matches")
-equal(updatedImplementEntries[12].debugName, "Test Implement Factor", "synthetic factor debugName matches")
-
--- Restore ADS_Factors.DEFINITIONS cleanly.
-table.remove(ADS_Factors.DEFINITIONS)
-equal(#ADS_Factors.getDisplayEntries(factorImpl), 11, "restoring DEFINITIONS returns eleven implement entries")
 
 -- 2b. ADS_Factors.updateImplement active vs inactive vs excluded + adsImplementUpdate wiring.
 local implSpec = factorImpl.spec_AdvancedDamageSystemImplement
@@ -1387,12 +1395,11 @@ stnImpl.isServer = false
 check(not ADS_Factors.recordImplementStoneImpact(stnImpl, 3, 15), "client cannot record stone impact")
 stnImpl.isServer = true
 
--- Verify diagnostic string and formula on getDisplayEntries(impl)[1].
-local stnEntries = ADS_Factors.getDisplayEntries(stnImpl)
-equal(#stnEntries, 11, "stnImpl has eleven display entries")
-equal(stnEntries[1].formula, ADS_Factors.DIAGNOSTIC_FORMULAS.implementStoneImpact,
+-- Verify diagnostic string and formula on the stone impact entry.
+local stnEntry = entriesById(ADS_Factors.getDisplayEntries(stnImpl)).implementStoneImpact
+equal(stnEntry.formula, ADS_Factors.DIAGNOSTIC_FORMULAS.implementStoneImpact,
     "implementStoneImpact formula matches ADS_Factors.DIAGNOSTIC_FORMULAS.implementStoneImpact")
-local stnDiag = stnEntries[1].diagnostic
+local stnDiag = stnEntry.diagnostic
 check(string.find(stnDiag, "last lvl=3 spd=20.0/15 I1.00 (#", 1, true) ~= nil, "diagnostic contains last stone hit")
 check(string.find(stnDiag, "now work=1 stonesOn=1 lvl=3 mask=1", 1, true) ~= nil, "diagnostic contains live stone state")
 
@@ -2096,6 +2103,53 @@ do
         "seeder detects isStonePicker == false")
 end
 
+-- Engine work-area activity is false in reverse even when the tool touches soil.
+do
+    for _, case in ipairs({
+        {"seeder", "spec_sowingMachine", WorkAreaType.SOWINGMACHINE, 1},
+        {"plow", "spec_plow", WorkAreaType.PLOW, 1},
+        {"cultivator", "spec_cultivator", WorkAreaType.CULTIVATOR, 1},
+        {"weeder", "spec_weeder", WorkAreaType.WEEDER, 0},
+        {"mower", "spec_mower", WorkAreaType.MOWER, 0}
+    }) do
+        local area = {type = case[3], requiresGroundContact = true, disableBackwards = true,
+            groundReferenceNode = {isActive = true}}
+        local impl = spawnAndRegister(makeImplementVehicle({
+            uniqueId = "reverse_" .. case[1], attacherVehicle = tractor, rootVehicle = tractor,
+            chainLowered = true, lowered = true, speedTrue = 4,
+            spec_workArea = {workAreas = {area}}, [case[2]] = {}
+        }))
+        function impl:getIsWorkAreaActive(workArea)
+            return not workArea.disableBackwards or self.movingDirection > 0
+        end
+        local function sample(direction, speed, lowered, contact)
+            impl.movingDirection, impl.speedTrue = direction, speed
+            impl.chainLowered, impl.lowered = lowered, lowered
+            area.groundReferenceNode.isActive = contact
+            tickImplementDirect(impl, 250)
+            return ADS_Factors.get(impl, "implementReverseWork")
+        end
+        equal(sample(-1, 15, true, true), case[4], case[1] .. " reverse-work applicability at 15 km/h")
+        equal(impl.spec_AdvancedDamageSystemImplement.operatingState.hasWorkContact, false,
+            case[1] .. " does not need productive work contact")
+        if case[4] == 1 then
+            near(sample(-1, 7.5, true, true), 0.25, case[1] .. " reverse intensity at 7.5 km/h")
+            near(sample(-1, 12, true, true), 0.64, case[1] .. " reverse intensity at 12 km/h")
+            equal(sample(-1, 18, true, true), 1, case[1] .. " reverse intensity capped above 15 km/h")
+            near(sample(-1, 0.25, true, true), (0.25 / 15)^2, case[1] .. " creeping in reverse")
+            equal(sample(0, 4, true, true), 0, case[1] .. " no reverse direction despite positive speed")
+            equal(sample(1, 4, true, true), 0, case[1] .. " forward")
+            equal(sample(-1, 0, true, true), 0, case[1] .. " stopped with stale reverse direction")
+            equal(sample(-1, 4, false, true), 0, case[1] .. " raised")
+            equal(sample(-1, 4, true, false), 0, case[1] .. " lowered without contact")
+            area.type = WorkAreaType.AUXILIARY
+            equal(sample(-1, 4, true, true), 0, case[1] .. " auxiliary contact only")
+            area.type, area.requiresGroundContact = case[3], false
+            equal(sample(-1, 4, true, true), 0, case[1] .. " contact not required by area")
+        end
+    end
+end
+
 resetWorld(50000)
 local dbgRefNode = {}
 local dbgDirNode = {}
@@ -2167,26 +2221,22 @@ near(snap.turnRadiusM, 57.2957795 / 3.0, "snapshot.turnRadiusM")
 equal(snap.workAreaOffsetX, 0, "snapshot.workAreaOffsetX")
 equal(snap.turnDirectionRelation, "sym", "snapshot.turnDirectionRelation")
 equal(snap.isPtoActive, true, "snapshot.isPtoActive")
-check(type(snap.factors) == "table", "snapshot.factors is a table")
-equal(#snap.factors, 11, "snapshot.factors has eleven implement entries")
-equal(snap.factors[1].id, "implementStoneImpact", "snapshot.factors[1].id")
-equal(snap.factors[1].abbreviation, "STN", "snapshot.factors[1].abbreviation")
-near(snap.factors[1].intensity, 0.80, "snapshot.factors[1].intensity")
-equal(snap.factors[2].id, "implementTurnInSoil", "snapshot.factors[2].id")
-equal(snap.factors[2].abbreviation, "TRN", "snapshot.factors[2].abbreviation")
-near(snap.factors[2].intensity, ((3.0 - 1.6) / (6.0 - 1.6)) ^ 2, "snapshot.factors[2].intensity")
-equal(snap.factors[5].id, "implementWetSoil", "snapshot.factors[5].id")
-equal(snap.factors[5].abbreviation, "WET", "snapshot.factors[5].abbreviation")
-near(snap.factors[5].intensity, ((0.35 - 0.20) / 0.80) ^ 2, "snapshot.factors[5].intensity")
-equal(snap.factors[6].id, "implementFrozenSoil", "snapshot.factors[6].id")
-equal(snap.factors[6].abbreviation, "FRZ", "snapshot.factors[6].abbreviation")
-equal(snap.factors[6].intensity, 0, "snapshot.factors[6].intensity at 15C")
-equal(snap.factors[7].id, "implementHardSurfaceDrag", "snapshot.factors[7].id")
-equal(snap.factors[7].abbreviation, "PAV", "snapshot.factors[7].abbreviation")
-equal(snap.factors[7].intensity, 0, "snapshot.factors[7].intensity on field")
-equal(snap.factors[8].id, "implementVibration", "snapshot.factors[8].id")
-equal(snap.factors[8].abbreviation, "VIB", "snapshot.factors[8].abbreviation")
-equal(snap.factors[8].intensity, 0, "snapshot.factors[8].intensity in WORK_CONTACT")
+do
+    local entries = entriesById(snap.factors)
+    for _, expected in ipairs({
+        {"implementStoneImpact", "STN", 0.80},
+        {"implementTurnInSoil", "TRN", ((3.0 - 1.6) / (6.0 - 1.6)) ^ 2},
+        {"implementWetSoil", "WET", ((0.35 - 0.20) / 0.80) ^ 2},
+        {"implementFrozenSoil", "FRZ", 0},
+        {"implementHardSurfaceDrag", "PAV", 0},
+        {"implementVibration", "VIB", 0},
+        {"implementReverseWork", "REV", 0}
+    }) do
+        local entry = entries[expected[1]]
+        equal(entry.abbreviation, expected[2], "snapshot abbreviation for " .. entry.id)
+        near(entry.intensity, expected[3], "snapshot intensity for " .. entry.id)
+    end
+end
 equal(snap.hasHardSurfaceContact, false, "snapshot.hasHardSurfaceContact on field")
 equal(snap.surfaceType, "field", "snapshot.surfaceType on field")
 equal(snap.capabilities.hasSoilTools, true, "snapshot.capabilities.hasSoilTools on cultivator")
@@ -2363,6 +2413,8 @@ check(containsExactLine(renderedTexts, "Turn in Soil"),
     "ADS_DebugPanel renders Turn in Soil label")
 check(containsExactLine(renderedTexts, "10.1%"),
     "ADS_DebugPanel renders 10.1% intensity for Turn in Soil")
+check(containsExactLine(renderedTexts, "0.0%"), "ADS_DebugPanel renders applicable factors at zero")
+check(not containsExactLine(renderedTexts, "Joint grease"), "ADS_DebugPanel hides grease with no applicable point")
 check(containsExactLine(renderedTexts, "Click an implement factor to show its detailed formula"),
     "ADS_DebugPanel renders unselected implement factor prompt")
 
@@ -2433,6 +2485,150 @@ ADS_DebugPanel.drawActiveVehicleHUD(mockHud)
 local expectedZeroCtxLine = "  ADS ctx: lim=15 r=0.80 | F=30.0/40.0 | d=deep | soil=STUBBLE_TILLAGE wet=0.00 stn=0(m=0) | yaw=0.0 curv=0.0(sym) | pto=1 | fac=none"
 check(containsExactLine(renderedTexts, expectedZeroCtxLine),
     "ADS_DebugPanel renders fac=none when implement factors == 0")
+
+-- Back up without any active or recently processed work area. Check the real
+-- snapshot and click the independent factor in the existing HUD.
+do
+    dbgImpl.movingDirection = -1
+    dbgArea.mockActive, dbgArea.lastProcessingTime = false, 0
+    dbgArea.groundReferenceNode.isActive = true
+    tickImplementDirect(dbgImpl, 250)
+    check(not dbgImpl.spec_AdvancedDamageSystemImplement.operatingState.hasWorkContact,
+        "debug implement has no productive contact in reverse")
+    local entry = entriesById(AdvancedDamageSystemImplement.getDebugSnapshot(dbgImpl).factors).implementReverseWork
+    near(entry.intensity, 0.64, "snapshot shows reverse intensity at 12 km/h")
+    mockHud.activeVehicleDebugCache.lastUpdateTime = -math.huge
+    mockHud.activeVehicleDebugCache.commands = nil
+    renderedTexts = {}
+    ADS_DebugPanel.drawActiveVehicleHUD(mockHud)
+    check(containsExactLine(renderedTexts, "Reverse Work"), "panel renders Reverse Work label")
+    check(containsSubstringLine(renderedTexts, "fac=REV=64%"), "compact context also renders REV from the snapshot")
+    local reverseButton
+    for _, btn in ipairs(mockHud.activeVehicleDebugCache.buttons or {}) do
+        if btn.implementFactorKey == "dbg_cultivator_ctx:implementReverseWork" then reverseButton = btn end
+    end
+    check(reverseButton ~= nil, "Reverse Work has a selectable diagnostics row")
+    local x = reverseButton.x + reverseButton.width * 0.5
+    local y = reverseButton.y + reverseButton.height * 0.5
+    ADS_DebugPanel.onMouseEvent(mockHud, x, y, true, false, Input.MOUSE_BUTTON_LEFT)
+    ADS_DebugPanel.onMouseEvent(mockHud, x, y, false, true, Input.MOUSE_BUTTON_LEFT)
+    renderedTexts = {}
+    ADS_DebugPanel.drawActiveVehicleHUD(mockHud)
+    check(containsExactLine(renderedTexts, "Reverse Work | " .. entry.formula
+        .. " | inputs: app=1 reverse=1 lowered=1 contact=1 spd=12.0/15.0 km/h | result: 64.0%"),
+        "panel renders Reverse Work formula, inputs and result")
+end
+
+-- The real hydraulic pressure query must distinguish the seeder motor from
+-- other motors and from cylinder work on the same object.
+do
+    local savedHydraulic = ADS_Hydraulic
+    ADS_Hydraulic = nil
+    dofile("scripts/core/ADS_Hydraulic.lua")
+    local functions = ADS_Hydraulic.FUNCTIONS
+    local hydraulicState = {isRunning = true, relief = 200, viscosityRatio = 1, oilTemperature = 60}
+    local carrier = {
+        spec_motorized = {},
+        spec_AdvancedDamageSystem = {
+            hydraulicState = hydraulicState,
+            factorFrame = {values = {coldHydraulicOil = 1, hydraulicOverheat = 1}}
+        }
+    }
+    local function makeSeeder(id, fan, meter)
+        local seeder = spawnAndRegister(makeImplementVehicle({
+            uniqueId = id, name = id, attacherVehicle = carrier, rootVehicle = carrier,
+            spec_sowingMachine = {},
+            spec_workArea = {workAreas = {{type = WorkAreaType.SOWINGMACHINE, requiresGroundContact = true}}}
+        }))
+        local build = seeder.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding
+        build.fanDrive, build.meterDrive = fan, meter
+        ADS_ImplementState.updateHitchContext(seeder)
+        return seeder
+    end
+    local fanSeeder = makeSeeder("debug_hydraulic_fan", "hydraulic", "electric")
+    local meterSeeder = makeSeeder("debug_hydraulic_meter", "none", "hydraulic")
+    local mechanicalSeeder = makeSeeder("debug_mechanical_seeder", "mechanical", "mechanical")
+    local electricSeeder = makeSeeder("debug_electric_seeder", "none", "electric")
+    local noMotorSeeder = makeSeeder("debug_no_motor_seeder", "none", "none")
+    local cylinders = dbgImpl
+    cylinders.attacherVehicle, cylinders.rootVehicle = carrier, carrier
+    cylinders.spec_AdvancedDamageSystemImplement.implementCapabilities.hasHydraulicCylinders = true
+    ADS_ImplementState.updateHitchContext(cylinders)
+    local motor = {object = fanSeeder, functionId = functions.MOTOR, required = 80}
+    hydraulicState.consumers = {
+        motor,
+        {object = fanSeeder, functionId = functions.CYLINDERS, required = 180},
+        {object = meterSeeder, functionId = functions.MOTOR, required = 120},
+        {object = cylinders, functionId = functions.CYLINDERS, required = 200}
+    }
+    local function sample(implement, inactive)
+        ADS_Factors.updateImplement(implement, 250, inactive)
+        return entriesById(AdvancedDamageSystemImplement.getDebugSnapshot(implement).factors)
+    end
+    for _, implement in ipairs({mechanicalSeeder, electricSeeder, noMotorSeeder, cylinders}) do
+        local entries = sample(implement)
+        equal(entries.coldHydraulicOil, nil, implement.uniqueId .. " has no cold oil diagnostic")
+        equal(entries.hydraulicOverheat, nil, implement.uniqueId .. " has no hot oil diagnostic")
+    end
+    for _, implement in ipairs({fanSeeder, meterSeeder}) do
+        local entries = sample(implement)
+        equal(entries.coldHydraulicOil.intensity, 0, implement.uniqueId .. " shows cold oil at zero")
+        equal(entries.hydraulicOverheat.intensity, 0, implement.uniqueId .. " shows hot oil at zero")
+    end
+
+    hydraulicState.viscosityRatio, hydraulicState.oilTemperature = 12, 0
+    local entries = sample(fanSeeder)
+    near(entries.coldHydraulicOil.intensity, 0.4, "cold oil uses only this fan's pressure")
+    equal(entries.coldHydraulicOil.diagnostic, "V12.0 x P0.40", "cold oil shows scoped inputs")
+    near(sample(meterSeeder).coldHydraulicOil.intensity, 0.6, "meter has its own motor pressure")
+    carrier.getIsAIActive = function() return true end
+    equal(sample(fanSeeder).coldHydraulicOil.intensity, 0, "carrier automation exempts cold oil")
+    carrier.getIsAIActive = nil
+    motor.isActive = false
+    equal(sample(fanSeeder).coldHydraulicOil.intensity, 0, "the same seeder's cylinders cannot stand in for an idle motor")
+    motor.isActive = true
+
+    hydraulicState.viscosityRatio, hydraulicState.oilTemperature = 1, 100
+    hydraulicState.hasOwnOilTemperature = true
+    entries = sample(fanSeeder)
+    near(entries.hydraulicOverheat.intensity, 0.4, "hot oil uses this fan's pressure and the separate circuit limits")
+    equal(entries.hydraulicOverheat.diagnostic, "T100s x P0.40", "hot oil shows scoped inputs")
+    near(sample(meterSeeder).hydraulicOverheat.intensity, 0.6, "hot oil uses this meter's pressure")
+    near(sample(fanSeeder, true).hydraulicOverheat.intensity, 0, "inactive tick clears diagnostic values")
+    hydraulicState.isRunning = false
+    equal(sample(fanSeeder).hydraulicOverheat.intensity, 0, "stopped carrier has no hot oil factor")
+    carrier.spec_AdvancedDamageSystem.hydraulicState = nil
+    equal(sample(fanSeeder).hydraulicOverheat.intensity, 0, "no tractor aggregate fallback without hydraulic state")
+    carrier.spec_AdvancedDamageSystem.hydraulicState = hydraulicState
+    hydraulicState.isRunning = true
+    fanSeeder.attacherVehicle, fanSeeder.rootVehicle = nil, nil
+    ADS_ImplementState.updateHitchContext(fanSeeder)
+    equal(sample(fanSeeder).hydraulicOverheat.intensity, 0, "detached seeder has no carrier oil heat")
+    fanSeeder.attacherVehicle, fanSeeder.rootVehicle = carrier, carrier
+    ADS_ImplementState.updateHitchContext(fanSeeder)
+    sample(fanSeeder)
+
+    -- Open only the implement's subsection so tractor factors cannot satisfy
+    -- the label or intensity checks.
+    ADS_Hydraulic = savedHydraulic
+    hudTractor.spec_AdvancedDamageSystem.implements = {{name = fanSeeder.name}}
+    hudTractor.spec_AdvancedDamageSystem.implementObjects = {fanSeeder}
+    mockHud.debugSectionStates["factors:vehicle"] = false
+    mockHud.debugSectionStates["factors:impl:" .. fanSeeder.uniqueId] = true
+    mockHud.activeVehicleDebugCache.lastUpdateTime = -math.huge
+    mockHud.activeVehicleDebugCache.commands = nil
+    renderedTexts = {}
+    ADS_DebugPanel.drawActiveVehicleHUD(mockHud)
+    local keys = {}
+    for _, button in ipairs(mockHud.activeVehicleDebugCache.buttons or {}) do
+        if button.implementFactorKey then keys[button.implementFactorKey] = true end
+    end
+    check(keys[fanSeeder.uniqueId .. ":coldHydraulicOil"], "panel has seeder cold oil row at zero")
+    check(keys[fanSeeder.uniqueId .. ":hydraulicOverheat"], "panel has seeder hot oil row")
+    check(containsExactLine(renderedTexts, "Cold hydraulic oil"), "panel renders cold oil label")
+    check(containsExactLine(renderedTexts, "Hydraulic oil heat"), "panel renders hot oil label")
+    check(containsExactLine(renderedTexts, "40.0%"), "panel renders scoped hot oil intensity")
+end
 
 ADS_Config.DEBUG = savedDebugConfig
 g_currentMission.isMasterUser = savedMasterUser

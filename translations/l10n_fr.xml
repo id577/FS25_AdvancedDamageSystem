@@ -242,6 +242,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Pleine accélération"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Régler la limite d'accélération (molette de la souris)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Soufflage du radiateur (maintenir)"/>
+        <text name="ads_throttle_zero_warning" text="Accélération limitée à 0 %.&#10;Maintenez Alt gauche et faites défiler la molette vers le haut pour relever la limite."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite d’accélération"/>
         <text name="ads_fan_reversal_hint" text="ADS : Soufflage du radiateur"/>
         <text name="ads_fan_reversal_unavailable" text="Le soufflage du radiateur n'est pas disponible sur ce véhicule"/>
@@ -369,25 +370,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ferme. Au-delà, les travaux du concessionnaire sont suspendus ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
         <text name="ads_cloggingSpeed_label" text="Vitesse D'encrassement"/>
         <text name="ads_cloggingSpeed_tooltip" text="Règle la vitesse d’encrassement du radiateur et de l’admission d’air. Référence lors d’une récolte sèche avec l’intervalle d’huile par défaut de 5 h : à 100 %, atteindre 50 % d’encrassement du radiateur prend environ 2 à 2,5 h ; à 200 %, environ 1 à 1,2 h. La vitesse réelle dépend de la surface, du travail, de la météo, de la vitesse du ventilateur et de la charge moteur."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Graissez l’entraînement mécanique avec la pompe à graisse. La vitesse de travail et la pluie augmentent la consommation de graisse. Un manque de graisse accélère l’usure de l’entraînement par chaîne."/>
         <text name="ads_lubricationDryingSpeed_label" text="Vitesse de Consommation de la Graisse"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Règle la consommation de graisse aux quatre points lorsque le moteur tourne. À 200 %, la graisse dure deux fois moins longtemps ; à 50 %, deux fois plus longtemps. Moteur coupé, la perte de graisse suit le calendrier du jeu."/>
         <text name="ads_fieldInspectionDuration_label" text="Temps par point de contrôle"/>
@@ -633,7 +619,7 @@
         <text name="ads_ws_consumable_air_filter" text="Filtre à air"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtre à carburant"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Graissage de l&apos;outil de travail"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Graissage du châssis"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Graissage de l'essieu et de la direction"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Graissage du chargeur"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Graissage de l&apos;attelage et du cardan de la prise de force"/>
         <text name="ads_ws_consumable_battery" text="Batterie"/>
@@ -1612,7 +1598,7 @@
         <text name="ads_inspection_section_filters" text="Filtres et batterie"/>
         <text name="ads_inspection_section_battery" text="Batterie"/>
         <text name="ads_inspection_lubrication_work_unit" text="Outil de travail"/>
-        <text name="ads_inspection_lubrication_chassis" text="Essieu/direction"/>
+        <text name="ads_inspection_lubrication_chassis" text="Essieu et direction"/>
         <text name="ads_inspection_lubrication_loader" text="Chargeur"/>
         <text name="ads_inspection_lubrication_hitch" text="Attelage"/>
         <text name="ads_inspection_status_clean" text="Propre"/>
@@ -1791,7 +1777,6 @@
         <text name="ads_inspection_status_severe_leak" text="Fuite Importante"/>
         <text name="ads_inspection_status_slightly_dirty" text="Légèrement Sale"/>
         <text name="ads_inspection_status_dirty" text="Sale"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Fortement Encrassé"/>
         <text name="ads_inspection_status_critically_clogged" text="Critiquement Encrassé"/>
         <text name="ads_inspection_status_slightly_dry" text="Légèrement Sec"/>
         <text name="ads_inspection_status_dry" text="Sec"/>
@@ -2077,7 +2062,7 @@
         <text name="ads_tutorial_battery_low_title" text="Batterie faible"/>
         <text name="ads_tutorial_battery_low_message" text="La batterie de votre machine semble presque déchargée. Cela peut être dû à une longue immobilisation, au froid, à l'usure de la batterie ou à un défaut électrique.&#10;&#10;Si le moteur ne démarre pas, démarrez-le depuis un autre véhicule avec les Câbles de démarrage, utilisez un Démarreur d'appoint ou remplacez la batterie.&#10;&#10;En cas d’immobilisation prolongée, débranchez les cosses dans le sous-menu radial « Configuration du véhicule » pour éviter de décharger la batterie. Rebranchez-les avant de démarrer."/>
         <text name="ads_tutorial_throttle_control_title" text="Contrôle de l’accélérateur"/>
-        <text name="ads_tutorial_throttle_control_message" text="Lorsque vous jouez au clavier, vous pouvez limiter l’accélérateur pour réduire les efforts subis par le moteur lors des fortes accélérations. Par défaut, maintenez la touche Alt gauche et utilisez la molette de la souris pour régler la limite souhaitée, sans appuyer sur W. Vous pouvez la régler à l’arrêt, en roulant ou avec le régulateur de vitesse activé. La nouvelle limite s’applique immédiatement à W et au régulateur, qui reste activé. Pour accélérer temporairement à fond en conduite manuelle, maintenez W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Limitez la course de la pédale pour réduire la charge moteur à l’accélération.&#10;&#10;Par défaut, maintenez Alt gauche et tournez la molette pour régler la limite à l’arrêt ou en roulant.&#10;&#10;La limite s’applique à la pédale et au régulateur de vitesse. Elle est enregistrée par véhicule et affichée à côté de la charge moteur.&#10;&#10;À 0 %, l’accélérateur est bloqué. Réglez la limite à 100 % pour la supprimer.&#10;&#10;En conduite manuelle, maintenez Ctrl en accélérant pour disposer temporairement de toute la course de la pédale."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Virages avec outil abaissé"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Attention dans les virages ! Braquer sèchement avec un outil du sol abaissé impose de fortes contraintes latérales au châssis, aux pièces travaillantes et aux roulements — surtout en travail profond ou en tournant contre le sillon.&#10;&#10;Relevez toujours l&apos;outil avant les manœuvres en bout de champ et corrigez votre trajectoire en douceur à vitesse modérée."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Descente brutale à pleine vitesse"/>
@@ -2302,21 +2287,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s ne nécessite pas de lubrification"/>
         <text name="ads_hint_lubricate_implement_joints" text="Graisser les articulations du châssis"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Graisser les roulements des organes de travail"/>
-        <text name="ads_hint_lubricate_front_axle" text="Graisser l&apos;essieu avant et la direction"/>
+        <text name="ads_hint_lubricate_front_axle" text="Graisser l'essieu et la direction"/>
         <text name="ads_hint_lubricate_hitch" text="Graisser l&apos;attelage et le cardan de la prise de force"/>
         <text name="ads_hint_lubricate_loader" text="Graisser la flèche"/>
         <text name="ads_hint_lubricate_work_unit" text="Graisser l&apos;outil de travail"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Graisser la flèche et l&apos;outil de travail"/>
         <text name="ads_grease_activity_implement_joints" text="Graissage des articulations du châssis"/>
         <text name="ads_grease_activity_implement_bearings" text="Graissage des roulements des organes de travail"/>
-        <text name="ads_grease_activity_front_axle" text="Graissage de l&apos;essieu avant et de la direction"/>
+        <text name="ads_grease_activity_front_axle" text="Graissage de l'essieu et de la direction"/>
         <text name="ads_grease_activity_hitch" text="Graissage de l&apos;attelage et du cardan de la prise de force"/>
         <text name="ads_grease_activity_loader" text="Graissage de la flèche"/>
         <text name="ads_grease_activity_work_unit" text="Graissage de l&apos;outil de travail"/>
         <text name="ads_grease_activity_loader_work_unit" text="Graissage de la flèche et de l&apos;outil de travail"/>
         <text name="ads_lubrication_point_implement_joints" text="Articulations du châssis"/>
         <text name="ads_lubrication_point_implement_bearings" text="Roulements des organes de travail"/>
-        <text name="ads_lubrication_point_front_axle" text="Essieu avant et direction"/>
+        <text name="ads_lubrication_point_front_axle" text="Essieu et direction"/>
         <text name="ads_lubrication_point_hitch" text="Attelage et cardan de la prise de force"/>
         <text name="ads_lubrication_point_loader" text="Flèche"/>
         <text name="ads_lubrication_point_work_unit" text="Outil de travail"/>

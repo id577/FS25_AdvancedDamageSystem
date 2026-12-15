@@ -41,76 +41,21 @@
     </base>
 
     <baseColorConfigurations title="$l10n_configuration_baseColor">
-        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE" isDefault="true">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_graphite_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_navy_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_olive_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_slate_blue_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_oxblood_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_warm_sand_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_black_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_silver_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_petrol_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_moss_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_copper_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_plum_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_ochre_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
-        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY">
-            <material materialSlotName="adsImpactWrench_mat">
-                <textures diffuse="images/textures/toolBox/impactWrench_ivory_diffuse.dds"/>
-            </material>
-        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE" isDefault="true"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+        <material materialSlotName="adsImpactWrench_mat" materialTemplateUseColorOnly="true"/>
     </baseColorConfigurations>
 
     <tensionBeltObject>

@@ -11,6 +11,7 @@
 -- A mounted front loader uses the tractor pump with its own piston leakage
 -- and cylinder speed. Other cylinders sharing the pump keep their own loss.
 -- Wear queries can select the built-in boom, a detachable arm or the rear three-point hitch.
+-- Seeder oil diagnostics query only the pressure of that implement's motor.
 --
 -- Pump: flow = maxFlow x engine rpm / rated rpm x volumetric efficiency x
 -- suction fill, the efficiency falling with thin (hot) oil, pressure and the
@@ -2717,11 +2718,12 @@ function M.getDryRun(vehicle)
     return number(state.dryness, 0, 0, 1), number(state.rpmRatio, 0, 0, 1)
 end
 
-local function matchesWearScope(consumer, equipment)
+local function matchesWearScope(consumer, equipment, functionId)
     if equipment == M.REAR_HITCH_WEAR_SCOPE then
         return consumer.functionId == M.FUNCTIONS.LIFT and consumer.isRearThreePoint == true
     end
-    return equipment == nil or (consumer.object == equipment and consumer.functionId == M.FUNCTIONS.CYLINDERS)
+    return equipment == nil or (consumer.object == equipment
+        and consumer.functionId == (functionId or M.FUNCTIONS.CYLINDERS))
 end
 
 -- Weight carried or moved by the tractor's rear three-point cylinders, in tonnes.
@@ -2779,15 +2781,16 @@ end
 -- Working pressure of the most loaded function as a share of the relief that
 -- limits it (the steering relief for the steering), 1 at the relief. Lowering,
 -- idle and cancelled functions do not count. Equipment selects a specific
--- boom or rear hitch. Nil without a simulation state.
-function M.getWorkPressureRatio(vehicle, equipment)
+-- boom or rear hitch by default. Pass a functionId to select another function
+-- on a particular object (e.g. its motor, not its cylinders). Nil without state.
+function M.getWorkPressureRatio(vehicle, equipment, functionId)
     local state = M.getState(vehicle)
     if state == nil then return nil end
     if not state.isRunning then return 0 end
     local ratio = 0
     for _, consumer in ipairs(state.consumers or {}) do
         if consumer.isActive ~= false and not consumer.isBlocked and consumer.direction ~= M.DIRECTIONS.DOWN
-            and matchesWearScope(consumer, equipment) then
+            and matchesWearScope(consumer, equipment, functionId) then
             local value
             if consumer.functionId == M.FUNCTIONS.STEERING then
                 local steering = state.steering or {}

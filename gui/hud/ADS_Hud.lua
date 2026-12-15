@@ -1,3 +1,5 @@
+-- The engine cell pairs measured load with the driver's pedal setting.
+-- The separate adjustment bar remains available even without a load display.
 ADS_Hud = {}
 ADS_Hud.modDirectory = g_currentModDirectory
 local ADS_Hud_mt = Class(ADS_Hud, HUDDisplay)
@@ -138,6 +140,7 @@ ADS_Hud.DASHBOARD_ARC = {
     -- shrinks first to fit the cell; the cell's value size reserves room
     -- for the smallest suffix, so only a wide reading shrinks within its cell.
     maxTextSize = 7.5,
+    pedalTextColor = {1, 1, 1, 0.75},
     minMaxTextSize = 5.5,
     maxTextColor = {1, 1, 1, 0.5}
 }
@@ -418,6 +421,7 @@ function ADS_Hud:new()
     self.dashboardStatusGlow = Overlay.new(self.modDirectory .. ADS_Hud.DASHBOARD_STATUS.glowTexture, 0, 0, 0, 0)
     self.dashboardStatusHalo = Overlay.new(self.modDirectory .. extension.haloTexture, 0, 0, 0, 0)
     self.dashboardSeparator = Overlay.new(self.modDirectory .. ADS_Hud.DASHBOARD_ARC.separatorTexture, 0, 0, 0, 0)
+
     local lineTexture = extension.segmentedLine and self.modDirectory .. extension.segmentedTexture or extensionTexture
     self.speedMeterExtensionLine = Overlay.new(lineTexture, 0, 0, 0, 0)
     self.speedMeterExtensionLine:setUVs(GuiUtils.getUVs(extension.lineUVs, extension.textureSize))
@@ -805,7 +809,7 @@ function ADS_Hud:drawThrottlePedalLimit()
     local now = g_time or 0
     if spec ~= nil and spec.throttleAdjustmentModeActive == true then
         self.throttlePedalLimitCache = math.clamp(tonumber(spec.acceleratorPedalLimit) or 1.0, 0.0, 1.0)
-        self.throttlePedalLimitEndTime = now + 2000
+        self.throttlePedalLimitEndTime = now + ADS_Config.HUD.THROTTLE_HIGHLIGHT_MS
     end
 
     local value = self.throttlePedalLimitCache
@@ -2347,7 +2351,26 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
 end
 
--- Width the "/max" suffix needs at its smallest size, kept out of the
+-- The pedal setting shares the fraction layout but does not cap measured engine load.
+local function preparePedalReading(hud, spec, reading)
+    local adjusting = spec.throttleAdjustmentModeActive == true or (g_time or 0) < hud.throttlePedalLimitEndTime
+    local override = spec.fullThrottleOverridePressed and ADS_ThrottleControl.isFullThrottleOverrideActive(hud.vehicle)
+    local limit = override and 1 or spec.acceleratorPedalLimit or 1
+    local percent = math.floor(math.clamp(limit, 0, 1) * 100 + 0.5)
+
+    local arc = ADS_Hud.DASHBOARD_ARC
+    if hud.pedalPercent ~= percent then
+        hud.pedalPercent = percent
+        hud.pedalText = " / " .. tostring(percent) .. "%"
+    end
+    reading.maxText = hud.pedalText
+    reading.pedalColor = (adjusting or override) and ADS_Hud.COLOR_GAME_GREEN
+        or percent == 0 and arc.ringColors.critical
+        or percent < ADS_Config.HUD.THROTTLE_LOW_PERCENT and arc.ringColors.warning
+        or arc.pedalTextColor
+end
+
+-- Width the suffix needs at its smallest size, kept out of the
 -- cell's value-size fit so the maximum never forces the value off the cell.
 function ADS_Hud:getDashboardMaxReserve(indicator, maxText)
     local size = self:scalePixelToScreenHeight(ADS_Hud.DASHBOARD_ARC.minMaxTextSize)
@@ -2361,8 +2384,7 @@ function ADS_Hud:getDashboardMaxReserve(indicator, maxText)
     return reserve.width
 end
 
--- Value in the bold base size followed by a smaller grey " / max" whose
--- bottom meets the bottom of the value's text box. Re-measured only on text changes.
+-- Align the nominal maximum or pedal setting with the bottom of the bold reading.
 function ADS_Hud:drawDashboardFraction(indicator, posX, posY, valueSize, reading)
     local arc = ADS_Hud.DASHBOARD_ARC
     local width = indicator.textWidth
@@ -2391,7 +2413,7 @@ function ADS_Hud:drawDashboardFraction(indicator, posX, posY, valueSize, reading
     renderText(x, y, geometry.mainSize, reading.text)
     setTextBold(false)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
-    setTextColor(unpack(arc.maxTextColor))
+    setTextColor(unpack(reading.pedalColor or arc.maxTextColor))
     renderText(x + geometry.mainWidth, y - geometry.mainSize * 0.5, geometry.suffixSize, reading.maxText)
     setTextBold(true)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
@@ -2750,7 +2772,7 @@ function ADS_Hud:drawDashboard()
     end
 
     local valueTexts = {
-        { indicator = self.indicators.engine, value = math.max(motorLoad * 100, 0), decimals = 0, unit = "%", color = motorLoadTextColor,
+        { indicator = self.indicators.engine, value = math.max(motorLoad * 100, 0), decimals = 0, unit = "", color = motorLoadTextColor,
             progress = motorLoad },
         { indicator = self.indicators.coolant, value = engineTemp, decimals = 0, unit = tempSign, color = hotReadingColors.coolant or white },
         { indicator = self.indicators.transmission, value = transTemp, decimals = 0, unit = tempSign, color = hotReadingColors.transmission or white },
@@ -2859,6 +2881,10 @@ function ADS_Hud:drawDashboard()
                 -- The narrow cell cannot hold a tenth beside the maximum;
                 -- keep it only for small flows, where it still matters.
                 if math.abs(reading.value) >= 10 then decimals = 0 end
+            elseif reading.indicator == self.indicators.engine then
+                preparePedalReading(self, spec, reading)
+            end
+            if reading.maxText ~= nil then
                 width = width - self:getDashboardMaxReserve(reading.indicator, reading.maxText)
             end
             local text = reading.name == "hydraulicFlow" and formatDashboardFlow(reading.value, decimals)

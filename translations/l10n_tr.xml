@@ -242,6 +242,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Tam gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaz sınırını ayarla (fare tekerleği)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radyatör üfleme (basılı tut)"/>
+        <text name="ads_throttle_zero_warning" text="Gaz %0 ile sınırlı.&#10;Sınırı artırmak için sol Alt tuşunu basılı tutup fare tekerleğini yukarı kaydırın."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gaz sınırı"/>
         <text name="ads_fan_reversal_hint" text="ADS: Radyatör üfleme"/>
         <text name="ads_fan_reversal_unavailable" text="Bu araçta radyatör üfleme kullanılamaz"/>
@@ -369,25 +370,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Bayi atölyesinin kapandığı saat. Bu saatten sonra bayi çalışmaları duraklatılır; mobil ve kendi atölyeniz günün her saati çalışır."/>
         <text name="ads_cloggingSpeed_label" text="Tıkanma Hızı"/>
         <text name="ads_cloggingSpeed_tooltip" text="Radyatör ve hava girişinin tıkanma hızını ayarlar. Varsayılan 5 saatlik yağ aralığında kuru hasat sırasında referans: %100’de radyatörün %50 tıkanması yaklaşık 2–2,5 saat, %200’de yaklaşık 1–1,2 saat sürer. Gerçek hız; zemin yüzeyine, aktif işe, hava durumuna, fan hızına ve motor yüküne bağlıdır."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="Gres Tüketim Hızı"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Motor çalışırken dört yağlama noktasındaki gres tüketimini ayarlar. %200 ayarında gres yarı süre, %50 ayarında iki kat süre dayanır. Motor kapalıyken gres kaybı oyun içi takvime göre hesaplanır."/>
         <text name="ads_fieldInspectionDuration_label" text="Kontrol noktası başına süre"/>
@@ -633,7 +619,7 @@
         <text name="ads_ws_consumable_air_filter" text="Hava filtresi"/>
         <text name="ads_ws_consumable_fuel_filter" text="Yakıt filtresi"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="İş ünitesi yağlaması"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Şasi yağlaması"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Aks ve direksiyon yağlaması"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Yükleyici yağlaması"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Askı ve PTO kardan mili yağlaması"/>
         <text name="ads_ws_consumable_battery" text="Akü"/>
@@ -1791,7 +1777,6 @@
         <text name="ads_inspection_status_severe_leak" text="Ciddi Sızıntı"/>
         <text name="ads_inspection_status_slightly_dirty" text="Biraz Kirli"/>
         <text name="ads_inspection_status_dirty" text="Kirli"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Aşırı Tıkalı"/>
         <text name="ads_inspection_status_critically_clogged" text="Ciddi Ölçüde Tıkalı"/>
         <text name="ads_inspection_status_slightly_dry" text="Biraz Kuru"/>
         <text name="ads_inspection_status_dry" text="Kuru"/>
@@ -2077,7 +2062,7 @@
         <text name="ads_tutorial_battery_low_title" text="Pil Zayıf"/>
         <text name="ads_tutorial_battery_low_message" text="Makinenizin aküsü neredeyse boşalmış görünüyor. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin.&#10;&#10;Makine uzun süre park halinde kalacaksa akünün boşalmaması için araç ayarları halka alt menüsünden kutup başlarını ayır. Motoru çalıştırmadan önce tekrar bağla."/>
         <text name="ads_tutorial_throttle_control_title" text="Gaz kontrolü"/>
-        <text name="ads_tutorial_throttle_control_message" text="Klavye ile oynarken gazı sınırlayarak sert hızlanmalarda motorun üzerindeki yükü azaltabilirsiniz. Varsayılan olarak sol Alt tuşunu basılı tutun ve W tuşuna basmadan fare tekerleğiyle istediğiniz sınırı ayarlayın. Sınırı araç dururken, sürüş sırasında veya hız sabitleyici açıkken değiştirebilirsiniz. Yeni sınır hem W tuşuna hem de hız sabitleyiciye hemen uygulanır; hız sabitleyici açık kalır. Manuel sürüş sırasında geçici olarak tam gaz vermek için W + Ctrl tuşlarını basılı tutun."/>
+        <text name="ads_tutorial_throttle_control_message" text="Hızlanırken motor yükünü azaltmak için gaz pedalının hareketini sınırlayabilirsiniz.&#10;&#10;Varsayılan olarak dururken veya sürüş sırasında sol Alt tuşunu basılı tutup fare tekerleğini çevirerek sınırı ayarlayın.&#10;&#10;Sınır gaz pedalı ve hız sabitleyici için geçerlidir. Her araç için ayrı kaydedilir ve motor yükünün yanında gösterilir.&#10;&#10;%0 değerinde gaz tamamen engellenir. Sınırı kaldırmak için %100 olarak ayarlayın.&#10;&#10;Manuel sürüşte geçici olarak tam gaz vermek için gaz verirken Ctrl tuşunu basılı tutun."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Ekipman İnikken Dönüş"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Dönüşlerde dikkatli olun! Toprak işleme ekipmanı toprağa batmışken sert dönmek şasiye, işleyici organlara ve rulmanlara ağır yanal yük bindirir — özellikle derin işlemede veya karığa karşı dönerken.&#10;&#10;Tarla başı dönüşlerinden önce ekipmanı mutlaka kaldırın, çalışma sırasında yön düzeltirken ise orta hızda yumuşakça dönün."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Yüksek Hızda Sert Daldırma"/>
@@ -2302,21 +2287,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s yağlanmaya gerek duymaz"/>
         <text name="ads_hint_lubricate_implement_joints" text="Şasi mafsallarını gresle"/>
         <text name="ads_hint_lubricate_implement_bearings" text="İş elemanlarının rulmanlarını gresle"/>
-        <text name="ads_hint_lubricate_front_axle" text="Ön aks ve direksiyonu gresle"/>
+        <text name="ads_hint_lubricate_front_axle" text="Aks ve direksiyonu gresle"/>
         <text name="ads_hint_lubricate_hitch" text="Askı ve PTO milini gresle"/>
         <text name="ads_hint_lubricate_loader" text="Kolu gresle"/>
         <text name="ads_hint_lubricate_work_unit" text="İş ünitesini gresle"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Kolu ve iş ünitesini gresle"/>
         <text name="ads_grease_activity_implement_joints" text="Şasi mafsalları gresleniyor"/>
         <text name="ads_grease_activity_implement_bearings" text="İş elemanlarının rulmanları gresleniyor"/>
-        <text name="ads_grease_activity_front_axle" text="Ön aks ve direksiyon gresleniyor"/>
+        <text name="ads_grease_activity_front_axle" text="Aks ve direksiyon gresleniyor"/>
         <text name="ads_grease_activity_hitch" text="Askı ve PTO mili gresleniyor"/>
         <text name="ads_grease_activity_loader" text="Kol gresleniyor"/>
         <text name="ads_grease_activity_work_unit" text="İş ünitesi gresleniyor"/>
         <text name="ads_grease_activity_loader_work_unit" text="Kol ve iş ünitesi gresleniyor"/>
         <text name="ads_lubrication_point_implement_joints" text="Şasi mafsalları"/>
         <text name="ads_lubrication_point_implement_bearings" text="İş elemanlarının rulmanları"/>
-        <text name="ads_lubrication_point_front_axle" text="Ön aks ve direksiyon"/>
+        <text name="ads_lubrication_point_front_axle" text="Aks ve direksiyon"/>
         <text name="ads_lubrication_point_hitch" text="Askı ve PTO mili"/>
         <text name="ads_lubrication_point_loader" text="Kol"/>
         <text name="ads_lubrication_point_work_unit" text="İş ünitesi"/>

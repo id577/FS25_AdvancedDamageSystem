@@ -242,6 +242,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Teljes gáz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gázkorlát beállítása (egérgörgő)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Hűtő kifúvása (nyomva tartás)"/>
+        <text name="ads_throttle_zero_warning" text="A gázpedál korlátja 0%.&#10;Tartsd lenyomva a bal Alt billentyűt, és görgess felfelé a korlát növeléséhez."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gázkorlát"/>
         <text name="ads_fan_reversal_hint" text="ADS: Hűtő kifúvása"/>
         <text name="ads_fan_reversal_unavailable" text="A hűtő kifúvása ennél a járműnél nem érhető el"/>
@@ -369,25 +370,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Az az óra, amikor a kereskedő műhelye bezár. Ezután a kereskedőnél a munkák szünetelnek; a mobil és a saját műhely a nap 24 órájában működik."/>
         <text name="ads_cloggingSpeed_label" text="Eltömődés Sebessége"/>
         <text name="ads_cloggingSpeed_tooltip" text="A hűtő és a légbeömlő eltömődésének sebességét állítja. Irányérték száraz aratásnál az alapértelmezett 5 órás olajcsere-intervallummal: 100%-nál a hűtő 50%-os eltömődése kb. 2–2,5 óra, 200%-nál kb. 1–1,2 óra. A tényleges ütem függ a talajfelszíntől, a végzett munkától, az időjárástól, a ventilátor fordulatszámától és a motorterheléstől."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="A Kenőzsír Fogyási Sebessége"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Járó motornál mind a négy ponton szabályozza a kenőzsír fogyását. 200%-nál a zsír feleannyi ideig, 50%-nál kétszer annyi ideig tart. Leállított motornál a zsírveszteség a játék naptárát követi."/>
         <text name="ads_fieldInspectionDuration_label" text="Ellenőrzési idő pontonként"/>
@@ -633,7 +619,7 @@
         <text name="ads_ws_consumable_air_filter" text="Légszűrő"/>
         <text name="ads_ws_consumable_fuel_filter" text="Üzemanyagszűrő"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Munkagép kenése"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Váz kenése"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Tengely és kormányzás kenése"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Rakodógép kenése"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Függesztés és TLT-kardántengely kenése"/>
         <text name="ads_ws_consumable_battery" text="Akkumulátor"/>
@@ -1612,7 +1598,7 @@
         <text name="ads_inspection_section_filters" text="Szűrők és akkumulátor"/>
         <text name="ads_inspection_section_battery" text="Akkumulátor"/>
         <text name="ads_inspection_lubrication_work_unit" text="Munkagép"/>
-        <text name="ads_inspection_lubrication_chassis" text="Tengely/kormány"/>
+        <text name="ads_inspection_lubrication_chassis" text="Tengely és kormányzás"/>
         <text name="ads_inspection_lubrication_loader" text="Rakodó"/>
         <text name="ads_inspection_lubrication_hitch" text="Függesztés"/>
         <text name="ads_inspection_status_clean" text="Tiszta"/>
@@ -1791,7 +1777,6 @@
         <text name="ads_inspection_status_severe_leak" text="Súlyos szivárgás"/>
         <text name="ads_inspection_status_slightly_dirty" text="Kissé szennyezett"/>
         <text name="ads_inspection_status_dirty" text="Szennyezett"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Erősen eltömődött"/>
         <text name="ads_inspection_status_critically_clogged" text="Kritikusan eltömődött"/>
         <text name="ads_inspection_status_slightly_dry" text="Kissé száraz"/>
         <text name="ads_inspection_status_dry" text="Száraz"/>
@@ -2077,7 +2062,7 @@
         <text name="ads_tutorial_battery_low_title" text="Gyenge akkumulátor"/>
         <text name="ads_tutorial_battery_low_message" text="Úgy tűnik, a gép akkumulátora majdnem lemerült. Ezt okozhatja hosszú állásidő, hideg idő, az akkumulátor kopása vagy elektromos hiba.&#10;&#10;Ha a motor nem indul be, indítsd be egy másik járműről indítókábellel, használj indító-segédberendezést, vagy cseréld ki az akkumulátort.&#10;&#10;Hosszabb leállás előtt válaszd le a sarukat a járműbeállítások körmenüjében, hogy az akkumulátor ne merüljön le. Indítás előtt csatlakoztasd őket."/>
         <text name="ads_tutorial_throttle_control_title" text="Gázpedál szabályozása"/>
-        <text name="ads_tutorial_throttle_control_message" text="Billentyűzettel játszva korlátozhatod a gázt, így csökkentheted a motor terhelését az intenzív gyorsítások során. Alapértelmezés szerint tartsd lenyomva a bal Alt billentyűt, és az egér görgőjével állítsd be a kívánt határértéket, a W megnyomása nélkül. A korlátot álló helyzetben, vezetés közben és bekapcsolt tempomat mellett is módosíthatod. Az új korlát azonnal érvényesül a W megnyomásakor és a tempomatnál, amely bekapcsolva marad. Ha kézi vezetés közben átmenetileg teljes gázt szeretnél adni, tartsd lenyomva a W + Ctrl billentyűket."/>
+        <text name="ads_tutorial_throttle_control_message" text="Korlátozd a gázpedál útját, hogy gyorsításkor csökkentsd a motor terhelését.&#10;&#10;Alapértelmezés szerint a bal Alt nyomva tartásával és az egérgörgővel állíthatod a korlátot álló helyzetben vagy menet közben.&#10;&#10;A korlát a gázpedálra és a tempomatra is érvényes. Járművenként menti a játék, és a motorterhelés mellett látható.&#10;&#10;0%-nál nem lehet gázt adni. A korlátozás feloldásához állítsd 100%-ra.&#10;&#10;Kézi vezetéskor gázadás közben tartsd lenyomva a Ctrl billentyűt az ideiglenes teljes gázhoz."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Fordulás leengedett munkagéppel"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Óvatosan a fordulóknál! A talajba süllyesztett munkagéppel való éles kanyarodás erős oldalirányú terhelést ró a vázra, a munkaelemekre és a csapágyakra — különösen mélyműveléskor vagy a barázda ellenében fordulva.&#10;&#10;A táblavégi fordulók előtt mindig emelje ki a munkagépet, munka közben pedig finoman, mérsékelt sebességgel korrigáljon."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Hirtelen leengedés nagy tempónál"/>
@@ -2302,21 +2287,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s nem igényel kenést"/>
         <text name="ads_hint_lubricate_implement_joints" text="A vázcsuklók zsírzása"/>
         <text name="ads_hint_lubricate_implement_bearings" text="A művelőelemek csapágyainak zsírzása"/>
-        <text name="ads_hint_lubricate_front_axle" text="Az első tengely és a kormányzás zsírzása"/>
+        <text name="ads_hint_lubricate_front_axle" text="A tengely és a kormányzás zsírzása"/>
         <text name="ads_hint_lubricate_hitch" text="A függesztés és a TLT-tengely zsírzása"/>
         <text name="ads_hint_lubricate_loader" text="A kar zsírzása"/>
         <text name="ads_hint_lubricate_work_unit" text="A munkagép zsírzása"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="A kar és a munkagép zsírzása"/>
         <text name="ads_grease_activity_implement_joints" text="Vázcsuklók zsírzása folyamatban"/>
         <text name="ads_grease_activity_implement_bearings" text="Művelőelemek csapágyainak zsírzása folyamatban"/>
-        <text name="ads_grease_activity_front_axle" text="Az első tengely és a kormányzás zsírzása"/>
+        <text name="ads_grease_activity_front_axle" text="A tengely és a kormányzás zsírzása"/>
         <text name="ads_grease_activity_hitch" text="A függesztés és a TLT-tengely zsírzása"/>
         <text name="ads_grease_activity_loader" text="A kar zsírzása"/>
         <text name="ads_grease_activity_work_unit" text="A munkagép zsírzása"/>
         <text name="ads_grease_activity_loader_work_unit" text="A kar és a munkagép zsírzása"/>
         <text name="ads_lubrication_point_implement_joints" text="Vázcsuklók"/>
         <text name="ads_lubrication_point_implement_bearings" text="Művelőelemek csapágyai"/>
-        <text name="ads_lubrication_point_front_axle" text="Első tengely és kormányzás"/>
+        <text name="ads_lubrication_point_front_axle" text="Tengely és kormányzás"/>
         <text name="ads_lubrication_point_hitch" text="Függesztés és TLT-tengely"/>
         <text name="ads_lubrication_point_loader" text="Kar"/>
         <text name="ads_lubrication_point_work_unit" text="Munkagép"/>

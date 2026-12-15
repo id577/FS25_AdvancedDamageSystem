@@ -242,6 +242,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Полный газ"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Регулировка ограничения газа (колёсико мыши)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продувка радиатора (удерживать)"/>
+        <text name="ads_throttle_zero_warning" text="Газ ограничен до 0%.&#10;Удерживайте левый Alt и прокрутите колесо мыши вверх, чтобы увеличить предел газа."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Ограничение газа"/>
         <text name="ads_fan_reversal_hint" text="ADS: Продувка радиатора"/>
         <text name="ads_fan_reversal_unavailable" text="Продувка радиатора недоступна для этой техники"/>
@@ -369,25 +370,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Час, когда закрывается дилерская мастерская. После этого работы у дилера приостанавливаются; мобильная и собственная мастерские работают круглосуточно."/>
         <text name="ads_cloggingSpeed_label" text="Скорость Засорения"/>
         <text name="ads_cloggingSpeed_tooltip" text="Регулирует скорость засорения радиатора и воздухозаборника. Ориентир при стандартном интервале масла 5 ч во время сухой уборки урожая: при 100% засорение радиатора до 50% занимает около 2–2,5 ч, при 200% — около 1–1,2 ч. Фактическая скорость зависит от поверхности, вида работы, погоды, скорости вентилятора и нагрузки двигателя."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Скорость загрязнения высевающего аппарата"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Загрязнение зависит от засеянной площади и нормы высева. При отключении накопленный налёт сохраняется и не влияет на работу."/>
-        <text name="ads_seed_meter" text="Высевающий аппарат"/>
         <text name="ads_lubrication_point_seed_chain" text="Цепь привода высевающего аппарата"/>
         <text name="ads_hint_lubricate_seed_chain" text="Смазать цепь привода"/>
         <text name="ads_grease_activity_seed_chain" text="Смазка цепи привода"/>
-        <text name="ads_seed_chain_help" text="Смажьте цепь механического привода шприцом. При высокой рабочей скорости, под дождём и при сильном загрязнении смазка расходуется быстрее."/>
-        <text name="ads_seed_meter_cleanliness" text="Чистота"/>
-        <text name="ads_seed_meter_stop" text="Остановите сеялку и выключите привод перед очисткой."/>
-        <text name="ads_seed_meter_empty" text="Сначала выгрузите семена. Удобрения можно оставить."/>
-        <text name="ads_seed_meter_action" text="Очистить высевающий аппарат"/>
-        <text name="ads_seed_meter_aim" text="Направьте продувочный пистолет на высевающий аппарат."/>
-        <text name="ads_seed_meter_clean" text="Высевающий аппарат %s уже чист."/>
-        <text name="ads_seed_meter_required" text="Требуется очистка"/>
-        <text name="ads_seed_meter_done" text="Очищено"/>
-        <text name="ads_ws_error_seedMeterClean" text="Высевающий аппарат уже чист."/>
-        <text name="ads_seed_meter_help" text="При посеве в аппарате накапливается налёт. Остановите сеялку, выключите привод, выгрузите семена и продуйте аппарат. В мастерской выгрузка и возврат семян входят в услугу."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="В высевающем аппарате скопился налёт. Продуйте его сжатым воздухом или закажите очистку в мастерской."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="Высевающий аппарат пока не требует очистки."/>
+        <text name="ads_seed_chain_help" text="Смажьте цепь механического привода шприцом. При высокой скорости работы и под дождём смазка расходуется быстрее. При низком уровне смазки цепной привод изнашивается быстрее."/>
         <text name="ads_lubricationDryingSpeed_label" text="Скорость расхода смазки"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Регулирует расход смазки во всех четырёх точках при работающем двигателе. При 200% смазки хватает на половину времени, при 50% — вдвое дольше. При заглушённом двигателе смазка теряется по игровому календарю."/>
         <text name="ads_fieldInspectionDuration_label" text="Время осмотра одной точки"/>
@@ -633,7 +619,7 @@
         <text name="ads_ws_consumable_air_filter" text="Воздушный фильтр"/>
         <text name="ads_ws_consumable_fuel_filter" text="Топливный фильтр"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Смазка рабочего агрегата"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Смазка ходовой"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Смазка моста и рулевого"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Смазка погрузчика"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Смазка навески и кардана"/>
         <text name="ads_ws_consumable_battery" text="Аккумулятор"/>
@@ -1791,7 +1777,6 @@
         <text name="ads_inspection_status_severe_leak" text="Сильная утечка"/>
         <text name="ads_inspection_status_slightly_dirty" text="Слегка загрязнен"/>
         <text name="ads_inspection_status_dirty" text="Загрязнен"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Сильно забит"/>
         <text name="ads_inspection_status_critically_clogged" text="Критически забит"/>
         <text name="ads_inspection_status_slightly_dry" text="Слегка сухо"/>
         <text name="ads_inspection_status_dry" text="Сухо"/>
@@ -2077,7 +2062,7 @@
         <text name="ads_tutorial_battery_low_title" text="Слабый аккумулятор"/>
         <text name="ads_tutorial_battery_low_message" text="Похоже, аккумулятор вашей техники почти разряжен. Причинами могут быть долгая стоянка, холодная погода, износ аккумулятора или неисправность электросистемы.&#10;&#10;Если двигатель не запускается, прикурите технику от другой машины пусковыми проводами, используйте пуско-зарядное устройство или замените аккумулятор.&#10;&#10;Перед длительной стоянкой отключите клеммы аккумулятора в разделе «Настройка техники» радиального меню, чтобы он не разряжался. Перед запуском двигателя подключите клеммы."/>
         <text name="ads_tutorial_throttle_control_title" text="Ограничение газа"/>
-        <text name="ads_tutorial_throttle_control_message" text="Играя на клавиатуре, вы можете ограничить газ, чтобы снизить нагрузку на двигатель во время интенсивных разгонов. По умолчанию удерживайте левый Alt и колесом мыши установите нужный предел — нажимать W для регулировки не нужно. Регулировать ограничение можно на месте, во время движения и при включённом круиз-контроле. Новый предел сразу применяется к газу при нажатии W и к круизу, который остаётся включённым. Чтобы временно дать полный газ при ручном управлении, удерживайте W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Вы можете ограничить максимальное нажатие педали газа, чтобы снизить нагрузку на двигатель при разгоне.&#10;&#10;По умолчанию удерживайте левый Alt и вращайте колесо мыши для регулировки. Изменять ограничение можно как на месте, так и во время движения.&#10;&#10;Ограничение действует на педаль газа и круиз-контроль и сохраняется отдельно для каждой машины. Установленное значение отображается рядом с нагрузкой двигателя.&#10;&#10;При 0% подача газа полностью блокируется. Чтобы снять ограничение, установите 100%.&#10;&#10;Для временной подачи полного газа при ручном управлении удерживайте Ctrl при нажатии на газ."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Повороты с опущенным орудием"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Осторожнее на разворотах! Резкий поворот с заглублённым орудием создаёт сильные боковые нагрузки на раму, рабочие органы и подшипники — особенно на глубокой обработке и при повороте против борозды.&#10;&#10;Всегда поднимайте навеску перед разворотом на краю поля, а при подруливании в работе поворачивайте плавно и на умеренной скорости."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Резкое заглубление на скорости"/>
@@ -2302,21 +2287,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s не требует смазки"/>
         <text name="ads_hint_lubricate_implement_joints" text="Смазать шарниры рамы"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Смазать подшипники рабочих органов"/>
-        <text name="ads_hint_lubricate_front_axle" text="Смазать передний мост и рулевое"/>
+        <text name="ads_hint_lubricate_front_axle" text="Смазать мост и рулевое"/>
         <text name="ads_hint_lubricate_hitch" text="Смазать навеску и кардан"/>
         <text name="ads_hint_lubricate_loader" text="Смазать стрелу"/>
         <text name="ads_hint_lubricate_work_unit" text="Смазать рабочий агрегат"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Смазать стрелу и рабочий агрегат"/>
         <text name="ads_grease_activity_implement_joints" text="Смазка шарниров рамы"/>
         <text name="ads_grease_activity_implement_bearings" text="Смазка подшипников рабочих органов"/>
-        <text name="ads_grease_activity_front_axle" text="Смазка переднего моста и рулевого"/>
+        <text name="ads_grease_activity_front_axle" text="Смазка моста и рулевого"/>
         <text name="ads_grease_activity_hitch" text="Смазка навески и кардана"/>
         <text name="ads_grease_activity_loader" text="Смазка стрелы"/>
         <text name="ads_grease_activity_work_unit" text="Смазка рабочего агрегата"/>
         <text name="ads_grease_activity_loader_work_unit" text="Смазка стрелы и рабочего агрегата"/>
         <text name="ads_lubrication_point_implement_joints" text="Шарниры рамы"/>
         <text name="ads_lubrication_point_implement_bearings" text="Подшипники рабочих органов"/>
-        <text name="ads_lubrication_point_front_axle" text="Передний мост и рулевое"/>
+        <text name="ads_lubrication_point_front_axle" text="Мост и рулевое"/>
         <text name="ads_lubrication_point_hitch" text="Навеска и кардан"/>
         <text name="ads_lubrication_point_loader" text="Стрела"/>
         <text name="ads_lubrication_point_work_unit" text="Рабочий агрегат"/>

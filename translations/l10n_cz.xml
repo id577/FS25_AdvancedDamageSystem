@@ -242,6 +242,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Maximální plyn"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Nastavit omezení plynu (kolečko myši)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Profouknutí chladiče (podržet)"/>
+        <text name="ads_throttle_zero_warning" text="Plyn je omezen na 0 %.&#10;Podržte levý Alt a otočte kolečkem myši nahoru pro zvýšení limitu."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Omezení plynu"/>
         <text name="ads_fan_reversal_hint" text="ADS: Profouknutí chladiče"/>
         <text name="ads_fan_reversal_unavailable" text="Profouknutí chladiče není u tohoto vozidla dostupné"/>
@@ -369,25 +370,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Hodina, kdy se zavírá servis prodejce. Poté se práce u prodejce pozastaví; mobilní a vlastní servis pracují nepřetržitě."/>
         <text name="ads_cloggingSpeed_label" text="Rychlost Zanášení"/>
         <text name="ads_cloggingSpeed_tooltip" text="Upravuje rychlost zanášení chladiče a sání vzduchu. Orientační údaj při suché sklizni s výchozím intervalem oleje 5 h: při 100 % trvá 50 % zanesení chladiče asi 2–2,5 h, při 200 % asi 1–1,2 h. Skutečná rychlost závisí na povrchu, druhu práce, počasí, otáčkách ventilátoru a zatížení motoru."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rychlost Úbytku Maziva"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Upravuje úbytek maziva ve všech čtyřech bodech při běžícím motoru. Při 200 % mazivo vydrží polovinu času, při 50 % dvojnásobek. Při vypnutém motoru se úbytek řídí herním kalendářem."/>
         <text name="ads_fieldInspectionDuration_label" text="Čas na jeden kontrolní bod"/>
@@ -633,7 +619,7 @@
         <text name="ads_ws_consumable_air_filter" text="Vzduchový filtr"/>
         <text name="ads_ws_consumable_fuel_filter" text="Palivový filtr"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Mazání pracovního ústrojí"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Mazání podvozku"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Mazání nápravy a řízení"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Mazání nakladače"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Mazání závěsu a kardanu vývodového hřídele"/>
         <text name="ads_ws_consumable_battery" text="Baterie"/>
@@ -1791,7 +1777,6 @@
         <text name="ads_inspection_status_severe_leak" text="Silný únik"/>
         <text name="ads_inspection_status_slightly_dirty" text="Mírně znečištěný"/>
         <text name="ads_inspection_status_dirty" text="Znečištěný"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Silně zanesený"/>
         <text name="ads_inspection_status_critically_clogged" text="Kriticky zanesený"/>
         <text name="ads_inspection_status_slightly_dry" text="Mírně suché"/>
         <text name="ads_inspection_status_dry" text="Suché"/>
@@ -2077,7 +2062,7 @@
         <text name="ads_tutorial_battery_low_title" text="Slabá baterie"/>
         <text name="ads_tutorial_battery_low_message" text="Zdá se, že baterie vašeho stroje je téměř vybitá. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte.&#10;&#10;Při delším odstavení odpojte svorky v kruhové podnabídce nastavení vozidla, aby se baterie nevybíjela. Před nastartováním je opět připojte."/>
         <text name="ads_tutorial_throttle_control_title" text="Ovládání plynu"/>
-        <text name="ads_tutorial_throttle_control_message" text="Při hraní na klávesnici můžete omezit plyn a snížit zatížení motoru při prudkém zrychlování. Ve výchozím nastavení podržte levý Alt a kolečkem myši nastavte požadovaný limit, bez stisknutí W. Limit lze upravovat při stání, za jízdy i se zapnutým tempomatem. Nový limit se ihned projeví při stisknutí W i při použití tempomatu, který zůstane zapnutý. Pro dočasný plný plyn při ručním řízení podržte W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Omezením chodu plynového pedálu snížíte zatížení motoru při zrychlování.&#10;&#10;Ve výchozím nastavení podržte levý Alt a otáčejte kolečkem myši při stání nebo za jízdy.&#10;&#10;Limit platí pro pedál i tempomat. Ukládá se pro každé vozidlo zvlášť a zobrazuje se vedle zatížení motoru.&#10;&#10;Při 0 % je plyn zablokovaný. Nastavením na 100 % omezení zrušíte.&#10;&#10;Při ručním řízení podržte při přidávání plynu Ctrl pro dočasný plný plyn."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Otáčení se spuštěným nářadím"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Opatrně v zatáčkách! Ostré zatáčení se zahloubeným půdozpracujícím nářadím vytváří silné boční namáhání rámu, pracovních orgánů a ložisek — zvláště při hlubokém kypření nebo zatáčení proti brázdě.&#10;&#10;Před otáčením na souvrati nářadí vždy zvedněte a při jízdě zatáčejte plynule a mírnou rychlostí."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Prudké spuštění za jízdy"/>
@@ -2302,21 +2287,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s nevyžaduje mazání"/>
         <text name="ads_hint_lubricate_implement_joints" text="Namazat klouby rámu"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Namazat ložiska pracovních orgánů"/>
-        <text name="ads_hint_lubricate_front_axle" text="Namazat přední nápravu a řízení"/>
+        <text name="ads_hint_lubricate_front_axle" text="Namazat nápravu a řízení"/>
         <text name="ads_hint_lubricate_hitch" text="Namazat závěs a kardan vývodového hřídele"/>
         <text name="ads_hint_lubricate_loader" text="Namazat rameno"/>
         <text name="ads_hint_lubricate_work_unit" text="Namazat pracovní ústrojí"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Namazat rameno a pracovní ústrojí"/>
         <text name="ads_grease_activity_implement_joints" text="Mazání kloubů rámu"/>
         <text name="ads_grease_activity_implement_bearings" text="Mazání ložisek pracovních orgánů"/>
-        <text name="ads_grease_activity_front_axle" text="Mazání přední nápravy a řízení"/>
+        <text name="ads_grease_activity_front_axle" text="Mazání nápravy a řízení"/>
         <text name="ads_grease_activity_hitch" text="Mazání závěsu a kardanu vývodového hřídele"/>
         <text name="ads_grease_activity_loader" text="Mazání ramene"/>
         <text name="ads_grease_activity_work_unit" text="Mazání pracovního ústrojí"/>
         <text name="ads_grease_activity_loader_work_unit" text="Mazání ramene a pracovního ústrojí"/>
         <text name="ads_lubrication_point_implement_joints" text="Klouby rámu"/>
         <text name="ads_lubrication_point_implement_bearings" text="Ložiska pracovních orgánů"/>
-        <text name="ads_lubrication_point_front_axle" text="Přední náprava a řízení"/>
+        <text name="ads_lubrication_point_front_axle" text="Náprava a řízení"/>
         <text name="ads_lubrication_point_hitch" text="Závěs a kardan vývodového hřídele"/>
         <text name="ads_lubrication_point_loader" text="Rameno"/>
         <text name="ads_lubrication_point_work_unit" text="Pracovní ústrojí"/>

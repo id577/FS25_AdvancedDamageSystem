@@ -1,6 +1,8 @@
 -- Adjustment is independent of pedal input so cruise control stays engaged
 -- and the limit can also be set before moving.
 -- F1 adds the fixed wheel label only at rendering, independently of input handling.
+-- Local input drives the zero-limit warning and first-adjustment tutorial.
+-- Replication and loading a saved setting must never teach another driver.
 ADS_ThrottleControl = {}
 
 ADS_ThrottleControl.STEP = 0.05
@@ -60,9 +62,39 @@ function ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, value, noEventSen
 end
 
 
+-- Match updateVehiclePhysics: only cruise-generated acceleration ignores Ctrl.
+local function isCruiseAcceleration(drivable)
+    local cruise = drivable.cruiseControl
+    return cruise ~= nil and cruise.state ~= nil and cruise.state ~= Drivable.CRUISECONTROL_STATE_OFF
+        and drivable.axisForward == 0
+end
+
+function ADS_ThrottleControl.isFullThrottleOverrideActive(vehicle)
+    return vehicle.spec_AdvancedDamageSystem.fullThrottleOverridePressed == true
+        and vehicle.spec_drivable ~= nil and not isCruiseAcceleration(vehicle.spec_drivable)
+end
+
+local function warnBlockedThrottle(vehicle, spec)
+    local now = g_time or 0
+    if now < (spec.nextThrottleWarningTime or 0) or not vehicle:getIsMotorStarted() then return end
+
+    local drivable = vehicle.spec_drivable
+    if not isCruiseAcceleration(drivable) then
+        if spec.fullThrottleOverridePressed or drivable.idleTurningActive or drivable.brakeToStop then return end
+        -- In shuttle mode the positive axis is the accelerator in either gear.
+        local pedal = vehicle:getDirectionChangeMode() == 2 and drivable.axisForward or vehicle:getAccelerationAxis()
+        if pedal <= 0 then return end
+    end
+    if not AdvancedDamageSystem.getWarningMessagesEnabled() or vehicle:getIsAIActive()
+        or vehicle:isUnderService() or (g_gui ~= nil and g_gui:getIsGuiVisible()) then return end
+    spec.nextThrottleWarningTime = now + ADS_Config.HUD.THROTTLE_WARNING_COOLDOWN_MS
+    g_currentMission:showBlinkingWarning(g_i18n:getText("ads_throttle_zero_warning"),
+        ADS_Config.HUD.THROTTLE_WARNING_DURATION_MS)
+end
+
 function ADS_ThrottleControl.update(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or not vehicle.isClient then
+    if spec == nil or not vehicle.isClient or ADS_Utils.isHeadlessServer() then
         return
     end
 
@@ -77,22 +109,24 @@ function ADS_ThrottleControl.update(vehicle)
             showHint)
     end
 
-    if not isActive then
-        return
-    end
-
     local direction = 0
-    if Input.isMouseButtonPressed(Input.MOUSE_BUTTON_WHEEL_UP) then
+    if isActive and Input.isMouseButtonPressed(Input.MOUSE_BUTTON_WHEEL_UP) then
         direction = 1
-    elseif Input.isMouseButtonPressed(Input.MOUSE_BUTTON_WHEEL_DOWN) then
+    elseif isActive and Input.isMouseButtonPressed(Input.MOUSE_BUTTON_WHEEL_DOWN) then
         direction = -1
     end
 
     if direction ~= 0 then
-        ADS_ThrottleControl.setAcceleratorPedalLimit(
-            vehicle,
-            (tonumber(spec.acceleratorPedalLimit) or 1.0) + direction * ADS_ThrottleControl.STEP
-        )
+        local previous = tonumber(spec.acceleratorPedalLimit) or 1.0
+        ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, previous + direction * ADS_ThrottleControl.STEP)
+        if previous >= 0.9999 and direction < 0 and ADS_Config.TUTORIAL.MODE
+            and not ADS_Config.TUTORIAL.MESSAGES.THROTTLE_CONTROL then
+            spec.throttleTutorialPending = true
+        end
+    end
+    -- Check after adjustment so scrolling away from zero never triggers a stale warning.
+    if showHint and (spec.acceleratorPedalLimit or 1) < 0.0001 then
+        warnBlockedThrottle(vehicle, spec)
     end
 end
 

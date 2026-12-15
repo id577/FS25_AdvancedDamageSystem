@@ -242,6 +242,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Повний газ"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Регулювання обмеження газу (коліщатко миші)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продування радіатора (утримувати)"/>
+        <text name="ads_throttle_zero_warning" text="Газ обмежено до 0%.&#10;Утримуйте лівий Alt і прокрутіть коліщатко миші вгору, щоб збільшити ліміт газу."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Обмеження газу"/>
         <text name="ads_fan_reversal_hint" text="ADS: Продування радіатора"/>
         <text name="ads_fan_reversal_unavailable" text="Продування радіатора недоступне для цієї техніки"/>
@@ -369,25 +370,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Година, коли закривається дилерська майстерня. Після цього роботи у дилера призупиняються; мобільна та власна майстерні працюють цілодобово."/>
         <text name="ads_cloggingSpeed_label" text="Швидкість Засмічення"/>
         <text name="ads_cloggingSpeed_tooltip" text="Регулює швидкість засмічення радіатора та повітрозабірника. Орієнтир за стандартного інтервалу оливи 5 год під час сухого збирання врожаю: при 100% засмічення радіатора до 50% займає близько 2–2,5 год, при 200% — близько 1–1,2 год. Фактична швидкість залежить від поверхні, виду роботи, погоди, обертів вентилятора та навантаження двигуна."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="Швидкість витрати мастила"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Регулює витрату мастила в усіх чотирьох точках за працюючого двигуна. За 200% мастила вистачає на половину часу, за 50% — удвічі довше. За вимкненого двигуна мастило втрачається за ігровим календарем."/>
         <text name="ads_fieldInspectionDuration_label" text="Час огляду однієї точки"/>
@@ -633,7 +619,7 @@
         <text name="ads_ws_consumable_air_filter" text="Повітряний фільтр"/>
         <text name="ads_ws_consumable_fuel_filter" text="Паливний фільтр"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Змащування робочого агрегату"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Змащування шасі"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Змащування моста і рульового"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Змащування навантажувача"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Змащування навіски та карданного вала ВВП"/>
         <text name="ads_ws_consumable_battery" text="Акумулятор"/>
@@ -1612,7 +1598,7 @@
         <text name="ads_inspection_section_filters" text="Фільтри та акумулятор"/>
         <text name="ads_inspection_section_battery" text="Акумулятор"/>
         <text name="ads_inspection_lubrication_work_unit" text="Робочий агрегат"/>
-        <text name="ads_inspection_lubrication_chassis" text="Міст і кермо"/>
+        <text name="ads_inspection_lubrication_chassis" text="Міст і рульове"/>
         <text name="ads_inspection_lubrication_loader" text="Навантажувач"/>
         <text name="ads_inspection_lubrication_hitch" text="Навіска"/>
         <text name="ads_inspection_status_clean" text="Чистий"/>
@@ -1791,7 +1777,6 @@
         <text name="ads_inspection_status_severe_leak" text="Сильний витік"/>
         <text name="ads_inspection_status_slightly_dirty" text="Злегка брудний"/>
         <text name="ads_inspection_status_dirty" text="Брудний"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Сильно засмічений"/>
         <text name="ads_inspection_status_critically_clogged" text="Критично засмічений"/>
         <text name="ads_inspection_status_slightly_dry" text="Трохи сухі"/>
         <text name="ads_inspection_status_dry" text="Сухі"/>
@@ -2077,7 +2062,7 @@
         <text name="ads_tutorial_battery_low_title" text="Слабкий акумулятор"/>
         <text name="ads_tutorial_battery_low_message" text="Схоже, акумулятор вашої машини майже розряджений. Причиною може бути тривалий простій, холодна погода, знос акумулятора або несправність електросистеми.&#10;&#10;Якщо двигун не запускається, прикуріть машину від іншої техніки пусковими дротами, скористайтеся мобільним пускозарядним пристроєм або замініть акумулятор.&#10;&#10;Перед тривалою стоянкою від’єднайте клеми в розділі налаштувань техніки радіального меню, щоб акумулятор не розряджався. Під’єднайте їх перед запуском двигуна."/>
         <text name="ads_tutorial_throttle_control_title" text="Керування тягою"/>
-        <text name="ads_tutorial_throttle_control_message" text="Граючи на клавіатурі, ви можете обмежити газ, щоб зменшити навантаження на двигун під час інтенсивних розгонів. За замовчуванням утримуйте лівий Alt і коліщатком миші встановіть потрібне обмеження — натискати W для регулювання не потрібно. Регулювати обмеження можна на місці, під час руху та з увімкненим круїз-контролем. Нове обмеження одразу застосовується до газу під час натискання W і до круїзу, який залишається увімкненим. Щоб тимчасово дати повний газ під час ручного керування, утримуйте W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Обмежте хід педалі газу, щоб зменшити навантаження на двигун під час розгону.&#10;&#10;За замовчуванням утримуйте лівий Alt і обертайте коліщатко миші. Регулювати ліміт можна на місці та під час руху.&#10;&#10;Обмеження діє на педаль газу й круїз-контроль і зберігається окремо для кожної машини. Значення відображається поруч із навантаженням на двигун.&#10;&#10;За 0% подачу газу заблоковано. Щоб зняти обмеження, установіть 100%.&#10;&#10;Щоб тимчасово дати повний газ під час ручного керування, утримуйте Ctrl, натискаючи на газ."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Повороти з опущеним знаряддям"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Обережніше на розворотах! Різкий поворот із заглибленим знаряддям створює сильні бічні навантаження на раму, робочі органи та підшипники — особливо під час глибокого обробітку й повороту проти борозни.&#10;&#10;Завжди підіймайте навіску перед розворотом на краю поля, а під час підрулювання в роботі повертайте плавно та на помірній швидкості."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Різке заглиблення на швидкості"/>
@@ -2302,21 +2287,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s не потребує змащування"/>
         <text name="ads_hint_lubricate_implement_joints" text="Змастити шарніри рами"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Змастити підшипники робочих органів"/>
-        <text name="ads_hint_lubricate_front_axle" text="Змастити передній міст і рульове"/>
+        <text name="ads_hint_lubricate_front_axle" text="Змастити міст і рульове"/>
         <text name="ads_hint_lubricate_hitch" text="Змастити навіску і кардан"/>
         <text name="ads_hint_lubricate_loader" text="Змастити стрілу"/>
         <text name="ads_hint_lubricate_work_unit" text="Змастити робочий агрегат"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Змастити стрілу і робочий агрегат"/>
         <text name="ads_grease_activity_implement_joints" text="Змащування шарнірів рами"/>
         <text name="ads_grease_activity_implement_bearings" text="Змащування підшипників робочих органів"/>
-        <text name="ads_grease_activity_front_axle" text="Змащення переднього моста і рульового"/>
+        <text name="ads_grease_activity_front_axle" text="Змащення моста і рульового"/>
         <text name="ads_grease_activity_hitch" text="Змащення навіски і кардана"/>
         <text name="ads_grease_activity_loader" text="Змащення стріли"/>
         <text name="ads_grease_activity_work_unit" text="Змащення робочого агрегату"/>
         <text name="ads_grease_activity_loader_work_unit" text="Змащення стріли і робочого агрегату"/>
         <text name="ads_lubrication_point_implement_joints" text="Шарніри рами"/>
         <text name="ads_lubrication_point_implement_bearings" text="Підшипники робочих органів"/>
-        <text name="ads_lubrication_point_front_axle" text="Передній міст і рульове"/>
+        <text name="ads_lubrication_point_front_axle" text="Міст і рульове"/>
         <text name="ads_lubrication_point_hitch" text="Навіска і кардан"/>
         <text name="ads_lubrication_point_loader" text="Стріла"/>
         <text name="ads_lubrication_point_work_unit" text="Робочий агрегат"/>

@@ -151,7 +151,6 @@ local ROW_ICONS = {
     implementJointLubrication = "consumables/implementJointLubrication.dds",
     implementBearingLubrication = "consumables/implementBearingLubrication.dds",
     implementChainLubrication = "consumables/implementChainLubrication.dds",
-    seedMeterCleanliness = "components/seedMeter.dds",
     implementFasteners = "components/implementFrame.dds"
 }
 
@@ -180,7 +179,6 @@ local STATUS_PRIORITY = {
     ads_inspection_status_very_low = 3,
     ads_inspection_status_below_minimum = 4,
     ads_inspection_status_active_leak = 3,
-    ads_inspection_status_heavily_clogged = 3,
     ads_inspection_status_very_dry = 3,
     ads_inspection_status_critically_low = 4,
     ads_inspection_status_critical_condition = 4,
@@ -433,7 +431,7 @@ function ADS_InspectionDialog.getInspectionPointDetails(vehicle, key)
     if isPart then badges[#badges + 1] = ADS_Utils.getConsumableSizeBadge(vehicle, key) end
     badges[#badges + 1] = getConsumableTierBadge(consumables, key)
     local replacement
-    if isPart or FLUID_DETAIL_KEYS[key] or key == "implementFasteners" or key == "seedMeterCleanliness" then
+    if isPart or FLUID_DETAIL_KEYS[key] or key == "implementFasteners" then
         replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, state)
         if replacement == "-" then replacement = nil end
     end
@@ -973,16 +971,6 @@ function ADS_InspectionDialog:updateImplementRows()
                 supported = true
             }
         end
-    end
-    if consumables.seedMeterCleanliness and ADS_Consumables.isConsumableApplicable(vehicle, "seedMeterCleanliness") then
-        local meter = consumables.seedMeterCleanliness
-        self.lubricationData[#self.lubricationData + 1] = {
-            consumableKey = "seedMeterCleanliness", iconKey = "seedMeterCleanliness",
-            title = g_i18n:getText("ads_seed_meter"),
-            conditionStatusKey = ADS_ServicePoints.getSeedMeterCondition(meter.level),
-            replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, meter),
-            supported = true
-        }
     end
     if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
         and ADS_Consumables.isConsumableApplicable(vehicle, "implementFasteners") then

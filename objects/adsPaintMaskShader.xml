@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ADS masked paint shader: preserves unpainted details (rubber, metal, decals)
+    while tinting painted areas masked by mPaintMask.a using colorScale.
+    mPaintMask.g stores linear painted luminance / 1.5; mPaintMask.a stores the paint mask.
+-->
+<CustomShader version="5">
+    <Parameters>
+        <Parameter name="colorScale" target="colorScale" type="float3" group="base" defaultValue="1.0 1.0 1.0" minValue="0.0 0.0 0.0" maxValue="10.0 10.0 10.0" description="multiplied with masked paint luminance"/>
+    </Parameters>
+    <UvUsages>
+        <UvUsage textureName="baseMap"    uvType="uv0" uvScale="1.0"/>
+        <UvUsage textureName="normalMap"  uvType="uv0" uvScale="1.0"/>
+        <UvUsage textureName="glossMap"   uvType="uv0" uvScale="1.0"/>
+        <UvUsage textureName="mPaintMask" uvType="uv0" uvScale="1.0"/>
+    </UvUsages>
+    <Textures>
+        <Texture name="mPaintMask" group="base" defaultColorProfile="linearRGB" defaultFilename="$data/shared/default_specular.png"/>
+    </Textures>
+    <LodLevel startDistance="0">
+        <CodeInjections>
+            <CodeInjection position="CONFIG_DEFINES">
+<![CDATA[
+    #if !defined(ALLOW_PCSS)
+        #define ALLOW_PCSS
+    #endif
+]]>
+            </CodeInjection>
+            <CodeInjection position="OBJECT_PARAMETERS">
+<![CDATA[
+    float3 colorScale;
+]]>
+            </CodeInjection>
+            <CodeInjection position="LIB_FUNCTION">
+<![CDATA[
+// Custom pixel/vertex functions
+#include "$data/shaders/sharedFunctions.gsl"
+]]>
+            </CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_VS">
+<![CDATA[
+// Custom vertex functions
+#include "$data/shaders/sharedFunctions_vs.gsl"
+]]>
+            </CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_FS">
+<![CDATA[
+// Custom pixel functions
+#include "$data/shaders/sharedFunctions_fs.gsl"
+]]>
+            </CodeInjection>
+            <CodeInjection position="POST_DIFFUSE_COLOR_FS">
+<![CDATA[
+#if defined(ALBEDO_MAP)
+    float4 paintMaskData = tex2DSample(mPaintMask, standardMaterialSampler, ALBEDO_MAP_TEXCOORDS);
+    diffuseColor.rgb = lerp(diffuseColor.rgb, (paintMaskData.g * 1.5) * object.colorScale.rgb, paintMaskData.a);
+#endif
+]]>
+            </CodeInjection>
+        </CodeInjections>
+    </LodLevel>
+</CustomShader>

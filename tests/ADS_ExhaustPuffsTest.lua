@@ -22,6 +22,7 @@ dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_VehicleCatalog.lua")
 dofile("scripts/core/ADS_VehicleProfile.lua")
 dofile("scripts/core/ADS_VehiclePerformance.lua")
+dofile("scripts/input/ADS_ThrottleControl.lua")
 dofile("scripts/core/ADS_ExhaustPuffs.lua")
 local P, V = ADS_ExhaustPuffs, ADS_VehiclePerformance
 local name = "EXHAUST_SMOKE_EFFECT"
@@ -701,6 +702,43 @@ for _, slot in ipairs(v.spec_AdvancedDamageSystem.exhaustSmoke.active) do
         "client startup also rejects a first-frame pose velocity spike")
 end
 P.release(v)
+
+-- Raw keyboard input and MR's pre-limit pedal must not create a full puff.
+do
+    local subject = vehicle(true)
+    local spec = subject.spec_AdvancedDamageSystem
+    local input = {axisForward = 0}
+    subject.spec_drivable = input
+    subject.getAccelerationAxis = function() return math.abs(input.axisForward) end
+    spec.acceleratorPedalLimit = 0
+    handler.apply(subject)
+    drive(subject, 600, 100)
+    local smoke = spec.exhaustSmoke
+    input.axisForward = 1
+    frame(subject, 100)
+    check(smoke.lastThrottle == 0 and smoke.burst == 0 and smoke.demand == 0,
+        "W at zero limit creates neither acceleration smoke nor a pedal-rise burst")
+    subject.spec_motorized.motor.lastAcceleratorPedal = 1
+    spec.acceleratorPedalLimit = 0.35
+    frame(subject, 100)
+    local limited = (0.35 - cfg.THROTTLE_DEADZONE) / (1 - cfg.THROTTLE_DEADZONE)
+    near(smoke.lastThrottle, limited, 1e-9, "pedal and axis obey the cap before the deadzone")
+    input.axisForward, subject.spec_motorized.motor.lastAcceleratorPedal = -0.2, 0
+    frame(subject, 100)
+    near(smoke.lastThrottle, (0.2 - cfg.THROTTLE_DEADZONE) / (1 - cfg.THROTTLE_DEADZONE),
+        1e-9, "partial reverse input below the cap is not scaled twice")
+    input.axisForward, spec.fullThrottleOverridePressed = 1, true
+    frame(subject, 100)
+    near(smoke.lastThrottle, 1, 1e-9, "manual full throttle restores smoke")
+    local previousDrivable = Drivable
+    Drivable = {CRUISECONTROL_STATE_OFF = 0}
+    input.axisForward, input.cruiseControl = 0, {state = 1}
+    subject.spec_motorized.motor.lastAcceleratorPedal = 1
+    frame(subject, 100)
+    near(smoke.lastThrottle, limited, 1e-9, "Ctrl cannot bypass cruise limit")
+    Drivable = previousDrivable
+    P.release(subject)
+end
 
 -- Remote clients never receive the physics pedal and see no input axis under
 -- cruise control; the synchronized motor load drives their smoke instead.

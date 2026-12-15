@@ -10,14 +10,18 @@
     <File fileId="2" filename="../../images/textures/greaseGun/texture_normal.dds"/>
     <File fileId="3" filename="../../images/textures/greaseGun/texture_specular.dds"/>
     <File fileId="4" filename="greaseGunBeltHull.i3d"/>
+    <File fileId="5" filename="../adsPaintMaskShader.xml"/>
+    <File fileId="6" filename="../../images/textures/greaseGun/texture_paintMask.dds"/>
   </Files>
 
 
   <Materials>
-    <Material name="adsGreaseGun_mat" materialId="1">
+    <Material name="adsGreaseGun_mat" materialId="1" customShaderId="5">
       <Texture fileId="1"/>
       <Normalmap fileId="2"/>
       <Glossmap fileId="3"/>
+      <Custommap name="mPaintMask" fileId="6"/>
+      <CustomParameter name="colorScale" value="0.847 0.342 0.005"/>
     </Material>
     <Material name="ads_collision" materialId="2" diffuseColor="1 1 1 1">
     </Material>

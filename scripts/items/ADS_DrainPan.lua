@@ -16,6 +16,14 @@ function M.isPan(vehicle)
     return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting and vehicle[SPEC] ~= nil
 end
 
+function M:onLoad()
+    local visual = self.i3dMappings ~= nil and self.i3dMappings.visual ~= nil
+        and I3DUtil.indexToObject(self.components, "visual", self.i3dMappings) or nil
+    if visual ~= nil and visual ~= 0 then
+        setMaterialSlotName(visual, 0, "adsDrainPanPaint")
+    end
+end
+
 function M:onRegistered()
     local area = I3DUtil.indexToObject(self.components, "oilCatchArea", self.i3dMappings)
     local outlet = I3DUtil.indexToObject(self.components, "streamOutlet", self.i3dMappings)
@@ -38,6 +46,7 @@ function M.prerequisitesPresent(specializations)
 end
 
 function M.registerEventListeners(vehicleType)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoad", M)
     SpecializationUtil.registerEventListener(vehicleType, "onRegistered", M)
     SpecializationUtil.registerEventListener(vehicleType, "onChangedFillType", M)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", M)

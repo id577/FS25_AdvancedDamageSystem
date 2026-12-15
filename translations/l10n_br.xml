@@ -242,6 +242,7 @@
         <text name="input_ADS_FULL_THROTTLE" text="Aceleração máxima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Ajustar limite do acelerador (roda do mouse)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Sopro do radiador (segurar)"/>
+        <text name="ads_throttle_zero_warning" text="Acelerador limitado a 0%.&#10;Segure Alt esquerdo e role a roda do mouse para cima para aumentar o limite."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite do acelerador"/>
         <text name="ads_fan_reversal_hint" text="ADS: Sopro do radiador"/>
         <text name="ads_fan_reversal_unavailable" text="O sopro do radiador não está disponível neste veículo"/>
@@ -369,25 +370,10 @@
         <text name="ads_workshopCloseHour_tooltip" text="Hora em que a oficina da concessionária fecha. Depois desse horário os serviços da concessionária são suspensos; a oficina móvel e a oficina própria funcionam 24 horas."/>
         <text name="ads_cloggingSpeed_label" text="Velocidade de Entupimento"/>
         <text name="ads_cloggingSpeed_tooltip" text="Ajusta a velocidade de obstrução do radiador e da entrada de ar. Referência durante colheita seca com o intervalo padrão de óleo de 5 h: a 100%, 50% de obstrução no radiador leva cerca de 2–2,5 h; a 200%, cerca de 1–1,2 h. A taxa real depende da superfície, trabalho ativo, clima, velocidade da ventoinha e carga do motor."/>
-        <text name="ads_seedMeterDirtMultiplier_label" text="Seed meter residue buildup"/>
-        <text name="ads_seedMeterDirtMultiplier_tooltip" text="Controls how quickly seed residue builds up with area sown and seed rate. Off preserves existing residue and disables its effects."/>
-        <text name="ads_seed_meter" text="Seed meter"/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work, rain and heavy residue increase grease loss."/>
-        <text name="ads_seed_meter_cleanliness" text="Cleanliness"/>
-        <text name="ads_seed_meter_stop" text="Stop the seeder and switch off the drive before cleaning."/>
-        <text name="ads_seed_meter_empty" text="Unload the seeds first. Fertilizer can stay in the hopper."/>
-        <text name="ads_seed_meter_action" text="Clean seed meter"/>
-        <text name="ads_seed_meter_aim" text="Aim the air gun at the seed meter."/>
-        <text name="ads_seed_meter_clean" text="The seed meter on %s is already clean."/>
-        <text name="ads_seed_meter_required" text="Cleaning required"/>
-        <text name="ads_seed_meter_done" text="Cleaned"/>
-        <text name="ads_ws_error_seedMeterClean" text="The seed meter is already clean."/>
-        <text name="ads_seed_meter_help" text="Seed residue collects as you sow. Stop the seeder, switch off the drive, unload the seeds and blow out the meter. The workshop handles unloading and refilling."/>
-        <text name="ads_ws_detail_cleaning_attention_description" text="Residue has accumulated in the seed meter. Clean it with compressed air or order workshop service."/>
-        <text name="ads_ws_detail_cleaning_normal_description" text="The seed meter does not need cleaning yet."/>
+        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
         <text name="ads_lubricationDryingSpeed_label" text="Velocidade de Consumo da Graxa"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Ajusta o consumo de graxa nos quatro pontos com o motor ligado. A 200%, a graxa dura metade do tempo; a 50%, o dobro. Com o motor desligado, a perda de graxa segue o calendário do jogo."/>
         <text name="ads_fieldInspectionDuration_label" text="Tempo por ponto de inspeção"/>
@@ -633,7 +619,7 @@
         <text name="ads_ws_consumable_air_filter" text="Filtro de ar"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtro de combustível"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Lubrificação do conjunto de trabalho"/>
-        <text name="ads_ws_consumable_chassis_lubrication" text="Lubrificação do chassi"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Lubrificação do eixo e da direção"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Lubrificação do carregador"/>
         <text name="ads_ws_consumable_hitch_lubrication" text="Lubrificação do engate e do eixo de transmissão da TDP"/>
         <text name="ads_ws_consumable_battery" text="Bateria"/>
@@ -1791,7 +1777,6 @@
         <text name="ads_inspection_status_severe_leak" text="Vazamento Importante"/>
         <text name="ads_inspection_status_slightly_dirty" text="Ligeiramente Sujo"/>
         <text name="ads_inspection_status_dirty" text="Sujo"/>
-        <text name="ads_inspection_status_heavily_clogged" text="Fortemente Entupido"/>
         <text name="ads_inspection_status_critically_clogged" text="Criticamente Entupido"/>
         <text name="ads_inspection_status_slightly_dry" text="Ligeiramente Seco"/>
         <text name="ads_inspection_status_dry" text="Seco"/>
@@ -2077,7 +2062,7 @@
         <text name="ads_tutorial_battery_low_title" text="Bateria fraca"/>
         <text name="ads_tutorial_battery_low_message" text="Parece que a bateria da sua máquina está quase descarregada. Isso pode ser causado por um longo período parado, tempo frio, desgaste da bateria ou uma falha elétrica.&#10;&#10;Se o motor não pegar, faça uma chupeta a partir de outro veículo com os Cabos de ligação, use um Auxiliar de partida portátil ou substitua a bateria.&#10;&#10;Se a máquina ficar parada por muito tempo, desconecte os terminais no submenu radial de configuração do veículo para evitar que a bateria descarregue. Reconecte-os antes de ligar o motor."/>
         <text name="ads_tutorial_throttle_control_title" text="Controle do acelerador"/>
-        <text name="ads_tutorial_throttle_control_message" text="Ao jogar com o teclado, você pode limitar o acelerador para reduzir o esforço do motor durante acelerações intensas. Por padrão, mantenha Alt esquerdo pressionado e use a roda do mouse para definir o limite desejado, sem pressionar W. Você pode ajustá-lo com o veículo parado, em movimento ou com o controle de cruzeiro ativado. O novo limite é aplicado imediatamente a W e ao controle de cruzeiro, que permanece ativado. Para acelerar temporariamente ao máximo durante a condução manual, mantenha W + Ctrl pressionados."/>
+        <text name="ads_tutorial_throttle_control_message" text="Limite o curso do acelerador para reduzir a carga do motor ao acelerar.&#10;&#10;Por padrão, segure Alt esquerdo e gire a roda do mouse para ajustar o limite com o veículo parado ou em movimento.&#10;&#10;O limite vale para o pedal e o piloto automático. Ele é salvo por veículo e aparece ao lado da carga do motor.&#10;&#10;A 0% o acelerador fica bloqueado. Ajuste para 100% para remover o limite.&#10;&#10;Na direção manual, segure Ctrl ao acelerar para liberar temporariamente toda a aceleração."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Curvas com implemento abaixado"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Cuidado nas manobras! Virar bruscamente com um implemento enterrado no solo gera fortes cargas laterais no chassi, nas peças de trabalho e nos rolamentos — especialmente no preparo profundo ou ao virar contra o sulco.&#10;&#10;Sempre erga o implemento antes de manobrar na cabeceira e esterce suavemente em velocidade moderada ao ajustar o trajeto."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Descida brusca em velocidade"/>
@@ -2302,21 +2287,21 @@
         <text name="ads_grease_gun_lubrication_not_require" text="%s não requer lubrificação"/>
         <text name="ads_hint_lubricate_implement_joints" text="Lubrificar as articulações do chassi"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Lubrificar os rolamentos dos conjuntos de trabalho"/>
-        <text name="ads_hint_lubricate_front_axle" text="Graxar eixo dianteiro e direção"/>
+        <text name="ads_hint_lubricate_front_axle" text="Graxar eixo e direção"/>
         <text name="ads_hint_lubricate_hitch" text="Graxar engate e eixo da TDP"/>
         <text name="ads_hint_lubricate_loader" text="Graxar lança"/>
         <text name="ads_hint_lubricate_work_unit" text="Graxar conjunto de trabalho"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Graxar lança e conjunto de trabalho"/>
         <text name="ads_grease_activity_implement_joints" text="Lubrificação das articulações do chassi"/>
         <text name="ads_grease_activity_implement_bearings" text="Lubrificação dos rolamentos dos conjuntos de trabalho"/>
-        <text name="ads_grease_activity_front_axle" text="Graxagem do eixo dianteiro e da direção"/>
+        <text name="ads_grease_activity_front_axle" text="Graxagem do eixo e da direção"/>
         <text name="ads_grease_activity_hitch" text="Graxagem do engate e do eixo da TDP"/>
         <text name="ads_grease_activity_loader" text="Graxagem da lança"/>
         <text name="ads_grease_activity_work_unit" text="Graxagem do conjunto de trabalho"/>
         <text name="ads_grease_activity_loader_work_unit" text="Graxagem da lança e do conjunto de trabalho"/>
         <text name="ads_lubrication_point_implement_joints" text="Articulações do chassi"/>
         <text name="ads_lubrication_point_implement_bearings" text="Rolamentos dos conjuntos de trabalho"/>
-        <text name="ads_lubrication_point_front_axle" text="Eixo dianteiro e direção"/>
+        <text name="ads_lubrication_point_front_axle" text="Eixo e direção"/>
         <text name="ads_lubrication_point_hitch" text="Engate e eixo da TDP"/>
         <text name="ads_lubrication_point_loader" text="Lança"/>
         <text name="ads_lubrication_point_work_unit" text="Conjunto de trabalho"/>
