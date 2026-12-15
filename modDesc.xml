@@ -26,10 +26,7 @@ Changelog 0.13.0.3:
 - The mobile field service station now appears on the map (tool icon) and in the Vehicles menu, and can be reset or sold from there.
 - Added color selection for the DP-18 portable drain pan and compatibility with Unlimited Color Configurations for ADS equipment and tools (grease gun, service case, field service station, impact wrench, ratchet, filter pliers, and battery tester).
 - Unified axle and steering lubrication labels across workshop/contracts, pre-shift inspection, and the grease gun.
-- Added the ADS Tri-Wall Parts Pallet: a carton on a block pallet with a 12-slot compartment on each side for parts boxes of every size, filters, batteries and canisters (no tools). Open a compartment at the marker on its side, as with the field service station locker.
-- Parts and materials dropped on top of the carton go into a free slot of either compartment automatically. Admins can turn this off with the Parts pallet auto load setting.
-- Work orders on a vehicle within 15 m of a parts pallet use the parts and materials stored in it and take what they need out to the vehicle.
-- G at the parts pallet sells it together with its contents, including stored canisters at their remaining value. A bought pallet sells back for its full price, one that came with a packaged order for its 50 packaging fee; a pallet holding parts cannot be sold from the shop until it is emptied.
+- Added the ADS Tri-Wall Parts Pallet: a parts storage palletized container with two 12-slot compartments for parts, filters, and batteries. Optionally auto loads compatible parts when dropped on top of the container. Work orders pull automatically from nearby triwall containers. Containers can be purchased in the shop (100) or with a shop-pickup parts order (50), and can be sold with contents. Adds a delivery option "Pickup at the shop (packaged)".
 
 Changelog 0.13.0.2:
 - Reduced processing for hydraulics and AI helpers. Dedicated servers skip sound and particle effects, and distant vehicles stop emitting ADS exhaust and radiator dust.
@@ -341,10 +338,7 @@ Changelog 0.13.0.3:
 - Die mobile Feld-Servicestation wird nun auf der Karte (Werkzeugsymbol) und im Fahrzeugmenü angezeigt und kann dort zurückgesetzt oder verkauft werden.
 - Farbauswahl für die tragbare DP-18-Ölauffangwanne sowie Kompatibilität mit Unlimited Color Configurations für ADS-Werkzeuge und -Geräte (Fettpresse, Servicekoffer, Feld-Servicestation, Schlagschrauber, Ratsche, Ölfilterzange und Batterietester) hinzugefügt.
 - Bezeichnungen für die Schmierung von Achse und Lenkung in Werkstatt/Aufträgen, Vorschicht-Inspektion und Fettpresse vereinheitlicht.
-- ADS-Triwall-Teilepalette hinzugefügt: ein Karton auf einer Blockpalette mit einem Fach mit 12 Plätzen auf jeder Seite für Teilekisten jeder Größe, Filter, Batterien und Kanister (keine Werkzeuge). Ein Fach wird an der Markierung auf seiner Seite geöffnet, wie beim Spind der Feldservicestation.
-- Teile und Material, die oben auf den Karton gelegt werden, kommen automatisch auf einen freien Platz eines der beiden Fächer. Admins können das mit der Einstellung Autobeladung der Teilepalette abschalten.
-- Arbeitsaufträge an einem Fahrzeug im Umkreis von 15 m um eine Teilepalette nutzen die darin gelagerten Teile und Materialien und bringen das Benötigte zum Fahrzeug.
-- G an der Teilepalette verkauft sie samt Inhalt, gelagerte Kanister nach ihrem Restwert eingeschlossen. Eine gekaufte Palette bringt ihren vollen Preis zurück, eine mit einer verpackten Bestellung gelieferte ihre Verpackungsgebühr von 50; eine Palette mit Teilen kann erst nach dem Leeren im Shop verkauft werden.
+- ADS-Triwall-Teilepalette hinzugefügt: ein palettierter Teilebehälter mit zwei Fächern mit je 12 Plätzen für Teile, Filter und Batterien. Lädt auf Wunsch passende Teile automatisch ein, die oben auf den Behälter gelegt werden. Arbeitsaufträge entnehmen automatisch aus Triwall-Behältern in der Nähe. Behälter gibt es im Shop (100) oder mit einer Teilebestellung zur Abholung im Shop (50), und sie können samt Inhalt verkauft werden. Neue Lieferoption „Abholung im Shop (verpackt)“.
 
 Changelog 0.13.0.2:
 - Aufwand für Hydraulik und KI-Helfer reduziert. Dedizierte Server verzichten auf Ton- und Partikeleffekte. Weit entfernte Fahrzeuge erzeugen keine ADS-Abgase und keinen Kühlerstaub mehr.
@@ -649,10 +643,7 @@ Changelog 0.13.0.3:
 - La station de service mobile apparaît désormais sur la carte (icône d’outil) et dans le menu Véhicules, où elle peut être réinitialisée ou vendue.
 - Ajout d'un choix de couleur pour le bac de vidange portable DP-18 et compatibilité avec Unlimited Color Configurations pour les équipements et outils ADS (pompe à graisse, coffret d'outils, station de service de terrain, clé à chocs, cliquet, pince à filtre et testeur de batterie).
 - Uniformisation des libellés de graissage de l'essieu et de la direction entre l'atelier/les contrats, l'inspection avant prise de poste et la pompe à graisse.
-- Ajout de la palette de pièces triple cannelure ADS : un carton sur palette à blocs avec un compartiment de 12 emplacements de chaque côté pour les caisses de pièces de toutes tailles, les filtres, les batteries et les bidons (pas d'outils). Un compartiment s'ouvre au marqueur de son côté, comme le casier de la station de service au champ.
-- Les pièces et matériaux posés sur le carton vont automatiquement dans un emplacement libre de l'un des compartiments. Les administrateurs peuvent le désactiver avec le réglage Chargement auto de la palette de pièces.
-- Les ordres de travail sur un véhicule à moins de 15 m d'une palette de pièces utilisent les pièces et matériaux qui y sont stockés et apportent au véhicule ce dont ils ont besoin.
-- G à la palette de pièces la vend avec son contenu, bidons stockés compris à leur valeur restante. Une palette achetée se revend à son prix complet, celle livrée avec une commande emballée à ses 50 de frais d'emballage ; une palette contenant des pièces ne peut être vendue au magasin qu'une fois vidée.
+- Ajout de la palette de pièces triple cannelure ADS : un conteneur de stockage palettisé avec deux compartiments de 12 emplacements pour pièces, filtres et batteries. Peut ranger automatiquement les pièces compatibles posées sur le dessus du conteneur. Les ordres de travail puisent automatiquement dans les conteneurs triple cannelure à proximité. Les conteneurs s'achètent au magasin (100) ou avec une commande de pièces à retirer au magasin (50), et peuvent être vendus avec leur contenu. Ajoute l'option de livraison « Retrait au magasin (emballé) ».
 
 Changelog 0.13.0.2:
 - Réduction des calculs pour l’hydraulique et les ouvriers IA. Les serveurs dédiés ignorent les sons et les particules. Les véhicules éloignés cessent d’émettre les fumées d’échappement et la poussière de radiateur d’ADS.
