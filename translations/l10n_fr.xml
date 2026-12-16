@@ -2454,6 +2454,13 @@
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Défaillance du distributeur hydraulique"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="Défaillance hydraulique."/>
         <text name="ads_breakdowns_hydraulic_hose_burst_message" text="Éclatement d&apos;un flexible hydraulique"/>
+        <text name="ads_breakdowns_seed_meter_jammed_message" text="Le doseur de graines est bloqué — semis arrêté !"/>
+        <text name="ads_breakdowns_seed_mechanical_meter_drive_broken_message" text="Chaîne d'entraînement du doseur rompue — semis arrêté !"/>
+        <text name="ads_breakdowns_seed_electric_meter_drive_failed_message" text="Entraînement électrique du doseur en panne — semis arrêté !"/>
+        <text name="ads_breakdowns_seed_hydraulic_meter_drive_failed_message" text="Entraînement hydraulique du doseur en panne — semis arrêté !"/>
+        <text name="ads_breakdowns_seed_mechanical_fan_failed_message" text="Entraînement de la soufflerie en panne — plus de pression d'air, semis arrêté !"/>
+        <text name="ads_breakdowns_seed_hydraulic_fan_failed_message" text="Moteur hydraulique de la soufflerie en panne — plus de pression d'air, semis arrêté !"/>
+        <text name="ads_breakdowns_seed_distribution_failed_message" text="Distribution des semences obstruée ou rompue — semis arrêté !"/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Défaillance du vérin hydraulique"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Patinage de l’embrayage de PDF"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Défaillance de roulement"/>
@@ -2477,6 +2484,16 @@
         <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Certaines pièces travaillantes du cultivateur sont visiblement désalignées."/>
         <text name="ads_inspection_finding_cultivator_tines_bent" text="Plusieurs dents du cultivateur sont tordues et ne sont plus alignées avec les autres."/>
         <text name="ads_inspection_finding_harrow_discs_damaged" text="Le bord de plusieurs disques est ébréché ; un disque est incliné par rapport à ses voisins."/>
+        <text name="ads_inspection_finding_seed_openers_damaged" text="Plusieurs socs à disques présentent des bords ébréchés ou un défaut d’alignement visible."/>
+        <text name="ads_inspection_finding_seed_openers_tines_damaged" text="Plusieurs socs à dents sont tordus ou ébréchés et visiblement désalignés."/>
+        <text name="ads_inspection_finding_seed_row_units_damaged" text="Plusieurs éléments semeurs s’affaissent avec un jeu visible dans les parallélogrammes et des ressorts de pression affaiblis."/>
+        <text name="ads_inspection_finding_seed_meter_damaged" text="Des graines répandues sont visibles sous le boîtier du doseur ; les clapets et joints semblent usés ou désalignés."/>
+        <text name="ads_inspection_finding_seed_mechanical_meter_drive_damaged" text="La chaîne d'entraînement du doseur est détendue avec des pignons usés et des maillons secs."/>
+        <text name="ads_inspection_finding_seed_electric_meter_drive_damaged" text="Le moteur électrique du doseur présente des fils échauffés ou un connecteur desserré."/>
+        <text name="ads_inspection_finding_seed_hydraulic_meter_drive_damaged" text="De l'huile hydraulique suinte autour des joints du moteur d'entraînement du doseur."/>
+        <text name="ads_inspection_finding_seed_mechanical_fan_damaged" text="La turbine présente du jeu et des traces d'échauffement autour du roulement d'entraînement."/>
+        <text name="ads_inspection_finding_seed_hydraulic_fan_damaged" text="De l'huile hydraulique fuit au niveau du carter et des joints du moteur de la soufflerie."/>
+        <text name="ads_inspection_finding_seed_distribution_damaged" text="Des tuyaux de semis fissurés ou pliés et des grains répandus sont visibles autour de la tête de distribution."/>
         <text name="ads_inspection_finding_roller_surface_damaged" text="Des fissures et des éclats sont visibles sur la surface du rouleau."/>
         <text name="ads_inspection_finding_roller_rings_damaged" text="Plusieurs anneaux du rouleau présentent des éclats et des fissures."/>
         <text name="ads_inspection_finding_implement_frame_deformed" text="Le châssis est déformé : les pièces travaillantes d’un côté sont plus hautes que les autres."/>

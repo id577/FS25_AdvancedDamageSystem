@@ -2454,6 +2454,13 @@
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Отказ гидравлического распределителя"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="Отказ гидравлики"/>
         <text name="ads_breakdowns_hydraulic_hose_burst_message" text="Разрыв гидравлического шланга"/>
+        <text name="ads_breakdowns_seed_meter_jammed_message" text="Высевающий аппарат заклинило — посев остановлен!"/>
+        <text name="ads_breakdowns_seed_mechanical_meter_drive_broken_message" text="Обрыв цепи привода высева — посев остановлен!"/>
+        <text name="ads_breakdowns_seed_electric_meter_drive_failed_message" text="Отказ электропривода высева — посев остановлен!"/>
+        <text name="ads_breakdowns_seed_hydraulic_meter_drive_failed_message" text="Отказ гидропривода высева — посев остановлен!"/>
+        <text name="ads_breakdowns_seed_mechanical_fan_failed_message" text="Отказ привода вентилятора — нет давления воздуха, посев остановлен!"/>
+        <text name="ads_breakdowns_seed_hydraulic_fan_failed_message" text="Отказ гидромотора вентилятора — нет давления воздуха, посев остановлен!"/>
+        <text name="ads_breakdowns_seed_distribution_failed_message" text="Система распределения семян забита или разорвана — посев остановлен!"/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Отказ гидроцилиндра"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Проскальзывание муфты ВОМ"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Разрушение подшипника"/>
@@ -2477,6 +2484,16 @@
         <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Часть рабочих органов культиватора заметно перекошена."/>
         <text name="ads_inspection_finding_cultivator_tines_bent" text="Несколько стоек культиватора погнуты, и их лапы выбиваются из ряда."/>
         <text name="ads_inspection_finding_harrow_discs_damaged" text="На кромках дисков видны сколы; один диск стоит под углом к соседним."/>
+        <text name="ads_inspection_finding_seed_openers_damaged" text="На нескольких дисковых сошниках видны сколы кромок и перекос относительно ряда."/>
+        <text name="ads_inspection_finding_seed_openers_tines_damaged" text="Несколько анкерных сошников погнуты или выщерблены и выбиваются из ряда."/>
+        <text name="ads_inspection_finding_seed_row_units_damaged" text="Несколько посевных секций просели, в параллелограммах виден люфт, а пружины прижима ослаблены."/>
+        <text name="ads_inspection_finding_seed_meter_damaged" text="Под корпусом высевающего аппарата видны просыпанные семена; заслонки и уплотнения изношены или перекошены."/>
+        <text name="ads_inspection_finding_seed_mechanical_meter_drive_damaged" text="Приводная цепь дозатора растянута, звёздочки изношены, звенья сухие."/>
+        <text name="ads_inspection_finding_seed_electric_meter_drive_damaged" text="На электроприводе дозатора видны следы нагрева проводки или слабый контакт разъёма."/>
+        <text name="ads_inspection_finding_seed_hydraulic_meter_drive_damaged" text="Вокруг уплотнений гидромотора привода дозатора подтекает гидравлическое масло."/>
+        <text name="ads_inspection_finding_seed_mechanical_fan_damaged" text="Крыльчатка вентилятора имеет люфт, вокруг подшипника привода видны следы нагрева."/>
+        <text name="ads_inspection_finding_seed_hydraulic_fan_damaged" text="Из корпуса и уплотнений гидромотора вентилятора подтекает гидравлическое масло."/>
+        <text name="ads_inspection_finding_seed_distribution_damaged" text="Видны потрескавшиеся или пережатые семяпроводы и просыпанное зерно вокруг распределительной головки."/>
         <text name="ads_inspection_finding_roller_surface_damaged" text="На рабочей поверхности катка видны трещины и выщербленные участки."/>
         <text name="ads_inspection_finding_roller_rings_damaged" text="На нескольких кольцах катка видны сколы и трещины."/>
         <text name="ads_inspection_finding_implement_frame_deformed" text="Рама перекошена: рабочие органы с одного края стоят выше остальных."/>
