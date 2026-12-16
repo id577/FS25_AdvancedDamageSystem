@@ -180,6 +180,11 @@ function ADS_PartsPurchaseEvent:run(connection)
     local success, result, deferred = false, ADS_PartsShop.ERRORS.NO_PERMISSION, false
     -- A packaged pickup answers once its pallets have loaded.
     local function onPackaged(units, failedUnits, refund, unpackedUnits)
+        -- The pallets load after this request returns: the buyer may have
+        -- left by then (refunds are already booked on the server).
+        if connection.getIsConnected ~= nil and not connection:getIsConnected() then
+            return
+        end
         connection:sendEvent(ADS_PartsPurchaseResultEvent.new(true, "", units, failedUnits, refund, unpackedUnits))
     end
     if isShop and modelTarget == nil then
