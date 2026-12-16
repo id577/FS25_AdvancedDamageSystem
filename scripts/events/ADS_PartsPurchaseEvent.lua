@@ -1,6 +1,8 @@
 -- Parts menu purchase: the client sends the order and the total it showed,
 -- the server checks the buyer and runs ADS_PartsShop.purchase, the result
--- goes back to the buyer only. The order is for a vehicle, or for a model in
+-- goes back to the buyer only (for a packaged pickup once the pallets and
+-- parts have loaded, with the parts that could not be delivered and the
+-- amount refunded). The order is for a vehicle, or for a model in
 -- the vehicle shop: then only the store item travels, and the server builds
 -- the model target from its own store data.
 
@@ -23,11 +25,17 @@ function ADS_PartsPurchaseResultEvent.emptyNew()
     return Event.new(ADS_PartsPurchaseResultEvent_mt)
 end
 
-function ADS_PartsPurchaseResultEvent.new(success, errorCode, units)
+--- failedUnits: parts of a packaged pickup that could not be delivered;
+--- refund: the amount refunded for them and for pallets that could not be
+--- made; unpackedUnits: parts of such pallets delivered unpacked.
+function ADS_PartsPurchaseResultEvent.new(success, errorCode, units, failedUnits, refund, unpackedUnits)
     local self = ADS_PartsPurchaseResultEvent.emptyNew()
     self.success = success == true
     self.errorCode = errorCode or ""
     self.units = math.max(math.min(math.floor(tonumber(units) or 0), 65535), 0)
+    self.failedUnits = math.max(math.min(math.floor(tonumber(failedUnits) or 0), self.units), 0)
+    self.refund = math.max(tonumber(refund) or 0, 0)
+    self.unpackedUnits = math.max(math.min(math.floor(tonumber(unpackedUnits) or 0), self.units), 0)
     return self
 end
 
@@ -35,18 +43,25 @@ function ADS_PartsPurchaseResultEvent:writeStream(streamId, connection)
     streamWriteBool(streamId, self.success)
     streamWriteString(streamId, self.errorCode)
     streamWriteUInt16(streamId, self.units)
+    streamWriteUInt16(streamId, self.failedUnits)
+    streamWriteFloat32(streamId, self.refund)
+    streamWriteUInt16(streamId, self.unpackedUnits)
 end
 
 function ADS_PartsPurchaseResultEvent:readStream(streamId, connection)
     self.success = streamReadBool(streamId)
     self.errorCode = streamReadString(streamId)
     self.units = streamReadUInt16(streamId)
+    self.failedUnits = streamReadUInt16(streamId)
+    self.refund = streamReadFloat32(streamId)
+    self.unpackedUnits = streamReadUInt16(streamId)
     self:run(connection)
 end
 
 function ADS_PartsPurchaseResultEvent:run(connection)
     if ADS_PartsDialog ~= nil and ADS_PartsDialog.onPurchaseResult ~= nil then
-        ADS_PartsDialog.onPurchaseResult(self.success, self.errorCode, self.units)
+        ADS_PartsDialog.onPurchaseResult(self.success, self.errorCode, self.units, self.failedUnits, self.refund,
+            self.unpackedUnits)
     end
 end
 
@@ -162,12 +177,25 @@ function ADS_PartsPurchaseEvent:run(connection)
     local isShop = self.xmlFilename ~= nil
     local farmId = getBuyerFarmId(connection, self.vehicle, isShop)
     local modelTarget = isShop and getModelTarget(self.xmlFilename) or nil
-    local success, result = false, ADS_PartsShop.ERRORS.NO_PERMISSION
+    local success, result, deferred = false, ADS_PartsShop.ERRORS.NO_PERMISSION, false
+    -- A packaged pickup answers once its pallets have loaded.
+    local function onPackaged(units, failedUnits, refund, unpackedUnits)
+        -- The pallets load after this request returns: the buyer may have
+        -- left by then (refunds are already booked on the server).
+        if connection.getIsConnected ~= nil and not connection:getIsConnected() then
+            return
+        end
+        connection:sendEvent(ADS_PartsPurchaseResultEvent.new(true, "", units, failedUnits, refund, unpackedUnits))
+    end
     if isShop and modelTarget == nil then
         result = ADS_PartsShop.ERRORS.INVALID
     elseif farmId ~= nil then
-        success, result = ADS_PartsShop.purchase(isShop and nil or self.vehicle, self.items, farmId,
-            self.expectedTotal, modelTarget, {kind = self.deliveryKind, placeable = self.deliveryPlaceable})
+        success, result, deferred = ADS_PartsShop.purchase(isShop and nil or self.vehicle, self.items, farmId,
+            self.expectedTotal, modelTarget, {kind = self.deliveryKind, placeable = self.deliveryPlaceable},
+            onPackaged)
+    end
+    if success and deferred then
+        return
     end
     connection:sendEvent(ADS_PartsPurchaseResultEvent.new(
         success,

@@ -8,8 +8,10 @@
 -- selected trim color in the lower drawer. The shop configuration adds the three
 -- main tools; cases from before physical tools get them once (no #contents).
 -- Guns from older saves occupy slots 5–7 until taken for the first time.
--- The same wheel serves the field service station locker (ADS_FieldServiceSkid):
--- the functions used by the wheel pass a station on to its storage rules.
+-- The same wheel serves the lockers (ADS_VehicleToolBox.isLocker: the field
+-- service station and the tri-wall parts pallet): the functions used by the
+-- wheel pass a locker on to its storage rules and show the slots of the
+-- compartment on the player's side.
 
 ADS_ToolCase = ADS_ToolCase or {}
 
@@ -55,8 +57,8 @@ function M.getSlotCount()
     return config().SLOTS
 end
 
-local function isStation(object)
-    return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(object)
+local function isLocker(object)
+    return ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.isLocker(object)
 end
 
 local function hasFreeHands(player)
@@ -254,7 +256,7 @@ end
 -- ==========================================================
 
 function M.request(case, action)
-    if isStation(case) then return ADS_VehicleToolBox.request(case, action) end
+    if isLocker(case) then return ADS_VehicleToolBox.request(case, action) end
     if g_server ~= nil then
         return M.requestServer(case, g_localPlayer, action)
     end
@@ -276,13 +278,13 @@ local function getTargetedCase(player)
     end
 end
 
---- The case the player aims at, else a field service station whose locker
---- marker is within reach (the HUD then checks the aim at that marker).
+--- The case the player aims at, else a locker whose marker is within reach
+--- (the HUD then checks the aim at that marker).
 function M.getAimedCase(player, skipStation)
     if player == nil or not player.isControlled or player.targeter == nil or g_currentMission == nil then return nil end
     local case = getTargetedCase(player)
-    if case == nil and not skipStation and ADS_FieldServiceSkid ~= nil then
-        case = ADS_FieldServiceSkid.getNearStorage(player)
+    if case == nil and not skipStation then
+        case = ADS_VehicleToolBox.getNearLocker(player)
     end
     return case
 end
@@ -313,7 +315,7 @@ function lookActivatable:run()
 end
 
 function M.getMarker(case, player)
-    if isStation(case) then return ADS_FieldServiceSkid.getStorageMarker(case, player) end
+    if isLocker(case) then return ADS_VehicleToolBox.getLockerMarker(case, player) end
     local spec = getSpec(case)
     if spec ~= nil and spec.open and spec.progress == 1 and canUse(case, player) then
         return spec.point
@@ -323,28 +325,31 @@ end
 function M.getReturnChoice(case, player)
     if M.getMarker(case, player) == nil then return nil end
     local item = ADS_VehicleToolBox.getHeldItem(player)
-    if ADS_VehicleToolBox.getItemKind(item) == nil or item:getOwnerFarmId() ~= case:getOwnerFarmId()
-        or ADS_VehicleToolBox.getFirstEmptySlot(case) == nil then return nil end
+    if ADS_VehicleToolBox.getItemKind(item, case) == nil or item:getOwnerFarmId() ~= case:getOwnerFarmId()
+        or ADS_VehicleToolBox.getFirstEmptySlot(case, player) == nil then return nil end
     -- Same short button text as the vehicle tool box: the slot it goes to, not the item's name.
-    local items, count = ADS_VehicleToolBox.getSlots(case)
+    local items = ADS_VehicleToolBox.getSlots(case)
+    local first, count = ADS_VehicleToolBox.getSlotRange(case, player)
     local used = 0
-    for slot = 1, count do
+    for slot = first, first + count - 1 do
         if items[slot] ~= nil or M.hasLegacyGun(case, slot) then used = used + 1 end
     end
-    -- A station is stored through ADS_VehicleToolBox directly (its action 0).
-    local station = isStation(case)
-    return station and ADS_VehicleToolBox.ACTION_STORE or M.ACTION.STORE,
-        string.format(g_i18n:getText(station and "ads_field_service_skid_locker_store" or "ads_tool_case_return"),
+    -- A locker is stored through ADS_VehicleToolBox directly (its action 0).
+    local lockerTextKey = ADS_VehicleToolBox.getLockerStoreTextKey(case)
+    return lockerTextKey ~= nil and ADS_VehicleToolBox.ACTION_STORE or M.ACTION.STORE,
+        string.format(g_i18n:getText(lockerTextKey or "ads_tool_case_return"),
             math.min(used + 1, count), count), item
 end
 
+--- slot: the wheel entry the player took.
 function M.hasTakenItem(case, player, slot)
-    return (getSpec(case) ~= nil or isStation(case)) and not hasFreeHands(player) and not M.hasLegacyGun(case, slot)
-        and ADS_VehicleToolBox.getSlots(case)[slot] == nil
+    local first = ADS_VehicleToolBox.getSlotRange(case, player)
+    return (getSpec(case) ~= nil or isLocker(case)) and not hasFreeHands(player) and not M.hasLegacyGun(case, slot)
+        and ADS_VehicleToolBox.getSlots(case)[first + slot - 1] == nil
 end
 
 function M.hasReturnedItem(case, player, item)
-    if (getSpec(case) == nil and not isStation(case)) or not hasFreeHands(player) then return false end
+    if (getSpec(case) == nil and not isLocker(case)) or not hasFreeHands(player) then return false end
     for _, stored in pairs(ADS_VehicleToolBox.getSlots(case)) do
         if stored == item then return true end
     end

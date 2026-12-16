@@ -152,7 +152,7 @@ local caseWheel, caseIcons, wheelLayouts = {}, {}, {}
 local pickup = {}
 
 function STYLE.getCaseMarkerDiameter(target)
-    return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(target)
+    return ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.isLocker(target)
         and STYLE.SKID_MARKER_DIAMETER or CASE_MARKER_DIAMETER
 end
 
@@ -1450,12 +1450,13 @@ end
 local function getCaseProjection(case, player)
     local marker = ADS_ToolCase.getMarker(case, player)
     local reachable = marker ~= nil
-    if marker == nil and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(case) then
-        marker = ADS_FieldServiceSkid.getStorageDisplayMarker(case, player)
+    local locker = ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.isLocker(case)
+    if marker == nil and locker then
+        marker = ADS_VehicleToolBox.getLockerDisplayMarker(case, player)
     end
     if marker == nil then return end
     local camera
-    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(case) then
+    if locker then
         camera = g_cameraManager:getActiveCamera()
         if camera == nil or camera == 0 then return end
     end
@@ -2836,13 +2837,15 @@ local function selectBoxChoice(player)
     end
 end
 
+-- Lockers: the field service station (with its tool holders) and the
+-- tri-wall parts pallet.
 function pointLook.canUseSkid(station, player)
-    return ADS_FieldServiceSkid.getStorageDisplayMarker(station, player) ~= nil
+    return ADS_VehicleToolBox.getLockerDisplayMarker(station, player) ~= nil
 end
 
 function pointLook.skidAim(station, player, camera, bestAim)
     local best
-    local marker = ADS_FieldServiceSkid.getStorageDisplayMarker(station, player)
+    local marker = ADS_VehicleToolBox.getLockerDisplayMarker(station, player)
     if marker ~= nil then
         local x, y, z = getWorldTranslation(marker)
         best = pointLook.markerAim(station, camera, x, y, z, bestAim)
@@ -2890,7 +2893,7 @@ function M.updateCase(player)
     local retaining = caseWheel.player == player and (animating or awaiting or returning)
     local skid = pointLook.getSkidTarget(player)
     local target = retaining and caseWheel.target or ADS_ToolCase.getAimedCase(player, true) or skid
-    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(target) and target ~= skid then target = skid end
+    if ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.isLocker(target) and target ~= skid then target = skid end
     local sx, sy, x, y, z, reachable = getCaseProjection(target, player)
     if retaining and not animating and sx ~= nil then
         local dx, dy = getCaseAim(sx, sy)
@@ -5699,7 +5702,7 @@ local function getVisiblePoints(player, held)
     local case = caseWheel.target
     local showCase = caseWheel.player == player and case ~= nil and not case.isDeleted
         and (ADS_ToolCase.getMarker(case, player) ~= nil
-            or (ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.getStorageDisplayMarker(case, player) ~= nil))
+            or (ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.getLockerDisplayMarker(case, player) ~= nil))
     local showDrain = vehicle ~= nil and not vehicle.isDeleted and held == serviceTool and pointKeys ~= nil
     local showStore = storeMarker.visible == true and storeMarker.player == player
     return showCase, showDrain, showStore

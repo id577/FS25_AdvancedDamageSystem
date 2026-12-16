@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Buy %d parts for %s? They will be delivered to the shop."/>
         <text name="ads_parts_confirm_vehicle" text="Buy %d parts for %s? They will be delivered to the vehicle."/>
         <text name="ads_parts_confirm_workshop" text="Buy %d parts for %s? They will be delivered to the workshop &quot;%s&quot;."/>
+        <text name="ads_parts_confirm_packaged" text="Buy %d parts for %s? They will be packed in a tri-wall pallet at the shop."/>
         <text name="ads_parts_delivered" text="%d parts have been delivered to the shop delivery point."/>
         <text name="ads_parts_delivery" text="Delivery"/>
         <text name="ads_parts_delivery_store" text="Pickup at the shop"/>
         <text name="ads_parts_delivery_vehicle" text="To the vehicle: %s"/>
         <text name="ads_parts_delivery_workshop" text="Workshop: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Pickup at the shop (packaged)"/>
         <text name="ads_parts_delivery_workshop_default" text="Workshop"/>
         <text name="ads_parts_delivery_limit" text="A delivery takes at most %d items: remove some or choose pickup."/>
         <text name="ads_parts_delivery_fee" text="Delivery"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="A courier brings the parts into the workshop, at most %d items."/>
         <text name="ads_parts_delivered_vehicle" text="%d parts have been delivered to the vehicle."/>
         <text name="ads_parts_delivered_workshop" text="%d parts have been delivered to the workshop &quot;%s&quot;."/>
+        <text name="ads_parts_delivered_packaged" text="%d parts are waiting at the shop delivery point, packed in a tri-wall pallet."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d parts are waiting at the shop delivery point, unpacked: the tri-wall pallet could not be made. The packaging fee of %s was refunded."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d parts are waiting at the shop delivery point: %d packed in tri-wall pallets, %d unpacked. The packaging fee of %s for the pallets that could not be made was refunded."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="This delivery place is not available."/>
         <text name="ads_parts_error_deliveryTooLarge" text="A delivery takes at most %d parts."/>
         <text name="ads_parts_error_deliveryNoSpace" text="There is no free space at the delivery place. Clear some room or choose pickup at the shop."/>
         <text name="ads_parts_error_storeNoSpace" text="There is no free space at the shop delivery point. Clear some room, reduce the order, or choose courier delivery."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the tri-wall pallets. Clear some room or choose another delivery option."/>
         <text name="ads_parts_error_emptyOrder" text="The order is empty."/>
         <text name="ads_parts_error_orderTooLarge" text="At most %d parts per order."/>
         <text name="ads_parts_error_invalidOrder" text="The order contains parts that cannot be sold for this vehicle."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Enables or disables ADS exhaust smoke. When disabled, the standard vehicle exhaust remains active."/>
         <text name="ads_usedFluids_label" text="Collect drained fluids"/>
         <text name="ads_usedFluids_tooltip" text="Controls automatic waste collection when draining through the menu or during service."/>
+        <text name="ads_triWallAutoLoad_label" text="Parts pallet auto load"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Stores items dropped on the lid of a parts pallet automatically, for all players. When off, items go in only through the side compartments."/>
         <text name="ads_puddleFadeSpeed_label" text="Fluid stain fading"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="How fast oil and coolant stains on the floor disappear. Normal lifetime depends on the surface and runs on game time: concrete and asphalt keep oil for days, gravel and grass for hours, a worked field soaks it in within an hour. Coolant dries faster. The last option clears stains in about 10 seconds. A pressure washer removes a stain in about six seconds."/>
         <text name="ads_puddleFadeSpeed_instant" text="Almost instant"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="ADS Field Service Station"/>
         <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport. Also handles used oil and coolant waste."/>
         <text name="ads_field_service_skid_locker_store" text="Put into the station locker (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="ADS Tri-Wall Parts Pallet"/>
+        <text name="ads_triwall_pallet_function" text="Carton on a block pallet with a separate 12-slot compartment on each side for parts, filters, batteries, canisters (no tools). Items dropped on top are stored automatically"/>
+        <text name="ads_triwall_pallet_store" text="Put into this side of the pallet (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="In parts pallet"/>
         <text name="ads_tool_case_contents" text="Contents"/>
         <text name="ads_tool_case_empty" text="Empty"/>
         <text name="ads_tool_case_with_tools" text="With tools"/>

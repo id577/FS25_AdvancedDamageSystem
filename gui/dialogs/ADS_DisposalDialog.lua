@@ -101,6 +101,9 @@ function M.show(data)
     self.selected = {}
     self.requestPending = false
     if findItem(self, data.anchor) ~= nil then self.selected[data.anchor] = true end
+    if data.selectAll then
+        for _, item in ipairs(self.catalog) do self.selected[item.object] = true end
+    end
     self.titleText:setText(data.title)
     self.contextText:setText(data.context)
     self.catalogList:setDataSource(self)

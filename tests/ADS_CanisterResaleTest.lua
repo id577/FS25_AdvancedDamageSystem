@@ -153,4 +153,83 @@ local preview=canister("motorOil","ADS_MOTOR_OIL",30,2)
 preview.propertyState=VehiclePropertyState.SHOP_CONFIG
 ADS_ServiceMaterial.onLoadFinished(preview)
 assert(not O.pallets[preview] and S.getResaleInfo(preview)==nil,"shop previews cannot be sold")
+-- Tri-wall parts pallet: canisters stored inside are parked, yet the pallet sale
+-- values them like loose ones (real valuation), so the pallet, which goes only
+-- with everything inside, can be sold. A canister in a player's hands stays
+-- unsellable. A stored item without a known price is listed at 0 instead of
+-- silently blocking the sale.
+do
+    local parked, slots = {}, {}
+    local isParked = C.isParked
+    C.isParked = function(vehicle) return parked[vehicle] == true end
+    local triwall = object("triWallPallet", 0, 1)
+    triwall.configFileName = "/mod/objects/triWallPallet/triWallPallet.xml"
+    triwall.getSellPrice = function() return 100 end
+    ADS_TriWallPallet = {isPallet = function(vehicle) return vehicle == triwall end}
+    ADS_VehicleToolBox = {
+        getSlots = function(vehicle) if vehicle == triwall then return slots, 24 end return {}, 0 end,
+        getUsedCount = function(vehicle)
+            local used = 0
+            if vehicle == triwall then for _, item in pairs(slots) do if not item.isDeleted then used = used + 1 end end end
+            return used, 24
+        end,
+        getStoredContainer = function(item) for _, stored in pairs(slots) do if stored == item then return triwall end end end,
+        removeStoredItemServer = function(item)
+            for slot, stored in pairs(slots) do if stored == item then slots[slot] = nil end end
+            return true
+        end,
+    }
+    local stored = canister("motorOil", "ADS_MOTOR_OIL", 30, 2, .5)
+    parked[stored], slots[3] = true, stored
+    assert(S.getResaleInfo(stored) == nil, "a parked canister has no resale value of its own")
+    local value = S.getResaleInfo(stored, true)
+    assert(value ~= nil and value.value == S.getResidualValue(C.getShopPrice({xmlFilename = stored.configFileName},
+        stored.configurations) * .5, 1, 1), "a stored canister is valued by its remaining litres")
+    local held = canister("motorOil", "ADS_MOTOR_OIL", 30, 2)
+    parked[held] = true
+    O.pallets = {[held] = true}
+    local contents = F.getPickupQuote(triwall)
+    assert(contents ~= nil and contents.triWall == triwall, "the pallet is offered with its canister")
+    assert(#contents.parts == 1 and contents.parts[1] == stored, "the stored canister is in the quote, the held one is not")
+    F.showActionDialog(triwall)
+    assert(dialog.selectAll and #dialog.items == 2, "the pallet and its canister start in the cart")
+    local selection = {}
+    for _, row in ipairs(dialog.items) do selection[#selection + 1] = row.object end
+    local selected = F.getPickupQuote(triwall, selection)
+    assert(selected ~= nil and selected.triWall == triwall, "selecting every row sells the pallet with its canister")
+    -- A stored canister without a known price goes along at 0.
+    local unpriced = canister("motorOil", "ADS_MOTOR_OIL", 10, 1)
+    parked[unpriced], slots[14] = true, unpriced
+    local oilPrices = prices.motorOil
+    prices.motorOil = {ORIGINAL = oilPrices.ORIGINAL, PREMIUM = oilPrices.PREMIUM}
+    assert(S.getResaleInfo(unpriced, true) == nil, "no price is known for this canister")
+    local withUnpriced = F.getPickupQuote(triwall)
+    assert(#withUnpriced.parts == 2 and withUnpriced.triWall == triwall, "an unpriced item does not block the pallet")
+    F.showActionDialog(triwall)
+    assert(#dialog.items == 3, "the unpriced item is listed")
+    selection = {}
+    for _, row in ipairs(dialog.items) do
+        selection[#selection + 1] = row.object
+        if row.object == unpriced then assert(row.price == "0" and row.icon == unpriced:getImageFilename(), "listed at 0") end
+    end
+    local paid = payment
+    local final = F.getPickupQuote(triwall, selection)
+    assert(final ~= nil and final.total == withUnpriced.total, "the unpriced item adds nothing")
+    assert(F.pickupServer(triwall, nil, F.getQuoteSignature(final), selection), "the pallet sale settles")
+    assert(payment - paid == final.total, "one payment for the pallet and its contents")
+    assert(stored.isDeleted and unpriced.isDeleted and triwall.isDeleted and not held.isDeleted,
+        "the pallet and everything inside are sold, the held canister is not")
+    prices.motorOil = oilPrices
+    -- Another farm's canister inside keeps the pallet, but its own parts still sell.
+    triwall = object("triWallPallet", 0, 1)
+    triwall.getSellPrice = function() return 100 end
+    local own, foreign = canister("coolant", "ADS_COOLANT", 10, 2), canister("coolant", "ADS_COOLANT", 10, 2)
+    foreign.farmId = 2
+    parked[own], parked[foreign] = true, true
+    slots = {[1] = own, [2] = foreign}
+    local partial = F.getPickupQuote(triwall)
+    assert(partial ~= nil and partial.triWall == nil and #partial.parts == 1 and partial.parts[1] == own,
+        "a foreign part keeps the pallet out of the sale instead of blocking it")
+    C.isParked, ADS_TriWallPallet, ADS_VehicleToolBox, O.pallets = isParked, nil, nil, {}
+end
 print("ADS_CanisterResaleTest: PASS")

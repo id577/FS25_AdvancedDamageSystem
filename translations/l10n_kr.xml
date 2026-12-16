@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="부품 %d개를 %s에 구매하시겠습니까? 상점으로 배송됩니다."/>
         <text name="ads_parts_confirm_vehicle" text="부품 %d개를 %s에 구매하시겠습니까? 차량 옆으로 배송됩니다."/>
         <text name="ads_parts_confirm_workshop" text="부품 %d개를 %s에 구매하시겠습니까? 정비소 &quot;%s&quot;(으)로 배송됩니다."/>
+        <text name="ads_parts_confirm_packaged" text="%d개의 부품을 %s에 구매하시겠습니까? 상점에서 3중 골판지 팔레트에 포장됩니다."/>
         <text name="ads_parts_delivered" text="부품 %d개가 상점 배송 지점에 도착했습니다."/>
         <text name="ads_parts_delivery" text="배송"/>
         <text name="ads_parts_delivery_store" text="상점에서 수령"/>
         <text name="ads_parts_delivery_vehicle" text="차량으로: %s"/>
         <text name="ads_parts_delivery_workshop" text="정비소: %s"/>
+        <text name="ads_parts_delivery_packaged" text="상점에서 수령 (포장)"/>
         <text name="ads_parts_delivery_workshop_default" text="정비소"/>
         <text name="ads_parts_delivery_limit" text="배송은 최대 %d개까지입니다: 일부를 빼거나 상점 수령을 선택하세요."/>
         <text name="ads_parts_delivery_fee" text="배송비"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="택배 기사가 부품을 정비소로 가져옵니다(최대 %d개)."/>
         <text name="ads_parts_delivered_vehicle" text="부품 %d개가 차량 옆으로 배송되었습니다."/>
         <text name="ads_parts_delivered_workshop" text="부품 %d개가 정비소 &quot;%s&quot;(으)로 배송되었습니다."/>
+        <text name="ads_parts_delivered_packaged" text="%d개의 부품이 3중 골판지 팔레트에 포장되어 상점 배송 지점에서 기다리고 있습니다."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d개의 부품이 포장되지 않은 채 상점 배송 지점에서 기다리고 있습니다. 3중 골판지 팔레트를 준비할 수 없었습니다. 포장비 %s이(가) 환불되었습니다."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d개의 부품이 상점 배송 지점에서 기다리고 있습니다. %d개는 3중 골판지 팔레트에 포장되었고 %d개는 포장되지 않았습니다. 준비하지 못한 팔레트의 포장비 %s이(가) 환불되었습니다."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d개 부품을 배송하지 못했습니다(전체 %d개). %s이(가) 환불되었습니다."/>
         <text name="ads_parts_error_deliveryInvalid" text="이 배송 장소는 사용할 수 없습니다."/>
         <text name="ads_parts_error_deliveryTooLarge" text="배송은 최대 %d개까지 가능합니다."/>
         <text name="ads_parts_error_deliveryNoSpace" text="배송 장소에 빈 공간이 없습니다. 공간을 비우거나 상점 수령을 선택하세요."/>
         <text name="ads_parts_error_storeNoSpace" text="상점 출고 구역에 빈 공간이 없습니다. 공간을 비우거나 주문 수량을 줄이거나 배달을 선택하세요."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="상점 출고 구역에 3중 골판지 팔레트를 놓을 빈 공간이 없습니다. 공간을 비우거나 다른 배송 방법을 선택하세요."/>
         <text name="ads_parts_error_emptyOrder" text="주문이 비어 있습니다."/>
         <text name="ads_parts_error_orderTooLarge" text="한 번에 최대 %d개까지 주문할 수 있습니다."/>
         <text name="ads_parts_error_invalidOrder" text="이 차량에 판매하지 않는 부품이 주문에 포함되어 있습니다."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="ADS 배기 연기를 켜거나 끕니다. 끄면 차량의 기본 배기 효과가 유지됩니다."/>
         <text name="ads_usedFluids_label" text="배출 유체 수거"/>
         <text name="ads_usedFluids_tooltip" text="메뉴에서 배출하거나 정비할 때 폐액을 자동으로 수거할지 설정합니다."/>
+        <text name="ads_triWallAutoLoad_label" text="부품 팔레트 자동 적재"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="부품 팔레트 뚜껑 위에 놓은 물건을 모든 플레이어에 대해 자동으로 보관합니다. 끄면 측면 칸으로만 넣을 수 있습니다."/>
         <text name="ads_puddleFadeSpeed_label" text="액체 얼룩 사라짐 속도"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="바닥의 오일 및 냉각수 얼룩이 사라지는 속도입니다. 기본 지속 시간은 표면에 따라 다르며 게임 시간 기준입니다: 콘크리트와 아스팔트에서는 오일이 며칠, 자갈과 잔디에서는 몇 시간 남고, 경작한 밭은 한 시간 안에 흡수합니다. 냉각수는 더 빨리 마릅니다. 마지막 옵션은 약 10초 만에 얼룩을 지웁니다. 고압 세척기로 얼룩을 씻어 내는 데 약 6초가 걸립니다."/>
         <text name="ads_puddleFadeSpeed_instant" text="거의 즉시"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="ADS 이동식 정비 스테이션"/>
         <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다. 폐유와 폐냉각수도 회수할 수 있습니다."/>
         <text name="ads_field_service_skid_locker_store" text="스테이션 보관함에 넣기 (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="ADS 3중 골판지 부품 팔레트"/>
+        <text name="ads_triwall_pallet_function" text="블록 팔레트 위의 상자로, 양쪽에 부품, 필터, 배터리, 캔을 위한(공구 제외) 12칸 칸이 따로 있습니다. 위에 올려놓은 물품은 자동으로 보관됩니다"/>
+        <text name="ads_triwall_pallet_store" text="팔레트의 이쪽에 넣기 (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="부품 팔레트에 있음"/>
         <text name="ads_tool_case_contents" text="구성"/>
         <text name="ads_tool_case_empty" text="빈 케이스"/>
         <text name="ads_tool_case_with_tools" text="공구 포함"/>

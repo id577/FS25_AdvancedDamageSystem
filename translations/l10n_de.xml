@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="%d Ersatzteile für %s kaufen? Sie werden zum Shop geliefert."/>
         <text name="ads_parts_confirm_vehicle" text="%d Ersatzteile für %s kaufen? Sie werden zum Fahrzeug geliefert."/>
         <text name="ads_parts_confirm_workshop" text="%d Ersatzteile für %s kaufen? Sie werden in die Werkstatt „%s“ geliefert."/>
+        <text name="ads_parts_confirm_packaged" text="%d Ersatzteile für %s kaufen? Sie werden im Shop in einer Triwall-Palette verpackt."/>
         <text name="ads_parts_delivered" text="%d Ersatzteile wurden zum Lieferpunkt des Shops geliefert."/>
         <text name="ads_parts_delivery" text="Lieferung"/>
         <text name="ads_parts_delivery_store" text="Abholung im Shop"/>
         <text name="ads_parts_delivery_vehicle" text="Zum Fahrzeug: %s"/>
         <text name="ads_parts_delivery_workshop" text="Werkstatt: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Abholung im Shop (verpackt)"/>
         <text name="ads_parts_delivery_workshop_default" text="Werkstatt"/>
         <text name="ads_parts_delivery_limit" text="Eine Lieferung umfasst höchstens %d Teile: entferne welche oder wähle Abholung."/>
         <text name="ads_parts_delivery_fee" text="Lieferung"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Ein Kurier bringt die Teile in die Werkstatt, höchstens %d Teile."/>
         <text name="ads_parts_delivered_vehicle" text="%d Teile wurden zum Fahrzeug geliefert."/>
         <text name="ads_parts_delivered_workshop" text="%d Teile wurden in die Werkstatt „%s“ geliefert."/>
+        <text name="ads_parts_delivered_packaged" text="%d Teile warten verpackt in einer Triwall-Palette am Lieferpunkt des Shops."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d Teile warten unverpackt am Lieferpunkt des Shops: Die Triwall-Palette konnte nicht bereitgestellt werden. Die Verpackungsgebühr von %s wurde erstattet."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d Teile warten am Lieferpunkt des Shops: %d verpackt in Triwall-Paletten, %d unverpackt. Die Verpackungsgebühr von %s für die nicht bereitgestellten Paletten wurde erstattet."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d von %d Teilen konnten nicht geliefert werden, %s wurden erstattet."/>
         <text name="ads_parts_error_deliveryInvalid" text="Dieser Lieferort ist nicht verfügbar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Eine Lieferung umfasst höchstens %d Teile."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Am Lieferort ist kein Platz frei. Schaffe Platz oder wähle Abholung im Shop."/>
         <text name="ads_parts_error_storeNoSpace" text="Am Auslieferungsbereich des Shops ist kein Platz frei. Schaffe Platz, verkleinere die Bestellung oder wähle Lieferung."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Am Auslieferungsbereich des Shops ist kein Platz für die Triwall-Paletten frei. Schaffe Platz oder wähle eine andere Lieferoption."/>
         <text name="ads_parts_error_emptyOrder" text="Die Bestellung ist leer."/>
         <text name="ads_parts_error_orderTooLarge" text="Höchstens %d Teile pro Bestellung."/>
         <text name="ads_parts_error_invalidOrder" text="Die Bestellung enthält Teile, die für dieses Fahrzeug nicht erhältlich sind."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Aktiviert oder deaktiviert den ADS-Abgasrauch. Bei Deaktivierung bleibt der normale Fahrzeugauspuff aktiv."/>
         <text name="ads_usedFluids_label" text="Abgelassene Flüssigkeiten sammeln"/>
         <text name="ads_usedFluids_tooltip" text="Steuert die automatische Sammlung beim Ablassen über das Menü und bei der Wartung."/>
+        <text name="ads_triWallAutoLoad_label" text="Autobeladung der Teilepalette"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Lagert auf den Deckel einer Teilepalette fallengelassene Gegenstände automatisch ein, für alle Spieler. Aus: Gegenstände nur über die Seitenfächer einlagern."/>
         <text name="ads_puddleFadeSpeed_label" text="Verblassen von Flüssigkeitsflecken"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Wie schnell Öl- und Kühlmittelflecken am Boden verschwinden. Die normale Dauer hängt vom Untergrund ab und läuft in Spielzeit: auf Beton und Asphalt bleibt Öl tagelang, auf Schotter und Gras stundenlang, ein bearbeitetes Feld saugt es in einer Stunde auf. Kühlmittel trocknet schneller. Die letzte Option entfernt Flecken in etwa 10 Sekunden. Mit einem Hochdruckreiniger lässt sich ein Fleck in etwa sechs Sekunden entfernen."/>
         <text name="ads_puddleFadeSpeed_instant" text="Fast sofort"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="ADS-Feldservicestation"/>
         <text name="ads_field_service_skid_function" text="Transportable Station zum Nachfüllen von Betriebsflüssigkeiten, Tanken, Ausblasen und Laden von Batterien. Zur Beförderung mit Gurten sichern. Nimmt auch Altöl und altes Kühlmittel auf."/>
         <text name="ads_field_service_skid_locker_store" text="In den Stationsschrank legen (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="ADS-Triwall-Teilepalette"/>
+        <text name="ads_triwall_pallet_function" text="Karton auf einer Blockpalette mit einem eigenen Fach mit 12 Plätzen auf jeder Seite für Teile, Filter, Batterien, Kanister (keine Werkzeuge). Oben abgelegte Gegenstände werden automatisch eingelagert"/>
+        <text name="ads_triwall_pallet_store" text="In diese Seite der Palette legen (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="In der Teilepalette"/>
         <text name="ads_tool_case_contents" text="Ausstattung"/>
         <text name="ads_tool_case_empty" text="Leer"/>
         <text name="ads_tool_case_with_tools" text="Mit Werkzeugen"/>

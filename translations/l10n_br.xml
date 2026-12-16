@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Comprar %d peças por %s? Elas serão entregues na loja."/>
         <text name="ads_parts_confirm_vehicle" text="Comprar %d peças por %s? Elas serão entregues no veículo."/>
         <text name="ads_parts_confirm_workshop" text="Comprar %d peças por %s? Elas serão entregues na oficina &quot;%s&quot;."/>
+        <text name="ads_parts_confirm_packaged" text="Comprar %d peças por %s? Elas serão embaladas em um palete de papelão triplo na loja."/>
         <text name="ads_parts_delivered" text="%d peças foram entregues no ponto de entrega da loja."/>
         <text name="ads_parts_delivery" text="Entrega"/>
         <text name="ads_parts_delivery_store" text="Retirada na loja"/>
         <text name="ads_parts_delivery_vehicle" text="No veículo: %s"/>
         <text name="ads_parts_delivery_workshop" text="Oficina: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Retirada na loja (embalado)"/>
         <text name="ads_parts_delivery_workshop_default" text="Oficina"/>
         <text name="ads_parts_delivery_limit" text="Uma entrega leva no máximo %d peças: remova algumas ou escolha a retirada."/>
         <text name="ads_parts_delivery_fee" text="Entrega"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Um entregador leva as peças à oficina, no máximo %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d peças foram entregues no veículo."/>
         <text name="ads_parts_delivered_workshop" text="%d peças foram entregues na oficina &quot;%s&quot;."/>
+        <text name="ads_parts_delivered_packaged" text="%d peças aguardam no ponto de entrega da loja, embaladas em um palete de papelão triplo."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d peças aguardam no ponto de entrega da loja, sem embalagem: o palete de papelão triplo não pôde ser fornecido. A taxa de embalagem de %s foi reembolsada."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d peças aguardam no ponto de entrega da loja: %d embaladas em paletes de papelão triplo, %d sem embalagem. A taxa de embalagem de %s dos paletes não fornecidos foi reembolsada."/>
+        <text name="ads_parts_delivered_packaged_failed" text="Não foi possível entregar %d de %d peças e %s foram reembolsados."/>
         <text name="ads_parts_error_deliveryInvalid" text="Este local de entrega não está disponível."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Uma entrega leva no máximo %d peças."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Não há espaço livre no local de entrega. Libere a área ou escolha a retirada na loja."/>
         <text name="ads_parts_error_storeNoSpace" text="Não há espaço livre no ponto de entrega da loja. Libere espaço, reduza o pedido ou escolha a entrega."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Não há espaço livre no ponto de entrega da loja para os paletes de papelão triplo. Libere espaço ou escolha outra opção de entrega."/>
         <text name="ads_parts_error_emptyOrder" text="O pedido está vazio."/>
         <text name="ads_parts_error_orderTooLarge" text="No máximo %d peças por pedido."/>
         <text name="ads_parts_error_invalidOrder" text="O pedido contém peças indisponíveis para este veículo."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Ativa ou desativa a fumaça do escapamento ADS. Quando desativada, o escapamento padrão do veículo permanece ativo."/>
         <text name="ads_usedFluids_label" text="Coletar fluidos drenados"/>
         <text name="ads_usedFluids_tooltip" text="Controla a coleta automática de resíduos na drenagem pelo menu e durante a manutenção."/>
+        <text name="ads_triWallAutoLoad_label" text="Carregamento automático do palete de peças"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Guarda automaticamente os itens soltos sobre a tampa de um palete de peças, para todos os jogadores. Desligado: itens entram só pelos compartimentos laterais."/>
         <text name="ads_puddleFadeSpeed_label" text="Desaparecimento de manchas de fluidos"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Rapidez com que somem as manchas de óleo e arrefecimento no chão. A duração normal depende da superfície e corre no tempo do jogo: em concreto e asfalto o óleo fica dias, em cascalho e grama horas, um campo trabalhado o absorve em uma hora. O líquido de arrefecimento seca mais rápido. A última opção remove as manchas em cerca de 10 segundos. Uma lavadora de alta pressão remove uma mancha em cerca de seis segundos."/>
         <text name="ads_puddleFadeSpeed_instant" text="Quase instantâneo"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="Estação móvel de serviço ADS"/>
         <text name="ads_field_service_skid_function" text="Estação portátil para completar fluidos, abastecer com diesel, limpar com ar e carregar baterias. Pode ser presa com cintas para transporte. Também recolhe óleo e líquido de arrefecimento usados."/>
         <text name="ads_field_service_skid_locker_store" text="Guardar no armário da estação (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="Palete de peças de papelão triplo ADS"/>
+        <text name="ads_triwall_pallet_function" text="Caixa de papelão sobre palete de blocos com um compartimento separado de 12 espaços de cada lado para peças, filtros, baterias, galões (sem ferramentas). Itens colocados em cima são guardados automaticamente"/>
+        <text name="ads_triwall_pallet_store" text="Guardar neste lado do palete (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="No palete de peças"/>
         <text name="ads_tool_case_contents" text="Conteúdo"/>
         <text name="ads_tool_case_empty" text="Vazia"/>
         <text name="ads_tool_case_with_tools" text="Com ferramentas"/>

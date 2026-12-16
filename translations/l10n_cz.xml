@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Koupit díly (%d ks) za %s? Budou doručeny do obchodu."/>
         <text name="ads_parts_confirm_vehicle" text="Koupit díly (%d ks) za %s? Budou doručeny k vozidlu."/>
         <text name="ads_parts_confirm_workshop" text="Koupit díly (%d ks) za %s? Budou doručeny do dílny „%s“."/>
+        <text name="ads_parts_confirm_packaged" text="Koupit %d dílů za %s? Budou v obchodě zabaleny do palety s trojvrstvým kartonem."/>
         <text name="ads_parts_delivered" text="Díly (%d ks) byly doručeny na výdejní místo obchodu."/>
         <text name="ads_parts_delivery" text="Doručení"/>
         <text name="ads_parts_delivery_store" text="Osobní odběr v obchodě"/>
         <text name="ads_parts_delivery_vehicle" text="K vozidlu: %s"/>
         <text name="ads_parts_delivery_workshop" text="Dílna: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Vyzvednutí v obchodě (zabaleno)"/>
         <text name="ads_parts_delivery_workshop_default" text="Dílna"/>
         <text name="ads_parts_delivery_limit" text="Doručení zahrnuje nejvýše %d dílů: odeberte některé nebo zvolte osobní odběr."/>
         <text name="ads_parts_delivery_fee" text="Doručení"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Kurýr přiveze díly do dílny, nejvýše %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d dílů bylo doručeno k vozidlu."/>
         <text name="ads_parts_delivered_workshop" text="%d dílů bylo doručeno do dílny „%s“."/>
+        <text name="ads_parts_delivered_packaged" text="%d dílů čeká zabalených v paletě s trojvrstvým kartonem na výdejním místě obchodu."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d dílů čeká nezabalených na výdejním místě obchodu: paletu s trojvrstvým kartonem se nepodařilo připravit. Poplatek za balení %s byl vrácen."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d dílů čeká na výdejním místě obchodu: %d zabalených v paletách s trojvrstvým kartonem, %d nezabalených. Poplatek za balení %s za palety, které se nepodařilo připravit, byl vrácen."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d z %d dílů nebylo možné doručit, vráceno bylo %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Toto místo doručení není dostupné."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Doručení zahrnuje nejvýše %d dílů."/>
         <text name="ads_parts_error_deliveryNoSpace" text="V místě doručení není volné místo. Uvolněte prostor nebo zvolte osobní odběr."/>
         <text name="ads_parts_error_storeNoSpace" text="Na výdejním místě obchodu není volné místo. Uvolněte prostor, snižte počet dílů nebo zvolte doručení."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Na výdejním místě obchodu není volné místo pro palety s trojvrstvým kartonem. Uvolněte prostor nebo zvolte jiný způsob doručení."/>
         <text name="ads_parts_error_emptyOrder" text="Objednávka je prázdná."/>
         <text name="ads_parts_error_orderTooLarge" text="Nejvýše %d dílů v jedné objednávce."/>
         <text name="ads_parts_error_invalidOrder" text="Objednávka obsahuje díly, které pro toto vozidlo nelze koupit."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Zapíná nebo vypíná výfukový kouř ADS. Po vypnutí zůstane aktivní standardní výfuk vozidla."/>
         <text name="ads_usedFluids_label" text="Sbírat vypuštěné kapaliny"/>
         <text name="ads_usedFluids_tooltip" text="Řídí automatický sběr odpadu při vypouštění v nabídce a při servisu."/>
+        <text name="ads_triWallAutoLoad_label" text="Automatické nakládání palety na díly"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Automaticky uloží předměty položené na víko palety na díly, pro všechny hráče. Vypnuto: ukládání jen přes boční přihrádky."/>
         <text name="ads_puddleFadeSpeed_label" text="Mizení skvrn kapalin"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Jak rychle mizí skvrny oleje a chladicí kapaliny na zemi. Běžná doba závisí na povrchu a běží v herním čase: na betonu a asfaltu vydrží olej dny, na štěrku a trávě hodiny, zpracované pole ho vsákne za hodinu. Chladicí kapalina vysychá rychleji. Poslední volba odstraní skvrny zhruba za 10 sekund. Vysokotlaký čistič smyje skvrnu přibližně za šest sekund."/>
         <text name="ads_puddleFadeSpeed_instant" text="Téměř okamžitě"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="Mobilní servisní stanice ADS"/>
         <text name="ads_field_service_skid_function" text="Přenosná stanice pro doplňování kapalin, tankování nafty, čištění vzduchem a nabíjení akumulátorů. Při přepravě ji lze zajistit popruhy. Přijímá také použitý olej a chladicí kapalinu."/>
         <text name="ads_field_service_skid_locker_store" text="Uložit do skříňky stanice (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="Paleta na díly ADS (trojvrstvý karton)"/>
+        <text name="ads_triwall_pallet_function" text="Karton na blokové paletě se samostatnou přihrádkou na 12 míst na každé straně pro díly, filtry, baterie, kanystry (ne nářadí). Předměty položené nahoru se uloží automaticky"/>
+        <text name="ads_triwall_pallet_store" text="Uložit do této strany palety (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="V paletě na díly"/>
         <text name="ads_tool_case_contents" text="Výbava"/>
         <text name="ads_tool_case_empty" text="Prázdný"/>
         <text name="ads_tool_case_with_tools" text="S nářadím"/>

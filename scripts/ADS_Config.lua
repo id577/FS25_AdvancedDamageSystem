@@ -5417,6 +5417,40 @@ ADS_Config = {
         STORAGE_SLOTS = 12,
     },
 
+    -- Tri-wall parts pallet (ADS_TriWallPallet): a separate compartment on each side.
+    TRIWALL_PALLET = {
+        -- Items dropped on the lid are stored automatically (admin setting,
+        -- all players).
+        AUTO_LOAD_ENABLED = true,
+        SLOTS_PER_SIDE = 12, -- capped by ADS_VehicleToolBox.MAX_SLOTS (one wheel)
+        LOCKER_REACH = 2.2,
+        LOCKER_MAX_SPEED_KMH = 0.5,
+        -- A compatible item let go of in the loading trigger on top is stored
+        -- once it has stayed there, out of anyone's hands, for this long.
+        LOAD_TRIGGER_DELAY_MS = 600,
+        LOAD_SCAN_INTERVAL_MS = 250,
+        -- Only items within this distance (m, per axis) of the zone are
+        -- checked every LOAD_SCAN_INTERVAL_MS. One pass over all vehicles
+        -- finds them again every LOAD_NEAR_REFRESH_MS, when the pallet has
+        -- moved LOAD_NEAR_MOVE_M, or when a vehicle is added or removed.
+        LOAD_NEAR_RADIUS = 10,
+        LOAD_NEAR_REFRESH_MS = 1000,
+        LOAD_NEAR_MOVE_M = 1,
+        -- Loading zone around the triWallLoadTrigger node (its local axes, m):
+        -- the root of an item lying on the lid sits just below the node.
+        LOAD_ZONE_HALF_SIZE = 0.35,
+        LOAD_ZONE_MIN_Y = -0.3,
+        LOAD_ZONE_MAX_Y = 0.35,
+        -- Work orders on a vehicle within this distance (m, from the pallet to
+        -- the vehicle body) use the parts and materials in the compartments:
+        -- a part is taken out and put down beside the vehicle when it is used.
+        SUPPLY_RADIUS = 15,
+        -- Parts orders for a vehicle or a workshop can be picked up at the
+        -- shop packed in tri-wall pallets: extra charge per pallet (24 parts).
+        -- Such a pallet sells for this amount too.
+        PACKAGED_FEE = 50,
+    },
+
     OIL_DRAIN_CART = {
         USE_DISTANCE = 2.6,
         GUN_EQUIP_TIMEOUT_MS = 2000,
@@ -6389,6 +6423,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "EXHAUST_SMOKE_RATE", valueType = "float", configPath = "VEHICLE_PERFORMANCE.EXHAUST_SMOKE.RATE", normalize = function(value) return ADS_Config.normalizeExhaustSmokeSetting("RATE", value) end },
     { xmlKey = "USED_FLUIDS_ENABLED", valueType = "bool", configPath = "USED_FLUIDS.ENABLED" },
     { xmlKey = "MANUAL_DRAIN_ENABLED", valueType = "bool", configPath = "USED_FLUIDS.MANUAL_DRAIN_ENABLED" },
+    { xmlKey = "TRIWALL_AUTO_LOAD_ENABLED", valueType = "bool", configPath = "TRIWALL_PALLET.AUTO_LOAD_ENABLED" },
     { xmlKey = "AI_OVERLOAD_CONTROL", valueType = "bool", configPath = "AI_WORKER.ENABLED" },
     { xmlKey = "CONTRACT_VEHICLE_PROTECTION", valueType = "bool", configPath = "AI_WORKER.CONTRACT_VEHICLE_PROTECTION" },
     { xmlKey = "AI_WORKER_TARGET_STRESS", valueType = "float", configPath = "AI_WORKER.PID.TARGET_STRESS" },
@@ -6530,6 +6565,9 @@ function ADS_Config.notifyConfigValuesChanged()
     end
     if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.onServiceModeChanged ~= nil then
         ADS_InspectionDialog.onServiceModeChanged()
+    end
+    if ADS_TriWallPallet ~= nil and ADS_TriWallPallet.onConfigChanged ~= nil then
+        ADS_TriWallPallet.onConfigChanged()
     end
 end
 

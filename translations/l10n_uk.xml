@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено до магазину."/>
         <text name="ads_parts_confirm_vehicle" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено до техніки."/>
         <text name="ads_parts_confirm_workshop" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено в майстерню «%s»."/>
+        <text name="ads_parts_confirm_packaged" text="Купити %d деталей за %s? Їх буде упаковано в магазині в палету з тришарового картону."/>
         <text name="ads_parts_delivered" text="Запчастини (%d шт.) доставлено до точки доставки магазину."/>
         <text name="ads_parts_delivery" text="Доставка"/>
         <text name="ads_parts_delivery_store" text="Самовивіз із магазину"/>
         <text name="ads_parts_delivery_vehicle" text="До техніки: %s"/>
         <text name="ads_parts_delivery_workshop" text="Майстерня: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Самовивіз із магазину (в упаковці)"/>
         <text name="ads_parts_delivery_workshop_default" text="Майстерня"/>
         <text name="ads_parts_delivery_limit" text="З доставкою — не більше %d позицій: приберіть зайві або оберіть самовивіз."/>
         <text name="ads_parts_delivery_fee" text="Доставка"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Кур'єр привезе запчастини в майстерню, не більше %d позицій."/>
         <text name="ads_parts_delivered_vehicle" text="Запчастини (%d шт.) доставлено до техніки."/>
         <text name="ads_parts_delivered_workshop" text="Запчастини (%d шт.) доставлено в майстерню «%s»."/>
+        <text name="ads_parts_delivered_packaged" text="%d деталей чекають у пункті видачі магазину, упаковані в палету з тришарового картону."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d деталей чекають у пункті видачі магазину без упаковки: палету з тришарового картону не вдалося підготувати. Плату за упаковку %s повернено."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d деталей чекають у пункті видачі магазину: %d упаковані в палети з тришарового картону, %d без упаковки. Плату за упаковку %s за непідготовлені палети повернено."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d з %d деталей не вдалося доставити, повернено %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Це місце доставки недоступне."/>
         <text name="ads_parts_error_deliveryTooLarge" text="З доставкою можна замовити не більше %d запчастин."/>
         <text name="ads_parts_error_deliveryNoSpace" text="У місці доставки немає вільного місця. Звільніть майданчик або оберіть самовивіз."/>
         <text name="ads_parts_error_storeNoSpace" text="На майданчику видачі магазину немає вільного місця. Звільніть майданчик, зменште замовлення або оберіть доставку."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="На майданчику видачі магазину немає вільного місця для палет із тришарового картону. Звільніть майданчик або оберіть інший спосіб доставки."/>
         <text name="ads_parts_error_emptyOrder" text="Замовлення порожнє."/>
         <text name="ads_parts_error_orderTooLarge" text="В одному замовленні не більше %d деталей."/>
         <text name="ads_parts_error_invalidOrder" text="У замовленні є деталі, які не можна купити для цієї техніки."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Вмикає або вимикає дим із вихлопної труби ADS. Після вимкнення залишається стандартний вихлоп техніки."/>
         <text name="ads_usedFluids_label" text="Збір злитих рідин"/>
         <text name="ads_usedFluids_tooltip" text="Керує автоматичним збором відпрацьованих рідин під час зливу через меню й обслуговування."/>
+        <text name="ads_triWallAutoLoad_label" text="Автозавантаження палети для запчастин"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Автоматично прибирає предмети, кинуті на кришку палети для запчастин, для всіх гравців. Вимк.: лише через бічні відсіки."/>
         <text name="ads_puddleFadeSpeed_label" text="Зникнення плям рідин"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Як швидко зникають плями оливи та ОР на землі. Звичайний строк залежить від поверхні й іде за ігровим часом: на бетоні та асфальті олива тримається днями, на гравії та траві — годинами, оране поле вбирає її за годину. ОР висихає швидше. Останній пункт прибирає плями приблизно за 10 секунд. Мийка високого тиску змиває пляму приблизно за шість секунд."/>
         <text name="ads_puddleFadeSpeed_instant" text="Майже миттєво"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="Виїзна сервісна станція ADS"/>
         <text name="ads_field_service_skid_function" text="Переносна станція для доливання рідин, заправлення дизелем, продування й заряджання акумуляторів. Під час перевезення кріпиться ременями. Приймає відпрацьовану оливу, антифриз і суміш."/>
         <text name="ads_field_service_skid_locker_store" text="Прибрати в шафку станції (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="Палета для запчастин ADS (тришаровий картон)"/>
+        <text name="ads_triwall_pallet_function" text="Короб на блочному піддоні з окремим відсіком на 12 слотів з кожного боку для запчастин, фільтрів, акумуляторів, каністр (без інструментів). Предмети, покладені зверху, ховаються автоматично"/>
+        <text name="ads_triwall_pallet_store" text="Покласти в цей бік палети (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="У палеті для запчастин"/>
         <text name="ads_tool_case_contents" text="Комплектація"/>
         <text name="ads_tool_case_empty" text="Порожня"/>
         <text name="ads_tool_case_with_tools" text="З інструментами"/>

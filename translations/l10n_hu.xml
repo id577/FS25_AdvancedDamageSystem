@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Megveszed az alkatrészeket (%d db) %s összegért? A boltba szállítják őket."/>
         <text name="ads_parts_confirm_vehicle" text="Megveszed az alkatrészeket (%d db) %s összegért? A járműhöz szállítjuk őket."/>
         <text name="ads_parts_confirm_workshop" text="Megveszed az alkatrészeket (%d db) %s összegért? A(z) „%s” műhelybe szállítjuk őket."/>
+        <text name="ads_parts_confirm_packaged" text="Megveszel %d alkatrészt %s összegért? Az üzletben egy háromrétegű kartonos raklapba csomagolják őket."/>
         <text name="ads_parts_delivered" text="%d alkatrészt szállítottak a bolt átvételi pontjára."/>
         <text name="ads_parts_delivery" text="Szállítás"/>
         <text name="ads_parts_delivery_store" text="Átvétel a boltban"/>
         <text name="ads_parts_delivery_vehicle" text="A járműhöz: %s"/>
         <text name="ads_parts_delivery_workshop" text="Műhely: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Átvétel az üzletben (csomagolva)"/>
         <text name="ads_parts_delivery_workshop_default" text="Műhely"/>
         <text name="ads_parts_delivery_limit" text="Egy szállítás legfeljebb %d tétel: vegyél ki néhányat, vagy válaszd az átvételt."/>
         <text name="ads_parts_delivery_fee" text="Szállítás"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Futár viszi az alkatrészeket a műhelybe, legfeljebb %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d alkatrész a járműhöz lett szállítva."/>
         <text name="ads_parts_delivered_workshop" text="%d alkatrész a(z) „%s” műhelybe lett szállítva."/>
+        <text name="ads_parts_delivered_packaged" text="%d alkatrész vár háromrétegű kartonos raklapba csomagolva az üzlet átvételi pontján."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d alkatrész csomagolatlanul vár az üzlet átvételi pontján: a háromrétegű kartonos raklapot nem sikerült előkészíteni. A(z) %s csomagolási díjat visszatérítettük."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d alkatrész vár az üzlet átvételi pontján: %d háromrétegű kartonos raklapokba csomagolva, %d csomagolatlanul. A nem előkészített raklapok %s csomagolási díját visszatérítettük."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d alkatrészt nem sikerült kiszállítani (összesen %d), a(z) %s összeget visszatérítettük."/>
         <text name="ads_parts_error_deliveryInvalid" text="Ez a szállítási hely nem érhető el."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Egy szállítás legfeljebb %d alkatrészt tartalmazhat."/>
         <text name="ads_parts_error_deliveryNoSpace" text="A szállítási helyen nincs szabad hely. Szabadíts fel helyet, vagy válaszd a bolti átvételt."/>
         <text name="ads_parts_error_storeNoSpace" text="A bolt átvételi pontján nincs szabad hely. Szabadíts fel helyet, csökkentsd a rendelést, vagy válassz kiszállítást."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="A bolt átvételi pontján nincs szabad hely a háromrétegű kartonos raklapok számára. Szabadíts fel helyet, vagy válassz másik szállítási módot."/>
         <text name="ads_parts_error_emptyOrder" text="A rendelés üres."/>
         <text name="ads_parts_error_orderTooLarge" text="Egy rendelésben legfeljebb %d alkatrész lehet."/>
         <text name="ads_parts_error_invalidOrder" text="A rendelés olyan alkatrészt tartalmaz, amely ehhez a járműhöz nem kapható."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Be- vagy kikapcsolja az ADS kipufogófüstöt. Kikapcsolva a jármű alapértelmezett kipufogója marad aktív."/>
         <text name="ads_usedFluids_label" text="Leeresztett folyadékok gyűjtése"/>
         <text name="ads_usedFluids_tooltip" text="A menüs leeresztés és a szerviz során keletkező hulladék automatikus gyűjtését vezérli."/>
+        <text name="ads_triWallAutoLoad_label" text="Alkatrészraklap automatikus berakodása"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Az alkatrészraklap tetejére ejtett tárgyakat automatikusan elrakja, minden játékosnak. Kikapcsolva: csak az oldalsó rekeszeken át."/>
         <text name="ads_puddleFadeSpeed_label" text="Folyadékfoltok eltűnése"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Milyen gyorsan tűnnek el az olaj- és hűtőfolyadékfoltok a talajon. A szokásos idő a felülettől függ és játékidőben telik: betonon és aszfalton az olaj napokig marad, kavicson és füvön órákig, a megművelt föld egy óra alatt beszívja. A hűtőfolyadék gyorsabban szárad. Az utolsó lehetőség kb. 10 másodperc alatt eltünteti a foltokat. A magasnyomású mosó körülbelül hat másodperc alatt eltávolít egy foltot."/>
         <text name="ads_puddleFadeSpeed_instant" text="Szinte azonnal"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="ADS mobil szervizállomás"/>
         <text name="ads_field_service_skid_function" text="Hordozható állomás folyadékok utántöltéséhez, dízeltankoláshoz, kifúvatáshoz és akkumulátortöltéshez. Szállításkor hevederekkel rögzíthető. Használt olaj és hűtőfolyadék begyűjtésére is alkalmas."/>
         <text name="ads_field_service_skid_locker_store" text="Berakás az állomás szekrényébe (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="ADS alkatrészraklap (háromrétegű karton)"/>
+        <text name="ads_triwall_pallet_function" text="Doboz blokkraklapon, mindkét oldalán külön 12 helyes rekesszel alkatrészeknek, szűrőknek, akkumulátoroknak, kannáknak (szerszámoknak nem). A tetejére tett tárgyakat automatikusan eltárolja"/>
+        <text name="ads_triwall_pallet_store" text="Elhelyezés a raklap ezen oldalán (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Az alkatrészraklapon"/>
         <text name="ads_tool_case_contents" text="Felszereltség"/>
         <text name="ads_tool_case_empty" text="Üres"/>
         <text name="ads_tool_case_with_tools" text="Szerszámokkal"/>

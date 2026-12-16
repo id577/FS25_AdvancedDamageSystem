@@ -367,6 +367,7 @@ local realConfig = ADS_Config
 ADS_Config = {
     VEHICLE_PERFORMANCE = { EXHAUST_SMOKE = realConfig.VEHICLE_PERFORMANCE.EXHAUST_SMOKE },
     USED_FLUIDS = realConfig.USED_FLUIDS,
+    TRIWALL_PALLET = realConfig.TRIWALL_PALLET,
     MAIN = realConfig.MAIN,
     HUD_FUEL_UNITS = realConfig.HUD_FUEL_UNITS,
     SERVICE_POINTS = realConfig.SERVICE_POINTS,
@@ -546,12 +547,13 @@ assertEventRoundTrip(
 local settingsDefaults = ADS_SettingsSyncEvent.emptyNew()
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)
-assertEqual(#stream, 50, "settings field count")
+assertEqual(#stream, 51, "settings field count")
 assertEqual(stream[1][2], ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, "settings float fallback reads config")
 assertEqual(stream[3][2], ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, "settings bool fallback reads config")
 assertDeepEqual(stream[45], {"bool", true}, "Contractor setting reads config")
 assertDeepEqual(stream[49], {"float32", ADS_Config.MAIN.UPDATE_DELAY}, "active update delay is appended")
 assertDeepEqual(stream[50], {"float32", ADS_Config.MAIN.INACTIVE_UPDATE_DELAY}, "inactive update delay is appended")
+assertDeepEqual(stream[51], {"bool", true}, "tri-wall auto loading is appended last")
 
 ADS_SettingsPage:generateAllSteps()
 ADS_SettingsPage:onThermalSensitivityChanged(4)

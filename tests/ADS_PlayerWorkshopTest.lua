@@ -222,6 +222,53 @@ equal(P.checkOrderParts(tractor, {component}), true, "own workshop includes a bo
 P.getLocation = originalLocation
 g_currentMission.vehicleSystem.vehicles = {foreignBox, reserved, preview}
 equal(select(2, P.checkOrderParts(tractor, {component})), "playerPartRequired", "incompatible/reserved/preview parts never cover demand")
+-- Tri-wall pallet supply: a box kept in a pallet within its supply radius
+-- counts although it is parked, and is taken out when the order reserves it.
+;(function()
+    local savedCanisters, savedPallet = ADS_Canisters, ADS_TriWallPallet
+    local stored = part("radiator", "OEM", 40) -- parked far away, the pallet is near
+    stored.uniqueId = "storedBox"
+    local elsewhere = part("radiator", "OEM", 4) -- parked in a tool box, not a pallet
+    local parked = {[stored] = true, [elsewhere] = true}
+    local pulled = {}
+    ADS_Canisters = {isParked = function(object) return parked[object] == true end}
+    ADS_TriWallPallet = {
+        getSupplyPallet = function(item, vehicle) return item == stored and vehicle == tractor and "pallet" or nil end,
+        pullToVehicleServer = function(item, vehicle)
+            if item ~= stored or vehicle ~= tractor then return false end
+            parked[item] = nil
+            pulled[#pulled + 1] = item
+            return true
+        end,
+    }
+    g_currentMission.vehicleSystem.vehicles = {stored, elsewhere}
+    local supplied = P.scanParts(tractor)
+    equal(#supplied.boxes, 1, "only the pallet-stored box counts")
+    equal(supplied.boxes[1], stored, "the box in the pallet is at hand")
+    ADS_VehicleToolBox = {getStoredContainer = function(item) return item == stored and "pallet" or nil end}
+    ADS_TriWallPallet.isPallet = function(object) return object == "pallet" end
+    local ok, _, allocation = P.checkOrderParts(tractor, {component}, supplied)
+    equal(ok, true, "the pallet covers the order")
+    local orderStub = {id = 99, procedures = {component}}
+    local savedReserve, savedUniqueId = ADS_SparePartsBox.reserve, tractor.uniqueId
+    ADS_SparePartsBox.reserve = function() return true end
+    tractor.uniqueId = "tractor1"
+    equal(P.reserveOrderParts(tractor, orderStub, allocation), true, "reserved")
+    equal(pulled[1], stored, "reserving takes the box out of the pallet")
+    equal(component.partBoxId, "storedBox", "the procedure keeps the pulled box")
+    component.partBoxId = nil
+    ADS_SparePartsBox.reserve, tractor.uniqueId = savedReserve, savedUniqueId
+    -- Stock: a stored canister counts only when allowed, and is pulled when used.
+    local list = {}
+    local can = {spec_fillUnit = {fillUnits = {{}}}}
+    parked[can] = true
+    P.collectStockSources(can, list)
+    equal(#list, 0, "parked stock is skipped by default")
+    ADS_Canisters, ADS_TriWallPallet, ADS_VehicleToolBox = savedCanisters, savedPallet, nil
+    g_currentMission.vehicleSystem.vehicles = {}
+    print("ADS_PlayerWorkshop: tri-wall pallet supply passed")
+end)()
+
 g_currentMission.vehicleSystem.vehicles = {premium, filterBox}
 local componentInstalled = false
 ADS_Components = {

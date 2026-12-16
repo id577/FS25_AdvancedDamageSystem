@@ -918,8 +918,11 @@ end
 
 --- Dealer valuation input: one loose canister's actual fluid, or the untouched
 --- canisters still fixed to a pallet. Fluid value scales linearly with litres.
-function M.getCanisterSaleState(vehicle)
-    if vehicle == nil or vehicle.isDeleted or M.isParked(vehicle)
+--- A parked canister (in a player's hands) has no sale state; allowStored
+--- values one anyway, for a caller that knows it is kept in a container
+--- (the tri-wall pallet sells its contents).
+function M.getCanisterSaleState(vehicle, allowStored)
+    if vehicle == nil or vehicle.isDeleted or (not allowStored and M.isParked(vehicle))
         or (VehiclePropertyState ~= nil and vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG) then
         return nil
     end
