@@ -773,6 +773,15 @@ local price, reason = M.quoteOrder(implement, {{componentId = "oilFilter", tier 
 equal(price, nil, "engine consumable cannot be ordered for the implement")
 equal(reason, M.ERRORS.INVALID, "invalid engine part rejected")
 
+-- Every supported implement can order parts, not only tillage tools.
+do
+    local savedIsSupported = ADS_ImplementState.isSupportedImplement
+    local seeder = {configFileName = "drill.xml"}
+    ADS_ImplementState.isSupportedImplement = function(v) return v == seeder end
+    equal(M.supportsVehicle(seeder), true, "a supported seeder can order parts")
+    ADS_ImplementState.isSupportedImplement = savedIsSupported
+end
+
 do
     storeItems["mx.xml"] = {xmlFilename = "mx.xml", name = "MX U410", maintainability = 1}
     local loader = {configFileName = "mx.xml",
