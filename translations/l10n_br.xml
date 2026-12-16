@@ -3206,7 +3206,12 @@
         <text name="ads_component_seed_row_units" text="Linhas de plantio"/>
         <text name="ads_component_seed_meter" text="Dosador"/>
         <text name="ads_component_seed_meter_drive" text="Acionamento do dosador"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Acionamento mecânico do dosador"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Acionamento elétrico do dosador"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Acionamento hidráulico do dosador"/>
         <text name="ads_component_seed_fan" text="Turbina"/>
+        <text name="ads_component_seed_mechanical_fan" text="Turbina mecânica"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Turbina hidráulica"/>
         <text name="ads_component_seed_distribution" text="Distribuição de sementes"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

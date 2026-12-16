@@ -3206,7 +3206,12 @@
         <text name="ads_component_seed_row_units" text="Éléments semeurs"/>
         <text name="ads_component_seed_meter" text="Doseur"/>
         <text name="ads_component_seed_meter_drive" text="Entraînement du doseur"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Entraînement mécanique du doseur"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Entraînement électrique du doseur"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Entraînement hydraulique du doseur"/>
         <text name="ads_component_seed_fan" text="Turbine"/>
+        <text name="ads_component_seed_mechanical_fan" text="Turbine mécanique"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Turbine hydraulique"/>
         <text name="ads_component_seed_distribution" text="Distribution des semences"/>
         <text name="ads_component_implement_frame" text="Châssis et attelage"/>
         <text name="ads_component_implement_running_gear" text="Train roulant et essieux"/>

@@ -649,15 +649,60 @@ function M.hasMechanicalSeedMeterDrive(capabilities)
     return seeding ~= nil and seeding.meterDrive == "mechanical"
 end
 
-function M.isMechanicalSeedMeterDriveActive(vehicle, state)
-    local spec = vehicle.spec_AdvancedDamageSystemImplement
-    if state == nil or state.hasWorkContact ~= true or (state.speedRatio or 0) <= 0
-        or not M.hasMechanicalSeedMeterDrive(spec ~= nil and spec.implementCapabilities or nil) then
+local function isSowingDeliveryRunning(vehicle, state)
+    if state == nil or state.hasWorkContact ~= true or (state.speedRatio or 0) <= 0 then
         return false
     end
     local sowing = vehicle.spec_sowingMachine
     return sowing == nil or not sowing.needsActivation
         or (vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true)
+end
+
+function M.isSeedMeterActive(vehicle, state)
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    local caps = spec ~= nil and spec.implementCapabilities or nil
+    local seeding = caps ~= nil and caps.seeding or nil
+    return seeding ~= nil and seeding.meterDrive ~= "none" and isSowingDeliveryRunning(vehicle, state)
+end
+
+function M.isSeedDistributionActive(vehicle, state)
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    local caps = spec ~= nil and spec.implementCapabilities or nil
+    local seeding = caps ~= nil and caps.seeding or nil
+    return seeding ~= nil and seeding.delivery == "pneumatic" and isSowingDeliveryRunning(vehicle, state)
+end
+
+function M.isMechanicalSeedMeterDriveActive(vehicle, state)
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    return M.hasMechanicalSeedMeterDrive(spec ~= nil and spec.implementCapabilities or nil)
+        and M.isSeedMeterActive(vehicle, state)
+end
+
+function M.isSeedFanActive(vehicle, state)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    local caps = spec ~= nil and spec.implementCapabilities or nil
+    local seeding = caps ~= nil and caps.seeding or nil
+    local hitch = spec ~= nil and spec.hitchContext or nil
+    if state == nil or hitch == nil or hitch.isAttached ~= true
+        or seeding == nil or seeding.fanDrive == nil or seeding.fanDrive == "none" then
+        return false
+    end
+    local root = hitch.rootVehicle
+    if root ~= nil and root.getIsMotorStarted ~= nil and root:getIsMotorStarted() ~= true then
+        return false
+    end
+    local isTurnedOn = vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true
+    if seeding.fanDrive == "hydraulic" then
+        if isTurnedOn then
+            return true
+        end
+        local sowing = vehicle.spec_sowingMachine
+        return sowing ~= nil and sowing.needsActivation == false and state.hasWorkContact == true
+    end
+    if seeding.fanDrive == "mechanical" then
+        return state.isPtoActive == true or isTurnedOn
+    end
+    return false
 end
 
 -- Only a sowing work area can own seed components. Store bundles and supply

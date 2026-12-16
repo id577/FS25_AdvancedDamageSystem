@@ -3206,7 +3206,12 @@
         <text name="ads_component_seed_row_units" text="Kylvöyksiköt"/>
         <text name="ads_component_seed_meter" text="Syöttölaite"/>
         <text name="ads_component_seed_meter_drive" text="Syöttölaitteen käyttö"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Mekaaninen syöttölaitteen käyttö"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Sähköinen syöttölaitteen käyttö"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Hydraulinen syöttölaitteen käyttö"/>
         <text name="ads_component_seed_fan" text="Puhallin"/>
+        <text name="ads_component_seed_mechanical_fan" text="Mekaaninen puhallin"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Hydraulinen puhallin"/>
         <text name="ads_component_seed_distribution" text="Siementen jakelujärjestelmä"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

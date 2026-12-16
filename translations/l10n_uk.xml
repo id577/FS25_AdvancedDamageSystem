@@ -3206,7 +3206,12 @@
         <text name="ads_component_seed_row_units" text="Посівні секції"/>
         <text name="ads_component_seed_meter" text="Висівний апарат"/>
         <text name="ads_component_seed_meter_drive" text="Привід висіву"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Механічний привід висіву"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Електропривід висіву"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Гідропривід висіву"/>
         <text name="ads_component_seed_fan" text="Вентилятор"/>
+        <text name="ads_component_seed_mechanical_fan" text="Механічний вентилятор"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Гідравлічний вентилятор"/>
         <text name="ads_component_seed_distribution" text="Система подачі насіння"/>
         <text name="ads_component_implement_frame" text="Рама та зчіпний пристрій"/>
         <text name="ads_component_implement_running_gear" text="Ходова візок і маточини"/>

@@ -3206,7 +3206,12 @@
         <text name="ads_component_seed_row_units" text="Vetőegységek"/>
         <text name="ads_component_seed_meter" text="Vetőszerkezet"/>
         <text name="ads_component_seed_meter_drive" text="Vetőszerkezet hajtása"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Mechanikus vetőszerkezet-hajtás"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Elektromos vetőszerkezet-hajtás"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Hidraulikus vetőszerkezet-hajtás"/>
         <text name="ads_component_seed_fan" text="Ventilátor"/>
+        <text name="ads_component_seed_mechanical_fan" text="Mechanikus ventilátor"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Hidraulikus ventilátor"/>
         <text name="ads_component_seed_distribution" text="Magelosztó rendszer"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

@@ -3206,7 +3206,12 @@
         <text name="ads_component_seed_row_units" text="Secí jednotky"/>
         <text name="ads_component_seed_meter" text="Výsevní ústrojí"/>
         <text name="ads_component_seed_meter_drive" text="Pohon výsevního ústrojí"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Mechanický pohon výsevního ústrojí"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Elektrický pohon výsevního ústrojí"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Hydraulický pohon výsevního ústrojí"/>
         <text name="ads_component_seed_fan" text="Ventilátor"/>
+        <text name="ads_component_seed_mechanical_fan" text="Mechanický ventilátor"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Hydraulický ventilátor"/>
         <text name="ads_component_seed_distribution" text="Rozvod osiva"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

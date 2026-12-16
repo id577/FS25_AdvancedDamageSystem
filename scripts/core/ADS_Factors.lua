@@ -4,17 +4,18 @@
 -- including clutch engagement, drive condition and engine rpm, not the thermostat.
 -- Engagement shock is a transient weighted event, consumed once per component;
 -- its resource loss and stress are separate from hourly wear factors.
--- On the implements engaged by that command it is diagnostic only.
+-- On seedMechanicalFan it applies PTO engagement shock; on other implements it is diagnostic only.
 -- Soil entry is another one-shot event: 75% of nominal work speed is safe,
 -- nominal speed gives full intensity, and automation skips the impact.
 -- Work overspeed is continuous above 105% of nominal speed. Event peaks
 -- stay visible in diagnostics only; they never extend the actual impact.
--- Reverse work is diagnostic only: with ground contact (not work-area processing),
--- its intensity rises quadratically with reverse speed and caps at full intensity.
+-- Reverse work drives wear on seedOpeners and seedRowUnits and remains diagnostic on plows/cultivators:
+-- with ground contact (not work-area processing), its intensity rises quadratically
+-- with reverse speed and caps at full intensity.
 -- Implement debug entries show factors used by installed components or explicitly
 -- enabled for diagnostics, even at zero intensity.
--- Hydraulic seeders diagnose the carrier's oil using their own motor pressure,
--- without applying cold or hot oil wear to the seeder.
+-- Hydraulic seeders query the carrier's oil using their own motor pressure;
+-- coldHydraulicOil and hydraulicOverheat apply to seedHydraulicMeterDrive and seedHydraulicFan.
 -- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
 -- work window as loaderLubrication; no new equipment-load factor is added.
 -- Detachable booms evaluate these same formulas with their own load and grease

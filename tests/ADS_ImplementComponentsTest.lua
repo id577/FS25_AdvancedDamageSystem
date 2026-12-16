@@ -521,10 +521,10 @@ local seeder = makeImplement({
     spec_sowingMachine = {},
     spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
 })
-for _, id in ipairs({"implementFrame", "implementToolBearings", "seedOpeners", "seedRowUnits", "seedMeter", "seedMeterDrive"}) do
+for _, id in ipairs({"implementFrame", "implementToolBearings", "seedOpeners", "seedRowUnits", "seedMeter", "seedMechanicalMeterDrive"}) do
     check(ADS_Components.hasComponent(seeder, id), "gravity drill has " .. id)
 end
-for _, id in ipairs({"seedFan", "seedDistribution", "harrowDiscs", "implementRunningGear"}) do
+for _, id in ipairs({"seedMechanicalFan", "seedHydraulicFan", "seedDistribution", "seedElectricMeterDrive", "seedHydraulicMeterDrive", "harrowDiscs", "implementRunningGear"}) do
     check(not ADS_Components.hasComponent(seeder, id), "gravity drill omits " .. id)
 end
 check(ADS_ImplementState.isStandaloneServiceImplement(seeder), "drill has standalone workshop access")
@@ -1351,5 +1351,731 @@ ADS_DebugPanel.drawActiveVehicleHUD(hud)
 equal(findHudButton("components:impl:mxU410"), nil, "detached loader is removed from the tractor component view")
 equal(findHudButton("states:impl:mxU410"), nil, "detached loader leaves Active States")
 equal(findHudButton("effects:impl:mxU410"), nil, "detached loader leaves Active Effects")
+
+-- Seed openers wear configuration, ground engagement, reverse work in idle, transport idle, and events.
+do
+    local openersDef = ADS_Components.getComponentDefinition("seedOpeners")
+    check(openersDef ~= nil, "seedOpeners definition is registered")
+    equal(openersDef.activityMode, ADS_Components.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT, "seedOpeners uses IMPLEMENT_GROUND_ENGAGEMENT")
+    equal(openersDef.idleMode, ADS_Components.ACTIVITY_MODES.IMPLEMENT_TRANSPORT, "seedOpeners uses IMPLEMENT_TRANSPORT idle mode")
+    near(openersDef.idleWear, 0.04, "seedOpeners idleWear = 0.04")
+    near(openersDef.passiveWear, 0.03, "seedOpeners passiveWear = 0.03")
+    near(openersDef.nominalLife, 0.45, "seedOpeners nominalLife = 0.45")
+    near(openersDef.stressMultiplier, 6.0, "seedOpeners stressMultiplier = 6.0")
+    equal(openersDef.baseWearMultiplier, nil, "seedOpeners no longer uses zero baseWearMultiplier")
+    near(openersDef.wearFactors.implementHardSurfaceDrag, 20.0, "seedOpeners hard surface multiplier")
+    near(openersDef.wearFactors.implementReverseWork, 16.0, "seedOpeners reverse work multiplier")
+    near(openersDef.wearFactors.implementTurnInSoil, 3.5, "seedOpeners turn in soil multiplier")
+    near(openersDef.wearFactors.implementFrozenSoil, 3.5, "seedOpeners frozen soil multiplier")
+    near(openersDef.wearFactors.implementWorkOverspeed, 2.0, "seedOpeners work overspeed multiplier")
+    near(openersDef.wearFactors.implementWetSoil, 1.0, "seedOpeners wet soil multiplier")
+    near(openersDef.wearFactors.implementLooseFasteners, 5.5, "seedOpeners loose fasteners multiplier")
+    near(openersDef.wearFactors.implementVibration, 0.35, "seedOpeners vibration multiplier")
+    near(openersDef.eventWearFactors.implementStoneImpact.resourceLoss, 0.00050, "seedOpeners stone impact resourceLoss")
+    near(openersDef.eventWearFactors.implementStoneImpact.stress, 0.0060, "seedOpeners stone impact stress")
+    near(openersDef.eventWearFactors.implementEntryShock.resourceLoss, 0.00025, "seedOpeners entry shock resourceLoss")
+    near(openersDef.eventWearFactors.implementEntryShock.stress, 0.0030, "seedOpeners entry shock stress")
+
+    local testSeeder = makeImplement({
+        uniqueId = "imp_seed_openers_test",
+        configFileName = "xml/seeder.xml",
+        reliability = 1.0,
+        spec_sowingMachine = {},
+        spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+    })
+    local implSpec = testSeeder.spec_AdvancedDamageSystemImplement
+    local openersState = ADS_Components.getComponentState(testSeeder, "seedOpeners")
+    local baseWearPerHour = 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * 0.45)
+
+    -- 1) Active work contact accrues base 1 / (100 * 0.45) resource loss per hour.
+    implSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    implSpec.operatingState.hasWorkContact = true
+    implSpec.operatingState.hasHardSurfaceContact = false
+    implSpec.factorFrame = {
+        dt = 3600000,
+        values = {},
+        events = {},
+        eventImpacts = {}
+    }
+    local beforeRes = openersState.resource
+    ADS_Components.update(testSeeder, 3600000)
+    near(beforeRes - openersState.resource, baseWearPerHour, "seedOpeners active work contact accrues nominalLife=0.45 wear")
+
+    -- 2) Lowered reverse work in TRANSPORT (work areas inactive) applies implementReverseWork via idleWearFactors.
+    openersState.resource = 1.0
+    openersState.stress = 0.0
+    implSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.TRANSPORT
+    implSpec.operatingState.hasWorkContact = false
+    implSpec.operatingState.hasHardSurfaceContact = false
+    implSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementReverseWork = 0.5,
+            implementTurnInSoil = 1.0,
+            implementFrozenSoil = 1.0
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(testSeeder, 3600000)
+    local expectedReverseLoss = (0.04 + 0.5 * 16.0) * baseWearPerHour
+    near(1.0 - openersState.resource, expectedReverseLoss, "seedOpeners applies implementReverseWork in transport idle and skips soil-only factors")
+    check(openersState.stress > 0, "seedOpeners reverse work adds operational stress")
+
+    -- 3) Raised transport accrues only idleWear + vibration (ignores work-only factors).
+    openersState.resource = 1.0
+    openersState.stress = 0.0
+    implSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementVibration = 1.0,
+            implementTurnInSoil = 1.0,
+            implementWorkOverspeed = 1.0
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(testSeeder, 3600000)
+    local expectedTransportLoss = (0.04 + 1.0 * 0.35) * baseWearPerHour
+    near(1.0 - openersState.resource, expectedTransportLoss, "seedOpeners transport idle applies idleWear + implementVibration only")
+
+    -- 4) One-shot stone impact & entry shock reduce resource and add stress.
+    openersState.resource = 1.0
+    openersState.stress = 0.0
+    implSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    implSpec.operatingState.hasWorkContact = true
+    implSpec.factorFrame = {
+        dt = 1000,
+        values = {},
+        events = {},
+        eventImpacts = {
+            implementStoneImpact = { intensity = 1.0, count = 1, consumedBy = {} },
+            implementEntryShock = { intensity = 0.5, count = 1, consumedBy = {} }
+        }
+    }
+    ADS_Components.update(testSeeder, 1000)
+    local expectedBase1s = baseWearPerHour / 3600
+    local expectedEventLoss = 0.00050 * 1.0 + 0.00025 * 0.5
+    near(1.0 - openersState.resource, expectedBase1s + expectedEventLoss, "seedOpeners consumes stone impact and entry shock resource loss")
+    check(openersState.stress > 0.007, "seedOpeners consumes stone impact and entry shock stress")
+end
+
+-- Seed row units wear configuration, work contact, reverse work in idle, transport idle, and events.
+do
+    local rowUnitsDef = ADS_Components.getComponentDefinition("seedRowUnits")
+    check(rowUnitsDef ~= nil, "seedRowUnits definition is registered")
+    equal(rowUnitsDef.activityMode, ADS_Components.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT, "seedRowUnits uses IMPLEMENT_GROUND_ENGAGEMENT")
+    equal(rowUnitsDef.idleMode, ADS_Components.ACTIVITY_MODES.IMPLEMENT_TRANSPORT, "seedRowUnits uses IMPLEMENT_TRANSPORT idle mode")
+    near(rowUnitsDef.idleWear, 0.08, "seedRowUnits idleWear = 0.08")
+    near(rowUnitsDef.passiveWear, 0.02, "seedRowUnits passiveWear = 0.02")
+    near(rowUnitsDef.nominalLife, 0.75, "seedRowUnits nominalLife = 0.75")
+    near(rowUnitsDef.stressMultiplier, 7.5, "seedRowUnits stressMultiplier = 7.5")
+    equal(rowUnitsDef.baseWearMultiplier, nil, "seedRowUnits no longer uses zero baseWearMultiplier")
+    near(rowUnitsDef.wearFactors.implementReverseWork, 14.0, "seedRowUnits reverse work multiplier")
+    near(rowUnitsDef.wearFactors.implementHardSurfaceDrag, 10.0, "seedRowUnits hard surface multiplier")
+    near(rowUnitsDef.wearFactors.implementTurnInSoil, 4.5, "seedRowUnits turn in soil multiplier")
+    near(rowUnitsDef.wearFactors.implementWorkOverspeed, 3.2, "seedRowUnits work overspeed multiplier")
+    near(rowUnitsDef.wearFactors.implementFrozenSoil, 2.2, "seedRowUnits frozen soil multiplier")
+    near(rowUnitsDef.wearFactors.implementWetSoil, 1.2, "seedRowUnits wet soil multiplier")
+    near(rowUnitsDef.wearFactors.implementJointGreaseDeficit, 4.5, "seedRowUnits joint grease deficit multiplier")
+    near(rowUnitsDef.wearFactors.implementLooseFasteners, 6.5, "seedRowUnits loose fasteners multiplier")
+    near(rowUnitsDef.wearFactors.implementVibration, 1.0, "seedRowUnits vibration multiplier")
+    near(rowUnitsDef.eventWearFactors.implementStoneImpact.resourceLoss, 0.00035, "seedRowUnits stone impact resourceLoss")
+    near(rowUnitsDef.eventWearFactors.implementStoneImpact.stress, 0.0055, "seedRowUnits stone impact stress")
+    near(rowUnitsDef.eventWearFactors.implementEntryShock.resourceLoss, 0.00030, "seedRowUnits entry shock resourceLoss")
+    near(rowUnitsDef.eventWearFactors.implementEntryShock.stress, 0.0040, "seedRowUnits entry shock stress")
+
+    local testSeeder = makeImplement({
+        uniqueId = "imp_seed_row_units_test",
+        configFileName = "xml/seeder.xml",
+        reliability = 1.0,
+        spec_sowingMachine = {},
+        spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+    })
+    local implSpec = testSeeder.spec_AdvancedDamageSystemImplement
+    local rowUnitsState = ADS_Components.getComponentState(testSeeder, "seedRowUnits")
+    local baseWearPerHour = 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * 0.75)
+
+    -- 1) Active work contact accrues base 1 / (100 * 0.75) + active factor wear.
+    implSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    implSpec.operatingState.hasWorkContact = true
+    implSpec.operatingState.hasHardSurfaceContact = false
+    implSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementTurnInSoil = 0.4,
+            implementWorkOverspeed = 0.5,
+            implementJointGreaseDeficit = 0.2
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    local beforeRes = rowUnitsState.resource
+    ADS_Components.update(testSeeder, 3600000)
+    local expectedWorkLoss = (1.0 + 0.4 * 4.5 + 0.5 * 3.2 + 0.2 * 4.5) * baseWearPerHour
+    near(beforeRes - rowUnitsState.resource, expectedWorkLoss, "seedRowUnits active work accrues base + turn/overspeed/jointGrease wear")
+
+    -- 2) Reverse work in TRANSPORT applies implementReverseWork via idleWearFactors and ignores work-only factors.
+    rowUnitsState.resource = 1.0
+    rowUnitsState.stress = 0.0
+    implSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.TRANSPORT
+    implSpec.operatingState.hasWorkContact = false
+    implSpec.operatingState.hasHardSurfaceContact = false
+    implSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementReverseWork = 0.5,
+            implementTurnInSoil = 1.0,
+            implementJointGreaseDeficit = 1.0
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(testSeeder, 3600000)
+    local expectedReverseLoss = (0.08 + 0.5 * 14.0) * baseWearPerHour
+    near(1.0 - rowUnitsState.resource, expectedReverseLoss, "seedRowUnits applies implementReverseWork in transport idle and skips work-only factors")
+    check(rowUnitsState.stress > 0, "seedRowUnits reverse work adds operational stress")
+
+    -- 3) Raised transport accrues only idleWear + vibration.
+    rowUnitsState.resource = 1.0
+    rowUnitsState.stress = 0.0
+    implSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementVibration = 1.0,
+            implementTurnInSoil = 1.0,
+            implementWorkOverspeed = 1.0
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(testSeeder, 3600000)
+    local expectedTransportLoss = (0.08 + 1.0 * 1.0) * baseWearPerHour
+    near(1.0 - rowUnitsState.resource, expectedTransportLoss, "seedRowUnits transport idle applies idleWear + implementVibration only")
+
+    -- 4) One-shot stone impact & entry shock reduce resource and add stress.
+    rowUnitsState.resource = 1.0
+    rowUnitsState.stress = 0.0
+    implSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    implSpec.operatingState.hasWorkContact = true
+    implSpec.factorFrame = {
+        dt = 1000,
+        values = {},
+        events = {},
+        eventImpacts = {
+            implementStoneImpact = { intensity = 1.0, count = 1, consumedBy = {} },
+            implementEntryShock = { intensity = 0.5, count = 1, consumedBy = {} }
+        }
+    }
+    ADS_Components.update(testSeeder, 1000)
+    local expectedBase1s = baseWearPerHour / 3600
+    local expectedEventLoss = 0.00035 * 1.0 + 0.00030 * 0.5
+    near(1.0 - rowUnitsState.resource, expectedBase1s + expectedEventLoss, "seedRowUnits consumes stone impact and entry shock resource loss")
+    check(rowUnitsState.stress > 0.006, "seedRowUnits consumes stone impact and entry shock stress")
+end
+
+-- Seed meter wear configuration, SEED_METER_ACTIVE gating across drive types, and transport idle.
+do
+    local meterDef = ADS_Components.getComponentDefinition("seedMeter")
+    check(meterDef ~= nil, "seedMeter definition is registered")
+    equal(meterDef.applicability, ADS_Components.APPLICABILITY.SEED_METER, "seedMeter uses SEED_METER applicability")
+    equal(meterDef.activityMode, ADS_Components.ACTIVITY_MODES.SEED_METER_ACTIVE, "seedMeter uses SEED_METER_ACTIVE")
+    equal(meterDef.idleMode, ADS_Components.ACTIVITY_MODES.IMPLEMENT_TRANSPORT, "seedMeter uses IMPLEMENT_TRANSPORT idle mode")
+    near(meterDef.idleWear, 0.03, "seedMeter idleWear = 0.03")
+    near(meterDef.passiveWear, 0.03, "seedMeter passiveWear = 0.03")
+    near(meterDef.nominalLife, 0.70, "seedMeter nominalLife = 0.70")
+    near(meterDef.stressMultiplier, 8.0, "seedMeter stressMultiplier = 8.0")
+    equal(meterDef.baseWearMultiplier, nil, "seedMeter no longer uses zero baseWearMultiplier")
+    near(meterDef.wearFactors.implementWorkOverspeed, 3.5, "seedMeter work overspeed multiplier")
+    near(meterDef.wearFactors.implementWetSoil, 1.5, "seedMeter wet soil multiplier")
+    near(meterDef.wearFactors.implementLooseFasteners, 3.5, "seedMeter loose fasteners multiplier")
+    near(meterDef.wearFactors.implementVibration, 0.8, "seedMeter vibration multiplier")
+    equal(next(meterDef.eventWearFactors), nil, "seedMeter has no eventWearFactors")
+
+    local testSeeder = makeImplement({
+        uniqueId = "imp_seed_meter_test",
+        configFileName = "xml/seeder.xml",
+        reliability = 1.0,
+        spec_sowingMachine = { needsActivation = true },
+        spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+    })
+    local implSpec = testSeeder.spec_AdvancedDamageSystemImplement
+    local meterState = ADS_Components.getComponentState(testSeeder, "seedMeter")
+    local baseWearPerHour = 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * 0.70)
+
+    -- 1) Active sowing gating: requires work contact, speedRatio > 0, turnedOn (when needsActivation), and meterDrive ~= "none".
+    implSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    implSpec.operatingState.hasWorkContact = true
+    implSpec.operatingState.speedRatio = 1.0
+    testSeeder.turnedOn = false
+    equal(ADS_Components.isComponentActive(testSeeder, meterDef), false, "seedMeter inactive while needsActivation and turned off")
+
+    testSeeder.turnedOn = true
+    for _, driveMode in ipairs({ "mechanical", "electric", "hydraulic" }) do
+        implSpec.implementCapabilities.seeding.meterDrive = driveMode
+        equal(ADS_Components.isComponentActive(testSeeder, meterDef), true, "seedMeter active for meterDrive=" .. driveMode)
+    end
+    implSpec.implementCapabilities.seeding.meterDrive = "none"
+    equal(ADS_Components.isComponentActive(testSeeder, meterDef), false, "seedMeter inactive when meterDrive=none")
+
+    implSpec.implementCapabilities.seeding.meterDrive = "mechanical"
+    implSpec.operatingState.speedRatio = 0
+    equal(ADS_Components.isComponentActive(testSeeder, meterDef), false, "seedMeter inactive when speedRatio == 0")
+
+    implSpec.operatingState.speedRatio = 1.0
+    implSpec.operatingState.hasWorkContact = false
+    equal(ADS_Components.isComponentActive(testSeeder, meterDef), false, "seedMeter inactive without work contact")
+
+    -- 2) Active sowing accrues base 1 / (100 * 0.70) + work factors.
+    implSpec.operatingState.hasWorkContact = true
+    implSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementWorkOverspeed = 0.5,
+            implementWetSoil = 0.4,
+            implementLooseFasteners = 0.2
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    local beforeRes = meterState.resource
+    ADS_Components.update(testSeeder, 3600000)
+    local expectedWorkLoss = (1.0 + 0.5 * 3.5 + 0.4 * 1.5 + 0.2 * 3.5) * baseWearPerHour
+    near(beforeRes - meterState.resource, expectedWorkLoss, "seedMeter active sowing accrues base + overspeed/wet/fasteners wear")
+
+    -- 3) Raised transport accrues idleWear (0.03) + vibration (0.8) only and ignores work-only factors.
+    meterState.resource = 1.0
+    meterState.stress = 0.0
+    implSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.TRANSPORT
+    implSpec.operatingState.hasWorkContact = false
+    implSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementVibration = 1.0,
+            implementWorkOverspeed = 1.0,
+            implementWetSoil = 1.0,
+            implementLooseFasteners = 1.0
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(testSeeder, 3600000)
+    local expectedTransportLoss = (0.03 + 1.0 * 0.8) * baseWearPerHour
+    near(1.0 - meterState.resource, expectedTransportLoss, "seedMeter transport idle applies idleWear + implementVibration only")
+end
+
+-- Three seed meter drive components: mechanical, electric, hydraulic (applicability, factor isolation, and transport).
+do
+    local mechDef = ADS_Components.getComponentDefinition("seedMechanicalMeterDrive")
+    local elecDef = ADS_Components.getComponentDefinition("seedElectricMeterDrive")
+    local hydDef = ADS_Components.getComponentDefinition("seedHydraulicMeterDrive")
+    check(mechDef ~= nil and elecDef ~= nil and hydDef ~= nil, "all three meter drive definitions are registered")
+    equal(ADS_Components.getComponentDefinition("seedMeterDrive"), nil, "legacy unified seedMeterDrive is removed")
+
+    equal(mechDef.applicability, ADS_Components.APPLICABILITY.SEED_MECHANICAL_METER_DRIVE, "mech drive applicability")
+    equal(elecDef.applicability, ADS_Components.APPLICABILITY.SEED_ELECTRIC_METER_DRIVE, "electric drive applicability")
+    equal(hydDef.applicability, ADS_Components.APPLICABILITY.SEED_HYDRAULIC_METER_DRIVE, "hydraulic drive applicability")
+
+    for _, def in ipairs({ mechDef, elecDef, hydDef }) do
+        equal(def.activityMode, ADS_Components.ACTIVITY_MODES.SEED_METER_ACTIVE, def.id .. " uses SEED_METER_ACTIVE")
+        equal(def.idleMode, ADS_Components.ACTIVITY_MODES.IMPLEMENT_TRANSPORT, def.id .. " uses IMPLEMENT_TRANSPORT idle")
+        near(def.idleWear, 0.03, def.id .. " idleWear = 0.03")
+        equal(def.baseWearMultiplier, nil, def.id .. " has baseline wear enabled")
+        equal(next(def.eventWearFactors), nil, def.id .. " has no eventWearFactors")
+    end
+
+    near(mechDef.nominalLife, 0.65, "mech drive nominalLife = 0.65")
+    near(mechDef.stressMultiplier, 8.0, "mech drive stressMultiplier = 8.0")
+    near(mechDef.passiveWear, 0.04, "mech drive passiveWear = 0.04")
+    near(mechDef.wearFactors.implementChainGreaseDeficit, 4.0, "mech drive chain grease multiplier = 4.0")
+
+    near(elecDef.nominalLife, 0.85, "electric drive nominalLife = 0.85")
+    near(elecDef.stressMultiplier, 8.5, "electric drive stressMultiplier = 8.5")
+    near(elecDef.passiveWear, 0.02, "electric drive passiveWear = 0.02")
+    near(elecDef.wearFactors.implementVibration, 1.0, "electric drive vibration multiplier = 1.0")
+
+    near(hydDef.nominalLife, 0.75, "hydraulic drive nominalLife = 0.75")
+    near(hydDef.stressMultiplier, 9.0, "hydraulic drive stressMultiplier = 9.0")
+    near(hydDef.passiveWear, 0.03, "hydraulic drive passiveWear = 0.03")
+    near(hydDef.wearFactors.coldHydraulicOil, 18.0, "hydraulic drive cold oil multiplier = 18.0")
+    near(hydDef.wearFactors.hydraulicOverheat, 22.0, "hydraulic drive overheat multiplier = 22.0")
+
+    local function makeMeterDriveTestSeeder(driveMode, uid)
+        local impl = makeImplement({
+            uniqueId = uid,
+            configFileName = "xml/seeder.xml",
+            reliability = 1.0,
+            spec_sowingMachine = {},
+            spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+        })
+        impl.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.meterDrive = driveMode
+        ADS_Components.reconcileInstalledComponents(impl)
+        return impl
+    end
+
+    local mechSeeder = makeMeterDriveTestSeeder("mechanical", "imp_drive_mech")
+    local elecSeeder = makeMeterDriveTestSeeder("electric", "imp_drive_elec")
+    local hydSeeder = makeMeterDriveTestSeeder("hydraulic", "imp_drive_hyd")
+    local noneSeeder = makeMeterDriveTestSeeder("none", "imp_drive_none")
+
+    check(ADS_Components.hasComponent(mechSeeder, "seedMechanicalMeterDrive")
+        and not ADS_Components.hasComponent(mechSeeder, "seedElectricMeterDrive")
+        and not ADS_Components.hasComponent(mechSeeder, "seedHydraulicMeterDrive"),
+        "mechanical drill installs only seedMechanicalMeterDrive")
+    check(ADS_Components.hasComponent(elecSeeder, "seedElectricMeterDrive")
+        and not ADS_Components.hasComponent(elecSeeder, "seedMechanicalMeterDrive")
+        and not ADS_Components.hasComponent(elecSeeder, "seedHydraulicMeterDrive"),
+        "electric drill installs only seedElectricMeterDrive")
+    check(ADS_Components.hasComponent(hydSeeder, "seedHydraulicMeterDrive")
+        and not ADS_Components.hasComponent(hydSeeder, "seedMechanicalMeterDrive")
+        and not ADS_Components.hasComponent(hydSeeder, "seedElectricMeterDrive"),
+        "hydraulic drill installs only seedHydraulicMeterDrive")
+    check(not ADS_Components.hasComponent(noneSeeder, "seedMechanicalMeterDrive")
+        and not ADS_Components.hasComponent(noneSeeder, "seedElectricMeterDrive")
+        and not ADS_Components.hasComponent(noneSeeder, "seedHydraulicMeterDrive"),
+        "meterDrive=none installs no meter drive component")
+
+    -- Mechanical drive wear: consumes chain grease deficit and ignores hydraulic oil factors.
+    local mechSpec = mechSeeder.spec_AdvancedDamageSystemImplement
+    local mechState = ADS_Components.getComponentState(mechSeeder, "seedMechanicalMeterDrive")
+    local mechBase = 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * 0.65)
+    mechSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    mechSpec.operatingState.hasWorkContact = true
+    mechSpec.operatingState.speedRatio = 1.0
+    mechSpec.factorFrame = {
+        dt = 3600000,
+        values = { implementChainGreaseDeficit = 0.5, coldHydraulicOil = 1.0, hydraulicOverheat = 1.0 },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(mechSeeder, 3600000)
+    near(1.0 - mechState.resource, (1.0 + 0.5 * 4.0) * mechBase,
+        "mechanical drive applies chain grease deficit and ignores hydraulic oil factors")
+
+    -- Electric drive wear: ignores chain grease and hydraulic oil factors, accrues base + work factors.
+    local elecSpec = elecSeeder.spec_AdvancedDamageSystemImplement
+    local elecState = ADS_Components.getComponentState(elecSeeder, "seedElectricMeterDrive")
+    local elecBase = 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * 0.85)
+    elecSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    elecSpec.operatingState.hasWorkContact = true
+    elecSpec.operatingState.speedRatio = 1.0
+    elecSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementChainGreaseDeficit = 1.0,
+            coldHydraulicOil = 1.0,
+            hydraulicOverheat = 1.0,
+            implementWorkOverspeed = 0.5,
+            implementWetSoil = 0.5,
+            implementLooseFasteners = 0.2
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(elecSeeder, 3600000)
+    near(1.0 - elecState.resource, (1.0 + 0.5 * 2.8 + 0.5 * 1.4 + 0.2 * 3.5) * elecBase,
+        "electric drive ignores chain/hydraulic factors and accrues base + overspeed/wet/fasteners wear")
+
+    -- Hydraulic drive wear: consumes coldHydraulicOil + hydraulicOverheat and ignores chain grease deficit.
+    local hydSpec = hydSeeder.spec_AdvancedDamageSystemImplement
+    local hydState = ADS_Components.getComponentState(hydSeeder, "seedHydraulicMeterDrive")
+    local hydBase = 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * 0.75)
+    hydSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    hydSpec.operatingState.hasWorkContact = true
+    hydSpec.operatingState.speedRatio = 1.0
+    hydSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementChainGreaseDeficit = 1.0,
+            coldHydraulicOil = 0.25,
+            hydraulicOverheat = 0.1
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(hydSeeder, 3600000)
+    near(1.0 - hydState.resource, (1.0 + 0.25 * 18.0 + 0.1 * 22.0) * hydBase,
+        "hydraulic drive applies cold/hot hydraulic oil factors and ignores chain grease deficit")
+
+    -- Raised transport accrues idleWear (0.03) + vibration (1.0 for electric, 0.8 for hydraulic) only.
+    elecState.resource = 1.0
+    elecSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.TRANSPORT
+    elecSpec.operatingState.hasWorkContact = false
+    elecSpec.factorFrame = {
+        dt = 3600000,
+        values = { implementVibration = 1.0, implementWorkOverspeed = 1.0 },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(elecSeeder, 3600000)
+    near(1.0 - elecState.resource, (0.03 + 1.0 * 1.0) * elecBase,
+        "electric drive transport idle applies idleWear + implementVibration only")
+end
+
+-- Two seed fan components: mechanical (PTO) and hydraulic (SEED_FAN_ACTIVE gating, wear, events, and transport).
+do
+    local mechFanDef = ADS_Components.getComponentDefinition("seedMechanicalFan")
+    local hydFanDef = ADS_Components.getComponentDefinition("seedHydraulicFan")
+    check(mechFanDef ~= nil and hydFanDef ~= nil, "both seed fan definitions are registered")
+    equal(ADS_Components.getComponentDefinition("seedFan"), nil, "legacy unified seedFan is removed")
+
+    equal(mechFanDef.applicability, ADS_Components.APPLICABILITY.SEED_MECHANICAL_FAN, "mech fan applicability")
+    equal(hydFanDef.applicability, ADS_Components.APPLICABILITY.SEED_HYDRAULIC_FAN, "hydraulic fan applicability")
+
+    for _, def in ipairs({ mechFanDef, hydFanDef }) do
+        equal(def.activityMode, ADS_Components.ACTIVITY_MODES.SEED_FAN_ACTIVE, def.id .. " uses SEED_FAN_ACTIVE")
+        equal(def.idleMode, ADS_Components.ACTIVITY_MODES.IMPLEMENT_TRANSPORT, def.id .. " uses IMPLEMENT_TRANSPORT idle")
+        near(def.idleWear, 0.03, def.id .. " idleWear = 0.03")
+        near(def.passiveWear, 0.03, def.id .. " passiveWear = 0.03")
+        equal(def.baseWearMultiplier, nil, def.id .. " has baseline wear enabled")
+    end
+
+    near(mechFanDef.nominalLife, 0.75, "mech fan nominalLife = 0.75")
+    near(mechFanDef.stressMultiplier, 8.5, "mech fan stressMultiplier = 8.5")
+    near(mechFanDef.wearFactors.implementWorkOverspeed, 1.8, "mech fan overspeed multiplier = 1.8")
+    near(mechFanDef.wearFactors.implementWetSoil, 1.2, "mech fan wet soil multiplier = 1.2")
+    near(mechFanDef.wearFactors.implementLooseFasteners, 4.0, "mech fan loose fasteners multiplier = 4.0")
+    near(mechFanDef.wearFactors.implementVibration, 0.8, "mech fan vibration multiplier = 0.8")
+    near(mechFanDef.eventWearFactors.ptoEngagementShock.resourceLoss, 0.0010, "mech fan ptoEngagementShock resourceLoss")
+    near(mechFanDef.eventWearFactors.ptoEngagementShock.stress, 0.0120, "mech fan ptoEngagementShock stress")
+
+    near(hydFanDef.nominalLife, 0.80, "hydraulic fan nominalLife = 0.80")
+    near(hydFanDef.stressMultiplier, 9.0, "hydraulic fan stressMultiplier = 9.0")
+    near(hydFanDef.wearFactors.coldHydraulicOil, 24.0, "hydraulic fan cold oil multiplier = 24.0")
+    near(hydFanDef.wearFactors.hydraulicOverheat, 28.0, "hydraulic fan overheat multiplier = 28.0")
+    near(hydFanDef.wearFactors.implementWorkOverspeed, 1.5, "hydraulic fan overspeed multiplier = 1.5")
+    near(hydFanDef.wearFactors.implementWetSoil, 1.0, "hydraulic fan wet soil multiplier = 1.0")
+    near(hydFanDef.wearFactors.implementLooseFasteners, 4.0, "hydraulic fan loose fasteners multiplier = 4.0")
+    near(hydFanDef.wearFactors.implementVibration, 0.8, "hydraulic fan vibration multiplier = 0.8")
+    equal(next(hydFanDef.eventWearFactors), nil, "hydraulic fan has no eventWearFactors")
+
+    local function makeFanTestSeeder(fanDrive, uid)
+        local carrier = {
+            motorStarted = true,
+            getIsMotorStarted = function(self) return self.motorStarted end
+        }
+        local impl = makeImplement({
+            uniqueId = uid,
+            configFileName = "xml/seeder.xml",
+            reliability = 1.0,
+            attacherVehicle = carrier,
+            rootVehicle = carrier,
+            spec_sowingMachine = { needsActivation = true },
+            spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+        })
+        impl.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.fanDrive = fanDrive
+        impl.spec_AdvancedDamageSystemImplement.hitchContext.isAttached = true
+        impl.spec_AdvancedDamageSystemImplement.hitchContext.rootVehicle = carrier
+        ADS_Components.reconcileInstalledComponents(impl)
+        return impl, carrier
+    end
+
+    local mechFanSeeder, mechCarrier = makeFanTestSeeder("mechanical", "imp_fan_mech")
+    local hydFanSeeder, hydCarrier = makeFanTestSeeder("hydraulic", "imp_fan_hyd")
+    local noFanSeeder = makeFanTestSeeder("none", "imp_fan_none")
+
+    check(ADS_Components.hasComponent(mechFanSeeder, "seedMechanicalFan")
+        and not ADS_Components.hasComponent(mechFanSeeder, "seedHydraulicFan"),
+        "mechanical fan seeder installs only seedMechanicalFan")
+    check(ADS_Components.hasComponent(hydFanSeeder, "seedHydraulicFan")
+        and not ADS_Components.hasComponent(hydFanSeeder, "seedMechanicalFan"),
+        "hydraulic fan seeder installs only seedHydraulicFan")
+    check(not ADS_Components.hasComponent(noFanSeeder, "seedMechanicalFan")
+        and not ADS_Components.hasComponent(noFanSeeder, "seedHydraulicFan"),
+        "fanDrive=none installs no fan component")
+
+    -- SEED_FAN_ACTIVE gating checks:
+    local mechSpec = mechFanSeeder.spec_AdvancedDamageSystemImplement
+    local hydSpec = hydFanSeeder.spec_AdvancedDamageSystemImplement
+
+    -- Detached or carrier motor off -> inactive.
+    mechSpec.hitchContext.isAttached = false
+    mechFanSeeder.turnedOn = true
+    equal(ADS_Components.isComponentActive(mechFanSeeder, mechFanDef), false, "detached fan is inactive")
+    mechSpec.hitchContext.isAttached = true
+    mechCarrier.motorStarted = false
+    equal(ADS_Components.isComponentActive(mechFanSeeder, mechFanDef), false, "fan inactive when carrier motor is off")
+    mechCarrier.motorStarted = true
+    mechFanSeeder.turnedOn = false
+
+    -- Mechanical fan: active when PTO active OR turnedOn, even without work contact (headland / forgotten on road).
+    mechSpec.operatingState.hasWorkContact = false
+    mechSpec.operatingState.isPtoActive = false
+    equal(ADS_Components.isComponentActive(mechFanSeeder, mechFanDef), false, "mech fan inactive when PTO and turnedOn are off")
+    mechSpec.operatingState.isPtoActive = true
+    equal(ADS_Components.isComponentActive(mechFanSeeder, mechFanDef), true, "mech fan active when PTO is active without work contact")
+    mechSpec.operatingState.isPtoActive = false
+    mechFanSeeder.turnedOn = true
+    equal(ADS_Components.isComponentActive(mechFanSeeder, mechFanDef), true, "mech fan active when turned on without work contact")
+
+    -- Hydraulic fan: active when turnedOn (even without work contact), or needsActivation == false + hasWorkContact.
+    hydSpec.operatingState.hasWorkContact = false
+    hydFanSeeder.turnedOn = false
+    equal(ADS_Components.isComponentActive(hydFanSeeder, hydFanDef), false, "hyd fan inactive when turned off and needsActivation=true")
+    hydFanSeeder.turnedOn = true
+    equal(ADS_Components.isComponentActive(hydFanSeeder, hydFanDef), true, "hyd fan active when turned on without work contact")
+    hydFanSeeder.turnedOn = false
+    hydFanSeeder.spec_sowingMachine.needsActivation = false
+    equal(ADS_Components.isComponentActive(hydFanSeeder, hydFanDef), false, "needsActivation=false hyd fan inactive without work contact")
+    hydSpec.operatingState.hasWorkContact = true
+    equal(ADS_Components.isComponentActive(hydFanSeeder, hydFanDef), true, "needsActivation=false hyd fan active during work contact")
+    hydFanSeeder.spec_sowingMachine.needsActivation = true
+
+    -- Mechanical fan wear & isolation: consumes ptoEngagementShock and ignores hydraulic oil factors.
+    local mechFanState = ADS_Components.getComponentState(mechFanSeeder, "seedMechanicalFan")
+    local mechFanBase = 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * 0.75)
+    mechSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    mechSpec.operatingState.hasWorkContact = true
+    mechSpec.factorFrame = {
+        dt = 3600000,
+        values = { coldHydraulicOil = 1.0, hydraulicOverheat = 1.0 },
+        events = {},
+        eventImpacts = {
+            ptoEngagementShock = { intensity = 0.5, count = 1, consumedBy = {} }
+        }
+    }
+    ADS_Components.update(mechFanSeeder, 3600000)
+    near(1.0 - mechFanState.resource, mechFanBase + 0.0010 * 0.5,
+        "mech fan consumes ptoEngagementShock and ignores hydraulic oil factors")
+    check(mechFanState.stress >= 0.006, "mech fan consumes ptoEngagementShock stress")
+
+    -- Hydraulic fan wear & isolation: consumes coldHydraulicOil + hydraulicOverheat and ignores ptoEngagementShock.
+    local hydFanState = ADS_Components.getComponentState(hydFanSeeder, "seedHydraulicFan")
+    local hydFanBase = 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * 0.80)
+    hydFanSeeder.turnedOn = true
+    hydSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    hydSpec.operatingState.hasWorkContact = true
+    hydSpec.factorFrame = {
+        dt = 3600000,
+        values = { coldHydraulicOil = 0.2, hydraulicOverheat = 0.1 },
+        events = {},
+        eventImpacts = {
+            ptoEngagementShock = { intensity = 1.0, count = 1, consumedBy = {} }
+        }
+    }
+    ADS_Components.update(hydFanSeeder, 3600000)
+    near(1.0 - hydFanState.resource, (1.0 + 0.2 * 24.0 + 0.1 * 28.0) * hydFanBase,
+        "hyd fan consumes cold/hot hydraulic oil and ignores ptoEngagementShock")
+
+    -- Transport idle (turned off) applies idleWear (0.03) + vibration (0.8) only.
+    hydFanState.resource = 1.0
+    hydFanSeeder.turnedOn = false
+    hydSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.TRANSPORT
+    hydSpec.operatingState.hasWorkContact = false
+    hydSpec.factorFrame = {
+        dt = 3600000,
+        values = { implementVibration = 1.0, coldHydraulicOil = 1.0, implementWorkOverspeed = 1.0 },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(hydFanSeeder, 3600000)
+    near(1.0 - hydFanState.resource, (0.03 + 1.0 * 0.8) * hydFanBase,
+        "hyd fan transport idle applies idleWear + implementVibration only")
+end
+
+-- Seed distribution system: SEED_DISTRIBUTION_ACTIVE (including meterDrive=none bars), wear, and transport.
+do
+    equal(ADS_Components.ACTIVITY_MODES.SEEDING_PENDING, nil, "SEEDING_PENDING stub activity mode is removed")
+
+    local distDef = ADS_Components.getComponentDefinition("seedDistribution")
+    check(distDef ~= nil, "seedDistribution definition is registered")
+    equal(distDef.applicability, ADS_Components.APPLICABILITY.SEED_DISTRIBUTION, "seedDistribution applicability")
+    equal(distDef.activityMode, ADS_Components.ACTIVITY_MODES.SEED_DISTRIBUTION_ACTIVE, "seedDistribution uses SEED_DISTRIBUTION_ACTIVE")
+    equal(distDef.idleMode, ADS_Components.ACTIVITY_MODES.IMPLEMENT_TRANSPORT, "seedDistribution uses IMPLEMENT_TRANSPORT idle")
+    near(distDef.idleWear, 0.06, "seedDistribution idleWear = 0.06")
+    near(distDef.passiveWear, 0.06, "seedDistribution passiveWear = 0.06")
+    near(distDef.nominalLife, 0.65, "seedDistribution nominalLife = 0.65")
+    near(distDef.stressMultiplier, 7.0, "seedDistribution stressMultiplier = 7.0")
+    equal(distDef.baseWearMultiplier, nil, "seedDistribution has baseline wear enabled")
+    near(distDef.wearFactors.implementWorkOverspeed, 2.5, "seedDistribution overspeed multiplier = 2.5")
+    near(distDef.wearFactors.implementWetSoil, 2.2, "seedDistribution wet soil multiplier = 2.2")
+    near(distDef.wearFactors.implementFrozenSoil, 2.0, "seedDistribution frozen soil multiplier = 2.0")
+    near(distDef.wearFactors.implementLooseFasteners, 4.0, "seedDistribution loose fasteners multiplier = 4.0")
+    near(distDef.wearFactors.implementVibration, 1.5, "seedDistribution vibration multiplier = 1.5")
+    equal(next(distDef.eventWearFactors), nil, "seedDistribution has no eventWearFactors")
+
+    local function makeDistributionSeeder(delivery, meterDrive, uid)
+        local impl = makeImplement({
+            uniqueId = uid,
+            configFileName = "xml/seeder.xml",
+            reliability = 1.0,
+            spec_sowingMachine = { needsActivation = true },
+            spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+        })
+        impl.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.delivery = delivery
+        impl.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.meterDrive = meterDrive
+        ADS_Components.reconcileInstalledComponents(impl)
+        return impl
+    end
+
+    local gravitySeeder = makeDistributionSeeder("gravity", "mechanical", "imp_dist_grav")
+    local pneumaticBar = makeDistributionSeeder("pneumatic", "none", "imp_dist_bar")
+    equal(ADS_Components.hasComponent(gravitySeeder, "seedDistribution"), false, "gravity drill omits seedDistribution")
+    equal(ADS_Components.hasComponent(pneumaticBar, "seedDistribution"), true,
+        "pneumatic seed bar with meterDrive=none installs seedDistribution")
+
+    -- SEED_DISTRIBUTION_ACTIVE gating on pneumatic bar with meterDrive=none:
+    local barSpec = pneumaticBar.spec_AdvancedDamageSystemImplement
+    barSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.WORK_CONTACT
+    barSpec.operatingState.hasWorkContact = true
+    barSpec.operatingState.speedRatio = 1.0
+    pneumaticBar.turnedOn = false
+    equal(ADS_Components.isComponentActive(pneumaticBar, distDef), false,
+        "seedDistribution inactive while needsActivation and turned off")
+
+    pneumaticBar.turnedOn = true
+    equal(ADS_Components.isComponentActive(pneumaticBar, distDef), true,
+        "seedDistribution active on pneumatic bar even with meterDrive=none")
+
+    barSpec.operatingState.hasWorkContact = false
+    equal(ADS_Components.isComponentActive(pneumaticBar, distDef), false,
+        "seedDistribution inactive without work contact")
+
+    barSpec.operatingState.hasWorkContact = true
+    barSpec.operatingState.speedRatio = 0
+    equal(ADS_Components.isComponentActive(pneumaticBar, distDef), false,
+        "seedDistribution inactive when speedRatio == 0")
+
+    -- Active wear accrues base 1 / (100 * 0.65) + overspeed, wet, frozen, fasteners.
+    barSpec.operatingState.speedRatio = 1.0
+    local distState = ADS_Components.getComponentState(pneumaticBar, "seedDistribution")
+    local distBase = 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * 0.65)
+    barSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementWorkOverspeed = 0.4,
+            implementWetSoil = 0.5,
+            implementFrozenSoil = 0.5,
+            implementLooseFasteners = 0.25
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(pneumaticBar, 3600000)
+    local expectedWorkLoss = (1.0 + 0.4 * 2.5 + 0.5 * 2.2 + 0.5 * 2.0 + 0.25 * 4.0) * distBase
+    near(1.0 - distState.resource, expectedWorkLoss,
+        "seedDistribution active wear accrues base + overspeed/wet/frozen/fasteners")
+
+    -- Raised transport accrues idleWear (0.06) + vibration (1.5) only and ignores work-only factors.
+    distState.resource = 1.0
+    distState.stress = 0.0
+    barSpec.operatingState.operatingMode = ADS_ImplementState.OPERATING_MODES.TRANSPORT
+    barSpec.operatingState.hasWorkContact = false
+    barSpec.factorFrame = {
+        dt = 3600000,
+        values = {
+            implementVibration = 1.0,
+            implementWorkOverspeed = 1.0,
+            implementWetSoil = 1.0,
+            implementFrozenSoil = 1.0,
+            implementLooseFasteners = 1.0
+        },
+        events = {},
+        eventImpacts = {}
+    }
+    ADS_Components.update(pneumaticBar, 3600000)
+    near(1.0 - distState.resource, (0.06 + 1.0 * 1.5) * distBase,
+        "seedDistribution transport idle applies idleWear + implementVibration only")
+end
 
 print(string.format("ADS_ImplementComponentsTest: %d checks passed", checks))

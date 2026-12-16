@@ -3206,7 +3206,12 @@
         <text name="ads_component_seed_row_units" text="Elementi di semina"/>
         <text name="ads_component_seed_meter" text="Dosatore"/>
         <text name="ads_component_seed_meter_drive" text="Azionamento dosatore"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Azionamento meccanico dosatore"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Azionamento elettrico dosatore"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Azionamento idraulico dosatore"/>
         <text name="ads_component_seed_fan" text="Ventilatore"/>
+        <text name="ads_component_seed_mechanical_fan" text="Ventilatore meccanico"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Ventilatore idraulico"/>
         <text name="ads_component_seed_distribution" text="Distribuzione dei semi"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

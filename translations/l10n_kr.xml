@@ -3206,7 +3206,12 @@
         <text name="ads_component_seed_row_units" text="파종 유닛"/>
         <text name="ads_component_seed_meter" text="종자 계량기"/>
         <text name="ads_component_seed_meter_drive" text="계량기 구동부"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="기계식 계량기 구동부"/>
+        <text name="ads_component_seed_electric_meter_drive" text="전동식 계량기 구동부"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="유압식 계량기 구동부"/>
         <text name="ads_component_seed_fan" text="송풍기"/>
+        <text name="ads_component_seed_mechanical_fan" text="기계식 송풍기"/>
+        <text name="ads_component_seed_hydraulic_fan" text="유압식 송풍기"/>
         <text name="ads_component_seed_distribution" text="종자 분배 시스템"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

@@ -3206,7 +3206,12 @@
         <text name="ads_component_seed_row_units" text="Säaggregate"/>
         <text name="ads_component_seed_meter" text="Dosiergerät"/>
         <text name="ads_component_seed_meter_drive" text="Dosierantrieb"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Mechanischer Dosierantrieb"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Elektrischer Dosierantrieb"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Hydraulischer Dosierantrieb"/>
         <text name="ads_component_seed_fan" text="Gebläse"/>
+        <text name="ads_component_seed_mechanical_fan" text="Mechanisches Gebläse"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Hydraulisches Gebläse"/>
         <text name="ads_component_seed_distribution" text="Saatgutverteilung"/>
         <text name="ads_component_implement_frame" text="Geräterahmen &amp; Anhängung"/>
         <text name="ads_component_implement_running_gear" text="Fahrwerk &amp; Achsen"/>
